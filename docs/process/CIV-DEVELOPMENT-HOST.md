@@ -116,3 +116,23 @@ Use [Local Study Viewers](LOCAL-VIEWERS.md) for retained images, physical flow
 views and milestone publication. Serve only the intended static artifact root,
 not repository source, Studio RPC or game-control endpoints. Keep actual
 addresses, service state and instance records outside Git.
+
+## Store Civ7 Work
+
+- Keep product code and its durable documentation in this repository. Keep
+  admitted notebook source and historical research source packets in the
+  private notebook source repository under its source admission rules.
+- Keep original art assets, delivery bundles, and accepted human-facing
+  receipts in the Civ7 folder in iCloud Drive. Follow the asset's redistribution
+  terms. Keep third-party packages and restricted inputs in private local
+  custody when the applicable terms or access boundary are unverified.
+- Keep raw native evidence, sealed runtime artifacts, unpublished numerical
+  results, and viewer rollback records in their private local evidence homes.
+  Record exact destinations, identities, and verification in the private
+  host ledger. Preserve distinct receipts for product source, installed build,
+  and published output.
+- Use task folders for scratch. Before retiring a task folder, verify the
+  kept bytes and record their destination. When consolidating a viewer staging
+  tree, preserve the exact relative path set, differing bytes, and source
+  revision. Verify reconstruction and current reader and rollback dependencies
+  before treating the staged copy as disposable.
