@@ -80,11 +80,11 @@ work in its existing project. Keep private receipts out of Git.
 ## Commission and continuity
 
 Give each standing peer a standalone thread in the CIV project named
-`team: <domain>`, for example `team: Live Control`. The linked prompts
+`Team: Civ 7 <domain>`, for example `Team: Civ 7 Live Control`. The linked prompts
 define roles, not a requirement to keep a thread open for every specialist.
 Root the session in the owning checkout and have it read its prompt and
-this guide. That makes it
-a continuing peer, not proof of a native subagent launch. Confirm that it
+this guide. That makes it a continuing peer, not proof of a native
+subagent launch. Confirm that it
 can find its sources, answer a real case and respond again after the
 evidence changes. Check [local skills](../../.agents/skills/README.md)
 directly at `.agents/skills/<name>/SKILL.md` if absent from the host catalog.
