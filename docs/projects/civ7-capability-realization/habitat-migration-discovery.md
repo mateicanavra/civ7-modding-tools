@@ -276,7 +276,22 @@ share the same native client requirement. v5 requires the root base export.
 v6 permits omission without root middleware. v7 also permits stores without
 SQL migrations. These are not successive client generations.
 
-Follow the released platform's own path:
+Choose by who owns the dependencies, not by blueprint number:
+
+- **Habitat-managed process:** follow the released
+  [v6 dev topic](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/plugins/cli/topics/dev/src/services.ts#L1-L5).
+  Its [doctor command](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/plugins/cli/topics/dev/src/commands/stack-doctor.ts#L13-L24)
+  calls `clients.dev.withInvocation({ invocation: undefined }).stack.doctor(...)`.
+  That command needs no caller data. Where needed, pass admitted data per
+  invocation, never as shared state. The [service export](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/services/dev/src/client.ts#L69-L87)
+  forwards native client options to the router. Preserve cancellation and
+  shutdown behavior when testing this path.
+- **Host already owns ready dependencies and their lifetime:** the
+  [generated v5 client](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/apps/habitat/generators/service/files/src/client.ts.template#L9-L35)
+  exposes `createClient({ deps, scope, config })` for direct local calls.
+  This does not give a host access to a router running inside Civ VII.
+
+Trace the boundary before selecting the host integration:
 
 1. The [catalog service](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/services/catalog/src/client.ts) exports
    its contract, local `createClient` and sealed service from `./client`.
@@ -296,6 +311,13 @@ Follow the released platform's own path:
    to Play or adding a second router. Prove packaged success and failure,
    one dispatch, and no game implementation imported by the host. A VM
    fixture is not a live realm. HAB-124 is not a prerequisite.
+
+**Discriminating test, not yet run:** with the game offline, call an
+operation that needs only local dependencies, then request game identity.
+The first must work without contacting Tuner. The second must report an
+unavailable target, not a local success. With the game available, require
+identity from the intended realm and boot. This tests the boundary without
+prescribing the transport.
 
 Keep native execution in the game. Do not import the managed host runtime
 into the mod, choose a completion protocol or relax the V8 boundary.
