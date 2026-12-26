@@ -1,0 +1,107 @@
+# Civ VII domain stewards
+
+A steward is the peer you would ask for a consequential judgment, including
+when the current project ends. Start with the person trying to do something
+and the decision they cannot make. Bring in the smallest group whose answers
+could change the result. The groups below help find someone. They are not
+reporting lines, teams to provision or steps in a review.
+
+## Who to ask
+
+### Engineering
+
+- [Platform](../../.codex/agents/civ7-platform-steward.toml) makes the supported way to compose, build and verify a capability work across the workspace. Ask why a package only runs after a local build.
+- [Testing Design](../../.codex/agents/civ7-testing-design-steward.toml) asks whether a plausible wrong result could still pass. Ask which cheaper test would catch it and what still needs the game.
+- [Delivery](../../.codex/agents/civ7-delivery-steward.toml) follows the selected artifact to its destination. Ask which copy was activated and whether the previous one can be restored.
+
+### Game and player
+
+- [Game Knowledge](../../.codex/agents/civ7-game-knowledge-steward.toml) directs research into official content, API and rule coverage. Ask whether a change in an installed expansion invalidates an authoring assumption.
+- [Live Control](../../.codex/agents/civ7-live-control-steward.toml) establishes what ran in which game instance. Ask what we know about a command interrupted while a new map loaded.
+- [Play](../../.codex/agents/civ7-play-steward.toml) interprets player choices and consequences. Ask what still blocks the turn and whether another action is safe.
+
+### Authors and researchers
+
+- [Mod Authoring](../../.codex/agents/civ7-mod-authoring-steward.toml) protects the SDK and the expected content of a portable mod. Ask whether the definition correctly expresses what the author meant.
+- [MapGen](../../.codex/agents/civ7-mapgen-steward.toml) owns world generation, its causal model and recipe contracts. Ask where a change belongs when river placement affects ecology.
+- [Map Studies](../../.codex/agents/civ7-map-studies-steward.toml) owns experiment design, calibration evidence, reproducibility and reader continuity. Ask what a comparison can establish and what must survive to reproduce it.
+
+### Tools and workflows
+
+- [Map Operations](../../.codex/agents/civ7-map-operations-steward.toml) owns the lifetime of a map request across callers. Ask whether a run can start while a previous deployment is unresolved.
+- [Studio](../../.codex/agents/civ7-studio-steward.toml) owns interactive editing, preview and recovery. Ask how the author can recognize which revision they are looking at without losing a draft.
+- [CLI and Automation](../../.codex/agents/civ7-cli-steward.toml) owns the operator and scripting contract. Ask whether an installed command conveys a refusal well enough for a script to stop safely.
+
+## Working together
+
+A steward owns judgment in the domain. One person owns the commissioned
+outcome through verification. That can be the same person. Give them the
+consumer, intended result, constraints, relevant revision and authority to
+act. A peer can propose a better question or carry an authorized correction
+to completion. Independent review stays read-only. The director decides
+priorities and cross-domain trade-offs, names a release owner when needed
+and brings material product choices to the user. Routine decisions stay
+with the people closest to the work.
+
+**An author sees yesterday's terrain.** Studio first isolates the draft,
+worker input and selected run. If the trace is correct but the screen is
+wrong, Studio can fix the rendering directly. If the trace itself changed,
+MapGen finds the first differing input or stage. For a game-only difference,
+Map Operations identifies the exact request. Delivery compares expected and
+installed content and establishes loader selection. Live Control identifies
+the build and boot that answered. Correct installed bytes and an older
+responding build can both be true. Investigate activation before changing
+the recipe. Return to the author with the matching view or a precise limit.
+
+**A patch changes a rule.** Game Knowledge compares official inputs, the
+pinned projection and current build. If the generated policy is stale, fix
+its producer. If current policy is correct but an experiment drew the wrong
+conclusion, Map Studies corrects the comparison and identifies affected
+readers. Neither result, by itself, authorizes retuning. MapGen explains
+what would change in play. Preserve private evidence separately from the
+portable method; consult [Local Study Viewers](LOCAL-VIEWERS.md).
+
+**An operator loses a reply.** For a player choice, Live Control reports
+the strongest fact tied to the original action and boot. Play decides what
+remains lawful. For Save or Run, Map Operations reconciles the original
+request instead. The caller may know the game is available again while the
+prior effect remains unknown. The CLI exit status or Studio control must not
+suggest repeating the action on that evidence. Testing Design can challenge
+this by changing the boot between dispatch and observation. Platform can
+establish whether the intended check runs on the affected package.
+
+When two answers conflict, compare the same input, revision and observation
+window. Return the discrepancy to the owner of the first disputed fact.
+Give the requesting peer the decision, its consequence and what would
+change it. Do not pass an entire dossier downstream. Keep durable changes in
+the owning source, [product model](../PRODUCT.md) or runbook, and unresolved
+work in its existing project. Keep private receipts out of Git.
+
+## Commission and continuity
+
+The linked prompts are the role definitions. Use their exact names in a
+fresh Codex session rooted in the owning checkout. For a standing project
+thread, commission it to read its own prompt and this guide. That makes it
+a continuing peer, not proof of a native subagent launch. Confirm that it
+can find its sources, answer a real case and respond again after the
+evidence changes. Check [local skills](../../.agents/skills/README.md)
+directly at `.agents/skills/<name>/SKILL.md` if absent from the host catalog.
+When a source or live observation is unavailable, finish the supported work
+and name the decision that remains open.
+
+For ongoing work, locate the holder on `#civ7-engineering` before commissioning
+another instance. Give each standing peer its own address. Preserve the
+subscription between assignments. A saved role can be dormant. A reachable
+peer has no permission to work in the background. If unavailable, the
+director can assign bounded cover and arrange handback. Retire a commission
+only after its decisions, unique evidence, remaining risks and conditions
+for resuming have an acknowledged successor. Preserve the role when the
+underlying responsibility continues.
+
+A migration lead integrates a specific change and hands back to standing
+owners. Do not make its project sequence permanent. The existing model,
+Habitat classification, Earth science and notebook specialists remain
+available for narrower questions. For example, MapGen can ask a
+[drainage specialist](../projects/native-map-controls/steward-design.md)
+to check basin storage without transferring the recipe decision. Use the
+[existing definitions](../../.codex/agents/) for their actual limits.
