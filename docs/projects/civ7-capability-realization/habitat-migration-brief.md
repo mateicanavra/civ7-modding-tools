@@ -25,6 +25,16 @@ requires a host runtime inside the game, return that constraint to Habitat
 and revisit the design. Do not copy its rules or silently move the controller
 back to the host.
 
+Two design constraints apply across the sessions:
+
+- **One service client.** Use the service's public `./client` and native
+  in-process oRPC composition. Managed consumers declare dependencies;
+  they do not supply links. Prove the physical host-to-game crossing
+  separately without a second router, public binding helper or in-game HTTP.
+- **One verification graph.** Use Habitat's verified caller for check and
+  CI. Express Civ VII requirements as Nx tasks and dependencies within that
+  graph. Preserve what the old CI command checks, not its command string.
+
 ## What to resume
 
 Read [the frame](FRAME.md), [workstream](WORKSTREAM.md) and
@@ -63,12 +73,12 @@ are the starting point, not a claim that Civ VII has passed them.
 
 | Area | Baseline and consequence |
 | --- | --- |
-| Host and graph | Root and `.nvmrc` pin Node 22.22.0; CI selects 22.14.x. The candidate requires Node `^24.18.1`. Bun 1.3.14 meets the stated floor. Compare Nx 23.1.1 and first-party plugins with Habitat's 24.1.1 before selecting a common toolchain. Check publish and preview jobs separately. |
+| Host and graph | Root and `.nvmrc` pin Node 22.22.0; CI selects 22.14.x. The candidate requires Node `^24.18.1`. Nx 23.1.1 is the starting point. Target matched Nx 24.1.1 packages for Habitat 0.28.2 before changing the Bun lock format. Check publish and preview jobs separately. |
 | Migrations | Inspect the Nx plan for 0.5.7 repository initialization, 0.25 project checks and 0.26/0.27/0.28 generated pin updates. These have preconditions, not five mandatory installs. Review custom scripts, hooks, catalogs and patched packages explicitly. Do not initialize over the existing workspace as if it were empty. |
 | Runtime | Civ VII catalogs oRPC beta.23, Effect beta.101 and TypeBox 1.3.8. Studio Server and control depend on patched `effect-orpc`. The new SDK uses beta.54, Effect 4.2.2, TypeBox 1.4.9 and `@orpc/effect`. Trace direct imports and physical resolution per process. Prove a real handler and client share the correct runtime before retiring the patch. |
 | Checks | Main has eight project descriptors, 96 local rule manifests and 38 tracked project.json files. These are **different inventories**, not the expected evaluated count. Match resolved owners, nested providers, actual evaluated rules and required native targets. Review changes against the previous selection, not a file generated from the candidate alone. |
 | Enforcement | Root check directly invokes Nx. The new verifier checks for missing owners and tasks. Preserve root hygiene, boundaries, dead code, privacy, tests, builds and generated-output checks. Keep a single scheduler and check pre-push, agent-stop and CI independently. |
-| Services | Habitat now ships versioned service rules, generators, runtime composition and managed lifetimes. The example generator selects v5. That does not prove any version can run in Civ VII V8. Compare the selected client, context, imports and bundle with the realm constraints. Do not assume a newer service version is the desired one. |
+| Services | v5, v6 and v7 share native client construction. The generator selects v5. Choose by middleware and storage needs, not client availability. Check the emitted imports and bundle in each game realm. |
 
 At intake GitHub reported [CI](../../../.github/workflows/ci.yml) manually
 disabled. It names `habitat:verify:package` although no tracked project
@@ -177,6 +187,11 @@ ordered Graphite changes, affected callers, rollback boundary, owner and
 failure test for each. Keep one delivery stack. Require review before
 changing CI settings, shared hooks, service policy or live installations.
 
+Trace one managed caller through the exported client to the router. For
+the host-to-game hop, identify where execution changes runtime and prove
+that Play and plugins never construct transport. Reject a design that
+silently runs the controller in the host. See the [discovery comparison](habitat-migration-discovery.md).
+
 The workspace can advance while controller construction remains blocked
 only if existing callers and policy coverage stay intact. If the toolchain
 forces a runtime change, include the smallest compatible caller change in
@@ -190,7 +205,9 @@ empty. Remove a required check in a disposable fixture and prove verification
 fails. Restore it and prove the full graph passes uncached, including a real
 Grit evaluation. Verify the hook refuses a failing change. Exercise affected
 hosts and rollback. Report local, hosted and product outcomes separately;
-an inactive workflow cannot be green.
+an inactive workflow cannot be green. Compare Habitat's verified CI graph
+against the old full CI graph, including all three Civ VII verify targets.
+Prove a missing target and a failing artifact both stop the run.
 
 ### 6. Prove the first game interaction
 

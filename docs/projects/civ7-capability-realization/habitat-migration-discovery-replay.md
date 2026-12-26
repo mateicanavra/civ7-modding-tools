@@ -187,6 +187,13 @@ for (const contents of [
 }
 ```
 
+### Historical negative comparison only
+
+The proposed supplemental client was rejected. Stop above for the native
+local client probe. The following reproduces why a passing lineage check
+alone cannot establish that an extra public API is warranted. Never add
+this helper to a product service.
+
 Keep the generated local factory. For the second case add the direct
 dependency `@orpc/client@2.0.0-beta.54` to the fixture service and add this
 alongside the generated factory in `src/client.ts`:

@@ -95,14 +95,18 @@ client    -> typed callable projection of that contract
 
 The three faces are not three contracts. Consumers receive the public client.
 API plugins compose clients; they do not mount private service routers or pick
-contract leaves to manufacture parallel interfaces.
+contract leaves to manufacture parallel interfaces. In the same runtime,
+use the service's native oRPC router client. Managed consumers declare a
+service dependency and receive an invocation-scoped client. They never
+construct a transport or call a second client factory.
 
 The controller is unusual only in its execution environment, not its semantic
 model. Its TypeScript implementation and router are bundled into the controller
 mod. The portable controller definition owns the realm-local bootstrap and
 versioned global ingress around that router. The mod app bundles and installs
-the definition without owning its engine behavior. Host apps bind the
-controller's public client to that ingress through a narrow oRPC transport. The
+the definition without owning its engine behavior. An in-process call
+cannot reach another runtime. The host owns the crossing to that ingress
+over the ready Tuner connection, not an additional public service API. The
 transport owns envelopes, correlation, realm/boot validation, and the
 live-proven completion mechanism only. It knows no controller operation
 semantics.
@@ -126,8 +130,8 @@ official Civ7 corpus
 host app
   -> selected Tuner provider
   -> ready Tuner resource value
-  -> app-owned controller transport binding
-  -> public controller client
+  -> host-to-game delivery of the controller contract
+  -> realm-local ingress
 
 actor
   -> CLI or API projection
@@ -161,7 +165,7 @@ does not create a reciprocal service dependency.
 | Controller mod app | Controller definition | Host realization | App bundles and installs the exact definition and records build/install/live receipts without owning ingress behavior |
 | Controller mod app | Civ7 loader | Foreign realization | Generated, installed, loaded, and ready remain separate receipts |
 | Host app | Tuner provider | Runtime realization | App selects and scopes the provider; the provider implements the resource contract and owns concrete acquisition/use/release facts |
-| Host app | Controller | Transport binding | App supplies a ready link to the controller-owned client factory; no facade |
+| Host app | Controller | Cross-runtime delivery | Host uses ready Tuner and validates controller-issued realm and boot identity; no public link factory, second router or in-game HTTP |
 | Play | Controller | Public client dependency | One-way, semantic, and typed |
 | MapGen-runs | Controller | Public client dependency | Used only for admitted live setup/observation operations |
 | CLI/API plugin | Services | Caller projection | May translate and compose, never write owner state directly |

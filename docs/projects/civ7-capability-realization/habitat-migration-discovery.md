@@ -10,9 +10,9 @@ policy acceptance nor a VM test proves it runs inside Civ VII.
 | Question | Observed | Still required |
 | --- | --- | --- |
 | Can we keep Studio running during tooling discovery? | Four public read cases and socket release matched in three builds. | Full app, other operations, caller compatibility and rollback. |
-| Can we keep our custom CI? | Yes. Habitat supports checks-only adoption. The full preset refused our CI script and a version bump alone retained a coverage hole. | Prove check, pre-push and the CI command enforce the intended tasks. |
+| Can Habitat run Civ VII checks? | Yes by design. Its verified caller runs Nx. The full preset refused to overwrite our nonstandard script. | Prove all existing obligations survive under the native caller. |
 | Can the verifier enforce our graph? | Yes in an isolated Nx 24 graph test, including a deliberate missing edge. Nx 23 misreported existing edges. | Executed checks, protected required targets and independent approval. |
-| Can the controller live in the game? | Habitat supports a supplemental link-bound client on v5. The fixture passed in a VM with TextEncoder supplied. | Version decision, emitted import review and live realm evidence. |
+| Can the controller live in the game? | The native local client ran in a VM with TextEncoder supplied. v5 through v7 all export the client. | Prove host delivery to that same implementation, emitted imports and live realm behavior. |
 
 [Planning brief](habitat-migration-brief.md) · [Replay fixtures](habitat-migration-discovery-replay.md) ·
 [Accepted workstream](WORKSTREAM.md) · [System model](SYSTEM-MODEL.md)
@@ -104,20 +104,60 @@ successful upgrade run.
 
 - Match participating CLI and SDK versions. Review `habitat resolve --json`
   and the `review-policy` dry run before recording the selection. Preview
-  `init --checks-only` separately. Preserve CI and hook ownership.
+  `init --checks-only` separately. This limits installation scope, not CI coverage.
 - Keep `check` out of `nx.includedScripts`. Record required targets, retain
   native `verify` under each owner's check, preserve boundaries and Grit,
-  and exercise `bun scripts/habitat/check.mjs --ci` in the custom CI path.
+  and use `bun scripts/habitat/check.mjs --ci` as the root CI command.
   Prove ordinary check and pre-push reject a known failure and pass after
   repair. This does not authorize enabling the hosted workflow.
-- Habitat recognizes Nx 23.1.1 with Bun 1.3.14 and the v1 lock. That does
-  not explain away the verifier mismatch below. Keep Nx packages matched
-  and upgrade them before regenerating a newer lock format.
+- Habitat clarified at 21:34 UTC: Nx 23.1.1 with Bun 1.3.14 and the v1
+  lock is an entry point, not the verified target. Align Nx packages on
+  24.1.1 for 0.28.2 before considering Bun 1.5.0 or a new lock format.
+  Habitat owns [HAB-210](https://linear.app/mateic/issue/HAB-210). Do not
+  patch the verifier or replace lint to hide the mismatch.
 - Review the [SDK changes](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/sdk/README.md#service-authoring-and-orpc-upgrades)
   per consumer. The SDK root is empty; schema helpers live under
   `@habitat-ai/sdk/service/schema` and workspace operations use the CLI.
   Review v1, v2 and custom manifests manually. These changes do not imply
   that Studio can drop its existing bridge.
+
+### Habitat CI with Civ VII extensions
+
+Adopt the [preset commands](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/apps/habitat/src/nx/repository-preset.ts#L214-L219),
+not a second scheduler. The [verified caller](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/apps/habitat/src/nx/check-run.ts)
+runs Nx once and rejects a successful exit without a workspace verification
+receipt. Root `check` uses that caller; `ci` adds `--ci` for build, check
+and test. The hosted workflow supplies the environment and calls `bun run ci`.
+Preserve the existing hosted disablement until separately authorized.
+
+The old command selected `verify` globally. Extend each owner's `check`
+dependencies without dropping inherited edges. Use Habitat's
+[required targets](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/apps/habitat/README.md#require-a-local-task)
+to protect executable tasks against disappearance, not to duplicate them.
+
+| Owner | Keep reachable from check | Protect the executable |
+| --- | --- | --- |
+| civ7-workspace | `verify` groups documentation checks | `verify:mapgen-docs`, not the no-op group |
+| mapgen-studio | `verify` after the Vite build | Browser bundle verification |
+| mapgen-studio-ui | Package-inferred `verify` after build | Published artifacts, exports, declarations, CSS, fonts and import constraints |
+
+The [Studio UI guard](../../../packages/mapgen-studio-ui/scripts/verify.mjs#L38)
+looks for the word `verify` in the root script. It rejects the standard
+caller and accepts `echo verify`. Replace **only this wiring assertion**
+with graph enforcement in the same change. Remove an edge, then a required
+task, then break a built artifact in separate controls. Verify the right
+failure each time, restore and run uncached. Compare the full old and new
+CI graphs, not just check. Moving artifact checks under check also brings
+builds into pre-push. Compare cold and warm runs and verify that changing
+an artifact input invalidates its build. A CI-only command is not a
+substitute for a required dependency.
+
+Removing an executable while retaining the reviewed requirement tests the
+graph. Removing both tests something different: whether the PR can lower
+the requirement itself. Use Habitat's [protected comparison](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/apps/habitat/README.md#require-inherited-policy-coverage-in-ci)
+against an independently approved record, not a second policy reader in
+Studio. The reference comparison already runs the uncached CI check; do
+not launch it twice. No full candidate run has passed yet.
 
 ### Coverage before and after
 
@@ -227,18 +267,39 @@ Effect imports in this fixture. Both failed in an empty Node VM at TypeBox
 This does not establish what Civ VII provides. Without the pinned Grit
 executable the same service had eight setup failures, not nine passes.
 
-The Habitat director confirmed that [service v5](https://github.com/rawr-ai/rawr-hq-template/tree/habitat-cli-v0.28.2/.habitat/blueprints/service/versions/5/components/spine)
-allows a thin supplemental `bindClient(link)` on the sole `./client` face.
-Preserve the aggregate contract and local `createClient` calling
-`createRouterClient(router, ...)`. Lineage verifies only that constructor.
-The host supplies the link and owns transport, trust and lifecycle. If the
-helper pulls game code into the host, test a type-only `Client` import and
-host-side `createORPCClient(link)` instead. No second router or HTTP layer
-is required. Check emitted imports and both success and failure through
-the packaged VM boundary. HAB-124 is not a prerequisite.
+### Native composition, not a second client API
 
-Keep native execution in the game. Do not import the managed host runtime into the mod, choose a
-completion protocol or relax the V8 boundary. Prove exact vendor imports,
+Reject the supplemental factory as a product design. A passing local
+lineage check did not establish a need for that helper. The
+[released policies](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/apps/habitat/README.md#older-service-policies)
+share the same native client requirement. v5 requires the root base export.
+v6 permits omission without root middleware. v7 also permits stores without
+SQL migrations. These are not successive client generations.
+
+Follow the released platform's own path:
+
+1. The [catalog service](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/services/catalog/src/client.ts) exports
+   its contract, local `createClient` and sealed service from `./client`.
+   Both local and managed construction use native `createRouterClient`
+   over the same private router. Internal SDK `clients.bind` supplies
+   invocation context; it is not a transport API for consumers.
+2. The [plugin](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/plugins/cli/topics/foundation/src/services.ts)
+   declares `useService(serviceRuntimeExport, ...)`. Its
+   [command](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/plugins/cli/topics/foundation/src/commands/check.ts)
+   receives the client and calls it with invocation context. The
+   [managed parent service fixture](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/sdk/test/fixtures/runtime-binding-fixture.ts#L194-L220)
+   shows the corresponding `serviceDep` path. Neither caller wires a link.
+3. Distinguish that local dependency from the physical Tuner crossing.
+   The CLI and Studio host do not share a JS runtime with the game.
+   Review how the host delivers one typed request to the existing game
+   ingress without moving the controller into the host, exposing transport
+   to Play or adding a second router. Prove packaged success and failure,
+   one dispatch, and no game implementation imported by the host. A VM
+   fixture is not a live realm. HAB-124 is not a prerequisite.
+
+Keep native execution in the game. Do not import the managed host runtime
+into the mod, choose a completion protocol or relax the V8 boundary.
+Prove exact vendor imports,
 boot and realm identity, wrong-target refusal, async completion and
 shell/game transitions later. Play retains intent and no-repeat decisions.
 
