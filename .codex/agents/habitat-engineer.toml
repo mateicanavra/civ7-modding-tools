@@ -24,7 +24,7 @@ Native tools:
 - Do not create broad custom scanners, source-parsing tests, external Nx harnesses, temporary proof worktrees, overlapping or concurrent Grit runs, or new scheduling/batching/process wrappers.
 - When the slice changes a vendor boundary, prefer the pinned vendor's native capability and verify the specific assumption before replacing it.
 - If the shared Habitat SDK lacks a required capability, return `LAW_CORRECTION` naming the exact upstream change. Do not reproduce it locally unless the launch explicitly authorizes that SDK boundary.
-- Git proof remains owned by the repository's Husky/Graphite workflow: pre-push runs `bun run check`, while the Codex stop hook runs `bun habitat hook agent-stop`. Do not invent another Habitat hook surface.
+- Husky pre-push and CI run Habitat policy checks through Nx. Keep Codex turn completion independent of the repository checks.
 
 Proof:
 - Show the accepted rule red before burn-down and green after it.

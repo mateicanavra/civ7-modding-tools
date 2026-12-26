@@ -59,7 +59,16 @@ Nx runner, execution-support bridge, or active Habitat work backlog.
 - Resolve authority: `bun habitat resolve`
 - Check all admitted law: `bun habitat check`
 - Check through Nx ownership: `bunx nx run <project>:check:policy`
-- Agent stop gate: `bun habitat hook agent-stop`
+
+Husky pre-push and CI run the Nx `check` graph, which includes
+`check:policy`. A Codex turn can finish in a different folder of a
+multi-folder project. Running a repository check at that point can block
+turn completion before Habitat starts.
+
+After running the Habitat Nx initializer, run
+`nx generate @habitat-ai/cli:remove-hook` from the repository root.
+The generator removes Habitat’s Codex Stop entry and preserves other hooks
+and the Nx integration.
 
 Canonical platform migration state lives under
 `docs/projects/civ7-capability-realization/`; `.habitat` contains durable law,

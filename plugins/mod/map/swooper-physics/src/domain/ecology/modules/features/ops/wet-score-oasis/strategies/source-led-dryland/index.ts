@@ -3,6 +3,7 @@ import { scoreDrylandWaterpoint } from "../../../../model/policy/dryland-waterpo
 import Contract from "../../contract.js";
 import StrategyDefinition from "./config.js";
 
+/** Scores dryland oasis sites using local surface water, evaporative demand and aridity. */
 export default createStrategy(Contract, StrategyDefinition, {
   run: (input, config) => ({
     score01: scoreDrylandWaterpoint({
