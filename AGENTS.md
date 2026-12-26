@@ -73,11 +73,11 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
   shared packets into this repository. Local `.habitat` authority is limited
   to qualified Civ7 Grit and structure rules described in
   `.habitat/AUTHORITY.md`.
-- Husky pre-push runs the repository-owned `bun run check` graph. The Codex
-  stop hook delegates only to `bun habitat hook agent-stop`; Habitat does not
-  own a pre-commit or pre-push command surface. Resource publishing is an
-  explicit command path documented in `docs/process/resources-submodule.md`,
-  not a hidden hook side effect.
+- Husky pre-push runs `bun run check` and CI runs `bun run ci`. Both use Nx
+  to run Habitat policy checks. Keep Codex turn completion independent of
+  the working directory. After Habitat initialization, follow the hook
+  removal instructions in `.habitat/AUTHORITY.md`. Publish resources only
+  through the explicit workflow in `docs/process/resources-submodule.md`.
 - Project-plane import boundaries are enforced by
   `nx run civ7-workspace:check:boundaries`. See
   `docs/projects/habitat-harness/taxonomy.md` before changing `kind:*` tags or

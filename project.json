@@ -77,7 +77,7 @@
       "executor": "nx:noop",
       "cache": false,
       "outputs": [],
-      "dependsOn": ["check:hygiene", "check:boundaries", "check:dead-code", "check:privacy"]
+      "dependsOn": ["check:hygiene", "check:boundaries", "check:dead-code", "check:privacy", "check:policy"]
     },
     "verify": {
       "executor": "nx:noop",
