@@ -96,6 +96,11 @@ without assuming that a hosted workflow ran.
 
 ## Session briefs
 
+**Before using the intake numbers or the August physical layout**, read
+[the reconciliation decisions](pre-migration-reconciliation.md) and the
+[native request-flow review](habitat-native-review.md). The initial counts
+and release comparisons below are historical inputs, not an execution queue.
+
 Each numbered brief is a separate goal. The director accepts the handoff
 or returns the specific disputed decision. Sessions 2 and 3 can start from
 the same inventory; session 4 uses both. These briefs authorize no rollout.
@@ -182,9 +187,15 @@ their own work.
 ### 4. Review the migration design
 
 **Goal:** Obtain a go/no-go decision on the workspace change and an
-independent decision on controller construction. Present the smallest
-ordered Graphite changes, affected callers, rollback boundary, owner and
-failure test for each. Keep one delivery stack. Require review before
+independent decision on controller construction. Before designing a delivery
+stack, map each retained behavior to the actual destination tree. For each
+system, name the exact files to keep, add, move, generate or remove, their
+public exports, dependency direction, runtime, owner and callers. Trace a
+normal request, refusal, cancellation and shutdown across those files.
+Show the app profile and provider selections, the in-game bundle boundary,
+the independent proof and the rollback point. Distinguish installed SDK
+requirements from product decisions. Only then derive the smallest ordered
+Graphite changes. Keep one delivery stack. Require review before
 changing CI settings, shared hooks, service policy or live installations.
 
 Trace one managed caller through the exported client to the router. For
