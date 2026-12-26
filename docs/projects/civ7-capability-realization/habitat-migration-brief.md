@@ -92,6 +92,11 @@ the same inventory; session 4 uses both. These briefs authorize no rollout.
 
 ### 1. Recover the migration boundary
 
+See [Session 01 findings](habitat-migration-discovery.md) and the
+[replay fixtures](habitat-migration-discovery-replay.md) for measured
+results. In particular, the root catalog above does not describe the
+runtime actually loaded by Studio.
+
 **Goal:** Give the director a reproducible comparison of current main and
 the supported release. Determine what already works, what the release
 changes, and whether the controller can be expressed without host imports.
