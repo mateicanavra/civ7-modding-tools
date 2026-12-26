@@ -233,8 +233,7 @@ host app
   -> acquire Tuner
   -> discover App UI
   -> verify realm + controller boot
-  -> bind controller client to narrow transport
-  -> invoke typed procedure envelope
+  -> deliver typed procedure envelope to the realm-local ingress
   -> prove ingress and actual controller contract round-trip
   -> select direct result or later correlated observation from live evidence
 ```
@@ -264,7 +263,8 @@ civ7-play   -> civ7-controller
 mapgen-runs -> civ7-controller
 ```
 
-Apps construct both clients and providers but own no service semantics. The
+Apps compose providers and services but own no service semantics. Consumers
+use the service's public client, without binding a link. The
 controller mod app realizes the controller router; it does not create a second
 controller contract. The host link transports that same contract; it is not a
 facade.
