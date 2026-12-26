@@ -10,9 +10,9 @@ policy acceptance nor a VM test proves it runs inside Civ VII.
 | Question | Observed | Still required |
 | --- | --- | --- |
 | Can we keep Studio running during tooling discovery? | Four public read cases and socket release matched in three builds. | Full app, other operations, caller compatibility and rollback. |
-| Can we trust the default upgrade? | No. Migration 1 of 5 refused the custom CI script. The plain CLI upgrade preserved an existing coverage hole. | Confirm the supported path for a customized consumer. |
+| Can we keep our custom CI? | Yes. Habitat supports checks-only adoption. The full preset refused our CI script and a version bump alone retained a coverage hole. | Prove check, pre-push and the CI command enforce the intended tasks. |
 | Can the verifier enforce our graph? | Yes in an isolated Nx 24 graph test, including a deliberate missing edge. Nx 23 misreported existing edges. | Executed checks, protected required targets and independent approval. |
-| Can the controller live in the game? | Local service plus link-bound factory passed the v5 fixture. Browser bundle needed TextEncoder. | Supported public binding, version decision, import closure and live realm evidence. |
+| Can the controller live in the game? | Habitat supports a supplemental link-bound client on v5. The fixture passed in a VM with TextEncoder supplied. | Version decision, emitted import review and live realm evidence. |
 
 [Planning brief](habitat-migration-brief.md) · [Replay fixtures](habitat-migration-discovery-replay.md) ·
 [Accepted workstream](WORKSTREAM.md) · [System model](SYSTEM-MODEL.md)
@@ -75,9 +75,9 @@ proxy for this work.
 
 ## Where the upgrade stops
 
-Use the [Nx two-stage migration](https://nx.dev/docs/features/automate-updating-dependencies)
-in isolation. With `NX_DAEMON=false NX_NO_CLOUD=true HUSKY=0 CI=true` and
-Node 24.19.0, run from a frozen baseline:
+To reproduce the [Nx two-stage migration](https://nx.dev/docs/features/automate-updating-dependencies)
+refusal, not to upgrade Civ VII, run in isolation from a frozen baseline
+with `NX_DAEMON=false NX_NO_CLOUD=true HUSKY=0 CI=true` and Node 24.19.0:
 
 ```sh
 bunx --no-install nx migrate @habitat-ai/cli@0.28.2 --agentic=false
@@ -91,10 +91,33 @@ The plan changed one direct pin. The last command failed at
 Full init dry-run refused the same script. Civ VII includes `verify`;
 the recognized predecessor does not. The 0.25 project checks and
 0.26/0.27/0.28 generated pin migrations **did not run**. Their generated
-project preconditions are not blanket permission to skip them. Ask Habitat
-to confirm the [checks-only path](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/apps/habitat/README.md#adopt-the-check-while-keeping-your-own-tools)
-for this custom consumer before choosing it. Do not remove verification
-to get the preset to run.
+project preconditions still need review. Do not remove verification to get
+the preset to run.
+
+### Supported route for review
+
+The Habitat director confirmed the [checks-only path](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/apps/habitat/README.md#adopt-the-check-while-keeping-your-own-tools)
+for this custom workspace on 2026-12-26 (Agent Bus replies at 21:25 UTC).
+No intermediate deployment is mandatory. Civ VII owns the pin and source
+changes the preset would otherwise make. This is support guidance, not a
+successful upgrade run.
+
+- Match participating CLI and SDK versions. Review `habitat resolve --json`
+  and the `review-policy` dry run before recording the selection. Preview
+  `init --checks-only` separately. Preserve CI and hook ownership.
+- Keep `check` out of `nx.includedScripts`. Record required targets, retain
+  native `verify` under each owner's check, preserve boundaries and Grit,
+  and exercise `bun scripts/habitat/check.mjs --ci` in the custom CI path.
+  Prove ordinary check and pre-push reject a known failure and pass after
+  repair. This does not authorize enabling the hosted workflow.
+- Habitat recognizes Nx 23.1.1 with Bun 1.3.14 and the v1 lock. That does
+  not explain away the verifier mismatch below. Keep Nx packages matched
+  and upgrade them before regenerating a newer lock format.
+- Review the [SDK changes](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/sdk/README.md#service-authoring-and-orpc-upgrades)
+  per consumer. The SDK root is empty; schema helpers live under
+  `@habitat-ai/sdk/service/schema` and workspace operations use the CLI.
+  Review v1, v2 and custom manifests manually. These changes do not imply
+  that Studio can drop its existing bridge.
 
 ### Coverage before and after
 
@@ -204,9 +227,17 @@ Effect imports in this fixture. Both failed in an empty Node VM at TypeBox
 This does not establish what Civ VII provides. Without the pinned Grit
 executable the same service had eight setup failures, not nine passes.
 
-Ask Habitat to confirm support for the supplemental client on the same
-public face. Keep transport binding on the host and native execution in
-the game. Do not import the managed host runtime into the mod, choose a
+The Habitat director confirmed that [service v5](https://github.com/rawr-ai/rawr-hq-template/tree/habitat-cli-v0.28.2/.habitat/blueprints/service/versions/5/components/spine)
+allows a thin supplemental `bindClient(link)` on the sole `./client` face.
+Preserve the aggregate contract and local `createClient` calling
+`createRouterClient(router, ...)`. Lineage verifies only that constructor.
+The host supplies the link and owns transport, trust and lifecycle. If the
+helper pulls game code into the host, test a type-only `Client` import and
+host-side `createORPCClient(link)` instead. No second router or HTTP layer
+is required. Check emitted imports and both success and failure through
+the packaged VM boundary. HAB-124 is not a prerequisite.
+
+Keep native execution in the game. Do not import the managed host runtime into the mod, choose a
 completion protocol or relax the V8 boundary. Prove exact vendor imports,
 boot and realm identity, wrong-target refusal, async completion and
 shell/game transitions later. Play retains intent and no-repeat decisions.
@@ -237,7 +268,7 @@ selection, caller, boundary rules, hooks and resource gitlink together.
 Reinstall from frozen inputs and repeat the public read, disposal, negative
 controls and owner/task comparison. A clean worktree is not a rollback test.
 
-Next review: confirm the custom-consumer route and grouped Nx change,
-then the controller's supported face and required runtime evidence. Recheck
+Next review: assess the checks-only route and grouped Nx change,
+then the service version and required runtime evidence. Recheck
 main, hook ownership and release tags at that time. Do not mark the upgrade,
 hosted CI, rollback or live controller green from this discovery.
