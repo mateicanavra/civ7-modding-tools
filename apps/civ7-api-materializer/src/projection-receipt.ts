@@ -4,10 +4,12 @@ import { join } from "node:path";
 import { type DeclarationEmission, emitBaseDeclarationProjection } from "./declaration-emit.js";
 import { buildBaseModuleCatalog, type ModuleCatalog } from "./module-catalog.js";
 import {
+  CIV7_GAME_UI_MODULE_RESOLUTION_FILE,
   CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE,
-  type MapScriptModuleResolution,
+  type ModuleResolution,
+  projectGameUiModuleResolution,
   projectMapScriptModuleResolution,
-  renderMapScriptModuleResolution,
+  renderModuleResolution,
 } from "./module-resolution.js";
 import {
   EXPECTED_BASE_MAP_SCRIPT_ROOT_COUNT,
@@ -16,7 +18,7 @@ import {
 } from "./realms.js";
 import { collectBaseSourceMapEvidence, compareUtf8 } from "./source-maps.js";
 
-const DECLARATION_PROJECTION_SCHEMA_VERSION = 5 as const;
+const DECLARATION_PROJECTION_SCHEMA_VERSION = 6 as const;
 
 const EXPECTED_BASE_SOURCE_MAP_COUNT = 1472;
 const EXPECTED_EMBEDDED_TYPESCRIPT_SOURCE_COUNT = 990;
@@ -35,6 +37,18 @@ interface ProjectionSourceSnapshot {
   readonly totalBytes: number;
   readonly applicationVersion: string;
   readonly steamBuildId: string;
+}
+
+interface ResolutionReceipt<Path extends string> {
+  readonly path: Path;
+  readonly rootIds: readonly string[];
+  readonly moduleIds: readonly string[];
+  readonly sha256: string;
+}
+
+interface Resolutions {
+  readonly mapScript: ModuleResolution;
+  readonly appUiGame: ModuleResolution;
 }
 
 export interface DeclarationProjectionReceipt {
@@ -77,12 +91,8 @@ export interface DeclarationProjectionReceipt {
     readonly sha256: string;
   };
   readonly moduleResolution: {
-    readonly mapScript: {
-      readonly path: typeof CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE;
-      readonly rootIds: readonly string[];
-      readonly moduleIds: readonly string[];
-      readonly sha256: string;
-    };
+    readonly mapScript: ResolutionReceipt<typeof CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE>;
+    readonly appUiGame: ResolutionReceipt<typeof CIV7_GAME_UI_MODULE_RESOLUTION_FILE>;
   };
 }
 
@@ -90,7 +100,7 @@ export interface OfficialBaseDeclarationProjection {
   readonly catalog: ModuleCatalog;
   readonly declarations: DeclarationEmission;
   readonly realms: RealmProjection;
-  readonly mapScriptResolution: MapScriptModuleResolution;
+  readonly moduleResolution: Resolutions;
   readonly receipt: DeclarationProjectionReceipt;
   readonly receiptText: string;
 }
@@ -200,13 +210,25 @@ function uniqueCompiledOnlyTargets(declarations: DeclarationEmission): readonly 
   ].sort(compareUtf8);
 }
 
+function resolutionReceipt<Path extends string>(
+  path: Path,
+  resolution: ModuleResolution
+): ResolutionReceipt<Path> {
+  return {
+    path,
+    rootIds: resolution.rootIds,
+    moduleIds: resolution.modules.map((module) => module.virtualId),
+    sha256: sha256(renderModuleResolution(resolution)),
+  };
+}
+
 /** Constructs the deterministic receipt without writing generated authority files. */
 export async function buildDeclarationProjectionReceipt(
   snapshotRoot: string,
   catalog: ModuleCatalog,
   declarations: DeclarationEmission,
   realms: RealmProjection,
-  mapScriptResolution: MapScriptModuleResolution
+  moduleResolution: Resolutions
 ): Promise<DeclarationProjectionReceipt> {
   const embeddedSources = catalog.sourceMaps.embeddedTypeScriptSources;
   const compiledBarrelCount = catalog.declarationModules.filter(
@@ -257,12 +279,11 @@ export async function buildDeclarationProjectionReceipt(
       sha256: sha256(realmManifest(realms)),
     },
     moduleResolution: {
-      mapScript: {
-        path: CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE,
-        rootIds: mapScriptResolution.rootIds,
-        moduleIds: mapScriptResolution.modules.map((module) => module.virtualId),
-        sha256: sha256(renderMapScriptModuleResolution(mapScriptResolution)),
-      },
+      mapScript: resolutionReceipt(
+        CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE,
+        moduleResolution.mapScript
+      ),
+      appUiGame: resolutionReceipt(CIV7_GAME_UI_MODULE_RESOLUTION_FILE, moduleResolution.appUiGame),
     },
   };
 }
@@ -326,20 +347,23 @@ export async function projectOfficialBaseDeclarations(
   const catalog = await buildBaseModuleCatalog(snapshotRoot, sourceMaps);
   const declarations = emitBaseDeclarationProjection(catalog);
   const realms = await projectDeclarationRealms(snapshotRoot, catalog, declarations.edges);
-  const mapScriptResolution = projectMapScriptModuleResolution(declarations);
+  const moduleResolution = {
+    mapScript: projectMapScriptModuleResolution(declarations),
+    appUiGame: projectGameUiModuleResolution(declarations, realms.game),
+  };
   assertOfficialProjectionProfile(catalog, declarations, realms);
   const receipt = await buildDeclarationProjectionReceipt(
     snapshotRoot,
     catalog,
     declarations,
     realms,
-    mapScriptResolution
+    moduleResolution
   );
   return {
     catalog,
     declarations,
     realms,
-    mapScriptResolution,
+    moduleResolution,
     receipt,
     receiptText: `${JSON.stringify(receipt, null, 2)}\n`,
   };

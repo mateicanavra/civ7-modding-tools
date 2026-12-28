@@ -19,6 +19,7 @@
       "import": "./src/provenance.ts"
     },
     "./map-resolution": "./src/map-resolution.json",
+    "./app-ui-game-resolution": "./src/app-ui-game-resolution.json",
     "./map-script": {
       "types": "./src/map-script.d.ts"
     },

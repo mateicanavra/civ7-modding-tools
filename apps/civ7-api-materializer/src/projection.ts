@@ -3,8 +3,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, sep } from "node:path";
 import {
+  CIV7_GAME_UI_MODULE_RESOLUTION_FILE,
   CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE,
-  renderMapScriptModuleResolution,
+  renderModuleResolution,
 } from "./module-resolution.js";
 import {
   type OfficialBaseDeclarationProjection,
@@ -97,7 +98,7 @@ function realmModuleReferences(
 function catalogValue(projection: OfficialBaseDeclarationProjection): unknown {
   const { declarations, realms } = projection;
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     modules: declarations.shards.map((shard) => ({
       id: shard.virtualId,
       source: shard.sourcePath,
@@ -116,15 +117,13 @@ function catalogValue(projection: OfficialBaseDeclarationProjection): unknown {
       game: realms.game,
       map: realms.map,
     },
-    moduleResolution: {
-      mapScript: projection.receipt.moduleResolution.mapScript,
-    },
+    moduleResolution: projection.receipt.moduleResolution,
   };
 }
 
 function provenanceValue(projection: OfficialBaseDeclarationProjection): unknown {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     receipt: projection.receipt,
     diagnostics: projection.declarations.shards.flatMap((shard) =>
       shard.diagnostics.map((diagnostic) => ({
@@ -172,7 +171,11 @@ function renderApiProjection(
     },
     {
       path: CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE,
-      text: renderMapScriptModuleResolution(projection.mapScriptResolution),
+      text: renderModuleResolution(projection.moduleResolution.mapScript),
+    },
+    {
+      path: CIV7_GAME_UI_MODULE_RESOLUTION_FILE,
+      text: renderModuleResolution(projection.moduleResolution.appUiGame),
     },
   ];
   for (const shard of projection.declarations.shards) {

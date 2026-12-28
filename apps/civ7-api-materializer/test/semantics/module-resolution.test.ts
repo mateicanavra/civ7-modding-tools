@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import type { DeclarationEdge, DeclarationEmission } from "../../src/declaration-emit.js";
 import {
   CIV7_MAP_SCRIPT_MODULE_ROOT_IDS,
+  projectGameUiModuleResolution,
   projectMapScriptModuleResolution,
 } from "../../src/module-resolution.js";
 
@@ -268,5 +269,114 @@ describe("Civ7 map-script module resolution", () => {
     const negativeDiagnostics = ts.getPreEmitDiagnostics(negativeProgram);
     expect(negativeDiagnostics.map((diagnostic) => diagnostic.code)).toEqual([2307]);
     expect(diagnosticsText(negativeDiagnostics)).toContain(unlistedId);
+  });
+});
+
+describe("Civ7 game UI module resolution", () => {
+  const context = "/core/ui/context-manager/context-manager.js";
+  const input = "/core/ui/input/input-support.js";
+  const game = { realm: "game", moduleIds: [context, input] } as const;
+
+  test("limits the selected closure to game declarations and the known UI event augmentation", () => {
+    const root = shard(context, { edges: [declarationEdge(context, input)] });
+    const dependency = shard(input, { globalAugmentationCount: 1 });
+    const declarations = { shards: [dependency, shard("/core/ui/unselected.js"), root] };
+    const resolution = projectGameUiModuleResolution(declarations, game);
+    expect(resolution.rootIds).toEqual([context]);
+    expect(Object.keys(resolution.config.compilerOptions.paths)).toEqual([context, input]);
+    expect(() => projectGameUiModuleResolution(declarations, { ...game, realm: "shell" })).toThrow(
+      "requires the game realm"
+    );
+    expect(() =>
+      projectGameUiModuleResolution(declarations, { ...game, moduleIds: [context] })
+    ).toThrow("outside the game realm");
+    expect(() =>
+      projectGameUiModuleResolution(
+        { shards: [root, { ...dependency, globalAugmentationCount: 2 }] },
+        game
+      )
+    ).toThrow("refuses global augmentation");
+    expect(() => projectGameUiModuleResolution({ shards: [root] }, game)).toThrow("has no shard");
+    expect(() =>
+      projectGameUiModuleResolution(
+        { shards: [shard(context, { edges: [declarationEdge(context, input, "compiled-only")] })] },
+        game
+      )
+    ).toThrow("refuses compiled-only edge");
+    const mapRoot = CIV7_MAP_SCRIPT_MODULE_ROOT_IDS[0];
+    expect(() =>
+      projectMapScriptModuleResolution({
+        shards: [
+          ...rootShards(
+            new Map([[mapRoot, shard(mapRoot, { edges: [declarationEdge(mapRoot, input)] })]])
+          ),
+          dependency,
+        ],
+      })
+    ).toThrow("refuses global augmentation");
+  });
+
+  test("resolves the real game activity signature and preserves incomplete declarations", async () => {
+    const root = await tempRoot();
+    await mkdir(join(root, "node_modules/@civ7"), { recursive: true });
+    await symlink(apiRoot, join(root, "node_modules/@civ7/api"), "dir");
+    await writeJson(join(root, "package.json"), { type: "module" });
+    const consumer = join(root, "consumer.ts");
+    await writeFile(
+      consumer,
+      [
+        'import type { ContextManager } from "/core/ui/context-manager/context-manager.js";',
+        "type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;",
+        "type Active = typeof ContextManager.isGameActive;",
+        "const exact: Same<Active, () => boolean> = true;",
+        "// @ts-expect-error The return of noUserInput is unresolved and must not serve as boolean evidence.",
+        "const untyped: Same<ReturnType<typeof ContextManager.noUserInput>, boolean> = true;",
+        "// @ts-expect-error No fallback to an untyped receiver.",
+        "type Misspelled = typeof ContextManager.isGameActiv;",
+        "// @ts-expect-error A map support module must stay outside the game UI resolution.",
+        'import type * as MapSupport from "/base-standard/maps/map-globals.js";',
+      ].join("\n")
+    );
+    const config = join(root, "tsconfig.json");
+    await writeJson(config, {
+      extends: "@civ7/api/app-ui-game-resolution",
+      compilerOptions: {
+        strict: true,
+        noEmit: true,
+        target: "ES2022",
+        module: "NodeNext",
+        types: [],
+      },
+      files: ["consumer.ts"],
+    });
+    const parsed = parseProject(config);
+    expect(diagnosticsText(parsed.errors)).toBe("");
+    expect(Object.keys(parsed.options.paths ?? {})).toEqual([context, input]);
+    expect(parsed.options.skipLibCheck).not.toBe(true);
+    const program = ts.createProgram(parsed.fileNames, parsed.options);
+    // The selected method is explicit. Keep unrelated missing engine names visible.
+    const diagnostics = ts.getPreEmitDiagnostics(program);
+    const missingNames = diagnostics.map((diagnostic) => {
+      if (
+        diagnostic.code !== 2304 ||
+        !diagnostic.file?.isDeclarationFile ||
+        diagnostic.start === undefined ||
+        diagnostic.length === undefined
+      ) {
+        return diagnosticsText([diagnostic]);
+      }
+      return diagnostic.file.text.slice(diagnostic.start, diagnostic.start + diagnostic.length);
+    });
+    expect(missingNames.sort()).toEqual([
+      "InputActionStatuses",
+      "InputActionStatuses",
+      "InputActionStatuses",
+      "InputNavigationAction",
+      "InputNavigationAction",
+      "PlayerId",
+      "PlayerId",
+      "UIViewChangeMethod",
+      "UIViewChangeMethod",
+    ]);
   });
 });
