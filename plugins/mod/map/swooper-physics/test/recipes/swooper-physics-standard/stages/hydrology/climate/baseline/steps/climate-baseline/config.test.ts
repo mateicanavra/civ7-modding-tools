@@ -19,8 +19,7 @@ const setup = admitMapSetup({
   latitudeBounds: standardMapConfig.latitudeBounds,
 });
 
-function normalizeDryness(dryness: "wet" | "mix" | "dry", authoredWetnessScale = 1) {
-  if (!ClimateBaselineStep.normalize) throw new Error("Climate baseline must normalize dryness.");
+function compileDryness(dryness: "wet" | "mix" | "dry", authoredWetnessScale: number) {
   const stageConfig = createStandardRecipeTestConfig()["hydrology-climate-baseline"];
   const forcing = stageConfig["climate-baseline"].computeMoistureForcing;
   if (forcing.strategy !== "source-limited") {
@@ -45,6 +44,12 @@ function normalizeDryness(dryness: "wet" | "mix" | "dry", authoredWetnessScale =
     rawSteps["climate-baseline"],
     "/hydrology-climate-baseline/climate-baseline"
   );
+  return { knobs, config };
+}
+
+function normalizeDryness(dryness: "wet" | "mix" | "dry", authoredWetnessScale = 1) {
+  if (!ClimateBaselineStep.normalize) throw new Error("Climate baseline must normalize its controls.");
+  const { knobs, config } = compileDryness(dryness, authoredWetnessScale);
   return validateSchemaValueForTest(
     climateBaselineConfig.schema,
     ClimateBaselineStep.normalize(config, { setup, knobs }),
@@ -53,6 +58,14 @@ function normalizeDryness(dryness: "wet" | "mix" | "dry", authoredWetnessScale =
 }
 
 describe("hydrology climate-baseline authoring", () => {
+  it("compiles the authored ceiling once, before step normalization", () => {
+    for (const [dryness, effective] of [["wet", 2.3], ["mix", 2], ["dry", 1.7]] as const) {
+      const { config } = compileDryness(dryness, 2);
+      expect(config.computeMoistureForcing.config.wetnessScale).toBeCloseTo(effective, 6);
+      expect(normalizeDryness(dryness, 2).computeMoistureForcing).toEqual(config.computeMoistureForcing);
+    }
+  });
+
   it("preserves each shipped map's demand coefficients at the baseline owner", () => {
     const directory = new URL("../../../../../../../../../src/maps/configs/", import.meta.url);
     const filenames = readdirSync(directory).filter((name) => name.endsWith(".config.json"));

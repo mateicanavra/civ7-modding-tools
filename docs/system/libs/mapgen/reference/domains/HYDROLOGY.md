@@ -152,6 +152,15 @@ local source/extraction. Adaptive integration passes depend on grid spacing and
 the authored reference speed; the prescribed interval and empirical rates do
 not establish metres per second or millimetres per year.
 
+The Standard authoring envelope allows zero through twice the shipped marine
+supply (0–1800), background extraction (0–2.4), ascent extraction (0–8) and
+wetness multiplier (0–2). The wet preset can raise the effective multiplier
+to 2.3 after admission. The gradient reference is a divisor: 150–600 allows
+half to double the shipped sensitivity without a singularity. Transport speed
+is 0–80 so the fastest setting retains the shipped integration budget
+(185 passes at width 84, 234 at width 106 per member). These are supported
+input ranges, not physical calibration or caps on rainfall.
+
 Only initially admitted external marine water supplies atmospheric moisture,
 with prescribed SST, ice and wind dependence. Land and finite inland water are
 not sources. Terrain extraction uses signed incoming ascent toward land, with
