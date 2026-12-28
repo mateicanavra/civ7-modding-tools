@@ -73,11 +73,16 @@ interface Option<Type extends OptionType, Value extends OptionValue> {
      * description is the localization key for the tooltip text
      */
     description?: string;
+    /**
+     * disabledDescription is the localization key for the tooltip text when the option is disabled.
+     */
+    disabledDescription?: string;
     isDisabled?: boolean;
     isHidden?: boolean;
     initListener?: Type extends OptionType.Editor ? never : OptionInitHandler;
     updateListener?: Type extends OptionType.Editor ? never : OptionUpdateHandler;
     restoreListener?: OptionRestoreHandler;
+    refreshTooltip?: () => void;
     forceRender?: () => void;
 }
 export type CheckboxInfo = Option<OptionType.Checkbox, boolean>;

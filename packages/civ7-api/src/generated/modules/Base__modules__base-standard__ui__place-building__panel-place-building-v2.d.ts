@@ -9,6 +9,7 @@ declare class PlaceBuildingPanelV2 extends Panel {
     private subsystemFrame;
     private selectedDiv;
     private constructibleDetails;
+    private districtWarning;
     private minimizedDiv;
     private maximizedDiv;
     private footerContainer;

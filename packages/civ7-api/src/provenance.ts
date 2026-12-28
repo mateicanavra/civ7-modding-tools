@@ -6,29 +6,29 @@ export const provenance = {
     "schemaVersion": 5,
     "sourceSnapshot": {
       "receiptPath": ".civ7-source-receipt.json",
-      "sourceReceiptSha256": "769f010f408319dde56f5784df5e8d32faf8da73b5063ff21b828afa353a9bee",
+      "sourceReceiptSha256": "d55a0cff2d58e016c1e852f9a7a81d7be2a2e6739e17e1bdd00c92daf4362b81",
       "profileId": "civ7-official-api-v1",
-      "sha256": "53565e40b47ecb374555868508a639175f8d64d793661c182c03dfc0620de391",
-      "fileCount": 10794,
-      "totalBytes": 192637392,
-      "applicationVersion": "Civilization VII version 1.5.0.43 (1311346)",
-      "steamBuildId": "25516395"
+      "sha256": "50a8666f0bc299b2f57c74877cd65b9d65c5faa69a94fd19831d8c9ea98fe568",
+      "fileCount": 10880,
+      "totalBytes": 195231212,
+      "applicationVersion": "Civilization VII version 1.5.1.38 (1334128)",
+      "steamBuildId": "26660673"
     },
     "compiler": {
       "name": "typescript",
       "version": "6.0.3"
     },
     "sources": {
-      "sourceMapCount": 1433,
-      "embeddedTypeScriptCount": 960,
-      "tsCount": 716,
-      "tsxCount": 244,
-      "ignoredEmbeddedSourceCount": 261,
-      "sha256": "392585864e1030abbf6b301cc65bbb8ddee9742c3b2fb311ac5c41f727e2e925"
+      "sourceMapCount": 1472,
+      "embeddedTypeScriptCount": 990,
+      "tsCount": 736,
+      "tsxCount": 254,
+      "ignoredEmbeddedSourceCount": 266,
+      "sha256": "d638c3d919a8aefca3e7f039da9ddd1ec1eda020fe9f368234e8554a1eca28c3"
     },
     "modules": {
-      "shardCount": 965,
-      "embeddedTypeScriptCount": 960,
+      "shardCount": 995,
+      "embeddedTypeScriptCount": 990,
       "compiledBarrelCount": 3,
       "compiledImportBarrelCount": 2,
       "flatOutputFileNameMaxLength": 117,
@@ -125,14 +125,14 @@ export const provenance = {
       "compiledOnlyEdgeTargets": [
         "/core/ui/stateful-icon/index.js"
       ],
-      "sha256": "bb6ad6249242f4ca04f8d5fa952aae92c8fc365c797501f2e81e126a003b137d"
+      "sha256": "f7e1cd3b98f270cb414ca6570a1dcef1117f6019e28802aca1d1c82334c333e4"
     },
     "emission": {
-      "diagnosticCount": 2537,
-      "diagnosticsSha256": "d2bd7ece29e0a0668432555dbe866ee6a89c4c04ecb277287be48ad65205095f",
-      "globalAugmentationCount": 155,
-      "globalAugmentationsSha256": "4dce6511bceb58b94dac4d47672024cbd4767d5d778bb63f2dd3613bdf0d17ff",
-      "edgesSha256": "2da019fa7e3b7b44f3b92a6bff60c9642ca03f3fdae49389dad2a368d0624f98",
+      "diagnosticCount": 2614,
+      "diagnosticsSha256": "7abd36c24fb0b9e143c6bcf54250f8b229dbc2bc13d98c811ec277fcf69c2887",
+      "globalAugmentationCount": 157,
+      "globalAugmentationsSha256": "6d0b0ce0cf2cd8e099887e945c7991a1c41f9f5a85568e355f284292d29317bf",
+      "edgesSha256": "ab917d0a4b8116e903e1592310f6ac42aa6702c4ca551941db35a345fb800281",
       "runtimeStylesheetImports": [
         {
           "fromVirtualId": "/base-standard/ui/root-game.js",
@@ -212,7 +212,7 @@ export const provenance = {
           "stylesheetPath": "Base/modules/core/ui/shell/main-menu/main-menu.css"
         }
       ],
-      "anyKeywordCount": 699
+      "anyKeywordCount": 729
     },
     "externalTypeEvidence": {
       "packageName": "solid-js",
@@ -231,29 +231,39 @@ export const provenance = {
     "realms": {
       "shell": {
         "rootCount": 7,
-        "moduleCount": 148
+        "moduleCount": 149
       },
       "game": {
         "rootCount": 26,
-        "moduleCount": 356
+        "moduleCount": 361
       },
       "map": {
-        "rootCount": 14,
-        "moduleCount": 14
+        "rootCount": 15,
+        "moduleCount": 15
       },
       "nonScriptMaps": [
         {
           "evidenceKind": "base-standard-config",
           "disposition": "non-script-map",
           "evidencePath": "Base/modules/base-standard/config/config.xml",
-          "rowIndex": 7,
+          "rowIndex": 8,
           "file": "{base-standard}maps/EarthMaps/Earth_Huge.Civ7Map",
           "assetPath": "Base/modules/base-standard/maps/EarthMaps/Earth_Huge.Civ7Map",
           "size": 782336,
           "sha256": "46841392de74b18a034e311fb13c5f7bbbd5e03f2b54a26030d586431a4f332d"
+        },
+        {
+          "evidenceKind": "base-standard-config",
+          "disposition": "non-script-map",
+          "evidencePath": "Base/modules/base-standard/config/config.xml",
+          "rowIndex": 9,
+          "file": "{base-standard}maps/EarthMaps/Earth_Huge_Random.Civ7Map",
+          "assetPath": "Base/modules/base-standard/maps/EarthMaps/Earth_Huge_Random.Civ7Map",
+          "size": 745472,
+          "sha256": "618ceb1144d384243d80c98b03c9673a0b1f67b878334468a6d4a49f7053430b"
         }
       ],
-      "sha256": "e98e3ac311cafc4eda1b628f9d6513fb34e88d46ed30ab2c741d38b6a78e4cd5"
+      "sha256": "f6bfebf88d13bbfb4807d2820da7470643e987961b80ce19631bd13738fdc90a"
     },
     "moduleResolution": {
       "mapScript": {
@@ -283,10 +293,17 @@ export const provenance = {
           "/base-standard/maps/snow-generator.js",
           "/base-standard/scripts/hex-map.js",
           "/base-standard/scripts/kd-tree.js",
+          "/base-standard/scripts/player-areas.js",
           "/base-standard/scripts/quadtree.js",
+          "/base-standard/scripts/voronoi-builder.js",
+          "/base-standard/scripts/voronoi-math.js",
           "/base-standard/scripts/voronoi-region.js",
           "/base-standard/scripts/voronoi-types.js",
           "/base-standard/scripts/voronoi-utils.js",
+          "/base-standard/scripts/voronoi_generators/continent-generator.js",
+          "/base-standard/scripts/voronoi_generators/map-generator.js",
+          "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "/base-standard/scripts/voronoi_maps/map-common.js",
           "/base-standard/scripts/voronoi_rules/rules-base.js",
           "/core/scripts/external/TypeScript-Voronoi-master/src/bounding_box.js",
           "/core/scripts/external/TypeScript-Voronoi-master/src/cell.js",
@@ -296,7 +313,7 @@ export const provenance = {
           "/core/scripts/external/TypeScript-Voronoi-master/src/site.js",
           "/core/scripts/external/TypeScript-Voronoi-master/src/vertex.js"
         ],
-        "sha256": "35b087f9c4a9630df1e96de198836995bdf032cdc371f8d271e7b6174b43f001"
+        "sha256": "e62a0060c1732e2f5a4540b0b0c0b13bad6914b717e2f0d38e74697662f87f2e"
       }
     }
   },
@@ -318,9 +335,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24866,
+      "start": 25484,
       "length": 35,
-      "line": 702,
+      "line": 712,
       "character": 17
     },
     {
@@ -516,9 +533,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 247,
+      "start": 378,
       "length": 20,
-      "line": 5,
+      "line": 7,
       "character": 17
     },
     {
@@ -527,9 +544,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9186,
+      "start": 9317,
       "length": 13,
-      "line": 262,
+      "line": 264,
       "character": 17
     },
     {
@@ -538,9 +555,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10457,
+      "start": 10588,
       "length": 19,
-      "line": 294,
+      "line": 296,
       "character": 17
     },
     {
@@ -549,9 +566,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13016,
+      "start": 13147,
       "length": 43,
-      "line": 373,
+      "line": 375,
       "character": 17
     },
     {
@@ -560,9 +577,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17081,
+      "start": 17212,
       "length": 7,
-      "line": 490,
+      "line": 492,
       "character": 17
     },
     {
@@ -571,9 +588,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20567,
+      "start": 20698,
       "length": 19,
-      "line": 593,
+      "line": 595,
       "character": 17
     },
     {
@@ -582,9 +599,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21125,
+      "start": 21256,
       "length": 18,
-      "line": 610,
+      "line": 612,
       "character": 17
     },
     {
@@ -593,9 +610,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21517,
+      "start": 21648,
       "length": 22,
-      "line": 623,
+      "line": 625,
       "character": 17
     },
     {
@@ -604,9 +621,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26284,
+      "start": 26415,
       "length": 12,
-      "line": 748,
+      "line": 750,
       "character": 17
     },
     {
@@ -615,9 +632,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26714,
+      "start": 26845,
       "length": 16,
-      "line": 761,
+      "line": 763,
       "character": 17
     },
     {
@@ -626,9 +643,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 27648,
+      "start": 27779,
       "length": 15,
-      "line": 785,
+      "line": 787,
       "character": 17
     },
     {
@@ -637,9 +654,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 29936,
+      "start": 30067,
       "length": 15,
-      "line": 842,
+      "line": 844,
       "character": 17
     },
     {
@@ -648,9 +665,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 31739,
+      "start": 31870,
       "length": 23,
-      "line": 892,
+      "line": 894,
       "character": 17
     },
     {
@@ -659,9 +676,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35507,
+      "start": 35638,
       "length": 14,
-      "line": 993,
+      "line": 995,
       "character": 17
     },
     {
@@ -670,9 +687,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35837,
+      "start": 35968,
       "length": 20,
-      "line": 1002,
+      "line": 1004,
       "character": 17
     },
     {
@@ -769,9 +786,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1404,
+      "start": 1442,
       "length": 11,
-      "line": 48,
+      "line": 50,
       "character": 2
     },
     {
@@ -780,9 +797,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1449,
+      "start": 1487,
       "length": 11,
-      "line": 49,
+      "line": 51,
       "character": 2
     },
     {
@@ -791,9 +808,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2897,
+      "start": 3011,
       "length": 3,
-      "line": 93,
+      "line": 97,
       "character": 2
     },
     {
@@ -802,9 +819,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4297,
+      "start": 4411,
       "length": 18,
-      "line": 121,
+      "line": 125,
       "character": 14
     },
     {
@@ -813,9 +830,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 5457,
+      "start": 5571,
       "length": 12,
-      "line": 168,
+      "line": 172,
       "character": 14
     },
     {
@@ -824,19 +841,8 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6590,
+      "start": 6704,
       "length": 11,
-      "line": 206,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/hex-map.js",
-      "source": "Base/modules/base-standard/scripts/hex-map.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6672,
-      "length": 21,
       "line": 210,
       "character": 2
     },
@@ -846,8 +852,8 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6798,
-      "length": 19,
+      "start": 6786,
+      "length": 21,
       "line": 214,
       "character": 2
     },
@@ -857,9 +863,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7071,
+      "start": 6912,
       "length": 19,
-      "line": 224,
+      "line": 218,
       "character": 2
     },
     {
@@ -868,9 +874,20 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13348,
+      "start": 7185,
+      "length": 19,
+      "line": 228,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/hex-map.js",
+      "source": "Base/modules/base-standard/scripts/hex-map.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 13502,
       "length": 13,
-      "line": 395,
+      "line": 400,
       "character": 2
     },
     {
@@ -879,9 +896,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14086,
+      "start": 14240,
       "length": 22,
-      "line": 416,
+      "line": 421,
       "character": 2
     },
     {
@@ -890,9 +907,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16351,
+      "start": 16645,
       "length": 21,
-      "line": 479,
+      "line": 485,
       "character": 2
     },
     {
@@ -901,9 +918,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17633,
+      "start": 18794,
       "length": 15,
-      "line": 520,
+      "line": 554,
       "character": 2
     },
     {
@@ -912,9 +929,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18242,
+      "start": 19170,
       "length": 12,
-      "line": 553,
+      "line": 569,
       "character": 2
     },
     {
@@ -923,9 +940,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18716,
+      "start": 19634,
       "length": 17,
-      "line": 566,
+      "line": 582,
       "character": 2
     },
     {
@@ -934,9 +951,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18918,
+      "start": 19836,
       "length": 25,
-      "line": 572,
+      "line": 588,
       "character": 2
     },
     {
@@ -945,9 +962,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19228,
+      "start": 20146,
       "length": 15,
-      "line": 586,
+      "line": 602,
       "character": 2
     },
     {
@@ -956,9 +973,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20131,
+      "start": 21426,
       "length": 11,
-      "line": 613,
+      "line": 639,
       "character": 2
     },
     {
@@ -967,9 +984,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20363,
+      "start": 21658,
       "length": 8,
-      "line": 625,
+      "line": 651,
       "character": 2
     },
     {
@@ -978,9 +995,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21910,
+      "start": 23205,
       "length": 13,
-      "line": 676,
+      "line": 702,
       "character": 2
     },
     {
@@ -989,9 +1006,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22336,
+      "start": 23631,
       "length": 14,
-      "line": 691,
+      "line": 717,
       "character": 2
     },
     {
@@ -1000,9 +1017,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22782,
+      "start": 24077,
       "length": 11,
-      "line": 704,
+      "line": 730,
       "character": 2
     },
     {
@@ -1011,9 +1028,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24752,
+      "start": 26047,
       "length": 22,
-      "line": 757,
+      "line": 783,
       "character": 2
     },
     {
@@ -1022,9 +1039,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25679,
+      "start": 26974,
       "length": 23,
-      "line": 788,
+      "line": 814,
       "character": 2
     },
     {
@@ -1033,9 +1050,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26109,
+      "start": 27404,
       "length": 13,
-      "line": 804,
+      "line": 830,
       "character": 2
     },
     {
@@ -1044,9 +1061,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 29951,
+      "start": 31246,
       "length": 30,
-      "line": 911,
+      "line": 937,
       "character": 2
     },
     {
@@ -1055,9 +1072,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 30924,
+      "start": 32219,
       "length": 23,
-      "line": 942,
+      "line": 968,
       "character": 2
     },
     {
@@ -1066,9 +1083,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 31912,
+      "start": 33207,
       "length": 6,
-      "line": 970,
+      "line": 996,
       "character": 2
     },
     {
@@ -1077,9 +1094,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33056,
+      "start": 34283,
       "length": 10,
-      "line": 1004,
+      "line": 1029,
       "character": 2
     },
     {
@@ -1088,9 +1105,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33103,
+      "start": 34330,
       "length": 10,
-      "line": 1007,
+      "line": 1032,
       "character": 2
     },
     {
@@ -1099,9 +1116,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33152,
+      "start": 34379,
       "length": 19,
-      "line": 1011,
+      "line": 1036,
       "character": 2
     },
     {
@@ -1110,9 +1127,20 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 34673,
+      "start": 36019,
       "length": 12,
-      "line": 1064,
+      "line": 1091,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/hex-map.js",
+      "source": "Base/modules/base-standard/scripts/hex-map.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 36501,
+      "length": 7,
+      "line": 1113,
       "character": 2
     },
     {
@@ -1121,9 +1149,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 578,
+      "start": 627,
       "length": 5,
-      "line": 24,
+      "line": 25,
       "character": 9
     },
     {
@@ -1132,9 +1160,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 34117,
+      "start": 34074,
       "length": 22,
-      "line": 866,
+      "line": 864,
       "character": 17
     },
     {
@@ -1154,9 +1182,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 938,
+      "start": 981,
       "length": 6,
-      "line": 38,
+      "line": 39,
       "character": 2
     },
     {
@@ -1165,9 +1193,9 @@ export const provenance = {
       "code": 9011,
       "category": "error",
       "message": "Parameter must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1445,
+      "start": 1488,
       "length": 8,
-      "line": 57,
+      "line": 58,
       "character": 17
     },
     {
@@ -1176,9 +1204,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2742,
+      "start": 2785,
       "length": 10,
-      "line": 104,
+      "line": 105,
       "character": 2
     },
     {
@@ -1187,9 +1215,9 @@ export const provenance = {
       "code": 9011,
       "category": "error",
       "message": "Parameter must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4637,
+      "start": 4680,
       "length": 8,
-      "line": 153,
+      "line": 154,
       "character": 17
     },
     {
@@ -1198,9 +1226,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6297,
+      "start": 6340,
       "length": 10,
-      "line": 195,
+      "line": 196,
       "character": 2
     },
     {
@@ -1264,42 +1292,97 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 622,
+      "start": 672,
       "length": 4,
-      "line": 15,
+      "line": 16,
       "character": 9
     },
     {
-      "moduleId": "/base-standard/scripts/voronoi-region.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-region.ts",
-      "code": 9008,
+      "moduleId": "/base-standard/scripts/voronoi-math.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-math.ts",
+      "code": 9007,
       "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6003,
-      "length": 8,
-      "line": 178,
-      "character": 9
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-region.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-region.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6765,
-      "length": 15,
-      "line": 206,
-      "character": 9
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-region.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-region.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6882,
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 453,
       "length": 11,
-      "line": 210,
+      "line": 17,
+      "character": 17
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi-math.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-math.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 558,
+      "length": 14,
+      "line": 21,
+      "character": 17
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi-math.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-math.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 1158,
+      "length": 8,
+      "line": 44,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi-math.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-math.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 1480,
+      "length": 13,
+      "line": 59,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi-math.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-math.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 1770,
+      "length": 10,
+      "line": 69,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi-region.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-region.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 5907,
+      "length": 8,
+      "line": 175,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi-region.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-region.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 6629,
+      "length": 15,
+      "line": 198,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi-region.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-region.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 6746,
+      "length": 11,
+      "line": 202,
       "character": 9
     },
     {
@@ -1308,9 +1391,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 496,
+      "start": 831,
       "length": 6,
-      "line": 45,
+      "line": 64,
       "character": 17
     },
     {
@@ -1319,9 +1402,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 685,
+      "start": 1020,
       "length": 7,
-      "line": 51,
+      "line": 70,
       "character": 17
     },
     {
@@ -1330,9 +1413,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1787,
+      "start": 1867,
       "length": 5,
-      "line": 55,
+      "line": 57,
       "character": 2
     },
     {
@@ -1341,9 +1424,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 2164,
+      "start": 2244,
       "length": 16,
-      "line": 69,
+      "line": 71,
       "character": 14
     },
     {
@@ -1352,75 +1435,20 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 2185,
+      "start": 2265,
       "length": 16,
-      "line": 69,
+      "line": 71,
       "character": 35
     },
     {
       "moduleId": "/base-standard/scripts/voronoi-utils.js",
       "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
-      "code": 9013,
-      "category": "error",
-      "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 2466,
-      "length": 10,
-      "line": 82,
-      "character": 14
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-utils.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
-      "code": 9013,
-      "category": "error",
-      "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 2481,
-      "length": 10,
-      "line": 82,
-      "character": 29
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-utils.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2791,
-      "length": 8,
-      "line": 98,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-utils.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3113,
-      "length": 13,
-      "line": 113,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-utils.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3403,
-      "length": 10,
-      "line": 123,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-utils.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14772,
+      "start": 13059,
       "length": 9,
-      "line": 477,
+      "line": 410,
       "character": 18
     },
     {
@@ -1429,9 +1457,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14884,
+      "start": 13171,
       "length": 10,
-      "line": 482,
+      "line": 415,
       "character": 18
     },
     {
@@ -1440,9 +1468,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 15412,
+      "start": 13699,
       "length": 22,
-      "line": 500,
+      "line": 433,
       "character": 18
     },
     {
@@ -1451,9 +1479,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 15620,
+      "start": 13925,
       "length": 20,
-      "line": 504,
+      "line": 441,
       "character": 18
     },
     {
@@ -1462,9 +1490,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16658,
+      "start": 14981,
       "length": 20,
-      "line": 532,
+      "line": 473,
       "character": 18
     },
     {
@@ -1473,9 +1501,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17824,
+      "start": 16147,
       "length": 9,
-      "line": 566,
+      "line": 507,
       "character": 18
     },
     {
@@ -1484,9 +1512,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21377,
+      "start": 19700,
       "length": 15,
-      "line": 688,
+      "line": 629,
       "character": 18
     },
     {
@@ -1495,8 +1523,19 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22014,
+      "start": 20337,
       "length": 7,
+      "line": 654,
+      "character": 18
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi-utils.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 22007,
+      "length": 16,
       "line": 713,
       "character": 18
     },
@@ -1506,20 +1545,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23684,
-      "length": 16,
-      "line": 772,
-      "character": 18
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-utils.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
-      "code": 9007,
-      "category": "error",
-      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24200,
+      "start": 22523,
       "length": 17,
-      "line": 786,
+      "line": 727,
       "character": 18
     },
     {
@@ -1528,97 +1556,75 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24701,
-      "length": 11,
-      "line": 806,
-      "character": 18
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi-utils.js",
-      "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
-      "code": 9007,
-      "category": "error",
-      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24809,
-      "length": 14,
-      "line": 810,
-      "character": 18
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
-      "code": 9010,
-      "category": "error",
-      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4610,
-      "length": 24,
-      "line": 130,
-      "character": 14
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
-      "code": 9010,
-      "category": "error",
-      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 14621,
-      "length": 31,
-      "line": 505,
-      "character": 14
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 61134,
-      "length": 18,
-      "line": 1739,
-      "character": 9
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 63888,
-      "length": 13,
-      "line": 1821,
-      "character": 9
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 63955,
+      "start": 27700,
       "length": 9,
-      "line": 1825,
-      "character": 9
+      "line": 862,
+      "character": 18
     },
     {
-      "moduleId": "/base-standard/scripts/voronoi_generators/map-generator.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_generators/map-generator.ts",
-      "code": 9008,
+      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
+      "code": 9010,
       "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3206,
-      "length": 4,
-      "line": 99,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_generators/map-generator.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_generators/map-generator.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4035,
-      "length": 11,
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 4066,
+      "length": 24,
       "line": 120,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 13219,
+      "length": 31,
+      "line": 463,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 54240,
+      "length": 18,
+      "line": 1550,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 56884,
+      "length": 13,
+      "line": 1628,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 56951,
+      "length": 17,
+      "line": 1632,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 57021,
+      "length": 9,
+      "line": 1636,
       "character": 9
     },
     {
@@ -1627,21 +1633,98 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5434,
-      "length": 20,
-      "line": 163,
-      "character": 9
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_generators/map-generator.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_generators/map-generator.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6901,
-      "length": 11,
-      "line": 211,
+      "start": 2314,
+      "length": 4,
+      "line": 65,
       "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/map-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/map-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 3143,
+      "length": 11,
+      "line": 86,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/map-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/map-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 4542,
+      "length": 20,
+      "line": 129,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/map-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/map-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 5890,
+      "length": 11,
+      "line": 173,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/plate-generator.ts",
+      "code": 9013,
+      "category": "error",
+      "message": "Expression type can't be inferred with --isolatedDeclarations.",
+      "start": 2183,
+      "length": 10,
+      "line": 57,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/plate-generator.ts",
+      "code": 9013,
+      "category": "error",
+      "message": "Expression type can't be inferred with --isolatedDeclarations.",
+      "start": 2198,
+      "length": 10,
+      "line": 57,
+      "character": 29
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/plate-generator.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 2746,
+      "length": 20,
+      "line": 66,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/plate-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 4789,
+      "length": 4,
+      "line": 143,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/plate-generator.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 10861,
+      "length": 19,
+      "line": 305,
+      "character": 9
     },
     {
       "moduleId": "/base-standard/scripts/voronoi_maps/archipelago.js",
@@ -1671,9 +1754,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 933,
+      "start": 1270,
       "length": 4,
-      "line": 30,
+      "line": 35,
       "character": 2
     },
     {
@@ -1682,9 +1765,31 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1363,
+      "start": 1700,
       "length": 16,
-      "line": 41,
+      "line": 46,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/donut.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/donut.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 1149,
+      "length": 4,
+      "line": 36,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/donut.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/donut.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 1697,
+      "length": 16,
+      "line": 51,
       "character": 11
     },
     {
@@ -1715,9 +1820,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2881,
+      "start": 2905,
       "length": 16,
-      "line": 89,
+      "line": 92,
       "character": 14
     },
     {
@@ -1726,9 +1831,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6741,
+      "start": 6927,
       "length": 11,
-      "line": 203,
+      "line": 214,
       "character": 2
     },
     {
@@ -1737,9 +1842,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6792,
+      "start": 6978,
       "length": 12,
-      "line": 207,
+      "line": 218,
       "character": 2
     },
     {
@@ -1748,9 +1853,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7025,
+      "start": 7346,
       "length": 22,
-      "line": 219,
+      "line": 234,
       "character": 2
     },
     {
@@ -1759,9 +1864,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7483,
+      "start": 7804,
       "length": 8,
-      "line": 234,
+      "line": 249,
       "character": 9
     },
     {
@@ -1770,9 +1875,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9086,
+      "start": 9697,
       "length": 28,
-      "line": 286,
+      "line": 307,
       "character": 12
     },
     {
@@ -1781,19 +1886,8 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9170,
+      "start": 9781,
       "length": 12,
-      "line": 290,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9820,
-      "length": 11,
       "line": 311,
       "character": 2
     },
@@ -1803,64 +1897,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10464,
-      "length": 14,
-      "line": 334,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10648,
-      "length": 20,
-      "line": 341,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10982,
-      "length": 26,
-      "line": 352,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11146,
-      "length": 21,
-      "line": 356,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11300,
-      "length": 20,
-      "line": 360,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12110,
+      "start": 10431,
       "length": 11,
-      "line": 384,
+      "line": 332,
       "character": 2
     },
     {
@@ -1869,9 +1908,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12221,
-      "length": 13,
-      "line": 389,
+      "start": 11075,
+      "length": 14,
+      "line": 355,
       "character": 2
     },
     {
@@ -1880,75 +1919,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12325,
-      "length": 13,
-      "line": 393,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12472,
-      "length": 16,
-      "line": 400,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12768,
-      "length": 16,
-      "line": 412,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13014,
-      "length": 21,
-      "line": 419,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13563,
-      "length": 19,
-      "line": 435,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14267,
-      "length": 13,
-      "line": 457,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16403,
+      "start": 11259,
       "length": 20,
-      "line": 512,
+      "line": 362,
       "character": 2
     },
     {
@@ -1957,9 +1930,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16732,
+      "start": 11593,
       "length": 26,
-      "line": 519,
+      "line": 373,
       "character": 2
     },
     {
@@ -1968,9 +1941,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16918,
+      "start": 11757,
       "length": 21,
-      "line": 523,
+      "line": 377,
       "character": 2
     },
     {
@@ -1979,9 +1952,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17094,
+      "start": 11911,
       "length": 20,
-      "line": 527,
+      "line": 381,
       "character": 2
     },
     {
@@ -1990,9 +1963,141 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17998,
+      "start": 12721,
+      "length": 11,
+      "line": 405,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 12832,
+      "length": 13,
+      "line": 410,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 12936,
+      "length": 13,
+      "line": 414,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 13083,
+      "length": 16,
+      "line": 421,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 13379,
+      "length": 16,
+      "line": 433,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 13625,
+      "length": 21,
+      "line": 440,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 14174,
+      "length": 19,
+      "line": 456,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 14878,
+      "length": 13,
+      "line": 478,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 17014,
+      "length": 20,
+      "line": 533,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 17343,
+      "length": 26,
+      "line": 540,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 17529,
+      "length": 21,
+      "line": 544,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 17705,
+      "length": 20,
+      "line": 548,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_maps/map-common.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/map-common.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 18609,
       "length": 23,
-      "line": 547,
+      "line": 568,
       "character": 2
     },
     {
@@ -2001,9 +2106,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18300,
+      "start": 18911,
       "length": 29,
-      "line": 554,
+      "line": 575,
       "character": 2
     },
     {
@@ -2012,9 +2117,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18459,
+      "start": 19070,
       "length": 24,
-      "line": 558,
+      "line": 579,
       "character": 2
     },
     {
@@ -2023,9 +2128,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18608,
+      "start": 19219,
       "length": 23,
-      "line": 562,
+      "line": 583,
       "character": 2
     },
     {
@@ -2034,9 +2139,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18755,
+      "start": 19366,
       "length": 21,
-      "line": 566,
+      "line": 587,
       "character": 2
     },
     {
@@ -2045,9 +2150,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18859,
+      "start": 19470,
       "length": 27,
-      "line": 570,
+      "line": 591,
       "character": 2
     },
     {
@@ -2056,9 +2161,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18975,
+      "start": 19586,
       "length": 22,
-      "line": 574,
+      "line": 595,
       "character": 2
     },
     {
@@ -2067,9 +2172,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19081,
+      "start": 19692,
       "length": 21,
-      "line": 578,
+      "line": 599,
       "character": 2
     },
     {
@@ -2078,9 +2183,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19195,
+      "start": 19806,
       "length": 18,
-      "line": 582,
+      "line": 603,
       "character": 12
     },
     {
@@ -2089,9 +2194,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19900,
+      "start": 20511,
       "length": 25,
-      "line": 600,
+      "line": 621,
       "character": 12
     },
     {
@@ -2100,9 +2205,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22994,
+      "start": 23605,
       "length": 28,
-      "line": 699,
+      "line": 720,
       "character": 12
     },
     {
@@ -2111,9 +2216,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24424,
+      "start": 25035,
       "length": 20,
-      "line": 744,
+      "line": 765,
       "character": 9
     },
     {
@@ -2122,9 +2227,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25210,
+      "start": 25821,
       "length": 18,
-      "line": 763,
+      "line": 784,
       "character": 9
     },
     {
@@ -2133,9 +2238,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 844,
+      "start": 935,
       "length": 4,
-      "line": 31,
+      "line": 32,
       "character": 11
     },
     {
@@ -2166,9 +2271,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3331,
+      "start": 3262,
       "length": 16,
-      "line": 88,
+      "line": 87,
       "character": 14
     },
     {
@@ -2177,9 +2282,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7398,
+      "start": 7329,
       "length": 4,
-      "line": 204,
+      "line": 203,
       "character": 2
     },
     {
@@ -2199,9 +2304,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1121,
+      "start": 1184,
       "length": 20,
-      "line": 36,
+      "line": 38,
       "character": 14
     },
     {
@@ -2210,9 +2315,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4601,
+      "start": 5219,
       "length": 23,
-      "line": 153,
+      "line": 173,
       "character": 14
     },
     {
@@ -2221,9 +2326,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8720,
+      "start": 9532,
       "length": 19,
-      "line": 271,
+      "line": 296,
       "character": 2
     },
     {
@@ -2232,9 +2337,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9121,
+      "start": 9950,
       "length": 13,
-      "line": 279,
+      "line": 304,
       "character": 2
     },
     {
@@ -2243,7 +2348,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3080,
+      "start": 3096,
       "length": 14,
       "line": 103,
       "character": 11
@@ -2254,7 +2359,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3120,
+      "start": 3136,
       "length": 12,
       "line": 104,
       "character": 11
@@ -2265,7 +2370,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3188,
+      "start": 3204,
       "length": 4,
       "line": 105,
       "character": 11
@@ -2276,7 +2381,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3676,
+      "start": 3692,
       "length": 9,
       "line": 117,
       "character": 9
@@ -2287,8 +2392,19 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1226,
+      "start": 1262,
       "length": 14,
+      "line": 36,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1302,
+      "length": 12,
       "line": 37,
       "character": 11
     },
@@ -2298,65 +2414,109 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1266,
-      "length": 12,
+      "start": 1370,
+      "length": 4,
       "line": 38,
       "character": 11
     },
     {
       "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
       "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 2156,
+      "length": 7,
+      "line": 53,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 2540,
+      "length": 9,
+      "line": 64,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 2591,
+      "length": 9,
+      "line": 68,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 4496,
+      "length": 11,
+      "line": 129,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-wrapped-self.ts",
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1334,
-      "length": 4,
+      "start": 1297,
+      "length": 14,
+      "line": 38,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-wrapped-self.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1337,
+      "length": 12,
       "line": 39,
       "character": 11
     },
     {
-      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-wrapped-self.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1405,
+      "length": 4,
+      "line": 40,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-wrapped-self.ts",
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2120,
+      "start": 2075,
       "length": 7,
-      "line": 54,
+      "line": 50,
       "character": 11
     },
     {
-      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
+      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-wrapped-self.ts",
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2484,
+      "start": 4156,
       "length": 9,
-      "line": 65,
+      "line": 99,
       "character": 9
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2535,
-      "length": 9,
-      "line": 69,
-      "character": 9
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-other-regions.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4440,
-      "length": 11,
-      "line": 130,
-      "character": 2
     },
     {
       "moduleId": "/base-standard/scripts/voronoi_rules/cell-area.js",
@@ -2364,19 +2524,8 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1045,
+      "start": 1126,
       "length": 14,
-      "line": 43,
-      "character": 11
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_rules/cell-area.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_rules/cell-area.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1085,
-      "length": 12,
       "line": 44,
       "character": 11
     },
@@ -2386,9 +2535,20 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1153,
-      "length": 4,
+      "start": 1166,
+      "length": 12,
       "line": 45,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/cell-area.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/cell-area.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1234,
+      "length": 4,
+      "line": 46,
       "character": 11
     },
     {
@@ -2397,9 +2557,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1499,
+      "start": 1580,
       "length": 9,
-      "line": 57,
+      "line": 58,
       "character": 9
     },
     {
@@ -2496,19 +2656,8 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1082,
+      "start": 1163,
       "length": 14,
-      "line": 43,
-      "character": 11
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_rules/near-neighbor.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_rules/near-neighbor.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1122,
-      "length": 12,
       "line": 44,
       "character": 11
     },
@@ -2518,9 +2667,20 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1190,
-      "length": 4,
+      "start": 1203,
+      "length": 12,
       "line": 45,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/near-neighbor.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/near-neighbor.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1271,
+      "length": 4,
+      "line": 46,
       "character": 11
     },
     {
@@ -2529,9 +2689,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1521,
+      "start": 1602,
       "length": 9,
-      "line": 56,
+      "line": 57,
       "character": 9
     },
     {
@@ -2540,9 +2700,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1533,
+      "start": 2473,
       "length": 14,
-      "line": 53,
+      "line": 87,
       "character": 11
     },
     {
@@ -2551,9 +2711,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1573,
+      "start": 2513,
       "length": 12,
-      "line": 54,
+      "line": 88,
       "character": 11
     },
     {
@@ -2562,9 +2722,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1641,
+      "start": 2581,
       "length": 4,
-      "line": 55,
+      "line": 89,
       "character": 11
     },
     {
@@ -2573,9 +2733,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2089,
+      "start": 3155,
       "length": 9,
-      "line": 66,
+      "line": 102,
       "character": 9
     },
     {
@@ -2584,9 +2744,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3674,
-      "length": 30,
-      "line": 118,
+      "start": 7816,
+      "length": 18,
+      "line": 230,
       "character": 2
     },
     {
@@ -2595,9 +2755,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4946,
+      "start": 9076,
       "length": 19,
-      "line": 147,
+      "line": 259,
       "character": 2
     },
     {
@@ -2606,9 +2766,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5286,
+      "start": 9416,
       "length": 11,
-      "line": 161,
+      "line": 273,
       "character": 2
     },
     {
@@ -2617,19 +2777,8 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1130,
+      "start": 1233,
       "length": 14,
-      "line": 36,
-      "character": 11
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_rules/near-plate-boundary.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_rules/near-plate-boundary.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1170,
-      "length": 12,
       "line": 37,
       "character": 11
     },
@@ -2639,9 +2788,20 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1238,
-      "length": 4,
+      "start": 1273,
+      "length": 12,
       "line": 38,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/near-plate-boundary.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/near-plate-boundary.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1341,
+      "length": 4,
+      "line": 39,
       "character": 11
     },
     {
@@ -2650,9 +2810,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1613,
+      "start": 1716,
       "length": 9,
-      "line": 49,
+      "line": 50,
       "character": 9
     },
     {
@@ -2661,9 +2821,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1657,
+      "start": 1760,
       "length": 4,
-      "line": 53,
+      "line": 54,
       "character": 2
     },
     {
@@ -2760,7 +2920,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1505,
+      "start": 1521,
       "length": 14,
       "line": 65,
       "character": 11
@@ -2771,7 +2931,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1545,
+      "start": 1561,
       "length": 12,
       "line": 66,
       "character": 11
@@ -2782,7 +2942,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1613,
+      "start": 1629,
       "length": 4,
       "line": 67,
       "character": 11
@@ -2793,21 +2953,10 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2164,
+      "start": 2180,
       "length": 9,
       "line": 78,
       "character": 9
-    },
-    {
-      "moduleId": "/base-standard/scripts/voronoi_rules/prefer-latitude.js",
-      "source": "Base/modules/base-standard/scripts/voronoi_rules/prefer-latitude.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2208,
-      "length": 7,
-      "line": 82,
-      "character": 2
     },
     {
       "moduleId": "/base-standard/scripts/voronoi_rules/registry.js",
@@ -2815,9 +2964,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2214,
+      "start": 2527,
       "length": 12,
-      "line": 33,
+      "line": 37,
       "character": 17
     },
     {
@@ -2826,7 +2975,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1012,
+      "start": 997,
       "length": 10,
       "line": 36,
       "character": 2
@@ -2837,7 +2986,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2062,
+      "start": 2047,
       "length": 7,
       "line": 73,
       "character": 2
@@ -2848,7 +2997,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2104,
+      "start": 2109,
       "length": 13,
       "line": 75,
       "character": 2
@@ -2859,10 +3008,54 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2477,
+      "start": 2541,
       "length": 10,
       "line": 90,
       "character": 2
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/shape.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/shape.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1352,
+      "length": 14,
+      "line": 52,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/shape.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/shape.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1392,
+      "length": 12,
+      "line": 53,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/shape.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/shape.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1460,
+      "length": 4,
+      "line": 54,
+      "character": 11
+    },
+    {
+      "moduleId": "/base-standard/scripts/voronoi_rules/shape.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/shape.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 1745,
+      "length": 9,
+      "line": 65,
+      "character": 9
     },
     {
       "moduleId": "/base-standard/ui-next/components/advisor-recommendation.js",
@@ -2873,6 +3066,17 @@ export const provenance = {
       "start": 4202,
       "length": 26,
       "line": 130,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/components/constructible-details.js",
+      "source": "Base/modules/base-standard/ui-next/components/constructible-details.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 14061,
+      "length": 27,
+      "line": 442,
       "character": 14
     },
     {
@@ -2925,31 +3129,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3659,
+      "start": 3619,
       "length": 16,
-      "line": 120,
-      "character": 14
-    },
-    {
-      "moduleId": "/base-standard/ui-next/components/production-chooser-item.js",
-      "source": "Base/modules/base-standard/ui-next/components/production-chooser-item.tsx",
-      "code": 9010,
-      "category": "error",
-      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 11437,
-      "length": 17,
-      "line": 299,
-      "character": 14
-    },
-    {
-      "moduleId": "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js",
-      "source": "Base/modules/base-standard/ui-next/components/production-chooser-unique-quarter-item.tsx",
-      "code": 9010,
-      "category": "error",
-      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1682,
-      "length": 34,
-      "line": 50,
+      "line": 117,
       "character": 14
     },
     {
@@ -2980,9 +3162,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2401,
+      "start": 3302,
       "length": 14,
-      "line": 84,
+      "line": 115,
       "character": 14
     },
     {
@@ -3035,7 +3217,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 11953,
+      "start": 11908,
       "length": 15,
       "line": 351,
       "character": 14
@@ -3046,7 +3228,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12119,
+      "start": 12074,
       "length": 11,
       "line": 357,
       "character": 14
@@ -3090,7 +3272,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4060,
+      "start": 4061,
       "length": 19,
       "line": 107,
       "character": 14
@@ -3184,14 +3366,25 @@ export const provenance = {
       "character": 17
     },
     {
+      "moduleId": "/base-standard/ui-next/screens/cinematic/screen-cinematic-placard-quote-box.js",
+      "source": "Base/modules/base-standard/ui-next/screens/cinematic/screen-cinematic-placard-quote-box.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 3355,
+      "length": 17,
+      "line": 94,
+      "character": 14
+    },
+    {
       "moduleId": "/base-standard/ui-next/screens/city-banners/city-banner-data.js",
       "source": "Base/modules/base-standard/ui-next/screens/city-banners/city-banner-data.ts",
       "code": 9019,
       "category": "error",
       "message": "Binding elements can't be exported directly with --isolatedDeclarations.",
-      "start": 5734,
+      "start": 6682,
       "length": 22,
-      "line": 193,
+      "line": 217,
       "character": 15
     },
     {
@@ -3200,10 +3393,21 @@ export const provenance = {
       "code": 9019,
       "category": "error",
       "message": "Binding elements can't be exported directly with --isolatedDeclarations.",
-      "start": 5758,
+      "start": 6706,
       "length": 22,
-      "line": 193,
+      "line": 217,
       "character": 39
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/city-banners/city-banner-data.js",
+      "source": "Base/modules/base-standard/ui-next/screens/city-banners/city-banner-data.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 38295,
+      "length": 16,
+      "line": 1092,
+      "character": 14
     },
     {
       "moduleId": "/base-standard/ui-next/screens/city-banners/city-banner-focus.js",
@@ -3222,9 +3426,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 13325,
+      "start": 13517,
       "length": 10,
-      "line": 294,
+      "line": 298,
       "character": 14
     },
     {
@@ -3233,9 +3437,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1849,
+      "start": 1945,
       "length": 23,
-      "line": 57,
+      "line": 58,
       "character": 14
     },
     {
@@ -3250,14 +3454,25 @@ export const provenance = {
       "character": 14
     },
     {
+      "moduleId": "/base-standard/ui-next/screens/commerce/commerce-screen-empire-tab.js",
+      "source": "Base/modules/base-standard/ui-next/screens/commerce/commerce-screen-empire-tab.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 14336,
+      "length": 23,
+      "line": 398,
+      "character": 14
+    },
+    {
       "moduleId": "/base-standard/ui-next/screens/commerce/commerce-screen-model.js",
       "source": "Base/modules/base-standard/ui-next/screens/commerce/commerce-screen-model.ts",
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12474,
+      "start": 12665,
       "length": 25,
-      "line": 392,
+      "line": 396,
       "character": 17
     },
     {
@@ -3266,9 +3481,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 122231,
+      "start": 130072,
       "length": 15,
-      "line": 3523,
+      "line": 3733,
       "character": 17
     },
     {
@@ -3277,9 +3492,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 122804,
+      "start": 130645,
       "length": 19,
-      "line": 3537,
+      "line": 3747,
       "character": 14
     },
     {
@@ -3288,9 +3503,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 122957,
+      "start": 130798,
       "length": 21,
-      "line": 3543,
+      "line": 3753,
       "character": 14
     },
     {
@@ -3299,9 +3514,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 123045,
+      "start": 130886,
       "length": 24,
-      "line": 3545,
+      "line": 3755,
       "character": 17
     },
     {
@@ -3310,9 +3525,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 56961,
+      "start": 58831,
       "length": 26,
-      "line": 1724,
+      "line": 1773,
       "character": 14
     },
     {
@@ -3332,9 +3547,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4273,
+      "start": 4457,
       "length": 18,
-      "line": 125,
+      "line": 130,
       "character": 14
     },
     {
@@ -3365,9 +3580,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 6719,
+      "start": 6776,
       "length": 18,
-      "line": 199,
+      "line": 200,
       "character": 14
     },
     {
@@ -3519,9 +3734,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 13955,
+      "start": 14743,
       "length": 14,
-      "line": 415,
+      "line": 432,
       "character": 14
     },
     {
@@ -3530,9 +3745,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4594,
+      "start": 4507,
       "length": 28,
-      "line": 125,
+      "line": 124,
       "character": 26
     },
     {
@@ -3541,9 +3756,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 20165,
+      "start": 19621,
       "length": 19,
-      "line": 602,
+      "line": 600,
       "character": 14
     },
     {
@@ -3552,9 +3767,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1307,
+      "start": 1226,
       "length": 7,
-      "line": 25,
+      "line": 24,
       "character": 30
     },
     {
@@ -3783,9 +3998,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 9667,
+      "start": 9728,
       "length": 11,
-      "line": 267,
+      "line": 269,
       "character": 14
     },
     {
@@ -3794,9 +4009,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3481,
+      "start": 3612,
       "length": 20,
-      "line": 93,
+      "line": 102,
       "character": 14
     },
     {
@@ -3866,6 +4081,17 @@ export const provenance = {
       "character": 2
     },
     {
+      "moduleId": "/base-standard/ui-next/screens/lenses/general-appeal-lens/general-appeal-lens-panel.js",
+      "source": "Base/modules/base-standard/ui-next/screens/lenses/general-appeal-lens/general-appeal-lens-panel.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 6524,
+      "length": 18,
+      "line": 175,
+      "character": 14
+    },
+    {
       "moduleId": "/base-standard/ui-next/screens/load-screen/load-screen-bootstrap-hourglass.js",
       "source": "Base/modules/base-standard/ui-next/screens/load-screen/load-screen-bootstrap-hourglass.ts",
       "code": 9007,
@@ -3908,6 +4134,105 @@ export const provenance = {
       "length": 20,
       "line": 464,
       "character": 17
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/map-search-engine.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-engine.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 2935,
+      "length": 15,
+      "line": 88,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/map-search-engine.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-engine.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 3992,
+      "length": 11,
+      "line": 122,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/map-search-engine.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-engine.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 7596,
+      "length": 10,
+      "line": 244,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/map-search-engine.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-engine.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 7949,
+      "length": 5,
+      "line": 254,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/map-search-history.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-history.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 1508,
+      "length": 4,
+      "line": 59,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/map-search-sidebar.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-sidebar.tsx",
+      "code": 9017,
+      "category": "error",
+      "message": "Only const arrays can be inferred with --isolatedDeclarations.",
+      "start": 1687,
+      "length": 17,
+      "line": 30,
+      "character": 34
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/map-search.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 29039,
+      "length": 9,
+      "line": 881,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/typehead-search-bar.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/typehead-search-bar.tsx",
+      "code": 9017,
+      "category": "error",
+      "message": "Only const arrays can be inferred with --isolatedDeclarations.",
+      "start": 1037,
+      "length": 17,
+      "line": 21,
+      "character": 34
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/map-search/typehead-search-bar.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/typehead-search-bar.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 8717,
+      "length": 17,
+      "line": 267,
+      "character": 14
     },
     {
       "moduleId": "/base-standard/ui-next/screens/narrative-events/narrative-event-panel.js",
@@ -3959,9 +4284,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3028,
+      "start": 3070,
       "length": 20,
-      "line": 98,
+      "line": 99,
       "character": 17
     },
     {
@@ -3970,9 +4295,97 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 19452,
+      "start": 20948,
       "length": 9,
-      "line": 573,
+      "line": 637,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/production-chooser/build-queue-model.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/build-queue-model.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 5184,
+      "length": 15,
+      "line": 177,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/production-chooser/build-queue-panel.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/build-queue-panel.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 6929,
+      "length": 19,
+      "line": 180,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/production-chooser/build-queue-panel.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/build-queue-panel.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 10970,
+      "length": 15,
+      "line": 309,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/production-chooser/production-chooser-item.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/production-chooser-item.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 11387,
+      "length": 17,
+      "line": 297,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/production-chooser/production-chooser-unique-quarter-item.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/production-chooser-unique-quarter-item.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1682,
+      "length": 34,
+      "line": 50,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/unit-list/unit-list-model.js",
+      "source": "Base/modules/base-standard/ui-next/screens/unit-list/unit-list-model.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 20104,
+      "length": 20,
+      "line": 644,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/unit-list/unit-list-model.js",
+      "source": "Base/modules/base-standard/ui-next/screens/unit-list/unit-list-model.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 20192,
+      "length": 38,
+      "line": 645,
+      "character": 33
+    },
+    {
+      "moduleId": "/base-standard/ui-next/screens/unit-list/unit-list.js",
+      "source": "Base/modules/base-standard/ui-next/screens/unit-list/unit-list.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 28833,
+      "length": 13,
+      "line": 880,
       "character": 14
     },
     {
@@ -4036,9 +4449,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11699,
+      "start": 11736,
       "length": 26,
-      "line": 444,
+      "line": 446,
       "character": 17
     },
     {
@@ -4047,9 +4460,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 88015,
+      "start": 88301,
       "length": 20,
-      "line": 2611,
+      "line": 2621,
       "character": 14
     },
     {
@@ -4058,9 +4471,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 88171,
+      "start": 88457,
       "length": 22,
-      "line": 2617,
+      "line": 2627,
       "character": 14
     },
     {
@@ -4069,9 +4482,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 88261,
+      "start": 88547,
       "length": 25,
-      "line": 2619,
+      "line": 2629,
       "character": 17
     },
     {
@@ -4080,7 +4493,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 11391,
+      "start": 11395,
       "length": 15,
       "line": 314,
       "character": 14
@@ -4113,9 +4526,9 @@ export const provenance = {
       "code": 9019,
       "category": "error",
       "message": "Binding elements can't be exported directly with --isolatedDeclarations.",
-      "start": 3664,
+      "start": 3813,
       "length": 20,
-      "line": 100,
+      "line": 102,
       "character": 15
     },
     {
@@ -4124,9 +4537,9 @@ export const provenance = {
       "code": 9019,
       "category": "error",
       "message": "Binding elements can't be exported directly with --isolatedDeclarations.",
-      "start": 3686,
+      "start": 3835,
       "length": 23,
-      "line": 100,
+      "line": 102,
       "character": 37
     },
     {
@@ -4135,9 +4548,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 46307,
+      "start": 49300,
       "length": 11,
-      "line": 1517,
+      "line": 1611,
       "character": 14
     },
     {
@@ -4146,9 +4559,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 17129,
+      "start": 17939,
       "length": 17,
-      "line": 542,
+      "line": 563,
       "character": 14
     },
     {
@@ -4157,9 +4570,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3755,
+      "start": 3893,
       "length": 19,
-      "line": 110,
+      "line": 114,
       "character": 14
     },
     {
@@ -4168,9 +4581,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2565,
+      "start": 2366,
       "length": 15,
-      "line": 80,
+      "line": 75,
       "character": 14
     },
     {
@@ -4256,9 +4669,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14504,
+      "start": 14502,
       "length": 8,
-      "line": 311,
+      "line": 310,
       "character": 2
     },
     {
@@ -4267,9 +4680,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17598,
+      "start": 17670,
       "length": 19,
-      "line": 383,
+      "line": 382,
       "character": 2
     },
     {
@@ -4278,9 +4691,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17655,
+      "start": 17727,
       "length": 18,
-      "line": 387,
+      "line": 386,
       "character": 2
     },
     {
@@ -4289,9 +4702,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35769,
+      "start": 35841,
       "length": 20,
-      "line": 878,
+      "line": 877,
       "character": 2
     },
     {
@@ -4300,9 +4713,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41160,
+      "start": 41232,
       "length": 21,
-      "line": 1051,
+      "line": 1050,
       "character": 2
     },
     {
@@ -4311,9 +4724,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41425,
+      "start": 41497,
       "length": 20,
-      "line": 1060,
+      "line": 1059,
       "character": 2
     },
     {
@@ -4322,9 +4735,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41507,
+      "start": 41579,
       "length": 19,
-      "line": 1064,
+      "line": 1063,
       "character": 2
     },
     {
@@ -4333,9 +4746,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41617,
+      "start": 41689,
       "length": 23,
-      "line": 1068,
+      "line": 1067,
       "character": 2
     },
     {
@@ -4344,9 +4757,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41731,
+      "start": 41803,
       "length": 21,
-      "line": 1072,
+      "line": 1071,
       "character": 2
     },
     {
@@ -4355,9 +4768,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 43254,
+      "start": 43078,
       "length": 18,
-      "line": 1116,
+      "line": 1108,
       "character": 2
     },
     {
@@ -4740,9 +5153,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1253,
+      "start": 1489,
       "length": 7,
-      "line": 43,
+      "line": 47,
       "character": 17
     },
     {
@@ -5444,9 +5857,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 905,
+      "start": 1005,
       "length": 7,
-      "line": 31,
+      "line": 32,
       "character": 6
     },
     {
@@ -5455,9 +5868,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3271,
+      "start": 3371,
       "length": 10,
-      "line": 116,
+      "line": 117,
       "character": 2
     },
     {
@@ -5466,9 +5879,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6567,
+      "start": 6981,
       "length": 10,
-      "line": 205,
+      "line": 221,
       "character": 2
     },
     {
@@ -5477,9 +5890,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7225,
+      "start": 7639,
       "length": 10,
-      "line": 225,
+      "line": 241,
       "character": 2
     },
     {
@@ -5488,9 +5901,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7921,
+      "start": 8335,
       "length": 12,
-      "line": 246,
+      "line": 262,
       "character": 2
     },
     {
@@ -5499,9 +5912,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8537,
+      "start": 8951,
       "length": 12,
-      "line": 266,
+      "line": 282,
       "character": 2
     },
     {
@@ -5510,9 +5923,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 9289,
+      "start": 9703,
       "length": 10,
-      "line": 288,
+      "line": 304,
       "character": 14
     },
     {
@@ -5532,9 +5945,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10302,
+      "start": 11017,
       "length": 8,
-      "line": 286,
+      "line": 309,
       "character": 2
     },
     {
@@ -5543,9 +5956,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5645,
+      "start": 5784,
       "length": 23,
-      "line": 171,
+      "line": 176,
       "character": 2
     },
     {
@@ -5554,9 +5967,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6509,
+      "start": 7121,
       "length": 19,
-      "line": 195,
+      "line": 213,
       "character": 2
     },
     {
@@ -5565,9 +5978,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21418,
+      "start": 22030,
       "length": 27,
-      "line": 634,
+      "line": 652,
       "character": 2
     },
     {
@@ -5576,9 +5989,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22076,
+      "start": 22688,
       "length": 5,
-      "line": 655,
+      "line": 673,
       "character": 2
     },
     {
@@ -5587,9 +6000,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22476,
+      "start": 23088,
       "length": 20,
-      "line": 670,
+      "line": 688,
       "character": 2
     },
     {
@@ -5598,9 +6011,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 32654,
+      "start": 33266,
       "length": 39,
-      "line": 991,
+      "line": 1009,
       "character": 2
     },
     {
@@ -5609,9 +6022,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 37032,
+      "start": 37644,
       "length": 22,
-      "line": 1105,
+      "line": 1123,
       "character": 2
     },
     {
@@ -5620,9 +6033,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12774,
+      "start": 12883,
       "length": 6,
-      "line": 336,
+      "line": 338,
       "character": 2
     },
     {
@@ -5994,9 +6407,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1531,
+      "start": 1640,
       "length": 10,
-      "line": 55,
+      "line": 57,
       "character": 2
     },
     {
@@ -6005,31 +6418,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2877,
-      "length": 26,
-      "line": 109,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/city-capture-chooser/model-city-capture-chooser.js",
-      "source": "Base/modules/base-standard/ui/city-capture-chooser/model-city-capture-chooser.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2976,
-      "length": 15,
-      "line": 113,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/city-capture-chooser/model-city-capture-chooser.js",
-      "source": "Base/modules/base-standard/ui/city-capture-chooser/model-city-capture-chooser.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3052,
-      "length": 15,
-      "line": 117,
+      "start": 2986,
+      "length": 20,
+      "line": 111,
       "character": 2
     },
     {
@@ -6357,9 +6748,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2331,
+      "start": 2389,
       "length": 16,
-      "line": 76,
+      "line": 77,
       "character": 9
     },
     {
@@ -6368,9 +6759,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2826,
+      "start": 2884,
       "length": 18,
-      "line": 88,
+      "line": 89,
       "character": 9
     },
     {
@@ -6379,9 +6770,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8739,
+      "start": 8800,
       "length": 7,
-      "line": 263,
+      "line": 264,
       "character": 2
     },
     {
@@ -6390,9 +6781,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8856,
+      "start": 8917,
       "length": 16,
-      "line": 270,
+      "line": 271,
       "character": 9
     },
     {
@@ -6478,9 +6869,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1331,
+      "start": 1356,
       "length": 16,
-      "line": 44,
+      "line": 45,
       "character": 14
     },
     {
@@ -6555,9 +6946,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5636,
+      "start": 5832,
       "length": 8,
-      "line": 123,
+      "line": 125,
       "character": 2
     },
     {
@@ -6566,9 +6957,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6913,
+      "start": 7118,
       "length": 8,
-      "line": 153,
+      "line": 155,
       "character": 2
     },
     {
@@ -6753,9 +7144,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 81775,
+      "start": 81867,
       "length": 35,
-      "line": 1963,
+      "line": 1965,
       "character": 2
     },
     {
@@ -6764,9 +7155,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 82489,
+      "start": 82581,
       "length": 23,
-      "line": 1978,
+      "line": 1980,
       "character": 12
     },
     {
@@ -6775,9 +7166,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 83042,
+      "start": 83134,
       "length": 20,
-      "line": 1992,
+      "line": 1994,
       "character": 12
     },
     {
@@ -6786,9 +7177,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 98449,
+      "start": 99058,
       "length": 20,
-      "line": 2408,
+      "line": 2424,
       "character": 12
     },
     {
@@ -6797,9 +7188,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 98938,
+      "start": 99547,
       "length": 22,
-      "line": 2420,
+      "line": 2436,
       "character": 12
     },
     {
@@ -6808,9 +7199,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 99282,
+      "start": 99891,
       "length": 23,
-      "line": 2428,
+      "line": 2444,
       "character": 12
     },
     {
@@ -6819,9 +7210,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 101761,
+      "start": 102310,
       "length": 19,
-      "line": 2493,
+      "line": 2508,
       "character": 12
     },
     {
@@ -6830,9 +7221,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 105531,
+      "start": 106080,
       "length": 16,
-      "line": 2582,
+      "line": 2597,
       "character": 12
     },
     {
@@ -6841,9 +7232,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 107322,
+      "start": 107871,
       "length": 15,
-      "line": 2629,
+      "line": 2644,
       "character": 12
     },
     {
@@ -6852,9 +7243,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 108024,
+      "start": 108573,
       "length": 18,
-      "line": 2652,
+      "line": 2667,
       "character": 12
     },
     {
@@ -6863,9 +7254,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 124456,
+      "start": 125420,
       "length": 5,
-      "line": 3094,
+      "line": 3121,
       "character": 12
     },
     {
@@ -6874,9 +7265,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 125191,
+      "start": 126155,
       "length": 30,
-      "line": 3117,
+      "line": 3144,
       "character": 12
     },
     {
@@ -6929,9 +7320,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17294,
+      "start": 17354,
       "length": 17,
-      "line": 495,
+      "line": 496,
       "character": 2
     },
     {
@@ -6940,9 +7331,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17687,
+      "start": 17747,
       "length": 25,
-      "line": 509,
+      "line": 510,
       "character": 2
     },
     {
@@ -6951,9 +7342,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18340,
+      "start": 18400,
       "length": 28,
-      "line": 525,
+      "line": 526,
       "character": 2
     },
     {
@@ -6962,9 +7353,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18737,
+      "start": 18797,
       "length": 26,
-      "line": 535,
+      "line": 536,
       "character": 2
     },
     {
@@ -6973,9 +7364,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23133,
+      "start": 23193,
       "length": 27,
-      "line": 651,
+      "line": 652,
       "character": 2
     },
     {
@@ -6984,9 +7375,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 34860,
+      "start": 34920,
       "length": 24,
-      "line": 942,
+      "line": 943,
       "character": 2
     },
     {
@@ -6995,9 +7386,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41298,
+      "start": 41358,
       "length": 17,
-      "line": 1114,
+      "line": 1115,
       "character": 2
     },
     {
@@ -7006,9 +7397,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 61478,
+      "start": 61538,
       "length": 17,
-      "line": 1694,
+      "line": 1695,
       "character": 2
     },
     {
@@ -7017,9 +7408,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 64843,
+      "start": 65312,
       "length": 16,
-      "line": 1762,
+      "line": 1769,
       "character": 7
     },
     {
@@ -7028,9 +7419,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17311,
+      "start": 17548,
       "length": 30,
-      "line": 425,
+      "line": 428,
       "character": 2
     },
     {
@@ -7039,9 +7430,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18430,
+      "start": 18851,
       "length": 16,
-      "line": 452,
+      "line": 460,
       "character": 2
     },
     {
@@ -7050,9 +7441,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25933,
+      "start": 26354,
       "length": 19,
-      "line": 661,
+      "line": 669,
       "character": 2
     },
     {
@@ -7061,9 +7452,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 29758,
+      "start": 30179,
       "length": 20,
-      "line": 771,
+      "line": 779,
       "character": 2
     },
     {
@@ -7072,9 +7463,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 34427,
+      "start": 34848,
       "length": 23,
-      "line": 904,
+      "line": 912,
       "character": 2
     },
     {
@@ -7083,9 +7474,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 47514,
+      "start": 47935,
       "length": 15,
-      "line": 1257,
+      "line": 1265,
       "character": 2
     },
     {
@@ -7094,9 +7485,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 48219,
+      "start": 48640,
       "length": 24,
-      "line": 1276,
+      "line": 1284,
       "character": 2
     },
     {
@@ -7105,9 +7496,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 48414,
+      "start": 48835,
       "length": 17,
-      "line": 1282,
+      "line": 1290,
       "character": 2
     },
     {
@@ -7116,9 +7507,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 48839,
+      "start": 49260,
       "length": 5,
-      "line": 1295,
+      "line": 1303,
       "character": 2
     },
     {
@@ -7127,9 +7518,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 50066,
+      "start": 50523,
       "length": 20,
-      "line": 1332,
+      "line": 1341,
       "character": 2
     },
     {
@@ -7138,9 +7529,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 50410,
+      "start": 50867,
       "length": 8,
-      "line": 1343,
+      "line": 1352,
       "character": 2
     },
     {
@@ -7149,9 +7540,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 100167,
+      "start": 100624,
       "length": 30,
-      "line": 2703,
+      "line": 2712,
       "character": 2
     },
     {
@@ -7160,9 +7551,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 102929,
+      "start": 103386,
       "length": 37,
-      "line": 2766,
+      "line": 2775,
       "character": 2
     },
     {
@@ -7171,9 +7562,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 105291,
+      "start": 105748,
       "length": 26,
-      "line": 2818,
+      "line": 2827,
       "character": 2
     },
     {
@@ -7182,9 +7573,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 106305,
+      "start": 106762,
       "length": 29,
-      "line": 2847,
+      "line": 2856,
       "character": 2
     },
     {
@@ -7193,9 +7584,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 108472,
+      "start": 108929,
       "length": 37,
-      "line": 2910,
+      "line": 2919,
       "character": 2
     },
     {
@@ -7204,9 +7595,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 110867,
+      "start": 111324,
       "length": 37,
-      "line": 2979,
+      "line": 2988,
       "character": 2
     },
     {
@@ -7215,9 +7606,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 113239,
+      "start": 113696,
       "length": 27,
-      "line": 3045,
+      "line": 3054,
       "character": 2
     },
     {
@@ -7226,9 +7617,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 115143,
+      "start": 115600,
       "length": 27,
-      "line": 3096,
+      "line": 3105,
       "character": 2
     },
     {
@@ -7237,9 +7628,31 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 121064,
+      "start": 122318,
       "length": 23,
-      "line": 3246,
+      "line": 3291,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui/diplomacy/leader-model-manager.js",
+      "source": "Base/modules/base-standard/ui/diplomacy/leader-model-manager.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 122810,
+      "length": 24,
+      "line": 3309,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui/diplomacy/leader-model-manager.js",
+      "source": "Base/modules/base-standard/ui/diplomacy/leader-model-manager.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 123376,
+      "length": 23,
+      "line": 3328,
       "character": 2
     },
     {
@@ -7644,9 +8057,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10732,
+      "start": 10769,
       "length": 15,
-      "line": 361,
+      "line": 363,
       "character": 2
     },
     {
@@ -7655,9 +8068,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11006,
+      "start": 11043,
       "length": 15,
-      "line": 370,
+      "line": 372,
       "character": 2
     },
     {
@@ -7666,9 +8079,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12471,
+      "start": 12508,
       "length": 10,
-      "line": 421,
+      "line": 423,
       "character": 7
     },
     {
@@ -7996,7 +8409,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10166,
+      "start": 10167,
       "length": 7,
       "line": 274,
       "character": 3
@@ -8007,7 +8420,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10220,
+      "start": 10221,
       "length": 6,
       "line": 278,
       "character": 3
@@ -8018,7 +8431,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24320,
+      "start": 24321,
       "length": 10,
       "line": 681,
       "character": 3
@@ -8029,7 +8442,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 25064,
+      "start": 25065,
       "length": 7,
       "line": 699,
       "character": 15
@@ -8040,9 +8453,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 10215,
+      "start": 10378,
       "length": 14,
-      "line": 302,
+      "line": 307,
       "character": 7
     },
     {
@@ -8062,9 +8475,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1453,
+      "start": 1667,
       "length": 9,
-      "line": 42,
+      "line": 49,
       "character": 2
     },
     {
@@ -8073,9 +8486,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1472,
+      "start": 1686,
       "length": 10,
-      "line": 44,
+      "line": 51,
       "character": 2
     },
     {
@@ -8084,9 +8497,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3508,
+      "start": 3760,
       "length": 11,
-      "line": 104,
+      "line": 111,
       "character": 2
     },
     {
@@ -8194,7 +8607,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 983,
+      "start": 1002,
       "length": 9,
       "line": 32,
       "character": 2
@@ -8205,7 +8618,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1420,
+      "start": 1439,
       "length": 10,
       "line": 46,
       "character": 2
@@ -8216,7 +8629,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1898,
+      "start": 1917,
       "length": 12,
       "line": 56,
       "character": 2
@@ -8227,7 +8640,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2214,
+      "start": 2233,
       "length": 11,
       "line": 69,
       "character": 2
@@ -8238,9 +8651,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2661,
+      "start": 2836,
       "length": 10,
-      "line": 79,
+      "line": 85,
       "character": 2
     },
     {
@@ -8337,7 +8750,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1086,
+      "start": 1105,
       "length": 9,
       "line": 33,
       "character": 2
@@ -8348,7 +8761,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1136,
+      "start": 1155,
       "length": 10,
       "line": 37,
       "character": 2
@@ -8359,7 +8772,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1417,
+      "start": 1436,
       "length": 12,
       "line": 45,
       "character": 2
@@ -8370,7 +8783,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1840,
+      "start": 1859,
       "length": 11,
       "line": 61,
       "character": 2
@@ -8381,9 +8794,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2194,
+      "start": 2371,
       "length": 10,
-      "line": 71,
+      "line": 77,
       "character": 2
     },
     {
@@ -8392,9 +8805,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2818,
+      "start": 2666,
       "length": 12,
-      "line": 68,
+      "line": 66,
       "character": 2
     },
     {
@@ -8403,9 +8816,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3127,
+      "start": 2975,
       "length": 21,
-      "line": 80,
+      "line": 78,
       "character": 2
     },
     {
@@ -8414,9 +8827,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3258,
+      "start": 3106,
       "length": 9,
-      "line": 84,
+      "line": 82,
       "character": 2
     },
     {
@@ -8425,9 +8838,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3308,
+      "start": 3156,
       "length": 10,
-      "line": 88,
+      "line": 86,
       "character": 2
     },
     {
@@ -8436,9 +8849,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5617,
+      "start": 5336,
       "length": 11,
-      "line": 139,
+      "line": 135,
       "character": 2
     },
     {
@@ -8447,7 +8860,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 734,
+      "start": 753,
       "length": 9,
       "line": 23,
       "character": 2
@@ -8458,7 +8871,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 927,
+      "start": 946,
       "length": 10,
       "line": 29,
       "character": 2
@@ -8469,7 +8882,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 982,
+      "start": 1001,
       "length": 11,
       "line": 33,
       "character": 2
@@ -8557,7 +8970,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 658,
+      "start": 677,
       "length": 8,
       "line": 23,
       "character": 16
@@ -8568,9 +8981,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1473,
+      "start": 1637,
       "length": 9,
-      "line": 49,
+      "line": 50,
       "character": 2
     },
     {
@@ -8579,9 +8992,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2809,
+      "start": 2982,
       "length": 10,
-      "line": 89,
+      "line": 90,
       "character": 2
     },
     {
@@ -8590,9 +9003,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2873,
+      "start": 3046,
       "length": 11,
-      "line": 93,
+      "line": 94,
       "character": 2
     },
     {
@@ -8601,9 +9014,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3764,
+      "start": 4042,
       "length": 13,
-      "line": 117,
+      "line": 123,
       "character": 2
     },
     {
@@ -8612,9 +9025,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4096,
+      "start": 4374,
       "length": 20,
-      "line": 128,
+      "line": 134,
       "character": 2
     },
     {
@@ -8667,9 +9080,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 907,
+      "start": 982,
       "length": 9,
-      "line": 24,
+      "line": 26,
       "character": 2
     },
     {
@@ -8678,9 +9091,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2895,
+      "start": 2970,
       "length": 10,
-      "line": 91,
+      "line": 93,
       "character": 8
     },
     {
@@ -8689,9 +9102,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3063,
+      "start": 3801,
       "length": 11,
-      "line": 97,
+      "line": 115,
       "character": 2
     },
     {
@@ -8810,7 +9223,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1107,
+      "start": 1126,
       "length": 10,
       "line": 35,
       "character": 2
@@ -8821,7 +9234,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1355,
+      "start": 1374,
       "length": 9,
       "line": 46,
       "character": 2
@@ -8832,7 +9245,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2506,
+      "start": 2525,
       "length": 10,
       "line": 74,
       "character": 2
@@ -8843,7 +9256,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2571,
+      "start": 2590,
       "length": 11,
       "line": 78,
       "character": 2
@@ -8942,7 +9355,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 321,
+      "start": 339,
       "length": 12,
       "line": 10,
       "character": 2
@@ -8953,7 +9366,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 478,
+      "start": 496,
       "length": 13,
       "line": 17,
       "character": 2
@@ -8964,7 +9377,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 266,
+      "start": 284,
       "length": 12,
       "line": 10,
       "character": 2
@@ -8975,7 +9388,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 368,
+      "start": 386,
       "length": 13,
       "line": 11,
       "character": 2
@@ -9052,7 +9465,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 267,
+      "start": 285,
       "length": 12,
       "line": 10,
       "character": 2
@@ -9063,10 +9476,21 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 340,
+      "start": 358,
       "length": 13,
       "line": 12,
       "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/lenses/lens/general-appeal-lens.js",
+      "source": "Base/modules/base-standard/ui/lenses/lens/general-appeal-lens.ts",
+      "code": 9017,
+      "category": "error",
+      "message": "Only const arrays can be inferred with --isolatedDeclarations.",
+      "start": 567,
+      "length": 52,
+      "line": 20,
+      "character": 19
     },
     {
       "moduleId": "/base-standard/ui/lenses/lens/hotseat-lens.js",
@@ -9096,7 +9520,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 317,
+      "start": 335,
       "length": 12,
       "line": 10,
       "character": 2
@@ -9107,7 +9531,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 543,
+      "start": 561,
       "length": 13,
       "line": 19,
       "character": 2
@@ -9118,7 +9542,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 247,
+      "start": 265,
       "length": 12,
       "line": 10,
       "character": 2
@@ -9129,7 +9553,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 400,
+      "start": 418,
       "length": 13,
       "line": 17,
       "character": 2
@@ -9300,113 +9724,124 @@ export const provenance = {
       "character": 10
     },
     {
+      "moduleId": "/base-standard/ui/mini-map/minimap-support.js",
+      "source": "Base/modules/base-standard/ui/mini-map/minimap-support.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 373,
+      "length": 5,
+      "line": 14,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui/mini-map/panel-lens.js",
+      "source": "Base/modules/base-standard/ui/mini-map/panel-lens.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 2233,
+      "length": 7,
+      "line": 56,
+      "character": 24
+    },
+    {
+      "moduleId": "/base-standard/ui/mini-map/panel-lens.js",
+      "source": "Base/modules/base-standard/ui/mini-map/panel-lens.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 7044,
+      "length": 25,
+      "line": 174,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mini-map/panel-lens.js",
+      "source": "Base/modules/base-standard/ui/mini-map/panel-lens.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 8223,
+      "length": 19,
+      "line": 200,
+      "character": 2
+    },
+    {
       "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
       "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2293,
-      "length": 5,
-      "line": 59,
+      "start": 11547,
+      "length": 8,
+      "line": 268,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
+      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 13209,
+      "length": 8,
+      "line": 300,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
+      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 14237,
+      "length": 11,
+      "line": 329,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
+      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 20400,
+      "length": 20,
+      "line": 524,
       "character": 9
     },
     {
       "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
       "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
-      "code": 9012,
+      "code": 9008,
       "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2419,
-      "length": 9,
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 31099,
+      "length": 14,
+      "line": 831,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
+      "source": "Base/modules/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 2583,
+      "length": 7,
       "line": 67,
       "character": 2
     },
     {
-      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
-      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9955,
-      "length": 8,
-      "line": 243,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
-      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11069,
-      "length": 8,
-      "line": 266,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
-      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12195,
-      "length": 11,
-      "line": 291,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
-      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22332,
-      "length": 14,
-      "line": 580,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
-      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35119,
-      "length": 25,
-      "line": 945,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/mini-map/panel-mini-map.js",
-      "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 36112,
-      "length": 19,
-      "line": 969,
-      "character": 2
-    },
-    {
       "moduleId": "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
       "source": "Base/modules/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.ts",
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1469,
-      "length": 7,
-      "line": 47,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
-      "source": "Base/modules/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2064,
+      "start": 3453,
       "length": 26,
-      "line": 62,
+      "line": 88,
       "character": 2
     },
     {
@@ -9415,21 +9850,54 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2474,
+      "start": 3863,
       "length": 27,
-      "line": 76,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
-      "source": "Base/modules/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3298,
-      "length": 18,
       "line": 102,
       "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
+      "source": "Base/modules/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 4696,
+      "length": 18,
+      "line": 129,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
+      "source": "Base/modules/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 6454,
+      "length": 28,
+      "line": 176,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
+      "source": "Base/modules/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 7798,
+      "length": 18,
+      "line": 215,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/mp-pause/multiplayer-pause-curtain.js",
+      "source": "Base/modules/base-standard/ui/mp-pause/multiplayer-pause-curtain.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 18073,
+      "length": 23,
+      "line": 534,
+      "character": 14
     },
     {
       "moduleId": "/base-standard/ui/narrative-event/narrative-popup-manager.js",
@@ -9437,9 +9905,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1703,
+      "start": 1829,
       "length": 22,
-      "line": 50,
+      "line": 52,
       "character": 9
     },
     {
@@ -9448,9 +9916,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4409,
+      "start": 4535,
       "length": 7,
-      "line": 133,
+      "line": 135,
       "character": 15
     },
     {
@@ -9459,9 +9927,20 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4616,
+      "start": 4868,
+      "length": 20,
+      "line": 146,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/narrative-event/narrative-popup-manager.js",
+      "source": "Base/modules/base-standard/ui/narrative-event/narrative-popup-manager.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 5160,
       "length": 7,
-      "line": 143,
+      "line": 156,
       "character": 2
     },
     {
@@ -9470,9 +9949,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4939,
+      "start": 5866,
       "length": 4,
-      "line": 152,
+      "line": 181,
       "character": 2
     },
     {
@@ -9481,9 +9960,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6825,
+      "start": 7752,
       "length": 4,
-      "line": 208,
+      "line": 237,
       "character": 2
     },
     {
@@ -9492,9 +9971,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 7589,
+      "start": 8516,
       "length": 21,
-      "line": 229,
+      "line": 258,
       "character": 14
     },
     {
@@ -9954,9 +10433,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2936,
+      "start": 3094,
       "length": 8,
-      "line": 70,
+      "line": 72,
       "character": 2
     },
     {
@@ -9965,9 +10444,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3835,
+      "start": 3993,
       "length": 8,
-      "line": 93,
+      "line": 95,
       "character": 2
     },
     {
@@ -9976,9 +10455,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21887,
+      "start": 22408,
       "length": 12,
-      "line": 419,
+      "line": 427,
       "character": 12
     },
     {
@@ -10015,14 +10494,25 @@ export const provenance = {
       "character": 2
     },
     {
+      "moduleId": "/base-standard/ui/place-population/panel-place-interface-footer-icon.js",
+      "source": "Base/modules/base-standard/ui/place-population/panel-place-interface-footer-icon.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 168,
+      "length": 8,
+      "line": 4,
+      "character": 32
+    },
+    {
       "moduleId": "/base-standard/ui/place-population/panel-place-population.js",
       "source": "Base/modules/base-standard/ui/place-population/panel-place-population.ts",
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2409,
+      "start": 2508,
       "length": 8,
-      "line": 49,
+      "line": 50,
       "character": 2
     },
     {
@@ -10031,9 +10521,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3381,
+      "start": 3480,
       "length": 8,
-      "line": 76,
+      "line": 77,
       "character": 2
     },
     {
@@ -10042,9 +10532,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26272,
+      "start": 26361,
       "length": 12,
-      "line": 524,
+      "line": 525,
       "character": 12
     },
     {
@@ -10218,7 +10708,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4129,
+      "start": 4128,
       "length": 14,
       "line": 133,
       "character": 14
@@ -10565,36 +11055,14 @@ export const provenance = {
       "character": 7
     },
     {
-      "moduleId": "/base-standard/ui/production-chooser/last-production-section.js",
-      "source": "Base/modules/base-standard/ui/production-chooser/last-production-section.ts",
+      "moduleId": "/base-standard/ui/production-chooser/panel-production-chooser.js",
+      "source": "Base/modules/base-standard/ui/production-chooser/panel-production-chooser.ts",
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1264,
-      "length": 12,
-      "line": 31,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/production-chooser/last-production-section.js",
-      "source": "Base/modules/base-standard/ui/production-chooser/last-production-section.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1332,
+      "start": 19316,
       "length": 8,
-      "line": 36,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/production-chooser/last-production-section.js",
-      "source": "Base/modules/base-standard/ui/production-chooser/last-production-section.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1464,
-      "length": 8,
-      "line": 42,
+      "line": 471,
       "character": 2
     },
     {
@@ -10603,9 +11071,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19299,
+      "start": 23006,
       "length": 8,
-      "line": 470,
+      "line": 534,
       "character": 2
     },
     {
@@ -10614,20 +11082,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22989,
-      "length": 8,
-      "line": 533,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/production-chooser/panel-production-chooser.js",
-      "source": "Base/modules/base-standard/ui/production-chooser/panel-production-chooser.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 39034,
+      "start": 39041,
       "length": 23,
-      "line": 975,
+      "line": 976,
       "character": 12
     },
     {
@@ -10636,9 +11093,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41293,
+      "start": 41300,
       "length": 12,
-      "line": 1034,
+      "line": 1035,
       "character": 12
     },
     {
@@ -10647,9 +11104,20 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 42990,
+      "start": 42997,
       "length": 16,
-      "line": 1082,
+      "line": 1083,
+      "character": 9
+    },
+    {
+      "moduleId": "/base-standard/ui/production-chooser/panel-production-chooser.js",
+      "source": "Base/modules/base-standard/ui/production-chooser/panel-production-chooser.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 46325,
+      "length": 11,
+      "line": 1172,
       "character": 9
     },
     {
@@ -10658,9 +11126,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 52509,
+      "start": 52526,
       "length": 7,
-      "line": 1376,
+      "line": 1378,
       "character": 37
     },
     {
@@ -10669,9 +11137,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 52910,
+      "start": 52927,
       "length": 9,
-      "line": 1394,
+      "line": 1396,
       "character": 12
     },
     {
@@ -10680,9 +11148,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 53106,
+      "start": 53123,
       "length": 14,
-      "line": 1402,
+      "line": 1404,
       "character": 11
     },
     {
@@ -10691,9 +11159,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 57686,
+      "start": 57418,
       "length": 18,
-      "line": 1531,
+      "line": 1529,
       "character": 2
     },
     {
@@ -10746,9 +11214,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20770,
+      "start": 19586,
       "length": 7,
-      "line": 592,
+      "line": 561,
       "character": 44
     },
     {
@@ -10757,9 +11225,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24872,
+      "start": 23914,
       "length": 46,
-      "line": 708,
+      "line": 683,
       "character": 54
     },
     {
@@ -10768,9 +11236,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25273,
+      "start": 24315,
       "length": 36,
-      "line": 714,
+      "line": 689,
       "character": 40
     },
     {
@@ -10779,9 +11247,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25681,
+      "start": 24723,
       "length": 190,
-      "line": 728,
+      "line": 703,
       "character": 35
     },
     {
@@ -10790,9 +11258,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35301,
+      "start": 34335,
       "length": 71,
-      "line": 1016,
+      "line": 991,
       "character": 26
     },
     {
@@ -10801,9 +11269,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 38149,
+      "start": 37270,
       "length": 71,
-      "line": 1102,
+      "line": 1081,
       "character": 32
     },
     {
@@ -10812,9 +11280,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 40666,
+      "start": 39787,
       "length": 26,
-      "line": 1186,
+      "line": 1165,
       "character": 34
     },
     {
@@ -10823,9 +11291,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41915,
+      "start": 41036,
       "length": 125,
-      "line": 1230,
+      "line": 1209,
       "character": 36
     },
     {
@@ -10834,9 +11302,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 42421,
+      "start": 41542,
       "length": 62,
-      "line": 1247,
+      "line": 1226,
       "character": 29
     },
     {
@@ -10845,9 +11313,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 42946,
+      "start": 42067,
       "length": 78,
-      "line": 1263,
+      "line": 1242,
       "character": 32
     },
     {
@@ -10856,9 +11324,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 43662,
+      "start": 42783,
       "length": 26,
-      "line": 1283,
+      "line": 1262,
       "character": 38
     },
     {
@@ -10900,7 +11368,7 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 128,
+      "start": 144,
       "length": 4,
       "line": 4,
       "character": 18
@@ -10911,7 +11379,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1311,
+      "start": 1327,
       "length": 12,
       "line": 33,
       "character": 9
@@ -10966,7 +11434,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6742,
+      "start": 6799,
       "length": 20,
       "line": 147,
       "character": 2
@@ -10977,7 +11445,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13685,
+      "start": 13736,
       "length": 12,
       "line": 336,
       "character": 2
@@ -10988,7 +11456,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13753,
+      "start": 13804,
       "length": 6,
       "line": 341,
       "character": 2
@@ -10999,9 +11467,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8542,
+      "start": 8099,
       "length": 23,
-      "line": 289,
+      "line": 275,
       "character": 9
     },
     {
@@ -11010,9 +11478,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8675,
+      "start": 8232,
       "length": 24,
-      "line": 293,
+      "line": 279,
       "character": 9
     },
     {
@@ -11021,9 +11489,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8811,
+      "start": 8368,
       "length": 23,
-      "line": 297,
+      "line": 283,
       "character": 9
     },
     {
@@ -11032,9 +11500,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8944,
+      "start": 8501,
       "length": 14,
-      "line": 301,
+      "line": 287,
       "character": 9
     },
     {
@@ -11043,9 +11511,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9120,
+      "start": 8677,
       "length": 13,
-      "line": 306,
+      "line": 292,
       "character": 9
     },
     {
@@ -11054,9 +11522,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9322,
+      "start": 8879,
       "length": 15,
-      "line": 314,
+      "line": 300,
       "character": 9
     },
     {
@@ -11241,9 +11709,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3567,
+      "start": 3782,
       "length": 7,
-      "line": 111,
+      "line": 116,
       "character": 15
     },
     {
@@ -11252,9 +11720,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 5734,
+      "start": 5949,
       "length": 21,
-      "line": 184,
+      "line": 189,
       "character": 7
     },
     {
@@ -11505,7 +11973,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33538,
+      "start": 33555,
       "length": 14,
       "line": 984,
       "character": 2
@@ -11516,7 +11984,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33660,
+      "start": 33677,
       "length": 12,
       "line": 989,
       "character": 2
@@ -11934,9 +12402,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24204,
+      "start": 24243,
       "length": 16,
-      "line": 700,
+      "line": 702,
       "character": 17
     },
     {
@@ -11945,9 +12413,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25756,
+      "start": 25795,
       "length": 24,
-      "line": 735,
+      "line": 737,
       "character": 17
     },
     {
@@ -11956,9 +12424,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 89057,
+      "start": 91623,
       "length": 21,
-      "line": 2320,
+      "line": 2378,
       "character": 14
     },
     {
@@ -12143,9 +12611,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12813,
+      "start": 12947,
       "length": 8,
-      "line": 356,
+      "line": 358,
       "character": 2
     },
     {
@@ -12154,9 +12622,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12853,
+      "start": 12987,
       "length": 8,
-      "line": 360,
+      "line": 362,
       "character": 2
     },
     {
@@ -12165,9 +12633,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14358,
+      "start": 14492,
       "length": 4,
-      "line": 410,
+      "line": 412,
       "character": 2
     },
     {
@@ -12176,9 +12644,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14448,
+      "start": 14582,
       "length": 4,
-      "line": 415,
+      "line": 417,
       "character": 2
     },
     {
@@ -12187,9 +12655,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14751,
+      "start": 14885,
       "length": 7,
-      "line": 428,
+      "line": 430,
       "character": 2
     },
     {
@@ -12198,9 +12666,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14821,
+      "start": 14955,
       "length": 6,
-      "line": 432,
+      "line": 434,
       "character": 2
     },
     {
@@ -12209,9 +12677,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20568,
+      "start": 20652,
       "length": 13,
-      "line": 604,
+      "line": 606,
       "character": 2
     },
     {
@@ -12220,9 +12688,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22082,
+      "start": 22166,
       "length": 12,
-      "line": 656,
+      "line": 658,
       "character": 2
     },
     {
@@ -12231,9 +12699,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22379,
+      "start": 22463,
       "length": 14,
-      "line": 664,
+      "line": 666,
       "character": 2
     },
     {
@@ -12242,9 +12710,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22687,
+      "start": 22771,
       "length": 9,
-      "line": 675,
+      "line": 677,
       "character": 2
     },
     {
@@ -12253,9 +12721,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22996,
+      "start": 23080,
       "length": 14,
-      "line": 685,
+      "line": 687,
       "character": 2
     },
     {
@@ -12264,140 +12732,8 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23101,
+      "start": 23185,
       "length": 17,
-      "line": 693,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3472,
-      "length": 8,
-      "line": 90,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8855,
-      "length": 8,
-      "line": 267,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8895,
-      "length": 8,
-      "line": 271,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11747,
-      "length": 4,
-      "line": 374,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11837,
-      "length": 4,
-      "line": 379,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12140,
-      "length": 7,
-      "line": 392,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12210,
-      "length": 6,
-      "line": 396,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13787,
-      "length": 21,
-      "line": 437,
-      "character": 12
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17000,
-      "length": 14,
-      "line": 536,
-      "character": 12
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20593,
-      "length": 13,
-      "line": 640,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22045,
-      "length": 12,
-      "line": 691,
-      "character": 2
-    },
-    {
-      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
-      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22099,
-      "length": 14,
       "line": 695,
       "character": 2
     },
@@ -12407,9 +12743,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22516,
-      "length": 9,
-      "line": 709,
+      "start": 3670,
+      "length": 8,
+      "line": 93,
       "character": 2
     },
     {
@@ -12418,9 +12754,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22850,
-      "length": 17,
-      "line": 722,
+      "start": 9259,
+      "length": 8,
+      "line": 273,
       "character": 2
     },
     {
@@ -12429,9 +12765,86 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22990,
+      "start": 9299,
+      "length": 8,
+      "line": 277,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 12184,
+      "length": 4,
+      "line": 381,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 12274,
+      "length": 4,
+      "line": 386,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 12577,
+      "length": 7,
+      "line": 399,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 12647,
+      "length": 6,
+      "line": 403,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 14224,
+      "length": 21,
+      "line": 444,
+      "character": 12
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 17406,
       "length": 14,
-      "line": 727,
+      "line": 543,
+      "character": 12
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 21065,
+      "length": 13,
+      "line": 648,
       "character": 2
     },
     {
@@ -12440,9 +12853,64 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23392,
+      "start": 22517,
+      "length": 12,
+      "line": 699,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 22571,
+      "length": 14,
+      "line": 703,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 23172,
+      "length": 9,
+      "line": 721,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 23506,
+      "length": 17,
+      "line": 734,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 23646,
+      "length": 14,
+      "line": 739,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/unit-flags/unit-flags.js",
+      "source": "Base/modules/base-standard/ui/unit-flags/unit-flags.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 24048,
       "length": 16,
-      "line": 738,
+      "line": 750,
       "character": 2
     },
     {
@@ -12495,7 +12963,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7144,
+      "start": 7145,
       "length": 11,
       "line": 227,
       "character": 2
@@ -12605,10 +13073,32 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1141,
+      "start": 304,
       "length": 16,
-      "line": 44,
+      "line": 14,
       "character": 17
+    },
+    {
+      "moduleId": "/base-standard/ui/utilities/utilities-tags.js",
+      "source": "Base/modules/base-standard/ui/utilities/utilities-tags.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1460,
+      "length": 28,
+      "line": 60,
+      "character": 14
+    },
+    {
+      "moduleId": "/base-standard/ui/utilities/utilities-tags.js",
+      "source": "Base/modules/base-standard/ui/utilities/utilities-tags.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1522,
+      "length": 23,
+      "line": 61,
+      "character": 14
     },
     {
       "moduleId": "/base-standard/ui/utilities/utilities-textprovider.js",
@@ -12784,6 +13274,50 @@ export const provenance = {
       "start": 962,
       "length": 15,
       "line": 39,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/views/view-benchmark-graphics.js",
+      "source": "Base/modules/base-standard/ui/views/view-benchmark-graphics.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 561,
+      "length": 9,
+      "line": 23,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/views/view-benchmark-graphics.js",
+      "source": "Base/modules/base-standard/ui/views/view-benchmark-graphics.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 671,
+      "length": 8,
+      "line": 28,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/views/view-benchmark-graphics.js",
+      "source": "Base/modules/base-standard/ui/views/view-benchmark-graphics.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 728,
+      "length": 16,
+      "line": 32,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/views/view-benchmark-graphics.js",
+      "source": "Base/modules/base-standard/ui/views/view-benchmark-graphics.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 860,
+      "length": 15,
+      "line": 36,
       "character": 2
     },
     {
@@ -12968,9 +13502,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1085,
+      "start": 1278,
       "length": 8,
-      "line": 36,
+      "line": 40,
       "character": 2
     },
     {
@@ -12979,9 +13513,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1676,
+      "start": 1869,
       "length": 16,
-      "line": 52,
+      "line": 56,
       "character": 2
     },
     {
@@ -12990,9 +13524,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1808,
+      "start": 2001,
       "length": 15,
-      "line": 56,
+      "line": 60,
       "character": 2
     },
     {
@@ -13059,6 +13593,50 @@ export const provenance = {
       "start": 5439,
       "length": 15,
       "line": 167,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/views/view-multiplayer-curtain.js",
+      "source": "Base/modules/base-standard/ui/views/view-multiplayer-curtain.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 542,
+      "length": 9,
+      "line": 22,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/views/view-multiplayer-curtain.js",
+      "source": "Base/modules/base-standard/ui/views/view-multiplayer-curtain.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 601,
+      "length": 8,
+      "line": 26,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/views/view-multiplayer-curtain.js",
+      "source": "Base/modules/base-standard/ui/views/view-multiplayer-curtain.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 658,
+      "length": 16,
+      "line": 30,
+      "character": 2
+    },
+    {
+      "moduleId": "/base-standard/ui/views/view-multiplayer-curtain.js",
+      "source": "Base/modules/base-standard/ui/views/view-multiplayer-curtain.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 790,
+      "length": 15,
+      "line": 34,
       "character": 2
     },
     {
@@ -13650,9 +14228,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11823,
+      "start": 11926,
       "length": 23,
-      "line": 326,
+      "line": 329,
       "character": 2
     },
     {
@@ -13661,9 +14239,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11928,
+      "start": 12031,
       "length": 30,
-      "line": 330,
+      "line": 333,
       "character": 2
     },
     {
@@ -13672,9 +14250,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26397,
+      "start": 26529,
       "length": 13,
-      "line": 722,
+      "line": 725,
       "character": 9
     },
     {
@@ -14244,9 +14822,9 @@ export const provenance = {
       "code": 9017,
       "category": "error",
       "message": "Only const arrays can be inferred with --isolatedDeclarations.",
-      "start": 1083,
+      "start": 1166,
       "length": 46,
-      "line": 20,
+      "line": 21,
       "character": 34
     },
     {
@@ -14255,9 +14833,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 11916,
+      "start": 12082,
       "length": 11,
-      "line": 310,
+      "line": 313,
       "character": 14
     },
     {
@@ -14299,9 +14877,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 742,
+      "start": 608,
       "length": 8,
-      "line": 25,
+      "line": 21,
       "character": 14
     },
     {
@@ -14310,9 +14888,20 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4997,
+      "start": 1923,
+      "length": 17,
+      "line": 45,
+      "character": 14
+    },
+    {
+      "moduleId": "/core/ui-next/components/chooser-item.js",
+      "source": "Base/modules/core/ui-next/components/chooser-item.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 5797,
       "length": 11,
-      "line": 147,
+      "line": 167,
       "character": 14
     },
     {
@@ -14453,9 +15042,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 22988,
+      "start": 23377,
       "length": 16,
-      "line": 808,
+      "line": 822,
       "character": 14
     },
     {
@@ -14464,9 +15053,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23164,
+      "start": 23553,
       "length": 34,
-      "line": 814,
+      "line": 828,
       "character": 36
     },
     {
@@ -14475,9 +15064,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 30565,
+      "start": 30954,
       "length": 15,
-      "line": 1074,
+      "line": 1088,
       "character": 14
     },
     {
@@ -14486,9 +15075,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 30710,
+      "start": 31099,
       "length": 33,
-      "line": 1079,
+      "line": 1093,
       "character": 35
     },
     {
@@ -14497,9 +15086,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 39612,
+      "start": 40001,
       "length": 70,
-      "line": 1363,
+      "line": 1377,
       "character": 9
     },
     {
@@ -14508,9 +15097,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 39742,
+      "start": 40131,
       "length": 68,
-      "line": 1367,
+      "line": 1381,
       "character": 9
     },
     {
@@ -14602,15 +15191,15 @@ export const provenance = {
       "character": 17
     },
     {
-      "moduleId": "/core/ui-next/components/filigree.js",
-      "source": "Base/modules/core/ui-next/components/filigree.tsx",
-      "code": 9013,
+      "moduleId": "/core/ui-next/components/extension-slot.js",
+      "source": "Base/modules/core/ui-next/components/extension-slot.tsx",
+      "code": 9010,
       "category": "error",
-      "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 5271,
-      "length": 128,
-      "line": 203,
-      "character": 6
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1098,
+      "length": 13,
+      "line": 37,
+      "character": 14
     },
     {
       "moduleId": "/core/ui-next/components/filigree.js",
@@ -14618,8 +15207,8 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 5524,
-      "length": 127,
+      "start": 5502,
+      "length": 128,
       "line": 213,
       "character": 6
     },
@@ -14629,8 +15218,8 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 5776,
-      "length": 134,
+      "start": 5755,
+      "length": 127,
       "line": 223,
       "character": 6
     },
@@ -14640,8 +15229,8 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 6034,
-      "length": 122,
+      "start": 6007,
+      "length": 134,
       "line": 233,
       "character": 6
     },
@@ -14651,9 +15240,20 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 6301,
-      "length": 139,
+      "start": 6265,
+      "length": 122,
       "line": 243,
+      "character": 6
+    },
+    {
+      "moduleId": "/core/ui-next/components/filigree.js",
+      "source": "Base/modules/core/ui-next/components/filigree.tsx",
+      "code": 9013,
+      "category": "error",
+      "message": "Expression type can't be inferred with --isolatedDeclarations.",
+      "start": 6532,
+      "length": 139,
+      "line": 253,
       "character": 9
     },
     {
@@ -14662,9 +15262,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 6617,
+      "start": 6848,
       "length": 148,
-      "line": 253,
+      "line": 263,
       "character": 15
     },
     {
@@ -14673,9 +15273,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 6930,
+      "start": 7161,
       "length": 148,
-      "line": 264,
+      "line": 274,
       "character": 13
     },
     {
@@ -14684,9 +15284,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 7254,
+      "start": 7485,
       "length": 307,
-      "line": 274,
+      "line": 284,
       "character": 11
     },
     {
@@ -14695,10 +15295,21 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 7699,
+      "start": 7930,
       "length": 140,
-      "line": 291,
+      "line": 301,
       "character": 8
+    },
+    {
+      "moduleId": "/core/ui-next/components/filigree.js",
+      "source": "Base/modules/core/ui-next/components/filigree.tsx",
+      "code": 9013,
+      "category": "error",
+      "message": "Expression type can't be inferred with --isolatedDeclarations.",
+      "start": 8232,
+      "length": 143,
+      "line": 311,
+      "character": 16
     },
     {
       "moduleId": "/core/ui-next/components/for-with-separator.js",
@@ -14761,9 +15372,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 907,
+      "start": 961,
       "length": 19,
-      "line": 26,
+      "line": 27,
       "character": 14
     },
     {
@@ -14772,9 +15383,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1259,
-      "length": 8,
-      "line": 35,
+      "start": 1448,
+      "length": 12,
+      "line": 39,
       "character": 2
     },
     {
@@ -14783,9 +15394,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2892,
+      "start": 1652,
       "length": 8,
-      "line": 95,
+      "line": 48,
       "character": 2
     },
     {
@@ -14794,9 +15405,20 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3231,
+      "start": 3285,
+      "length": 8,
+      "line": 108,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui-next/components/fxs-solid-component.js",
+      "source": "Base/modules/core/ui-next/components/fxs-solid-component.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 3624,
       "length": 7,
-      "line": 113,
+      "line": 126,
       "character": 2
     },
     {
@@ -14860,9 +15482,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2681,
+      "start": 2750,
       "length": 4,
-      "line": 94,
+      "line": 98,
       "character": 14
     },
     {
@@ -14992,9 +15614,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 1828,
+      "start": 2309,
       "length": 46,
-      "line": 58,
+      "line": 79,
       "character": 11
     },
     {
@@ -15003,9 +15625,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 2479,
+      "start": 2960,
       "length": 46,
-      "line": 72,
+      "line": 93,
       "character": 11
     },
     {
@@ -15036,9 +15658,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3836,
+      "start": 3994,
       "length": 15,
-      "line": 90,
+      "line": 99,
       "character": 14
     },
     {
@@ -15058,7 +15680,18 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 10884,
+      "start": 1550,
+      "length": 13,
+      "line": 36,
+      "character": 14
+    },
+    {
+      "moduleId": "/core/ui-next/components/nav-help.js",
+      "source": "Base/modules/core/ui-next/components/nav-help.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 10891,
       "length": 7,
       "line": 358,
       "character": 14
@@ -15069,7 +15702,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 11723,
+      "start": 11730,
       "length": 10,
       "line": 376,
       "character": 14
@@ -15102,9 +15735,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4125,
+      "start": 4000,
       "length": 11,
-      "line": 138,
+      "line": 135,
       "character": 14
     },
     {
@@ -15135,9 +15768,20 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 10557,
+      "start": 10848,
       "length": 5,
-      "line": 300,
+      "line": 310,
+      "character": 14
+    },
+    {
+      "moduleId": "/core/ui-next/components/player-color-context.js",
+      "source": "Base/modules/core/ui-next/components/player-color-context.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 1184,
+      "length": 18,
+      "line": 42,
       "character": 14
     },
     {
@@ -15146,9 +15790,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1099,
+      "start": 1174,
       "length": 8,
-      "line": 33,
+      "line": 34,
       "character": 13
     },
     {
@@ -15157,9 +15801,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1157,
+      "start": 1232,
       "length": 6,
-      "line": 37,
+      "line": 38,
       "character": 13
     },
     {
@@ -15168,9 +15812,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1211,
+      "start": 1286,
       "length": 6,
-      "line": 41,
+      "line": 42,
       "character": 13
     },
     {
@@ -15179,9 +15823,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1265,
+      "start": 1340,
       "length": 6,
-      "line": 45,
+      "line": 46,
       "character": 13
     },
     {
@@ -15190,9 +15834,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1752,
+      "start": 1827,
       "length": 9,
-      "line": 65,
+      "line": 66,
       "character": 2
     },
     {
@@ -15201,9 +15845,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1833,
+      "start": 1908,
       "length": 5,
-      "line": 69,
+      "line": 70,
       "character": 9
     },
     {
@@ -15212,9 +15856,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1980,
+      "start": 2055,
       "length": 9,
-      "line": 76,
+      "line": 77,
       "character": 2
     },
     {
@@ -15223,9 +15867,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2396,
+      "start": 2471,
       "length": 12,
-      "line": 92,
+      "line": 93,
       "character": 14
     },
     {
@@ -15234,9 +15878,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2469,
+      "start": 2544,
       "length": 15,
-      "line": 94,
+      "line": 95,
       "character": 17
     },
     {
@@ -15278,9 +15922,20 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 6798,
+      "start": 13788,
       "length": 9,
-      "line": 230,
+      "line": 453,
+      "character": 14
+    },
+    {
+      "moduleId": "/core/ui-next/components/ring-meter.js",
+      "source": "Base/modules/core/ui-next/components/ring-meter.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 13999,
+      "length": 14,
+      "line": 459,
       "character": 14
     },
     {
@@ -15454,9 +16109,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3071,
+      "start": 3237,
       "length": 17,
-      "line": 90,
+      "line": 94,
       "character": 14
     },
     {
@@ -15465,9 +16120,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 16023,
+      "start": 17367,
       "length": 10,
-      "line": 511,
+      "line": 553,
       "character": 14
     },
     {
@@ -15476,9 +16131,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1073,
+      "start": 1466,
       "length": 9,
-      "line": 34,
+      "line": 49,
       "character": 14
     },
     {
@@ -15487,9 +16142,20 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4141,
+      "start": 4886,
       "length": 13,
-      "line": 123,
+      "line": 153,
+      "character": 14
+    },
+    {
+      "moduleId": "/core/ui-next/components/show-hide-button.js",
+      "source": "Base/modules/core/ui-next/components/show-hide-button.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 937,
+      "length": 14,
+      "line": 28,
       "character": 14
     },
     {
@@ -15509,7 +16175,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4341,
+      "start": 4372,
       "length": 4,
       "line": 130,
       "character": 14
@@ -15520,7 +16186,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 5060,
+      "start": 5091,
       "length": 5,
       "line": 156,
       "character": 14
@@ -15531,7 +16197,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 5800,
+      "start": 5831,
       "length": 5,
       "line": 184,
       "character": 14
@@ -15542,7 +16208,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 8371,
+      "start": 8402,
       "length": 11,
       "line": 263,
       "character": 14
@@ -15553,9 +16219,20 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1687,
+      "start": 3200,
       "length": 15,
-      "line": 53,
+      "line": 85,
+      "character": 14
+    },
+    {
+      "moduleId": "/core/ui-next/components/subsystem-frame.js",
+      "source": "Base/modules/core/ui-next/components/subsystem-frame.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 10228,
+      "length": 14,
+      "line": 376,
       "character": 14
     },
     {
@@ -15707,9 +16384,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 6708,
+      "start": 7741,
       "length": 9,
-      "line": 202,
+      "line": 235,
       "character": 14
     },
     {
@@ -15740,9 +16417,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 20437,
+      "start": 20857,
       "length": 12,
-      "line": 639,
+      "line": 647,
       "character": 14
     },
     {
@@ -15762,9 +16439,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 6103,
+      "start": 6179,
       "length": 14,
-      "line": 167,
+      "line": 168,
       "character": 14
     },
     {
@@ -15773,7 +16450,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1513,
+      "start": 1531,
       "length": 7,
       "line": 43,
       "character": 2
@@ -15784,7 +16461,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1689,
+      "start": 1707,
       "length": 24,
       "line": 49,
       "character": 14
@@ -15795,7 +16472,7 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2151,
+      "start": 2169,
       "length": 13,
       "line": 60,
       "character": 17
@@ -15839,7 +16516,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3882,
+      "start": 3873,
       "length": 11,
       "line": 130,
       "character": 14
@@ -15850,7 +16527,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4028,
+      "start": 4019,
       "length": 14,
       "line": 136,
       "character": 14
@@ -15944,6 +16621,17 @@ export const provenance = {
       "character": 2
     },
     {
+      "moduleId": "/core/ui-next/sandbox/extension-example.js",
+      "source": "Base/modules/core/ui-next/sandbox/extension-example.tsx",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 938,
+      "length": 17,
+      "line": 33,
+      "character": 14
+    },
+    {
       "moduleId": "/core/ui-next/sandbox/sandbox-navigation.js",
       "source": "Base/modules/core/ui-next/sandbox/sandbox-navigation.ts",
       "code": 9008,
@@ -15971,9 +16659,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 31580,
+      "start": 31761,
       "length": 21,
-      "line": 910,
+      "line": 916,
       "character": 14
     },
     {
@@ -16037,7 +16725,7 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 13846,
+      "start": 13863,
       "length": 7,
       "line": 374,
       "character": 14
@@ -16213,9 +16901,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 22465,
+      "start": 22500,
       "length": 20,
-      "line": 666,
+      "line": 668,
       "character": 14
     },
     {
@@ -16224,9 +16912,9 @@ export const provenance = {
       "code": 9016,
       "category": "error",
       "message": "Objects that contain shorthand properties can't be inferred with --isolatedDeclarations.",
-      "start": 23659,
+      "start": 23694,
       "length": 9,
-      "line": 710,
+      "line": 712,
       "character": 2
     },
     {
@@ -16235,9 +16923,9 @@ export const provenance = {
       "code": 9016,
       "category": "error",
       "message": "Objects that contain shorthand properties can't be inferred with --isolatedDeclarations.",
-      "start": 23672,
+      "start": 23707,
       "length": 9,
-      "line": 711,
+      "line": 713,
       "character": 2
     },
     {
@@ -16246,9 +16934,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23692,
+      "start": 23727,
       "length": 53,
-      "line": 712,
+      "line": 714,
       "character": 9
     },
     {
@@ -16257,9 +16945,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 23767,
+      "start": 23802,
       "length": 14,
-      "line": 715,
+      "line": 717,
       "character": 14
     },
     {
@@ -16268,9 +16956,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 23905,
+      "start": 23940,
       "length": 21,
-      "line": 721,
+      "line": 723,
       "character": 14
     },
     {
@@ -16279,9 +16967,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23981,
+      "start": 24016,
       "length": 24,
-      "line": 723,
+      "line": 725,
       "character": 17
     },
     {
@@ -16378,9 +17066,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3814,
+      "start": 4960,
       "length": 14,
-      "line": 106,
+      "line": 136,
       "character": 14
     },
     {
@@ -16389,9 +17077,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3951,
+      "start": 5097,
       "length": 21,
-      "line": 112,
+      "line": 142,
       "character": 14
     },
     {
@@ -16400,9 +17088,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4027,
+      "start": 5173,
       "length": 24,
-      "line": 114,
+      "line": 144,
       "character": 17
     },
     {
@@ -16411,9 +17099,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7718,
+      "start": 7884,
       "length": 17,
-      "line": 212,
+      "line": 217,
       "character": 17
     },
     {
@@ -16422,9 +17110,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 18386,
+      "start": 18552,
       "length": 15,
-      "line": 490,
+      "line": 495,
       "character": 14
     },
     {
@@ -16521,9 +17209,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3075,
+      "start": 3051,
       "length": 22,
-      "line": 84,
+      "line": 83,
       "character": 14
     },
     {
@@ -16532,9 +17220,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4662,
+      "start": 4598,
       "length": 18,
-      "line": 135,
+      "line": 133,
       "character": 14
     },
     {
@@ -16587,9 +17275,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1505,
+      "start": 2065,
       "length": 13,
-      "line": 35,
+      "line": 41,
       "character": 17
     },
     {
@@ -16598,9 +17286,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 5695,
+      "start": 8956,
       "length": 9,
-      "line": 152,
+      "line": 239,
       "character": 14
     },
     {
@@ -16642,9 +17330,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 21260,
+      "start": 23328,
       "length": 13,
-      "line": 622,
+      "line": 691,
       "character": 14
     },
     {
@@ -16862,9 +17550,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 697,
+      "start": 721,
       "length": 15,
-      "line": 37,
+      "line": 38,
       "character": 14
     },
     {
@@ -16895,21 +17583,10 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4307,
+      "start": 4895,
       "length": 28,
-      "line": 154,
+      "line": 176,
       "character": 25
-    },
-    {
-      "moduleId": "/core/ui-next/services/audio.js",
-      "source": "Base/modules/core/ui-next/services/audio.ts",
-      "code": 9007,
-      "category": "error",
-      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 820,
-      "length": 9,
-      "line": 26,
-      "character": 17
     },
     {
       "moduleId": "/core/ui-next/services/audio.js",
@@ -16917,9 +17594,9 @@ export const provenance = {
       "code": 9025,
       "category": "error",
       "message": "Declaration emit for this parameter requires implicitly adding undefined to its type. This is not supported with --isolatedDeclarations.",
-      "start": 1511,
+      "start": 1705,
       "length": 35,
-      "line": 53,
+      "line": 57,
       "character": 3
     },
     {
@@ -16928,9 +17605,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1925,
+      "start": 2119,
       "length": 9,
-      "line": 64,
+      "line": 68,
       "character": 9
     },
     {
@@ -16939,9 +17616,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2253,
+      "start": 2447,
       "length": 17,
-      "line": 74,
+      "line": 78,
       "character": 14
     },
     {
@@ -16950,9 +17627,9 @@ export const provenance = {
       "code": 9019,
       "category": "error",
       "message": "Binding elements can't be exported directly with --isolatedDeclarations.",
-      "start": 784,
+      "start": 2061,
       "length": 19,
-      "line": 18,
+      "line": 50,
       "character": 15
     },
     {
@@ -16961,9 +17638,9 @@ export const provenance = {
       "code": 9019,
       "category": "error",
       "message": "Binding elements can't be exported directly with --isolatedDeclarations.",
-      "start": 805,
+      "start": 2082,
       "length": 22,
-      "line": 18,
+      "line": 50,
       "character": 36
     },
     {
@@ -16972,9 +17649,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2266,
+      "start": 3940,
       "length": 18,
-      "line": 50,
+      "line": 96,
       "character": 2
     },
     {
@@ -16983,9 +17660,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5946,
+      "start": 7823,
       "length": 17,
-      "line": 148,
+      "line": 197,
       "character": 9
     },
     {
@@ -16994,9 +17671,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 7166,
+      "start": 10472,
       "length": 17,
-      "line": 183,
+      "line": 271,
       "character": 14
     },
     {
@@ -17005,9 +17682,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 16899,
+      "start": 16863,
       "length": 12,
-      "line": 500,
+      "line": 497,
       "character": 14
     },
     {
@@ -17016,9 +17693,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 991,
+      "start": 920,
       "length": 17,
-      "line": 28,
+      "line": 27,
       "character": 14
     },
     {
@@ -17027,9 +17704,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1042,
+      "start": 971,
       "length": 15,
-      "line": 30,
+      "line": 29,
       "character": 17
     },
     {
@@ -17038,9 +17715,9 @@ export const provenance = {
       "code": 9011,
       "category": "error",
       "message": "Parameter must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1096,
+      "start": 1025,
       "length": 13,
-      "line": 30,
+      "line": 29,
       "character": 71
     },
     {
@@ -17049,9 +17726,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1766,
+      "start": 1695,
       "length": 19,
-      "line": 59,
+      "line": 58,
       "character": 17
     },
     {
@@ -17060,9 +17737,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2474,
+      "start": 2403,
       "length": 30,
-      "line": 78,
+      "line": 77,
       "character": 11
     },
     {
@@ -17071,9 +17748,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2862,
+      "start": 2791,
       "length": 30,
-      "line": 87,
+      "line": 86,
       "character": 14
     },
     {
@@ -17082,9 +17759,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5259,
+      "start": 5188,
       "length": 27,
-      "line": 156,
+      "line": 155,
       "character": 34
     },
     {
@@ -17093,9 +17770,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 6853,
+      "start": 6782,
       "length": 11,
-      "line": 185,
+      "line": 184,
       "character": 13
     },
     {
@@ -17104,9 +17781,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 6985,
+      "start": 6914,
       "length": 8,
-      "line": 192,
+      "line": 191,
       "character": 13
     },
     {
@@ -17115,9 +17792,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 7195,
+      "start": 7124,
       "length": 17,
-      "line": 200,
+      "line": 199,
       "character": 13
     },
     {
@@ -17126,9 +17803,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 7347,
+      "start": 7276,
       "length": 12,
-      "line": 207,
+      "line": 206,
       "character": 13
     },
     {
@@ -17137,9 +17814,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 7452,
+      "start": 7381,
       "length": 7,
-      "line": 214,
+      "line": 213,
       "character": 13
     },
     {
@@ -17148,9 +17825,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 7510,
+      "start": 7439,
       "length": 11,
-      "line": 218,
+      "line": 217,
       "character": 13
     },
     {
@@ -17159,9 +17836,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8786,
+      "start": 8715,
       "length": 8,
-      "line": 260,
+      "line": 259,
       "character": 9
     },
     {
@@ -17170,9 +17847,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9742,
+      "start": 9671,
       "length": 10,
-      "line": 293,
+      "line": 292,
       "character": 9
     },
     {
@@ -17181,9 +17858,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10695,
+      "start": 10624,
       "length": 8,
-      "line": 326,
+      "line": 325,
       "character": 9
     },
     {
@@ -17192,9 +17869,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10883,
+      "start": 10812,
       "length": 11,
-      "line": 331,
+      "line": 330,
       "character": 9
     },
     {
@@ -17203,9 +17880,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12144,
+      "start": 12030,
       "length": 12,
-      "line": 369,
+      "line": 366,
       "character": 9
     },
     {
@@ -17214,9 +17891,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12311,
+      "start": 12197,
       "length": 21,
-      "line": 377,
+      "line": 374,
       "character": 9
     },
     {
@@ -17225,9 +17902,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12650,
+      "start": 12536,
       "length": 9,
-      "line": 389,
+      "line": 386,
       "character": 9
     },
     {
@@ -17236,9 +17913,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13011,
+      "start": 12897,
       "length": 13,
-      "line": 403,
+      "line": 400,
       "character": 9
     },
     {
@@ -17247,9 +17924,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13544,
+      "start": 13430,
       "length": 10,
-      "line": 421,
+      "line": 418,
       "character": 9
     },
     {
@@ -17258,9 +17935,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 15534,
+      "start": 15420,
       "length": 9,
-      "line": 490,
+      "line": 487,
       "character": 14
     },
     {
@@ -17269,9 +17946,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 15655,
+      "start": 15541,
       "length": 12,
-      "line": 497,
+      "line": 494,
       "character": 14
     },
     {
@@ -17280,9 +17957,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 15715,
+      "start": 15601,
       "length": 15,
-      "line": 499,
+      "line": 496,
       "character": 17
     },
     {
@@ -17291,9 +17968,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16095,
+      "start": 15981,
       "length": 11,
-      "line": 518,
+      "line": 515,
       "character": 17
     },
     {
@@ -17302,9 +17979,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17057,
+      "start": 16943,
       "length": 18,
-      "line": 549,
+      "line": 546,
       "character": 17
     },
     {
@@ -17605,14 +18282,25 @@ export const provenance = {
       "character": 14
     },
     {
+      "moduleId": "/core/ui-next/services/map-search-model.js",
+      "source": "Base/modules/core/ui-next/services/map-search-model.ts",
+      "code": 9010,
+      "category": "error",
+      "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 398,
+      "length": 14,
+      "line": 12,
+      "character": 14
+    },
+    {
       "moduleId": "/core/ui-next/services/model-registry.js",
       "source": "Base/modules/core/ui-next/services/model-registry.ts",
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1420,
+      "start": 1546,
       "length": 14,
-      "line": 41,
+      "line": 46,
       "character": 2
     },
     {
@@ -17621,9 +18309,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3894,
+      "start": 4035,
       "length": 7,
-      "line": 114,
+      "line": 119,
       "character": 9
     },
     {
@@ -17632,9 +18320,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 5255,
+      "start": 6147,
       "length": 13,
-      "line": 174,
+      "line": 206,
       "character": 14
     },
     {
@@ -17786,9 +18474,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 251,
+      "start": 340,
       "length": 13,
-      "line": 6,
+      "line": 7,
       "character": 17
     },
     {
@@ -17797,9 +18485,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 597,
+      "start": 686,
       "length": 16,
-      "line": 22,
+      "line": 23,
       "character": 17
     },
     {
@@ -17808,9 +18496,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 801,
+      "start": 890,
       "length": 14,
-      "line": 31,
+      "line": 32,
       "character": 17
     },
     {
@@ -17819,9 +18507,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1214,
+      "start": 1303,
       "length": 17,
-      "line": 49,
+      "line": 50,
       "character": 17
     },
     {
@@ -17830,10 +18518,65 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2712,
+      "start": 2801,
       "length": 11,
-      "line": 93,
+      "line": 94,
       "character": 14
+    },
+    {
+      "moduleId": "/core/ui-next/utilities/layout-utilities.js",
+      "source": "Base/modules/core/ui-next/utilities/layout-utilities.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 2918,
+      "length": 8,
+      "line": 96,
+      "character": 17
+    },
+    {
+      "moduleId": "/core/ui-next/utilities/layout-utilities.js",
+      "source": "Base/modules/core/ui-next/utilities/layout-utilities.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 3315,
+      "length": 14,
+      "line": 113,
+      "character": 17
+    },
+    {
+      "moduleId": "/core/ui-next/utilities/layout-utilities.js",
+      "source": "Base/modules/core/ui-next/utilities/layout-utilities.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 3462,
+      "length": 13,
+      "line": 117,
+      "character": 17
+    },
+    {
+      "moduleId": "/core/ui-next/utilities/layout-utilities.js",
+      "source": "Base/modules/core/ui-next/utilities/layout-utilities.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 3691,
+      "length": 19,
+      "line": 126,
+      "character": 17
+    },
+    {
+      "moduleId": "/core/ui-next/utilities/layout-utilities.js",
+      "source": "Base/modules/core/ui-next/utilities/layout-utilities.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 3883,
+      "length": 18,
+      "line": 130,
+      "character": 17
     },
     {
       "moduleId": "/core/ui-next/utilities/search-utils.js",
@@ -18014,12 +18757,23 @@ export const provenance = {
     {
       "moduleId": "/core/ui/camera/camera-controller.js",
       "source": "Base/modules/core/ui/camera/camera-controller.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 16432,
+      "length": 13,
+      "line": 519,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/camera/camera-controller.js",
+      "source": "Base/modules/core/ui/camera/camera-controller.ts",
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 16309,
+      "start": 16610,
       "length": 16,
-      "line": 519,
+      "line": 527,
       "character": 7
     },
     {
@@ -18039,9 +18793,20 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5016,
+      "start": 5912,
+      "length": 30,
+      "line": 228,
+      "character": 9
+    },
+    {
+      "moduleId": "/core/ui/component-support.js",
+      "source": "Base/modules/core/ui/component-support.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 6063,
       "length": 22,
-      "line": 201,
+      "line": 234,
       "character": 10
     },
     {
@@ -18050,9 +18815,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5561,
+      "start": 6608,
       "length": 17,
-      "line": 218,
+      "line": 251,
       "character": 10
     },
     {
@@ -18061,9 +18826,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11568,
+      "start": 12615,
       "length": 20,
-      "line": 396,
+      "line": 429,
       "character": 2
     },
     {
@@ -18072,9 +18837,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11873,
+      "start": 12920,
       "length": 20,
-      "line": 406,
+      "line": 439,
       "character": 2
     },
     {
@@ -18083,9 +18848,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12211,
+      "start": 13258,
       "length": 25,
-      "line": 415,
+      "line": 448,
       "character": 2
     },
     {
@@ -18094,9 +18859,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19002,
+      "start": 20123,
       "length": 20,
-      "line": 669,
+      "line": 705,
       "character": 2
     },
     {
@@ -18105,9 +18870,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 19438,
+      "start": 20559,
       "length": 21,
-      "line": 688,
+      "line": 724,
       "character": 6
     },
     {
@@ -18116,9 +18881,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 27400,
+      "start": 28751,
       "length": 14,
-      "line": 903,
+      "line": 945,
       "character": 2
     },
     {
@@ -18127,9 +18892,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 27532,
+      "start": 28883,
       "length": 11,
-      "line": 908,
+      "line": 950,
       "character": 2
     },
     {
@@ -18138,9 +18903,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 38275,
+      "start": 39626,
       "length": 15,
-      "line": 1260,
+      "line": 1302,
       "character": 2
     },
     {
@@ -18149,9 +18914,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41161,
+      "start": 42512,
       "length": 20,
-      "line": 1370,
+      "line": 1412,
       "character": 2
     },
     {
@@ -18160,9 +18925,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41722,
+      "start": 43073,
       "length": 19,
-      "line": 1386,
+      "line": 1428,
       "character": 2
     },
     {
@@ -18171,9 +18936,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 55259,
+      "start": 56610,
       "length": 8,
-      "line": 1834,
+      "line": 1876,
       "character": 7
     },
     {
@@ -18182,9 +18947,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 57007,
+      "start": 58358,
       "length": 15,
-      "line": 1894,
+      "line": 1936,
       "character": 16
     },
     {
@@ -18193,9 +18958,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 59020,
+      "start": 60371,
       "length": 18,
-      "line": 1957,
+      "line": 1999,
       "character": 16
     },
     {
@@ -18204,9 +18969,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 59400,
+      "start": 60751,
       "length": 10,
-      "line": 1970,
+      "line": 2012,
       "character": 16
     },
     {
@@ -18215,9 +18980,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 62420,
+      "start": 63771,
       "length": 13,
-      "line": 2065,
+      "line": 2107,
       "character": 16
     },
     {
@@ -18226,9 +18991,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 62746,
+      "start": 64097,
       "length": 12,
-      "line": 2077,
+      "line": 2119,
       "character": 16
     },
     {
@@ -18237,9 +19002,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 63569,
+      "start": 64920,
       "length": 15,
-      "line": 2104,
+      "line": 2146,
       "character": 16
     },
     {
@@ -18248,9 +19013,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 65157,
+      "start": 66508,
       "length": 30,
-      "line": 2148,
+      "line": 2190,
       "character": 10
     },
     {
@@ -18259,9 +19024,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2788,
+      "start": 2747,
       "length": 18,
-      "line": 75,
+      "line": 74,
       "character": 12
     },
     {
@@ -18270,9 +19035,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3045,
+      "start": 3004,
       "length": 17,
-      "line": 86,
+      "line": 85,
       "character": 12
     },
     {
@@ -18281,9 +19046,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5084,
+      "start": 5043,
       "length": 12,
-      "line": 158,
+      "line": 157,
       "character": 9
     },
     {
@@ -18292,9 +19057,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5286,
+      "start": 5245,
       "length": 17,
-      "line": 164,
+      "line": 163,
       "character": 9
     },
     {
@@ -18303,9 +19068,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5392,
+      "start": 5351,
       "length": 16,
-      "line": 168,
+      "line": 167,
       "character": 9
     },
     {
@@ -18314,9 +19079,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5491,
+      "start": 5450,
       "length": 21,
-      "line": 172,
+      "line": 171,
       "character": 9
     },
     {
@@ -18325,9 +19090,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5924,
+      "start": 5883,
       "length": 12,
-      "line": 183,
+      "line": 182,
       "character": 2
     },
     {
@@ -18336,9 +19101,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6086,
+      "start": 6045,
       "length": 8,
-      "line": 190,
+      "line": 189,
       "character": 2
     },
     {
@@ -18347,9 +19112,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6874,
+      "start": 6833,
       "length": 8,
-      "line": 211,
+      "line": 210,
       "character": 2
     },
     {
@@ -18358,9 +19123,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7354,
+      "start": 7313,
       "length": 25,
-      "line": 221,
+      "line": 220,
       "character": 2
     },
     {
@@ -18369,9 +19134,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8476,
+      "start": 8435,
       "length": 18,
-      "line": 251,
+      "line": 250,
       "character": 2
     },
     {
@@ -18380,9 +19145,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9646,
+      "start": 9605,
       "length": 52,
-      "line": 289,
+      "line": 288,
       "character": 42
     },
     {
@@ -18391,9 +19156,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10192,
+      "start": 10151,
       "length": 92,
-      "line": 309,
+      "line": 308,
       "character": 47
     },
     {
@@ -18776,9 +19541,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18595,
+      "start": 18678,
       "length": 25,
-      "line": 542,
+      "line": 544,
       "character": 2
     },
     {
@@ -18787,9 +19552,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18819,
+      "start": 18902,
       "length": 6,
-      "line": 547,
+      "line": 549,
       "character": 12
     },
     {
@@ -18798,9 +19563,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 22220,
+      "start": 22303,
       "length": 12,
-      "line": 642,
+      "line": 644,
       "character": 21
     },
     {
@@ -18809,9 +19574,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22270,
+      "start": 22353,
       "length": 12,
-      "line": 644,
+      "line": 646,
       "character": 2
     },
     {
@@ -18820,9 +19585,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23027,
+      "start": 23110,
       "length": 6,
-      "line": 667,
+      "line": 669,
       "character": 12
     },
     {
@@ -18842,9 +19607,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9193,
+      "start": 9301,
       "length": 18,
-      "line": 232,
+      "line": 234,
       "character": 2
     },
     {
@@ -18952,9 +19717,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 829,
+      "start": 929,
       "length": 16,
-      "line": 32,
+      "line": 36,
       "character": 6
     },
     {
@@ -18963,9 +19728,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1064,
+      "start": 1164,
       "length": 23,
-      "line": 44,
+      "line": 48,
       "character": 6
     },
     {
@@ -18974,9 +19739,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1304,
+      "start": 1404,
       "length": 11,
-      "line": 56,
+      "line": 60,
       "character": 6
     },
     {
@@ -18985,9 +19750,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1379,
+      "start": 1479,
       "length": 12,
-      "line": 60,
+      "line": 64,
       "character": 2
     },
     {
@@ -18996,9 +19761,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2054,
+      "start": 2154,
       "length": 18,
-      "line": 94,
+      "line": 98,
       "character": 2
     },
     {
@@ -19007,9 +19772,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2254,
+      "start": 2354,
       "length": 6,
-      "line": 101,
+      "line": 105,
       "character": 12
     },
     {
@@ -19018,9 +19783,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2928,
+      "start": 3054,
       "length": 12,
-      "line": 123,
+      "line": 128,
       "character": 12
     },
     {
@@ -19029,9 +19794,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3109,
+      "start": 3235,
       "length": 12,
-      "line": 130,
+      "line": 135,
       "character": 12
     },
     {
@@ -19491,9 +20256,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5172,
+      "start": 5309,
       "length": 12,
-      "line": 150,
+      "line": 154,
       "character": 2
     },
     {
@@ -19502,9 +20267,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5962,
+      "start": 6099,
       "length": 8,
-      "line": 177,
+      "line": 181,
       "character": 2
     },
     {
@@ -19513,9 +20278,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6612,
+      "start": 6749,
       "length": 18,
-      "line": 193,
+      "line": 197,
       "character": 2
     },
     {
@@ -19524,9 +20289,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7244,
+      "start": 7381,
       "length": 8,
-      "line": 207,
+      "line": 211,
       "character": 2
     },
     {
@@ -19535,9 +20300,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7525,
+      "start": 7662,
       "length": 19,
-      "line": 217,
+      "line": 221,
       "character": 9
     },
     {
@@ -19546,9 +20311,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18028,
+      "start": 18374,
       "length": 18,
-      "line": 532,
+      "line": 542,
       "character": 2
     },
     {
@@ -19557,9 +20322,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19768,
+      "start": 20114,
       "length": 14,
-      "line": 574,
+      "line": 584,
       "character": 2
     },
     {
@@ -19568,9 +20333,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21699,
+      "start": 22045,
       "length": 17,
-      "line": 633,
+      "line": 643,
       "character": 2
     },
     {
@@ -19579,9 +20344,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25871,
+      "start": 26217,
       "length": 11,
-      "line": 766,
+      "line": 776,
       "character": 2
     },
     {
@@ -19656,9 +20421,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 22738,
+      "start": 22947,
       "length": 18,
-      "line": 678,
+      "line": 684,
       "character": 2
     },
     {
@@ -19667,9 +20432,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24429,
+      "start": 24638,
       "length": 14,
-      "line": 716,
+      "line": 722,
       "character": 2
     },
     {
@@ -19678,9 +20443,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26422,
+      "start": 26631,
       "length": 17,
-      "line": 779,
+      "line": 785,
       "character": 2
     },
     {
@@ -19689,9 +20454,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 29294,
+      "start": 29503,
       "length": 11,
-      "line": 870,
+      "line": 876,
       "character": 2
     },
     {
@@ -20283,9 +21048,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1121,
+      "start": 1194,
       "length": 12,
-      "line": 30,
+      "line": 32,
       "character": 2
     },
     {
@@ -20536,9 +21301,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3410,
+      "start": 3538,
       "length": 11,
-      "line": 95,
+      "line": 98,
       "character": 9
     },
     {
@@ -20547,9 +21312,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4060,
+      "start": 4188,
       "length": 11,
-      "line": 110,
+      "line": 113,
       "character": 2
     },
     {
@@ -20558,9 +21323,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13548,
+      "start": 13813,
       "length": 3,
-      "line": 335,
+      "line": 342,
       "character": 2
     },
     {
@@ -20569,9 +21334,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19051,
+      "start": 19508,
       "length": 8,
-      "line": 485,
+      "line": 496,
       "character": 2
     },
     {
@@ -20580,9 +21345,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20506,
+      "start": 20963,
       "length": 12,
-      "line": 519,
+      "line": 530,
       "character": 2
     },
     {
@@ -20591,9 +21356,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21174,
+      "start": 21631,
       "length": 5,
-      "line": 535,
+      "line": 546,
       "character": 2
     },
     {
@@ -20602,9 +21367,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24326,
+      "start": 24783,
       "length": 19,
-      "line": 618,
+      "line": 629,
       "character": 2
     },
     {
@@ -20613,9 +21378,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25334,
+      "start": 25791,
       "length": 3,
-      "line": 643,
+      "line": 654,
       "character": 2
     },
     {
@@ -20624,9 +21389,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26981,
+      "start": 27438,
       "length": 26,
-      "line": 697,
+      "line": 708,
       "character": 2
     },
     {
@@ -20635,9 +21400,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 27194,
+      "start": 27651,
       "length": 28,
-      "line": 702,
+      "line": 713,
       "character": 2
     },
     {
@@ -20646,9 +21411,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 34663,
+      "start": 35120,
       "length": 15,
-      "line": 917,
+      "line": 928,
       "character": 9
     },
     {
@@ -20657,9 +21422,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35062,
+      "start": 35519,
       "length": 20,
-      "line": 926,
+      "line": 937,
       "character": 9
     },
     {
@@ -20668,9 +21433,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35448,
+      "start": 35905,
       "length": 11,
-      "line": 935,
+      "line": 946,
       "character": 9
     },
     {
@@ -20679,9 +21444,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 35678,
+      "start": 36135,
       "length": 14,
-      "line": 945,
+      "line": 956,
       "character": 14
     },
     {
@@ -21306,9 +22071,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 2248,
+      "start": 2591,
       "length": 11,
-      "line": 59,
+      "line": 66,
       "character": 9
     },
     {
@@ -21317,9 +22082,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12015,
+      "start": 12464,
       "length": 21,
-      "line": 321,
+      "line": 330,
       "character": 6
     },
     {
@@ -21328,9 +22093,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12154,
+      "start": 12603,
       "length": 15,
-      "line": 325,
+      "line": 334,
       "character": 6
     },
     {
@@ -21339,9 +22104,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12244,
+      "start": 12693,
       "length": 13,
-      "line": 329,
+      "line": 338,
       "character": 6
     },
     {
@@ -21350,9 +22115,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12327,
+      "start": 12776,
       "length": 14,
-      "line": 333,
+      "line": 342,
       "character": 6
     },
     {
@@ -21361,9 +22126,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13460,
+      "start": 14083,
       "length": 16,
-      "line": 378,
+      "line": 393,
       "character": 2
     },
     {
@@ -21372,9 +22137,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 14313,
+      "start": 14936,
       "length": 13,
-      "line": 403,
+      "line": 418,
       "character": 14
     },
     {
@@ -21603,9 +22368,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5404,
+      "start": 9735,
       "length": 12,
-      "line": 178,
+      "line": 288,
       "character": 2
     },
     {
@@ -21614,9 +22379,31 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5637,
+      "start": 10259,
+      "length": 24,
+      "line": 302,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/lenses/lens-manager.js",
+      "source": "Base/modules/core/ui/lenses/lens-manager.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 10629,
+      "length": 26,
+      "line": 311,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/lenses/lens-manager.js",
+      "source": "Base/modules/core/ui/lenses/lens-manager.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 11099,
       "length": 17,
-      "line": 187,
+      "line": 326,
       "character": 2
     },
     {
@@ -21625,9 +22412,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10195,
+      "start": 17027,
       "length": 19,
-      "line": 313,
+      "line": 488,
       "character": 2
     },
     {
@@ -21636,9 +22423,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11279,
+      "start": 18111,
       "length": 12,
-      "line": 346,
+      "line": 521,
       "character": 2
     },
     {
@@ -21647,10 +22434,32 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 18343,
+      "start": 25175,
       "length": 11,
-      "line": 564,
+      "line": 739,
       "character": 7
+    },
+    {
+      "moduleId": "/core/ui/lenses/lens-manager.js",
+      "source": "Base/modules/core/ui/lenses/lens-manager.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 25236,
+      "length": 24,
+      "line": 741,
+      "character": 17
+    },
+    {
+      "moduleId": "/core/ui/lenses/lens-manager.js",
+      "source": "Base/modules/core/ui/lenses/lens-manager.ts",
+      "code": 9007,
+      "category": "error",
+      "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 25387,
+      "length": 26,
+      "line": 745,
+      "character": 17
     },
     {
       "moduleId": "/core/ui/modding-registry-handler/modding-registry-handler.js",
@@ -21658,9 +22467,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 609,
+      "start": 839,
       "length": 11,
-      "line": 22,
+      "line": 27,
       "character": 9
     },
     {
@@ -21669,9 +22478,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 953,
+      "start": 1183,
       "length": 3,
-      "line": 33,
+      "line": 38,
       "character": 2
     },
     {
@@ -21680,9 +22489,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2958,
+      "start": 4536,
       "length": 15,
-      "line": 91,
+      "line": 140,
       "character": 14
     },
     {
@@ -21801,9 +22610,9 @@ export const provenance = {
       "code": 9038,
       "category": "error",
       "message": "Computed property names on class or object literals cannot be inferred with --isolatedDeclarations.",
-      "start": 1572,
+      "start": 1769,
       "length": 32,
-      "line": 35,
+      "line": 40,
       "character": 2
     },
     {
@@ -21812,9 +22621,9 @@ export const provenance = {
       "code": 9038,
       "category": "error",
       "message": "Computed property names on class or object literals cannot be inferred with --isolatedDeclarations.",
-      "start": 1639,
+      "start": 1836,
       "length": 33,
-      "line": 36,
+      "line": 41,
       "character": 2
     },
     {
@@ -21823,9 +22632,9 @@ export const provenance = {
       "code": 9038,
       "category": "error",
       "message": "Computed property names on class or object literals cannot be inferred with --isolatedDeclarations.",
-      "start": 1705,
+      "start": 1902,
       "length": 35,
-      "line": 37,
+      "line": 42,
       "character": 2
     },
     {
@@ -21834,9 +22643,9 @@ export const provenance = {
       "code": 9038,
       "category": "error",
       "message": "Computed property names on class or object literals cannot be inferred with --isolatedDeclarations.",
-      "start": 1775,
+      "start": 1972,
       "length": 31,
-      "line": 38,
+      "line": 43,
       "character": 2
     },
     {
@@ -21845,9 +22654,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10454,
+      "start": 10651,
       "length": 8,
-      "line": 204,
+      "line": 209,
       "character": 2
     },
     {
@@ -21856,19 +22665,8 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13949,
+      "start": 14146,
       "length": 14,
-      "line": 267,
-      "character": 2
-    },
-    {
-      "moduleId": "/core/ui/mp-chat/screen-mp-chat.js",
-      "source": "Base/modules/core/ui/mp-chat/screen-mp-chat.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14046,
-      "length": 5,
       "line": 272,
       "character": 2
     },
@@ -21878,9 +22676,20 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19630,
+      "start": 14243,
+      "length": 5,
+      "line": 277,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/mp-chat/screen-mp-chat.js",
+      "source": "Base/modules/core/ui/mp-chat/screen-mp-chat.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 19827,
       "length": 8,
-      "line": 392,
+      "line": 397,
       "character": 2
     },
     {
@@ -21889,9 +22698,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 28358,
+      "start": 28555,
       "length": 50,
-      "line": 623,
+      "line": 628,
       "character": 22
     },
     {
@@ -21900,9 +22709,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 32051,
+      "start": 32248,
       "length": 23,
-      "line": 730,
+      "line": 735,
       "character": 2
     },
     {
@@ -21911,9 +22720,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33084,
+      "start": 33281,
       "length": 16,
-      "line": 761,
+      "line": 766,
       "character": 2
     },
     {
@@ -21922,9 +22731,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33268,
+      "start": 33465,
       "length": 15,
-      "line": 768,
+      "line": 773,
       "character": 2
     },
     {
@@ -21933,9 +22742,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33339,
+      "start": 33536,
       "length": 16,
-      "line": 772,
+      "line": 777,
       "character": 2
     },
     {
@@ -21944,9 +22753,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 33473,
+      "start": 33670,
       "length": 22,
-      "line": 777,
+      "line": 782,
       "character": 2
     },
     {
@@ -21999,9 +22808,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3815,
+      "start": 3841,
       "length": 24,
-      "line": 130,
+      "line": 131,
       "character": 2
     },
     {
@@ -22010,9 +22819,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3901,
+      "start": 3927,
       "length": 19,
-      "line": 134,
+      "line": 135,
       "character": 2
     },
     {
@@ -22021,9 +22830,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3957,
+      "start": 3983,
       "length": 20,
-      "line": 138,
+      "line": 139,
       "character": 2
     },
     {
@@ -22032,9 +22841,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4035,
+      "start": 4061,
       "length": 15,
-      "line": 142,
+      "line": 143,
       "character": 2
     },
     {
@@ -22043,9 +22852,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4087,
+      "start": 4113,
       "length": 24,
-      "line": 146,
+      "line": 147,
       "character": 2
     },
     {
@@ -22054,9 +22863,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4173,
+      "start": 4199,
       "length": 26,
-      "line": 150,
+      "line": 151,
       "character": 2
     },
     {
@@ -22065,9 +22874,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4263,
+      "start": 4289,
       "length": 19,
-      "line": 154,
+      "line": 155,
       "character": 2
     },
     {
@@ -22076,9 +22885,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4319,
+      "start": 4345,
       "length": 22,
-      "line": 158,
+      "line": 159,
       "character": 2
     },
     {
@@ -22087,9 +22896,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4401,
+      "start": 4427,
       "length": 17,
-      "line": 162,
+      "line": 163,
       "character": 2
     },
     {
@@ -22098,9 +22907,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4455,
+      "start": 4481,
       "length": 24,
-      "line": 166,
+      "line": 167,
       "character": 2
     },
     {
@@ -22109,9 +22918,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4541,
+      "start": 4567,
       "length": 19,
-      "line": 170,
+      "line": 171,
       "character": 2
     },
     {
@@ -22120,9 +22929,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4597,
+      "start": 4623,
       "length": 23,
-      "line": 174,
+      "line": 175,
       "character": 2
     },
     {
@@ -22131,9 +22940,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4681,
+      "start": 4707,
       "length": 18,
-      "line": 178,
+      "line": 179,
       "character": 2
     },
     {
@@ -22142,9 +22951,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4746,
+      "start": 4772,
       "length": 17,
-      "line": 184,
+      "line": 185,
       "character": 2
     },
     {
@@ -22153,9 +22962,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4828,
+      "start": 4854,
       "length": 12,
-      "line": 188,
+      "line": 189,
       "character": 2
     },
     {
@@ -22164,9 +22973,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4884,
+      "start": 4910,
       "length": 17,
-      "line": 192,
+      "line": 193,
       "character": 2
     },
     {
@@ -22175,9 +22984,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4966,
+      "start": 4992,
       "length": 12,
-      "line": 196,
+      "line": 197,
       "character": 2
     },
     {
@@ -22186,9 +22995,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5022,
+      "start": 5048,
       "length": 23,
-      "line": 200,
+      "line": 201,
       "character": 2
     },
     {
@@ -22197,9 +23006,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5118,
+      "start": 5144,
       "length": 18,
-      "line": 204,
+      "line": 205,
       "character": 2
     },
     {
@@ -22208,9 +23017,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5188,
+      "start": 5214,
       "length": 23,
-      "line": 208,
+      "line": 209,
       "character": 2
     },
     {
@@ -22219,9 +23028,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5284,
+      "start": 5310,
       "length": 18,
-      "line": 212,
+      "line": 213,
       "character": 2
     },
     {
@@ -22230,9 +23039,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5354,
+      "start": 5380,
       "length": 23,
-      "line": 216,
+      "line": 217,
       "character": 2
     },
     {
@@ -22241,9 +23050,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5450,
+      "start": 5476,
       "length": 18,
-      "line": 220,
+      "line": 221,
       "character": 2
     },
     {
@@ -22252,9 +23061,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5520,
+      "start": 5546,
       "length": 21,
-      "line": 224,
+      "line": 225,
       "character": 2
     },
     {
@@ -22263,9 +23072,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5611,
+      "start": 5637,
       "length": 16,
-      "line": 228,
+      "line": 229,
       "character": 2
     },
     {
@@ -22274,9 +23083,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5676,
+      "start": 5702,
       "length": 22,
-      "line": 232,
+      "line": 233,
       "character": 2
     },
     {
@@ -22285,9 +23094,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5769,
+      "start": 5795,
       "length": 17,
-      "line": 236,
+      "line": 237,
       "character": 2
     },
     {
@@ -22296,9 +23105,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5836,
+      "start": 5862,
       "length": 18,
-      "line": 240,
+      "line": 241,
       "character": 2
     },
     {
@@ -22307,9 +23116,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5921,
+      "start": 5947,
       "length": 13,
-      "line": 244,
+      "line": 245,
       "character": 2
     },
     {
@@ -22318,9 +23127,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5980,
+      "start": 6006,
       "length": 27,
-      "line": 248,
+      "line": 249,
       "character": 2
     },
     {
@@ -22329,9 +23138,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6084,
+      "start": 6110,
       "length": 22,
-      "line": 252,
+      "line": 253,
       "character": 2
     },
     {
@@ -22340,9 +23149,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6162,
+      "start": 6188,
       "length": 23,
-      "line": 256,
+      "line": 257,
       "character": 2
     },
     {
@@ -22351,9 +23160,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6258,
+      "start": 6284,
       "length": 18,
-      "line": 260,
+      "line": 261,
       "character": 2
     },
     {
@@ -22362,9 +23171,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6328,
+      "start": 6354,
       "length": 18,
-      "line": 264,
+      "line": 265,
       "character": 2
     },
     {
@@ -22373,9 +23182,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6413,
+      "start": 6439,
       "length": 13,
-      "line": 268,
+      "line": 269,
       "character": 2
     },
     {
@@ -22384,9 +23193,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6472,
+      "start": 6498,
       "length": 18,
-      "line": 272,
+      "line": 273,
       "character": 2
     },
     {
@@ -22395,9 +23204,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6557,
+      "start": 6583,
       "length": 13,
-      "line": 276,
+      "line": 277,
       "character": 2
     },
     {
@@ -22406,9 +23215,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6616,
+      "start": 6642,
       "length": 24,
-      "line": 280,
+      "line": 281,
       "character": 2
     },
     {
@@ -22417,9 +23226,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6713,
+      "start": 6739,
       "length": 19,
-      "line": 284,
+      "line": 285,
       "character": 2
     },
     {
@@ -22428,9 +23237,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6984,
+      "start": 7010,
       "length": 18,
-      "line": 292,
+      "line": 293,
       "character": 2
     },
     {
@@ -22439,9 +23248,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7483,
+      "start": 7509,
       "length": 21,
-      "line": 306,
+      "line": 307,
       "character": 2
     },
     {
@@ -22450,9 +23259,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7843,
+      "start": 7869,
       "length": 20,
-      "line": 317,
+      "line": 318,
       "character": 2
     },
     {
@@ -22461,9 +23270,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7932,
+      "start": 7958,
       "length": 15,
-      "line": 321,
+      "line": 322,
       "character": 2
     },
     {
@@ -22472,9 +23281,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7995,
+      "start": 8021,
       "length": 18,
-      "line": 325,
+      "line": 326,
       "character": 2
     },
     {
@@ -22483,9 +23292,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8080,
+      "start": 8106,
       "length": 27,
-      "line": 329,
+      "line": 330,
       "character": 2
     },
     {
@@ -22494,9 +23303,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8184,
+      "start": 8210,
       "length": 23,
-      "line": 333,
+      "line": 334,
       "character": 2
     },
     {
@@ -22505,9 +23314,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8278,
+      "start": 8304,
       "length": 13,
-      "line": 337,
+      "line": 338,
       "character": 2
     },
     {
@@ -22516,9 +23325,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9061,
+      "start": 9087,
       "length": 16,
-      "line": 357,
+      "line": 358,
       "character": 2
     },
     {
@@ -22527,9 +23336,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9366,
+      "start": 9392,
       "length": 11,
-      "line": 368,
+      "line": 369,
       "character": 2
     },
     {
@@ -22538,9 +23347,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9682,
+      "start": 9708,
       "length": 5,
-      "line": 381,
+      "line": 382,
       "character": 2
     },
     {
@@ -22549,9 +23358,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 11847,
+      "start": 11873,
       "length": 7,
-      "line": 454,
+      "line": 455,
       "character": 7
     },
     {
@@ -22791,9 +23600,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3741,
+      "start": 3784,
       "length": 14,
-      "line": 108,
+      "line": 110,
       "character": 2
     },
     {
@@ -22802,9 +23611,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4096,
+      "start": 4139,
       "length": 12,
-      "line": 117,
+      "line": 119,
       "character": 2
     },
     {
@@ -22813,9 +23622,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4225,
+      "start": 4268,
       "length": 8,
-      "line": 125,
+      "line": 127,
       "character": 2
     },
     {
@@ -22824,9 +23633,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4966,
+      "start": 5009,
       "length": 8,
-      "line": 145,
+      "line": 147,
       "character": 2
     },
     {
@@ -22835,9 +23644,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11413,
+      "start": 11456,
       "length": 12,
-      "line": 368,
+      "line": 370,
       "character": 2
     },
     {
@@ -22846,9 +23655,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11846,
+      "start": 11889,
       "length": 8,
-      "line": 377,
+      "line": 379,
       "character": 2
     },
     {
@@ -22857,9 +23666,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13316,
+      "start": 13359,
       "length": 14,
-      "line": 417,
+      "line": 419,
       "character": 2
     },
     {
@@ -22868,9 +23677,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13706,
+      "start": 13749,
       "length": 13,
-      "line": 429,
+      "line": 431,
       "character": 2
     },
     {
@@ -22879,9 +23688,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16464,
+      "start": 16507,
       "length": 12,
-      "line": 503,
+      "line": 505,
       "character": 2
     },
     {
@@ -22890,9 +23699,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16619,
+      "start": 16662,
       "length": 8,
-      "line": 511,
+      "line": 513,
       "character": 2
     },
     {
@@ -23000,9 +23809,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 4999,
+      "start": 5173,
       "length": 15,
-      "line": 179,
+      "line": 184,
       "character": 9
     },
     {
@@ -23011,9 +23820,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 5063,
+      "start": 5237,
       "length": 16,
-      "line": 180,
+      "line": 185,
       "character": 9
     },
     {
@@ -23022,9 +23831,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 6506,
+      "start": 6680,
       "length": 4,
-      "line": 212,
+      "line": 217,
       "character": 6
     },
     {
@@ -23033,9 +23842,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 6770,
+      "start": 6944,
       "length": 13,
-      "line": 224,
+      "line": 229,
       "character": 6
     },
     {
@@ -23044,9 +23853,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7033,
+      "start": 7207,
       "length": 4,
-      "line": 235,
+      "line": 240,
       "character": 9
     },
     {
@@ -23055,9 +23864,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7365,
+      "start": 7539,
       "length": 15,
-      "line": 246,
+      "line": 251,
       "character": 9
     },
     {
@@ -23066,9 +23875,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7867,
+      "start": 8041,
       "length": 18,
-      "line": 260,
+      "line": 265,
       "character": 9
     },
     {
@@ -23077,9 +23886,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8029,
+      "start": 8203,
       "length": 21,
-      "line": 267,
+      "line": 272,
       "character": 9
     },
     {
@@ -23088,9 +23897,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8208,
+      "start": 8382,
       "length": 13,
-      "line": 274,
+      "line": 279,
       "character": 9
     },
     {
@@ -23099,9 +23908,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8978,
+      "start": 9152,
       "length": 9,
-      "line": 289,
+      "line": 294,
       "character": 9
     },
     {
@@ -23110,9 +23919,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9604,
+      "start": 9778,
       "length": 15,
-      "line": 322,
+      "line": 327,
       "character": 9
     },
     {
@@ -23121,9 +23930,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9761,
+      "start": 9935,
       "length": 13,
-      "line": 330,
+      "line": 335,
       "character": 9
     },
     {
@@ -23132,9 +23941,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10881,
+      "start": 11055,
       "length": 21,
-      "line": 371,
+      "line": 376,
       "character": 9
     },
     {
@@ -23143,9 +23952,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12879,
+      "start": 13053,
       "length": 7,
-      "line": 424,
+      "line": 429,
       "character": 9
     },
     {
@@ -23154,9 +23963,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13951,
+      "start": 14125,
       "length": 10,
-      "line": 462,
+      "line": 467,
       "character": 9
     },
     {
@@ -23165,9 +23974,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14178,
+      "start": 14352,
       "length": 18,
-      "line": 470,
+      "line": 475,
       "character": 9
     },
     {
@@ -23176,9 +23985,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14411,
+      "start": 14585,
       "length": 17,
-      "line": 478,
+      "line": 483,
       "character": 9
     },
     {
@@ -23187,9 +23996,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14866,
+      "start": 15040,
       "length": 22,
-      "line": 491,
+      "line": 496,
       "character": 9
     },
     {
@@ -23198,9 +24007,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 15167,
+      "start": 15341,
       "length": 7,
-      "line": 503,
+      "line": 508,
       "character": 14
     },
     {
@@ -23341,9 +24150,9 @@ export const provenance = {
       "code": 9016,
       "category": "error",
       "message": "Objects that contain shorthand properties can't be inferred with --isolatedDeclarations.",
-      "start": 2633,
+      "start": 2927,
       "length": 9,
-      "line": 68,
+      "line": 75,
       "character": 12
     },
     {
@@ -23352,9 +24161,9 @@ export const provenance = {
       "code": 9016,
       "category": "error",
       "message": "Objects that contain shorthand properties can't be inferred with --isolatedDeclarations.",
-      "start": 2644,
+      "start": 2938,
       "length": 13,
-      "line": 68,
+      "line": 75,
       "character": 23
     },
     {
@@ -23363,9 +24172,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3509,
+      "start": 3803,
       "length": 12,
-      "line": 92,
+      "line": 99,
       "character": 2
     },
     {
@@ -23429,7 +24238,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3707,
+      "start": 3730,
       "length": 9,
       "line": 92,
       "character": 18
@@ -23440,7 +24249,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3902,
+      "start": 3925,
       "length": 12,
       "line": 99,
       "character": 2
@@ -23451,7 +24260,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4359,
+      "start": 4382,
       "length": 8,
       "line": 113,
       "character": 11
@@ -23462,7 +24271,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4907,
+      "start": 4930,
       "length": 8,
       "line": 133,
       "character": 11
@@ -23473,7 +24282,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5348,
+      "start": 5371,
       "length": 12,
       "line": 147,
       "character": 12
@@ -23484,7 +24293,7 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 5498,
+      "start": 5521,
       "length": 5,
       "line": 154,
       "character": 12
@@ -23495,9 +24304,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6493,
+      "start": 6473,
       "length": 15,
-      "line": 176,
+      "line": 174,
       "character": 2
     },
     {
@@ -23506,9 +24315,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 6770,
+      "start": 6750,
       "length": 18,
-      "line": 187,
+      "line": 185,
       "character": 12
     },
     {
@@ -23517,9 +24326,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7195,
+      "start": 6990,
       "length": 19,
-      "line": 204,
+      "line": 195,
       "character": 2
     },
     {
@@ -23528,9 +24337,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7835,
+      "start": 7445,
       "length": 21,
-      "line": 223,
+      "line": 207,
       "character": 12
     },
     {
@@ -23539,9 +24348,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8347,
+      "start": 7957,
       "length": 22,
-      "line": 239,
+      "line": 223,
       "character": 12
     },
     {
@@ -23726,8 +24535,19 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12001,
+      "start": 11955,
       "length": 16,
+      "line": 306,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/profile-page/screen-profile-page.js",
+      "source": "Base/modules/core/ui/profile-page/screen-profile-page.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 12006,
+      "length": 15,
       "line": 307,
       "character": 2
     },
@@ -23737,8 +24557,8 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12052,
-      "length": 15,
+      "start": 12055,
+      "length": 19,
       "line": 308,
       "character": 2
     },
@@ -23748,8 +24568,8 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12101,
-      "length": 19,
+      "start": 12112,
+      "length": 22,
       "line": 309,
       "character": 2
     },
@@ -23759,20 +24579,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12158,
-      "length": 22,
-      "line": 310,
-      "character": 2
-    },
-    {
-      "moduleId": "/core/ui/profile-page/screen-profile-page.js",
-      "source": "Base/modules/core/ui/profile-page/screen-profile-page.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12221,
+      "start": 12175,
       "length": 23,
-      "line": 311,
+      "line": 310,
       "character": 2
     },
     {
@@ -23781,9 +24590,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 12292,
+      "start": 12246,
       "length": 20,
-      "line": 313,
+      "line": 312,
       "character": 6
     },
     {
@@ -23792,9 +24601,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13193,
+      "start": 13147,
       "length": 8,
-      "line": 337,
+      "line": 336,
       "character": 2
     },
     {
@@ -23803,9 +24612,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13400,
+      "start": 13299,
       "length": 8,
-      "line": 343,
+      "line": 341,
       "character": 2
     },
     {
@@ -23814,9 +24623,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13897,
+      "start": 13611,
       "length": 14,
-      "line": 358,
+      "line": 349,
       "character": 2
     },
     {
@@ -23825,9 +24634,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14170,
+      "start": 13921,
       "length": 11,
-      "line": 370,
+      "line": 363,
       "character": 2
     },
     {
@@ -23836,9 +24645,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14240,
+      "start": 13991,
       "length": 15,
-      "line": 376,
+      "line": 369,
       "character": 2
     },
     {
@@ -23847,9 +24656,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 123130,
+      "start": 122881,
       "length": 15,
-      "line": 2866,
+      "line": 2859,
       "character": 12
     },
     {
@@ -23858,9 +24667,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 136377,
+      "start": 136128,
       "length": 16,
-      "line": 3205,
+      "line": 3198,
       "character": 12
     },
     {
@@ -24034,9 +24843,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 1969,
+      "start": 2201,
       "length": 6,
-      "line": 71,
+      "line": 79,
       "character": 2
     },
     {
@@ -24342,9 +25151,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7511,
+      "start": 7786,
       "length": 15,
-      "line": 205,
+      "line": 209,
       "character": 12
     },
     {
@@ -24353,9 +25162,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8799,
+      "start": 9074,
       "length": 12,
-      "line": 257,
+      "line": 261,
       "character": 12
     },
     {
@@ -24430,9 +25239,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1712,
+      "start": 2833,
       "length": 14,
-      "line": 38,
+      "line": 75,
       "character": 21
     },
     {
@@ -24441,9 +25250,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1783,
+      "start": 2904,
       "length": 14,
-      "line": 39,
+      "line": 76,
       "character": 12
     },
     {
@@ -24452,9 +25261,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 1849,
+      "start": 2970,
       "length": 20,
-      "line": 40,
+      "line": 77,
       "character": 12
     },
     {
@@ -24463,9 +25272,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 1995,
+      "start": 3116,
       "length": 27,
-      "line": 43,
+      "line": 80,
       "character": 18
     },
     {
@@ -24474,9 +25283,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 2040,
+      "start": 3161,
       "length": 17,
-      "line": 44,
+      "line": 81,
       "character": 16
     },
     {
@@ -24485,9 +25294,9 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 2152,
+      "start": 3273,
       "length": 27,
-      "line": 49,
+      "line": 86,
       "character": 18
     },
     {
@@ -24496,141 +25305,75 @@ export const provenance = {
       "code": 9013,
       "category": "error",
       "message": "Expression type can't be inferred with --isolatedDeclarations.",
-      "start": 2197,
+      "start": 3318,
       "length": 17,
-      "line": 50,
-      "character": 16
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
-      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2235,
-      "length": 22,
-      "line": 53,
-      "character": 12
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
-      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2304,
-      "length": 22,
-      "line": 54,
-      "character": 12
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
-      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2373,
-      "length": 30,
-      "line": 55,
-      "character": 12
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
-      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2570,
-      "length": 13,
-      "line": 60,
-      "character": 12
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
-      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 2929,
-      "length": 20,
-      "line": 70,
-      "character": 12
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
-      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9012,
-      "category": "error",
-      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 3026,
-      "length": 10,
-      "line": 71,
-      "character": 12
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
-      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 3528,
-      "length": 12,
       "line": 87,
-      "character": 2
+      "character": 16
     },
     {
       "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
       "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9008,
+      "code": 9012,
       "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4641,
-      "length": 8,
-      "line": 115,
-      "character": 2
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 3356,
+      "length": 22,
+      "line": 90,
+      "character": 12
     },
     {
       "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
       "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9008,
+      "code": 9012,
       "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 4801,
-      "length": 8,
-      "line": 121,
-      "character": 2
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 3425,
+      "length": 22,
+      "line": 91,
+      "character": 12
     },
     {
       "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
       "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9008,
+      "code": 9012,
       "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8721,
-      "length": 14,
-      "line": 227,
-      "character": 2
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 3494,
+      "length": 30,
+      "line": 92,
+      "character": 12
     },
     {
       "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
       "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9008,
+      "code": 9012,
       "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8931,
-      "length": 11,
-      "line": 236,
-      "character": 2
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 3691,
+      "length": 13,
+      "line": 97,
+      "character": 12
     },
     {
       "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
       "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
-      "code": 9008,
+      "code": 9012,
       "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9009,
-      "length": 12,
-      "line": 241,
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 4050,
+      "length": 20,
+      "line": 107,
+      "character": 12
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
+      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
+      "code": 9012,
+      "category": "error",
+      "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
+      "start": 4147,
+      "length": 10,
+      "line": 108,
       "character": 12
     },
     {
@@ -24639,9 +25382,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9330,
-      "length": 13,
-      "line": 253,
+      "start": 4649,
+      "length": 12,
+      "line": 124,
       "character": 2
     },
     {
@@ -24650,9 +25393,75 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9906,
+      "start": 5762,
+      "length": 8,
+      "line": 152,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
+      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 5922,
+      "length": 8,
+      "line": 158,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
+      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 9842,
+      "length": 14,
+      "line": 264,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
+      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 10052,
+      "length": 11,
+      "line": 273,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
+      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 10130,
+      "length": 12,
+      "line": 278,
+      "character": 12
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
+      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 10451,
+      "length": 13,
+      "line": 290,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/advanced-options-base.js",
+      "source": "Base/modules/core/ui/shell/create-panels/advanced-options-base.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 11027,
       "length": 25,
-      "line": 277,
+      "line": 314,
       "character": 11
     },
     {
@@ -24661,9 +25470,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10062,
+      "start": 11183,
       "length": 20,
-      "line": 281,
+      "line": 318,
       "character": 12
     },
     {
@@ -24672,9 +25481,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 10770,
+      "start": 11891,
       "length": 26,
-      "line": 296,
+      "line": 333,
       "character": 12
     },
     {
@@ -24683,9 +25492,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12442,
+      "start": 13563,
       "length": 19,
-      "line": 334,
+      "line": 371,
       "character": 12
     },
     {
@@ -24694,9 +25503,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13333,
+      "start": 14454,
       "length": 12,
-      "line": 356,
+      "line": 393,
       "character": 12
     },
     {
@@ -24705,9 +25514,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13785,
+      "start": 14906,
       "length": 18,
-      "line": 365,
+      "line": 402,
       "character": 12
     },
     {
@@ -24716,9 +25525,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13869,
+      "start": 14990,
       "length": 24,
-      "line": 369,
+      "line": 406,
       "character": 12
     },
     {
@@ -24727,9 +25536,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13965,
+      "start": 15086,
       "length": 11,
-      "line": 373,
+      "line": 410,
       "character": 12
     },
     {
@@ -24738,9 +25547,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14578,
+      "start": 15753,
       "length": 15,
-      "line": 398,
+      "line": 439,
       "character": 2
     },
     {
@@ -24749,9 +25558,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16801,
+      "start": 17976,
       "length": 18,
-      "line": 464,
+      "line": 505,
       "character": 12
     },
     {
@@ -24760,9 +25569,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19174,
+      "start": 24819,
       "length": 17,
-      "line": 533,
+      "line": 700,
       "character": 12
     },
     {
@@ -24771,9 +25580,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 19262,
+      "start": 24907,
       "length": 15,
-      "line": 537,
+      "line": 704,
       "character": 12
     },
     {
@@ -24782,9 +25591,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20546,
+      "start": 26191,
       "length": 16,
-      "line": 583,
+      "line": 750,
       "character": 12
     },
     {
@@ -24793,9 +25602,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20689,
+      "start": 26334,
       "length": 22,
-      "line": 587,
+      "line": 754,
       "character": 12
     },
     {
@@ -24804,9 +25613,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20844,
+      "start": 26489,
       "length": 8,
-      "line": 591,
+      "line": 758,
       "character": 12
     },
     {
@@ -25134,8 +25943,19 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25966,
+      "start": 25844,
       "length": 6,
+      "line": 745,
+      "character": 2
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/game-creation-options.js",
+      "source": "Base/modules/core/ui/shell/create-panels/game-creation-options.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 25891,
+      "length": 13,
       "line": 749,
       "character": 2
     },
@@ -25145,20 +25965,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26013,
-      "length": 13,
-      "line": 753,
-      "character": 2
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/game-creation-options.js",
-      "source": "Base/modules/core/ui/shell/create-panels/game-creation-options.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 32661,
+      "start": 33508,
       "length": 28,
-      "line": 932,
+      "line": 951,
       "character": 9
     },
     {
@@ -25167,9 +25976,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 34584,
+      "start": 35431,
       "length": 9,
-      "line": 980,
+      "line": 999,
       "character": 9
     },
     {
@@ -25178,20 +25987,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35068,
-      "length": 6,
-      "line": 992,
-      "character": 9
-    },
-    {
-      "moduleId": "/core/ui/shell/create-panels/game-creation-options.js",
-      "source": "Base/modules/core/ui/shell/create-panels/game-creation-options.ts",
-      "code": 9008,
-      "category": "error",
-      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 35301,
+      "start": 35967,
       "length": 11,
-      "line": 1002,
+      "line": 1013,
       "character": 9
     },
     {
@@ -25200,9 +25998,53 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 36505,
+      "start": 36063,
+      "length": 12,
+      "line": 1017,
+      "character": 9
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/game-creation-options.js",
+      "source": "Base/modules/core/ui/shell/create-panels/game-creation-options.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 36322,
+      "length": 13,
+      "line": 1026,
+      "character": 9
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/game-creation-options.js",
+      "source": "Base/modules/core/ui/shell/create-panels/game-creation-options.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 37876,
+      "length": 6,
+      "line": 1066,
+      "character": 9
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/game-creation-options.js",
+      "source": "Base/modules/core/ui/shell/create-panels/game-creation-options.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 38109,
+      "length": 11,
+      "line": 1076,
+      "character": 9
+    },
+    {
+      "moduleId": "/core/ui/shell/create-panels/game-creation-options.js",
+      "source": "Base/modules/core/ui/shell/create-panels/game-creation-options.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 39313,
       "length": 29,
-      "line": 1036,
+      "line": 1110,
       "character": 9
     },
     {
@@ -25211,9 +26053,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 36607,
+      "start": 39415,
       "length": 24,
-      "line": 1041,
+      "line": 1115,
       "character": 17
     },
     {
@@ -25222,9 +26064,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 38350,
+      "start": 41158,
       "length": 17,
-      "line": 1095,
+      "line": 1169,
       "character": 7
     },
     {
@@ -25805,9 +26647,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 7563,
+      "start": 7623,
       "length": 20,
-      "line": 247,
+      "line": 252,
       "character": 14
     },
     {
@@ -26344,9 +27186,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7089,
+      "start": 7097,
       "length": 11,
-      "line": 181,
+      "line": 182,
       "character": 9
     },
     {
@@ -26355,9 +27197,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 7387,
+      "start": 7395,
       "length": 31,
-      "line": 191,
+      "line": 192,
       "character": 2
     },
     {
@@ -26366,9 +27208,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 8727,
+      "start": 8735,
       "length": 19,
-      "line": 229,
+      "line": 230,
       "character": 2
     },
     {
@@ -26377,9 +27219,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11030,
+      "start": 11038,
       "length": 13,
-      "line": 291,
+      "line": 292,
       "character": 2
     },
     {
@@ -26388,9 +27230,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11744,
+      "start": 11809,
       "length": 27,
-      "line": 313,
+      "line": 316,
       "character": 2
     },
     {
@@ -26399,9 +27241,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12184,
+      "start": 12249,
       "length": 13,
-      "line": 326,
+      "line": 329,
       "character": 2
     },
     {
@@ -26410,9 +27252,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 15357,
+      "start": 15422,
       "length": 23,
-      "line": 422,
+      "line": 425,
       "character": 2
     },
     {
@@ -26421,9 +27263,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 16676,
+      "start": 16741,
       "length": 12,
-      "line": 459,
+      "line": 462,
       "character": 2
     },
     {
@@ -26432,9 +27274,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 21654,
+      "start": 21719,
       "length": 11,
-      "line": 620,
+      "line": 623,
       "character": 2
     },
     {
@@ -26443,9 +27285,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 23263,
+      "start": 23328,
       "length": 10,
-      "line": 670,
+      "line": 673,
       "character": 2
     },
     {
@@ -26454,9 +27296,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 24782,
+      "start": 24847,
       "length": 11,
-      "line": 717,
+      "line": 720,
       "character": 2
     },
     {
@@ -26465,9 +27307,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25491,
+      "start": 25556,
       "length": 15,
-      "line": 734,
+      "line": 737,
       "character": 2
     },
     {
@@ -26476,9 +27318,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 25939,
+      "start": 26004,
       "length": 26,
-      "line": 747,
+      "line": 750,
       "character": 2
     },
     {
@@ -26487,9 +27329,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26342,
+      "start": 26407,
       "length": 14,
-      "line": 757,
+      "line": 760,
       "character": 2
     },
     {
@@ -26498,9 +27340,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 26823,
+      "start": 26888,
       "length": 10,
-      "line": 770,
+      "line": 773,
       "character": 2
     },
     {
@@ -26509,9 +27351,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 30241,
+      "start": 30360,
       "length": 16,
-      "line": 853,
+      "line": 857,
       "character": 2
     },
     {
@@ -26520,9 +27362,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 30728,
+      "start": 30847,
       "length": 19,
-      "line": 872,
+      "line": 876,
       "character": 2
     },
     {
@@ -26531,9 +27373,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 34334,
+      "start": 34453,
       "length": 31,
-      "line": 978,
+      "line": 982,
       "character": 2
     },
     {
@@ -26542,9 +27384,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 34513,
+      "start": 34632,
       "length": 23,
-      "line": 986,
+      "line": 990,
       "character": 7
     },
     {
@@ -26685,9 +27527,9 @@ export const provenance = {
       "code": 9012,
       "category": "error",
       "message": "Property must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 10100,
+      "start": 10166,
       "length": 15,
-      "line": 257,
+      "line": 258,
       "character": 2
     },
     {
@@ -26696,9 +27538,9 @@ export const provenance = {
       "code": 9009,
       "category": "error",
       "message": "At least one accessor must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 11792,
+      "start": 11858,
       "length": 6,
-      "line": 317,
+      "line": 318,
       "character": 13
     },
     {
@@ -26707,9 +27549,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 11903,
+      "start": 11969,
       "length": 7,
-      "line": 324,
+      "line": 325,
       "character": 2
     },
     {
@@ -26718,9 +27560,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 12855,
+      "start": 12921,
       "length": 8,
-      "line": 351,
+      "line": 352,
       "character": 2
     },
     {
@@ -26729,9 +27571,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 18954,
+      "start": 19020,
       "length": 4,
-      "line": 527,
+      "line": 528,
       "character": 2
     },
     {
@@ -26740,9 +27582,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 20570,
+      "start": 20636,
       "length": 4,
-      "line": 574,
+      "line": 575,
       "character": 2
     },
     {
@@ -26751,9 +27593,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41083,
+      "start": 41178,
       "length": 21,
-      "line": 1148,
+      "line": 1149,
       "character": 2
     },
     {
@@ -26762,9 +27604,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 41310,
+      "start": 41405,
       "length": 25,
-      "line": 1155,
+      "line": 1156,
       "character": 2
     },
     {
@@ -26773,9 +27615,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 54163,
+      "start": 54258,
       "length": 11,
-      "line": 1495,
+      "line": 1496,
       "character": 2
     },
     {
@@ -26784,9 +27626,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 71331,
+      "start": 71426,
       "length": 15,
-      "line": 2050,
+      "line": 2051,
       "character": 2
     },
     {
@@ -26795,9 +27637,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 78792,
+      "start": 78887,
       "length": 8,
-      "line": 2256,
+      "line": 2257,
       "character": 7
     },
     {
@@ -26806,9 +27648,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 79415,
+      "start": 79510,
       "length": 10,
-      "line": 2281,
+      "line": 2282,
       "character": 2
     },
     {
@@ -26817,9 +27659,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 79816,
+      "start": 79911,
       "length": 7,
-      "line": 2296,
+      "line": 2297,
       "character": 2
     },
     {
@@ -26828,9 +27670,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 80133,
+      "start": 80228,
       "length": 6,
-      "line": 2309,
+      "line": 2310,
       "character": 2
     },
     {
@@ -27213,9 +28055,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9288,
+      "start": 9821,
       "length": 11,
-      "line": 295,
+      "line": 305,
       "character": 9
     },
     {
@@ -27224,9 +28066,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9366,
+      "start": 9899,
       "length": 17,
-      "line": 299,
+      "line": 309,
       "character": 9
     },
     {
@@ -27235,9 +28077,9 @@ export const provenance = {
       "code": 9008,
       "category": "error",
       "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 9455,
+      "start": 9988,
       "length": 13,
-      "line": 303,
+      "line": 313,
       "character": 9
     },
     {
@@ -27246,9 +28088,9 @@ export const provenance = {
       "code": 9010,
       "category": "error",
       "message": "Variable must have an explicit type annotation with --isolatedDeclarations.",
-      "start": 14765,
+      "start": 15298,
       "length": 13,
-      "line": 460,
+      "line": 470,
       "character": 7
     },
     {
@@ -27436,6 +28278,28 @@ export const provenance = {
       "start": 469,
       "length": 7,
       "line": 22,
+      "character": 9
+    },
+    {
+      "moduleId": "/core/ui/utilities/ring-buffer.js",
+      "source": "Base/modules/core/ui/utilities/ring-buffer.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 353,
+      "length": 5,
+      "line": 18,
+      "character": 9
+    },
+    {
+      "moduleId": "/core/ui/utilities/ring-buffer.js",
+      "source": "Base/modules/core/ui/utilities/ring-buffer.ts",
+      "code": 9008,
+      "category": "error",
+      "message": "Method must have an explicit return type annotation with --isolatedDeclarations.",
+      "start": 460,
+      "length": 4,
+      "line": 24,
       "character": 9
     },
     {
@@ -27631,9 +28495,9 @@ export const provenance = {
       "code": 9016,
       "category": "error",
       "message": "Objects that contain shorthand properties can't be inferred with --isolatedDeclarations.",
-      "start": 5066,
+      "start": 5159,
       "length": 9,
-      "line": 160,
+      "line": 165,
       "character": 3
     },
     {
@@ -27642,9 +28506,9 @@ export const provenance = {
       "code": 9016,
       "category": "error",
       "message": "Objects that contain shorthand properties can't be inferred with --isolatedDeclarations.",
-      "start": 5080,
+      "start": 5173,
       "length": 11,
-      "line": 161,
+      "line": 166,
       "character": 3
     },
     {
@@ -27653,9 +28517,9 @@ export const provenance = {
       "code": 9016,
       "category": "error",
       "message": "Objects that contain shorthand properties can't be inferred with --isolatedDeclarations.",
-      "start": 5096,
+      "start": 5189,
       "length": 7,
-      "line": 162,
+      "line": 167,
       "character": 3
     },
     {
@@ -27664,9 +28528,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 17451,
+      "start": 17793,
       "length": 10,
-      "line": 498,
+      "line": 508,
       "character": 17
     },
     {
@@ -27895,9 +28759,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 13830,
+      "start": 14418,
       "length": 19,
-      "line": 397,
+      "line": 409,
       "character": 17
     },
     {
@@ -27906,9 +28770,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14510,
+      "start": 15098,
       "length": 16,
-      "line": 415,
+      "line": 427,
       "character": 17
     },
     {
@@ -27917,9 +28781,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 14848,
+      "start": 15436,
       "length": 28,
-      "line": 428,
+      "line": 440,
       "character": 17
     },
     {
@@ -27928,9 +28792,9 @@ export const provenance = {
       "code": 9007,
       "category": "error",
       "message": "Function must have an explicit return type annotation with --isolatedDeclarations.",
-      "start": 15194,
+      "start": 15782,
       "length": 18,
-      "line": 443,
+      "line": 455,
       "character": 17
     },
     {

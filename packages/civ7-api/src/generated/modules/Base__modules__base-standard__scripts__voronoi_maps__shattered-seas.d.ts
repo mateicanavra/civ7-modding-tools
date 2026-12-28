@@ -1,3 +1,4 @@
+import type { MapSettingSchema } from "/base-standard/scripts/voronoi_maps/map-common.js";
 import { HexTile, VoronoiValidationSettings } from "/base-standard/scripts/hex-map.js";
 import { SectionSettings, UnifiedContinentsBase, UnifiedContinentsBaseSettings } from "/base-standard/scripts/voronoi_maps/unified-continents-base.js";
 export interface VoronoiShatteredSeasSettings extends UnifiedContinentsBaseSettings {

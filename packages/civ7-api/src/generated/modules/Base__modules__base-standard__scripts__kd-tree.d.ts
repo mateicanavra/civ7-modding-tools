@@ -1,4 +1,5 @@
-import { Aabb2, WrapType } from "/base-standard/scripts/voronoi-utils.js";
+import { Aabb2 } from "/base-standard/scripts/voronoi-math.js";
+import { WrapType } from "/base-standard/scripts/voronoi-types.js";
 export interface KdDataDist<Type> {
     data: Type;
     distSq: number;

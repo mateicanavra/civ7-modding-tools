@@ -23,7 +23,11 @@ export declare function getConstructibleEffectStrings(constructible: Constructib
     effects: string[];
 };
 export declare function parseConstructibleAdjacency(def: Adjacency_YieldChangeDefinition): string;
-export declare function parseConstructibleAdjacencyNameOnly(def: Adjacency_YieldChangeDefinition): string;
+export declare function parseConstructibleAdjacencyNameOnly(def: Adjacency_YieldChangeDefinition): [
+    string,
+    string,
+    string
+];
 /**
  * Progression Tree Parsing
  * @param node

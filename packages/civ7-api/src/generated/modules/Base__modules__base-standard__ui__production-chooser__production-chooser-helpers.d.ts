@@ -57,6 +57,7 @@ export interface ProductionChooserItemData {
 export interface LastProductionItemData {
     typeHash: HashId;
     name: string;
+    description: string;
     type: string;
     isUnit: boolean;
     isProject?: boolean;
@@ -64,6 +65,8 @@ export interface LastProductionItemData {
         icon: string;
         value: string;
     }[];
+    icon: string;
+    category: ProductionPanelCategory;
 }
 /**
  * Select the next city for the current player.

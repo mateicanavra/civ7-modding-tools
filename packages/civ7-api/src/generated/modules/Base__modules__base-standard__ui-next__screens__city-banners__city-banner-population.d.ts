@@ -1,4 +1,4 @@
-import { type Component } from "solid-js";
+import { type ParentComponent } from "solid-js";
 import { ComponentID } from "/core/ui/utilities/utilities-component-id.js";
 export interface CityBannerPopulationProps {
     /** The city this population ring represents, or `null` while the banner is still initializing. */
@@ -8,4 +8,4 @@ export interface CityBannerPopulationProps {
     foodPerTurn: number;
     canGrow: boolean;
 }
-export declare const CityBannerPopulation: Component<CityBannerPopulationProps>;
+export declare const CityBannerPopulation: ParentComponent<CityBannerPopulationProps>;

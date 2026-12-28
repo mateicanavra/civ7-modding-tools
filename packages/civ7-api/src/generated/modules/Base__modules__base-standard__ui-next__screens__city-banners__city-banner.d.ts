@@ -5,7 +5,7 @@ export interface CityBannerProps {
     /** Overrides the city's plot location when rendering debug banner copies. */
     location?: PlotCoord;
     /**
-     * Reactive per-city view-model store owned by `CityBanners`. Each slice is replaced by the
+     * Reactive per-city view-model store owned by `CityBannersModel`. Each slice is replaced by the
      * specific engine event(s) that affect it
      */
     data: CityBannerData;

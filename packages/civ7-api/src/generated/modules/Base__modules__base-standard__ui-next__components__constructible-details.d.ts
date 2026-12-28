@@ -10,4 +10,8 @@ export interface ConstructibleDetailsProps extends JSX.HTMLAttributes<HTMLDivEle
     cost?: number;
 }
 export declare const ConstructibleDetails: Component<ConstructibleDetailsProps>;
+export interface ProductionModBuildingTTInfoProps {
+    definition: ConstructibleDefinition;
+}
+export declare const ProductionModBuildingTTInfo: any;
 export {};

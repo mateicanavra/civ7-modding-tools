@@ -63,7 +63,8 @@ export declare class AdvancedOptionsBase extends GameCreationPanelBase {
     private showSaveScreen;
     private showLoadScreen;
     onNavigateInput(navigationEvent: NavigateInputEvent): void;
-    protected refreshGameOptions(): void;
+    protected refreshGameOptions(changes?: GameSetupParameterChange[] | null): void;
+    private createGameOptions;
     protected resolveParamGroup(param: GameSetupParameter): any;
     protected resetToDefaults(): void;
     private onResize;

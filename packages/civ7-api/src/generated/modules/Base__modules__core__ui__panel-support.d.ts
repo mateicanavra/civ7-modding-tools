@@ -45,7 +45,7 @@ export default class Panel extends Component {
     private static animOutStyleMap;
     private isClosingRecursionGuard;
     private inAttach;
-    inputContext: InputContext;
+    inputContext: InputContext | (() => InputContext);
     /** CTOR */
     constructor(root: ComponentRoot);
     static onDefined(name: string): void;

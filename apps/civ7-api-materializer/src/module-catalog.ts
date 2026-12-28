@@ -149,7 +149,8 @@ function canonicalInternalPath(fromVirtualId: string, specifier: string): string
       `Retained module specifier escapes the Civ7 virtual module root: ${fromVirtualId} -> ${specifier}`
     );
   }
-  return target;
+  // Official module aliases can contain repeated separators (1.5.1 mini-map).
+  return target.replace(/\/{2,}/g, "/");
 }
 
 function canonicalInternalTarget(fromVirtualId: string, specifier: string): string | undefined {

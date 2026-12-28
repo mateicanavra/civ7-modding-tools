@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, test } from "vitest";
-import { assertMaterializerTransactionSettled, replaceSnapshot } from "../../src/materialize.js";
+import {
+  assertMaterializerTransactionSettled,
+  readSteamIdentity,
+  replaceSnapshot,
+} from "../../src/materialize.js";
 import type { SourceIdentity } from "../../src/model.js";
 import {
   assertSnapshotReceipt,
@@ -47,6 +51,30 @@ async function tempRoot(): Promise<string> {
   roots.push(root);
   return root;
 }
+
+test("Steam timestamps preserve either spelling without accepting missing or conflicting evidence", async () => {
+  const path = join(await tempRoot(), "appmanifest_1295660.acf");
+  const write = (timestamp: string) =>
+    writeFile(
+      path,
+      `"AppState" {
+        "appid" "1295660" "buildid" "24410208" "installdir" "Sid Meier's Civilization VII"
+        ${timestamp}
+        "InstalledDepots" { "1295663" { "manifest" "6586384430966026887" } }
+        "StateFlags" "4" "UpdateResult" "0" "TargetBuildID" "24410208"
+        "BytesToDownload" "469309344" "BytesDownloaded" "469309344"
+        "BytesToStage" "1699477353" "BytesStaged" "1699477353" "StagingSize" "0"
+      }`
+    );
+  for (const key of ["LastUpdated", "lastupdated"]) {
+    await write(`"${key}" "1785653573"`);
+    await expect(readSteamIdentity(path)).resolves.toEqual(identity.steam);
+  }
+  await write("");
+  await expect(readSteamIdentity(path)).rejects.toThrow("missing LastUpdated");
+  await write('"LastUpdated" "1785653573" "lastupdated" "1798315736"');
+  await expect(readSteamIdentity(path)).rejects.toThrow("conflicting LastUpdated");
+});
 
 async function git(root: string, args: readonly string[]): Promise<void> {
   await execFile("git", ["-C", root, ...args]);

@@ -1,3 +1,4 @@
+import type { ParameterSpecRecord } from "/base-standard/scripts/voronoi-types.js";
 import { RegionCell } from "/base-standard/scripts/voronoi-utils.js";
 import { Rule, ScoringContext } from "/base-standard/scripts/voronoi_rules/rules-base.js";
 export declare class RuleNearMapCenter extends Rule {

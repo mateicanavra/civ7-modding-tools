@@ -1,3 +1,8 @@
+/**
+ * @file tech-chooser.tsx
+ * @copyright 2026, Firaxis Games
+ * @description Side panel which allows selecting tech tree nodes immediately available.
+ */
 import { type AdvisorRecommendations } from "/base-standard/ui/tutorial/advisor-utilities.js";
 import { type ChooserDepthInfo } from "/base-standard/ui-next/screens/choosers/helpers.js";
 export interface TechNode {

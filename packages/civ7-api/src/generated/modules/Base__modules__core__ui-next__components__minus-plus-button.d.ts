@@ -1,3 +1,7 @@
+export declare enum MinusPlusButtonType {
+    MINUS = 0,
+    PLUS = 1
+}
 /**
  * A Minus-Plus Button component.
  * A button with a state using the minus for deactivation and plus for activation.

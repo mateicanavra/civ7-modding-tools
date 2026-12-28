@@ -20,6 +20,7 @@ export interface IconProps extends JSX.HTMLAttributes<HTMLDivElement> {
      * The icon class list. By default icon has no dimensions, so at least a size-* should be provided
      */
     class: string;
+    style?: JSX.CSSProperties;
 }
 /**
  * An icon component.

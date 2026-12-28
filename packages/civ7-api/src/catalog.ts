@@ -174,6 +174,34 @@ export const catalog = {
       "dependencies": []
     },
     {
+      "id": "/base-standard/maps/EarthMaps/Earth_Huge_Random.js",
+      "source": "Base/modules/base-standard/maps/EarthMaps/Earth_Huge_Random.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__maps__EarthMaps__Earth_Huge_Random.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 0,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
+      "id": "/base-standard/maps/EarthMaps/earth-huge-common.js",
+      "source": "Base/modules/base-standard/maps/EarthMaps/earth-huge-common.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__maps__EarthMaps__earth-huge-common.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 0,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/maps/EarthMaps/earth-huge-common.js",
+          "originalSpecifier": "#base/scripts/hex-map.js",
+          "rewrittenSpecifier": "/base-standard/scripts/hex-map.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/hex-map.js"
+        }
+      ]
+    },
+    {
       "id": "/base-standard/maps/archipelago-voronoi.js",
       "source": "Base/modules/base-standard/maps/archipelago-voronoi.ts",
       "declaration": "generated/modules/Base__modules__base-standard__maps__archipelago-voronoi.d.ts",
@@ -272,6 +300,16 @@ export const catalog = {
       "dependencies": []
     },
     {
+      "id": "/base-standard/maps/donut-voronoi.js",
+      "source": "Base/modules/base-standard/maps/donut-voronoi.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__maps__donut-voronoi.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 0,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
       "id": "/base-standard/maps/elevation-terrain-generator.js",
       "source": "Base/modules/base-standard/maps/elevation-terrain-generator.ts",
       "declaration": "generated/modules/Base__modules__base-standard__maps__elevation-terrain-generator.d.ts",
@@ -339,7 +377,15 @@ export const catalog = {
       "diagnostics": 15,
       "anyKeywords": 0,
       "globalAugmentations": 0,
-      "dependencies": []
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/maps/map-utilities.js",
+          "originalSpecifier": "#base/scripts/voronoi_maps/map-common.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_maps/map-common.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_maps/map-common.js"
+        }
+      ]
     },
     {
       "id": "/base-standard/maps/natural-wonder-generator.js",
@@ -519,10 +565,17 @@ export const catalog = {
       "source": "Base/modules/base-standard/scripts/hex-map.ts",
       "declaration": "generated/modules/Base__modules__base-standard__scripts__hex-map.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 32,
+      "diagnostics": 33,
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/hex-map.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
         {
           "fromVirtualId": "/base-standard/scripts/hex-map.js",
           "originalSpecifier": "#base/scripts/kd-tree.js",
@@ -564,10 +617,17 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/kd-tree.js",
-          "originalSpecifier": "#base/scripts/voronoi-utils.js",
-          "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
+          "originalSpecifier": "#base/scripts/voronoi-math.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-math.js",
           "status": "declaration",
-          "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
+          "targetVirtualId": "/base-standard/scripts/voronoi-math.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/kd-tree.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
         }
       ]
     },
@@ -617,10 +677,17 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/quadtree.js",
-          "originalSpecifier": "#base/scripts/voronoi-utils.js",
-          "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
+          "originalSpecifier": "#base/scripts/voronoi-math.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-math.js",
           "status": "declaration",
-          "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
+          "targetVirtualId": "/base-standard/scripts/voronoi-math.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/quadtree.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
         }
       ]
     },
@@ -680,10 +747,28 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi-builder.js",
-          "originalSpecifier": "#base/scripts/voronoi-utils.js",
-          "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
           "status": "declaration",
-          "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/scripts/voronoi-math.js",
+      "source": "Base/modules/base-standard/scripts/voronoi-math.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi-math.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 5,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi-math.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
         }
       ]
     },
@@ -751,8 +836,8 @@ export const catalog = {
       "source": "Base/modules/base-standard/scripts/voronoi-utils.ts",
       "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi-utils.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 20,
-      "anyKeywords": 8,
+      "diagnostics": 14,
+      "anyKeywords": 4,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -797,16 +882,23 @@ export const catalog = {
       "source": "Base/modules/base-standard/scripts/voronoi_generators/continent-generator.ts",
       "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi_generators__continent-generator.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 5,
+      "diagnostics": 6,
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
-          "originalSpecifier": "#core/scripts/external/TypeScript-Voronoi-master/src/diagram.js",
-          "rewrittenSpecifier": "/core/scripts/external/TypeScript-Voronoi-master/src/diagram.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
           "status": "declaration",
-          "targetVirtualId": "/core/scripts/external/TypeScript-Voronoi-master/src/diagram.js"
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
+          "originalSpecifier": "#base/scripts/voronoi_generators/plate-generator.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js"
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
@@ -817,17 +909,17 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
+          "originalSpecifier": "#base/scripts/voronoi_generators/plate-generator.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
           "originalSpecifier": "../voronoi-region.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-region.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/scripts/voronoi-region.js"
-        },
-        {
-          "fromVirtualId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
-          "originalSpecifier": "../voronoi-utils.js",
-          "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
-          "status": "declaration",
-          "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_generators/continent-generator.js",
@@ -856,6 +948,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_generators/map-generator.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/map-generator.js",
           "originalSpecifier": "#core/scripts/external/TypeScript-Voronoi-master/src/diagram.js",
           "rewrittenSpecifier": "/core/scripts/external/TypeScript-Voronoi-master/src/diagram.js",
           "status": "declaration",
@@ -867,6 +966,13 @@ export const catalog = {
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/map-generator.js",
+          "originalSpecifier": "#base/scripts/voronoi_generators/plate-generator.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js"
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_generators/map-generator.js",
@@ -899,6 +1005,59 @@ export const catalog = {
       ]
     },
     {
+      "id": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_generators/plate-generator.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi_generators__plate-generator.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 5,
+      "anyKeywords": 2,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "originalSpecifier": "#core/scripts/external/TypeScript-Voronoi-master/src/diagram.js",
+          "rewrittenSpecifier": "/core/scripts/external/TypeScript-Voronoi-master/src/diagram.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/scripts/external/TypeScript-Voronoi-master/src/diagram.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "originalSpecifier": "#base/scripts/kd-tree.js",
+          "rewrittenSpecifier": "/base-standard/scripts/kd-tree.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/kd-tree.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "originalSpecifier": "#base/scripts/voronoi-region.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-region.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-region.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "originalSpecifier": "#base/scripts/voronoi-utils.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "originalSpecifier": "#base/scripts/voronoi_rules/rules-base.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_rules/rules-base.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_rules/rules-base.js"
+        }
+      ]
+    },
+    {
       "id": "/base-standard/scripts/voronoi_maps/archipelago.js",
       "source": "Base/modules/base-standard/scripts/voronoi_maps/archipelago.ts",
       "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi_maps__archipelago.d.ts",
@@ -907,6 +1066,13 @@ export const catalog = {
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/archipelago.js",
+          "originalSpecifier": "#base/scripts/voronoi_maps/map-common.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_maps/map-common.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_maps/map-common.js"
+        },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_maps/archipelago.js",
           "originalSpecifier": "#base/scripts/hex-map.js",
@@ -941,6 +1107,52 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_maps/continents.js",
+          "originalSpecifier": "#base/scripts/hex-map.js",
+          "rewrittenSpecifier": "/base-standard/scripts/hex-map.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/hex-map.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/continents.js",
+          "originalSpecifier": "#base/scripts/voronoi-utils.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/continents.js",
+          "originalSpecifier": "#base/scripts/voronoi_maps/unified-continents-base.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_maps/unified-continents-base.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_maps/unified-continents-base.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/scripts/voronoi_maps/donut.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_maps/donut.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi_maps__donut.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 2,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/donut.js",
+          "originalSpecifier": "#base/scripts/hex-map.js",
+          "rewrittenSpecifier": "/base-standard/scripts/hex-map.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/hex-map.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/donut.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/donut.js",
           "originalSpecifier": "#base/scripts/voronoi_maps/unified-continents-base.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi_maps/unified-continents-base.js",
           "status": "declaration",
@@ -957,6 +1169,13 @@ export const catalog = {
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/fractal.js",
+          "originalSpecifier": "#base/scripts/voronoi_maps/map-common.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_maps/map-common.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_maps/map-common.js"
+        },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_maps/fractal.js",
           "originalSpecifier": "#base/scripts/hex-map.js",
@@ -1069,6 +1288,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_maps/shattered-seas.js",
+          "originalSpecifier": "#base/scripts/voronoi_maps/map-common.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_maps/map-common.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_maps/map-common.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/shattered-seas.js",
           "originalSpecifier": "#base/scripts/hex-map.js",
           "rewrittenSpecifier": "/base-standard/scripts/hex-map.js",
           "status": "declaration",
@@ -1092,6 +1318,13 @@ export const catalog = {
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_maps/shuffle.js",
+          "originalSpecifier": "#base/scripts/voronoi_maps/map-common.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_maps/map-common.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_maps/map-common.js"
+        },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_maps/shuffle.js",
           "originalSpecifier": "#base/scripts/hex-map.js",
@@ -1197,6 +1430,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-edge.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-edge.js",
           "originalSpecifier": "#base/scripts/voronoi-utils.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
           "status": "declaration",
@@ -1222,6 +1462,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
           "originalSpecifier": "#base/scripts/quadtree.js",
           "rewrittenSpecifier": "/base-standard/scripts/quadtree.js",
           "status": "declaration",
@@ -1229,13 +1476,45 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
-          "originalSpecifier": "../voronoi-utils.js",
+          "originalSpecifier": "#base/scripts/voronoi-utils.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-other-regions.js",
+          "originalSpecifier": "#base/scripts/voronoi_rules/rules-base.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_rules/rules-base.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_rules/rules-base.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/avoid-wrapped-self.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi_rules__avoid-wrapped-self.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 5,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
+          "originalSpecifier": "../voronoi-utils.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/avoid-wrapped-self.js",
           "originalSpecifier": "../voronoi_rules/rules-base.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi_rules/rules-base.js",
           "status": "declaration",
@@ -1252,6 +1531,13 @@ export const catalog = {
       "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/cell-area.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/cell-area.js",
           "originalSpecifier": "../voronoi-utils.js",
@@ -1286,6 +1572,13 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/coastal-exposure.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/coastal-exposure.js",
           "originalSpecifier": "../voronoi-utils.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
           "status": "declaration",
@@ -1309,6 +1602,13 @@ export const catalog = {
       "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-map-center.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-map-center.js",
           "originalSpecifier": "../voronoi-utils.js",
@@ -1336,6 +1636,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-neighbor.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-neighbor.js",
           "originalSpecifier": "../voronoi-utils.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
           "status": "declaration",
@@ -1361,6 +1668,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-other-region.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-other-region.js",
           "originalSpecifier": "#core/scripts/external/TypeScript-Voronoi-master/src/bounding_box.js",
           "rewrittenSpecifier": "/core/scripts/external/TypeScript-Voronoi-master/src/bounding_box.js",
           "status": "declaration",
@@ -1372,6 +1686,13 @@ export const catalog = {
           "rewrittenSpecifier": "/base-standard/scripts/quadtree.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/scripts/quadtree.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-other-region.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-other-region.js",
@@ -1400,10 +1721,17 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-plate-boundary.js",
-          "originalSpecifier": "../kd-tree.js",
-          "rewrittenSpecifier": "/base-standard/scripts/kd-tree.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
           "status": "declaration",
-          "targetVirtualId": "/base-standard/scripts/kd-tree.js"
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-plate-boundary.js",
+          "originalSpecifier": "#base/scripts/voronoi_generators/plate-generator.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_generators/plate-generator.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_generators/plate-generator.js"
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-plate-boundary.js",
@@ -1432,6 +1760,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-region-seed.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/near-region-seed.js",
           "originalSpecifier": "../voronoi-utils.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
           "status": "declaration",
@@ -1457,6 +1792,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/neighbors-in-region.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/neighbors-in-region.js",
           "originalSpecifier": "../voronoi-utils.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
           "status": "declaration",
@@ -1476,10 +1818,17 @@ export const catalog = {
       "source": "Base/modules/base-standard/scripts/voronoi_rules/prefer-latitude.ts",
       "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi_rules__prefer-latitude.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 5,
+      "diagnostics": 4,
       "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/prefer-latitude.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/prefer-latitude.js",
           "originalSpecifier": "../voronoi-utils.js",
@@ -1532,6 +1881,13 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/rules-base.js",
+          "originalSpecifier": "#base/scripts/voronoi-region.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-region.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-region.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/rules-base.js",
           "originalSpecifier": "#base/scripts/voronoi-types.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
           "status": "declaration",
@@ -1539,17 +1895,42 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/scripts/voronoi_rules/rules-base.js",
-          "originalSpecifier": "../voronoi-region.js",
-          "rewrittenSpecifier": "/base-standard/scripts/voronoi-region.js",
-          "status": "declaration",
-          "targetVirtualId": "/base-standard/scripts/voronoi-region.js"
-        },
-        {
-          "fromVirtualId": "/base-standard/scripts/voronoi_rules/rules-base.js",
-          "originalSpecifier": "../voronoi-utils.js",
+          "originalSpecifier": "#base/scripts/voronoi-utils.js",
           "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/scripts/voronoi_rules/shape.js",
+      "source": "Base/modules/base-standard/scripts/voronoi_rules/shape.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__scripts__voronoi_rules__shape.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 4,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/shape.js",
+          "originalSpecifier": "#base/scripts/voronoi-types.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-types.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-types.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/shape.js",
+          "originalSpecifier": "#base/scripts/voronoi-utils.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi-utils.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi-utils.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/scripts/voronoi_rules/shape.js",
+          "originalSpecifier": "#base/scripts/voronoi_rules/rules-base.js",
+          "rewrittenSpecifier": "/base-standard/scripts/voronoi_rules/rules-base.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/scripts/voronoi_rules/rules-base.js"
         }
       ]
     },
@@ -1582,8 +1963,8 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui-next/components/constructible-details.tsx",
       "declaration": "generated/modules/Base__modules__base-standard__ui-next__components__constructible-details.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 0,
-      "anyKeywords": 0,
+      "diagnostics": 1,
+      "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -1715,26 +2096,6 @@ export const catalog = {
       ]
     },
     {
-      "id": "/base-standard/ui-next/components/production-chooser-item.js",
-      "source": "Base/modules/base-standard/ui-next/components/production-chooser-item.tsx",
-      "declaration": "generated/modules/Base__modules__base-standard__ui-next__components__production-chooser-item.d.ts",
-      "evidence": "embedded-typescript",
-      "diagnostics": 1,
-      "anyKeywords": 1,
-      "globalAugmentations": 0,
-      "dependencies": []
-    },
-    {
-      "id": "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js",
-      "source": "Base/modules/base-standard/ui-next/components/production-chooser-unique-quarter-item.tsx",
-      "declaration": "generated/modules/Base__modules__base-standard__ui-next__components__production-chooser-unique-quarter-item.d.ts",
-      "evidence": "embedded-typescript",
-      "diagnostics": 1,
-      "anyKeywords": 1,
-      "globalAugmentations": 0,
-      "dependencies": []
-    },
-    {
       "id": "/base-standard/ui-next/components/relationship-breakdown.js",
       "source": "Base/modules/base-standard/ui-next/components/relationship-breakdown.tsx",
       "declaration": "generated/modules/Base__modules__base-standard__ui-next__components__relationship-breakdown.d.ts",
@@ -1776,7 +2137,21 @@ export const catalog = {
       "diagnostics": 1,
       "anyKeywords": 1,
       "globalAugmentations": 0,
-      "dependencies": []
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui-next/components/side-chooser.js",
+          "originalSpecifier": "solid-js",
+          "rewrittenSpecifier": "solid-js",
+          "status": "external"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui-next/components/side-chooser.js",
+          "originalSpecifier": "#core/ui-next/components/filigree-title.jsx",
+          "rewrittenSpecifier": "/core/ui-next/components/filigree-title.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui-next/components/filigree-title.js"
+        }
+      ]
     },
     {
       "id": "/base-standard/ui-next/components/yield-bar.js",
@@ -2124,12 +2499,22 @@ export const catalog = {
       ]
     },
     {
+      "id": "/base-standard/ui-next/screens/cinematic/screen-cinematic-placard-quote-box.js",
+      "source": "Base/modules/base-standard/ui-next/screens/cinematic/screen-cinematic-placard-quote-box.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__cinematic__screen-cinematic-placard-quote-box.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
       "id": "/base-standard/ui-next/screens/city-banners/city-banner-data.js",
       "source": "Base/modules/base-standard/ui-next/screens/city-banners/city-banner-data.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__city-banners__city-banner-data.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 2,
-      "anyKeywords": 2,
+      "diagnostics": 3,
+      "anyKeywords": 3,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -2342,24 +2727,10 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui-next/screens/commerce/commerce-screen-empire-tab.tsx",
       "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__commerce__commerce-screen-empire-tab.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 0,
-      "anyKeywords": 0,
+      "diagnostics": 1,
+      "anyKeywords": 1,
       "globalAugmentations": 0,
-      "dependencies": [
-        {
-          "fromVirtualId": "/base-standard/ui-next/screens/commerce/commerce-screen-empire-tab.js",
-          "originalSpecifier": "solid-js",
-          "rewrittenSpecifier": "solid-js",
-          "status": "external"
-        },
-        {
-          "fromVirtualId": "/base-standard/ui-next/screens/commerce/commerce-screen-empire-tab.js",
-          "originalSpecifier": "#base/ui-next/screens/commerce/commerce-screen-model.js",
-          "rewrittenSpecifier": "/base-standard/ui-next/screens/commerce/commerce-screen-model.js",
-          "status": "declaration",
-          "targetVirtualId": "/base-standard/ui-next/screens/commerce/commerce-screen-model.js"
-        }
-      ]
+      "dependencies": []
     },
     {
       "id": "/base-standard/ui-next/screens/commerce/commerce-screen-model.js",
@@ -2810,8 +3181,8 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui-next/screens/lenses/general-appeal-lens/general-appeal-lens-panel.tsx",
       "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__lenses__general-appeal-lens__general-appeal-lens-panel.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 0,
-      "anyKeywords": 0,
+      "diagnostics": 1,
+      "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": []
     },
@@ -2876,6 +3247,89 @@ export const catalog = {
           "rewrittenSpecifier": "/core/ui-next/components/tab.js",
           "status": "declaration",
           "targetVirtualId": "/core/ui-next/components/tab.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui-next/screens/map-search/map-search-engine.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-engine.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__map-search__map-search-engine.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 4,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui-next/screens/map-search/map-search-engine.js",
+          "originalSpecifier": "#base/ui-next/screens/map-search/map-search-support.js",
+          "rewrittenSpecifier": "/base-standard/ui-next/screens/map-search/map-search-support.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui-next/screens/map-search/map-search-support.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui-next/screens/map-search/map-search-history.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-history.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__map-search__map-search-history.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
+      "id": "/base-standard/ui-next/screens/map-search/map-search-sidebar.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-sidebar.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__map-search__map-search-sidebar.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui-next/screens/map-search/map-search-sidebar.js",
+          "originalSpecifier": "solid-js",
+          "rewrittenSpecifier": "solid-js",
+          "status": "external"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui-next/screens/map-search/map-search-support.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search-support.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__map-search__map-search-support.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 0,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
+      "id": "/base-standard/ui-next/screens/map-search/map-search.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/map-search.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__map-search__map-search.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 1,
+      "dependencies": []
+    },
+    {
+      "id": "/base-standard/ui-next/screens/map-search/typehead-search-bar.js",
+      "source": "Base/modules/base-standard/ui-next/screens/map-search/typehead-search-bar.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__map-search__typehead-search-bar.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 2,
+      "anyKeywords": 2,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui-next/screens/map-search/typehead-search-bar.js",
+          "originalSpecifier": "#core/ui-next/components/search-bar.jsx",
+          "rewrittenSpecifier": "/core/ui-next/components/search-bar.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui-next/components/search-bar.js"
         }
       ]
     },
@@ -2973,6 +3427,96 @@ export const catalog = {
       "id": "/base-standard/ui-next/screens/pause-menu/pause-menu.js",
       "source": "Base/modules/base-standard/ui-next/screens/pause-menu/pause-menu.tsx",
       "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__pause-menu__pause-menu.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
+      "id": "/base-standard/ui-next/screens/production-chooser/build-queue-model.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/build-queue-model.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__production-chooser__build-queue-model.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui-next/screens/production-chooser/build-queue-model.js",
+          "originalSpecifier": "#base/ui/production-chooser/production-chooser-helpers.js",
+          "rewrittenSpecifier": "/base-standard/ui/production-chooser/production-chooser-helpers.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui/production-chooser/production-chooser-helpers.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui-next/screens/production-chooser/build-queue-panel.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/build-queue-panel.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__production-chooser__build-queue-panel.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 2,
+      "anyKeywords": 2,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui-next/screens/production-chooser/build-queue-panel.js",
+          "originalSpecifier": "solid-js",
+          "rewrittenSpecifier": "solid-js",
+          "status": "external"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui-next/screens/production-chooser/build-queue-panel.js",
+          "originalSpecifier": "#base/ui-next/screens/production-chooser/build-queue-model.js",
+          "rewrittenSpecifier": "/base-standard/ui-next/screens/production-chooser/build-queue-model.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui-next/screens/production-chooser/build-queue-model.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui-next/screens/production-chooser/production-chooser-item.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/production-chooser-item.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__production-chooser__production-chooser-item.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
+      "id": "/base-standard/ui-next/screens/production-chooser/production-chooser-unique-quarter-item.js",
+      "source": "Base/modules/base-standard/ui-next/screens/production-chooser/production-chooser-unique-quarter-item.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__production-chooser__production-chooser-unique-quarter-item.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
+      "id": "/base-standard/ui-next/screens/unit-list/unit-list-model.js",
+      "source": "Base/modules/base-standard/ui-next/screens/unit-list/unit-list-model.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__unit-list__unit-list-model.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 2,
+      "anyKeywords": 2,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui-next/screens/unit-list/unit-list-model.js",
+          "originalSpecifier": "#core/ui/utilities/utilities-component-id.js",
+          "rewrittenSpecifier": "/core/ui/utilities/utilities-component-id.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui/utilities/utilities-component-id.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui-next/screens/unit-list/unit-list.js",
+      "source": "Base/modules/base-standard/ui-next/screens/unit-list/unit-list.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui-next__screens__unit-list__unit-list.d.ts",
       "evidence": "embedded-typescript",
       "diagnostics": 1,
       "anyKeywords": 1,
@@ -4483,7 +5027,7 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui/city-capture-chooser/model-city-capture-chooser.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__city-capture-chooser__model-city-capture-chooser.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 4,
+      "diagnostics": 2,
       "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
@@ -4996,7 +5540,7 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui/diplomacy/leader-model-manager.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__diplomacy__leader-model-manager.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 20,
+      "diagnostics": 22,
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": []
@@ -5632,6 +6176,16 @@ export const catalog = {
       "id": "/base-standard/ui/interface-modes/interface-mode-move-to.js",
       "source": "Base/modules/base-standard/ui/interface-modes/interface-mode-move-to.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__interface-modes__interface-mode-move-to.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 0,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
+      "id": "/base-standard/ui/interface-modes/interface-mode-multiplayer-pause.js",
+      "source": "Base/modules/base-standard/ui/interface-modes/interface-mode-multiplayer-pause.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui__interface-modes__interface-mode-multiplayer-pause.d.ts",
       "evidence": "embedded-typescript",
       "diagnostics": 0,
       "anyKeywords": 0,
@@ -6459,7 +7013,7 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui/lenses/lens/general-appeal-lens.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__lenses__lens__general-appeal-lens.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 2,
+      "diagnostics": 3,
       "anyKeywords": 2,
       "globalAugmentations": 1,
       "dependencies": [
@@ -6582,13 +7136,56 @@ export const catalog = {
       "dependencies": []
     },
     {
+      "id": "/base-standard/ui/mini-map/minimap-support.js",
+      "source": "Base/modules/base-standard/ui/mini-map/minimap-support.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui__mini-map__minimap-support.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 0,
+      "globalAugmentations": 1,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui/mini-map/minimap-support.js",
+          "originalSpecifier": "#core/ui/panel-support.js",
+          "rewrittenSpecifier": "/core/ui/panel-support.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui/panel-support.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui/mini-map/panel-lens.js",
+      "source": "Base/modules/base-standard/ui/mini-map/panel-lens.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui__mini-map__panel-lens.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 3,
+      "anyKeywords": 2,
+      "globalAugmentations": 1,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui/mini-map/panel-lens.js",
+          "originalSpecifier": "#core/ui/lenses/lens-manager.js",
+          "rewrittenSpecifier": "/core/ui/lenses/lens-manager.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui/lenses/lens-manager.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui/mini-map/panel-lens.js",
+          "originalSpecifier": "#base/ui/mini-map//minimap-support.js",
+          "rewrittenSpecifier": "/base-standard/ui/mini-map/minimap-support.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui/mini-map/minimap-support.js"
+        }
+      ]
+    },
+    {
       "id": "/base-standard/ui/mini-map/panel-mini-map.js",
       "source": "Base/modules/base-standard/ui/mini-map/panel-mini-map.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__mini-map__panel-mini-map.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 8,
-      "anyKeywords": 2,
-      "globalAugmentations": 1,
+      "diagnostics": 5,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/ui/mini-map/panel-mini-map.js",
@@ -6599,17 +7196,17 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/ui/mini-map/panel-mini-map.js",
-          "originalSpecifier": "#core/ui/lenses/lens-manager.js",
-          "rewrittenSpecifier": "/core/ui/lenses/lens-manager.js",
-          "status": "declaration",
-          "targetVirtualId": "/core/ui/lenses/lens-manager.js"
-        },
-        {
-          "fromVirtualId": "/base-standard/ui/mini-map/panel-mini-map.js",
           "originalSpecifier": "#core/ui/panel-support.js",
           "rewrittenSpecifier": "/core/ui/panel-support.js",
           "status": "declaration",
           "targetVirtualId": "/core/ui/panel-support.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui/mini-map/panel-mini-map.js",
+          "originalSpecifier": "#base/ui/mini-map/minimap-support.js",
+          "rewrittenSpecifier": "/base-standard/ui/mini-map/minimap-support.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui/mini-map/minimap-support.js"
         }
       ]
     },
@@ -6656,6 +7253,13 @@ export const catalog = {
           "rewrittenSpecifier": "/base-standard/ui-next/screens/choosers/tech-chooser/tech-chooser.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/ui-next/screens/choosers/tech-chooser/tech-chooser.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui/module.js",
+          "originalSpecifier": "../ui-next/screens/cinematic/screen-cinematic-placard-quote-box",
+          "rewrittenSpecifier": "/base-standard/ui-next/screens/cinematic/screen-cinematic-placard-quote-box.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui-next/screens/cinematic/screen-cinematic-placard-quote-box.js"
         },
         {
           "fromVirtualId": "/base-standard/ui/module.js",
@@ -6722,6 +7326,13 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/ui/module.js",
+          "originalSpecifier": "../ui-next/screens/map-search/map-search",
+          "rewrittenSpecifier": "/base-standard/ui-next/screens/map-search/map-search.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui-next/screens/map-search/map-search.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui/module.js",
           "originalSpecifier": "../ui-next/screens/narrative-events/small-narrative-event",
           "rewrittenSpecifier": "/base-standard/ui-next/screens/narrative-events/small-narrative-event.js",
           "status": "declaration",
@@ -6733,6 +7344,13 @@ export const catalog = {
           "rewrittenSpecifier": "/base-standard/ui-next/screens/pause-menu/pause-menu-bootstrap.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/ui-next/screens/pause-menu/pause-menu-bootstrap.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui/module.js",
+          "originalSpecifier": "../ui-next/screens/production-chooser/build-queue-panel",
+          "rewrittenSpecifier": "/base-standard/ui-next/screens/production-chooser/build-queue-panel.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui-next/screens/production-chooser/build-queue-panel.js"
         },
         {
           "fromVirtualId": "/base-standard/ui/module.js",
@@ -6754,6 +7372,13 @@ export const catalog = {
           "rewrittenSpecifier": "/base-standard/ui-next/screens/victories/victories-screen.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/ui-next/screens/victories/victories-screen.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui/module.js",
+          "originalSpecifier": "../ui-next/screens/unit-list/unit-list",
+          "rewrittenSpecifier": "/base-standard/ui-next/screens/unit-list/unit-list.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui-next/screens/unit-list/unit-list.js"
         },
         {
           "fromVirtualId": "/base-standard/ui/module.js",
@@ -7219,6 +7844,13 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/ui/module.js",
+          "originalSpecifier": "./mini-map/panel-lens",
+          "rewrittenSpecifier": "/base-standard/ui/mini-map/panel-lens.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui/mini-map/panel-lens.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui/module.js",
           "originalSpecifier": "./mini-map/panel-mini-map",
           "rewrittenSpecifier": "/base-standard/ui/mini-map/panel-mini-map.js",
           "status": "declaration",
@@ -7583,13 +8215,6 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/ui/module.js",
-          "originalSpecifier": "./tooltips/settlement-recommendation-tooltip",
-          "rewrittenSpecifier": "/base-standard/ui/tooltips/settlement-recommendation-tooltip.js",
-          "status": "declaration",
-          "targetVirtualId": "/base-standard/ui/tooltips/settlement-recommendation-tooltip.js"
-        },
-        {
-          "fromVirtualId": "/base-standard/ui/module.js",
           "originalSpecifier": "./trade-route-chooser/trade-route-banner",
           "rewrittenSpecifier": "/base-standard/ui/trade-route-chooser/trade-route-banner.js",
           "status": "declaration",
@@ -7903,7 +8528,7 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__mp-ingame-mgr__mp-ingame-mgr.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 4,
+      "diagnostics": 6,
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": [
@@ -7913,8 +8538,25 @@ export const catalog = {
           "rewrittenSpecifier": "/base-standard/ui-next/screens/hotseat/hotseat-curtain.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/ui-next/screens/hotseat/hotseat-curtain.js"
+        },
+        {
+          "fromVirtualId": "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
+          "originalSpecifier": "#base/ui/mp-pause/multiplayer-pause-curtain.jsx",
+          "rewrittenSpecifier": "/base-standard/ui/mp-pause/multiplayer-pause-curtain.js",
+          "status": "declaration",
+          "targetVirtualId": "/base-standard/ui/mp-pause/multiplayer-pause-curtain.js"
         }
       ]
+    },
+    {
+      "id": "/base-standard/ui/mp-pause/multiplayer-pause-curtain.js",
+      "source": "Base/modules/base-standard/ui/mp-pause/multiplayer-pause-curtain.tsx",
+      "declaration": "generated/modules/Base__modules__base-standard__ui__mp-pause__multiplayer-pause-curtain.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": []
     },
     {
       "id": "/base-standard/ui/narrative-event/graphic-narrative-event.js",
@@ -7931,8 +8573,8 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui/narrative-event/narrative-popup-manager.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__narrative-event__narrative-popup-manager.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 6,
-      "anyKeywords": 1,
+      "diagnostics": 7,
+      "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -8210,6 +8852,16 @@ export const catalog = {
           "targetVirtualId": "/base-standard/ui/yield-bar-base/yield-bar-base.js"
         }
       ]
+    },
+    {
+      "id": "/base-standard/ui/place-population/panel-place-interface-footer-icon.js",
+      "source": "Base/modules/base-standard/ui/place-population/panel-place-interface-footer-icon.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui__place-population__panel-place-interface-footer-icon.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": []
     },
     {
       "id": "/base-standard/ui/place-population/panel-place-population.js",
@@ -8505,22 +9157,12 @@ export const catalog = {
       ]
     },
     {
-      "id": "/base-standard/ui/production-chooser/last-production-section.js",
-      "source": "Base/modules/base-standard/ui/production-chooser/last-production-section.ts",
-      "declaration": "generated/modules/Base__modules__base-standard__ui__production-chooser__last-production-section.d.ts",
-      "evidence": "embedded-typescript",
-      "diagnostics": 3,
-      "anyKeywords": 0,
-      "globalAugmentations": 0,
-      "dependencies": []
-    },
-    {
       "id": "/base-standard/ui/production-chooser/panel-production-chooser.js",
       "source": "Base/modules/base-standard/ui/production-chooser/panel-production-chooser.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__production-chooser__panel-production-chooser.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 9,
-      "anyKeywords": 0,
+      "diagnostics": 10,
+      "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -8539,17 +9181,10 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/ui/production-chooser/panel-production-chooser.js",
-          "originalSpecifier": "#base/ui-next/components/production-chooser-item.jsx",
-          "rewrittenSpecifier": "/base-standard/ui-next/components/production-chooser-item.js",
+          "originalSpecifier": "#base/ui-next/screens/production-chooser/production-chooser-item.jsx",
+          "rewrittenSpecifier": "/base-standard/ui-next/screens/production-chooser/production-chooser-item.js",
           "status": "declaration",
-          "targetVirtualId": "/base-standard/ui-next/components/production-chooser-item.js"
-        },
-        {
-          "fromVirtualId": "/base-standard/ui/production-chooser/panel-production-chooser.js",
-          "originalSpecifier": "#base/ui-next/components/production-chooser-unique-quarter-item.jsx",
-          "rewrittenSpecifier": "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js",
-          "status": "declaration",
-          "targetVirtualId": "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js"
+          "targetVirtualId": "/base-standard/ui-next/screens/production-chooser/production-chooser-item.js"
         },
         {
           "fromVirtualId": "/base-standard/ui/production-chooser/panel-production-chooser.js",
@@ -8571,13 +9206,6 @@ export const catalog = {
           "rewrittenSpecifier": "/base-standard/ui/production-chooser/town-unrest-display.js",
           "status": "declaration",
           "targetVirtualId": "/base-standard/ui/production-chooser/town-unrest-display.js"
-        },
-        {
-          "fromVirtualId": "/base-standard/ui/production-chooser/panel-production-chooser.js",
-          "originalSpecifier": "./last-production-section.js",
-          "rewrittenSpecifier": "/base-standard/ui/production-chooser/last-production-section.js",
-          "status": "declaration",
-          "targetVirtualId": "/base-standard/ui/production-chooser/last-production-section.js"
         }
       ]
     },
@@ -8679,10 +9307,10 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/ui/production-chooser/production-chooser-unique-quarter.js",
-          "originalSpecifier": "#base/ui-next/components/production-chooser-unique-quarter-item.jsx",
-          "rewrittenSpecifier": "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js",
+          "originalSpecifier": "#base/ui-next/screens/production-chooser/production-chooser-unique-quarter-item.jsx",
+          "rewrittenSpecifier": "/base-standard/ui-next/screens/production-chooser/production-chooser-unique-quarter-item.js",
           "status": "declaration",
-          "targetVirtualId": "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js"
+          "targetVirtualId": "/base-standard/ui-next/screens/production-chooser/production-chooser-unique-quarter-item.js"
         }
       ]
     },
@@ -9079,16 +9707,6 @@ export const catalog = {
           "targetVirtualId": "/core/ui/tooltips/tooltip-manager.js"
         }
       ]
-    },
-    {
-      "id": "/base-standard/ui/tooltips/settlement-recommendation-tooltip.js",
-      "source": "Base/modules/base-standard/ui/tooltips/settlement-recommendation-tooltip.ts",
-      "declaration": "generated/modules/Base__modules__base-standard__ui__tooltips__settlement-recommendation-tooltip.d.ts",
-      "evidence": "embedded-typescript",
-      "diagnostics": 0,
-      "anyKeywords": 0,
-      "globalAugmentations": 0,
-      "dependencies": []
     },
     {
       "id": "/base-standard/ui/trade-route-chooser/trade-route-banner.js",
@@ -9799,7 +10417,7 @@ export const catalog = {
       "source": "Base/modules/base-standard/ui/utilities/utilities-tags.ts",
       "declaration": "generated/modules/Base__modules__base-standard__ui__utilities__utilities-tags.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 1,
+      "diagnostics": 3,
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": []
@@ -9881,6 +10499,24 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/base-standard/ui/views/view-age-transition.js",
+          "originalSpecifier": "#core/ui/views/view-manager.js",
+          "rewrittenSpecifier": "/core/ui/views/view-manager.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui/views/view-manager.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui/views/view-benchmark-graphics.js",
+      "source": "Base/modules/base-standard/ui/views/view-benchmark-graphics.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui__views__view-benchmark-graphics.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 4,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui/views/view-benchmark-graphics.js",
           "originalSpecifier": "#core/ui/views/view-manager.js",
           "rewrittenSpecifier": "/core/ui/views/view-manager.js",
           "status": "declaration",
@@ -9992,6 +10628,24 @@ export const catalog = {
         },
         {
           "fromVirtualId": "/base-standard/ui/views/view-diplomacy.js",
+          "originalSpecifier": "#core/ui/views/view-manager.js",
+          "rewrittenSpecifier": "/core/ui/views/view-manager.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui/views/view-manager.js"
+        }
+      ]
+    },
+    {
+      "id": "/base-standard/ui/views/view-multiplayer-curtain.js",
+      "source": "Base/modules/base-standard/ui/views/view-multiplayer-curtain.ts",
+      "declaration": "generated/modules/Base__modules__base-standard__ui__views__view-multiplayer-curtain.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 4,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/base-standard/ui/views/view-multiplayer-curtain.js",
           "originalSpecifier": "#core/ui/views/view-manager.js",
           "rewrittenSpecifier": "/core/ui/views/view-manager.js",
           "status": "declaration",
@@ -10779,8 +11433,8 @@ export const catalog = {
       "source": "Base/modules/core/ui-next/components/chooser-item.tsx",
       "declaration": "generated/modules/Base__modules__core__ui-next__components__chooser-item.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 1,
-      "anyKeywords": 1,
+      "diagnostics": 2,
+      "anyKeywords": 2,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -10890,6 +11544,30 @@ export const catalog = {
           "originalSpecifier": "solid-js",
           "rewrittenSpecifier": "solid-js",
           "status": "external"
+        },
+        {
+          "fromVirtualId": "/core/ui-next/components/dropdown.js",
+          "originalSpecifier": "solid-js",
+          "rewrittenSpecifier": "solid-js",
+          "status": "external"
+        }
+      ]
+    },
+    {
+      "id": "/core/ui-next/components/extension-slot.js",
+      "source": "Base/modules/core/ui-next/components/extension-slot.tsx",
+      "declaration": "generated/modules/Base__modules__core__ui-next__components__extension-slot.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/core/ui-next/components/extension-slot.js",
+          "originalSpecifier": "#core/ui-next/services/component-registry.jsx",
+          "rewrittenSpecifier": "/core/ui-next/services/component-registry.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui-next/services/component-registry.js"
         }
       ]
     },
@@ -10921,8 +11599,8 @@ export const catalog = {
       "source": "Base/modules/core/ui-next/components/filigree.tsx",
       "declaration": "generated/modules/Base__modules__core__ui-next__components__filigree.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 9,
-      "anyKeywords": 9,
+      "diagnostics": 10,
+      "anyKeywords": 10,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -10989,7 +11667,7 @@ export const catalog = {
       "source": "Base/modules/core/ui-next/components/fxs-solid-component.ts",
       "declaration": "generated/modules/Base__modules__core__ui-next__components__fxs-solid-component.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 4,
+      "diagnostics": 5,
       "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
@@ -11219,8 +11897,8 @@ export const catalog = {
       "source": "Base/modules/core/ui-next/components/nav-help.tsx",
       "declaration": "generated/modules/Base__modules__core__ui-next__components__nav-help.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 2,
-      "anyKeywords": 2,
+      "diagnostics": 3,
+      "anyKeywords": 3,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -11298,6 +11976,24 @@ export const catalog = {
       ]
     },
     {
+      "id": "/core/ui-next/components/player-color-context.js",
+      "source": "Base/modules/core/ui-next/components/player-color-context.ts",
+      "declaration": "generated/modules/Base__modules__core__ui-next__components__player-color-context.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": [
+        {
+          "fromVirtualId": "/core/ui-next/components/player-color-context.js",
+          "originalSpecifier": "#core/ui/utilities/utilities-color.js",
+          "rewrittenSpecifier": "/core/ui/utilities/utilities-color.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui/utilities/utilities-color.js"
+        }
+      ]
+    },
+    {
       "id": "/core/ui-next/components/popup.js",
       "source": "Base/modules/core/ui-next/components/popup.tsx",
       "declaration": "generated/modules/Base__modules__core__ui-next__components__popup.d.ts",
@@ -11306,6 +12002,12 @@ export const catalog = {
       "anyKeywords": 4,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/core/ui-next/components/popup.js",
+          "originalSpecifier": "solid-js",
+          "rewrittenSpecifier": "solid-js",
+          "status": "external"
+        },
         {
           "fromVirtualId": "/core/ui-next/components/popup.js",
           "originalSpecifier": "solid-js",
@@ -11394,8 +12096,8 @@ export const catalog = {
       "source": "Base/modules/core/ui-next/components/ring-meter.tsx",
       "declaration": "generated/modules/Base__modules__core__ui-next__components__ring-meter.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 1,
-      "anyKeywords": 1,
+      "diagnostics": 2,
+      "anyKeywords": 2,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -11478,7 +12180,15 @@ export const catalog = {
       "diagnostics": 1,
       "anyKeywords": 1,
       "globalAugmentations": 0,
-      "dependencies": []
+      "dependencies": [
+        {
+          "fromVirtualId": "/core/ui-next/components/search-bar.js",
+          "originalSpecifier": "#core/ui-next/components/text-input.jsx",
+          "rewrittenSpecifier": "/core/ui-next/components/text-input.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui-next/components/text-input.js"
+        }
+      ]
     },
     {
       "id": "/core/ui-next/components/selector-small.js",
@@ -11503,6 +12213,16 @@ export const catalog = {
           "targetVirtualId": "/core/ui-next/components/activatable.js"
         }
       ]
+    },
+    {
+      "id": "/core/ui-next/components/show-hide-button.js",
+      "source": "Base/modules/core/ui-next/components/show-hide-button.tsx",
+      "declaration": "generated/modules/Base__modules__core__ui-next__components__show-hide-button.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": []
     },
     {
       "id": "/core/ui-next/components/slot.js",
@@ -11539,6 +12259,12 @@ export const catalog = {
       "dependencies": [
         {
           "fromVirtualId": "/core/ui-next/components/sub-system-button.js",
+          "originalSpecifier": "solid-js",
+          "rewrittenSpecifier": "solid-js",
+          "status": "external"
+        },
+        {
+          "fromVirtualId": "/core/ui-next/components/sub-system-button.js",
           "originalSpecifier": "#core/ui-next/components/activatable.jsx",
           "rewrittenSpecifier": "/core/ui-next/components/activatable.js",
           "status": "declaration",
@@ -11551,8 +12277,8 @@ export const catalog = {
       "source": "Base/modules/core/ui-next/components/subsystem-frame.tsx",
       "declaration": "generated/modules/Base__modules__core__ui-next__components__subsystem-frame.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 0,
-      "anyKeywords": 0,
+      "diagnostics": 1,
+      "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -11781,6 +12507,12 @@ export const catalog = {
       "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": [
+        {
+          "fromVirtualId": "/core/ui-next/components/trigger.js",
+          "originalSpecifier": "solid-js",
+          "rewrittenSpecifier": "solid-js",
+          "status": "external"
+        },
         {
           "fromVirtualId": "/core/ui-next/components/trigger.js",
           "originalSpecifier": "solid-js",
@@ -12420,6 +13152,16 @@ export const catalog = {
       "evidence": "embedded-typescript",
       "diagnostics": 2,
       "anyKeywords": 2,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
+      "id": "/core/ui-next/sandbox/extension-example.js",
+      "source": "Base/modules/core/ui-next/sandbox/extension-example.tsx",
+      "declaration": "generated/modules/Base__modules__core__ui-next__sandbox__extension-example.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": []
     },
@@ -13089,7 +13831,7 @@ export const catalog = {
       "source": "Base/modules/core/ui-next/services/audio.ts",
       "declaration": "generated/modules/Base__modules__core__ui-next__services__audio.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 4,
+      "diagnostics": 3,
       "anyKeywords": 1,
       "globalAugmentations": 0,
       "dependencies": []
@@ -13100,7 +13842,7 @@ export const catalog = {
       "declaration": "generated/modules/Base__modules__core__ui-next__services__component-registry.d.ts",
       "evidence": "embedded-typescript",
       "diagnostics": 5,
-      "anyKeywords": 11,
+      "anyKeywords": 12,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -13115,6 +13857,13 @@ export const catalog = {
           "rewrittenSpecifier": "/core/ui-next/utilities/image-cache.js",
           "status": "declaration",
           "targetVirtualId": "/core/ui-next/utilities/image-cache.js"
+        },
+        {
+          "fromVirtualId": "/core/ui-next/services/component-registry.js",
+          "originalSpecifier": "#core/ui-next/utilities/solid-utilities.js",
+          "rewrittenSpecifier": "/core/ui-next/utilities/solid-utilities.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui-next/utilities/solid-utilities.js"
         },
         {
           "fromVirtualId": "/core/ui-next/services/component-registry.js",
@@ -13209,6 +13958,16 @@ export const catalog = {
       ]
     },
     {
+      "id": "/core/ui-next/services/map-search-model.js",
+      "source": "Base/modules/core/ui-next/services/map-search-model.ts",
+      "declaration": "generated/modules/Base__modules__core__ui-next__services__map-search-model.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 1,
+      "anyKeywords": 1,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
       "id": "/core/ui-next/services/model-registry.js",
       "source": "Base/modules/core/ui-next/services/model-registry.ts",
       "declaration": "generated/modules/Base__modules__core__ui-next__services__model-registry.d.ts",
@@ -13216,14 +13975,7 @@ export const catalog = {
       "diagnostics": 3,
       "anyKeywords": 4,
       "globalAugmentations": 0,
-      "dependencies": [
-        {
-          "fromVirtualId": "/core/ui-next/services/model-registry.js",
-          "originalSpecifier": "solid-js",
-          "rewrittenSpecifier": "solid-js",
-          "status": "external"
-        }
-      ]
+      "dependencies": []
     },
     {
       "id": "/core/ui-next/services/network.js",
@@ -13327,10 +14079,24 @@ export const catalog = {
       "source": "Base/modules/core/ui-next/utilities/layout-utilities.ts",
       "declaration": "generated/modules/Base__modules__core__ui-next__utilities__layout-utilities.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 5,
+      "diagnostics": 10,
       "anyKeywords": 11,
       "globalAugmentations": 0,
-      "dependencies": []
+      "dependencies": [
+        {
+          "fromVirtualId": "/core/ui-next/utilities/layout-utilities.js",
+          "originalSpecifier": "solid-js",
+          "rewrittenSpecifier": "solid-js",
+          "status": "external"
+        },
+        {
+          "fromVirtualId": "/core/ui-next/utilities/layout-utilities.js",
+          "originalSpecifier": "#core/ui-next/utilities/solid-utilities.js",
+          "rewrittenSpecifier": "/core/ui-next/utilities/solid-utilities.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui-next/utilities/solid-utilities.js"
+        }
+      ]
     },
     {
       "id": "/core/ui-next/utilities/search-utils.js",
@@ -13430,7 +14196,7 @@ export const catalog = {
       "source": "Base/modules/core/ui/camera/camera-controller.ts",
       "declaration": "generated/modules/Base__modules__core__ui__camera__camera-controller.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 2,
+      "diagnostics": 3,
       "anyKeywords": 0,
       "globalAugmentations": 0,
       "dependencies": [
@@ -13448,8 +14214,8 @@ export const catalog = {
       "source": "Base/modules/core/ui/component-support.ts",
       "declaration": "generated/modules/Base__modules__core__ui__component-support.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 21,
-      "anyKeywords": 8,
+      "diagnostics": 22,
+      "anyKeywords": 9,
       "globalAugmentations": 0,
       "dependencies": []
     },
@@ -14933,10 +15699,18 @@ export const catalog = {
       "source": "Base/modules/core/ui/lenses/lens-manager.ts",
       "declaration": "generated/modules/Base__modules__core__ui__lenses__lens-manager.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 5,
+      "diagnostics": 9,
       "anyKeywords": 0,
       "globalAugmentations": 3,
-      "dependencies": []
+      "dependencies": [
+        {
+          "fromVirtualId": "/core/ui/lenses/lens-manager.js",
+          "originalSpecifier": "#core/ui/context-manager/context-manager.js",
+          "rewrittenSpecifier": "/core/ui/context-manager/context-manager.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui/context-manager/context-manager.js"
+        }
+      ]
     },
     {
       "id": "/core/ui/modding-registry-handler/modding-registry-handler.js",
@@ -14946,7 +15720,15 @@ export const catalog = {
       "diagnostics": 3,
       "anyKeywords": 0,
       "globalAugmentations": 0,
-      "dependencies": []
+      "dependencies": [
+        {
+          "fromVirtualId": "/core/ui/modding-registry-handler/modding-registry-handler.js",
+          "originalSpecifier": "#core/ui-next/components/fxs-solid-component.js",
+          "rewrittenSpecifier": "/core/ui-next/components/fxs-solid-component.js",
+          "status": "declaration",
+          "targetVirtualId": "/core/ui-next/components/fxs-solid-component.js"
+        }
+      ]
     },
     {
       "id": "/core/ui/module-shell.js",
@@ -16731,8 +17513,8 @@ export const catalog = {
       "source": "Base/modules/core/ui/shell/create-panels/game-creation-options.ts",
       "declaration": "generated/modules/Base__modules__core__ui__shell__create-panels__game-creation-options.d.ts",
       "evidence": "embedded-typescript",
-      "diagnostics": 24,
-      "anyKeywords": 6,
+      "diagnostics": 27,
+      "anyKeywords": 7,
       "globalAugmentations": 0,
       "dependencies": [
         {
@@ -17638,6 +18420,16 @@ export const catalog = {
       "dependencies": []
     },
     {
+      "id": "/core/ui/utilities/ring-buffer.js",
+      "source": "Base/modules/core/ui/utilities/ring-buffer.ts",
+      "declaration": "generated/modules/Base__modules__core__ui__utilities__ring-buffer.d.ts",
+      "evidence": "embedded-typescript",
+      "diagnostics": 2,
+      "anyKeywords": 0,
+      "globalAugmentations": 0,
+      "dependencies": []
+    },
+    {
       "id": "/core/ui/utilities/utilities-color.js",
       "source": "Base/modules/core/ui/utilities/utilities-color.ts",
       "declaration": "generated/modules/Base__modules__core__ui__utilities__utilities-color.d.ts",
@@ -18408,10 +19200,19 @@ export const catalog = {
       {
         "evidenceKind": "base-standard-config",
         "realm": "map",
+        "virtualId": "/base-standard/maps/donut-voronoi.js",
+        "status": "declaration",
+        "evidencePath": "Base/modules/base-standard/config/config.xml",
+        "rowIndex": 7,
+        "file": "{base-standard}maps/donut-voronoi.js"
+      },
+      {
+        "evidenceKind": "base-standard-config",
+        "realm": "map",
         "virtualId": "/base-standard/maps/continents-plus.js",
         "status": "declaration",
         "evidencePath": "Base/modules/base-standard/config/config.xml",
-        "rowIndex": 8,
+        "rowIndex": 10,
         "file": "{base-standard}maps/continents-plus.js"
       },
       {
@@ -18420,7 +19221,7 @@ export const catalog = {
         "virtualId": "/base-standard/maps/continents.js",
         "status": "declaration",
         "evidencePath": "Base/modules/base-standard/config/config.xml",
-        "rowIndex": 9,
+        "rowIndex": 11,
         "file": "{base-standard}maps/continents.js"
       },
       {
@@ -18429,7 +19230,7 @@ export const catalog = {
         "virtualId": "/base-standard/maps/archipelago.js",
         "status": "declaration",
         "evidencePath": "Base/modules/base-standard/config/config.xml",
-        "rowIndex": 10,
+        "rowIndex": 12,
         "file": "{base-standard}maps/archipelago.js"
       },
       {
@@ -18438,7 +19239,7 @@ export const catalog = {
         "virtualId": "/base-standard/maps/fractal.js",
         "status": "declaration",
         "evidencePath": "Base/modules/base-standard/config/config.xml",
-        "rowIndex": 11,
+        "rowIndex": 13,
         "file": "{base-standard}maps/fractal.js"
       },
       {
@@ -18447,7 +19248,7 @@ export const catalog = {
         "virtualId": "/base-standard/maps/shuffle.js",
         "status": "declaration",
         "evidencePath": "Base/modules/base-standard/config/config.xml",
-        "rowIndex": 12,
+        "rowIndex": 14,
         "file": "{base-standard}maps/shuffle.js"
       },
       {
@@ -18456,7 +19257,7 @@ export const catalog = {
         "virtualId": "/base-standard/maps/terra-incognita.js",
         "status": "declaration",
         "evidencePath": "Base/modules/base-standard/config/config.xml",
-        "rowIndex": 13,
+        "rowIndex": 15,
         "file": "{base-standard}maps/terra-incognita.js"
       },
       {
@@ -18465,7 +19266,7 @@ export const catalog = {
         "virtualId": "/base-standard/maps/pangaea-plus.js",
         "status": "declaration",
         "evidencePath": "Base/modules/base-standard/config/config.xml",
-        "rowIndex": 14,
+        "rowIndex": 16,
         "file": "{base-standard}maps/pangaea-plus.js"
       }
     ],
@@ -18474,11 +19275,21 @@ export const catalog = {
         "evidenceKind": "base-standard-config",
         "disposition": "non-script-map",
         "evidencePath": "Base/modules/base-standard/config/config.xml",
-        "rowIndex": 7,
+        "rowIndex": 8,
         "file": "{base-standard}maps/EarthMaps/Earth_Huge.Civ7Map",
         "assetPath": "Base/modules/base-standard/maps/EarthMaps/Earth_Huge.Civ7Map",
         "size": 782336,
         "sha256": "46841392de74b18a034e311fb13c5f7bbbd5e03f2b54a26030d586431a4f332d"
+      },
+      {
+        "evidenceKind": "base-standard-config",
+        "disposition": "non-script-map",
+        "evidencePath": "Base/modules/base-standard/config/config.xml",
+        "rowIndex": 9,
+        "file": "{base-standard}maps/EarthMaps/Earth_Huge_Random.Civ7Map",
+        "assetPath": "Base/modules/base-standard/maps/EarthMaps/Earth_Huge_Random.Civ7Map",
+        "size": 745472,
+        "sha256": "618ceb1144d384243d80c98b03c9673a0b1f67b878334468a6d4a49f7053430b"
       }
     ],
     "shell": {
@@ -18566,6 +19377,7 @@ export const catalog = {
         "/base-standard/ui/chooser-item/chooser-item.js",
         "/base-standard/ui/live-notice/live-notice.js",
         "/core/ui-next/components/activatable.js",
+        "/core/ui-next/components/fxs-solid-component.js",
         "/core/ui-next/components/radio-button.js",
         "/core/ui-next/components/screen-flow.js",
         "/core/ui-next/components/tab.js",
@@ -19043,14 +19855,13 @@ export const catalog = {
         "/age-modern/ui/advice/advice-items-modern-science.js",
         "/age-modern/ui/tutorial/tutorial-items-modern.js",
         "/base-standard/scripts/age-transition-post-load.js",
-        "/base-standard/ui-next/components/production-chooser-item.js",
-        "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js",
         "/base-standard/ui-next/screens/advisor-council/advisor-screen-popup.js",
         "/base-standard/ui-next/screens/advisor-council/advisor-screen.js",
         "/base-standard/ui-next/screens/age-transition/age-transition-bootstrap.js",
         "/base-standard/ui-next/screens/choosers/culture-chooser/culture-chooser.js",
         "/base-standard/ui-next/screens/choosers/helpers.js",
         "/base-standard/ui-next/screens/choosers/tech-chooser/tech-chooser.js",
+        "/base-standard/ui-next/screens/cinematic/screen-cinematic-placard-quote-box.js",
         "/base-standard/ui-next/screens/city-banners/city-banner-data.js",
         "/base-standard/ui-next/screens/city-banners/city-banner-population.js",
         "/base-standard/ui-next/screens/city-banners/city-banner-production.js",
@@ -19065,8 +19876,13 @@ export const catalog = {
         "/base-standard/ui-next/screens/legacies/triumph-complete-popup.js",
         "/base-standard/ui-next/screens/lenses/general-appeal-lens/general-appeal-lens-panel.js",
         "/base-standard/ui-next/screens/lenses/settler-lens/panel-settler-legend.js",
+        "/base-standard/ui-next/screens/map-search/map-search.js",
         "/base-standard/ui-next/screens/narrative-events/small-narrative-event.js",
         "/base-standard/ui-next/screens/pause-menu/pause-menu-bootstrap.js",
+        "/base-standard/ui-next/screens/production-chooser/build-queue-model.js",
+        "/base-standard/ui-next/screens/production-chooser/build-queue-panel.js",
+        "/base-standard/ui-next/screens/production-chooser/production-chooser-item.js",
+        "/base-standard/ui-next/screens/unit-list/unit-list.js",
         "/base-standard/ui-next/screens/victories/victories-popup-model.js",
         "/base-standard/ui-next/screens/victories/victories-popup.js",
         "/base-standard/ui-next/screens/victories/victories-screen-model.js",
@@ -19141,9 +19957,12 @@ export const catalog = {
         "/base-standard/ui/legends-report/screen-legends-report.js",
         "/base-standard/ui/lenses/panel-continents.js",
         "/base-standard/ui/live-notice/live-notice.js",
+        "/base-standard/ui/mini-map/minimap-support.js",
+        "/base-standard/ui/mini-map/panel-lens.js",
         "/base-standard/ui/mini-map/panel-mini-map.js",
         "/base-standard/ui/module.js",
         "/base-standard/ui/mp-ingame-mgr/mp-ingame-mgr.js",
+        "/base-standard/ui/mp-pause/multiplayer-pause-curtain.js",
         "/base-standard/ui/narrative-event/graphic-narrative-event.js",
         "/base-standard/ui/narrative-event/screen-narrative-event.js",
         "/base-standard/ui/narrative-event/screen-narrative-trial.js",
@@ -19174,7 +19993,6 @@ export const catalog = {
         "/base-standard/ui/policies/model-government.js",
         "/base-standard/ui/policies/policy-card.js",
         "/base-standard/ui/popup-sequencer/popup-sequencer.js",
-        "/base-standard/ui/production-chooser/last-production-section.js",
         "/base-standard/ui/production-chooser/panel-production-chooser.js",
         "/base-standard/ui/production-chooser/panel-production-tooltips.js",
         "/base-standard/ui/production-chooser/production-chooser-helpers.js",
@@ -19200,7 +20018,6 @@ export const catalog = {
         "/base-standard/ui/tooltips/peace-deal-tooltip.js",
         "/base-standard/ui/tooltips/random-event-tooltip.js",
         "/base-standard/ui/tooltips/relationship-tooltip.js",
-        "/base-standard/ui/tooltips/settlement-recommendation-tooltip.js",
         "/base-standard/ui/trade-route-chooser/trade-route-banner.js",
         "/base-standard/ui/trade-route-chooser/trade-route-chooser.js",
         "/base-standard/ui/trade-route-chooser/trade-route-tooltip.js",
@@ -19475,10 +20292,19 @@ export const catalog = {
         {
           "evidenceKind": "base-standard-config",
           "realm": "map",
+          "virtualId": "/base-standard/maps/donut-voronoi.js",
+          "status": "declaration",
+          "evidencePath": "Base/modules/base-standard/config/config.xml",
+          "rowIndex": 7,
+          "file": "{base-standard}maps/donut-voronoi.js"
+        },
+        {
+          "evidenceKind": "base-standard-config",
+          "realm": "map",
           "virtualId": "/base-standard/maps/continents-plus.js",
           "status": "declaration",
           "evidencePath": "Base/modules/base-standard/config/config.xml",
-          "rowIndex": 8,
+          "rowIndex": 10,
           "file": "{base-standard}maps/continents-plus.js"
         },
         {
@@ -19487,7 +20313,7 @@ export const catalog = {
           "virtualId": "/base-standard/maps/continents.js",
           "status": "declaration",
           "evidencePath": "Base/modules/base-standard/config/config.xml",
-          "rowIndex": 9,
+          "rowIndex": 11,
           "file": "{base-standard}maps/continents.js"
         },
         {
@@ -19496,7 +20322,7 @@ export const catalog = {
           "virtualId": "/base-standard/maps/archipelago.js",
           "status": "declaration",
           "evidencePath": "Base/modules/base-standard/config/config.xml",
-          "rowIndex": 10,
+          "rowIndex": 12,
           "file": "{base-standard}maps/archipelago.js"
         },
         {
@@ -19505,7 +20331,7 @@ export const catalog = {
           "virtualId": "/base-standard/maps/fractal.js",
           "status": "declaration",
           "evidencePath": "Base/modules/base-standard/config/config.xml",
-          "rowIndex": 11,
+          "rowIndex": 13,
           "file": "{base-standard}maps/fractal.js"
         },
         {
@@ -19514,7 +20340,7 @@ export const catalog = {
           "virtualId": "/base-standard/maps/shuffle.js",
           "status": "declaration",
           "evidencePath": "Base/modules/base-standard/config/config.xml",
-          "rowIndex": 12,
+          "rowIndex": 14,
           "file": "{base-standard}maps/shuffle.js"
         },
         {
@@ -19523,7 +20349,7 @@ export const catalog = {
           "virtualId": "/base-standard/maps/terra-incognita.js",
           "status": "declaration",
           "evidencePath": "Base/modules/base-standard/config/config.xml",
-          "rowIndex": 13,
+          "rowIndex": 15,
           "file": "{base-standard}maps/terra-incognita.js"
         },
         {
@@ -19532,7 +20358,7 @@ export const catalog = {
           "virtualId": "/base-standard/maps/pangaea-plus.js",
           "status": "declaration",
           "evidencePath": "Base/modules/base-standard/config/config.xml",
-          "rowIndex": 14,
+          "rowIndex": 16,
           "file": "{base-standard}maps/pangaea-plus.js"
         }
       ],
@@ -19542,6 +20368,7 @@ export const catalog = {
         "/base-standard/maps/continents-plus.js",
         "/base-standard/maps/continents-voronoi.js",
         "/base-standard/maps/continents.js",
+        "/base-standard/maps/donut-voronoi.js",
         "/base-standard/maps/fractal-voronoi.js",
         "/base-standard/maps/fractal.js",
         "/base-standard/maps/pangaea-plus.js",
@@ -19558,6 +20385,7 @@ export const catalog = {
         "/base-standard/maps/continents-plus.js",
         "/base-standard/maps/continents-voronoi.js",
         "/base-standard/maps/continents.js",
+        "/base-standard/maps/donut-voronoi.js",
         "/base-standard/maps/fractal-voronoi.js",
         "/base-standard/maps/fractal.js",
         "/base-standard/maps/pangaea-plus.js",
@@ -19599,10 +20427,17 @@ export const catalog = {
         "/base-standard/maps/snow-generator.js",
         "/base-standard/scripts/hex-map.js",
         "/base-standard/scripts/kd-tree.js",
+        "/base-standard/scripts/player-areas.js",
         "/base-standard/scripts/quadtree.js",
+        "/base-standard/scripts/voronoi-builder.js",
+        "/base-standard/scripts/voronoi-math.js",
         "/base-standard/scripts/voronoi-region.js",
         "/base-standard/scripts/voronoi-types.js",
         "/base-standard/scripts/voronoi-utils.js",
+        "/base-standard/scripts/voronoi_generators/continent-generator.js",
+        "/base-standard/scripts/voronoi_generators/map-generator.js",
+        "/base-standard/scripts/voronoi_generators/plate-generator.js",
+        "/base-standard/scripts/voronoi_maps/map-common.js",
         "/base-standard/scripts/voronoi_rules/rules-base.js",
         "/core/scripts/external/TypeScript-Voronoi-master/src/bounding_box.js",
         "/core/scripts/external/TypeScript-Voronoi-master/src/cell.js",
@@ -19612,7 +20447,7 @@ export const catalog = {
         "/core/scripts/external/TypeScript-Voronoi-master/src/site.js",
         "/core/scripts/external/TypeScript-Voronoi-master/src/vertex.js"
       ],
-      "sha256": "35b087f9c4a9630df1e96de198836995bdf032cdc371f8d271e7b6174b43f001"
+      "sha256": "e62a0060c1732e2f5a4540b0b0c0b13bad6914b717e2f0d38e74697662f87f2e"
     }
   }
 };

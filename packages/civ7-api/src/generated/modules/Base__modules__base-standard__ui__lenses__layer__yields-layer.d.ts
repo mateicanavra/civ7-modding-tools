@@ -3,7 +3,7 @@
  * @copyright 2022-2025, Firaxis Games
  * @description Lens layer to show yields from each plot
  */
-import { ILensLayer } from "/core/ui/lenses/lens-manager.js";
+import { ILensLayer, MinimapLayerEntry } from "/core/ui/lenses/lens-manager.js";
 declare class YieldsLensLayer implements ILensLayer {
     private yieldSpritePadding;
     private yieldSpriteGrid;
@@ -19,6 +19,7 @@ declare class YieldsLensLayer implements ILensLayer {
     applyLayer(): void;
     removeLayer(): void;
     getOptionName(): string;
+    showInMinimap: MinimapLayerEntry;
     private calculateConstructibleState;
     private onPlotVisibilityChanged;
     private onPlotYieldChanged;

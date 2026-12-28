@@ -6,8 +6,11 @@ import { type ModuleCatalog, virtualIdForCompiledPath } from "./module-catalog.j
 import { compareUtf8, listBaseFiles } from "./source-maps.js";
 
 const BASE_STANDARD_CONFIG_PATH = "Base/modules/base-standard/config/config.xml";
-export const EXPECTED_BASE_MAP_SCRIPT_ROOT_COUNT = 14;
-const NON_SCRIPT_MAP_FILES = ["{base-standard}maps/EarthMaps/Earth_Huge.Civ7Map"] as const;
+export const EXPECTED_BASE_MAP_SCRIPT_ROOT_COUNT = 15;
+const NON_SCRIPT_MAP_FILES = [
+  "{base-standard}maps/EarthMaps/Earth_Huge.Civ7Map",
+  "{base-standard}maps/EarthMaps/Earth_Huge_Random.Civ7Map",
+] as const;
 const EXPECTED_BASE_MAP_ROW_COUNT =
   EXPECTED_BASE_MAP_SCRIPT_ROOT_COUNT + NON_SCRIPT_MAP_FILES.length;
 
@@ -423,7 +426,7 @@ async function extractMapEvidence(
     nonScriptMaps.length !== NON_SCRIPT_MAP_FILES.length
   ) {
     throw new Error(
-      `Official Base map composition changed: expected ${EXPECTED_BASE_MAP_SCRIPT_ROOT_COUNT} JavaScript roots and ${NON_SCRIPT_MAP_FILES.length} non-script map; found ${roots.length} and ${nonScriptMaps.length}`
+      `Official Base map composition changed: expected ${EXPECTED_BASE_MAP_SCRIPT_ROOT_COUNT} JavaScript roots and ${NON_SCRIPT_MAP_FILES.length} non-script maps; found ${roots.length} and ${nonScriptMaps.length}`
     );
   }
   return { roots, nonScriptMaps };

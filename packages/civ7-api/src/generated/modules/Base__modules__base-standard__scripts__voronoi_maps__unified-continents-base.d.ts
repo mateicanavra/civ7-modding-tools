@@ -3,15 +3,17 @@ import { MapBaseSettings, MapSettingSchema, VoronoiMap } from "/base-standard/sc
 export interface SectionSettings {
     totalLandmassSize: number;
     maxSizeVariance: number;
+    maxGroupSizeVariance: number;
     landmassCount: number;
     landmassGroupCount: number;
     totalDistantSize: number;
     maxDistantSizeVariance: number;
     distantCount: number;
-    groupBalancedMode: 0 | 1 | 2;
+    groupBalancedMode: 0 | 1 | 2 | 3;
     minPlayersPerLandmassGroup: number;
     minLandmassSpawnCenterDistance: number;
     maxLandmassSpawnCenterDistance: number;
+    groupClustering: number;
     minDistantSpawnCenterDistance: number;
     maxDistantSpawnCenterDistance: number;
 }
@@ -27,6 +29,7 @@ export interface LandmassSection {
     groupCount: number;
     totalLandmassSize: number;
     maxSizeVariance: number;
+    maxGroupSizeVariance: number;
     totalDistantSize: number;
     maxDistantSizeVariance: number;
     landmassSpawnDistance: {
@@ -37,7 +40,8 @@ export interface LandmassSection {
         min: number;
         max: number;
     };
-    groupBalancedMode: 0 | 1 | 2;
+    groupClustering: number;
+    groupBalancedMode: 0 | 1 | 2 | 3;
     minPlayersPerLandmassGroup: number;
     ruleSetKey?: string;
     landmassDefaults: LandmassSettings;
@@ -48,6 +52,7 @@ export interface SectionPosition {
     size: number;
     groupId: number;
     pinned: boolean;
+    groupClustering: number;
     ruleSetKey?: string;
 }
 interface SectionContext {
@@ -60,7 +65,7 @@ interface SectionContext {
 export declare abstract class UnifiedContinentsBase<T extends UnifiedContinentsBaseSettings = UnifiedContinentsBaseSettings> extends VoronoiMap<T> {
     constructor(customSchema?: MapSettingSchema, defaultMapSettings?: object, landmassRuleSetNames?: readonly string[]);
     protected buildSection(settings: SectionSettings, startAngle: number, sweepAngle: number, landmassDefaults: LandmassSettings, ruleSetKey?: string): LandmassSection;
-    placeDefaultSection(settings: SectionSettings): void;
+    placeDefaultSection(settings: SectionSettings, startAngle?: number): void;
     placeSections(sections: LandmassSection[]): void;
     placeSection(section: LandmassSection, context: SectionContext): SectionPosition[];
     getSettingsConfig(): MapSettingSchema;

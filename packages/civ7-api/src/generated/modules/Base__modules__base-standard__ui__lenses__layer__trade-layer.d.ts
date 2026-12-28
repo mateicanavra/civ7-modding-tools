@@ -6,6 +6,8 @@
 import { ILensLayer } from "/core/ui/lenses/lens-manager.js";
 declare class TradeLensLayer implements ILensLayer {
     private tradeRangeOverlayGroup;
+    private layerApplied;
+    private tradeRouteChooserPushed;
     private tradeRangeOverlay;
     initLayer(): void;
     private initCities;

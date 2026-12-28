@@ -21,6 +21,7 @@ declare class TechCivicPopupManagerClass extends DisplayHandlerBase<TechCivicPop
     isFirstCivic: boolean;
     isFirstTech: boolean;
     isFirstPopup: boolean;
+    get isJustLoading(): boolean;
     constructor();
     private initializeListeners;
     private isShowing;

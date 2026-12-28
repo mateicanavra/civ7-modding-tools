@@ -55,6 +55,20 @@ declare function delayByFrame<T extends unknown[]>(callback: (...params: T) => v
 declare const LAYOUT_FRAME_DELAY = 2;
 declare function waitForLayout(callback: () => void): void;
 declare function waitForLayout(): Promise<void>;
+/**
+ * throttles a callback so it fires once per specified time
+ * @param callback function to call
+ * @param delay milliseconds to wait before allowing another call
+ * @returns throttled callback
+ */
+declare function throttle<T extends (...args: any[]) => void>(callback: T, delay: number): T;
+/**
+ * delays a callback until specified time passed without another call
+ * @param callback function to call after delay
+ * @param delay milliseconds to wait after the last call
+ * @returns debounced calllback
+ */
+declare function debounce<T extends unknown[]>(callback: (...params: T) => void, delay: number): (...callbackArguments: T) => void;
 declare function handlePromiseRejection(reason: unknown): void;
 /**
  * Common function or emptying out children; guarnteed to be the fastest.

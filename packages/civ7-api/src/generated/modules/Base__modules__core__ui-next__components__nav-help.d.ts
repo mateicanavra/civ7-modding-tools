@@ -13,6 +13,8 @@ export interface NavHelpProps {
     /** Duration of the hold in milliseconds. Used to drive the ring meter fill animation. */
     holdTimeMs?: number;
 }
+/** Keys that require the wide keyboard icon asset */
+export declare const WIDE_LOC_KEYS: any;
 export type KBMNavHelpProps = JSX.HTMLAttributes<HTMLDivElement> & {
     /** The name of the action to show the icon for */
     actionName: string;

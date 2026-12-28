@@ -109,6 +109,8 @@ export interface DragAndDropProps {
     canDrop?: DragDropPredicate;
     /** Optional. Called when a draggable is dropped into a zone. */
     onDragDrop?: DragDropCallback;
+    /** Optional. Number of pixels before dragging detection starts. Default: 20 */
+    deadZone?: number;
     /**
      * Optional property to restrict movement of draggables.
      * Restriction can be bound to a specific axis, a specific rect, or function

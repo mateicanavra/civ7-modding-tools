@@ -11,15 +11,24 @@ declare class NarrativePopupManagerImpl extends DisplayHandlerBase<NarrativePopu
     private currentNarrativeData;
     private isNotificationPanelRaised;
     private notificationID;
+    private classesAllowedDuringPopup;
     private static instance;
     constructor();
     raiseNotificationPanel(notificationId: NotificationID, _activatedBy: PlayerId | null, favorDiscovery: boolean): false | undefined;
     private onInterfaceModeChanged;
     closePopup: () => void;
     /**
-     * @implements {IDisplayHandler}
+     * Adds a CSS class to the set of classes that are allowed during a narrative popup.
+     * Panels with these classes will not block the popup from being shown.
      */
-    canShow(): any;
+    addIgnoredPanelClass(classString: string): void;
+    /**
+     * @implements {IDisplayHandler}
+     * @override {DisplayHandlerBase}
+     * Ensure there are no panels being shown that would conflict with a
+     * narrative popup being shown.
+     */
+    canShow(): boolean;
     /**
      * @implements {IDisplayHandler}
      */

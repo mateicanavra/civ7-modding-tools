@@ -13,6 +13,7 @@ export declare class FxsHeader extends Component {
     protected renderQueued: boolean;
     get titleText(): string | null;
     get filigreeStyle(): string;
+    get filigreePadding(): string;
     get truncate(): string;
     get bgGlow(): boolean;
     get fontFitClassName(): "font-fit-shrink" | "font-fit" | null;

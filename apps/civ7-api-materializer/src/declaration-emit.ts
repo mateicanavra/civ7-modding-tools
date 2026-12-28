@@ -339,6 +339,50 @@ function emitDeclarationShard(
   };
 }
 
+// Isolated emit can infer a public type from a method body but omit its import.
+// Recover named bindings from the shipped source, never from a guessed module.
+function retainInferredImports(source: ts.SourceFile, emitted: ts.SourceFile): ts.SourceFile {
+  const needed = new Set<string>();
+  function visit(node: ts.Node): void {
+    if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName)) {
+      needed.add(node.typeName.text);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(emitted);
+  for (const statement of emitted.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (bindings && ts.isNamedImports(bindings)) {
+      for (const binding of bindings.elements) needed.delete(binding.name.text);
+    }
+  }
+  const imports: string[] = [];
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    const names = bindings.elements
+      .filter((b) => needed.has(b.name.text))
+      .map((b) =>
+        b.propertyName ? `${b.propertyName.getText(source)} as ${b.name.text}` : b.name.text
+      );
+    if (names.length) {
+      imports.push(
+        `import type { ${names.join(", ")} } from ${statement.moduleSpecifier.getText(source)};`
+      );
+    }
+  }
+  if (!imports.length) return emitted;
+  return ts.createSourceFile(
+    emitted.fileName,
+    [...imports, emitted.text].join("\n"),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS
+  );
+}
+
 function emitEmbeddedModule(
   catalog: ModuleCatalog,
   module: Extract<DeclarationModule, { readonly evidenceKind: "embedded-typescript" }>
@@ -377,7 +421,11 @@ function emitEmbeddedModule(
     true,
     ts.ScriptKind.TS
   );
-  const transformed = transformDeclarationSource(catalog, module, emittedSourceFile);
+  const transformed = transformDeclarationSource(
+    catalog,
+    module,
+    retainInferredImports(originalSourceFile, emittedSourceFile)
+  );
   return emitDeclarationShard(
     module,
     transformed.sourceFile,

@@ -1,3 +1,4 @@
+import type { ParentComponent } from "solid-js";
 import { Context, type JSX } from "solid-js";
 import { Accessor } from "solid-js";
 /**
@@ -23,7 +24,7 @@ export interface TriggerHost {
      * @param type The type of the trigger
      * @param source The source (e.g., HTMLElement, PlotCoord) which activated the trigger
      */
-    onTrigger(name: string, type: TriggerType, source: HTMLElement | undefined): void;
+    onTrigger(name: string | number, type: TriggerType, source: HTMLElement | undefined): void;
 }
 /**
  * Handles trigger activations.
@@ -32,8 +33,8 @@ export interface TriggerHost {
 export declare class TriggerActivationContextProvider {
     private host;
     private parent;
-    readonly name: Accessor<string>;
-    constructor(host: TriggerHost | undefined, parent: TriggerActivationContextProvider | undefined, name: Accessor<string>);
+    readonly name: Accessor<string | number>;
+    constructor(host: TriggerHost | undefined, parent: TriggerActivationContextProvider | undefined, name: Accessor<string | number>);
     trigger(type: TriggerType, source: HTMLElement | undefined): void;
 }
 export declare const TriggerActivationContext: any;

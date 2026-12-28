@@ -15,6 +15,10 @@ export interface ScrollAreaBaseProps {
     useProxy?: boolean;
     /** Is the space for the scrollbar track reserved (true) or does content overlap it when the track is hidden (false)? Default: false  */
     reserveSpace?: boolean;
+    /** Optional class override for scroll thumb (i.e. for custom positioning) */
+    trackClassOverride?: string;
+    /** Encapsulate the scroll content within an inner frame. Default: false */
+    useInnerFrame?: boolean;
     /** (Setter) The current scroll percentage */
     setScroll?: Setter<number>;
     /** (Setter) Set to true when the scroll thumb is at the bottom of the track */

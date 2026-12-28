@@ -29,6 +29,7 @@ export interface UnlockedByData {
 export interface CivInfo {
     civID: string;
     name: string;
+    rawName?: string;
     icon: string;
     bgImage: string;
     perAgeAbilities: {

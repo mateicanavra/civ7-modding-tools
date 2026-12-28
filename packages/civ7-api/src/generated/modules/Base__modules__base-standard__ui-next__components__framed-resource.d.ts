@@ -5,6 +5,7 @@ export interface ResourceProps extends JSX.HTMLAttributes<HTMLDivElement> {
     resourceType: string;
     resourceTypeIcon: string;
     tooltipText: string;
+    hideResourceTypeIcon?: boolean;
     resourceOrigin?: string;
     importFlag?: ImportFlagProps;
     isSwapTarget?: boolean;

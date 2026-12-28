@@ -1,8 +1,8 @@
 import { HexMap, HexTile } from "/base-standard/scripts/hex-map.js";
 import { PlayerRegion } from "/base-standard/scripts/player-areas.js";
-import { ConfigValueRecord, ConfigValueType, PathKey, RuleConfigValueRecord, VariantOverrideType } from "/base-standard/scripts/voronoi-types.js";
+import { ConfigValueRecord, ConfigValueType, MapSize, PathKey, RuleConfigValueRecord, VariantOverrideType, WrapType } from "/base-standard/scripts/voronoi-types.js";
 import { VoronoiBuilder } from "/base-standard/scripts/voronoi-builder.js";
-import { RegionCell, WrapType } from "/base-standard/scripts/voronoi-utils.js";
+import { RegionCell } from "/base-standard/scripts/voronoi-utils.js";
 import { ContinentGeneratorSettings } from "/base-standard/scripts/voronoi_generators/continent-generator.js";
 import { GeneratorType, MapGenerator } from "/base-standard/scripts/voronoi_generators/map-generator.js";
 export interface MapSettingConfig {
@@ -91,6 +91,7 @@ export declare abstract class VoronoiMap<T extends MapBaseSettings = MapBaseSett
     getGenerator(): MapGenerator;
     getSettingsConfig(): MapSettingSchema;
     getWrapType(): WrapType;
+    getMapDims(size: MapSize, defaultSize?: float2): float2;
     createMajorPlayerAreas(valueFunction?: (tile: HexTile) => number, playerRegions?: PlayerRegion[] | undefined): void;
     simulate(): void;
     protected getPlayerLandmassFromCell(cell: RegionCell): number;

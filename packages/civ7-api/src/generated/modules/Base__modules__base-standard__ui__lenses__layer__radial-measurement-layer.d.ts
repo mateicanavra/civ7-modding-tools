@@ -3,7 +3,7 @@
  * @copyright 2024-2025, Firaxis Games
  * @description Lens layer to highlight discoveries for units
  */
-import { ILensLayer } from "/core/ui/lenses/lens-manager.js";
+import { ILensLayer, MinimapLayerEntry } from "/core/ui/lenses/lens-manager.js";
 export declare class RadialMeasureLayer implements ILensLayer {
     private radialMeasureModelGroup;
     private radialMeasureSpriteGrid;
@@ -21,6 +21,7 @@ export declare class RadialMeasureLayer implements ILensLayer {
     initLayer(): void;
     applyLayer(): void;
     removeLayer(): void;
+    showInMinimap: MinimapLayerEntry;
     private onPlotCursorUpdated;
     private onCursorUpdated;
     private onPlotUpdated;

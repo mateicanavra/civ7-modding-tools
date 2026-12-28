@@ -76,15 +76,26 @@ export declare class SettingsGroup {
     private _headerContainer;
     private _bodyElement;
     private _settingsArrow;
+    private _optionParams;
     private paramGroupHandle;
+    private _hasFinishedInitializing;
+    private _heightUpdateScheduled;
     get headerElement(): HTMLElement;
     get bodyElement(): HTMLElement;
     get settingsArrow(): HTMLElement | undefined;
     constructor(name: string, groupHandle: string, headerOptions: SettingsHeaderOptions);
     private createSettingsHeader;
-    private onInitialHeightSet;
+    private scheduleHeightUpdate;
     toggleCollapseOptionsSection(): void;
-    addOption(option: HTMLElement): void;
+    addOption(param: GameSetupParameter, element: HTMLElement): void;
+    tryGetParam(paramId: number): any;
+    removeOption(paramId: number): void;
+    replaceOption(paramId: number, newElement: HTMLElement): void;
+    /**
+     * As options are added, removed, or replaced, this method ensures they are sorted
+     * according to their sortIndex and resolved name within the group's body element.
+     */
+    private sortOptions;
     remove(): void;
 }
 declare class SettingsGroupManager {

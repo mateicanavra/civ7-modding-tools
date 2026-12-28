@@ -203,10 +203,10 @@ describe("current official declaration profile", () => {
     ...catalog,
     sourceMaps: {
       ...catalog.sourceMaps,
-      mapCount: 1433,
-      embeddedTypeScriptSources: Array.from({ length: 960 }, (_, index) => ({
+      mapCount: 1472,
+      embeddedTypeScriptSources: Array.from({ length: 990 }, (_, index) => ({
         ...catalog.sourceMaps.embeddedTypeScriptSources[0]!,
-        sourceKind: index < 716 ? "ts" : "tsx",
+        sourceKind: index < 736 ? "ts" : "tsx",
       })),
     },
     declarationModules: [
@@ -237,7 +237,7 @@ describe("current official declaration profile", () => {
     ...realms,
     map: {
       ...realms.map,
-      roots: Array.from({ length: 14 }, (_, index) => ({
+      roots: Array.from({ length: 15 }, (_, index) => ({
         evidenceKind: "base-standard-config",
         realm: "map",
         virtualId: `/base-standard/maps/map-${index}.js`,
@@ -249,21 +249,21 @@ describe("current official declaration profile", () => {
     },
   };
 
-  test("admits the reviewed 1.5 counts", () => {
+  test("admits the reviewed 1.5.1 counts", () => {
     expect(() =>
       assertOfficialProjectionProfile(currentCatalog, currentDeclarations, currentRealms)
     ).not.toThrow();
   });
 
   test("refuses stale or changed source-map counts", () => {
-    for (const mapCount of [1419, 1434]) {
+    for (const mapCount of [1433, 1473]) {
       expect(() =>
         assertOfficialProjectionProfile(
           { ...currentCatalog, sourceMaps: { ...currentCatalog.sourceMaps, mapCount } },
           currentDeclarations,
           currentRealms
         )
-      ).toThrow(`expected 1433 source maps; found ${mapCount}`);
+      ).toThrow(`expected 1472 source maps; found ${mapCount}`);
     }
   });
 
@@ -283,16 +283,16 @@ describe("current official declaration profile", () => {
         currentDeclarations,
         currentRealms
       )
-    ).toThrow("expected 960 sources (716 TS, 244 TSX); found 940 (715 TS, 225 TSX)");
+    ).toThrow("expected 990 sources (736 TS, 254 TSX); found 940 (715 TS, 225 TSX)");
   });
 
-  test("counts only the fourteen JavaScript map roots", () => {
+  test("counts only the fifteen JavaScript map roots", () => {
     expect(() =>
       assertOfficialProjectionProfile(currentCatalog, currentDeclarations, {
         ...currentRealms,
         map: { ...currentRealms.map, roots: currentRealms.map.roots.slice(0, 12) },
       })
-    ).toThrow("expected 14; found 12");
+    ).toThrow("expected 15; found 12");
   });
 
   test("requires both source-backed import-only realm loaders", () => {

@@ -39,7 +39,6 @@ export declare class ScreenProfilePage extends Panel {
     private challengeGroups;
     private slotGroup?;
     private challengesSlotGroup?;
-    private prevFocus;
     private currentChallengeCategoryToShow;
     private challengeCategoriesMap;
     private challengesMap;

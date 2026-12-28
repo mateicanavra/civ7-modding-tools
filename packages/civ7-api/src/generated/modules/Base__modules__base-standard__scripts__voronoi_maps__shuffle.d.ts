@@ -1,3 +1,4 @@
+import type { MapSettingSchema } from "/base-standard/scripts/voronoi_maps/map-common.js";
 import { VoronoiValidationSettings } from "/base-standard/scripts/hex-map.js";
 import { RegionCell } from "/base-standard/scripts/voronoi-utils.js";
 import { VoronoiArchipelagoSettings } from "/base-standard/scripts/voronoi_maps/archipelago.js";

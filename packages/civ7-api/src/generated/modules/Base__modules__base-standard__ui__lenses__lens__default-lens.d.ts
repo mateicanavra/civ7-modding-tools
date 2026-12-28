@@ -3,7 +3,7 @@
  * @copyright 2022-2025, Firaxis Games
  * @description Default lens most often active during gameplay
  */
-import { ILens } from "/core/ui/lenses/lens-manager.js";
+import { ILens, MinimapLensEntry } from "/core/ui/lenses/lens-manager.js";
 declare class DefaultLens implements ILens {
     activeLayers: any;
     allowedLayers: any;
@@ -13,6 +13,7 @@ declare class DefaultLens implements ILens {
      */
     blendEnabledLayersOnTransition: boolean;
     useUserConfig: boolean;
+    showInMinimap: MinimapLensEntry;
 }
 declare global {
     interface LensTypeMap {

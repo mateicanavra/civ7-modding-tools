@@ -1,4 +1,3 @@
-import { Accessor } from "solid-js";
 export declare enum ModelLifecycle {
     /** A single model will be created, shared and persisted */
     Singleton = 0,
@@ -7,8 +6,8 @@ export declare enum ModelLifecycle {
     /** A new model will be created every time get is called on the model */
     PerInstance = 2
 }
-export interface ModelFactory<T extends Record<string, any>> {
-    readonly get: Accessor<T>;
+export interface ModelFactory<T extends Record<string, any>, U = undefined> {
+    readonly get: (arg?: U) => T;
 }
 /**
  * The model Registry
@@ -42,7 +41,7 @@ declare class ModelRegistryImpl {
      *
      * @returns The registered overridable component
      */
-    register<T extends Record<string, any>>(name: string, lifecycle: ModelLifecycle, factory: () => T, overridePriority?: number): ModelFactory<T>;
+    register<T extends Record<string, any>, U>(name: string, lifecycle: ModelLifecycle, factory: (arg: U) => T, overridePriority?: number): ModelFactory<T, U>;
     /**
      * Gets a registered model from the model registry.
      * Will return a model that points the model factory with the highest override priority.
@@ -55,6 +54,9 @@ declare class ModelRegistryImpl {
      */
     destroy(): void;
     private updateModel;
+    private resolvePerInstanceModel;
+    private resolveSingletonModel;
+    private resolveSharedInstanceModel;
     private resolveModel;
 }
 export declare const ModelRegistry: ModelRegistryImpl;

@@ -65,6 +65,7 @@ export type TooltipTextProps = TooltipBaseProps & LocaleProps & {
     headerClass?: string;
     bodyClass?: string;
     showFiligrees?: boolean;
+    hideHint?: boolean;
 };
 export type TooltipComponents = ParentComponent<TooltipBaseProps> & {
     /**

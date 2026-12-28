@@ -1,4 +1,4 @@
-import "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js";
+import "/base-standard/ui-next/screens/production-chooser/production-chooser-unique-quarter-item.js";
 export declare class UniqueQuarter {
     readonly root: any;
     private readonly item;

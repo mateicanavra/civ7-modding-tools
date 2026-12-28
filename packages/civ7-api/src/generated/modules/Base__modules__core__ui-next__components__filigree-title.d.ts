@@ -69,6 +69,13 @@ export type FiligreeTitleComponents = Component<FiligreeTitleBaseProps> & {
      * ```
      */
     Plain: Component<FiligreeTitleBaseProps>;
+    /**
+     * FiligreeTitle component with a divider at the bottom.
+     * ```tsx
+     * <FiligreeTitle.TitleDivider text="LOC_MY_TITLE" />
+     * ```
+     */
+    TitleDivider: Component<FiligreeTitleBaseProps>;
 };
 /**
  * A collection of title components with decorative filigree elements.

@@ -1,6 +1,7 @@
+import type { ParameterSpecRecord } from "/base-standard/scripts/voronoi-types.js";
 import { QuadTree } from "/base-standard/scripts/quadtree.js";
 import { RegionCell } from "/base-standard/scripts/voronoi-utils.js";
-import { Rule, ScoringContext } from "/base-standard/scripts/voronoi_rules/rules-base.js";
+import { PrepareContext, Rule, ScoringContext } from "/base-standard/scripts/voronoi_rules/rules-base.js";
 export declare class RuleAvoidOtherRegions extends Rule {
     parameterSpecs: ParameterSpecRecord;
     configValues: any;
@@ -12,7 +13,7 @@ export declare class RuleAvoidOtherRegions extends Rule {
     private m_minDistanceSq;
     private m_maxDistanceSq;
     private m_filter;
-    prepare(): void;
+    prepare(_ctx: PrepareContext): void;
     static getName(): string;
     static getSchema(): ParameterSpecRecord;
     setFilter(filter: (ctx: ScoringContext, item: RegionCell) => boolean): void;

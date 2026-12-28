@@ -26,6 +26,7 @@ export interface ChooserItemProps extends ActivatableProps {
     /** Ref callback to get access to the host element */
     ref?: (el: HTMLDivElement) => void;
 }
+export declare const StaticChooserItem: any;
 /**
  * ChooserItem - Solid.js implementation of the legacy fxs-chooser-item.
  * Compose this with your own content to build list entries that support selection and activation.
