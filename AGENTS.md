@@ -51,6 +51,11 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
 
 ## Tooling Defaults
 
+- Before installing dependencies or running Nx, Git or Graphite, select the
+  [workspace runtimes](docs/process/CONTRIBUTING.md#prerequisites) in the
+  parent shell. Check that both `node` and Node launched by Bun match
+  `.nvmrc`, and that Bun matches `.bun-version`. A Bun shim alone can leave
+  Git hooks or child processes on a different Node version.
 - Use root `bun` workspace scripts only for durable repo-wide workflows:
   `build`, `check`, `lint`, `test`, `clean`, `ci`, `verify`, and operational
   root commands such as `resources:*`, `refresh:data`, and `openspec*`.
