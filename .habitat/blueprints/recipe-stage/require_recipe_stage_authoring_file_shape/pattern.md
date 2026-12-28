@@ -15,6 +15,10 @@ parallel configuration assembly. The kind law rejects only syntactically
 obvious no-op compilers; review remains responsible for judging whether a
 nontrivial transform earns a full public override.
 
+The recursive glob selects index files below the stage collection at any
+depth. The filename guard excludes step, artifact, model and dotted
+directories anywhere below that collection.
+
 ```grit
 language js(typescript)
 
@@ -93,6 +97,8 @@ or {
     `export type { $exports } from $source`,
     `export * from $source`
   }
+} where {
+  not { $filename <: r".*/src/recipes/[^/]+/stages/(?:[^/]+/)*(?:steps|artifacts|model|[^/]*\.[^/]*)/.*" }
 }
 ```
 
@@ -152,7 +158,7 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/identity-public-compiler/index.ts
+// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/continental/relief/baseline/identity-public-compiler/index.ts
 import { createStage, Type } from "@swooper/mapgen-core/authoring";
 
 export default createStage({
@@ -247,5 +253,17 @@ export default createStage({
   steps: { simulateWeather: SimulateWeatherStep },
   metadata: { label: stageLabel } satisfies WeatherStageMetadata,
 });
+
+// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/relief/steps/uplift/index.ts
+export const step = {};
+
+// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/relief/artifacts/index.ts
+export const artifacts = {};
+
+// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/relief/model/policy/index.ts
+export const policy = {};
+
+// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/relief/v1.0/output/index.ts
+export const versioned = {};
 
 ```
