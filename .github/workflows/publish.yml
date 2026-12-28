@@ -34,7 +34,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22.14.x
+          node-version-file: ".nvmrc"
           scope: "@mateicanavra"
           registry-url: https://npm.pkg.github.com
           always-auth: true
@@ -48,9 +48,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .nx/cache
-          key: nx-${{ runner.os }}-${{ hashFiles('bun.lock', 'nx.json', 'packages/*/package.json', 'packages/plugins/*/package.json', 'apps/*/package.json', 'mods/*/package.json') }}
+          key: nx-${{ runner.os }}-${{ hashFiles('.nvmrc', '.bun-version') }}-${{ hashFiles('bun.lock', 'nx.json', 'packages/*/package.json', 'packages/plugins/*/package.json', 'apps/*/package.json', 'mods/*/package.json') }}
           restore-keys: |
-            nx-${{ runner.os }}-
+            nx-${{ runner.os }}-${{ hashFiles('.nvmrc', '.bun-version') }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -74,4 +74,4 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN_SDK }}
           NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN_SDK }}
           NPM_CONFIG_REGISTRY: https://npm.pkg.github.com
-        run: nx run civ7-sdk:publish:npm
+        run: bunx --no-install nx run civ7-sdk:publish:npm

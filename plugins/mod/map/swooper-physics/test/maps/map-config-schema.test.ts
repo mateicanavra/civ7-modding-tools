@@ -334,6 +334,23 @@ describe("Shipped map configs", () => {
     ]))).toEqual({ "swooper-earthlike": 24, "swooper-desert-mountains": 25, "sundered-archipelago": 24 });
   });
 
+  it("admits source-limited rates before adjusting wetness exactly once", async () => {
+    const [{ canonicalConfig }] = await loadSwooperMapConfigRegistry();
+    const setup = createStandardRecipeTestInitialSetup({ mapConfig: canonicalConfig });
+    function compile(dryness: "dry" | "mix" | "wet", wetnessScale: number) {
+      const config = structuredClone(canonicalConfig.config);
+      const stage = config["hydrology-climate-baseline"];
+      stage.knobs.dryness = dryness;
+      stage["climate-baseline"].computeMoistureForcing.config.wetnessScale = wetnessScale;
+      const result = standardRecipe.compileConfig(setup, config);
+      return result["hydrology-climate-baseline"]["climate-baseline"].computeMoistureForcing.config.wetnessScale;
+    }
+    expect(compile("wet", 2)).toBeCloseTo(2.3);
+    expect(compile("mix", 2)).toBe(2);
+    expect(compile("dry", 2)).toBeCloseTo(1.7);
+    expect(() => compile("dry", 2.01)).toThrow(/wetnessScale/);
+  });
+
   it("compiles Earthlike's authored river and relief controls with unchanged periodic climate", async () => {
     const configs = await loadSwooperMapConfigRegistry();
     expect(Object.fromEntries(configs.map(({ canonicalConfig }) => [

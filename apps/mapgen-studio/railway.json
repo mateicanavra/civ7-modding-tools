@@ -8,6 +8,8 @@
       "packages/**",
       "mods/**",
       "apps/mapgen-studio/railway.json",
+      ".nvmrc",
+      ".bun-version",
       "bun.lock",
       "bunfig.toml",
       "package.json",

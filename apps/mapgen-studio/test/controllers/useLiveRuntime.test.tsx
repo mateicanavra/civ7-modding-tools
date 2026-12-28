@@ -158,7 +158,7 @@ describe("Studio event-driven live-runtime composition", () => {
       }),
     };
     let eventIndex = 0;
-    const iterator = {
+    const iterator: AsyncIteratorObject<StudioEvent, unknown, void> = {
       next() {
         const event = events[eventIndex++];
         if (event) return Promise.resolve({ done: false as const, value: event });
@@ -173,10 +173,13 @@ describe("Studio event-driven live-runtime composition", () => {
         iteratorReturned.resolve();
         return { done: true as const, value: undefined };
       },
+      async [Symbol.asyncDispose]() {
+        await this.return?.();
+      },
       [Symbol.asyncIterator]() {
         return this;
       },
-    } as AsyncIteratorObject<StudioEvent, unknown, void>;
+    };
     const current: StudioOperationsCurrent = {
       ok: true,
       serverInstanceId: "studio-composed-test",

@@ -31,6 +31,6 @@
     "@civ7/plugin-git": "workspace:*"
   },
   "engines": {
-    "node": "22.22.0"
+    "node": "24.24.0"
   }
 }

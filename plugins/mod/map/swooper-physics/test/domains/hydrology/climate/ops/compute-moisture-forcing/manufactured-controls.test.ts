@@ -127,7 +127,7 @@ function independentOracle(input: Input, config: Config) {
     }
   }
   const extraction = Float64Array.from(ascent, (rise, i) =>
-    config.backgroundExtractionRate + (input.landMask[i] === 1
+    config.backgroundExtractionRate + (input.landMask[i] === 1 && config.transportSpeed > 0
       ? config.ascentExtractionRate * Math.max(0, Math.min(1, rise / (config.transportSpeed * config.terrainGradientReference)))
       : 0)
   );
@@ -341,6 +341,26 @@ describe("source-limited moisture: public nominal controls", () => {
 });
 
 describe("source-limited moisture: selected public configuration", () => {
+  it("matches the independent budget at the wet extreme and at zero supply and transport", () => {
+    const input = fixture(106, 66);
+    for (let i = 0; i < input.landMask.length; i++) {
+      const sea = i % input.width < 16;
+      input.landMask[i] = sea ? 0 : 1;
+      input.externalWaterMask[i] = sea ? 1 : 0;
+      input.elevation[i] = sea ? -500 : 600;
+      input.windU[i] = 110;
+      input.windV[i] = 63;
+    }
+    expectReferenceAgreement(input, {
+      marineSourceRate: 1800, backgroundExtractionRate: 2.4, ascentExtractionRate: 8,
+      transportSpeed: 80, terrainGradientReference: 150, wetnessScale: 2.3,
+    });
+    expectReferenceAgreement(input, {
+      marineSourceRate: 0, backgroundExtractionRate: 0, ascentExtractionRate: 0,
+      transportSpeed: 0, terrainGradientReference: 600, wetnessScale: 0,
+    });
+  });
+
   it("matches the independent oracle at 900/80 with Standard/Huge adaptive passes", () => {
     const selected = { ...PARAMETERS, marineSourceRate: 900, transportSpeed: 80 };
     expect(computeMoistureForcing.defaultConfig).toEqual({ strategy: "source-limited", config: selected });

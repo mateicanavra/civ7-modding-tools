@@ -1,6 +1,28 @@
 import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import hydrology from "../../../../../../domain/hydrology/index.js";
 import { orderStandardStageSteps } from "../../../../contract-manifest.js";
+import { HYDROLOGY_DRYNESS_WETNESS_SCALE } from "../model/policy/climate-knob-policy.js";
 import { ClimateBaselineStep } from "./steps/climate-baseline/step.js";
+
+const baseline = ClimateBaselineStep.contract.schema;
+const moisture = hydrology.climate.ops.computeMoistureForcing;
+const rates = moisture.strategies["source-limited"].config;
+
+// The public cap is 2. The compiled step accepts the wet preset's 2.3.
+const authoredRates = Type.With(rates, {
+  properties: {
+    ...rates.properties,
+    wetnessScale: Type.With(rates.properties.wetnessScale, { maximum: 2 }),
+  },
+});
+const authoredMoisture = Type.With(moisture.config, {
+  anyOf: [
+    Type.Object(
+      { strategy: Type.Literal("source-limited"), config: authoredRates },
+      { additionalProperties: false, description: "Authored source-limited moisture forcing." }
+    ),
+  ],
+});
 
 const HydrologyDrynessKnobSchema = Type.Union(
   [Type.Literal("wet"), Type.Literal("mix"), Type.Literal("dry")],
@@ -85,7 +107,28 @@ const knobsSchema = Type.Object(
 export default createStage({
   id: "hydrology-climate-baseline",
   knobsSchema,
+  public: Type.Object({
+    "climate-baseline": Type.With(baseline, {
+      properties: { ...baseline.properties, computeMoistureForcing: authoredMoisture },
+    }),
+  }, { additionalProperties: false }),
+  compile: ({ config, knobs }) => {
+    const climate = config["climate-baseline"];
+    const forcing = climate.computeMoistureForcing;
+    return {
+      "climate-baseline": {
+        ...climate,
+        computeMoistureForcing: {
+          ...forcing,
+          config: {
+            ...forcing.config,
+            wetnessScale: forcing.config.wetnessScale * HYDROLOGY_DRYNESS_WETNESS_SCALE[knobs.dryness],
+          },
+        },
+      },
+    };
+  },
   steps: orderStandardStageSteps("hydrology-climate-baseline", {
     "climate-baseline": ClimateBaselineStep,
   }),
-} as const);
+});

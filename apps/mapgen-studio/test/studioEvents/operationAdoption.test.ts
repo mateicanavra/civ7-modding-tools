@@ -827,7 +827,7 @@ describe("Studio event operation adoption", () => {
     let returnCalls = 0;
     const nextStarted = deferred<void>();
     const nextResult = deferred<IteratorResult<StudioEvent, unknown>>();
-    const iterator = {
+    const iterator: AsyncIteratorObject<StudioEvent, unknown, void> = {
       next() {
         nextCalls += 1;
         nextStarted.resolve();
@@ -838,10 +838,13 @@ describe("Studio event operation adoption", () => {
         nextResult.resolve({ done: true, value: undefined });
         return { done: true, value: undefined };
       },
+      async [Symbol.asyncDispose]() {
+        await this.return?.();
+      },
       [Symbol.asyncIterator]() {
         return this;
       },
-    } as AsyncIteratorObject<StudioEvent, unknown, void>;
+    };
 
     const consumption = consumeStudioEventStream({
       signal: abortController.signal,
@@ -1039,24 +1042,17 @@ function trackedEventIterator(
       callbacks.onReturn();
       return { done: true, value: undefined };
     },
-    [Symbol.asyncIterator]() {
-      return this;
-    },
-  } as AsyncIteratorObject<StudioEvent, unknown, void>;
-}
-
-function rejectingEventIterator(error: Error): AsyncIteratorObject<StudioEvent, unknown, void> {
-  return {
-    async next() {
-      throw error;
-    },
-    async return() {
-      return { done: true, value: undefined };
+    async [Symbol.asyncDispose]() {
+      await this.return?.();
     },
     [Symbol.asyncIterator]() {
       return this;
     },
   };
+}
+
+async function* rejectingEventIterator(error: Error): AsyncGenerator<StudioEvent, void, void> {
+  throw error;
 }
 
 function deferred<T>(): { promise: Promise<T>; resolve(value: T): void } {

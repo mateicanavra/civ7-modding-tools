@@ -2,7 +2,8 @@ env = false
 
 [install]
 linker = "isolated"
-hoistPattern = ["typescript"]
+# RJSF and Storybook resolve React types from Bun's private dependency tree.
+hoistPattern = ["typescript", "@types/react"]
 minimumReleaseAgeExcludes = [
   "@habitat-ai/cli",
   "@habitat-ai/sdk",

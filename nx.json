@@ -16,7 +16,14 @@
   ],
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "sharedGlobals": ["{workspaceRoot}/tsconfig*.json"],
+    "sharedGlobals": [
+      "{workspaceRoot}/tsconfig*.json",
+      "{workspaceRoot}/bunfig.toml",
+      "{workspaceRoot}/.nvmrc",
+      "{workspaceRoot}/.bun-version",
+      { "runtime": "node --version" },
+      { "runtime": "bun --version" }
+    ],
     "typescriptRuntime": ["{workspaceRoot}/package.json", "{workspaceRoot}/bun.lock"]
   },
   "targetDefaults": {

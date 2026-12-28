@@ -5,7 +5,6 @@ import {
   STANDARD_SEASONAL_RAINFALL_CODEC_METRIC_KEY,
 } from "../../../../../../metrics/families/hydrology/climate-structure.js";
 import {
-  HYDROLOGY_DRYNESS_WETNESS_SCALE,
   HYDROLOGY_OCEAN_COUPLING_CURRENT_STRENGTH,
   HYDROLOGY_OCEAN_COUPLING_WIND_JET_STRENGTH,
   HYDROLOGY_SEASONALITY_DEFAULTS,
@@ -15,7 +14,6 @@ import {
 import { config } from "./config.js";
 import { buildClimateBaselineVizProjections } from "./viz.js";
 
-type HydrologyDrynessKnob = "wet" | "mix" | "dry";
 type HydrologyOceanCouplingKnob = "off" | "simple" | "earthlike";
 type HydrologySeasonalityKnob = "low" | "normal" | "high";
 type HydrologyTemperatureKnob = "cold" | "temperate" | "hot";
@@ -29,14 +27,12 @@ const TRANSIENT_POLARITIES = [1, -1] as const;
  */
 export const ClimateBaselineStep = createStep(config, {
   normalize: (stepConfig, ctx) => {
-    const { dryness, temperature, seasonality, oceanCoupling } = ctx.knobs as Readonly<{
-      dryness: HydrologyDrynessKnob;
+    const { temperature, seasonality, oceanCoupling } = ctx.knobs as Readonly<{
       temperature: HydrologyTemperatureKnob;
       seasonality: HydrologySeasonalityKnob;
       oceanCoupling: HydrologyOceanCouplingKnob;
     }>;
 
-    const wetnessScale = HYDROLOGY_DRYNESS_WETNESS_SCALE[dryness];
     const temperatureDeltaC =
       HYDROLOGY_TEMPERATURE_BASE_TEMPERATURE_C[temperature] -
       HYDROLOGY_TEMPERATURE_BASE_TEMPERATURE_C.temperate;
@@ -112,21 +108,12 @@ export const ClimateBaselineStep = createStep(config, {
       },
     };
 
-    const computeMoistureForcing = {
-      ...stepConfig.computeMoistureForcing,
-      config: {
-        ...stepConfig.computeMoistureForcing.config,
-        wetnessScale: stepConfig.computeMoistureForcing.config.wetnessScale * wetnessScale,
-      },
-    };
-
     return {
       ...stepConfig,
       seasonality: { modeCount, axialTiltDeg },
       computeThermalState,
       computeAtmosphericCirculation,
       computeOceanSurfaceCurrents,
-      computeMoistureForcing,
     };
   },
   run: (context, stepConfig, ops, deps) => {

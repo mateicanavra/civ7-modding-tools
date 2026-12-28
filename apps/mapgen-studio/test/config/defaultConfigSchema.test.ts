@@ -71,6 +71,28 @@ describe("Studio default config", () => {
     expect(Check(STANDARD_RECIPE_CONFIG_SCHEMA, STANDARD_RECIPE_CONFIG)).toBe(true);
   });
 
+  it.each([
+    ["marineSourceRate", 0, 1800],
+    ["backgroundExtractionRate", 0, 2.4],
+    ["ascentExtractionRate", 0, 8],
+    ["transportSpeed", 0, 80],
+    ["terrainGradientReference", 150, 600],
+    ["wetnessScale", 0, 2],
+  ] as const)("admits both authored endpoints and refuses values outside %s", (key, min, max) => {
+    const config = structuredClone(STANDARD_RECIPE_CONFIG);
+    const stage = config["hydrology-climate-baseline"];
+    const rates = stage["climate-baseline"].computeMoistureForcing.config;
+    const accepts = (value: number) => {
+      Object.assign(rates, { [key]: value });
+      return Check(STANDARD_RECIPE_CONFIG_SCHEMA, config);
+    };
+    expect(accepts(min)).toBe(true);
+    expect(accepts(max)).toBe(true);
+    expect(accepts(min - 0.01)).toBe(false);
+    expect(accepts(max + 0.01)).toBe(false);
+    if (key === "terrainGradientReference") expect(accepts(0)).toBe(false);
+  });
+
   it("keeps executable schema metadata complete", () => {
     if (
       !IsSchemaObject(STANDARD_RECIPE_CONFIG_SCHEMA) ||
