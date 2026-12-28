@@ -43,6 +43,29 @@ Nx composes those programs into `typecheck`, then `check`; the pre-push hook's
 single affected `check` graph is the development ratchet. A transpile-only test
 runner is never a substitute for compiler ownership.
 
+## Project import boundaries
+
+Run `nx run civ7-workspace:check:boundaries` from the workspace root. Nx
+supplies the project graph for `@nx/enforce-module-boundaries`. The Habitat
+guard rejects a missing graph when the task loads the ESLint config.
+
+When changing exclusions, check authored paths explicitly. ESLint skips
+ignored files during directory traversal but warns when they are named
+individually. Run this regression check after the Nx task, in the same
+shell so ESLint can read the same graph.
+
+```sh
+git ls-files -z -- ':(glob)plugins/mod/**/*.ts' \
+  ':(glob)plugins/cli/topics/git-mod/**/mod/**/*.ts' \
+  ':(glob)packages/*/src/types/**/*.ts' |
+  xargs -0 bunx --no-install eslint --no-config-lookup \
+    --config eslint.boundaries.config.mjs --max-warnings 0
+```
+
+Keep source, scripts and tests in scope. Exclude the directories written
+by the Dacia and Playground builds and the usual `dist/` outputs. A blanket
+exclusion for `mod/` or `types/` also hides authored imports.
+
 ## Running all tests
 
 ```bash

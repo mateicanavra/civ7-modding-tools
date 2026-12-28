@@ -7,12 +7,13 @@
  * added to this config (FRAME hard core #2: one owner per layer — syntax
  * rules belong to GritQL, hygiene to Biome).
  *
- * Run via the `boundaries` Nx target (never `lint`):
- *   bun run nx run-many -t boundaries
+ * Run through Nx so the rule can read the workspace project graph.
+ *   nx run civ7-workspace:check:boundaries
  * Locked at adoption: any red edge is a violation, not negotiable debt.
  * Revising the taxonomy is a deliberate change to taxonomy.md + this file
  * together (revision protocol in docs/projects/habitat-harness/taxonomy.md).
  */
+import { requireBoundaryGraph } from "@habitat-ai/cli/nx-check";
 import nxPlugin from "@nx/eslint-plugin";
 import tsParser from "@typescript-eslint/parser";
 
@@ -172,6 +173,7 @@ const allow = [
 ];
 
 export default [
+  requireBoundaryGraph(),
   {
     linterOptions: {
       noInlineConfig: true,
@@ -183,9 +185,9 @@ export default [
     ignores: [
       "**/dist/**",
       "**/node_modules/**",
-      "**/types/**",
-      "**/mod/**",
-      "**/example-generated-mod/**",
+      // Both mod and types are also authored directory names.
+      "mods/mod-swooper-civ-dacia/mod/**",
+      "apps/playground/example-generated-mod/**",
       ".nx/**",
       ".scratch/**",
       ".civ7/**",
