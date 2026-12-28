@@ -19,7 +19,12 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["packages/studio-server/src", "apps/mapgen-studio/src/server"]
+      "patterns": [
+        "packages/studio-server/src/**/*.ts",
+        "packages/studio-server/src/**/*.tsx",
+        "apps/mapgen-studio/src/server/**/*.ts",
+        "apps/mapgen-studio/src/server/**/*.tsx"
+      ]
     }
   ],
   "supportFiles": {
