@@ -19,9 +19,7 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": [
-        "plugins/mod/map/*/src/recipes/*/stages/*(!(*.*|steps|artifacts|model)/)!(*.*|steps|artifacts|model)/index.ts"
-      ]
+      "patterns": ["plugins/mod/map/*/src/recipes/*/stages/**/*/index.ts"]
     }
   ],
   "supportFiles": {
