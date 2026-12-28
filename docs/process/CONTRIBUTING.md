@@ -3,8 +3,30 @@
 This repository is a Bun + Nx monorepo.
 
 ## Prerequisites
-- Node 22.14+ (see `.nvmrc`)
-- Bun (see `.bun-version`)
+- Node 24.24.0 (see `.nvmrc`)
+- Bun 1.5.0 (see `.bun-version`)
+
+Select both versions before installing dependencies. For example, from
+the repo root you can use mise to open a shell with the workspace tools
+first on `PATH`. This can install missing versions under mise. Exit the
+shell to return to your usual tools.
+
+```bash
+MISE_ACTIVATE_AGGRESSIVE=1 mise exec "node@$(cat .nvmrc)" "bun@$(cat .bun-version)" -- "$SHELL"
+```
+
+If you already have both runtimes, you can put their binary directories
+first on the workspace shell's `PATH` instead. Check the selection in the
+shell that launches Git hooks, Nx, the Studio workbench and packaging.
+
+```bash
+node --version
+bun --version
+bun -e 'await Bun.$`node --version`'
+```
+
+Both Node results should match `.nvmrc`. A Bun process can still find a
+different Node executable through `PATH`.
 
 ## Getting Started
 ```bash
