@@ -284,8 +284,13 @@ export class LocalSocketCiv7TunerSession {
     return await response;
   }
 
-  private handleData(socket: Socket, chunk: Buffer): void {
+  private handleData(socket: Socket, chunk: Buffer | string): void {
     if (this.socket !== socket) return;
+    // The length and listener ID are binary. Decoding as text can lose header bytes.
+    if (typeof chunk === "string") {
+      socket.destroy(new Error("Expected binary Civ7 Tuner data."));
+      return;
+    }
     this.buffer = Buffer.concat([this.buffer, chunk]);
     for (;;) {
       const parsed = parseCiv7TunerFrame(this.buffer);

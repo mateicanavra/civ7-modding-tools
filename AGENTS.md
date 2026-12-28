@@ -88,11 +88,11 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
   `docs/projects/habitat-harness/taxonomy.md` before changing `kind:*` tags or
   boundary constraints.
 - For unfamiliar structure, inspect `habitat.toml`, run `bun habitat resolve`,
-  and inspect the owning Nx project's inferred `check:policy` target. The
-  public release does not expose project or pattern scaffold generators;
-  unsupported kinds remain refused rather than approximated locally. After
-  authoring a qualified local rule, run its focused Habitat target plus the
-  nearest package-local checks.
+  and inspect the owning Nx project's inferred `check:policy` target.
+  Preview the installed CLI's generators with `--dry-run` before adopting a
+  blueprint. Do not approximate unsupported kinds locally. After authoring a
+  qualified local rule, run its focused Habitat target and the nearest
+  package-local checks.
 - Use package scripts (`bun run --cwd <path> <script>`) for leaf-local debugging
   when dependency freshness is already established. Use root Nx-orchestrated
   scripts for proof.

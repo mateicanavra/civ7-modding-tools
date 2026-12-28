@@ -410,6 +410,7 @@ async function startTunerServer(): Promise<TunerTestServer> {
 
   const server = createServer((socket) => {
     socket.on("data", (chunk) => {
+      if (!Buffer.isBuffer(chunk)) throw new Error("Expected binary Civ7 Tuner data.");
       buffer = Buffer.concat([buffer, chunk]);
 
       for (;;) {

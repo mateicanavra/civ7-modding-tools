@@ -1304,6 +1304,7 @@ async function startPlayableStatusTunerServer(): Promise<FakePlayableStatusTuner
     socket.on("close", () => sockets.delete(socket));
     let buffer = Buffer.alloc(0);
     socket.on("data", (chunk) => {
+      if (!Buffer.isBuffer(chunk)) throw new Error("Expected binary Civ7 Tuner data.");
       buffer = Buffer.concat([buffer, chunk]);
       for (;;) {
         const parsed = parseCiv7TunerFrame(buffer);

@@ -53,11 +53,12 @@ civ7-modding-tools/
 Setting up this project is a two-step process. First, you install the project dependencies and the CLI. Second, you use the newly installed CLI to pull in the game data.
 
 ### Prerequisites
-- Node 24.24.0 (see `.nvmrc`)
+- Node 26.15.1 (see `.nvmrc`)
 - Bun 1.5.0 (see `.bun-version`)
 
-Select both runtimes in the shell that launches Nx. See the
-[developer setup](docs/process/CONTRIBUTING.md#prerequisites) for a check that includes child processes.
+Before installing dependencies or starting Codex desktop setup, follow the
+[runtime selection check](docs/process/CONTRIBUTING.md#prerequisites) in the
+shell that launches your tools.
 
 ### Step 1: Install Dependencies and Link the CLI
 
