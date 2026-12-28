@@ -1,6 +1,6 @@
 /**
  * @file appeal-layer
- * @copyright 2022-2025, Firaxis Games
+ * @copyright 2022-2026, Firaxis Games
  * @description Lens layer to show settling appeal of a plots
  */
 import { ILensLayer } from "/core/ui/lenses/lens-manager.js";
@@ -11,6 +11,7 @@ declare class AppealLensLayer implements ILensLayer {
     private blockedPlots;
     private bestPlots;
     private okayPlots;
+    private isMinimapVisible;
     private clearOverlay;
     initLayer(): void;
     applyLayer(): void;

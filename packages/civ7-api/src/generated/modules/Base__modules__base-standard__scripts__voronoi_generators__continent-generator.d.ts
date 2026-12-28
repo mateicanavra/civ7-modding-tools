@@ -1,16 +1,16 @@
-import { Diagram } from "/core/scripts/external/TypeScript-Voronoi-master/src/diagram.js";
-import { ConfigValueRecord, RuleConfigValueRecord } from "/base-standard/scripts/voronoi-types.js";
+import type { RulesSchema } from "/base-standard/scripts/voronoi-types.js";
+import type { PlateGenerator, PlateRegion } from "/base-standard/scripts/voronoi_generators/plate-generator.js";
+/**
+ * Continent Generator for Voronoi-based landmasses.
+ */
+import { ConfigValueRecord, GeneratorSchema, GeneratorSettingRecord, RuleConfigValueRecord } from "/base-standard/scripts/voronoi-types.js";
+import { PlateSettings } from "/base-standard/scripts/voronoi_generators/plate-generator.js";
 import { LandmassRegion } from "/base-standard/scripts/voronoi-region.js";
-import { RegionCell } from "/base-standard/scripts/voronoi-utils.js";
-import { GeneratorSchema, GeneratorSettingRecord, GeneratorType, MapGenerator } from "/base-standard/scripts/voronoi_generators/map-generator.js";
+import { GeneratorType, MapGenerator } from "/base-standard/scripts/voronoi_generators/map-generator.js";
 import { Rule } from "/base-standard/scripts/voronoi_rules/rules-base.js";
-interface PlateSettings extends GeneratorSettingRecord {
-    factor: number;
-    curvePower: number;
-    linearStrength: number;
-    useUniqueVoronoi: boolean;
+export interface GeneratorPlateSettings extends PlateSettings {
+    useUniqueVoronoi: number;
     voronoiCellRatio: number;
-    plateRotationMultiple: number;
 }
 export interface LandmassSettings extends GeneratorSettingRecord {
     enabled: boolean;
@@ -30,7 +30,7 @@ export interface LandmassSettings extends GeneratorSettingRecord {
     coastalIslandsSizeVariance: number;
     ruleSetKey: string | undefined;
 }
-interface IslandSettings extends GeneratorSettingRecord {
+export interface IslandSettings extends GeneratorSettingRecord {
     factor: number;
     minSize: number;
     maxSize: number;
@@ -44,18 +44,18 @@ interface IslandSettings extends GeneratorSettingRecord {
     erosionTime: number;
     erosionRandomness: number;
 }
-interface MountainSettings extends GeneratorSettingRecord {
+export interface MountainSettings extends GeneratorSettingRecord {
     percent: number;
     variance: number;
     randomize: number;
 }
-interface VolcanoSettings extends GeneratorSettingRecord {
+export interface VolcanoSettings extends GeneratorSettingRecord {
     percent: number;
     variance: number;
     randomize: number;
 }
 export interface ContinentGeneratorSettings extends GeneratorSettingRecord {
-    plate: PlateSettings;
+    plate: GeneratorPlateSettings;
     landmass: LandmassSettings[];
     island: IslandSettings;
     mountain: MountainSettings;
@@ -67,12 +67,11 @@ export declare const continentGeneratorRulesSettings: RulesSchema<ContinentRuleC
 export declare class ContinentGenerator extends MapGenerator {
     private m_generatorSettingsSchema;
     private m_ruleSettings;
-    private m_plateRegions;
     private m_landmassRegions;
-    private m_plateBoundaries;
-    private m_platesDiagram;
-    private m_plateCells;
+    private m_landmassQuadtree;
     private m_landmassRuleSetNames;
+    private m_plateGenerator;
+    private m_plateRegions;
     protected m_rules: Record<ContinentRuleCategories, Record<string, Rule>>;
     constructor(generatorSchema: typeof continentGeneratorSchema, rulesSettings: typeof continentGeneratorRulesSettings, landmassRuleSetNames?: readonly string[]);
     getDefaultGeneratorSettings(): ConfigValueRecord;
@@ -85,7 +84,6 @@ export declare class ContinentGenerator extends MapGenerator {
     getLandmassRegions(): readonly LandmassRegion[];
     simulate(): void;
     private clearTempCellData;
-    private choosePlateToGrow;
     private growPlates;
     private growLandmasses;
     private growIslands;
@@ -98,9 +96,8 @@ export declare class ContinentGenerator extends MapGenerator {
     calculateElevation(): void;
     private buildLandmassRegions;
     getLandmasses(): LandmassRegion[];
+    getPlateGenerator(): PlateGenerator;
     getPlates(): PlateRegion[];
-    getPlateCells(): readonly RegionCell[];
-    getPlatesDiagram(): Diagram;
     private getUsableArea;
 }
 export {};

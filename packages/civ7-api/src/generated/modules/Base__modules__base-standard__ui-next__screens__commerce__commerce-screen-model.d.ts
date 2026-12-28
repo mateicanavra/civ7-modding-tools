@@ -11,6 +11,7 @@ import { TabItemProps } from "/core/ui-next/components/tab.js";
 import { ResourceProps } from "/base-standard/ui-next/components/framed-resource.js";
 import { GamepadTrayItem } from "/base-standard/ui-next/components/gamepad-tray-item-provider.js";
 import { YieldDeltaProps } from "/base-standard/ui-next/components/yield-delta.js";
+export declare const INVALID_RESOURCE_VALUE = -1;
 export interface EmpireResourceData {
     resourceValue: number;
     iconSrc: string;
@@ -238,6 +239,10 @@ export interface CommerceScreenContextModel {
     selectedResource: Accessor<SelectedResourceData>;
     prevSelectedResource: Accessor<SelectedResourceData>;
     getSelectedResourceProps(): ResourceProps | undefined;
+    getResourcePropsFromDefinition(resourceDefinition: ResourceDefinition, originOptions: {
+        showOriginCity: boolean;
+        originCityId?: ComponentID;
+    }): ResourceProps | undefined;
     focusedResource: Accessor<SelectedResourceData>;
     setFocusedResource: Setter<SelectedResourceData>;
     selectedSettlementId: Accessor<ComponentID | undefined>;

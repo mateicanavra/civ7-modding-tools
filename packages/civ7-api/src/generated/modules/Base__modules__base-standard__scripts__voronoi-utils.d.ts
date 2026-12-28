@@ -2,16 +2,17 @@ import { BoundingBox } from "/core/scripts/external/TypeScript-Voronoi-master/sr
 import { Cell } from "/core/scripts/external/TypeScript-Voronoi-master/src/cell.js";
 import { Diagram } from "/core/scripts/external/TypeScript-Voronoi-master/src/diagram.js";
 import { Site } from "/core/scripts/external/TypeScript-Voronoi-master/src/site.js";
-import { BiomeType, DetailsType, FeatureType, MapSize, PathKey, TerrainType } from "/base-standard/scripts/voronoi-types.js";
-export declare enum WrapType {
-    None = 0,
-    WrapX = 1,
-    WrapY = 2,
-    WrapXY = 3
+import { BiomeType, DetailsType, FeatureType, HexDirection, MapSize, PathKey, TerrainType, WrapType } from "/base-standard/scripts/voronoi-types.js";
+export interface RegionCellData {
+    site: {
+        x: number;
+        y: number;
+    };
+    getNeighborIds: () => number[];
 }
 export declare class RegionCell {
     id: number;
-    cell: Cell;
+    cell: RegionCellData;
     area: number;
     landmassId: number;
     landmassOrder: number;
@@ -25,41 +26,13 @@ export declare class RegionCell {
     regionConsiderationBits: bigint;
     ruleConsideration: boolean;
     currentScore: number;
-    constructor(cell: Cell, id: number, area: number);
+    constructor(cell: RegionCellData, id: number, area: number);
     reset(): void;
 }
 export declare const RegionCellPosGetter: (cell: RegionCell) => {
-    x: any;
-    y: any;
+    x: number;
+    y: number;
 };
-export declare class PlateBoundary {
-    pos: float2;
-    normal: float2;
-    plateSubduction: number;
-    plateSliding: number;
-    id1: number;
-    id2: number;
-}
-export declare const PlateBoundaryPosGetter: (data: PlateBoundary) => {
-    x: any;
-    y: any;
-};
-export declare class Aabb2 {
-    min: float2;
-    max: float2;
-    constructor(min: float2, max: float2);
-    clone(): Aabb2;
-    contains(pos: float2): boolean;
-    get width(): number;
-    get height(): number;
-    size(): float2;
-    distSqToPoint(px: number, py: number): number;
-    intersects(other: Aabb2): boolean;
-    getWrappedData(pos: float2, wrapType: WrapType): {
-        pos: float2;
-        signedNearest: float2;
-    };
-}
 export type WrapDistOptions = {
     wrap?: typeof WrapType.None;
 } | {
@@ -87,6 +60,7 @@ export declare namespace VoronoiUtils {
     export function getRandColor(idx: number): Color;
     export function getRandomMinMax(min: number, max: number, strLog: string): number;
     export function getRandomMinMaxFloat(min: number, max: number, strLog: string): number;
+    export function hash2D(x: number, y: number): number;
     export type RequireDefined<T, K extends keyof T> = T & {
         [P in K]-?: Exclude<T[P], undefined>;
     };
@@ -104,8 +78,8 @@ export declare namespace VoronoiUtils {
     export function calculateCellArea(cell: Cell): number;
     export function wrapDelta(d: number, P: number): number;
     export function sqDistance(pt1: float2, pt2: float2, opts?: WrapDistOptions): number;
-    export function sqDistanceBetweenSites(site1: Site, site2: Site, opts?: WrapDistOptions): number;
-    export function distanceBetweenSites(site1: Site, site2: Site, opts?: WrapDistOptions): any;
+    export function sqDistanceBetweenSites(site1: float2, site2: float2, opts?: WrapDistOptions): number;
+    export function distanceBetweenSites(site1: float2, site2: float2, opts?: WrapDistOptions): any;
     export function defaultEnumRecord<E extends Record<string, string | number>, T>(e: E): Record<E[keyof E], T>;
     export function shuffle<T>(arr: T[], count?: number): void;
     export enum RegionCellFilterResult {
@@ -133,12 +107,7 @@ export declare namespace VoronoiUtils {
     export function getRoundedString(value: number, precision: number): any;
     export function swapAndPop<T>(arr: T[], indexToRemove: number): T;
     export function performanceMarker(label: string): void;
-    export function posMod(n: number, m: number): number;
-    export function hashString(str: string): number;
-    export function schlickBias(v: number, b: number): number;
-    export function schlickInvBias(v: number, invB: number): number;
     export function getMapSizeForDims(hexDims: float2): MapSize;
-    export function gaussian(pos: number, center: number, deviation: number): number;
     export function computeBoundedPartitionRange(count: number, totalSize: number, maxVariance: number): [
         number,
         number
@@ -147,6 +116,9 @@ export declare namespace VoronoiUtils {
     export function generateLocationsAroundCircle(count: number, minDistance: number, maxDistance: number): float2[];
     export function generateLocationsAroundCircleWithOffsets(distances: number[]): float2[];
     export function getPoissonRands(count: number, label: string, threshold?: number): number[];
+    export const RingWalkDirections: HexDirection[];
+    export function getAdjacentPos(coord: float2, width: number, dir: HexDirection): float2;
+    export function walkRings(initialCoord: float2, radius: number, width: number, callback: (coord: float2) => boolean): void;
     export {};
 }
 export declare class Color {

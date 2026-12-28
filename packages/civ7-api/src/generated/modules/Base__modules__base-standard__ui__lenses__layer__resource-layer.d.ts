@@ -3,7 +3,7 @@
  * @copyright 2022-2025, Firaxis Games
  * @description Lens layer to show resource icons on the map
  */
-import { ILensLayer } from "/core/ui/lenses/lens-manager.js";
+import { ILensLayer, MinimapLayerEntry } from "/core/ui/lenses/lens-manager.js";
 export declare class ResourceLensLayer implements ILensLayer {
     static instance: ResourceLensLayer;
     private resourceSpriteGrid;
@@ -12,7 +12,7 @@ export declare class ResourceLensLayer implements ILensLayer {
     private resourceAddedToMapListener;
     private resourceRemovedFromMapListener;
     private onLayerHotkeyListener;
-    private onResizeListener;
+    private onResizeThrottledListener;
     /**
      * @implements ILensLayer
      */
@@ -20,6 +20,7 @@ export declare class ResourceLensLayer implements ILensLayer {
     applyLayer(): void;
     removeLayer(): void;
     getOptionName(): string;
+    showInMinimap: MinimapLayerEntry;
     private addResourceSprites;
     suppressPlots(plots: PlotIndex[]): void;
     clearSuppressedPlots(): void;

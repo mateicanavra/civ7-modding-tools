@@ -1,6 +1,7 @@
 /// <reference path="../../modules/Base__modules__base-standard__ui__chooser-item__chooser-item.d.ts" />
 /// <reference path="../../modules/Base__modules__base-standard__ui__live-notice__live-notice.d.ts" />
 /// <reference path="../../modules/Base__modules__core__ui-next__components__activatable.d.ts" />
+/// <reference path="../../modules/Base__modules__core__ui-next__components__fxs-solid-component.d.ts" />
 /// <reference path="../../modules/Base__modules__core__ui-next__components__radio-button.d.ts" />
 /// <reference path="../../modules/Base__modules__core__ui-next__components__screen-flow.d.ts" />
 /// <reference path="../../modules/Base__modules__core__ui-next__components__tab.d.ts" />

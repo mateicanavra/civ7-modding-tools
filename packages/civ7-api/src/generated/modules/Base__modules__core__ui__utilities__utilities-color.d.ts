@@ -13,7 +13,7 @@ export declare enum HighlightColors {
     unitCommanderRadius = 4294967295,
     wmdTargetRange = 1711341312,
     wmdTargetRangeShadow = 65280,
-    wmdDamageRadius = 285212927,
+    wmdDamageRadius = 855638271,
     wmdDamageRadiusShadow = 4278190335
 }
 export declare enum CityHighlightColors {

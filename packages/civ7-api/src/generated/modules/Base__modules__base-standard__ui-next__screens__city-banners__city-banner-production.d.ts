@@ -1,4 +1,4 @@
-import { type Component } from "solid-js";
+import { type ParentComponent } from "solid-js";
 import { type ProductionQueueItem } from "/base-standard/ui-next/screens/city-banners/city-banner-data.js";
 export interface CityBannerProductionProps {
     currentProduction: ProductionQueueItem | undefined;
@@ -6,4 +6,4 @@ export interface CityBannerProductionProps {
     turnsLeft: number;
     percent: number;
 }
-export declare const CityBannerProduction: Component<CityBannerProductionProps>;
+export declare const CityBannerProduction: ParentComponent<CityBannerProductionProps>;

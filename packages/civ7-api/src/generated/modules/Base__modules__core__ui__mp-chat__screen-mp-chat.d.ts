@@ -1,7 +1,9 @@
 /**
  * @file screen-mp-chat.ts
- * @copyright 2020-2022, Firaxis Games
+ * @copyright 2020-2026, Firaxis Games
  * @description Multiplayer Chat panel
+ *
+ * TODO: Move to base-standard (not "core").
  */
 import { NotificationType } from "/core/ui/mp-chat/chat-command-manager.js";
 import Panel from "/core/ui/panel-support.js";

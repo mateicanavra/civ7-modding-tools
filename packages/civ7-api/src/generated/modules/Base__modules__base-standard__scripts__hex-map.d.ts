@@ -1,6 +1,7 @@
+import type { ParameterSpecGroup } from "/base-standard/scripts/voronoi-types.js";
 import { kdTree } from "/base-standard/scripts/kd-tree.js";
 import { LandmassRegion } from "/base-standard/scripts/voronoi-region.js";
-import { BiomeType, ConfigValueRecord, FeatureType, ParameterSpecNode, TerrainType } from "/base-standard/scripts/voronoi-types.js";
+import { BiomeType, ConfigValueRecord, FeatureType, HexDirection, ParameterSpecNode, TerrainType } from "/base-standard/scripts/voronoi-types.js";
 import { RegionCell } from "/base-standard/scripts/voronoi-utils.js";
 export declare enum SeparationFilterOptions {
     OFF = 0,
@@ -37,6 +38,7 @@ export declare class HexTile {
     terrainType: TerrainType;
     biomeType: BiomeType;
     featureType: FeatureType;
+    continentType: ContinentTypes;
     visited: number;
     isPassable(): boolean;
 }
@@ -45,6 +47,7 @@ export declare class HexTileDesc {
     terrainType: TerrainType;
     biomeType: BiomeType;
     featureType: FeatureType;
+    continentType: ContinentTypes;
 }
 export declare enum FloodFillResult {
     Include = 0,
@@ -98,20 +101,14 @@ export declare class HexMap {
     consolePrintMap(tiles: {
         terrainType: TerrainType;
     }[][]): void;
-    EvenRowDeltas: [
-        number,
-        number
-    ][];
-    OddRowDeltas: [
-        number,
-        number
-    ][];
     forNeighbors<T = HexTile>(x: number, y: number, sourceArray: readonly T[][], callback: (neighbor: T) => void): void;
     getNeighborsOfArr<T = HexTile>(neighbors: T[], x: number, y: number, sourceArr: readonly T[][]): void;
     getNeighborsOfArrFiltered<T = HexTile>(neighbors: T[], x: number, y: number, sourceArr: readonly T[][], condition: (neighbor: T) => boolean): void;
     appendNeighbors(tile: HexTile, list: HexTile[], condition: (neighbor: HexTile) => boolean): void;
     anyNeighborOfArr<T = HexTile>(x: number, y: number, sourceArr: readonly T[][], condition: (neighbor: T) => boolean): boolean;
     anyNeighbor(tile: HexTile, condition: (neighbor: HexTile) => boolean): boolean;
+    getAdjacent(tile: HexTile, dir: HexDirection): HexTile | undefined;
+    getTile(coord: float2): HexTile | undefined;
     forAllTiles(callback: (tile: HexTile) => void): void;
     validate(tracking?: ValidationTracking): void;
     getMapStats(): HexMapStats;
@@ -130,4 +127,9 @@ export declare class HexMap {
     floodFill(initialTile: HexTile, considerCallback: (tile: HexTile) => FloodFillResult): HexTile[];
     clearVisited(): void;
     getTiles(): readonly HexTile[][];
+    getDims(): {
+        width: number;
+        height: number;
+    };
+    flipMap(bFlipX: boolean, bFlipY: boolean): void;
 }

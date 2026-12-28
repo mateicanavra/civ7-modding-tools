@@ -17,6 +17,8 @@ export interface SubsystemFrameProps extends PanelProps {
     header?: JSX.Element;
     /** Footer content rendered below the scroll/content area. */
     footer?: JSX.Element;
+    /** Additional content rendered outside of the main panel area. */
+    sideContent?: JSX.Element;
     /** Audio group ref for the close button. */
     closeButtonAudio?: ActivatableAudio;
     /** Called when the close button is activated. */
@@ -103,4 +105,4 @@ export type SubsystemFrameComponents = Component<SubsystemFrameProps> & {
      */
     Fullscreen: Component<SubsystemFrameProps>;
 };
-export declare const SubsystemFrame: SubsystemFrameComponents;
+export declare const SubsystemFrame: any;

@@ -16,6 +16,7 @@ declare class LeaderModelManagerClass {
     private static instance;
     private leaderModelGroupLeft;
     private leaderModelGroupRight;
+    private vignetteModelGroup;
     private closeStartTime;
     private sequenceStartTime;
     private leftAnimationStartTime;
@@ -81,6 +82,7 @@ declare class LeaderModelManagerClass {
     private static readonly FOREGROUND_CAMERA_IN_ID;
     private static readonly FOREGROUND_CAMERA_OUT_ID;
     private static readonly SCREEN_DARKENING_ASSET_NAME;
+    private static readonly SCREEN_BLACK_BARS_ASSET_NAME;
     private static readonly TRIGGER_HASH_ANIMATION_STATE_END;
     private static readonly TRIGGER_HASH_SEQUENCE_TRIGGER;
     private static readonly TRIGGER_NO_TRANSITION_START;
@@ -186,6 +188,8 @@ declare class LeaderModelManagerClass {
     private advanceLeadersIndependentSequence;
     private doForegroundCameraDolly;
     private simpleLeaderPopUpCameraAnimation;
+    slideLeftLeaderIntoView(reverse: boolean): void;
+    slideRightLeaderIntoView(reverse: boolean): void;
     startDWCameraAnimations(): void;
 }
 declare const LeaderModelManager: LeaderModelManagerClass;

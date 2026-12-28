@@ -147,9 +147,17 @@ function vdfString(value: string | VdfObject | undefined, key: string): string {
   return value;
 }
 
-async function readSteamIdentity(path: string): Promise<SourceIdentity["steam"]> {
+export async function readSteamIdentity(path: string): Promise<SourceIdentity["steam"]> {
   const manifest = parseVdf(await readFile(path, "utf8"));
   const appState = vdfObject(manifest.AppState, "AppState");
+  // Steam has emitted both spellings. Never choose between conflicting receipts.
+  if (
+    appState.LastUpdated !== undefined &&
+    appState.lastupdated !== undefined &&
+    appState.LastUpdated !== appState.lastupdated
+  ) {
+    throw new Error("Steam manifest has conflicting LastUpdated values");
+  }
   const installedDepots = vdfObject(appState.InstalledDepots, "InstalledDepots");
   const depots = Object.entries(installedDepots)
     .map(([id, value]) => ({
@@ -162,7 +170,7 @@ async function readSteamIdentity(path: string): Promise<SourceIdentity["steam"]>
     appId: vdfString(appState.appid, "appid"),
     buildId: vdfString(appState.buildid, "buildid"),
     installDirectory: vdfString(appState.installdir, "installdir"),
-    lastUpdated: vdfString(appState.LastUpdated, "LastUpdated"),
+    lastUpdated: vdfString(appState.LastUpdated ?? appState.lastupdated, "LastUpdated"),
     depots,
     state: {
       flags: vdfString(appState.StateFlags, "StateFlags"),

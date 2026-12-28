@@ -6,6 +6,7 @@ export interface LegacySolidComponentOptions {
     calleeURLOrPriority?: string | number;
     tabIndex?: number;
     initializeImmediately?: boolean;
+    inputContext?: InputContext | (() => InputContext);
 }
 export declare class SolidAdapterContextProvider {
     readonly rootElement: ComponentRoot<FxsSolidComponent>;
@@ -17,6 +18,8 @@ declare class FxsSolidComponent extends Component {
     private onActivatableFocusEventListener;
     private reactiveAttrs;
     private children;
+    inputContext?: InputContext | (() => InputContext);
+    onInitialize(): void;
     onAttach(): void;
     onAttributeChanged(_name: string, _oldValue: string | null, _newValue: string | null): void;
     onDetach(): void;

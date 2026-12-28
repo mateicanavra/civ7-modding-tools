@@ -159,9 +159,14 @@ describe("declaration emission", () => {
     await write(
       root,
       "Base/modules/base-standard/config/config.xml",
-      `<Database><Maps>${Array.from({ length: 14 }, (_, index) => `<Row File="{base-standard}maps/map-${index}.js" />`).join("")}<Row File="{base-standard}maps/EarthMaps/Earth_Huge.Civ7Map" /></Maps></Database>`
+      `<Database><Maps>${Array.from({ length: 15 }, (_, index) => `<Row File="{base-standard}maps/map-${index}.js" />`).join("")}<Row File="{base-standard}maps/EarthMaps/Earth_Huge.Civ7Map" /><Row File="{base-standard}maps/EarthMaps/Earth_Huge_Random.Civ7Map" /></Maps></Database>`
     );
     await write(root, "Base/modules/base-standard/maps/EarthMaps/Earth_Huge.Civ7Map", "opaque map");
+    await write(
+      root,
+      "Base/modules/base-standard/maps/EarthMaps/Earth_Huge_Random.Civ7Map",
+      "opaque random map"
+    );
 
     const catalog = await buildBaseModuleCatalog(root);
     const emission = emitBaseDeclarationProjection(catalog);
@@ -338,7 +343,7 @@ describe("declaration emission", () => {
       [
         "export function first(value) { return value; }",
         'export type ThingAlias = import("./thing.js").Thing;',
-        'export type WidgetAlias = import("#core/widget.jsx").Widget;',
+        'export type WidgetAlias = import("#core//widget.jsx").Widget;',
         'export type Missing = import("#base/missing.js").Missing;',
         'export type SideEffect = typeof import("./side-effect.js");',
         'export type SolidAccessor = import("solid-js").Accessor<string>;',

@@ -3,11 +3,15 @@
  * @copyright 2025, Firaxis Games
  * @description Lens showing different appeals types
  */
-import { ILens } from "/core/ui/lenses/lens-manager.js";
+import { ILens, MinimapLensEntry } from "/core/ui/lenses/lens-manager.js";
 declare class GeneralAppealLens implements ILens {
     activeLayers: any;
     allowedLayers: any;
-    hasLegend: boolean;
+    presentation: "chooser";
+    contextEntries: {
+        targetClassName: string;
+    }[];
+    showInMinimap: MinimapLensEntry;
 }
 declare global {
     interface LensTypeMap {

@@ -1,6 +1,6 @@
 /**
  * @file fxs-activatable.ts
- * @copyright 2022-2025, Firaxis Games
+ * @copyright 2022-2026, Firaxis Games
  * @description Base activatable component.
  */
 import { InputEngineEvent } from "/core/ui/input/input-support.js";

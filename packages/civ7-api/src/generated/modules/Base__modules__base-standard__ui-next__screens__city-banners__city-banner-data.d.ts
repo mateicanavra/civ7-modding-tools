@@ -13,6 +13,7 @@ export declare enum BannerType {
 }
 export type RelationshipClass = "friendly" | "hostile" | "neutral" | undefined;
 export interface CityBannerIdentity {
+    cityID: ComponentID;
     location: PlotCoord;
     bannerType: BannerType;
     isLocalPlayerCity: boolean;
@@ -25,11 +26,11 @@ export interface CityBannerIdentity {
     cityStateBonusName: string;
     portraitIcon: string;
     cityStateColor: string;
-    cityStateIcon: string;
+    suzerainPlayerId: PlayerId;
+    /** Gameplay city-state bonus type used to resolve the bonus icon, or "" if not applicable. */
+    cityStateBonusType: string;
     /** Raw city-state type name key shown on the city-state icon tooltip. */
     cityStateTypeName: string;
-    playerColorPrimary: string;
-    playerColorSecondary: string;
 }
 export interface CityBannerCapitalInfo {
     isCapital: boolean;
@@ -37,14 +38,20 @@ export interface CityBannerCapitalInfo {
     isOriginalCapitalCurrent: boolean;
 }
 export interface CityBannerReligionInfo {
+    isHolyCity: boolean;
     hasReligion: boolean;
-    urbanReligionIcon: string;
-    urbanReligionTooltip: string;
+    urbanReligionType: string | undefined;
+    urbanReligionTooltip: string | undefined;
     urbanReligionTooltipArgs: LocalizedTextArgument[];
     showRuralReligion: boolean;
-    ruralReligionIcon: string;
-    ruralReligionTooltip: string;
+    ruralReligionType: string | undefined;
+    ruralReligionTooltip: string | undefined;
     ruralReligionTooltipArgs: LocalizedTextArgument[];
+}
+export interface CityBannerWarInfo {
+    isAtWar: boolean;
+    isInProxyWar: boolean;
+    controllingPlayerId: PlayerId;
 }
 export interface CityBannerStatusInfo {
     visible: boolean;
@@ -59,8 +66,12 @@ export interface CityBannerStatusInfo {
     razedTurns: number;
     population: number;
     currentFood: number;
+    growthThreshold: number;
+    turnsUntilGrowth: number;
     foodPerTurn: number;
     canGrow: boolean;
+    growthType: GrowthTypes | null;
+    projectType: string | null;
     showProductionQueue: boolean;
     prodPerTurn: number;
     turnsLeft: number;
@@ -72,6 +83,7 @@ export interface CityBannerData {
     identity: CityBannerIdentity;
     capital: CityBannerCapitalInfo;
     religion: CityBannerReligionInfo;
+    war: CityBannerWarInfo;
     conquered: boolean;
     relationship: RelationshipClass;
     status: CityBannerStatusInfo;
@@ -86,12 +98,11 @@ export interface ProductionQueueItem {
     turns: number;
 }
 export declare const areCityBannersDisabled: any, setCityBannersDisabled: any;
-export declare function computeIdentity(cityID: ComponentID, location?: PlotCoord): CityBannerIdentity | null;
-/** Computed on banner creation and whenever `CapitalCityChanged` fires - matches `capitalUpdate()`. */
-export declare function computeCapitalInfo(cityID: ComponentID, location?: PlotCoord): CityBannerCapitalInfo | null;
-export declare function computeReligionInfo(cityID: ComponentID, location?: PlotCoord): CityBannerReligionInfo | null;
-/** Computed on banner creation and whenever `ConqueredSettlementIntegrated` fires - matches `updateConqueredIcon()`. */
-export declare function computeConquered(cityID: ComponentID, location?: PlotCoord): boolean | null;
-export declare function computeRelationship(playerID: PlayerId): RelationshipClass;
-export declare function computeStatusInfo(cityID: ComponentID, location?: PlotCoord): CityBannerStatusInfo | null;
-export declare function computeFullBannerData(cityID: ComponentID, location?: PlotCoord): CityBannerData | null;
+/** Reactive data and lifecycle operations for all city banners. */
+export interface CityBannersModel {
+    cityIds: Accessor<ComponentID[]>;
+    getBannerData: (cityID: ComponentID) => CityBannerData | undefined;
+}
+/** Creates the reactive model used by the city banners screen. */
+export declare function createCityBannersModel(): CityBannersModel;
+export declare const CityBannersModel: any;

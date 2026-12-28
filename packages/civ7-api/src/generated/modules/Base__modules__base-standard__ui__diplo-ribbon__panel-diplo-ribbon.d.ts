@@ -24,7 +24,7 @@ export declare class PanelDiploRibbon extends Panel {
     private yieldsItemListener;
     private leadersLeftListener;
     private leadersRightListener;
-    private windowResizeListener;
+    private windowResizeDebouncedListener;
     private refreshDataListener;
     private bannerUpdateListener;
     private civFlagEngineInputListener;
@@ -41,6 +41,7 @@ export declare class PanelDiploRibbon extends Panel {
     private attributeButton;
     private diploRibbons;
     private firstLeaderIndex;
+    private prevNumLeadersShown;
     private techCivicPopupVisibilityListener;
     constructor(root: ComponentRoot);
     onInitialize(): void;

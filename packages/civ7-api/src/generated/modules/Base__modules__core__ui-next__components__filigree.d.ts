@@ -73,4 +73,10 @@ export declare const Filigree: {
      * Default implementation: {@link FiligreeWide}
      */
     Wide: any;
+    /**
+     * A filigree designed to be used to add a divider below the title
+     *
+     * Default implementation: {@link FiligreeTitleDivider}
+     */
+    TitleDivider: any;
 };

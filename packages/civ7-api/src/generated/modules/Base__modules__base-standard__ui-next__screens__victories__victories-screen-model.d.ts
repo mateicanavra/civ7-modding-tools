@@ -50,6 +50,8 @@ export interface SummaryVictoryProps {
 }
 export interface MilitaryStructureBreakdown {
     name: string;
+    age?: AgeType;
+    ageName?: string;
     points: number;
     sortOrder: number;
 }

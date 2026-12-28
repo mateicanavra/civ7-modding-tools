@@ -26,8 +26,8 @@ export interface BaseSlotProps extends JSX.HTMLAttributes<HTMLDivElement> {
      */
     isNavigationReversed?: boolean;
     /**
-     * When true, navigation is locked to this slot and cannot escape.
-     * All navigation attempts will be marked as handled.
+     * When true, unhandled navigation is consumed instead of reaching the parent focus context.
+     * Does not prevent hotkeys or programmatic focus changes.
      */
     lockNavigation?: boolean;
     /**

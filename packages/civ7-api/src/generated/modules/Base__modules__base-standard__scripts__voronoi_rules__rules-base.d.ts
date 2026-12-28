@@ -1,16 +1,16 @@
+import { VoronoiRegion } from "/base-standard/scripts/voronoi-region.js";
 import { ConfigValueRecord, ConfigValueRecordTyped, ParameterSpecRecord, RuleConfigType } from "/base-standard/scripts/voronoi-types.js";
-import { PlateRegion, VoronoiRegion } from "/base-standard/scripts/voronoi-region.js";
 import { RegionCell, WrapDistOptions } from "/base-standard/scripts/voronoi-utils.js";
 export interface ScoringContext {
     cells: RegionCell[];
     region: VoronoiRegion;
     regions: VoronoiRegion[];
-    plateRegions: PlateRegion[];
     m_worldDims: float2;
-    totalArea: number;
-    cellCount: number;
-    rules: Record<string, Rule>;
     wrap: WrapDistOptions;
+}
+export interface PrepareContext {
+    worldDims: float2;
+    cellCount: number;
 }
 export declare abstract class Rule {
     abstract name: string;
@@ -24,7 +24,7 @@ export declare abstract class Rule {
     notifySelectedCell(_cell: RegionCell, _ctx: ScoringContext): void;
     initialize(config: RuleConfigType): void;
     static createDefaultsFromSpecs<TSpecs extends ParameterSpecRecord>(specs: TSpecs): ConfigValueRecordTyped<TSpecs>;
-    prepare(): void;
+    prepare(_ctx: PrepareContext): void;
     scoreAllCells(filter: (value: RegionCell) => boolean, ctx: ScoringContext, regionIdGetter: (value: RegionCell) => VoronoiRegion, weight?: number): void;
     scoreCells(cells: RegionCell[], ctx: ScoringContext, regionIdGetter: (value: RegionCell) => VoronoiRegion, weight?: number): void;
 }

@@ -79,6 +79,7 @@ declare class CameraControllerSingleton implements IEngineInputHandler {
      * @returns true if still live, false if input should stop.
      */
     handleNavigation(_navigationEvent: NavigateInputEvent): InputHandlerState;
+    manualStopPan(): void;
 }
 declare const CameraController: CameraControllerSingleton;
 export { CameraController as default };

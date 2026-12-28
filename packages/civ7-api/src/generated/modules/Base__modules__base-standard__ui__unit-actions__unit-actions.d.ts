@@ -79,6 +79,7 @@ declare class UnitActions extends Panel {
     private unitReselectedListener;
     private onGlobalShowListener;
     private onGlobalHideListener;
+    private onPortraitActivatedListener;
     private onViewReceiveFocusListener;
     private onUnitHotkeyListener;
     private onEngineInputListener;
@@ -112,6 +113,7 @@ declare class UnitActions extends Panel {
     private startup;
     private shutdown;
     private onUnitOperationUpdated;
+    private onUnitExperienceChanged;
     private updateFocusGate;
     private onDebugWidgetUpdated;
     private updateLayout;
@@ -145,6 +147,7 @@ declare class UnitActions extends Panel {
     private onUnitReselected;
     private onGlobalHide;
     private onGlobalShow;
+    private onPortraitActivated;
     private onViewReceiveFocus;
     private realizeFocus;
     private setupUnitInfo;
@@ -164,6 +167,11 @@ declare class UnitActions extends Panel {
     private sortActions;
     private onUnitHotkey;
     private createButtons;
+    /**
+     * Setup the (container) of the portrait so when the activatable is
+     * clicked/activated it will trigger the associated audio and focus behavior.
+     */
+    private wireupPortraitButton;
     private createUnitActionButton;
     private createDeselectUnitAction;
     private setButtonData;

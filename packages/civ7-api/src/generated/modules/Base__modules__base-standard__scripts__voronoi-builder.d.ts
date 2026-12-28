@@ -1,5 +1,5 @@
 import { Diagram } from "/core/scripts/external/TypeScript-Voronoi-master/src/diagram.js";
-import { WrapType } from "/base-standard/scripts/voronoi-utils.js";
+import { WrapType } from "/base-standard/scripts/voronoi-types.js";
 export declare class VoronoiBuilder {
     private m_diagram;
     private m_diagramDims;

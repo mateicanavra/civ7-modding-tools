@@ -45,6 +45,7 @@ declare class AgeTransitionCivSelect extends Panel {
     constructor(root: ComponentRoot<AgeTransitionCivSelect>);
     onInitialize(): void;
     onReceiveFocus(): void;
+    private mementoSelectClosedListener;
     onAttach(): void;
     onDetach(): void;
     private onEngineInput;
@@ -67,5 +68,7 @@ declare class AgeTransitionCivSelect extends Panel {
     private closeAdditionalInfoPanel;
     private startGame;
     private openMementoEditor;
+    private onSetHidden;
+    private onMementoSelectClosed;
 }
 export { AgeTransitionCivSelect as default };

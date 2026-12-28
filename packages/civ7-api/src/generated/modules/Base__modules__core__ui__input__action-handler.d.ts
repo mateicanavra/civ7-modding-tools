@@ -4,6 +4,7 @@
  * @description Input point for inputs gestures raised as 'actions'; includes all gamepad input.
  */
 import { InputEngineEvent } from "/core/ui/input/input-support.js";
+export declare const DEBUG_DISABLE_TOUCH_LISTENERS = false;
 declare class ActionHandlerSingleton {
     private static Instance;
     private _deviceType;

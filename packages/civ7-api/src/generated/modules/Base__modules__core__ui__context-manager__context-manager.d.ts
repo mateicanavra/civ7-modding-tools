@@ -11,6 +11,7 @@ export interface PushProperties<PanelOptions = never, Attributes = Record<string
     attributes?: Attributes;
     panelOptions?: PanelOptions;
     viewChangeMethod?: UIViewChangeMethod;
+    dontFocus?: boolean;
 }
 export interface PopProperties {
     mustExist?: boolean;

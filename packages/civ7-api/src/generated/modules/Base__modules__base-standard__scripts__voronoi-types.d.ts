@@ -37,6 +37,14 @@ export declare enum HexDirection {
     NorthWest = 5,
     _Length = 6
 }
+export declare const EvenRowDeltas: [
+    number,
+    number
+][];
+export declare const OddRowDeltas: [
+    number,
+    number
+][];
 export declare function isLand(terrainType: TerrainType): terrainType is TerrainType.Flat | TerrainType.Rough | TerrainType.Mountainous;
 export declare function isWater(terrainType: TerrainType): terrainType is TerrainType.Ocean | TerrainType.Coast | TerrainType.NavRiver;
 export declare enum BiomeType {
@@ -89,17 +97,26 @@ export declare enum VariantOverrideType {
 }
 export type ParameterSpecNode = ParameterSpec | ParameterSpecGroup;
 export type ParameterSpecRecord = Record<string, ParameterSpecNode>;
-export interface ParameterSpec {
+interface ParameterSpecCommon {
     visible?: boolean;
     label: string;
     description?: string;
     default: ConfigValueType;
-    min?: number;
-    max?: number;
-    step?: number;
     locked?: boolean;
     unified?: boolean;
 }
+interface ParameterSpecValue extends ParameterSpecCommon {
+    min?: number;
+    max?: number;
+    step?: number;
+}
+interface ParameterSpecSelect extends ParameterSpecCommon {
+    options: {
+        label: string;
+        value: number;
+    }[];
+}
+export type ParameterSpec = ParameterSpecValue | ParameterSpecSelect;
 export interface ParameterSpecGroup {
     visible?: boolean;
     label: string;
@@ -128,3 +145,39 @@ export interface VectorField {
     sampleUV(u: number, v: number): float2;
     sampleSigned(x: number, y: number): float2;
 }
+export declare enum WrapType {
+    None = 0,
+    WrapX = 1,
+    WrapY = 2,
+    WrapXY = 3
+}
+export interface RuleSetting {
+    className: string;
+    isActive: boolean;
+    weight: number;
+    record: object;
+}
+export type RuleSchema = Record<string, Partial<RuleConfigType> & Pick<RuleConfigType, "className">>;
+export type RulesSchema<T extends string> = Record<T, RuleSchema>;
+export interface GeneratorRuleSchema {
+    name: string;
+    setting: RuleSetting;
+}
+export type GeneratorSchemaGroupChildren = {
+    type: "configs";
+    data: GeneratorSchema;
+} | {
+    type: "rules";
+    data: GeneratorRuleSchema[];
+};
+export declare abstract class GeneratorSchemaGroup {
+    groupLabel: string;
+    childCount?: number;
+    children: GeneratorSchemaGroupChildren;
+}
+export type GeneratorSchema = Record<string, ParameterSpec | GeneratorSchemaGroup>;
+export type GeneratorSettingGroup = Record<string, number | boolean>;
+export interface GeneratorSettingRecord {
+    [key: string]: number | string | boolean | GeneratorSettingRecord | GeneratorSettingRecord[] | GeneratorSettingGroup | GeneratorSettingGroup[] | undefined;
+}
+export {};

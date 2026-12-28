@@ -38,6 +38,7 @@ declare class CommanderInteractModel {
     private _hasActions;
     private _hasData;
     private _currentArmyCommander;
+    private _currentCommanderID;
     private _currentReinforcements;
     private _commanderActions;
     private _OnUpdate?;

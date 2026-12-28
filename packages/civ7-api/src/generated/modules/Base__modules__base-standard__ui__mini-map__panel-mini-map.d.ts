@@ -1,30 +1,30 @@
 /**
  * @file panel-mini-map.ts
  * @copyright 2021 - 2026, Firaxis Games
- * @description Mini-map panel, and lens/pennant dispaly
+ * @description Mini-map panel
  */
 import FxsActivatable from "/core/ui/components/fxs-activatable.js";
-import { LensLayerName } from "/core/ui/lenses/lens-manager.js";
 import Panel from "/core/ui/panel-support.js";
-export declare class MinimapSubpanel extends Panel {
-    constructor(root: ComponentRoot);
-    close(): void;
-}
+import { MinimapSubpanel } from "/base-standard/ui/mini-map/minimap-support.js";
 declare class Subpanel {
     button?: ComponentRoot<FxsActivatable>;
     panel?: MinimapSubpanel;
-    container: any;
+    container?: HTMLDivElement;
     tag: keyof HTMLElementTagNameMap;
-    constructor(tag: keyof HTMLElementTagNameMap);
+    isCustomContext: boolean;
+    constructor(tag: keyof HTMLElementTagNameMap, isCustomContext?: boolean);
 }
 export declare class PanelMiniMap extends Panel {
     readonly SMALL_SCREEN_MODE_MAX_HEIGHT = 768;
     readonly SMALL_SCREEN_MODE_MAX_WIDTH = 1800;
+    readonly MAX_ASPECT_RATIO = 2.2;
+    readonly MIN_ASPECT_RATIO = 1;
     private chatPanelState;
     private lensPanelState;
     private subpanels;
     private activeSubpanel;
     private subpanelContainer;
+    private readonly gamepadPanelOrder;
     private miniMapChatButton;
     private miniMapLensButton;
     private miniMapRadialButton;
@@ -33,6 +33,8 @@ export declare class PanelMiniMap extends Panel {
     private radialNavHelpContainer;
     private lensActionNavHelpContainer;
     private toggleLensActionNavHelp;
+    private nextSubpanelNavHelpContainer;
+    private nextSubpanelActionNavHelp;
     private chatPanel;
     private lensPanel;
     private lensPanelComponent?;
@@ -48,12 +50,16 @@ export declare class PanelMiniMap extends Panel {
     private mapWidth;
     private mapTopBorderTiles;
     private mapBottomBorderTiles;
+    private readonly bumperOverrides;
     private showHighlightListener;
     private hideHighlightListener;
     private resizeListener;
     private activeDeviceTypeListener;
     private toggleMiniMapListener;
     private hideMiniMapListener;
+    private minimapNavSubpanelListener;
+    private navigateInputListener;
+    private bumperOverrideListener;
     private minimapImageEngineInputListener;
     private engineInputListener;
     private engineInputCaptureListener;
@@ -61,17 +67,31 @@ export declare class PanelMiniMap extends Panel {
     private readonly cursorUpdatedListener;
     private readonly socialPanelOpenedListener;
     private choosersVisible;
+    private previousLensPresentation;
     constructor(root: ComponentRoot);
     onInitialize(): void;
     onAttach(): void;
     onDetach(): void;
-    addSubpanel<T extends keyof HTMLElementTagNameMap>(targetClassName: T, tooltipKey: string, iconPath: string): void;
+    private updateLensNavHelpAction;
+    private updateSubpanelNavHelp;
+    addSubpanel<T extends keyof HTMLElementTagNameMap>(targetClassName: T, tooltipKey: string, iconPath: string, customContext?: boolean): any;
+    private onContextOpen;
     private onContextClose;
     private onActiveLensChanged;
+    private setMinimapVisibility;
     private panInProgress;
     private onMinimapImageEngineInput;
     private onSocialPanelOpened;
     private onCursorUpdated;
+    private onMinimapNavSubpanel;
+    getCurrentGamepadSubpanelTag(): string | null;
+    openSubpanelByTag(tag: string, force?: boolean): boolean;
+    /**
+     * Cycles through the gamepad subpanels in the specified direction.
+     * @param direction The direction to cycle the subpanel. Use 1 for next and -1 for previous.
+     */
+    cycleGamepadSubpanel(navAction: InputNavigationAction): void;
+    private onNavigateInput;
     private onEngineInput;
     private onEngineInputCapture;
     private updateChatNavHelp;
@@ -80,78 +100,25 @@ export declare class PanelMiniMap extends Panel {
     private updateRadialButton;
     private updateLensButton;
     private updateRadialNavHelpContainer;
+    private onBumperOverride;
+    private updateNavHelpVisibility;
+    private updateButtonSelectionVisuals;
     private updateLensActionNavHelp;
     private onResize;
     private onActiveDeviceTypeChanged;
     private isScreenSmallMode;
-    /**
-     * Create the button to toggle the lens panel
-     * @returns the button element
-     */
     private createButton;
-    /**
-     * Create the button to toggle the chat panel
-     * @returns the button element
-     */
     private createMinimapChatButton;
-    /**
-     * Create the button to open the radial menu
-     * @returns the button element
-     */
     private createMinimapRadialButton;
     closeSubpanels(): void;
     toggleSubpanel(subpanel: Subpanel, force?: boolean): boolean;
     private createChatPanel;
-    /**
-     * Expand or collapse the chat panel
-     * @returns true if panel should be expanded
-     */
-    toggleChatPanel: () => boolean;
-    /**
-     * Expand or collapse the lens panel
-     * @returns true if panel should be expanded
-     */
-    toggleLensPanel: (force?: boolean) => boolean;
+    toggleChatPanel(force?: boolean): boolean;
+    toggleLensPanel(force?: boolean): boolean;
     private onHideMiniMap;
     private onShowHighlight;
     private onHideHighlight;
     private onToggleMiniMap;
-}
-export declare const ToggleMiniMapEventName = "toggle-mini-map-event";
-export declare class ToggleMiniMapEvent extends CustomEvent<{
-    value: boolean;
-}> {
-    constructor(value: boolean);
-}
-export declare const HideMiniMapEventName = "hide-mini-map-event";
-export declare class HideMiniMapEvent extends CustomEvent<{
-    value: boolean;
-}> {
-    constructor(value: boolean);
-}
-export declare class LensPanel extends MinimapSubpanel {
-    private lensPanel;
-    private readonly lensRadioButtonContainer;
-    private readonly layerCheckboxContainer;
-    private layerElementMap;
-    constructor(root: ComponentRoot);
-    onInitialize(): void;
-    onAttach(): void;
-    onDetach(): void;
-    onReceiveFocus(): void;
-    createShowMinimapCheckbox(): any;
-    createLayerCheckbox(caption: string, layerType: LensLayerName, tooltip?: string): void;
-    private createLensButton;
-    private onLensLayerEnabled;
-    private onLensLayerDisabled;
-}
-declare global {
-    interface HTMLElementTagNameMap {
-        "lens-panel": ComponentRoot<LensPanel>;
-    }
-    interface HTMLElementEventMap {
-        [ToggleMiniMapEventName]: ToggleMiniMapEvent;
-        [HideMiniMapEventName]: HideMiniMapEvent;
-    }
+    private getMapAspectRatio;
 }
 export {};

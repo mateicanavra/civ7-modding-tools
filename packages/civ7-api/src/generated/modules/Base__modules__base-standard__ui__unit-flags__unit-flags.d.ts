@@ -14,6 +14,7 @@ export declare class GenericUnitFlag extends Component implements UnitFlagType {
     private readonly SPACING;
     private readonly BASE_OFFSET;
     private disposeTooltips;
+    private tooltipRoot;
     private unitArmyStatsRoot;
     private unitHealthRoot;
     private unitHealthBar;
@@ -26,6 +27,7 @@ export declare class GenericUnitFlag extends Component implements UnitFlagType {
      * TODO - The unit world anchor should be able to incorporate this offset in C++ to avoid constantly recalculating this in Script.
      */
     private flagOffset;
+    private lastUnitLocation;
     onAttach(): void;
     onUnload(): void;
     onDetach(): void;

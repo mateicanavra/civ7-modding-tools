@@ -153,6 +153,8 @@ describe("Civ7 map-script module resolution", () => {
         "type FeatureType = number;",
         "type ResourceType = number;",
         // Native engine ambient, opaque here: this fixture tests resolution, not its fields.
+        "interface MapInitializationParams { readonly __nativeMapInitializationParams: unique symbol }",
+        "type ContinentTypes = number;",
         "interface ResourceDefinition { readonly __nativeResourceDefinition: unique symbol }",
         "interface ContinentBoundary { west: number; east: number; south: number; north: number }",
         "interface ParameterSpecGroup { readonly [key: string]: unknown }",
@@ -224,7 +226,7 @@ describe("Civ7 map-script module resolution", () => {
     const mappedShards = Object.values(generatedConfig.compilerOptions.paths).map(
       ([declaration]) => declaration
     );
-    expect(Object.keys(generatedConfig.compilerOptions.paths)).toHaveLength(24);
+    expect(Object.keys(generatedConfig.compilerOptions.paths)).toHaveLength(31);
     expect(Object.keys(generatedConfig.compilerOptions.paths).some((id) => id.includes("*"))).toBe(
       false
     );

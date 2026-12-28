@@ -10,6 +10,8 @@ import { projectDeclarationRealms } from "../../src/realms.js";
 const roots: string[] = [];
 const earthMapFile = "{base-standard}maps/EarthMaps/Earth_Huge.Civ7Map";
 const earthMapPath = "Base/modules/base-standard/maps/EarthMaps/Earth_Huge.Civ7Map";
+const randomMapFile = "{base-standard}maps/EarthMaps/Earth_Huge_Random.Civ7Map";
+const randomMapPath = "Base/modules/base-standard/maps/EarthMaps/Earth_Huge_Random.Civ7Map";
 const earthMapBytes = "opaque map fixture\0";
 
 async function tempRoot(): Promise<string> {
@@ -24,7 +26,10 @@ async function write(root: string, path: string, contents: string): Promise<void
   await writeFile(absolutePath, contents);
 }
 
-function mapConfig(scriptCount = 14, nonScriptFiles: readonly string[] = [earthMapFile]): string {
+function mapConfig(
+  scriptCount = 15,
+  nonScriptFiles: readonly string[] = [earthMapFile, randomMapFile]
+): string {
   const files = Array.from(
     { length: scriptCount },
     (_, index) => `{base-standard}maps/map-${index}.js`
@@ -35,7 +40,7 @@ function mapConfig(scriptCount = 14, nonScriptFiles: readonly string[] = [earthM
 }
 
 function catalog(): ModuleCatalog {
-  const mapIds = Array.from({ length: 14 }, (_, index) => `/base-standard/maps/map-${index}.js`);
+  const mapIds = Array.from({ length: 15 }, (_, index) => `/base-standard/maps/map-${index}.js`);
   const declarationModuleIds = [
     ...mapIds,
     "/core/game-child.js",
@@ -112,6 +117,7 @@ describe("official declaration realms", () => {
     );
     await write(root, "Base/modules/base-standard/config/config.xml", mapConfig());
     await write(root, earthMapPath, earthMapBytes);
+    await write(root, randomMapPath, earthMapBytes);
 
     const realms = await projectDeclarationRealms(root, catalog(), [
       edge("/core/shell-root.js", "/core/shared.js"),
@@ -131,8 +137,8 @@ describe("official declaration realms", () => {
       { virtualId: "/core/compiled-root.js", status: "compiled-only" },
     ]);
     expect(realms.game.moduleIds).toEqual(["/core/game-child.js", "/core/game-root.js"]);
-    expect(realms.map.roots).toHaveLength(14);
-    expect(realms.map.moduleIds).toHaveLength(16);
+    expect(realms.map.roots).toHaveLength(15);
+    expect(realms.map.moduleIds).toHaveLength(17);
     expect(realms.map.moduleIds).toContain("/core/leaf.js");
     expect(realms.shell.moduleIds).not.toContain("/core/not-reached.js");
     expect(realms.rootEvidence).not.toContainEqual(
@@ -149,25 +155,26 @@ describe("official declaration realms", () => {
         size: Buffer.byteLength(earthMapBytes),
         sha256: createHash("sha256").update(earthMapBytes).digest("hex"),
       },
+      expect.objectContaining({ rowIndex: 8, file: randomMapFile, assetPath: randomMapPath }),
     ]);
     expect(realms.rootEvidence).not.toContainEqual(expect.objectContaining({ file: earthMapFile }));
     expect(realms.map.moduleIds.every((id) => id.endsWith(".js"))).toBe(true);
-    expect(realms.map.roots[7]).toMatchObject({ rowIndex: 8 });
+    expect(realms.map.roots[7]).toMatchObject({ rowIndex: 9 });
   });
 
   test("rejects the stale twelve-row corpus rather than admitting both profiles", async () => {
     const root = await tempRoot();
     await write(root, "Base/modules/base-standard/config/config.xml", mapConfig(12, []));
     await expect(projectDeclarationRealms(root, catalog(), [])).rejects.toThrow(
-      "exactly 15 map rows"
+      "exactly 17 map rows"
     );
   });
 
-  test("refuses fifteen JavaScript rows instead of the admitted mixed map corpus", async () => {
+  test("refuses seventeen JavaScript rows instead of the admitted mixed map corpus", async () => {
     const root = await tempRoot();
-    await write(root, "Base/modules/base-standard/config/config.xml", mapConfig(15, []));
+    await write(root, "Base/modules/base-standard/config/config.xml", mapConfig(17, []));
     await expect(projectDeclarationRealms(root, catalog(), [])).rejects.toThrow(
-      "expected 14 JavaScript roots and 1 non-script map; found 15 and 0"
+      "expected 15 JavaScript roots and 2 non-script maps; found 17 and 0"
     );
   });
 
@@ -180,7 +187,11 @@ describe("official declaration realms", () => {
     "{other}maps/EarthMaps/Earth_Huge.Civ7Map",
   ])("refuses unsupported or non-canonical map rows: %s", async (file) => {
     const root = await tempRoot();
-    await write(root, "Base/modules/base-standard/config/config.xml", mapConfig(14, [file]));
+    await write(
+      root,
+      "Base/modules/base-standard/config/config.xml",
+      mapConfig(15, [file, randomMapFile])
+    );
     await expect(projectDeclarationRealms(root, catalog(), [])).rejects.toThrow(
       /Official Base map row has an? (unsupported non-script|invalid|non-canonical) File/
     );
@@ -209,6 +220,7 @@ describe("official declaration realms", () => {
       "non-script map asset is empty"
     );
     await write(root, earthMapPath, earthMapBytes);
+    await write(root, randomMapPath, earthMapBytes);
     const original = await projectDeclarationRealms(root, catalog(), []);
     await write(root, earthMapPath, `${earthMapBytes}changed`);
     const changed = await projectDeclarationRealms(root, catalog(), []);

@@ -1,3 +1,4 @@
+import type { Accessor } from "solid-js";
 import { JSX, ParentComponent, Setter } from "solid-js";
 import { TriggerHost, TriggerProps, TriggerType } from "/core/ui-next/components/trigger.js";
 export declare class PopupContextProvider implements TriggerHost {

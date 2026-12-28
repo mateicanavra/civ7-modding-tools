@@ -51,10 +51,6 @@ export interface ActivatableProps extends JSX.HTMLAttributes<HTMLDivElement> {
     navTrayText?: string;
     /** Event which triggers when the control is activated either through hotkey, mouse click, touch, or other user interaction */
     onActivate?: () => void;
-    /** Event which triggers when this control loses controller focus */
-    onBlur?: () => void;
-    /** Event which triggers when this control gains controller focus */
-    onFocus?: () => void;
     /** Auto focus this element? */
     autoFocus?: boolean;
     /** Engine input passthrough */

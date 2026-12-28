@@ -3,6 +3,7 @@
 /// <reference path="../../modules/Base__modules__base-standard__maps__continents-plus.d.ts" />
 /// <reference path="../../modules/Base__modules__base-standard__maps__continents-voronoi.d.ts" />
 /// <reference path="../../modules/Base__modules__base-standard__maps__continents.d.ts" />
+/// <reference path="../../modules/Base__modules__base-standard__maps__donut-voronoi.d.ts" />
 /// <reference path="../../modules/Base__modules__base-standard__maps__fractal-voronoi.d.ts" />
 /// <reference path="../../modules/Base__modules__base-standard__maps__fractal.d.ts" />
 /// <reference path="../../modules/Base__modules__base-standard__maps__pangaea-plus.d.ts" />

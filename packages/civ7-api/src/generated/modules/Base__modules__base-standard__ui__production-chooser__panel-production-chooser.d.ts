@@ -5,12 +5,10 @@
  */
 import Panel from "/core/ui/panel-support.js";
 import { ProductionChooserItemData, ProductionPanelCategory } from "/base-standard/ui/production-chooser/production-chooser-helpers.js";
-import "/base-standard/ui-next/components/production-chooser-item.js";
-import "/base-standard/ui-next/components/production-chooser-unique-quarter-item.js";
+import "/base-standard/ui-next/screens/production-chooser/production-chooser-item.js";
 import "/base-standard/ui/yield-bar-base/yield-bar-base.js";
 import "/base-standard/ui/production-chooser/town-focus-section.js";
 import "/base-standard/ui/production-chooser/town-unrest-display.js";
-import "/base-standard/ui/production-chooser/last-production-section.js";
 export declare class ProductionChooserScreen extends Panel {
     readonly SMALL_SCREEN_MODE_MAX_HEIGHT = 900;
     readonly SMALL_SCREEN_MODE_MAX_WIDTH = 1700;
@@ -66,12 +64,13 @@ export declare class ProductionChooserScreen extends Panel {
     private readonly buildQueue;
     private readonly prevCityButton;
     private readonly nextCityButton;
-    private readonly productionPurchaseContainer;
+    private readonly productionContentHeaderContainer;
     private readonly productionPurchaseTabBar;
     private readonly showCityDetailsButton;
     private readonly townFocusSection;
-    private readonly lastProductionSection;
     private readonly townUnrestDisplay;
+    private readonly productionChooserModSlotTop;
+    private readonly productionChooserWarning;
     private readonly townPurchaseLabel;
     private readonly viewHiddenCheckbox;
     private readonly productionAccordion;
@@ -122,7 +121,7 @@ export declare class ProductionChooserScreen extends Panel {
     private updateItemElementMap;
     private realizeCategory;
     updateCategories(items: Record<ProductionPanelCategory, ProductionChooserItemData[]>): void;
-    private updateItems;
+    updateItems: any;
     private updateCityName;
     private isCityCapReached;
     private updateUpgradeToCityButton;

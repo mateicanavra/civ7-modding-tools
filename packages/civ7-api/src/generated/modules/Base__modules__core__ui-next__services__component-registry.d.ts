@@ -1,6 +1,16 @@
+/**
+ * @file component-registry.tsx
+ * @copyright 2026, Firaxis Games
+ * @description SolidJS component registry for managing overridable components and their extensions.
+ */
 import { Component, type Accessor, type Setter } from "solid-js";
 import { PreloadedImage } from "/core/ui-next/utilities/image-cache.js";
+import { Mutator } from "/core/ui-next/utilities/solid-utilities.js";
 import { PreloadedStyle } from "/core/ui-next/utilities/style-cache.js";
+export type ComponentRegisteredExtensions = Map<string, [
+    Accessor<Component[]>,
+    Mutator<Component[]>
+]>;
 type WrappedComponent<T extends Record<string, any>, U extends Component<T>> = {
     factoryName: string;
     factory: Accessor<U>;
@@ -8,7 +18,27 @@ type WrappedComponent<T extends Record<string, any>, U extends Component<T>> = {
     overridePriority: number;
     cachedImages: Promise<PromiseSettledResult<PreloadedImage>[]> | undefined;
     cachedStyles: Promise<PreloadedStyle[]> | undefined;
+    registerExtension: (name: string, extension: Component) => void;
+    removeExtension: (name: string, extension: Component) => void;
 } & U;
+export interface ExtensibleComponentBase {
+    getExtensionContext: () => (name?: string) => Accessor<Component[]>;
+    hasExtensions: (name?: string) => boolean;
+}
+type ExtensibleComponent<T extends Record<string, any>, U extends Component<T>> = {
+    /**
+     * Registers an extension component to the specified extension slot.
+     * @param name The name of the extension slot
+     * @param extension The extension component to register
+     */
+    registerExtension: (name: string, extension: Component) => void;
+    /**
+     * Removes an extension component from the specified extension slot.
+     * @param name The name of the extension slot
+     * @param extension The extension component to remove
+     */
+    removeExtension: (name: string, extension: Component) => void;
+} & ExtensibleComponentBase & U;
 export declare const componentRegistered: any, setComponentRegistered: any;
 export interface ComponentOptions<T extends Record<string, any>, U extends Component<T>> {
     name: string;
@@ -16,6 +46,14 @@ export interface ComponentOptions<T extends Record<string, any>, U extends Compo
     overridePriority?: number;
     styles?: string[];
     images?: string[];
+}
+export interface ComponentExtensionContextProvider {
+    /**
+     * Gets the extensions registered under the given name.
+     * @param name The name of the extension slot
+     * @returns An accessor for the array of extension components
+     */
+    getExtensions: (name: string) => Component[];
 }
 /**
  * The Component Registry
@@ -52,7 +90,7 @@ declare class ComponentRegistryImpl {
      * @param options The component options to set
      * @returns The registered overridable component
      */
-    register<T extends Record<string, any>, U extends Component<T>>(options: ComponentOptions<T, U>): U;
+    register<T extends Record<string, any>, U extends Component<T>>(options: ComponentOptions<T, U>): ExtensibleComponent<T, U>;
     /**
      * A simplified way to register a component if no options are required
      * ```ts
@@ -61,9 +99,9 @@ declare class ComponentRegistryImpl {
      * @param name The name of the component - only used for registration and overrides
      * @param createInstance The component factory function
      * @param overridePriority The component registered with the highest override priority will be used. Default: 0
-     * @returns The registered overridable component
+     * @returns The registered overridable component, can be extened with registerExtension and an <ExtensionSlot>
      */
-    register<T extends Record<string, any>, U extends Component<T>>(name: string, createInstance: U, overridePriority?: number): U;
+    register<T extends Record<string, any>, U extends Component<T>>(name: string, createInstance: U, overridePriority?: number): ExtensibleComponent<T, U>;
     /**
      * Gets a registered component from the component registry.
      * Will return a wrapper that points the component factory with the highest override priority.

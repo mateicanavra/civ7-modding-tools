@@ -1,3 +1,4 @@
+import { VoronoiMap } from "/base-standard/scripts/voronoi_maps/map-common.js";
 export declare function needHumanNearEquator(): boolean;
 export declare function getDistanceFromContinentCenter(iX: number, iY: number, iContinentBottomRow: number, iContinentTopRow: number, iWestContinentLeftCol: number, iWestContinentRightCol: number, iEastContinentLeftCol: number, iEastContinentRightCol: number): number;
 export declare function getMaxDistanceFromContinentCenter(iX: number, iContinentBottomRow: number, iContinentTopRow: number, iWestContinentLeftCol: number, iWestContinentRightCol: number, iEastContinentLeftCol: number, iEastContinentRightCol: number): number;
@@ -24,3 +25,4 @@ export declare function determineYShift(iWidth: number, iHeight: number): number
 export declare function createOrganicLandmasses(iWidth: number, iHeight: number, continent1: ContinentBoundary, continent2: ContinentBoundary, iFractalGrain: number, iWaterPercent: number, iLargestContinentPercent: number): void;
 export declare function clearContinent(continent: ContinentBoundary): void;
 export declare function markLandmassRegionId(continent: ContinentBoundary, id: number): void;
+export declare function commonRequestMapData<MapType extends VoronoiMap>(ctor: new () => MapType): (initParams: MapInitializationParams) => void;

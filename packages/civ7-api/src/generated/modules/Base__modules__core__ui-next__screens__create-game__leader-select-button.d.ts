@@ -5,7 +5,6 @@ export declare const LeaderPortrait: any;
 export interface LeaderSelectButtonBaseProps extends ActivatableProps {
     isLocked: boolean;
     isSelected: boolean;
-    onFocus?: () => void;
     class?: string;
 }
 export declare const LeaderSelectButtonBase: any;

@@ -69,6 +69,8 @@ declare class BuildingPlacementManagerClass {
     private _selectedPlotIndex;
     get selectedPlotIndex(): Readonly<PlotIndex | null>;
     set selectedPlotIndex(plotIndex: PlotIndex | null);
+    private _IncompleteDistricts;
+    get IncompleteDistricts(): readonly float2[];
     isRepairing: boolean;
     initializePlacementData(cityID: ComponentID): void;
     selectPlacementData(cityID: ComponentID, operationResult: OperationResult, constructible: ConstructibleDefinition): void;

@@ -1,3 +1,4 @@
+import type { Accessor } from "solid-js";
 /**
  * @file dropdown.tsx
  * @copyright 2026, Firaxis Games

@@ -55,6 +55,7 @@ export interface PauseMenuContextModel {
     onClickCollapseAddons: () => void;
     onClickCollapseMods: () => void;
     onClickJoinCode: () => void;
+    onClickMultiplayerPause: () => boolean;
     isAddonCollapsed: boolean;
     isModsCollapsed: boolean;
     isMultiplayer: boolean;
