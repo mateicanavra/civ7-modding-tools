@@ -24,8 +24,5 @@
   },
   "dependencies": {
     "effect": "catalog:"
-  },
-  "engines": {
-    "node": "24.24.0"
   }
 }

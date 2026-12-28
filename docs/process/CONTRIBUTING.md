@@ -6,6 +6,11 @@ This repository is a Bun + Nx monorepo.
 - Node 24.24.0 (see `.nvmrc`)
 - Bun 1.5.0 (see `.bun-version`)
 
+The root `package.json` declares these versions in `engines.node` and
+`packageManager` for the whole workspace, including MapGen Studio. The
+published SDK also declares its Node version in `packages/sdk/package.json`
+for consumers who install it separately.
+
 Select both versions before installing dependencies. For example, from
 the repo root you can use mise to open a shell with the workspace tools
 first on `PATH`. This can install missing versions under mise. Exit the

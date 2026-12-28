@@ -29,8 +29,5 @@
     "@swooper/mapgen-core": "workspace:*",
     "@swooper/mapgen-viz": "workspace:*",
     "typebox": "catalog:"
-  },
-  "engines": {
-    "node": "24.24.0"
   }
 }
