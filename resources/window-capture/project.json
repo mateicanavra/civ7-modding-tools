@@ -11,7 +11,7 @@
         "cwd": "resources/window-capture"
       },
       "cache": true,
-      "inputs": ["default", "{projectRoot}/providers/**/*.ts"],
+      "inputs": ["default", "{workspaceRoot}/resources/window-capture/providers/**/*.ts"],
       "outputs": ["{projectRoot}/dist/**", "{projectRoot}/tsconfig.tsbuildinfo"]
     },
     "typecheck": {
