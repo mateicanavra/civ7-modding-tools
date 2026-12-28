@@ -6,6 +6,7 @@
 
 ## Collaboration
 
+- [Civ VII domain stewards](process/STEWARDS.md) - Who to ask and how to work together
 - [Contributing](process/CONTRIBUTING.md) — Contribution guidelines
 - [Graphite Workflow](process/GRAPHITE.md) — Stacked PR workflow
 - [Linear Conventions](process/LINEAR.md) — Issue management conventions
@@ -22,4 +23,4 @@
 
 ## Current Projects
 
-- [Swooper Maps](projects/swooper-maps/) — Map generation mod development
+- [Swooper Maps](projects/native-map-controls/WORKSTREAM.md) — Map generation mod development
