@@ -11,6 +11,7 @@ vi.mock("../../src/features/civ7Setup/seedPolicy", async (importOriginal) => {
 });
 
 import { type UseBrowserRunArgs, useBrowserRun } from "../../src/app/hooks/useBrowserRun";
+import { STUDIO_AUTHORING_STATE_KEY } from "../../src/features/studioState/persistence";
 import { getRecipeArtifacts } from "../../src/recipes/catalog";
 import { useAuthoringStore } from "../../src/stores/authoringStore";
 import { useRunStore } from "../../src/stores/runStore";
@@ -201,9 +202,13 @@ describe("useBrowserRun revision state", () => {
 
   it("rerolls to one persisted seed and revision with Auto-run disabled", () => {
     const { result, runnerActions } = setup();
+    const stored = (): unknown =>
+      JSON.parse(jsdom.window.localStorage.getItem(STUDIO_AUTHORING_STATE_KEY) ?? "null");
+    expect(stored()).toMatchObject({ seed: "123", gameSeed: "789" });
 
     act(() => result.current.reroll());
 
+    expect(stored()).toMatchObject({ seed: "456", gameSeed: "789" });
     const authored = useAuthoringStore.getState();
     expect(authored.seed).toBe("456");
     expect(authored.gameSeed).toBe("789");
