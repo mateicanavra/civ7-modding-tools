@@ -74,4 +74,4 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN_SDK }}
           NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN_SDK }}
           NPM_CONFIG_REGISTRY: https://npm.pkg.github.com
-        run: nx run civ7-sdk:publish:npm
+        run: bunx --no-install nx run civ7-sdk:publish:npm
