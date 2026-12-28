@@ -44,7 +44,7 @@ jobs:
     steps:
       - name: Decide whether to provision preview
         id: decide
-        uses: actions/github-script@v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
         with:
@@ -94,9 +94,10 @@ jobs:
             );
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.24.0
+          package-manager-cache: false
 
       - name: Install Railway CLI (pinned)
         if: steps.decide.outputs.has_token == 'true'
@@ -172,11 +173,11 @@ jobs:
         if: steps.finalize.outputs.should_preview == 'true'
         env:
           RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
+          EXPECTED_BRANCH: ${{ github.head_ref }}
         run: |
           set -euo pipefail
 
           ENV_NAME="${{ steps.decide.outputs.env_name }}"
-          EXPECTED_BRANCH="${{ github.head_ref }}"
 
           railway environment new "${ENV_NAME}" \
             --copy "${{ env.RAILWAY_BASE_ENVIRONMENT_ID }}" \
@@ -257,7 +258,7 @@ jobs:
 
       - name: Checkout PR branch
         if: steps.finalize.outputs.should_preview == 'true' && steps.envselect.outputs.ok == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.head_ref }}
 
@@ -332,7 +333,7 @@ jobs:
           railway environment delete "${ENV_ID}" -y --json >/dev/null || true
 
       - name: Comment preview status
-        uses: actions/github-script@v7
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           SHOULD_PREVIEW: ${{ steps.envselect.outputs.ok }}
           RAILWAY_OK: ${{ steps.finalize.outputs.railway_ok }}
