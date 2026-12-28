@@ -10,7 +10,7 @@ reporting lines, teams to provision or steps in a review.
 
 ### Engineering
 
-- [Platform](../../.codex/agents/civ7-platform-steward.toml) makes the supported way to compose, build and verify a capability work across the workspace. Ask why a package only runs after a local build.
+- [Platform](../../.codex/agents/civ7-platform-steward.toml) makes the supported way to compose, build and verify a capability work across the workspace. When a decision spans domains, trace one caller through a failure with the owners. Ask who can authorize the next effect and what evidence survives the loss of a dependency. The director uses that example to choose what to prove next.
 - [Testing Design](../../.codex/agents/civ7-testing-design-steward.toml) asks whether a plausible wrong result could still pass. Ask which cheaper test would catch it and what still needs the game.
 - [Delivery](../../.codex/agents/civ7-delivery-steward.toml) follows the selected artifact to its destination. Ask which copy was activated and whether the previous one can be restored.
 
@@ -28,7 +28,7 @@ reporting lines, teams to provision or steps in a review.
 
 ### Tools and workflows
 
-- [Map Operations](../../.codex/agents/civ7-map-operations-steward.toml) owns the lifetime of a map request across callers. Ask whether a run can start while a previous deployment is unresolved.
+- [Map Operations](../../.codex/agents/civ7-map-operations-steward.toml) owns shared admission and recovery across callers. Ask what would let a player stop autoplay while a standalone installer is busy.
 - [Studio](../../.codex/agents/civ7-studio-steward.toml) owns interactive editing, preview and recovery. Ask how the author can recognize which revision they are looking at without losing a draft.
 - [CLI and Automation](../../.codex/agents/civ7-cli-steward.toml) owns the operator and scripting contract. Ask whether an installed command conveys a refusal well enough for a script to stop safely.
 
@@ -63,8 +63,8 @@ portable method; consult [Local Study Viewers](LOCAL-VIEWERS.md).
 
 **An operator loses a reply.** For a player choice, Live Control reports
 the strongest fact tied to the original action and boot. Play decides what
-remains lawful. For Save or Run, Map Operations reconciles the original
-request instead. The caller may know the game is available again while the
+remains lawful. Map Operations reconciles the original shared request
+before admitting another. The game can be available again while the
 prior effect remains unknown. The CLI exit status or Studio control must not
 suggest repeating the action on that evidence. Testing Design can challenge
 this by changing the boot between dispatch and observation. Platform can
