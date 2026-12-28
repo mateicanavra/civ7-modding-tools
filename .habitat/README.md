@@ -1,9 +1,10 @@
 # Habitat Authority Tree
 
-This directory contains Civ7's durable Habitat policy. Habitat itself is
-installed development tooling: `@habitat-ai/cli@0.5.5` loads the exact
-`@habitat-ai/sdk@0.5.5` policy pack and executes this repository's admitted
-instances and compatibility rules.
+This directory contains Civ7's durable Habitat policy. The root
+[`package.json`](../package.json) pins `@habitat-ai/cli` as a development
+dependency. The CLI depends on an exact version of `@habitat-ai/sdk` and
+uses its policy pack to check this repository's admitted instances and
+compatibility rules.
 
 Shared authority owns `app@1`, `package@1`, `plugin@1`, `plugin-nx@1`,
 `provider@1`, and `resource@1`. This repository does not copy those laws.

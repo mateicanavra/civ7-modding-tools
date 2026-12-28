@@ -3,7 +3,7 @@
 This repository is a Bun + Nx monorepo.
 
 ## Prerequisites
-- Node 24.24.0 (see `.nvmrc`)
+- Node 26.15.1 (see `.nvmrc`)
 - Bun 1.5.0 (see `.bun-version`)
 
 The root `package.json` declares these versions in `engines.node` and
@@ -21,8 +21,10 @@ MISE_ACTIVATE_AGGRESSIVE=1 mise exec "node@$(cat .nvmrc)" "bun@$(cat .bun-versio
 ```
 
 If you already have both runtimes, you can put their binary directories
-first on the workspace shell's `PATH` instead. Check the selection in the
-shell that launches Git hooks, Nx, the Studio workbench and packaging.
+first on the workspace shell's `PATH` instead. Run the check below in the
+shell that launches Git hooks, Nx, the Studio workbench or packaging.
+For Codex desktop, check the environment used by setup and action shells
+before running setup. Both use `PATH` to find the workspace tools.
 
 ```bash
 node --version

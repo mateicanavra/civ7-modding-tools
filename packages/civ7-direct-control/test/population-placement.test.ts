@@ -436,6 +436,7 @@ async function startPlacementServer(
   const server = createServer((socket) => {
     let buffer = Buffer.alloc(0);
     socket.on("data", (chunk) => {
+      if (!Buffer.isBuffer(chunk)) throw new Error("Expected binary Civ7 Tuner data.");
       buffer = Buffer.concat([buffer, chunk]);
       for (;;) {
         const frame = parseRequest(buffer);
