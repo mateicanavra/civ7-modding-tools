@@ -18,6 +18,7 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "sharedGlobals": [
       "{workspaceRoot}/tsconfig*.json",
+      "{workspaceRoot}/bunfig.toml",
       "{workspaceRoot}/.nvmrc",
       "{workspaceRoot}/.bun-version",
       { "runtime": "node --version" },
