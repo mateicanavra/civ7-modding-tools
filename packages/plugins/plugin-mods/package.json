@@ -29,8 +29,5 @@
   "dependencies": {
     "@civ7/plugin-files": "workspace:*",
     "@civ7/plugin-git": "workspace:*"
-  },
-  "engines": {
-    "node": "24.24.0"
   }
 }

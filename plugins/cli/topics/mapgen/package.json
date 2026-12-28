@@ -39,8 +39,5 @@
     "@swooper/mapgen-diagnostics": "workspace:*",
     "@swooper/swooper-physics": "workspace:*",
     "tslib": "^2.8.1"
-  },
-  "engines": {
-    "node": "24.24.0"
   }
 }

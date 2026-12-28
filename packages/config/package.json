@@ -27,8 +27,5 @@
   },
   "dependencies": {
     "jsonc-parser": "^3.3.1"
-  },
-  "engines": {
-    "node": "24.24.0"
   }
 }

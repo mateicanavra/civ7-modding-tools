@@ -25,8 +25,5 @@
   "dependencies": {
     "effect": "catalog:",
     "typebox": "catalog:"
-  },
-  "engines": {
-    "node": "24.24.0"
   }
 }

@@ -20,8 +20,5 @@
   "dependencies": {
     "@hpcc-js/wasm": "^2.34.0",
     "fast-xml-parser": "^5.3.3"
-  },
-  "engines": {
-    "node": "24.24.0"
   }
 }

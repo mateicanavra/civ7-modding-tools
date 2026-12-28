@@ -29,8 +29,5 @@
     "@civ7/plugin-graph": "workspace:*",
     "@oclif/core": "^4.11.4",
     "tslib": "^2.8.1"
-  },
-  "engines": {
-    "node": "24.24.0"
   }
 }

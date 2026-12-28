@@ -18,8 +18,5 @@
     "test": "vitest run --project plugin-git",
     "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
   },
-  "dependencies": {},
-  "engines": {
-    "node": "24.24.0"
-  }
+  "dependencies": {}
 }
