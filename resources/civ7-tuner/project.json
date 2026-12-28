@@ -11,7 +11,7 @@
         "cwd": "resources/civ7-tuner"
       },
       "cache": true,
-      "inputs": ["default", "{projectRoot}/providers/**/*.ts"],
+      "inputs": ["default", "{workspaceRoot}/resources/civ7-tuner/providers/**/*.ts"],
       "outputs": ["{projectRoot}/dist/**", "{projectRoot}/tsconfig.tsbuildinfo"]
     },
     "typecheck": {
