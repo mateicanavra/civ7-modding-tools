@@ -100,7 +100,7 @@ const OFFICIAL_RESOURCE_ROWS = [
     1,
     [{ YieldType: "YIELD_FOOD", YieldChange: "1" }],
     [],
-    { minimumPerLandmass: 1, landmassUnique: false, adjacentToLand: true },
+    { minimumPerLandmass: 1, landmassUnique: false, adjacentToLand: true, staple: true },
     "placeable",
   ],
   [
@@ -186,7 +186,7 @@ const OFFICIAL_RESOURCE_ROWS = [
     "LOC_RESOURCE_IVORY_NAME",
     "LOC_ANT_RESOURCE_IVORY_TOOLTIP",
     "RESOURCECLASS_EMPIRE",
-    1,
+    0.5,
     ["AGE_ANTIQUITY", "AGE_EXPLORATION", "AGE_MODERN"],
     [
       {

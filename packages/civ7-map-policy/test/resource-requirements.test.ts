@@ -9,9 +9,15 @@ describe("unconditional resource requirements", () => {
     ).toEqual(["staple", "unlocks-civ"]);
   });
 
-  it("keeps roster-dependent resources out of the static requirement basis", () => {
+  it("includes fish as a staple without requiring a specific leader", () => {
     expect(
       getUnconditionalResourceRequirementBasisForAge("RESOURCE_FISH", "AGE_ANTIQUITY")
+    ).toEqual(["staple"]);
+  });
+
+  it("keeps roster-dependent resources out of the static requirement basis", () => {
+    expect(
+      getUnconditionalResourceRequirementBasisForAge("RESOURCE_INCENSE", "AGE_ANTIQUITY")
     ).toEqual([]);
   });
 
