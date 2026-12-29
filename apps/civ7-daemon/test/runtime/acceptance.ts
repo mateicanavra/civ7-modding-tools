@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, symlink } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createLocalClient } from "@civ7/local-api/client";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
+import { SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
 import { verifyMapConfigs } from "./map-configs.js";
@@ -177,12 +178,7 @@ try {
     const localDraft = { ...expected, origin: { serverInstanceId, serverStartedAt } };
     await local.saveDeploy.start({ requestId, ...localDraft });
     const lookup = { requestId, expected: localDraft };
-    const deadline = Date.now() + 5000;
-    while ((await local.saveDeploy.status(lookup)).status === "running") {
-      assert(Date.now() < deadline, "Second fixture Save did not settle");
-      await Bun.sleep(10);
-    }
-    assert.equal((await local.saveDeploy.status(lookup)).status, "complete");
+    assert.equal((await settledSave(local, lookup)).status, "complete");
     await assert.rejects(local.saveDeploy.status({ requestId, expected }), { code: "NOT_FOUND" });
     await assert.rejects(local.saveDeploy.start(save), { code: "CONFLICT" });
     assert.equal(f.attempts(), 2);
@@ -196,4 +192,72 @@ try {
   );
 } finally {
   await f.close();
+}
+
+async function settledSave(
+  api: typeof client,
+  lookup: Parameters<typeof client.saveDeploy.status>[0]
+) {
+  const deadline = Date.now() + 5000;
+  let receipt = await api.saveDeploy.status(lookup);
+  while (receipt.status === "running") {
+    assert(Date.now() < deadline, "Save did not settle");
+    await Bun.sleep(10);
+    receipt = await api.saveDeploy.status(lookup);
+  }
+  return receipt;
+}
+
+const stale = await sharedFixture();
+try {
+  const installed = join(stale.config.modsDirectory, SWOOPER_PHYSICS_MOD_ID);
+  await mkdir(installed);
+  await writeFile(join(installed, "previous"), "original");
+  const previous = await stat(installed);
+  const { serverInstanceId, serverStartedAt } = await stale.client.operations.current({});
+  const expected = {
+    canonicalConfig,
+    intent: "current" as const,
+    origin: { serverInstanceId, serverStartedAt },
+  };
+  const id = randomUUID();
+  await stale.client.saveDeploy.start({ requestId: id, ...expected });
+  await stale.verifyHeld(id);
+
+  // Change only a sibling label after the daemon captured the complete catalog.
+  const sibling = join(stale.catalog, "sundered-archipelago.config.json");
+  const original = await readFile(sibling, "utf8");
+  const map = JSON.parse(original);
+  const name = map.name.replace(/[a-z]/i, (c: string) => (c === "X" ? "Y" : "X"));
+  assert.notEqual(name, map.name);
+  const edited = original.replace(JSON.stringify(map.name), JSON.stringify(name));
+  assert.deepEqual(JSON.parse(edited), { ...map, name });
+  assert.equal(Buffer.byteLength(edited), Buffer.byteLength(original));
+  await writeFile(sibling, edited);
+  stale.release();
+
+  const receipt = await settledSave(stale.client, { requestId: id, expected });
+  assert.deepEqual(receipt, {
+    requestId: id,
+    status: "failed",
+    phase: "failed",
+    ok: false,
+    safeFailureCategory: "deployment",
+    saved: false,
+    recoveryActions: ["inspect-deploy-output"],
+  });
+  const current = await stale.cli(["operations", "current"], 0);
+  assert.deepEqual(current.result.saveDeploy, { active: null, recent: [receipt] });
+  assert.deepEqual((await readdir(stale.catalog)).sort(), stale.members);
+  assert.equal(await readFile(sibling, "utf8"), edited);
+  assert.equal((await stat(installed)).ino, previous.ino);
+  assert.deepEqual(await readdir(installed), ["previous"]);
+  assert.equal(await readFile(join(installed, "previous"), "utf8"), "original");
+  assert.equal(stale.attempts(), 1);
+  assert.equal(stale.connections(), 0);
+  console.log(
+    "Stale catalog refused: sibling edit and prior install preserved, new source removed."
+  );
+} finally {
+  await stale.close();
 }

@@ -206,28 +206,32 @@ describe("Save & Deploy", () => {
   });
 
   it.each(["selected", "sibling", "identical replacement", "redirect"])(
-    "supplies a synchronous freshness assertion covering the %s",
+    "refuses to promote a staged catalog after a change to the %s",
     async (kind) => {
       const f = await previousInstall();
+      const previous = await stat(f.installed);
       f.deployFiles.mockImplementation((input) => {
-        if (!("assertFresh" in input) || typeof input.assertFresh !== "function")
-          throw new Error("Missing freshness assertion");
         const { assertFresh } = input;
-        expect(assertFresh()).toBeUndefined();
-        const path = kind === "selected" ? f.target : f.sibling;
-        if (kind === "identical replacement" || kind === "redirect") {
-          const other = join(f.root, "other");
-          fs.renameSync(path, other);
-          if (kind === "redirect") fs.symlinkSync(other, path);
-          else fs.copyFileSync(other, path);
-        } else fs.writeFileSync(path, "concurrent");
-        assertFresh();
-        throw new Error("Accepted stale source");
+        if (!assertFresh) throw new Error("Missing freshness assertion");
+        return f.installation.deployFiles({
+          ...input,
+          assertFresh() {
+            const path = kind === "selected" ? f.target : f.sibling;
+            if (kind === "identical replacement" || kind === "redirect") {
+              const other = join(f.root, "other");
+              fs.renameSync(path, other);
+              if (kind === "redirect") fs.symlinkSync(other, path);
+              else fs.copyFileSync(other, path);
+            } else fs.writeFileSync(path, "concurrent");
+            return assertFresh();
+          },
+        });
       });
       await expect(f.ports.deployStable(f.source)).rejects.toThrow(
         /changed during Save|regular map source/
       );
       await f.verifyPrevious();
+      expect((await stat(f.installed)).ino).toBe(previous.ino);
       if (kind === "selected") {
         await expect(f.source.rollback()).rejects.toThrow("changed during Save");
         expect(await readFile(f.target, "utf8")).toBe("concurrent");

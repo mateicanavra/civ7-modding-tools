@@ -55,7 +55,7 @@ Node version and a local Chrome installation.
 
 The shared check uses **Save & Deploy As** to create “River Trial” in the
 built editor through an authenticated preview proxy. While the test holds
-the build open, the CLI sees the same request and a conflicting autoplay
+the catalog read open, the CLI sees the same request and a conflicting autoplay
 start is refused. The daemon closes its event stream, finishes the Save
 and shuts down. A replacement daemon listens at the same address.
 
@@ -64,10 +64,11 @@ selection remains and the Game bar has withheld **Saved**. After the exact
 lookup succeeds, Studio selects “River Trial” and enables Save again.
 The CLI confirms the same request. Save opens zero Tuner connections.
 
-The test producer stages a single fixture file. The daemon holds a separate
-claim on the temporary Mods directory and installs the staged bytes there.
-The check compares those bytes with the saved source. Verifying the full
-Swooper catalog build and loading it in Civ VII are separate checks.
+The fixture contains copies of the authored maps and an empty Mods
+directory. The daemon renders the catalog and installs it under its own
+claim. The check compares the installed River Trial script with the saved
+config and the built map program. It neither runs the release build nor
+loads the mod in Civ VII.
 
 The Game bar then connects to a loopback fixture running the built Controller
 with simulated game globals. Reviewing Start makes no changes. One explicit

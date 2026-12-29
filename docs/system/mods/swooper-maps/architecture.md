@@ -18,12 +18,13 @@ maps, metrics, visualizations and diagnostics. A preview runs the recipe
 with the headless adapter. It does not build or install a mod.
 
 `@swooper/map-realization` builds one private program for the game and
-returns file plans. The two callers supply different inputs:
+returns file plans for three workflows:
 
 | Caller | Input | Output and owner |
 | --- | --- | --- |
-| Release application | Selected, admitted catalog | Stable `mod-swooper-maps`. The app stages it. Standalone deployment or the daemon during Save installs it. |
-| Civ 7 daemon | Reread, admitted draft manifest | Temporary `mod-swooper-studio-run`. The daemon verifies and installs it beside the stable map mod. It never calls the release application for this plan. |
+| Release application | Shipped catalog at build time | Stages stable `mod-swooper-maps` for standalone deployment. |
+| Civ 7 daemon: Save | Current release members plus the exact saved revision | Renders and installs stable `mod-swooper-maps` directly. |
+| Civ 7 daemon: Run | Reread, admitted draft manifest | Verifies and installs temporary `mod-swooper-studio-run` beside the stable mod. |
 
 Each script supplies one data value to the same game program. The catalog
 uses the game's seed. A draft carries its requested calculation seed and
@@ -71,16 +72,27 @@ The receipt confirms what was deployed then. Check the current installation
 independently before any later write. Recovery grants no right to restore
 over another writer.
 
-Studio Save writes a validated config to the daemon's source directory.
-It sends the ID and SHA-256 of the serialized bytes to Nx.
-`swooper-physics-mod:deploy:studio` depends on an uncached
-`build:studio-deploy` that verifies the source before parsing the same bytes.
-It replaces or appends the selected config
-in the shipped catalog for this build and stages it in `dist/studio-deploy`.
-A Studio build without a selection is for inspection only. Editing a shipped
-config changes the next release. Adding a new ID does not.
+**Save & Deploy** writes the validated config to the daemon's source
+directory. The built definition fixes the release IDs and order. The
+daemon reads their current files and the saved revision from that
+directory, checking the saved bytes against the writer's digest. A
+release member keeps its position. A new ID joins this installation
+only; the next Save does not include earlier extra IDs.
 
-Each build records its intended paths and byte digests beside its tree
+The daemon renders the complete file plan using the built program.
+Under one installation claim it stages and verifies the files, checks
+each source again and replaces the previous installation. Missing,
+redirected or changed inputs stop replacement. After failure, the writer
+can undo its own source change only if that revision is still present.
+Save never runs Nx or uses the release application's output.
+
+**Standalone comparison.** `swooper-physics-mod:build:studio-deploy`
+can stage a reference in `dist/studio-deploy` with one saved revision
+overlaid on the shipped catalog. Without a selection this is for
+inspection only. A matching selected script does not verify its siblings
+or prove which operation installed it.
+
+Each standalone build records intended paths and byte digests beside its tree
 (`dist/mod.json` or `dist/studio-deploy.json`). The build refuses unexpected
 files. Inspect unexpected output before removing it and rebuilding. Do not
 copy an inventory from another build. Nx restores the release inventory
@@ -88,10 +100,9 @@ and tree together. Neither inventory ships in the mod.
 
 `nx run swooper-physics-mod:deploy` installs the ordinary release. For a
 saved revision use Studio Save & Deploy. Both install as `mod-swooper-maps`.
-The installer requires the requested mode, the saved revision for Studio
-and an exact staged copy before it replaces the prior installation.
-This verifies the installed files, not game activation. A temporary
-installation by itself cannot enable Run in Game.
+The standalone `deploy:studio` target requires an explicit Mods directory
+and a saved revision. None of these checks establishes that the game
+loaded the mod. Installing a temporary map cannot enable Run in Game.
 
 Do not hand-author shipped map wrappers or shipped `.config.ts` files. Generated
 TypeScript entrypoints and a tracked deployment tree are intentionally absent:
