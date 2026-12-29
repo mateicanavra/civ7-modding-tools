@@ -16,6 +16,7 @@ type Choice = MapLabel & { select(): void };
 
 export type MapPickerProps = {
   draft: MapLabel;
+  allowProjectMaps?: boolean;
   onOpenChange(open: boolean): void;
   dialog:
     | null
@@ -69,7 +70,12 @@ function Choices({
   );
 }
 
-export function MapPicker({ draft, dialog, onOpenChange }: MapPickerProps) {
+export function MapPicker({
+  draft,
+  dialog,
+  onOpenChange,
+  allowProjectMaps = true,
+}: MapPickerProps) {
   return (
     <Dialog open={dialog !== null} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
@@ -93,21 +99,26 @@ export function MapPicker({ draft, dialog, onOpenChange }: MapPickerProps) {
         </DialogHeader>
         {dialog?.kind === "choose" && (
           <>
-            <Button
-              variant="outline"
-              onClick={dialog.readProject}
-              disabled={dialog.project === "loading"}
-            >
-              Open project maps
-            </Button>
-            {dialog.project === "loading" && <p role="status">Reading project maps…</p>}
-            {dialog.project === "error" && (
-              <p role="alert">
-                Could not load project maps. Check the Studio connection or choose a bundled map.
-              </p>
-            )}
-            {typeof dialog.project !== "string" && (
-              <Choices title="Project maps" {...dialog.project} />
+            {allowProjectMaps && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={dialog.readProject}
+                  disabled={dialog.project === "loading"}
+                >
+                  Open project maps
+                </Button>
+                {dialog.project === "loading" && <p role="status">Reading project maps…</p>}
+                {dialog.project === "error" && (
+                  <p role="alert">
+                    Could not load project maps. Check the Studio connection or choose a bundled
+                    map.
+                  </p>
+                )}
+                {typeof dialog.project !== "string" && (
+                  <Choices title="Project maps" {...dialog.project} />
+                )}
+              </>
             )}
             <Choices title="Bundled maps" maps={dialog.bundled} />
           </>

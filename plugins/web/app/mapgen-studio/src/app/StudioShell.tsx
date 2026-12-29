@@ -50,6 +50,10 @@ export type StudioShellProps = {
 /** Wires the authoring, browser-run, and server-operation controllers into the Studio UI. */
 export function StudioShell(props: StudioShellProps) {
   const toast = useToast();
+  // The serving host declares the same-origin proxy. An outage never changes this capability.
+  const [hasLocalApi] = useState(() =>
+    Boolean(document.head.querySelector('meta[name="civ7-studio-rpc"][content="/rpc"]'))
+  );
   const { themePreference, cyclePreference } = props;
 
   // The authoring store owns the one complete config used by every execution path.
@@ -97,7 +101,7 @@ export function StudioShell(props: StudioShellProps) {
   const setExploreLayersExpanded = useViewStore((s) => s.setExploreLayersExpanded);
   const exploreWaterStatsExpanded = useViewStore((s) => s.exploreWaterStatsExpanded);
   const setExploreWaterStatsExpanded = useViewStore((s) => s.setExploreWaterStatsExpanded);
-  const stageView = useViewStore((s) => s.stageView);
+  const stageView = useViewStore((s) => (hasLocalApi ? s.stageView : "map"));
   const setStageView = useViewStore((s) => s.setStageView);
   const configEditingEnabled = useViewStore((s) => s.configEditingEnabled);
   const setConfigEditingEnabled = useViewStore((s) => s.setConfigEditingEnabled);
@@ -189,7 +193,7 @@ export function StudioShell(props: StudioShellProps) {
   // (architecture/10 §2). The query layer owns retry + refetch-on-focus (query client
   // defaults), replacing the prior hand-rolled load/retry/focus effect; the derived view
   // shapes are unchanged so `setupControlOptions` below consumes them as before.
-  const { savedSetupConfigs, setupCatalog } = useSetupDataQueries();
+  const { savedSetupConfigs, setupCatalog } = useSetupDataQueries(hasLocalApi);
 
   // Viz selection/exploration fixpoint (slice 2.7): owns `useVizState` + the full
   // stage/step/dataType/space/mode/variant/era/overlay cascade and is the sole
@@ -351,6 +355,7 @@ export function StudioShell(props: StudioShellProps) {
   }, []);
 
   useStudioEvents({
+    enabled: hasLocalApi,
     invalidateProjectMaps,
     currentRunInGameOperation: runInGameOperation,
     setRunInGameOperation,
@@ -433,27 +438,33 @@ export function StudioShell(props: StudioShellProps) {
       setup={headerSetupState}
       setupOptions={setupControlOptions}
       savedConfigModified={savedSetupConfigModified}
-      onSavedConfigChange={handleSavedSetupConfigChange}
+      onSavedConfigChange={hasLocalApi ? handleSavedSetupConfigChange : undefined}
       onLeaderChange={handleLeaderChange}
       onCivilizationChange={handleCivilizationChange}
       onDifficultyChange={handleDifficultyChange}
       onGameSpeedChange={handleGameSpeedChange}
       onHeaderHeightChange={handleHeaderHeightChange}
       gameConsole={
-        <GameConsole
-          liveRuntime={liveRuntime}
-          onSyncFromLiveGame={syncStudioFromLiveGame}
-          {...autoplay}
-          onToggleLive={() => setWatching((value) => !value)}
-          isWatching={watching}
-          operationControlsDisabled={browserRunning || runInGameRunning || saveDeployRunning}
-          operationBusyLabel={gameOperationBusyLabel}
-          isRunInGameRunning={runInGameRunning}
-          runInGameStatus={runDisplay(runInGameOperation)}
-          runInGameCurrentRelation={runInGameCurrentRelation}
-          onCopyRunInGameDiagnostics={copyRunInGameDiagnostics}
-          saveDeployStatus={saveProgress}
-        />
+        hasLocalApi ? (
+          <GameConsole
+            liveRuntime={liveRuntime}
+            onSyncFromLiveGame={syncStudioFromLiveGame}
+            {...autoplay}
+            onToggleLive={() => setWatching((value) => !value)}
+            isWatching={watching}
+            operationControlsDisabled={browserRunning || runInGameRunning || saveDeployRunning}
+            operationBusyLabel={gameOperationBusyLabel}
+            isRunInGameRunning={runInGameRunning}
+            runInGameStatus={runDisplay(runInGameOperation)}
+            runInGameCurrentRelation={runInGameCurrentRelation}
+            onCopyRunInGameDiagnostics={copyRunInGameDiagnostics}
+            saveDeployStatus={saveProgress}
+          />
+        ) : (
+          <span className="text-data text-muted-foreground">
+            Offline preview · Run in Game unavailable
+          </span>
+        )
       }
     />
   );
@@ -465,12 +476,12 @@ export function StudioShell(props: StudioShellProps) {
       configSchema={recipeArtifacts.configSchema}
       onConfigChange={setPipelineConfig}
       recipeOptions={recipeOptions}
-      mapPicker={mapPicker}
+      mapPicker={{ ...mapPicker, allowProjectMaps: hasLocalApi }}
       selectedStep={selectedStageId}
       recipeId={canonicalConfig.recipe}
       onRecipeChange={selectRecipe}
-      onSaveToCurrent={handleSaveToCurrent}
-      onSaveAsNew={handleSaveAsNew}
+      onSaveToCurrent={hasLocalApi ? handleSaveToCurrent : undefined}
+      onSaveAsNew={hasLocalApi ? handleSaveAsNew : undefined}
       onCheckSaveStatus={checkSaveStatus}
       onImportConfig={openImport}
       onExportConfig={exportConfig}
@@ -658,7 +669,9 @@ export function StudioShell(props: StudioShellProps) {
         </RightDock>
       ) : null}
 
-      <StageViewTabs value={stageView} onValueChange={setStageView} top={panelTop} />
+      {hasLocalApi && (
+        <StageViewTabs value={stageView} onValueChange={setStageView} top={panelTop} />
+      )}
 
       {header}
       {footer}

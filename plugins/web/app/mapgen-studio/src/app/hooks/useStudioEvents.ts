@@ -150,6 +150,7 @@ export async function consumeStudioEventStream<Event>(args: {
 /** Invalidation is not a receipt. Read active and retained operations atomically, in stream order. */
 export function useStudioEvents(
   args: StudioOperationAdoptionTargets & {
+    enabled: boolean;
     invalidateProjectMaps?(): void;
     reconcileSaveDeploy?(current: StudioOperationsCurrent | null): void;
     currentRunInGameOperation?: RunInGameOperationStatus | null;
@@ -158,6 +159,7 @@ export function useStudioEvents(
   }
 ) {
   const {
+    enabled,
     invalidateProjectMaps,
     reconcileSaveDeploy,
     currentRunInGameOperation,
@@ -170,6 +172,7 @@ export function useStudioEvents(
   const currentRun = useLatestRef(currentRunInGameOperation ?? null);
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     const { signal } = controller;
     const errors = createStudioEventRecoveryErrors({ setLocalError, clearLocalError });
@@ -215,6 +218,7 @@ export function useStudioEvents(
     });
     return () => controller.abort();
   }, [
+    enabled,
     clearLocalError,
     currentRun,
     markRunInGameToastHandled,

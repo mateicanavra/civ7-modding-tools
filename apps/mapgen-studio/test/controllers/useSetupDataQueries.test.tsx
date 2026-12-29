@@ -36,11 +36,17 @@ it("uses the procedure query keys and keeps setup failures separate from cached 
     catalog,
   });
   request.mockRejectedValueOnce(new Error("private-path-sentinel"));
-  const { result, unmount } = renderHook(() => useSetupDataQueries(), {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    ),
-  });
+  const { result, rerender, unmount } = renderHook(
+    (enabled: boolean) => useSetupDataQueries(enabled),
+    {
+      initialProps: false,
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    }
+  );
+  expect(request).not.toHaveBeenCalled();
+  rerender(true);
   await waitFor(() => expect(result.current.savedSetupConfigs.status).toBe("error"));
   expect(request).toHaveBeenCalledOnce();
   expect(request.mock.calls[0]?.[0].url).toContain("/rpc/control/savedConfigs");

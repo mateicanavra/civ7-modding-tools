@@ -93,7 +93,7 @@ describe("Studio event-driven live-runtime composition", () => {
     expect(setupFetch).not.toHaveBeenCalled();
   });
 
-  it("recovers operations offline and reads live setup only on explicit demand", async () => {
+  it("recovers operations on a proxy host and reads live setup only on explicit demand", async () => {
     const current: StudioOperationsCurrent = {
       ok: true,
       serverInstanceId: "instance",
@@ -124,20 +124,23 @@ describe("Studio event-driven live-runtime composition", () => {
       setLocalError: vi.fn(),
     };
     const { result, rerender, unmount } = renderHook(
-      (watching: boolean) => {
-        useStudioEvents(targets);
+      ({ enabled, watching }) => {
+        useStudioEvents({ ...targets, enabled });
         return useLiveRuntime(watching);
       },
-      { initialProps: false }
+      { initialProps: { enabled: false, watching: false } }
     );
+    expect(studioClientMocks.watch).not.toHaveBeenCalled();
+    expect(studioClientMocks.current).not.toHaveBeenCalled();
+    rerender({ enabled: true, watching: false });
     await waitFor(() => expect(studioClientMocks.current).toHaveBeenCalledTimes(2));
     expect(studioClientMocks.liveWatch).not.toHaveBeenCalled();
     expect(setupFetch).not.toHaveBeenCalled();
-    rerender(true);
+    rerender({ enabled: true, watching: true });
     await waitFor(() => expect(setupFetch).toHaveBeenCalledOnce());
     expect(result.current.liveRuntime.snapshotHash).toBe("fresh");
     expect(studioClientMocks.snapshot).not.toHaveBeenCalled();
-    rerender(false);
+    rerender({ enabled: true, watching: false });
     expect(closed).toHaveBeenCalledOnce();
     expect(result.current.liveRuntime.status).toBe("idle");
     expect(studioClientMocks.watch).toHaveBeenCalledOnce();

@@ -1,4 +1,44 @@
-import type { ProxyOptions } from "vite";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Connect, Plugin, ProxyOptions } from "vite";
+
+const rpcRoute = "^/rpc(?:/|\\?|$)";
+
+function withProxy(html: string): string {
+  return html.replace("</head>", '<meta name="civ7-studio-rpc" content="/rpc"></head>');
+}
+
+/** Advertise the installed host route, independent of daemon health. The build stays portable. */
+export function studioHost(proxy: ProxyOptions): Plugin {
+  return {
+    name: "studio:local-api",
+    apply: "serve",
+    config: () => ({ server: { proxy: { [rpcRoute]: proxy } } }),
+    transformIndexHtml: withProxy,
+    configurePreviewServer(server) {
+      // Vite preview inherits server.proxy but skips transformIndexHtml. Cover
+      // direct index requests before static files and rewritten URLs after fallback.
+      const { root, build } = server.config;
+      const html = withProxy(readFileSync(resolve(root, build.outDir, "index.html"), "utf8"));
+      const serveIndex: Connect.NextHandleFunction = (req, res, next) => {
+        const path = req.url?.split("?")[0];
+        if (
+          (req.method !== "GET" && req.method !== "HEAD") ||
+          (path !== "/" && path !== "/index.html")
+        ) {
+          return next();
+        }
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(html);
+      };
+      server.middlewares.use(serveIndex);
+      return () => {
+        server.middlewares.use(serveIndex);
+      };
+    },
+  };
+}
 
 /** Authenticate same-origin editor requests at the host without exposing its token to the browser. */
 export function studioProxy(env: NodeJS.ProcessEnv): ProxyOptions {

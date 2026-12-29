@@ -67,9 +67,9 @@ export interface RecipePanelProps {
   /** Installs the selected recipe's complete default config. */
   onRecipeChange: (recipeId: string) => void;
   /** Callback to save the active config to its current identity */
-  onSaveToCurrent: () => void;
+  onSaveToCurrent?: () => void;
   /** Callback to save the active config under a new identity */
-  onSaveAsNew: () => void;
+  onSaveAsNew?: () => void;
   /** An unresolved save permits status reads, not another submission. */
   onCheckSaveStatus?: () => void;
   /** Callback to import a complete config */
@@ -165,7 +165,8 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   const saveLabel = saveDeployStatus
     ? formatMapConfigSaveDeployPhaseLabel(saveDeployStatus.phase)
     : "Save & Deploy Config";
-  const saveTitle = onCheckSaveStatus
+  const fileOnly = Boolean(onCheckSaveStatus || (!onSaveToCurrent && !onSaveAsNew));
+  const saveTitle = fileOnly
     ? "Import or export a config"
     : isSaveDeployRunning
       ? `Save & Deploy Config: ${saveLabel}`
@@ -407,7 +408,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                       )}
                     >
                       <Save className="w-4 h-4" aria-hidden="true" />
-                      <span>{onCheckSaveStatus ? "File" : "Save & Deploy"}</span>
+                      <span>{fileOnly ? "File" : "Save & Deploy"}</span>
                     </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
@@ -415,12 +416,19 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
               </Tooltip>
 
               <DropdownMenuContent align="end" side="top" className="w-36">
-                <DropdownMenuItem disabled={!!onCheckSaveStatus} onSelect={() => onSaveToCurrent()}>
-                  Save & Deploy
-                </DropdownMenuItem>
-                <DropdownMenuItem disabled={!!onCheckSaveStatus} onSelect={() => onSaveAsNew()}>
-                  Save & Deploy As…
-                </DropdownMenuItem>
+                {onSaveToCurrent && (
+                  <DropdownMenuItem
+                    disabled={!!onCheckSaveStatus}
+                    onSelect={() => onSaveToCurrent()}
+                  >
+                    Save & Deploy
+                  </DropdownMenuItem>
+                )}
+                {onSaveAsNew && (
+                  <DropdownMenuItem disabled={!!onCheckSaveStatus} onSelect={() => onSaveAsNew()}>
+                    Save & Deploy As…
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => onExportConfig()}>Export…</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => onImportConfig()}>Import…</DropdownMenuItem>
               </DropdownMenuContent>

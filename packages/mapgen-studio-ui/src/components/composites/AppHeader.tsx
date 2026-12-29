@@ -56,7 +56,7 @@ export interface AppHeaderProps {
    * re-apply affordance restores the file exactly.
    */
   savedConfigModified?: boolean;
-  onSavedConfigChange: (configId: string) => void;
+  onSavedConfigChange?: (configId: string) => void;
   /** "" = clear. */
   onLeaderChange: (value: string) => void;
   onCivilizationChange: (value: string) => void;
@@ -159,47 +159,51 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <div className={`w-px h-5 shrink-0 ${dividerColor}`} />
 
           <div className="flex items-center gap-2">
-            <span
-              className={`text-label font-medium uppercase tracking-wider shrink-0 ${textMuted}`}
-            >
-              Config
-            </span>
-            {/* Config-precedence display: while the setup state matches the
+            {onSavedConfigChange && (
+              <>
+                <span
+                  className={`text-label font-medium uppercase tracking-wider shrink-0 ${textMuted}`}
+                >
+                  Config
+                </span>
+                {/* Config-precedence display: while the setup state matches the
                 selected file the selector names it; once it drifts the
                 selector itself says "Custom" (the launch is no longer the
                 file). Picking the config again re-applies the file exactly. */}
-            <OptionSelect
-              value={savedConfigModified ? CUSTOM_SETUP_VALUE : (setup.savedConfig?.id ?? "")}
-              onValueChange={(value) => {
-                if (value !== CUSTOM_SETUP_VALUE) onSavedConfigChange(value);
-              }}
-              options={
-                savedConfigModified
-                  ? [
-                      { value: CUSTOM_SETUP_VALUE, label: "Custom" },
-                      ...setupOptions.savedConfigOptions,
-                    ]
-                  : setupOptions.savedConfigOptions
-              }
-              ariaLabel="Saved config"
-              className={`w-44 max-w-[34vw] ${savedConfigModified ? "border-warning text-warning ring-1 ring-warning/40" : ""}`}
-            />
-            {savedConfigModified && setup.savedConfig ? (
-              <Badge
-                asChild
-                variant="warning"
-                className="shrink-0 cursor-pointer transition-colors hover:bg-warning/10"
-              >
-                <button
-                  type="button"
-                  onClick={() => onSavedConfigChange(setup.savedConfig!.id)}
-                  aria-label={`Game setup is Custom (drifted from ${setup.savedConfig.displayName}) — click to re-apply the saved config`}
-                  title={`Game setup is Custom (drifted from ${setup.savedConfig.displayName}) — click to re-apply the saved config`}
-                >
-                  Re-apply
-                </button>
-              </Badge>
-            ) : null}
+                <OptionSelect
+                  value={savedConfigModified ? CUSTOM_SETUP_VALUE : (setup.savedConfig?.id ?? "")}
+                  onValueChange={(value) => {
+                    if (value !== CUSTOM_SETUP_VALUE) onSavedConfigChange(value);
+                  }}
+                  options={
+                    savedConfigModified
+                      ? [
+                          { value: CUSTOM_SETUP_VALUE, label: "Custom" },
+                          ...setupOptions.savedConfigOptions,
+                        ]
+                      : setupOptions.savedConfigOptions
+                  }
+                  ariaLabel="Saved config"
+                  className={`w-44 max-w-[34vw] ${savedConfigModified ? "border-warning text-warning ring-1 ring-warning/40" : ""}`}
+                />
+                {savedConfigModified && setup.savedConfig ? (
+                  <Badge
+                    asChild
+                    variant="warning"
+                    className="shrink-0 cursor-pointer transition-colors hover:bg-warning/10"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSavedConfigChange(setup.savedConfig!.id)}
+                      aria-label={`Game setup is Custom (drifted from ${setup.savedConfig.displayName}) — click to re-apply the saved config`}
+                      title={`Game setup is Custom (drifted from ${setup.savedConfig.displayName}) — click to re-apply the saved config`}
+                    >
+                      Re-apply
+                    </button>
+                  </Badge>
+                ) : null}
+              </>
+            )}
             {/* Game-setup disclosure: the gear rides the config cluster (the
                 setup it opens is what drifts a saved config), icon-only per
                 the console contract. */}

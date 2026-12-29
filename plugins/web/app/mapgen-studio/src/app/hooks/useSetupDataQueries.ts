@@ -19,12 +19,16 @@ export type SetupCatalogView = {
 };
 
 /** Projects saved-config and setup-catalog queries into stable loading, error, and ready views. */
-export function useSetupDataQueries(): {
+export function useSetupDataQueries(enabled: boolean): {
   savedSetupConfigs: SavedSetupConfigsView;
   setupCatalog: SetupCatalogView;
 } {
-  const savedConfigsQuery = useQuery(orpc.control.savedConfigs.queryOptions({ input: {} }));
-  const setupCatalogQuery = useQuery(orpc.control.setupCatalog.queryOptions({ input: {} }));
+  const savedConfigsQuery = useQuery(
+    orpc.control.savedConfigs.queryOptions({ input: {}, enabled })
+  );
+  const setupCatalogQuery = useQuery(
+    orpc.control.setupCatalog.queryOptions({ input: {}, enabled })
+  );
 
   const savedSetupConfigs = useMemo<SavedSetupConfigsView>(() => {
     if (savedConfigsQuery.isError) {

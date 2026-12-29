@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, normalizePath, type Plugin } from "vite";
 
 import { editorModule } from "../web.js";
-import { studioProxy } from "./proxy.js";
+import { studioHost, studioProxy } from "./proxy.js";
 
 const STUDIO_DEV_PORT = parsePort(process.env.STUDIO_DEV_PORT, 5173, "STUDIO_DEV_PORT");
 
@@ -80,7 +80,14 @@ function browserBoundary(target: "editor" | "preview"): Plugin {
 /** Load the editor selected by the application and enforce separate editor and worker imports. */
 export default defineConfig(async ({ command }) => ({
   root: fileURLToPath(new URL(".", import.meta.url)),
-  plugins: [browserBoundary("editor"), react(), tailwindcss()],
+  plugins: [
+    browserBoundary("editor"),
+    react(),
+    tailwindcss(),
+    command === "serve" &&
+      process.env.CIV7_LOCAL_API_TOKEN !== undefined &&
+      studioHost(studioProxy(process.env)),
+  ],
   // The first Run starts a separate module graph. Scan it alongside the editor
   // so late dependency optimization cannot reload the page mid-preview.
   optimizeDeps: {
@@ -138,9 +145,6 @@ export default defineConfig(async ({ command }) => ({
     cors: false,
     port: STUDIO_DEV_PORT,
     strictPort: true,
-    proxy: {
-      "^/rpc(?:/|\\?|$)": studioProxy(process.env),
-    },
     watch: {
       ignored: [
         "**/plugins/**/dist/**",

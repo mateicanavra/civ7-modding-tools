@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { localBrowser, type Page, Stagehand } from "@browserbasehq/stagehand";
 import { preview } from "vite";
-import { studioProxy } from "../../src/proxy.ts";
+import { studioHost, studioProxy } from "../../src/proxy.ts";
 
 interface SharedSession {
   origin: string;
@@ -138,13 +138,13 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
     configFile: false,
     envFile: false,
     appType: "mpa",
+    plugins: [studioHost(proxy)],
     build: { outDir: fileURLToPath(new URL("../../dist", import.meta.url)) },
     preview: {
       host: "127.0.0.1",
       port: 0,
       open: false,
       cors: false,
-      proxy: { "^/rpc(?:/|\\?|$)": proxy },
     },
   });
   try {

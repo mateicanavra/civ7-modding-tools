@@ -211,6 +211,7 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
         toast,
       });
       useStudioEvents({
+        enabled: true,
         invalidateProjectMaps,
         setSaveDeployOperation: ops.setSaveDeployOperation,
         setRunInGameOperation: ops.setRunInGameOperation,

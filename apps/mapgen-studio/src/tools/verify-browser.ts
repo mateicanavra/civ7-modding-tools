@@ -18,7 +18,13 @@ async function inspect(directory: string, check: (origin: string) => Promise<voi
   try {
     const address = server.httpServer.address();
     assert(address && typeof address !== "string");
+    // The missing-route probe below is a GET. The Local API client sends POSTs.
+    const rpcPosts: string[] = [];
+    server.httpServer.on("request", (req) => {
+      if (req.method === "POST" && req.url?.startsWith("/rpc/")) rpcPosts.push(req.url);
+    });
     await check(`http://127.0.0.1:${address.port}`);
+    assert.deepEqual(rpcPosts, [], "The static preview tried to contact a daemon");
   } finally {
     await server.close();
   }
@@ -210,7 +216,7 @@ async function runDuringExportFeedback(page: Page) {
     run.addEventListener("click", observe, { once: true });
   });
   for (const count of [1, 2, 3]) {
-    await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Export…", exact: true }).click();
     assert(
       await page.waitForFunction(
@@ -345,12 +351,13 @@ async function checkStudio(page: Page) {
       "Displayed preview limits differ from worker evidence"
     );
     await page.keyPress("Escape");
-    await checkGameBar(page);
-    assert.equal(
-      await page.getByRole("button", { name: "Connect to live game", exact: true }).count(),
-      1
+    assert.match(
+      await page.evaluate(() => document.body.innerText),
+      /Offline preview · Run in Game unavailable/
     );
-    console.log("Studio: Run in Game unavailable after preview, live connection remains opt-in");
+    for (const name of ["Connect to live game", "Save & Deploy"]) {
+      assert.equal(await page.getByRole("button", { name, exact: true }).count(), 0);
+    }
     await checkRiverDensity(page);
     console.log(
       `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`

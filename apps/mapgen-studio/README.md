@@ -12,8 +12,9 @@ list. A completed preview reports local simulation results only.
 ## Open a map
 
 **Map** shows your current draft. Select it to see bundled maps, available
-offline. Choose **Open project maps** to read the local daemon’s map sources
-once. If some files cannot be read, Studio shows a warning and lists the maps
+offline. On a host with the Local API proxy, choose **Open project maps**
+to read the daemon’s map sources once. If some files cannot be read,
+Studio shows a warning and lists the maps
 it could load. Check the group, name, ID and description before choosing a map.
 Two maps can share a name, and a bundled map can differ from its project copy.
 
@@ -87,7 +88,8 @@ check and does not verify a live game or use a game profile.
 The offline browser check owns short-lived loopback previews and a fresh headless
 Chrome profile. It needs no model key, running game, daemon or dev server.
 It toggles and restores Show grid in Storybook, then edits and restores
-the generation seed in Studio. The connected Game bar and the offline
+the generation seed in Studio. The static preview checks that the editor
+sends no Local API requests. The connected Game bar and the offline
 editor must show Run in Game as unavailable with no launch action. A
 second Game bar story pairs an uncertain Run with a later successful Save.
 The check verifies that the Run still shows its own request and diagnostics
@@ -104,8 +106,13 @@ explicit and uncached; it is not a dependency of the ordinary check.
 
 ### Editor and daemon
 
-Use **Run** in the footer to preview the map offline. Expand the Game bar
-to see **Run in Game** marked **Unavailable**. The
+Use **Run** in the footer to preview the map offline. In **Offline preview**,
+use **File** to import or export a complete config. Studio keeps local setup
+and seed controls and makes no Local API requests. Project maps, saved game
+configurations, Pipeline, Save & Deploy and live controls require the proxy.
+
+With the proxy, expand the Game bar to see **Run in Game** marked
+**Unavailable**. The
 [local daemon](../civ7-daemon/src/runtime/composition.ts) cannot verify
 which map the game loaded. Even with a live connection and a Mods directory,
 it refuses launch requests before writing a manifest, generating files,
@@ -197,6 +204,7 @@ the Save or make it safe to repeat.
 **Local preview.** From the repository root, run `nx run mapgen-studio:dev`.
 The editor listens on `127.0.0.1:5173` by default. Editing and generating
 previews in the browser work without a daemon, token or running game.
+Leave `CIV7_LOCAL_API_TOKEN` unset for the offline editor.
 To check a cold start, change the generation seed and click **Run** once.
 The preview should reach **Ready** without reloading the page. Vite scans
 both the editor and the preview worker at startup to keep that first run intact.
@@ -206,7 +214,13 @@ of both the development server and the daemon before starting them. Use a
 nonempty token of printable ASCII characters without spaces. Run
 `nx run civ7-daemon:start` separately from the repository root.
 The [development proxy](src/proxy.ts) authenticates same-origin POSTs to
-`/rpc` on the host. Never expose the token in a Vite client variable.
+`/rpc` on the host. The Vite host mounts the proxy and marks the served
+HTML together. The static build contains the same editor without that
+marker. The marker tells the editor which controls to offer and grants
+no access. Never expose the token in a Vite client variable.
+If the daemon goes away, Studio keeps the shared controls and reconnects
+to recover operations. A connection error never switches the editor to
+offline mode.
 Leave `CIV7_LOCAL_API_URL` unset or use `http://127.0.0.1:5174/rpc`.
 The daemon cannot switch ports if that listener is busy.
 
