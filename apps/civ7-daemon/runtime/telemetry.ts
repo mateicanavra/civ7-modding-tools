@@ -10,9 +10,25 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
     traces: { url: `http://127.0.0.1:${port}/v1/traces`, headers: {}, timeoutMilliseconds: 500 },
     constructionCleanupTimeoutMilliseconds: 500,
     defaultAttributes: {},
-    exportedNames: ["server.operation"],
-    exportedAttributePaths: ["rpc.method"],
+    exportedNames: ["server.operation", "controller.exchange", "tuner.begin", "tuner.take"],
+    exportedAttributePaths: [
+      "rpc.method",
+      "controller.method",
+      "controller.outcome",
+      "tuner.outcome",
+    ],
     exportedAttributeValues: {
+      "controller.method": ["instance.ping", "game.autoplayObserve"],
+      "controller.outcome": ["observed", "refused", "unavailable", "indeterminate"],
+      "tuner.outcome": [
+        "ticket",
+        "pending",
+        "ready",
+        "missing",
+        "invalid",
+        "not-dispatched",
+        "indeterminate",
+      ],
       "rpc.method": [
         "operations.current",
         "saveDeploy.start",

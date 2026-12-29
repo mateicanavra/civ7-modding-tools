@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { createController } from "@civ7/controller-link";
 import type { LiveEvent, StudioEvent } from "@civ7/local-api";
 import type { OperationsAdapters } from "@civ7/operations/client";
-import { Effect } from "effect";
+import { Context, Effect, Fiber, Tracer } from "effect";
 
 type ReadController = ReturnType<typeof createController>;
 type Controller = {
@@ -10,10 +10,12 @@ type Controller = {
   game: Pick<ReadController["game"], "autoplayObserve">;
 };
 
-async function gameTarget(controller: Controller, signal?: AbortSignal) {
-  const identity = await Effect.runPromise(controller.instance.ping({ requestId: randomUUID() }), {
-    signal,
-  });
+async function gameTarget(
+  controller: Controller,
+  signal: AbortSignal,
+  run: typeof Effect.runPromise
+) {
+  const identity = await run(controller.instance.ping({ requestId: randomUUID() }), { signal });
   if (
     identity.status !== "matched" ||
     identity.target.realm !== "game" ||
@@ -26,13 +28,12 @@ async function gameTarget(controller: Controller, signal?: AbortSignal) {
 }
 
 // The turn action panel can disappear during autoplay, including when Stop is needed.
-async function readAutoplay(controller: Controller, signal?: AbortSignal) {
-  const target = await gameTarget(controller, signal);
-  if (!target || signal?.aborted) return null;
-  const observed = await Effect.runPromise(
-    controller.game.autoplayObserve({ requestId: randomUUID(), target }),
-    { signal }
-  );
+async function readAutoplay(controller: Controller, signal: AbortSignal, run = Effect.runPromise) {
+  const target = await gameTarget(controller, signal, run);
+  if (!target || signal.aborted) return null;
+  const observed = await run(controller.game.autoplayObserve({ requestId: randomUUID(), target }), {
+    signal,
+  });
   if (observed.status !== "matched" || observed.value.kind !== "observed") return null;
   return { target, evidence: observed.value.evidence };
 }
@@ -167,7 +168,12 @@ export function observations(
     return stream;
   }
   async function observePlayer() {
-    const snapshot = await readAutoplay(controller(), shutdown);
+    // Capture only tracing before the first await. The shared watch has no request parent.
+    const caller = Fiber.getCurrent()?.context;
+    const run = caller
+      ? Effect.runPromiseWith(Context.pick(Tracer.Tracer, Tracer.ParentSpan)(caller))
+      : Effect.runPromise;
+    const snapshot = await readAutoplay(controller(), shutdown, run);
     if (!snapshot) return null;
     // Preserve an unassigned observer (-1) so the service can match a prior Start.
     return { playerId: snapshot.evidence.playerId, target: snapshot.target };

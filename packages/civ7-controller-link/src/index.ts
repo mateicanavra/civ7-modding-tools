@@ -3,6 +3,7 @@ import {
   type AutoplayOptions,
   type GameReply,
   type GameRequest,
+  matchesTicket,
   type PingReply,
   type PingRequest,
   parseCompletion,
@@ -13,7 +14,7 @@ import {
   type Ticket,
   type TurnEvidence,
 } from "@civ7/controller-wire";
-import { Effect } from "effect";
+import { Effect, Tracer } from "effect";
 
 type Target = Readonly<{ realm: "game" | "shell"; boot: string; epoch: number }>;
 type Call = Readonly<{ requestId: string; target: Target }>;
@@ -51,99 +52,188 @@ function prepare(request: PingRequest | GameRequest) {
   return { token, command: `globalThis.Civ7ControllerV1.begin(${encoded})` };
 }
 
+type Attempt =
+  | { outcome: "ticket"; ticket: Ticket; epoch: number; stateId?: string }
+  | { outcome: "ready"; reply: unknown }
+  | { outcome: "pending" | "invalid" | "missing" | "not-dispatched" | "indeterminate" };
+
+const invalid = { outcome: "invalid" } as const;
+
+// Classify the response inside the timing boundary. Neither the transport
+// error nor untrusted output is a span attribute or a failed span's cause.
+function execute(
+  connection: Connection,
+  execution: Execution,
+  phase: "tuner.begin" | "tuner.take",
+  traced: boolean,
+  decode: (raw: unknown, response: ExecutionResult) => Attempt
+) {
+  const attempt = Effect.map(Effect.result(connection.execute(execution)), (result): Attempt => {
+    if (result._tag === "Failure") {
+      return {
+        outcome:
+          result.failure.dispatchStatus === "not-dispatched" ? "not-dispatched" : "indeterminate",
+      };
+    }
+    const { state, connectionEpoch: epoch, output } = result.success;
+    if (
+      state.name !== "App UI" ||
+      !Number.isSafeInteger(epoch) ||
+      epoch < 1 ||
+      (execution.expectedConnectionEpoch !== undefined &&
+        execution.expectedConnectionEpoch !== epoch) ||
+      output.length !== 1
+    )
+      return invalid;
+    try {
+      return decode(JSON.parse(output[0]), result.success);
+    } catch {
+      return invalid;
+    }
+  });
+  return traced
+    ? attempt.pipe(
+        Effect.tap(({ outcome }) => Effect.annotateCurrentSpan("tuner.outcome", outcome)),
+        Effect.withSpan(phase, { captureStackTrace: false })
+      )
+    : attempt;
+}
+
 function collect(
   connection: Connection,
-  ticket: Ticket,
-  epoch: number,
-  stateId: string | undefined
+  { ticket, epoch, stateId }: Extract<Attempt, { outcome: "ticket" }>,
+  traced: boolean
 ) {
   return Effect.gen(function* () {
     const command = `globalThis.Civ7ControllerV1.take(${JSON.stringify(ticket)})`;
-    // Most calls have settled by the next App UI frame. Only an explicit,
-    // correlated pending response permits another read of this same slot.
+    // Only an explicit, correlated pending response permits another read.
     for (const delay of [0, 16, 32, 64, 128, 256, 512]) {
       if (delay) yield* Effect.sleep(delay);
-      const response = yield* connection.execute({
-        command,
-        state: { role: "app-ui" },
-        expectedConnectionEpoch: epoch,
-      });
-      if (
-        response.connectionEpoch !== epoch ||
-        response.state.name !== "App UI" ||
-        response.state.id !== stateId ||
-        response.output.length !== 1
-      )
-        return;
-      const completion = yield* Effect.try(() =>
-        parseCompletion(ticket, JSON.parse(response.output[0]))
+      const result = yield* execute(
+        connection,
+        {
+          command,
+          state: { role: "app-ui" },
+          expectedConnectionEpoch: epoch,
+        },
+        "tuner.take",
+        traced,
+        (raw, response) => {
+          if (response.state.id !== stateId) return invalid;
+          if (raw && typeof raw === "object" && "status" in raw) {
+            if (
+              (raw.status === "missing" || raw.status === "expired") &&
+              Object.keys(raw).length === 1
+            )
+              return { outcome: "missing" };
+            if (
+              raw.status === "failed" &&
+              "ticket" in raw &&
+              matchesTicket(ticket, raw.ticket) &&
+              Object.keys(raw).length === 2
+            )
+              return { outcome: "missing" };
+          }
+          const completion = parseCompletion(ticket, raw);
+          return completion.status === "ready"
+            ? { outcome: "ready", reply: completion.reply }
+            : { outcome: "pending" };
+        }
       );
-      if (completion.status === "ready") return completion.reply;
+      if (result.outcome === "ready") return result.reply;
+      if (result.outcome !== "pending") return;
     }
   }).pipe(Effect.timeout(2000));
 }
 
-function exchange<T>(
+// The service encodes unavailable activity as a ping result, and unavailable
+// game evidence as a refusal. Keep both forms distinct from a blocked request.
+function observationOutcome(receipt: Receipt<{ kind: string }>) {
+  if (receipt.status !== "matched") return receipt.status;
+  const { value } = receipt;
+  if (value.kind === "observed") return "observed";
+  if (
+    value.kind === "unavailable" ||
+    (value.kind === "refused" && "reason" in value && value.reason === "unavailable")
+  )
+    return "unavailable";
+  return "refused";
+}
+
+function exchange<T extends { kind: string }>(
   connection: Connection,
   request: PingRequest | GameRequest,
   target: Target | undefined,
   decode: (data: unknown) => { boot: string; value: T }
 ): Effect.Effect<Receipt<T>> {
-  return Effect.gen(function* () {
-    if (
-      target &&
-      (request.realm !== target.realm || !Number.isSafeInteger(target.epoch) || target.epoch < 1)
-    ) {
-      return refused;
-    }
-    const prepared = yield* Effect.result(Effect.try(() => prepare(request)));
-    if (prepared._tag === "Failure") return refused;
-    const delivery = yield* Effect.result(
-      connection.execute({
-        command: prepared.success.command,
-        state: { role: "app-ui" },
-        ...(target ? { expectedConnectionEpoch: target.epoch } : {}),
+  const run = (traced: boolean): Effect.Effect<Receipt<T>> =>
+    Effect.gen(function* () {
+      if (
+        target &&
+        (request.realm !== target.realm || !Number.isSafeInteger(target.epoch) || target.epoch < 1)
+      ) {
+        return refused;
+      }
+      const prepared = yield* Effect.result(Effect.try(() => prepare(request)));
+      if (prepared._tag === "Failure") return refused;
+      const submission = yield* execute(
+        connection,
+        {
+          command: prepared.success.command,
+          state: { role: "app-ui" },
+          ...(target ? { expectedConnectionEpoch: target.epoch } : {}),
+        },
+        "tuner.begin",
+        traced,
+        (raw, response) => ({
+          outcome: "ticket",
+          ticket: parseTicket(raw, prepared.success.token, request),
+          epoch: response.connectionEpoch,
+          stateId: response.state.id,
+        })
+      );
+      if (submission.outcome !== "ticket")
+        return submission.outcome === "not-dispatched" ? unavailable : indeterminate;
+      // Once submitted, even an unsent collection command leaves the original
+      // outcome unknown. Never feed that failure through admission handling.
+      const result = yield* Effect.result(collect(connection, submission, traced));
+      if (result._tag === "Failure" || result.success === undefined) return indeterminate;
+      const reply = yield* Effect.result(Effect.try(() => decode(result.success)));
+      if (reply._tag === "Failure" || reply.success.boot !== submission.ticket.boot)
+        return indeterminate;
+      const { boot, value } = reply.success;
+      // A validated replacement reply is a refusal, not permission to target the new boot.
+      if (target && boot !== target.boot) return refused;
+      return {
+        status: "matched" as const,
+        requestId: request.requestId,
+        target: { realm: request.realm, boot, epoch: submission.epoch },
+        value,
+      };
+    });
+  const method = request.operation;
+  if (request.realm !== "game" || (method !== "instance.ping" && method !== "game.autoplayObserve"))
+    return run(false);
+  // Only continue an existing host trace. A ready envelope alone does not
+  // establish that the typed operation produced an observation.
+  return Effect.flatMap(Effect.serviceOption(Tracer.ParentSpan), (parent) => {
+    if (parent._tag === "None" || !parent.value.sampled) return run(false);
+    return run(true).pipe(
+      Effect.tap((receipt) =>
+        Effect.annotateCurrentSpan("controller.outcome", observationOutcome(receipt))
+      ),
+      Effect.withSpan("controller.exchange", {
+        captureStackTrace: false,
+        attributes: { "controller.method": method },
       })
     );
-    if (delivery._tag === "Failure") {
-      return delivery.failure.dispatchStatus === "not-dispatched" ? unavailable : indeterminate;
-    }
-    const { state, connectionEpoch: epoch, output } = delivery.success;
-    if (
-      state.name !== "App UI" ||
-      !Number.isSafeInteger(epoch) ||
-      epoch < 1 ||
-      (target && target.epoch !== epoch) ||
-      output.length !== 1
-    )
-      return indeterminate;
-    const ticket = yield* Effect.result(
-      Effect.try(() => parseTicket(JSON.parse(output[0]), prepared.success.token, request))
-    );
-    if (ticket._tag === "Failure") return indeterminate;
-    // Once submitted, even an unsent collection command leaves the original
-    // outcome unknown. Never feed that failure through admission handling.
-    const result = yield* Effect.result(collect(connection, ticket.success, epoch, state.id));
-    if (result._tag === "Failure" || result.success === undefined) return indeterminate;
-    const reply = yield* Effect.result(Effect.try(() => decode(result.success)));
-    if (reply._tag === "Failure" || reply.success.boot !== ticket.success.boot)
-      return indeterminate;
-    const { boot, value } = reply.success;
-    // A validated replacement reply is a refusal, not permission to target the new boot.
-    if (target && boot !== target.boot) return refused;
-    return {
-      status: "matched" as const,
-      requestId: request.requestId,
-      target: { realm: request.realm, boot, epoch },
-      value,
-    };
   });
 }
 
 type Payload<T> = T extends GameRequest ? Pick<T, "operation" | "input"> : never;
 type GameCommand = Payload<GameRequest>;
 
-function game<T>(
+function game<T extends { kind: string }>(
   connection: Connection,
   { requestId, target }: Call,
   command: GameCommand,

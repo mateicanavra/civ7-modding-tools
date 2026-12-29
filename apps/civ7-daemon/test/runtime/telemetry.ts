@@ -4,8 +4,15 @@ import { startDaemon } from "../../server.js";
 import { type DaemonConfig, daemonConfig } from "../../src/runtime/config.js";
 
 type Attribute = { key: string; value: { stringValue: string } };
-type Span = { name: string; traceId: string; attributes: Attribute[] };
-type Batch = {
+export type Span = {
+  name: string;
+  traceId: string;
+  spanId: string;
+  parentSpanId?: string;
+  startTimeUnixNano: string;
+  attributes: Attribute[];
+};
+export type Batch = {
   resourceSpans: {
     resource: { attributes: Attribute[] };
     scopeSpans: { spans: Span[] }[];
@@ -95,7 +102,7 @@ export async function verifyLocalTrace(
   }
 }
 
-async function stopWithDeadline(stop: () => Promise<void>) {
+export async function stopWithDeadline(stop: () => Promise<void>) {
   const deadline = Promise.withResolvers<never>();
   const timer = setTimeout(
     () => deadline.reject(new Error("Daemon did not stop while flushing traces")),

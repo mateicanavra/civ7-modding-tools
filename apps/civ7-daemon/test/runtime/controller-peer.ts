@@ -88,6 +88,7 @@ export async function controllerPeer() {
   let connections = 0;
   let reboot = false;
   let malformedPing = false;
+  let observesUntilFault = 0;
   let loseReply = false;
   let beforeStartCollection: (() => Promise<void>) | undefined;
   let beforeStartReply: (() => Promise<void>) | undefined;
@@ -140,7 +141,12 @@ export async function controllerPeer() {
     tickets.delete(ticket.token);
     if (result.status !== "ready") return raw;
     assert.deepEqual(result.ticket, ticket);
-    if (malformedPing && ticket.operation === "instance.ping") {
+    if (
+      (malformedPing && ticket.operation === "instance.ping") ||
+      (ticket.operation === "game.autoplayObserve" &&
+        observesUntilFault > 0 &&
+        --observesUntilFault === 0)
+    ) {
       malformedPing = false;
       // Corrupt just the nested reply. Keep the collection ticket and Tuner frame intact.
       return JSON.stringify({ ...result, reply: {} });
@@ -203,6 +209,9 @@ export async function controllerPeer() {
     },
     malformNextPingReply() {
       malformedPing = true;
+    },
+    malformSecondObservationReply() {
+      observesUntilFault = 2;
     },
     async replaceDocument() {
       enter = await boot();

@@ -335,9 +335,19 @@ The instance changes when the daemon restarts. Unset the variable and
 restart the daemon to stop export. If the collector rejects a batch, the
 read can still succeed. A missing trace does not justify retrying an operation.
 
+For one isolated `autoplay.status` read, follow parent span IDs from
+`server.operation` through the two `service.operation` spans. Operations
+uses a ping and an observation to identify the player. Play makes its own
+observation. Each `controller.exchange` covers one `tuner.begin` and any
+`tuner.take` calls for that ticket. A `ready` take can still contain an
+invalid reply. Check `controller.outcome` for host validation and the
+matching client receipt for the actual decision. If the trace ends early,
+only the recorded steps are visible. The game exports no spans.
+
 The daemon selects traces only. It exports timing, technical status,
-process identity and approved method names. Keep arguments, credentials,
-paths and results out of telemetry. Use operation receipts for recovery.
+process identity, approved method names and fixed outcome categories.
+Keep arguments, credentials, paths and results out of telemetry.
+Use operation receipts for recovery.
 
 ### Review an autoplay start
 

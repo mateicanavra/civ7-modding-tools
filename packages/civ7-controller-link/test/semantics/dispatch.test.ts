@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { type Connection, createController, createSharedController } from "@civ7/controller-link";
-import { Effect } from "effect";
+import { Effect, Tracer } from "effect";
 
 const target = { realm: "game", boot: "first", epoch: 3 } as const;
 const call = { requestId: "turn-check", target };
@@ -465,4 +465,153 @@ test("failed collection leaves the original send uncertain, even when take was n
     assert.equal(submits, 1);
     assert.equal(takes, 1);
   }
+});
+
+async function record<A>(read: Effect.Effect<A>, sampled?: boolean) {
+  const spans: Tracer.Span[] = [];
+  const tracer = Tracer.make({
+    span(options) {
+      const span = Tracer.nativeTracer.span(options);
+      spans.push(span);
+      return span;
+    },
+  });
+  const parent = Tracer.externalSpan({ traceId: "1".repeat(32), spanId: "2".repeat(16), sampled });
+  const effect = sampled === undefined ? read : Effect.withParentSpan(read, parent);
+  const receipt = await Effect.runPromise(Effect.withTracer(effect, tracer));
+  for (const span of spans) {
+    assert.equal(span.status._tag, "Ended");
+    assert.equal(span.traceId, parent.traceId);
+    assert.equal(span.parent._tag, "Some");
+    assert.equal(span.parent.value, span === spans[0] ? parent : spans[0]);
+  }
+  return { receipt, spans: spans.map((span) => [span.name, Object.fromEntries(span.attributes)]) };
+}
+
+test("only a sampled host trace gets child spans, without payload or repeated submission", async () => {
+  const operation = "game.autoplayObserve";
+  const evidence = {
+    playerId: 0,
+    turn: 41,
+    isActive: false,
+    turns: 10,
+    isPaused: false,
+    isPausedOrPending: false,
+    observeAsPlayer: 0,
+    returnAsPlayer: 0,
+  };
+  const value = { kind: "observed", evidence };
+  for (const sampled of [undefined, false, true]) {
+    let submissions = 0;
+    let takes = 0;
+    const c = createSharedController(
+      peer(
+        () => {
+          submissions++;
+          return { output: JSON.stringify({ ...reply, operation, result: value }) };
+        },
+        (ticket, ready) =>
+          delivery([++takes === 1 ? JSON.stringify({ ticket, status: "pending" }) : ready])
+      )
+    );
+    const { receipt, spans } = await record(c.game.autoplayObserve(call), sampled);
+    assert.deepEqual(receipt, { status: "matched", ...call, value });
+    assert.equal(submissions, 1);
+    assert.equal(takes, 2);
+    assert.deepEqual(
+      spans,
+      sampled
+        ? [
+            [
+              "controller.exchange",
+              { "controller.method": operation, "controller.outcome": "observed" },
+            ],
+            ["tuner.begin", { "tuner.outcome": "ticket" }],
+            ["tuner.take", { "tuner.outcome": "pending" }],
+            ["tuner.take", { "tuner.outcome": "ready" }],
+          ]
+        : []
+    );
+  }
+});
+
+test("trace distinguishes an unsent begin, lost completion and untrusted nested evidence", async () => {
+  const failed = () => Effect.fail({ dispatchStatus: "not-dispatched", message: "private error" });
+  const ping = { requestId: "private-id" };
+  const answer = (result: unknown, collect?: Parameters<typeof peer>[1]) =>
+    peer(
+      () => ({
+        output: JSON.stringify({ ...reply, ...ping, operation: "instance.ping", result }),
+      }),
+      collect
+    );
+  const ok = { kind: "observed", gameActive: true };
+  for (const [connection, receiptStatus, outcome, begin, take] of [
+    [{ execute: failed }, "unavailable", "unavailable", "not-dispatched", undefined],
+    [{ execute: () => delivery(["{}"]) }, "indeterminate", "indeterminate", "invalid", undefined],
+    [answer(ok, failed), "indeterminate", "indeterminate", "ticket", "not-dispatched"],
+    [
+      answer(ok, () => delivery(['{"status":"missing"}'])),
+      "indeterminate",
+      "indeterminate",
+      "ticket",
+      "missing",
+    ],
+    [answer(ok, () => delivery(["{}"])), "indeterminate", "indeterminate", "ticket", "invalid"],
+    [answer({ private: "invalid reply" }), "indeterminate", "indeterminate", "ticket", "ready"],
+    [answer({ kind: "unavailable" }), "matched", "unavailable", "ticket", "ready"],
+    [answer(ok), "matched", "observed", "ticket", "ready"],
+  ] as const) {
+    const { receipt, spans } = await record(
+      createSharedController(connection).instance.ping(ping),
+      true
+    );
+    assert.equal(receipt.status, receiptStatus);
+    assert.deepEqual(spans, [
+      [
+        "controller.exchange",
+        { "controller.method": "instance.ping", "controller.outcome": outcome },
+      ],
+      ["tuner.begin", { "tuner.outcome": begin }],
+      ...(take ? [["tuner.take", { "tuner.outcome": take }]] : []),
+    ]);
+  }
+});
+
+test("matched game refusals distinguish unavailable evidence from denied actions", async () => {
+  const operation = "game.autoplayObserve";
+  for (const [reason, outcome] of [
+    ["blocked", "refused"],
+    ["changed", "refused"],
+    ["unavailable", "unavailable"],
+  ]) {
+    const value = { kind: "refused", reason };
+    const c = createSharedController(
+      peer(() => ({ output: JSON.stringify({ ...reply, operation, result: value }) }))
+    );
+    const { receipt, spans } = await record(c.game.autoplayObserve(call), true);
+    assert.deepEqual(receipt, { status: "matched", ...call, value });
+    assert.deepEqual(spans[0], [
+      "controller.exchange",
+      { "controller.method": operation, "controller.outcome": outcome },
+    ]);
+  }
+});
+
+test("a verified replacement refuses the traced read without targeting the new boot", async () => {
+  const operation = "game.autoplayObserve";
+  const boot = "private-new-boot";
+  const c = createSharedController(
+    peer(() => ({
+      boot,
+      output: JSON.stringify({ ...reply, operation, boot, result: { kind: "replaced" } }),
+    }))
+  );
+  const { receipt, spans } = await record(c.game.autoplayObserve(call), true);
+  assert.deepEqual(receipt, { status: "refused" });
+  assert.deepEqual(spans, [
+    ["controller.exchange", { "controller.method": operation, "controller.outcome": "refused" }],
+    ["tuner.begin", { "tuner.outcome": "ticket" }],
+    ["tuner.take", { "tuner.outcome": "ready" }],
+  ]);
 });
