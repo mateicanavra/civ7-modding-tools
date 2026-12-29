@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import "./_setup";
@@ -58,7 +59,11 @@ it("renders a declared refusal without adding a daemon row or exposing transport
     const ops = useStudioOperations();
     const save = useSaveDeploy({
       ...ops,
-      getDocument: () => ({ documentGeneration: 1, canonicalConfig: draft }),
+      getDocument: () => ({
+        documentGeneration: 1,
+        canonicalConfig: draft,
+        startingCopy: { digest: canonicalValueDigest(draft), mustExist: false },
+      }),
       installCanonicalConfig: vi.fn(),
       adoptSavedBaseline: adopt,
       browserRunning: false,
@@ -179,7 +184,8 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
     if (!alternate) throw new Error("Expected catalog config");
     const draft = replaceCanonicalConfig(initial, alternate.config);
     if (!draft) throw new Error("Expected an editable config");
-    useAuthoringStore.getState().installCanonicalConfig(draft);
+    const startingCopy = { digest: canonicalValueDigest(draft), mustExist: true };
+    useAuthoringStore.getState().installCanonicalConfig(draft, draft);
     useAuthoringStore.getState().setCanonicalConfig(initial);
     const adopt = vi.fn(useAuthoringStore.getState().adoptSavedBaseline);
     const fromStorage = vi.spyOn(Storage.prototype, "getItem");
@@ -290,12 +296,16 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
       await act(async () => result.current.save.checkSaveStatus!());
       expect(lookups).toEqual(Array(4).fill(requestId));
       expect(expectedPayloads).toEqual(
-        Array(4).fill({ origin: issuer, intent: "current", canonicalConfig: initial })
+        Array(4).fill({ origin: issuer, intent: "current", canonicalConfig: initial, startingCopy })
       );
       expect(result.current.save.checkSaveStatus).toBeUndefined();
       expect(result.current.ops.saveDeployOperation).toEqual(receipt);
       if (scenario === "opened copy") {
         expect(result.current.editor.canonicalConfig).toEqual({ ...draft, name: "Project copy" });
+        expect(result.current.editor.startingCopy).toEqual({
+          digest: canonicalValueDigest({ ...draft, name: "Project copy" }),
+          mustExist: true,
+        });
         expect(result.current.editor.baselineConfig).toEqual(draft.config);
         expect(adopt).not.toHaveBeenCalled();
         expect(starts).toEqual([requestId]);
@@ -303,6 +313,10 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
         return;
       }
       expect(result.current.editor.baselineConfig).toBe(initial.config);
+      expect(result.current.editor.startingCopy).toEqual({
+        digest: canonicalValueDigest(initial),
+        mustExist: true,
+      });
       expect(result.current.editor.canonicalConfig).toBe(draft);
       expect(result.current.editor.canonicalConfig.config).not.toEqual(
         result.current.editor.baselineConfig
@@ -340,7 +354,7 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
     expect(startOrigins).toEqual([issuer]);
     expect(lookups).toEqual([requestId]);
     expect(expectedPayloads).toEqual([
-      { origin: issuer, intent: "current", canonicalConfig: initial },
+      { origin: issuer, intent: "current", canonicalConfig: initial, startingCopy },
     ]);
     expect(fromStorage).not.toHaveBeenCalled();
     expect(toStorage).toHaveBeenCalled();
@@ -348,6 +362,7 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
       expect(toStorage.mock.contexts[index]).toBe(window.localStorage);
       expect(key).toBe(STUDIO_AUTHORING_STATE_KEY);
       expect(value).not.toContain(requestId);
+      expect(value).not.toContain("startingCopy");
     }
     expect(fetchRpc.mock.calls.map(([req]) => new URL(req.url).pathname)).toEqual([
       "/rpc/studio/eventsWatch",
@@ -363,6 +378,94 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
   }
 );
 
+function renderSaveEditor() {
+  const current: StudioOperationsCurrent = {
+    serverInstanceId: "studio",
+    serverStartedAt: "2026-12-01T11:00:00Z",
+    observedAt: "2026-12-01T11:02:00Z",
+    ok: true,
+    runInGame: { active: null, recent: [] },
+    saveDeploy: { active: null, recent: [] },
+  };
+  const toast = vi.fn();
+  const { result } = renderHook(() => {
+    const editor = useAuthoringStore();
+    const ops = useStudioOperations();
+    const save = useSaveDeploy({
+      ...ops,
+      getDocument: useAuthoringStore.getState,
+      installCanonicalConfig: editor.installCanonicalConfig,
+      adoptSavedBaseline: editor.adoptSavedBaseline,
+      browserRunning: false,
+      toast,
+    });
+    return { save, ops, editor };
+  });
+  result.current.save.reconcileSaveDeploy(current);
+  return { result, current, toast };
+}
+
+it("keeps a stale draft editable and lets the author save a new copy after a conflict", async () => {
+  const opened = getRecipeDefaultCanonicalConfig("standard");
+  const edited = { ...opened, description: "My edits" };
+  useAuthoringStore.getState().installCanonicalConfig(opened, opened);
+  useAuthoringStore.getState().setCanonicalConfig(edited);
+  const { result, current, toast } = renderSaveEditor();
+  fetchRpc.mockImplementationOnce(async (req) =>
+    Response.json({ json: runningStatus((await req.clone().json()).json.requestId, "queued") })
+  );
+  let saving: Promise<void> | undefined;
+  await act(async () => {
+    saving = result.current.save.handleSaveToCurrent();
+  });
+  const { requestId, ...expected } = (await fetchRpc.mock.calls[0]![0].json()).json;
+  expect(expected.canonicalConfig).toEqual(edited);
+  expect(expected.startingCopy).toEqual({ digest: canonicalValueDigest(opened), mustExist: true });
+  const conflict: MapConfigSaveDeployStatus = {
+    requestId,
+    ok: false,
+    phase: "failed",
+    status: "failed",
+    safeFailureCategory: "source-conflict",
+    saved: false,
+    deployed: false,
+    recoveryActions: ["edit-config"],
+  };
+  fetchRpc.mockResolvedValueOnce(Response.json({ json: conflict }));
+  await act(async () => {
+    result.current.save.reconcileSaveDeploy({
+      ...current,
+      saveDeploy: { active: null, recent: [conflict] },
+    });
+    await saving;
+  });
+  expect(fetchRpc).toHaveBeenCalledTimes(2);
+  expect((await fetchRpc.mock.calls[1]![0].json()).json).toEqual({ requestId, expected });
+  expect(result.current.ops.saveDeployOperation).toEqual(conflict);
+  expect(result.current.ops.saveDeployRunning).toBe(false);
+  expect(result.current.save.checkSaveStatus).toBeUndefined();
+  expect(result.current.editor.canonicalConfig).toBe(edited);
+  expect(result.current.editor.baselineConfig).toBe(opened.config);
+  expect(result.current.editor.startingCopy).toEqual(expected.startingCopy);
+  expect(toast).toHaveBeenCalledExactlyOnceWith(
+    "The project map changed or is missing. Your edits are still here. Use Save & Deploy As or reopen the project map.",
+    { variant: "error" }
+  );
+
+  fetchRpc.mockImplementationOnce(async (req) =>
+    Response.json({ json: completeStatus((await req.clone().json()).json.requestId) })
+  );
+  await act(async () => result.current.save.handleSaveDialogConfirm({ name: "New copy" }));
+  const created = (await fetchRpc.mock.calls[2]![0].json()).json;
+  expect(created.intent).toBe("create");
+  expect(created.requestId).not.toBe(requestId);
+  expect(created).not.toHaveProperty("startingCopy");
+  expect(result.current.editor.startingCopy).toEqual({
+    digest: canonicalValueDigest(created.canonicalConfig),
+    mustExist: true,
+  });
+});
+
 it.each(["edit", "import", "edit before deployment failure"])(
   "protects a same-ID %s when Save As settles before the next render",
   async (change) => {
@@ -373,32 +476,10 @@ it.each(["edit", "import", "edit before deployment failure"])(
     )!;
     expect(next.config).not.toEqual(submitted.config);
     useAuthoringStore.getState().installCanonicalConfig(submitted);
-    const current: StudioOperationsCurrent = {
-      serverInstanceId: "studio",
-      serverStartedAt: "2026-12-01T11:00:00Z",
-      observedAt: "2026-12-01T11:02:00Z",
-      ok: true,
-      runInGame: { active: null, recent: [] },
-      saveDeploy: { active: null, recent: [] },
-    };
-    const toast = vi.fn();
+    const { result, current, toast } = renderSaveEditor();
     fetchRpc.mockRejectedValueOnce(new Error("lost reply"));
-    const { result } = renderHook(() => {
-      const editor = useAuthoringStore();
-      const ops = useStudioOperations();
-      const save = useSaveDeploy({
-        ...ops,
-        getDocument: useAuthoringStore.getState,
-        installCanonicalConfig: editor.installCanonicalConfig,
-        adoptSavedBaseline: editor.adoptSavedBaseline,
-        browserRunning: false,
-        toast,
-      });
-      return { save, ops, editor };
-    });
     let saving: Promise<void> | undefined;
     await act(async () => {
-      result.current.save.reconcileSaveDeploy(current);
       saving = result.current.save.handleSaveDialogConfirm({ name: "River Trial" });
     });
     await waitFor(() => expect(fetchRpc).toHaveBeenCalledOnce());
@@ -407,6 +488,7 @@ it.each(["edit", "import", "edit before deployment failure"])(
     const active = runningStatus("other");
     const start = (await fetchRpc.mock.calls[0]![0].json()).json;
     expect(start.intent).toBe("create");
+    expect(start).not.toHaveProperty("startingCopy");
     expect(start.canonicalConfig.config).toEqual(submitted.config);
     const { requestId: sentId, ...expected } = start;
     expect(sentId).toBe(requestId);
@@ -439,6 +521,10 @@ it.each(["edit", "import", "edit before deployment failure"])(
     if (receipt.status === "failed") {
       expect(canonicalConfig).toBe(next);
       expect(baselineConfig).toBe(submitted.config);
+      expect(result.current.editor.startingCopy).toEqual({
+        digest: canonicalValueDigest(submitted),
+        mustExist: false,
+      });
       expect(toast).toHaveBeenLastCalledWith(
         "Config not saved. Deployment status unknown. Check the deployment output and installed files before saving again.",
         { variant: "error" }
@@ -446,6 +532,10 @@ it.each(["edit", "import", "edit before deployment failure"])(
       expect(toast).not.toHaveBeenCalledWith(expect.any(String), { variant: "success" });
     } else {
       expect(canonicalConfig.id).toBe(change === "import" ? next.id : "river-trial");
+      expect(result.current.editor.startingCopy).toEqual({
+        digest: canonicalValueDigest(change === "import" ? next : start.canonicalConfig),
+        mustExist: change !== "import",
+      });
     }
     expect(baselineConfig).toEqual(change === "import" ? next.config : submitted.config);
     expect(canonicalConfig.config).toEqual(next.config);

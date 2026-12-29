@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { RecipePanel, TooltipProvider } from "@civ7/mapgen-studio-ui";
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import "./_setup";
@@ -94,6 +95,7 @@ it("opens only the confirmed source, then the same-ID bundled map without anothe
   expect(useAuthoringStore.getState()).toMatchObject({
     canonicalConfig: local,
     baselineConfig: local.config,
+    startingCopy: { digest: canonicalValueDigest(local), mustExist: true },
     documentGeneration: before.documentGeneration + 1,
     worldSettings: before.worldSettings,
     setupConfig: before.setupConfig,
@@ -109,7 +111,27 @@ it("opens only the confirmed source, then the same-ID bundled map without anothe
   press(`${bundled.name} (${bundled.id})`);
   press("Replace draft");
   expect(useAuthoringStore.getState().canonicalConfig).toEqual(bundled);
+  expect(useAuthoringStore.getState().startingCopy).toEqual({
+    digest: canonicalValueDigest(bundled),
+    mustExist: false,
+  });
   expect(fetchRpc).toHaveBeenCalledOnce();
+});
+
+it("restores the working copy without inheriting the project's existence requirement", async () => {
+  initial.installCanonicalConfig(local, local);
+  const edited = { ...local, description: "Edited before reload" };
+  initial.setCanonicalConfig(edited);
+  expect(useAuthoringStore.getState().startingCopy).toEqual({
+    digest: canonicalValueDigest(local),
+    mustExist: true,
+  });
+  await useAuthoringStore.persist.rehydrate();
+  expect(useAuthoringStore.getState()).toMatchObject({
+    canonicalConfig: edited,
+    baselineConfig: edited.config,
+    startingCopy: { digest: canonicalValueDigest(edited), mustExist: false },
+  });
 });
 
 it.each(["empty", "incomplete", "unavailable"])(

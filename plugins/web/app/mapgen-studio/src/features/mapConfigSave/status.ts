@@ -29,6 +29,8 @@ export function saveDeployFailureMessage(category: SaveDeploySafeFailureCategory
       return "Save/Deploy dependency is unavailable.";
     case "config-exists":
       return "That map ID is already in use. Choose a different name.";
+    case "source-conflict":
+      return "The project map changed or is missing. Your edits are still here. Use Save & Deploy As or reopen the project map.";
     case "save":
       return "Saving the map configuration failed.";
     case "deployment":

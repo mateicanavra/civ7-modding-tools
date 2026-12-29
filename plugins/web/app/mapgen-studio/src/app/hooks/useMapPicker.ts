@@ -3,7 +3,7 @@ import type { RecipePanelProps } from "@civ7/mapgen-studio-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { admitCanonicalConfig } from "../../features/configAuthoring/canonicalConfig";
 import { orpcClient } from "../../lib/orpc";
-import { useAuthoringStore } from "../../stores/authoringStore";
+import { type AuthoringState, useAuthoringStore } from "../../stores/authoringStore";
 
 type Picker = RecipePanelProps["mapPicker"];
 type Selection = { source: "Bundled" | "Project"; map: MapConfigEnvelope };
@@ -16,7 +16,7 @@ type View =
 export function useMapPicker(
   draft: MapConfigEnvelope,
   bundled: readonly MapConfigEnvelope[],
-  install: (map: MapConfigEnvelope) => void
+  install: AuthoringState["installCanonicalConfig"]
 ) {
   const [view, setView] = useState<View | null>(null);
   const active = useRef<View | null>(null);
@@ -124,7 +124,8 @@ export function useMapPicker(
               confirm() {
                 if (active.current !== view) return;
                 change(null);
-                install(view.map);
+                if (view.source === "Project") install(view.map, view.map);
+                else install(view.map);
               },
             },
   };

@@ -1,6 +1,6 @@
-import { type MapConfigEnvelope, serializeMapConfigEnvelope } from "@civ7/mapgen-config";
+import { type DeepReadonly, serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { safe } from "@orpc/client";
-import { orpcClient, type StudioOperationsCurrent } from "../../lib/orpc";
+import { orpcClient } from "../../lib/orpc";
 
 /** Converts a display label to the stable lowercase identifier accepted by save requests. */
 export function toConfigId(label: string): string {
@@ -12,23 +12,20 @@ export function toConfigId(label: string): string {
   return id || `map-config-${Date.now()}`;
 }
 
-export type SaveSubmission = {
-  requestId: string;
-  origin: Pick<StudioOperationsCurrent, "serverInstanceId" | "serverStartedAt">;
-  intent: Parameters<typeof orpcClient.saveDeploy.start>[0]["intent"];
-  canonicalConfig: MapConfigEnvelope;
-};
+export type SaveSubmission = DeepReadonly<Parameters<typeof orpcClient.saveDeploy.start>[0]>;
+export type StartingCopy = Extract<SaveSubmission, { intent: "current" }>["startingCopy"];
 
-function payload({ origin, intent, canonicalConfig }: SaveSubmission) {
-  return { origin, intent, canonicalConfig: serializeMapConfigEnvelope(canonicalConfig) };
+function payload(submission: SaveSubmission) {
+  return { ...submission, canonicalConfig: serializeMapConfigEnvelope(submission.canonicalConfig) };
 }
 
 /** Submits canonical config persistence and deploy intent through the Studio operation API. */
 export async function saveRepoBackedConfig(args: SaveSubmission) {
-  return safe(orpcClient.saveDeploy.start({ requestId: args.requestId, ...payload(args) }));
+  return safe(orpcClient.saveDeploy.start(payload(args)));
 }
 
 /** Ask the daemon to match this immutable submission, never the current editor draft. */
 export function readSaveStatus(args: SaveSubmission) {
-  return orpcClient.saveDeploy.status({ requestId: args.requestId, expected: payload(args) });
+  const { requestId, ...expected } = payload(args);
+  return orpcClient.saveDeploy.status({ requestId, expected });
 }

@@ -1,4 +1,5 @@
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { createORPCErrorFromJson } from "@orpc/client";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -25,6 +26,8 @@ const canonicalConfig: MapConfigEnvelope = {
   config: { nested: { enabled: true } },
 };
 
+const startingCopy = { digest: canonicalValueDigest(canonicalConfig), mustExist: false };
+
 describe("saveRepoBackedConfig", () => {
   beforeEach(() => {
     saveDeployRpc.mockReset();
@@ -36,6 +39,7 @@ describe("saveRepoBackedConfig", () => {
       requestId: "a",
       origin,
       intent: "current",
+      startingCopy,
       canonicalConfig,
     });
     expect(result.isSuccess).toBe(false);
@@ -60,6 +64,7 @@ describe("saveRepoBackedConfig", () => {
       requestId: "a",
       origin,
       intent: "current",
+      startingCopy,
       canonicalConfig,
     });
     expect(Boolean(result.definedError)).toBe(true);

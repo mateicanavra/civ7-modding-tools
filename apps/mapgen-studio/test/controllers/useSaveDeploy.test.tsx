@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { createORPCErrorFromJson } from "@orpc/client";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +28,7 @@ import { getRecipeArtifacts } from "@/recipes/catalog";
 import { completeStatus, failedStatus, runningStatus } from "../mapConfigSave/fixtures";
 
 const canonicalConfig = getRecipeDefaultCanonicalConfig("standard");
+const startingCopy = { digest: canonicalValueDigest(canonicalConfig), mustExist: false };
 const origin = { serverInstanceId: "source", serverStartedAt: "2026-06-01T00:00:00Z" };
 const submit = vi.mocked(saveRepoBackedConfig);
 const saveRpc = vi.mocked(orpcClient.saveDeploy.start);
@@ -34,7 +36,7 @@ const statusRpc = vi.mocked(orpcClient.saveDeploy.status);
 
 function makeArgs(over: Partial<UseSaveDeployArgs> = {}): UseSaveDeployArgs {
   return {
-    getDocument: vi.fn(() => ({ documentGeneration: 1, canonicalConfig })),
+    getDocument: vi.fn(() => ({ documentGeneration: 1, canonicalConfig, startingCopy })),
     setSaveDeployOperation: vi.fn(),
     saveDeployOperation: null,
     setPendingSaveId: vi.fn(),
@@ -87,7 +89,7 @@ describe("useSaveDeploy config ownership", () => {
     await act(async () => result.current.handleSaveToCurrent());
 
     expect(saveRpc).toHaveBeenCalledTimes(1);
-    expect(saveRpc.mock.calls[0]?.[0].intent).toBe("current");
+    expect(saveRpc.mock.calls[0]?.[0]).toMatchObject({ intent: "current", startingCopy });
     expect(submit.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ canonicalConfig }));
     expect(submit.mock.calls[0]?.[0].canonicalConfig).toBe(canonicalConfig);
     expect(submit.mock.calls[0]?.[0]).not.toHaveProperty("sourcePath");
@@ -104,7 +106,7 @@ describe("useSaveDeploy config ownership", () => {
     await act(async () => result.current.handleSaveToCurrent());
 
     expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(props.adoptSavedBaseline).mock.calls[0]?.[0]).toBe(canonicalConfig.config);
+    expect(vi.mocked(props.adoptSavedBaseline).mock.calls[0]?.[0]).toBe(canonicalConfig);
     expect(props.installCanonicalConfig).not.toHaveBeenCalled();
   });
 
@@ -126,7 +128,7 @@ describe("useSaveDeploy config ownership", () => {
         await saving;
       });
       expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
-      expect(props.adoptSavedBaseline).toHaveBeenCalledWith(canonicalConfig.config);
+      expect(props.adoptSavedBaseline).toHaveBeenCalledWith(canonicalConfig);
       expect(props.installCanonicalConfig).not.toHaveBeenCalled();
       expect(props.toast).toHaveBeenCalledWith(
         category === "cleanup"
@@ -161,6 +163,8 @@ describe("useSaveDeploy config ownership", () => {
     expect(saved).toBeDefined();
     expect(deployed).toBe(saved);
     expect(saveRpc.mock.calls[0]?.[0].intent).toBe("create");
+    expect(saveRpc.mock.calls[0]?.[0]).not.toHaveProperty("startingCopy");
+    expect(vi.mocked(props.installCanonicalConfig).mock.calls[0]?.[1]).toBe(deployed);
     expect(deployed).toMatchObject({ id: "new-config", name: "New Config" });
     expect(submit.mock.calls[0]?.[0]).not.toHaveProperty("sourcePath");
   });
@@ -205,6 +209,7 @@ describe("useSaveDeploy config ownership", () => {
     await act(async () => result.current.handleSaveDialogConfirm({ name: "My Map 2" }));
     expect(saveRpc.mock.calls[1]?.[0].requestId).not.toBe(saveRpc.mock.calls[0]?.[0].requestId);
     expect(props.installCanonicalConfig).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "my-map-2" }),
       expect.objectContaining({ id: "my-map-2" })
     );
     expect(result.current.saveDialogState.open).toBe(false);
@@ -234,6 +239,7 @@ describe("useSaveDeploy config ownership", () => {
       if (!edited) throw new Error("Expected the edited canonical config to remain valid");
       vi.mocked(props.getDocument).mockReturnValue({
         documentGeneration: 1,
+        startingCopy,
         canonicalConfig: edited,
       });
 
@@ -251,8 +257,8 @@ describe("useSaveDeploy config ownership", () => {
       expect(installed).toMatchObject({ id: "new-config", name: "New Config" });
       expect(installed?.config).toStrictEqual(edited.config);
       expect(installed?.config).not.toStrictEqual(deployed.config);
-      expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
-      expect(vi.mocked(props.adoptSavedBaseline).mock.calls[0]?.[0]).toBe(deployed.config);
+      expect(vi.mocked(props.installCanonicalConfig).mock.calls[0]?.[1]).toBe(deployed);
+      expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
     }
   );
 
@@ -416,6 +422,7 @@ describe("useSaveDeploy config ownership", () => {
           : result.current.handleSaveToCurrent();
       vi.mocked(props.getDocument).mockReturnValue({
         documentGeneration: 2,
+        startingCopy,
         canonicalConfig: { ...canonicalConfig },
       });
       const [{ requestId }] = submit.mock.calls[0]!;
@@ -441,6 +448,7 @@ describe("useSaveDeploy config ownership", () => {
     const edited = replaceCanonicalConfig(canonicalConfig, alternate.config)!;
     vi.mocked(props.getDocument).mockReturnValue({
       documentGeneration: 1,
+      startingCopy,
       canonicalConfig: edited,
     });
     const receipt = completeStatus(requestId);
@@ -459,7 +467,7 @@ describe("useSaveDeploy config ownership", () => {
       await save;
     });
     expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
-    expect(props.adoptSavedBaseline).toHaveBeenCalledWith(canonicalConfig.config);
+    expect(props.adoptSavedBaseline).toHaveBeenCalledWith(canonicalConfig);
     expect(edited.config).not.toEqual(canonicalConfig.config);
     expect(props.installCanonicalConfig).not.toHaveBeenCalled();
     expect(saveRpc).toHaveBeenCalledTimes(1);
@@ -498,7 +506,9 @@ describe("useSaveDeploy config ownership", () => {
       result.current.reconcileSaveDeploy(latest);
     });
     expect(statusRpc.mock.calls).toEqual(
-      Array(3).fill([{ requestId, expected: { origin, intent: "current", canonicalConfig } }])
+      Array(3).fill([
+        { requestId, expected: { origin, intent: "current", canonicalConfig, startingCopy } },
+      ])
     );
     expect(props.adoptSavedBaseline).toHaveBeenCalledOnce();
     expect(saveRpc).toHaveBeenCalledOnce();
@@ -707,6 +717,7 @@ describe("useSaveDeploy config ownership", () => {
     const { result, props } = setup({
       getDocument: () => ({
         documentGeneration: 1,
+        startingCopy,
         canonicalConfig: { ...canonicalConfig, config: {} },
       }),
     });

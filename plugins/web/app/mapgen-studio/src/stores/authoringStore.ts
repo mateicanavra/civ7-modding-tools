@@ -1,5 +1,6 @@
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { create } from "zustand";
 import { type PersistStorage, persist, type StorageValue } from "zustand/middleware";
 import { normalizeCiv7WorldSettings } from "../features/civ7Setup/mapSizes";
@@ -9,6 +10,7 @@ import {
   createDefaultCiv7StudioSetupConfig,
 } from "../features/civ7Setup/setupConfig";
 import { getRecipeDefaultCanonicalConfig } from "../features/configAuthoring/canonicalConfig";
+import type { StartingCopy } from "../features/mapConfigSave/api";
 import {
   loadStudioAuthoringState,
   retireStudioAuthoringState,
@@ -45,6 +47,8 @@ export type AuthoringState = AuthoringData & {
    * baseline in the versioned authoring snapshot, not a boot-time guess.)
    */
   baselineConfig: MapConfigEnvelope["config"];
+  /** Current compares the complete opening envelope. Reload starts from the restored draft. */
+  startingCopy: StartingCopy;
   /** A whole-document load, including a same-ID import, replaces the Save target. */
   documentGeneration: number;
   authoringRevision: number;
@@ -60,11 +64,10 @@ export type AuthoringState = AuthoringData & {
    */
   setCanonicalConfig: (next: Updater<MapConfigEnvelope>) => void;
   /**
-   * Whole-envelope install (recipe select, config select, import, save-as-new
-   * adoption): replaces the canonical config AND refreshes `baselineConfig`
-   * to the installed values.
+   * A project open or confirmed Save As supplies the observed project copy.
+   * It may differ from the working draft if the author kept editing.
    */
-  installCanonicalConfig: (next: MapConfigEnvelope) => void;
+  installCanonicalConfig: (next: MapConfigEnvelope, projectCopy?: MapConfigEnvelope) => void;
   /**
    * Save adoption WITHOUT an install: a successful save-to-current makes the
    * just-saved values the loaded baseline, but must not touch the canonical
@@ -72,22 +75,27 @@ export type AuthoringState = AuthoringData & {
    * `authoringRevision` (nothing authored changed — a bump would flip the
    * run-dirty state and trigger a redundant auto-run).
    */
-  adoptSavedBaseline: (saved: MapConfigEnvelope["config"]) => void;
+  adoptSavedBaseline: (saved: MapConfigEnvelope) => void;
 };
 
-function buildInitialAuthoringData(): AuthoringData {
-  const persisted = loadStudioAuthoringState();
+function baseline(copy: MapConfigEnvelope, mustExist: boolean) {
   return {
-    worldSettings: persisted?.worldSettings ?? {
+    baselineConfig: copy.config,
+    startingCopy: { digest: canonicalValueDigest(copy), mustExist },
+  };
+}
+
+function buildInitialAuthoringData(): AuthoringData {
+  return {
+    worldSettings: {
       mapSize: "MAPSIZE_STANDARD",
       playerCount: 6,
       resources: "balanced",
     },
-    seed: persisted?.seed ?? "123",
-    gameSeed: persisted?.gameSeed ?? "123",
-    setupConfig: persisted?.setupConfig ?? createDefaultCiv7StudioSetupConfig(),
-    canonicalConfig:
-      persisted?.canonicalConfig ?? getRecipeDefaultCanonicalConfig(DEFAULT_STUDIO_RECIPE_ID),
+    seed: "123",
+    gameSeed: "123",
+    setupConfig: createDefaultCiv7StudioSetupConfig(),
+    canonicalConfig: getRecipeDefaultCanonicalConfig(DEFAULT_STUDIO_RECIPE_ID),
   };
 }
 
@@ -103,6 +111,7 @@ const authoringPersistStorage: PersistStorage<AuthoringData> = {
             gameSeed: snapshot.gameSeed,
             setupConfig: snapshot.setupConfig,
             canonicalConfig: snapshot.canonicalConfig,
+            ...baseline(snapshot.canonicalConfig, false),
           },
         };
   },
@@ -117,7 +126,7 @@ export const useAuthoringStore = create<AuthoringState>()(
       const initial = buildInitialAuthoringData();
       return {
         ...initial,
-        baselineConfig: initial.canonicalConfig.config,
+        ...baseline(initial.canonicalConfig, false),
         documentGeneration: 0,
         authoringRevision: 0,
         setWorldSettings: (next) =>
@@ -147,14 +156,14 @@ export const useAuthoringStore = create<AuthoringState>()(
             canonicalConfig: resolve(next, state.canonicalConfig),
             authoringRevision: state.authoringRevision + 1,
           })),
-        installCanonicalConfig: (next) =>
+        installCanonicalConfig: (next, projectCopy) =>
           set((state) => ({
             canonicalConfig: next,
-            baselineConfig: next.config,
+            ...baseline(projectCopy ?? next, projectCopy !== undefined),
             documentGeneration: state.documentGeneration + 1,
             authoringRevision: state.authoringRevision + 1,
           })),
-        adoptSavedBaseline: (saved) => set(() => ({ baselineConfig: saved })),
+        adoptSavedBaseline: (saved) => set(baseline(saved, true)),
       };
     },
     {

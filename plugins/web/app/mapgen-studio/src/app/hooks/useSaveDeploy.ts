@@ -40,7 +40,7 @@ type PendingSave = {
 
 export type UseSaveDeployArgs = {
   /** A store edit or import can precede the next React render. */
-  getDocument(): Pick<AuthoringState, "documentGeneration" | "canonicalConfig">;
+  getDocument(): Pick<AuthoringState, "documentGeneration" | "canonicalConfig" | "startingCopy">;
   saveDeployOperation: StudioOperations["saveDeployOperation"];
   setPendingSaveId: StudioOperations["setPendingSaveId"];
   setSaveDeployOperation: StudioOperations["setSaveDeployOperation"];
@@ -48,10 +48,8 @@ export type UseSaveDeployArgs = {
   browserRunning: boolean;
   runInGameRunning: StudioOperations["runInGameRunning"];
   /**
-   * Whole-envelope install for save-as-new identity adoption. When working
-   * values changed during the save, the install receives those latest values;
-   * `adoptSavedBaseline` then restores the values that were actually saved as
-   * the working-change baseline.
+   * Save As installs the latest working values under the new identity and
+   * compares subsequent saves against the submitted project copy.
    */
   installCanonicalConfig: AuthoringState["installCanonicalConfig"];
   /**
@@ -137,9 +135,15 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         return;
       }
       if (!status.saved || !status.deployed) {
-        toast(`Config save failed: ${saveDeployFailureMessage(status.safeFailureCategory)}`, {
-          variant: "error",
-        });
+        const message = saveDeployFailureMessage(status.safeFailureCategory);
+        toast(
+          status.safeFailureCategory === "source-conflict"
+            ? message
+            : `Config save failed: ${message}`,
+          {
+            variant: "error",
+          }
+        );
         return;
       }
       pending.onSaved();
@@ -249,12 +253,18 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         toast("Waiting for the Studio daemon. No Save was sent.", { variant: "info" });
         return;
       }
-      const { documentGeneration } = getDocument();
+      const { documentGeneration, startingCopy } = getDocument();
       const requestId = `studio-save-deploy-${crypto.randomUUID()}`;
+      const submission: SaveSubmission = {
+        requestId,
+        origin,
+        canonicalConfig: value,
+        ...(intent === "current" ? { intent, startingCopy } : { intent }),
+      };
       // Register before dispatch: the stream can win the race with the HTTP reply.
       return new Promise<Terminal | undefined>((resolve) => {
         const pending: PendingSave = {
-          submission: { requestId, origin, intent, canonicalConfig: value },
+          submission,
           lookup: 0,
           waiting: true,
           onSaved: () => {
@@ -365,7 +375,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       }
       const receipt = await saveCanonicalConfig("create", next, (current) => {
         if (current === canonicalConfig) {
-          installCanonicalConfig(next);
+          installCanonicalConfig(next, next);
         } else {
           const renamedCurrent = createNamedCanonicalConfig({
             current,
@@ -374,22 +384,14 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
             description: next.description,
           });
           if (renamedCurrent !== undefined) {
-            installCanonicalConfig(renamedCurrent);
-            adoptSavedBaseline(next.config);
+            installCanonicalConfig(renamedCurrent, next);
           }
         }
       });
       if (receipt?.status === "failed" && receipt.safeFailureCategory === "config-exists") return;
       closeSaveDialog();
     },
-    [
-      getDocument,
-      closeSaveDialog,
-      saveCanonicalConfig,
-      adoptSavedBaseline,
-      installCanonicalConfig,
-      toast,
-    ]
+    [getDocument, closeSaveDialog, saveCanonicalConfig, installCanonicalConfig, toast]
   );
 
   const handleSaveAsNew = useCallback(() => {
@@ -403,7 +405,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
   const handleSaveToCurrent = useCallback(async () => {
     const { canonicalConfig } = getDocument();
     await saveCanonicalConfig("current", canonicalConfig, () =>
-      adoptSavedBaseline(canonicalConfig.config)
+      adoptSavedBaseline(canonicalConfig)
     );
   }, [adoptSavedBaseline, getDocument, saveCanonicalConfig]);
 
