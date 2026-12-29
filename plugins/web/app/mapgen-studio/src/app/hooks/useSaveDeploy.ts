@@ -71,7 +71,6 @@ export type UseSaveDeployResult = {
   handleSaveDialogConfirm: (args: { name: string; description?: string }) => Promise<void>;
   handleSaveAsNew: () => void;
   handleSaveToCurrent: () => Promise<void>;
-  canSaveToCurrent: boolean;
 };
 
 /** Tracks the editor's pending save. Only the daemon can admit or finish an operation. */
@@ -431,6 +430,5 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
     handleSaveDialogConfirm,
     handleSaveAsNew,
     handleSaveToCurrent,
-    canSaveToCurrent: !needsStatus,
   };
 }

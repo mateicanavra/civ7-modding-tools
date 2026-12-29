@@ -264,7 +264,7 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
       expect(lookups).toEqual([requestId, requestId]);
       expect(result.current.ops.saveDeployOperation?.status).toBe("uncertain");
       expect(result.current.ops.saveDeployRunning).toBe(false);
-      expect(result.current.save.canSaveToCurrent).toBe(false);
+      expect(result.current.save.checkSaveStatus).toBeDefined();
       expect(adopt).not.toHaveBeenCalled();
       if (scenario === "opened copy") {
         act(() => result.current.mapPicker.onOpenChange(true));
@@ -282,7 +282,6 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
         if (confirm?.kind !== "confirm") throw new Error("Expected confirmation");
         act(() => confirm.confirm());
         expect(result.current.editor.canonicalConfig.name).toBe("Project copy");
-        expect(result.current.save.canSaveToCurrent).toBe(false);
         expect(result.current.save.checkSaveStatus).toBeDefined();
       }
       await act(async () => {

@@ -166,13 +166,18 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
     ? formatMapConfigSaveDeployPhaseLabel(saveDeployStatus.phase)
     : "Save & Deploy Config";
   const fileOnly = Boolean(onCheckSaveStatus || (!onSaveToCurrent && !onSaveAsNew));
+  const saveAsOnly = !fileOnly && !onSaveToCurrent;
+  const saveHintId = useId();
+  const saveHint = "Save a new map to keep your edits. Reopen a project map to start over.";
   const saveTitle = fileOnly
     ? "Import or export a config"
     : isSaveDeployRunning
       ? `Save & Deploy Config: ${saveLabel}`
       : saveActionDisabled
         ? "Save unavailable while another operation is running"
-        : "Save & Deploy Config";
+        : saveAsOnly
+          ? saveHint
+          : "Save & Deploy Config";
 
   // Close the save menu the instant the action transitions to disabled. Done
   // during render via the store-prev-value pattern rather than in an effect
@@ -408,14 +413,21 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                       )}
                     >
                       <Save className="w-4 h-4" aria-hidden="true" />
-                      <span>{fileOnly ? "File" : "Save & Deploy"}</span>
+                      <span>
+                        {fileOnly ? "File" : saveAsOnly ? "Save & Deploy As" : "Save & Deploy"}
+                      </span>
                     </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
                 <TooltipContent>{saveTitle}</TooltipContent>
               </Tooltip>
 
-              <DropdownMenuContent align="end" side="top" className="w-36">
+              <DropdownMenuContent align="end" side="top" className={saveAsOnly ? "w-56" : "w-36"}>
+                {saveAsOnly && (
+                  <p id={saveHintId} className="px-2 py-1.5 text-data text-muted-foreground">
+                    {saveHint}
+                  </p>
+                )}
                 {onSaveToCurrent && (
                   <DropdownMenuItem
                     disabled={!!onCheckSaveStatus}
@@ -425,7 +437,11 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                   </DropdownMenuItem>
                 )}
                 {onSaveAsNew && (
-                  <DropdownMenuItem disabled={!!onCheckSaveStatus} onSelect={() => onSaveAsNew()}>
+                  <DropdownMenuItem
+                    aria-describedby={saveAsOnly ? saveHintId : undefined}
+                    disabled={!!onCheckSaveStatus}
+                    onSelect={() => onSaveAsNew()}
+                  >
                     Save & Deploy As…
                   </DropdownMenuItem>
                 )}

@@ -70,6 +70,7 @@ export function StudioShell(props: StudioShellProps) {
   const installCanonicalConfig = useAuthoringStore((s) => s.installCanonicalConfig);
   const adoptSavedBaseline = useAuthoringStore((s) => s.adoptSavedBaseline);
   const baselineConfig = useAuthoringStore((s) => s.baselineConfig);
+  const hasStartingCopy = useAuthoringStore((s) => s.startingCopy !== null);
   const authoringRevision = useAuthoringStore((s) => s.authoringRevision);
 
   // View-only state is owned by `viewStore` (Zustand, architecture/10 §3). These
@@ -473,7 +474,7 @@ export function StudioShell(props: StudioShellProps) {
       selectedStep={selectedStageId}
       recipeId={canonicalConfig.recipe}
       onRecipeChange={selectRecipe}
-      onSaveToCurrent={hasLocalApi ? handleSaveToCurrent : undefined}
+      onSaveToCurrent={hasLocalApi && hasStartingCopy ? handleSaveToCurrent : undefined}
       onSaveAsNew={hasLocalApi ? handleSaveAsNew : undefined}
       onCheckSaveStatus={checkSaveStatus}
       onImportConfig={openImport}

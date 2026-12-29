@@ -183,8 +183,9 @@ by any tab at this address. Save checks the currently connected project.
 The browser copy cannot identify which project you originally opened.
 
 If Studio restores an older draft or cannot verify its starting copy,
-you can still edit, preview and export it. Use **Save & Deploy As** to
-keep your edits in a new map, or reopen the project map to start over.
+the Save menu shows **Save & Deploy As** as the only save option. You
+can still edit, preview and export the draft. Save a new map to keep
+your edits, or reopen the project map to start over.
 
 If another author saves first, Studio keeps your edits. Use **Save &
 Deploy As** to keep both versions before reopening the other author's

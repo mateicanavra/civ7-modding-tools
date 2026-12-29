@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RecipePanel } from "../src/components/panels/RecipePanel.js";
+import { RecipePanel, type RecipePanelProps } from "../src/components/panels/RecipePanel.js";
 import { TooltipProvider } from "../src/components/ui/tooltip.js";
 
 afterEach(cleanup);
@@ -87,7 +87,11 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
   const renderPanel = (
     onConfigChange: (next: unknown) => void,
     configEditingEnabled = true,
-    onCheckSaveStatus?: () => void
+    onCheckSaveStatus?: () => void,
+    saveActions: Pick<RecipePanelProps, "onSaveToCurrent" | "onSaveAsNew"> = {
+      onSaveToCurrent: vi.fn(),
+      onSaveAsNew: vi.fn(),
+    }
   ) =>
     render(
       <TooltipProvider>
@@ -98,6 +102,7 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
           }}
           baselineConfig={baselineConfig}
           onCheckSaveStatus={onCheckSaveStatus}
+          {...saveActions}
           configSchema={configSchema}
           onConfigChange={onConfigChange}
           recipeOptions={[{ value: "standard", label: "Standard" }]}
@@ -109,8 +114,6 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
           selectedStep=""
           recipeId="standard"
           onRecipeChange={vi.fn()}
-          onSaveToCurrent={vi.fn()}
-          onSaveAsNew={vi.fn()}
           onImportConfig={vi.fn()}
           onExportConfig={vi.fn()}
           isDirty={false}
@@ -119,6 +122,37 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
         />
       </TooltipProvider>
     );
+
+  it("explains how to keep edits before offering only Save As", () => {
+    const onSaveAsNew = vi.fn();
+    renderPanel(vi.fn(), true, undefined, { onSaveAsNew });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Save & Deploy As" }), { key: "Enter" });
+    expect(screen.queryByRole("menuitem", { name: "Save & Deploy" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /Export/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /Import/ })).toBeTruthy();
+    const create = screen.getByRole("menuitem", {
+      name: "Save & Deploy As…",
+      description: /keep your edits.*Reopen a project map/,
+    });
+    fireEvent.click(create);
+    expect(onSaveAsNew).toHaveBeenCalledOnce();
+  });
+
+  it("keeps status and export available after an unverified draft's Save As times out", () => {
+    const check = vi.fn();
+    renderPanel(vi.fn(), true, check, { onSaveAsNew: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "Check status" }));
+    expect(check).toHaveBeenCalledOnce();
+    fireEvent.keyDown(screen.getByRole("button", { name: "File" }), { key: "Enter" });
+    expect(screen.queryByRole("menuitem", { name: "Save & Deploy" })).toBeNull();
+    expect(
+      screen.getByRole("menuitem", { name: "Save & Deploy As…" }).getAttribute("aria-disabled")
+    ).toBe("true");
+    expect(screen.getByRole("menuitem", { name: /Export/ }).getAttribute("aria-disabled")).not.toBe(
+      "true"
+    );
+    expect(screen.queryByText(/Reopen a project map/)).toBeNull();
+  });
 
   it("keeps edits and status reads available but blocks both writes after a timeout", () => {
     const check = vi.fn();

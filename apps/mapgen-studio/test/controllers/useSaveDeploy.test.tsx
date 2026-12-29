@@ -85,7 +85,7 @@ describe("useSaveDeploy config ownership", () => {
     saveRpc.mockImplementation(async ({ requestId }) => completeStatus(requestId!));
     const { result } = setup();
 
-    expect(result.current.canSaveToCurrent).toBe(true);
+    expect(result.current.checkSaveStatus).toBeUndefined();
     await act(async () => result.current.handleSaveToCurrent());
 
     expect(saveRpc).toHaveBeenCalledTimes(1);
