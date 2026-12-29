@@ -6,22 +6,22 @@ const installed = Symbol.for("civ7.controller.document.v1");
 type Entry = ReturnType<typeof createRealmEntry> & {
   [installed]?: { document: Document; realm: DocumentState["realm"] };
 };
-type RealmGlobal = typeof globalThis & {
-  Civ7ControllerV1?: Entry;
-  Game?: unknown;
-  UI?: unknown;
-  Units?: unknown;
-  Cities?: unknown;
-  GameInfo?: unknown;
-  EndTurnBlockingTypes?: unknown;
-  IgnoreNotificationType?: unknown;
-  GameContext?: unknown;
-  Autoplay?: unknown;
-  GameplayMap?: unknown;
-  Players?: unknown;
-  PlayerIds?: unknown;
-  RevealedStates?: unknown;
-};
+type RealmGlobal = typeof globalThis &
+  ReturnType<NonNullable<DocumentState["selection"]>> & {
+    Civ7ControllerV1?: Entry;
+    Game?: unknown;
+    Units?: unknown;
+    Cities?: unknown;
+    GameInfo?: unknown;
+    EndTurnBlockingTypes?: unknown;
+    IgnoreNotificationType?: unknown;
+    GameContext?: unknown;
+    Autoplay?: unknown;
+    GameplayMap?: unknown;
+    Players?: unknown;
+    PlayerIds?: unknown;
+    RevealedStates?: unknown;
+  };
 
 export function install(realm: DocumentState["realm"], manager?: DocumentState["manager"]) {
   const host: RealmGlobal = globalThis;
@@ -37,7 +37,18 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
   const current = (): boolean => host.document === document && host.Civ7ControllerV1 === enter;
   const enter: Entry = createRealmEntry(() => {
     if (!current()) return;
-    if (realm === "shell") return { realm, boot };
+    if (realm === "shell") {
+      return {
+        realm,
+        boot,
+        selection: () => ({
+          UI: host.UI,
+          Configuration: host.Configuration,
+          GameSetup: host.GameSetup,
+          Database: host.Database,
+        }),
+      };
+    }
     return {
       realm,
       boot,

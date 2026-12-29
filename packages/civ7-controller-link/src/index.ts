@@ -1,6 +1,7 @@
 import {
   type AutoplayEvidence,
   type AutoplayOptions,
+  type ControllerRequest,
   type GameReply,
   type GameRequest,
   matchesTicket,
@@ -9,8 +10,11 @@ import {
   parseCompletion,
   parseGameReply,
   parseReply,
+  parseShellReply,
   parseSubmission,
   parseTicket,
+  type ShellReply,
+  type ShellRequest,
   type Ticket,
   type TurnEvidence,
 } from "@civ7/controller-wire";
@@ -45,7 +49,7 @@ const refused = { status: "refused" } as const;
 const unavailable = { status: "unavailable" } as const;
 const indeterminate = { status: "indeterminate" } as const;
 
-function prepare(request: PingRequest | GameRequest) {
+function prepare(request: ControllerRequest) {
   const token = crypto.randomUUID();
   const encoded = JSON.stringify({ token, request });
   parseSubmission(JSON.parse(encoded));
@@ -162,7 +166,7 @@ function observationOutcome(receipt: Receipt<{ kind: string }>) {
 
 function exchange<T extends { kind: string }>(
   connection: Connection,
-  request: PingRequest | GameRequest,
+  request: ControllerRequest,
   target: Target | undefined,
   decode: (data: unknown) => { boot: string; value: T }
 ): Effect.Effect<Receipt<T>> {
@@ -287,6 +291,24 @@ export function createController(connection: Connection) {
         });
       },
     },
+    shell: {
+      mapSelection({ requestId, target }: Call): Effect.Effect<Receipt<ShellReply["result"]>> {
+        if (!target) return Effect.succeed(refused);
+        const admitted = { realm: target.realm, boot: target.boot, epoch: target.epoch };
+        const request: ShellRequest = {
+          version: 1,
+          realm: "shell",
+          operation: "shell.mapSelection",
+          requestId,
+          expectedBoot: admitted.boot,
+          input: {},
+        };
+        return exchange(connection, request, admitted, (data) => {
+          const reply = parseShellReply(request, data);
+          return { boot: reply.boot, value: reply.result };
+        });
+      },
+    },
     game: {
       mapGrid: ({ requestId, target, expectedPlayerId, bounds }: Call & Query<"game.mapGrid">) =>
         game(
@@ -377,6 +399,7 @@ export function createSharedController(connection: Connection) {
       );
   return {
     instance: base.instance,
+    shell: base.shell,
     game: {
       ...base.game,
       turnSend: (call: Call & { expected: TurnEvidence }) =>

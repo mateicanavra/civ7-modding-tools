@@ -33,3 +33,10 @@ independent.game.autoplayStart;
 independent.game.autoplayStop;
 // @ts-expect-error No host-supplied command text.
 shared.execute;
+
+const shell = { requestId: "s", target: { realm: "shell", boot: "b", epoch: 3 } } as const;
+void shared.shell.mapSelection(shell);
+// @ts-expect-error The actual selection cannot be replaced by a caller's script.
+void shared.shell.mapSelection({ ...shell, mapScript: "other" });
+// @ts-expect-error A selection read cannot discover its own boot.
+void shared.shell.mapSelection({ requestId: "s" });

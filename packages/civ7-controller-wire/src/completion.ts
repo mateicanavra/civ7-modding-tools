@@ -2,6 +2,7 @@ import { type Static, Type } from "typebox";
 import { Check } from "typebox/value";
 import { type GameRequest, parseGameRequest } from "./game.js";
 import { type PingRequest, parseRequest } from "./ping.js";
+import { parseShellRequest, type ShellRequest } from "./shell.js";
 import { closed, Id } from "./values.js";
 
 // A single caller request can include several native observations. Each exchange
@@ -26,17 +27,22 @@ const Completion = Type.Union([
   Type.Object({ ticket: Ticket, status: Type.Literal("ready"), reply: Type.Unknown() }, closed),
 ]);
 
-export function parseSubmission(raw: unknown) {
-  if (!Check(Submission, raw)) throw new Error("Invalid Controller submission");
-  const data = raw.request;
-  const request =
-    data && typeof data === "object" && "operation" in data && data.operation === "instance.ping"
-      ? parseRequest(data)
-      : parseGameRequest(data);
-  return { token: raw.token, request };
+export type ControllerRequest = PingRequest | ShellRequest | GameRequest;
+
+export function parseControllerRequest(raw: unknown): ControllerRequest {
+  if (raw && typeof raw === "object" && "operation" in raw) {
+    if (raw.operation === "instance.ping") return parseRequest(raw);
+    if (raw.operation === "shell.mapSelection") return parseShellRequest(raw);
+  }
+  return parseGameRequest(raw);
 }
 
-export function parseTicket(raw: unknown, token: string, request: PingRequest | GameRequest) {
+export function parseSubmission(raw: unknown) {
+  if (!Check(Submission, raw)) throw new Error("Invalid Controller submission");
+  return { token: raw.token, request: parseControllerRequest(raw.request) };
+}
+
+export function parseTicket(raw: unknown, token: string, request: ControllerRequest) {
   if (
     !Check(Ticket, raw) ||
     raw.token !== token ||

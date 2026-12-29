@@ -7,6 +7,25 @@ export const Id = Type.String({
   description: "Opaque correlation or document identity.",
 });
 const count = { minimum: 0, maximum: 2147483647 };
+export const MapSelectionEvidence = Type.Object(
+  {
+    mapScript: Type.String({
+      minLength: 1,
+      pattern: "\\S",
+      description: "Exact map script selected in this shell document.",
+    }),
+    rowCount: Type.Integer({
+      ...count,
+      description: "Raw configuration Maps rows before filtering.",
+    }),
+    matchingRowCount: Type.Integer({
+      ...count,
+      description: "Rows whose File exactly equals the selected script.",
+    }),
+  },
+  closed
+);
+export type MapSelectionEvidence = Static<typeof MapSelectionEvidence>;
 const player = Type.Integer({ ...count, description: "An explicitly selected player." });
 const reportedPlayer = Type.Integer({
   ...count,

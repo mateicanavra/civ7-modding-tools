@@ -1487,3 +1487,185 @@ test("a scheduled sweep discards an abandoned reply without another submission",
   expire[0]();
   assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "missing" });
 });
+
+const river = "{swooper-maps}/maps/river-trial.js";
+
+async function configuredShell() {
+  const f = setup();
+  const enter = await f.load("shell");
+  const { boot } = JSON.parse(JSON.stringify(await enter({ ...ping, realm: "shell" })));
+  const rows = Array.from({ length: 21 }, (_, i) => ({
+    Domain: "StandardMaps",
+    WorldBuilderOnly: false,
+    File: i === 0 ? river : "other-" + i,
+  }));
+  const selected = { value: river, invalidReason: 0 };
+  const parameter = {
+    value: selected,
+    invalidReason: 0,
+    domain: { possibleValues: [{ value: river }] },
+  };
+  const map = { script: river };
+  const config = {
+    getMap() {
+      assert.equal(this, config);
+      return map;
+    },
+  };
+  const setupState = {
+    currentRevision: 7,
+    findGameParameter(name: string) {
+      assert.equal(this, setupState);
+      assert.equal(name, "Map");
+      return parameter;
+    },
+  };
+  let reads = 0;
+  let changes = 14906;
+  let onQuery: () => void = () => {};
+  const database = {
+    changes(name: string) {
+      assert.equal(this, database);
+      assert.equal(name, "config");
+      return changes;
+    },
+    query(name: string, sql: string): unknown {
+      assert.equal(this, database);
+      assert.equal(name, "config");
+      assert.equal(sql, "SELECT Domain, File, WorldBuilderOnly FROM Maps");
+      reads++;
+      onQuery();
+      return rows;
+    },
+  };
+  const ui = { isInShell: () => true, isInGame: () => false, isInLoading: () => false };
+  Object.assign(f.sandbox, {
+    UI: ui,
+    Configuration: config,
+    GameSetup: setupState,
+    Database: database,
+    Modding: { getActiveMods: () => [] },
+  });
+  const request = {
+    version: 1,
+    realm: "shell",
+    operation: "shell.mapSelection",
+    requestId: "selection",
+    expectedBoot: boot,
+    input: {},
+  };
+  const ask = async () => JSON.parse(JSON.stringify(await enter(request))).result;
+  return {
+    f,
+    enter,
+    request,
+    ask,
+    rows,
+    map,
+    setupState,
+    parameter,
+    selected,
+    ui,
+    database,
+    reads: () => reads,
+    duringQuery(fn: () => void) {
+      onQuery = fn;
+    },
+    changeDatabase() {
+      changes++;
+    },
+  };
+}
+
+test("shell ticket counts exact raw Files against the actual selection without a module gate", async () => {
+  const s = await configuredShell();
+  const ticket = JSON.parse(s.enter.begin({ token: crypto.randomUUID(), request: s.request }));
+  await settle();
+  const ready = JSON.parse(s.enter.take(ticket));
+  assert.equal(ready.status, "ready");
+  assert.deepEqual(ready.ticket, ticket);
+  const observed = (matchingRowCount: number, rowCount = 21) => ({
+    kind: "observed",
+    evidence: { mapScript: river, rowCount, matchingRowCount },
+  });
+  assert.deepEqual(ready.reply.result, observed(1));
+  assert.equal(s.reads(), 1);
+  assert.deepEqual(JSON.parse(s.enter.take(ticket)), { status: "missing" });
+  s.rows[1] = { Domain: "AnotherDomain", File: river, WorldBuilderOnly: true };
+  assert.deepEqual(await s.ask(), observed(2));
+  s.rows[0].File = river.toUpperCase();
+  s.rows[1].File = river + " ";
+  assert.deepEqual(await s.ask(), observed(0));
+  s.rows.length = 0;
+  assert.deepEqual(await s.ask(), observed(0, 0));
+  assert.equal(s.reads(), 4);
+  assert.deepEqual(s.f.calls, []);
+});
+
+test("shell selection needs an unchanged document, configuration and valid parameter", async () => {
+  const unavailable = { kind: "refused", reason: "unavailable" };
+  const s = await configuredShell();
+  const old = { ...s.request, expectedBoot: "old" };
+  assert.deepEqual(JSON.parse(JSON.stringify(await s.enter(old))).result, { kind: "replaced" });
+  await assert.rejects(s.enter({ ...s.request, input: { file: river } }));
+  s.parameter.invalidReason = 1;
+  assert.deepEqual(await s.ask(), unavailable);
+  s.parameter.invalidReason = 0;
+  s.selected.invalidReason = 1;
+  assert.deepEqual(await s.ask(), unavailable);
+  s.selected.invalidReason = 0;
+  s.selected.value = river.toUpperCase();
+  assert.deepEqual(await s.ask(), unavailable);
+  s.selected.value = river;
+  s.ui.isInLoading = () => true;
+  assert.deepEqual(await s.ask(), unavailable);
+  assert.equal(s.reads(), 0);
+  s.ui.isInLoading = () => false;
+  for (const change of [
+    () => s.setupState.currentRevision++,
+    () => s.changeDatabase(),
+    () => {
+      s.selected.invalidReason = 1;
+    },
+  ]) {
+    s.duringQuery(change);
+    assert.deepEqual(await s.ask(), unavailable);
+  }
+  s.selected.invalidReason = 0;
+  s.duringQuery(() => {
+    s.map.script = s.selected.value = "another";
+  });
+  assert.deepEqual(await s.ask(), unavailable);
+  s.duringQuery(() => {
+    s.f.sandbox.document = {};
+  });
+  assert.deepEqual(await s.ask(), unavailable);
+  assert.equal(s.reads(), 5);
+});
+
+test("unreadable shell queries cannot supply an empty or partial count", async () => {
+  const s = await configuredShell();
+  for (const rows of [undefined, null, {}, "", [...s.rows, {}], [{ File: " " }], [{ File: 0 }]]) {
+    s.database.query = () => rows;
+    assert.deepEqual(await s.ask(), { kind: "refused", reason: "unavailable" });
+  }
+  s.database.query = () => {
+    throw new Error("private");
+  };
+  assert.deepEqual(await s.ask(), { kind: "refused", reason: "unavailable" });
+  s.database.query = function* () {
+    const cursor = { File: river };
+    yield cursor;
+    cursor.File = "other";
+    yield cursor;
+  };
+  assert.deepEqual((await s.ask()).evidence, {
+    mapScript: river,
+    rowCount: 2,
+    matchingRowCount: 1,
+  });
+  s.database.query = () => s.rows.values();
+  assert.equal((await s.ask()).evidence.matchingRowCount, 1);
+  s.database.query = () => ({ 0: s.rows[0], length: 1 });
+  assert.equal((await s.ask()).evidence.rowCount, 1);
+});

@@ -1,6 +1,8 @@
 export {
+  type ControllerRequest,
   matchesTicket,
   parseCompletion,
+  parseControllerRequest,
   parseSubmission,
   parseTicket,
   type Ticket,
@@ -16,11 +18,13 @@ export {
   UnitQuery,
 } from "./observations.js";
 export { type PingReply, type PingRequest, parseReply, parseRequest } from "./ping.js";
+export { parseShellReply, parseShellRequest, type ShellReply, type ShellRequest } from "./shell.js";
 export { matchesUnitPath, UnitPathEvidence, UnitPathQuery } from "./unit-path.js";
 export {
   AutoplayDispatch,
   AutoplayEvidence,
   AutoplayOptions,
+  MapSelectionEvidence,
   NativeCall,
   TurnDispatch,
   TurnEvidence,

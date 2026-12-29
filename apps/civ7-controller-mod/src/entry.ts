@@ -2,10 +2,11 @@ import { type CreateClientOptions, createClient } from "@civ7/controller/client"
 import {
   type GameReply,
   type PingReply,
+  parseControllerRequest,
   parseGameReply,
-  parseGameRequest,
   parseReply,
-  parseRequest,
+  parseShellReply,
+  type ShellReply,
 } from "@civ7/controller-wire";
 import { ORPCError } from "@orpc/server";
 
@@ -14,17 +15,17 @@ export type ReadDocument = CreateClientOptions["deps"]["instance"];
 /** Only the realm constructs a Controller client. The host supplies JSON data. */
 export function createRealmEntry(current: ReadDocument) {
   const client = createClient({ deps: { instance: current } });
-  return async function enter(raw: unknown): Promise<PingReply | GameReply> {
-    const ping =
-      typeof raw === "object" &&
-      raw !== null &&
-      "operation" in raw &&
-      raw.operation === "instance.ping";
-    const request = ping ? parseRequest(raw) : parseGameRequest(raw);
+  return async function enter(raw: unknown): Promise<PingReply | GameReply | ShellReply> {
+    const request = parseControllerRequest(raw);
+    const ping = request.operation === "instance.ping";
     const { version, requestId, realm, operation } = request;
     const expectedBoot = "expectedBoot" in request ? request.expectedBoot : undefined;
-    const reply = (boot: string, result: PingReply["result"] | GameReply["result"]) => {
+    const reply = (
+      boot: string,
+      result: PingReply["result"] | GameReply["result"] | ShellReply["result"]
+    ) => {
       const data = { version, requestId, realm, operation, boot, result };
+      if (operation === "shell.mapSelection") return parseShellReply(request, data);
       return ping ? parseReply(request, data) : parseGameReply(request, data);
     };
     const document = current();
@@ -42,6 +43,10 @@ export function createRealmEntry(current: ReadDocument) {
         return reply(evidence.boot, { kind: "observed", gameActive: evidence.gameActive });
       }
       const target = { expectedBoot: request.expectedBoot };
+      if (request.operation === "shell.mapSelection") {
+        const read = await client.shell.mapSelection(target);
+        return reply(read.boot, { kind: "observed", evidence: read.evidence });
+      }
       if (request.operation === "game.turnObserve") {
         const read = await client.game.turnObserve(target);
         return reply(read.boot, { kind: "observed", evidence: read.evidence });

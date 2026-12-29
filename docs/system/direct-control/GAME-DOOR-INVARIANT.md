@@ -49,6 +49,22 @@ submission, even before a `take` reaches the socket, the operation remains
 indeterminate. The binding never resubmits it. Deploy matching host and mod
 versions and load the mod in a fresh document.
 
+### Shell map selection
+
+After shell discovery, the private `shell.mapSelection` read requires that
+document's boot and connection epoch. It accepts no script, SQL or module ID.
+Controller verifies the configured script against the valid selected Map
+parameter and checks the shell state, setup revision and database change
+counter around a single pass over the configuration `Maps` table.
+
+The observation contains only `mapScript`, `rowCount` and `matchingRowCount`.
+Every raw row whose `File` exactly equals the selected script counts, including
+duplicates hidden by menu filters. Zero and multiple matches are observations.
+Unreadable rows or a changing selection withhold the observation. Operations
+compares the script to the installed artifact and requires one match. A
+selection establishes neither module activation nor execution of installed
+bytes. Any later start must recheck its preconditions at dispatch.
+
 Raw JavaScript uses a separate, explicit app-owned diagnostic adapter. Window
 capture is likewise generic diagnostic or app evidence and never enters this
 controller-client dependency chain as unnamed controller or Play authority.

@@ -23,3 +23,7 @@ export type {
   // @ts-expect-error Empty context fields stay internal.
   Scope,
 } from "@civ7/controller/client";
+
+void client.shell.mapSelection({ expectedBoot: "A" });
+// @ts-expect-error The shell supplies the selected script.
+void client.shell.mapSelection({ expectedBoot: "A", mapScript: "other" });

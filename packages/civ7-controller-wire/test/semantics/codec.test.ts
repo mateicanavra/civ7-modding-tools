@@ -6,6 +6,7 @@ import {
   parseGameRequest,
   parseReply,
   parseRequest,
+  parseShellReply,
   parseSubmission,
   parseTicket,
 } from "@civ7/controller-wire";
@@ -411,4 +412,52 @@ test("only a closed, correlated ticket can carry a pending or ready completion",
     { ...ready, ticket: { ...ticket, boot: "B" } },
   ])
     assert.throws(() => parseCompletion(ticket, raw));
+});
+
+test("shell selection pins a boot, has no operands and carries only consistent counts", () => {
+  const common = {
+    version: 1,
+    requestId: "selection",
+    realm: "shell",
+    operation: "shell.mapSelection",
+  };
+  const request = { ...common, expectedBoot: "one", input: {} };
+  const token = crypto.randomUUID();
+  const submission = { token, request };
+  assert.deepEqual(parseSubmission(submission), submission);
+  for (const change of [
+    { realm: "game" },
+    { expectedBoot: "" },
+    { discover: true },
+    { input: { file: "other" } },
+    { input: { sql: "SELECT File FROM Maps" } },
+  ])
+    assert.throws(() => parseSubmission({ token, request: { ...request, ...change } }));
+  const evidence = { mapScript: "{module}/maps/Map.js", rowCount: 5, matchingRowCount: 1 };
+  const answer = { ...common, boot: "one", result: { kind: "observed", evidence } };
+  assert.deepEqual(parseShellReply(request, answer), answer);
+  for (const change of [
+    { requestId: "other" },
+    { realm: "game" },
+    { operation: "instance.ping" },
+    { boot: "two" },
+    { result: { kind: "replaced" } },
+  ])
+    assert.throws(() => parseShellReply(request, { ...answer, ...change }));
+  for (const change of [
+    { mapScript: " " },
+    { matchingRowCount: null },
+    { matchingRowCount: 6 },
+    { matchingRowCount: -1 },
+    { rowCount: 1.5 },
+    { rowCount: Number.MAX_SAFE_INTEGER + 1 },
+    { files: [] },
+  ]) {
+    assert.throws(() =>
+      parseShellReply(request, {
+        ...answer,
+        result: { kind: "observed", evidence: { ...evidence, ...change } },
+      })
+    );
+  }
 });

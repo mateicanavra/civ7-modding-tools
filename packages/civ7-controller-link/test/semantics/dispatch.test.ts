@@ -615,3 +615,46 @@ test("a verified replacement refuses the traced read without targeting the new b
     ["tuner.take", { "tuner.outcome": "ready" }],
   ]);
 });
+
+test("shell selection snapshots the shell target and never retargets or substitutes counts", async () => {
+  const shell = { ...target, realm: "shell" } as const;
+  const input = { requestId: "selection", target: { ...shell, boot: "first" } };
+  const header = {
+    version: 1,
+    requestId: input.requestId,
+    realm: "shell",
+    operation: "shell.mapSelection",
+  };
+  const evidence = { mapScript: "{module}/maps/Map.js", rowCount: 5, matchingRowCount: 1 };
+  const observed = { kind: "observed", evidence };
+  let boot: string = shell.boot;
+  let result: unknown = observed;
+  let submissions = 0;
+  const controller = createSharedController(
+    peer((request, execution) => {
+      submissions++;
+      assert.equal(execution.expectedConnectionEpoch, shell.epoch);
+      assert.deepEqual(request, { ...header, expectedBoot: shell.boot, input: {} });
+      return { boot, output: JSON.stringify({ ...header, boot, result }) };
+    })
+  );
+  const read = controller.shell.mapSelection(input);
+  input.target.boot = "other";
+  assert.deepEqual(await Effect.runPromise(read), {
+    status: "matched",
+    requestId: input.requestId,
+    target: shell,
+    value: observed,
+  });
+  result = { kind: "observed", evidence: { ...evidence, matchingRowCount: 6 } };
+  assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
+  result = observed;
+  boot = "new";
+  assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
+  result = { kind: "replaced" };
+  assert.deepEqual(await Effect.runPromise(read), { status: "refused" });
+  assert.deepEqual(await Effect.runPromise(controller.shell.mapSelection(call)), {
+    status: "refused",
+  });
+  assert.equal(submissions, 4);
+});

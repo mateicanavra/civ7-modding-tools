@@ -1,5 +1,6 @@
 import type { ContextManager } from "/core/ui/context-manager/context-manager.js";
 
+type MapRow = { File: unknown };
 type Empty = Readonly<Record<PropertyKey, never>>;
 /** Unqualified game globals stay unknown until a native read verifies them. */
 export type Document = {
@@ -17,6 +18,23 @@ export type Document = {
     players: unknown;
     playerIds: unknown;
     revealedStates: unknown;
+  };
+  readonly selection?: () => {
+    UI?: { isInShell(): unknown; isInGame(): unknown; isInLoading(): unknown };
+    Configuration?: { getMap(): { script: unknown } };
+    GameSetup?: {
+      currentRevision: unknown;
+      findGameParameter(name: "Map"):
+        | {
+            invalidReason: unknown;
+            value?: { value: unknown; invalidReason: unknown };
+          }
+        | undefined;
+    };
+    Database?: {
+      changes(name: "config"): unknown;
+      query(name: "config", sql: string): Iterable<MapRow> | ArrayLike<MapRow>;
+    };
   };
   readonly actionPanel?: () => { component: unknown; disabled: unknown };
   readonly realm: "shell" | "game";
