@@ -157,7 +157,7 @@ describe("Swooper map artifact file plan", () => {
     const stable = readManifest(manifest);
     expect(stable.id).toBe("swooper-maps");
     expect(stable.title).toBe("LOC_MODULE_SWOOPER_MAPS_NAME");
-    expect(stable.dependencies).toEqual(SWOOPER_MAPS_MOD_DEFINITION.dependencies);
+    expect(stable.dependencies).toEqual([...SWOOPER_MAPS_MOD_DEFINITION.dependencies]);
     expect(stable.registrations).toEqual([
       ["game", "UpdateText", "text/en_us/MapText.xml"],
       ["game", "UpdateDatabase", "data/biome-hazards.xml"],

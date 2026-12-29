@@ -524,11 +524,11 @@ export default createMap({
 });`
       : `import { registerSwooperMap } from "./src/map-script/bootstrap.js";
 registerSwooperMap(${JSON.stringify({
-  kind: "catalog",
-  config: config.canonicalConfig,
-  configHash: identity.configHash,
-  envelopeHash: identity.envelopeHash,
-})});`;
+          kind: "catalog",
+          config: config.canonicalConfig,
+          configHash: identity.configHash,
+          envelopeHash: identity.envelopeHash,
+        })});`;
     source = maintenance
       ? `${adapterImport}import { installWaterHeightMaintenanceProbe, observeWaterHeightPhysicalLakes } from "./test/semantics/water-height-maintenance.fixture.ts";
 ${observeOriginalInput ? "const finishOriginalElevation = " : ""}installWaterHeightMaintenanceProbe(Civ7Adapter.prototype, ${JSON.stringify(proofId)}, ${JSON.stringify(identity)}, ${JSON.stringify(maintenanceProbe)});

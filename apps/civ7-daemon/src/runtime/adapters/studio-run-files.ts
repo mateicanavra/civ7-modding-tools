@@ -41,6 +41,7 @@ async function ensureWorkspace(path: string): Promise<void> {
   }
 }
 
+/** Return a check that the path still names the same private directory after each await. */
 export async function bindRunDirectory(path: string) {
   const original = await lstat(path, { bigint: true });
   if (!original.isDirectory() || (original.mode & 0o077n) !== 0n || (await realpath(path)) !== path)
