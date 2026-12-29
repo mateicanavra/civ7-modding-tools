@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { copyDirectoryRecursive } from "@civ7/plugin-files";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { deployMod, listMods, tryAcquireInstallation } from "../../src/index.js";
@@ -10,8 +10,10 @@ vi.mock("node:fs", async (original) => {
   const fs = await original<typeof import("node:fs")>();
   return {
     ...fs,
+    mkdtempSync: vi.fn(fs.mkdtempSync),
     renameSync: vi.fn(fs.renameSync),
     rmSync: vi.fn(fs.rmSync),
+    writeFileSync: vi.fn(fs.writeFileSync),
   };
 });
 
@@ -51,6 +53,132 @@ function expectPrevious() {
   expect(fs.readFileSync(join(modsDir, "untouched"), "utf8")).toBe("other");
   expect(fs.readdirSync(root).sort()).toEqual(["Mods", "built"]);
 }
+
+function acquire() {
+  const claim = tryAcquireInstallation(modsDir);
+  if (!claim) throw new Error("Missing installation claim.");
+  return claim;
+}
+
+const files = [
+  { relativePath: "maps/a.js", content: "α" },
+  { relativePath: "maps/b.js", content: "β" },
+] as const;
+
+function installGenerated() {
+  const owner = acquire();
+  try {
+    return owner.deployFiles({ modId, files });
+  } finally {
+    owner.release();
+  }
+}
+
+describe("Installation.deployFiles", () => {
+  test("writes one private snapshot under the same synchronous claim", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    const owner = acquire();
+    const bytes = new Uint8Array([99, 0, 128, 255]).subarray(1);
+    const binary = { relativePath: "data/nested/map.bin", content: bytes };
+    vi.mocked(fs.writeFileSync).mockImplementationOnce((file, data, options) => {
+      expect(String(file)).toContain("incoming");
+      expect(fs.readdirSync(modsDir).sort()).toEqual([modId, "untouched"]);
+      expect(() => owner.deploy({ inputDir, modId })).toThrow(/busy/);
+      expect(() => owner.release()).toThrow(/busy/);
+      bytes.fill(7);
+      binary.relativePath = "../other";
+      actual.writeFileSync(file, data, options);
+    });
+    expect(owner.deployFiles({ modId, files: [...files, binary] })).toEqual({
+      modsDir,
+      targetDir: target,
+      filesCopied: 3,
+    });
+    owner.release();
+    expect(() => owner.deployFiles({ modId, files })).toThrow(/released/);
+    expect(copyDirectoryRecursive).not.toHaveBeenCalled();
+    expect(fs.readdirSync(target).sort()).toEqual(["data", "maps"]);
+    for (const file of files) {
+      expect(fs.readFileSync(join(target, file.relativePath), "utf8")).toBe(file.content);
+    }
+    expect(fs.readFileSync(join(target, "data/nested/map.bin"))).toEqual(
+      Buffer.from([0, 128, 255])
+    );
+    expect(fs.readFileSync(join(modsDir, "untouched"), "utf8")).toBe("other");
+    expect(fs.readdirSync(root).sort()).toEqual(["Mods", "built"]);
+  });
+
+  test.each([
+    { paths: [] },
+    { paths: ["ok", "../escape"] },
+    { paths: ["maps/../escape"] },
+    { paths: ["/absolute"] },
+    { paths: ["C:/absolute"] },
+    { paths: ["maps\\a.js"] },
+    { paths: ["maps/a.js", "maps/a.js"] },
+    { paths: ["maps/a.js", "maps"] },
+  ])("refuses $paths before staging", ({ paths }) => {
+    const owner = acquire();
+    vi.mocked(fs.mkdtempSync).mockClear();
+    const invalid = paths.map((relativePath) => ({ relativePath, content: "x" }));
+    expect(() => owner.deployFiles({ modId, files: invalid })).toThrow();
+    expect(fs.mkdtempSync).not.toHaveBeenCalled();
+    owner.release();
+    expectPrevious();
+  });
+
+  test("checks the final staged bytes even when every write reports success", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    vi.mocked(fs.writeFileSync).mockImplementationOnce((path, _, options) =>
+      actual.writeFileSync(path, "β", options)
+    );
+    expect(installGenerated).toThrow(/expected files: maps\/a.js/);
+    expect(fs.renameSync).not.toHaveBeenCalled();
+    expectPrevious();
+  });
+
+  test("never overwrites a file linked into the next destination", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    const original = join(inputDir, "mod.xml");
+    vi.mocked(fs.writeFileSync).mockImplementationOnce((file, data, options) => {
+      actual.writeFileSync(file, data, options);
+      fs.linkSync(original, join(dirname(String(file)), "b.js"));
+    });
+    expect(installGenerated).toThrow(/EEXIST/);
+    expect(fs.readFileSync(original, "utf8")).toBe("payload");
+    expectPrevious();
+  });
+
+  test("refuses a redirected parent before writing through it", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    vi.mocked(fs.writeFileSync).mockImplementationOnce((file, data, options) => {
+      actual.writeFileSync(file, data, options);
+      const maps = dirname(String(file));
+      fs.rmSync(maps, { recursive: true });
+      fs.symlinkSync(inputDir, maps, "dir");
+    });
+    expect(installGenerated).toThrow(/staging directory changed/);
+    expect(fs.existsSync(join(inputDir, "b.js"))).toBe(false);
+    expectPrevious();
+  });
+
+  test("cannot promote after the claim changes during staging", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    const owner = acquire();
+    const lock = fs.readdirSync(root).find((name) => name.endsWith(".lock"));
+    if (!lock) throw new Error("Missing installation lock.");
+    vi.mocked(fs.writeFileSync).mockImplementationOnce((...args) => {
+      actual.writeFileSync(...args);
+      actual.renameSync(join(root, lock), join(root, "displaced"));
+      fs.mkdirSync(join(root, lock));
+    });
+    expect(() => owner.deployFiles({ modId, files })).toThrow(/ownership changed/);
+    expect(() => owner.release()).toThrow(/ownership changed/);
+    expect(fs.renameSync).not.toHaveBeenCalled();
+    expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+    expect(fs.existsSync(join(root, lock))).toBe(true);
+  });
+});
 
 describe("deployMod", () => {
   test("rechecks the physical claim token after copying and before moving the previous install", async () => {
@@ -340,16 +468,19 @@ describe("deployMod", () => {
     expectPrevious();
   });
 
-  test("restores the old directory when promotion fails", async () => {
-    const actual = await vi.importActual<typeof fs>("node:fs");
-    vi.mocked(fs.renameSync)
-      .mockImplementationOnce(actual.renameSync)
-      .mockImplementationOnce(() => {
-        throw new Error("promotion failed");
-      });
-    expect(install).toThrow("promotion failed");
-    expectPrevious();
-  });
+  test.each([install, installGenerated])(
+    "restores the old directory when %s promotion fails",
+    async (deploy) => {
+      const actual = await vi.importActual<typeof fs>("node:fs");
+      vi.mocked(fs.renameSync)
+        .mockImplementationOnce(actual.renameSync)
+        .mockImplementationOnce(() => {
+          throw new Error("promotion failed");
+        });
+      expect(deploy).toThrow("promotion failed");
+      expectPrevious();
+    }
+  );
 
   test.each(["Mods", "claim"])("keeps the backup if %s moves before promotion", async (kind) => {
     const actual = await vi.importActual<typeof fs>("node:fs");
@@ -373,21 +504,26 @@ describe("deployMod", () => {
     expect(fs.readFileSync(join(root, backup!, "previous", "previous"), "utf8")).toBe("installed");
   });
 
-  test("keeps the backup available if another install appears during recovery", async () => {
-    const actual = await vi.importActual<typeof fs>("node:fs");
-    vi.mocked(fs.renameSync)
-      .mockImplementationOnce(actual.renameSync)
-      .mockImplementationOnce(() => {
-        fs.mkdirSync(target);
-        fs.writeFileSync(join(target, "concurrent"), "keep");
-        throw new Error("occupied");
-      });
-    // The competing directory must never be recursively removed during rollback.
-    expect(install).toThrow(/previous/);
-    expect(fs.readFileSync(join(target, "concurrent"), "utf8")).toBe("keep");
-    const backup = fs.readdirSync(root).find((name) => name.includes(modId));
-    expect(fs.readFileSync(join(root, backup!, "previous", "previous"), "utf8")).toBe("installed");
-  });
+  test.each([install, installGenerated])(
+    "keeps the backup available if another install appears during %s recovery",
+    async (deploy) => {
+      const actual = await vi.importActual<typeof fs>("node:fs");
+      vi.mocked(fs.renameSync)
+        .mockImplementationOnce(actual.renameSync)
+        .mockImplementationOnce(() => {
+          fs.mkdirSync(target);
+          fs.writeFileSync(join(target, "concurrent"), "keep");
+          throw new Error("occupied");
+        });
+      // The competing directory must never be recursively removed during rollback.
+      expect(deploy).toThrow(/previous/);
+      expect(fs.readFileSync(join(target, "concurrent"), "utf8")).toBe("keep");
+      const backup = fs.readdirSync(root).find((name) => name.includes(modId));
+      expect(fs.readFileSync(join(root, backup!, "previous", "previous"), "utf8")).toBe(
+        "installed"
+      );
+    }
+  );
 
   test("does not turn a completed install into a failure when backup cleanup fails", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

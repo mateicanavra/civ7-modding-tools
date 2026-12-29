@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { type ModFile, planModInstallation } from "@civ7/mod-install";
 import { copyDirectoryRecursive, ensureDirectory } from "@civ7/plugin-files";
+import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 
 /**
  * Information about the OS-specific Civilization VII Mods directory
@@ -137,10 +138,14 @@ function resolveDestination(dir: string): string {
   return path.join(fs.realpathSync.native(current), path.relative(current, absolute));
 }
 
+type GeneratedInput = Readonly<{ modId: string; files: GeneratedFilePlan["files"] }>;
+
 export interface Installation {
   /** Confirm the original claim and Mods destination after an asynchronous readback. */
   assertOwned(): void;
   deploy(options: Omit<DeployOptions, "modsDir">): DeployResult;
+  /** Replace one whole mod from its complete generated files under this claim. */
+  deployFiles(options: GeneratedInput): DeployResult;
   release(): void;
 }
 
@@ -229,7 +234,10 @@ export function tryAcquireInstallation(
   if (!claim) return undefined;
   return {
     assertOwned: claim.assertOwned,
-    deploy: (options) => claim.deploy(() => prepareDeployment(options, modsDir, mods)),
+    deploy: (options) =>
+      claim.deploy(() => prepareDeployment(directoryInput(options), modsDir, mods)),
+    deployFiles: (options) =>
+      claim.deploy(() => prepareDeployment(generatedInput(options), modsDir, mods)),
     release: claim.release,
   };
 }
@@ -238,7 +246,7 @@ export function tryAcquireInstallation(
 export function deployMod(options: DeployOptions): DeployResult {
   const { modsDir } = options;
   const mods = resolveDestination(modsDir);
-  const prepared = prepareDeployment(options, modsDir, mods);
+  const prepared = prepareDeployment(directoryInput(options), modsDir, mods);
   const claim = claimInstallation(modsDir, mods);
   if (!claim) throw new Error("Another operation owns this Mods installation.");
   try {
@@ -253,13 +261,38 @@ export function deployMod(options: DeployOptions): DeployResult {
   }
 }
 
-function prepareDeployment(options: Omit<DeployOptions, "modsDir">, modsDir: string, mods: string) {
+function directoryInput(options: Omit<DeployOptions, "modsDir">) {
   const { inputDir, modId, expectedFiles } = options;
   if (!inputDir || !fs.lstatSync(inputDir, { throwIfNoEntry: false })?.isDirectory()) {
     throw new Error(`Expected a mod input directory: ${inputDir}`);
   }
   const source = fs.realpathSync.native(inputDir);
   const plan = planModInstallation({ modId, files: expectedFiles ?? inventory(source, false) });
+  return { inputDir, source, plan };
+}
+
+function generatedInput({ modId, files }: GeneratedInput) {
+  // Admit exactly the bytes we will write, including a private copy of mutable views.
+  const snapshot = Array.from(files, ({ relativePath, content }) => ({
+    path: relativePath,
+    bytes: typeof content === "string" ? Buffer.from(content, "utf8") : Buffer.from(content),
+  }));
+  const plan = planModInstallation({
+    modId,
+    files: snapshot.map(({ path, bytes }) => ({
+      path,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    })),
+  });
+  return { snapshot, plan };
+}
+
+function prepareDeployment(
+  input: ReturnType<typeof directoryInput> | ReturnType<typeof generatedInput>,
+  modsDir: string,
+  mods: string
+) {
+  const { plan } = input;
   const targetDir = path.join(modsDir, plan.modId);
   const candidate = path.join(mods, plan.modId);
   const existing = fs.lstatSync(candidate, { throwIfNoEntry: false });
@@ -267,32 +300,59 @@ function prepareDeployment(options: Omit<DeployOptions, "modsDir">, modsDir: str
     throw new Error(`Expected a mod directory at ${targetDir}`);
   }
   const target = existing ? fs.realpathSync.native(candidate) : candidate;
-  if (contains(source, target) || contains(target, source)) {
+  if ("source" in input && (contains(input.source, target) || contains(target, input.source))) {
     throw new Error("Mod input and deployment paths must not overlap.");
   }
-  return { inputDir, source, plan, modsDir, mods, targetDir, target, existing };
+  return { input, modsDir, mods, targetDir, target, existing };
+}
+
+function writeGeneratedFiles(
+  incoming: string,
+  files: ReturnType<typeof generatedInput>["snapshot"]
+) {
+  fs.mkdirSync(incoming);
+  const created = new Set<string>();
+  for (const file of files) {
+    // Only reuse directories we created. Never follow a substituted parent or overwrite an alias.
+    if (!fs.lstatSync(incoming).isDirectory()) throw new Error("Mod staging root changed.");
+    let parent = incoming;
+    for (const part of file.path.split("/").slice(0, -1)) {
+      parent = path.join(parent, part);
+      if (!created.has(parent)) {
+        fs.mkdirSync(parent);
+        created.add(parent);
+      }
+      if (!fs.lstatSync(parent).isDirectory()) throw new Error("Mod staging directory changed.");
+    }
+    fs.writeFileSync(path.join(incoming, file.path), file.bytes, { flag: "wx" });
+  }
 }
 
 function replaceMod(
   prepared: ReturnType<typeof prepareDeployment>,
   verifyDestination: (action?: "promote" | "restore") => void
 ): DeployResult {
-  const { inputDir, source, plan, modsDir, mods, targetDir, target, existing } = prepared;
+  const { input, modsDir, mods, targetDir, target, existing } = prepared;
+  const { plan } = input;
   // Never expose a partial copy (or a second active .modinfo) under Mods.
   const stage = fs.mkdtempSync(path.join(path.dirname(mods), `.civ7-${plan.modId}-`));
   const incoming = path.join(stage, "incoming");
   const previous = path.join(stage, "previous");
   let keepBackup = false;
   try {
-    const copy = copyDirectoryRecursive(source, incoming, {
-      filter: (_, entry) => entry.isFile(),
-    });
-    if (copy.errors || copy.skippedEntries || !copy.copiedFiles) {
-      throw new Error(
-        `Incomplete mod copy: ${copy.errors} errors, ${copy.skippedEntries} skipped, ${copy.copiedFiles} copied.`
-      );
+    if ("snapshot" in input) {
+      writeGeneratedFiles(incoming, input.snapshot);
+    } else {
+      const copy = copyDirectoryRecursive(input.source, incoming, {
+        filter: (_, entry) => entry.isFile(),
+      });
+      if (copy.errors || copy.skippedEntries || !copy.copiedFiles) {
+        throw new Error(
+          `Incomplete mod copy: ${copy.errors} errors, ${copy.skippedEntries} skipped, ${copy.copiedFiles} copied.`
+        );
+      }
     }
-    // A copy callback only proves one file at that instant. Verify the final staged tree.
+    // Individual writes cannot prove the final staged tree.
     const { filesCopied } = plan.verifyStaged(inventory(incoming, true));
     verifyDestination();
     const current = fs.lstatSync(target, { throwIfNoEntry: false });
@@ -306,7 +366,10 @@ function replaceMod(
     if (existing) fs.renameSync(target, previous);
     try {
       // Moving the previous install can hide a link to either directory.
-      if (!fs.existsSync(inputDir) || fs.realpathSync.native(inputDir) !== source) {
+      if (
+        "source" in input &&
+        (!fs.existsSync(input.inputDir) || fs.realpathSync.native(input.inputDir) !== input.source)
+      ) {
         throw new Error("The mod input path changed during deployment.");
       }
       verifyDestination();

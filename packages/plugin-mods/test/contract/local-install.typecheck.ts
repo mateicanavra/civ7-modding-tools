@@ -1,3 +1,4 @@
+import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import {
   type DeployResult,
   deployMod,
@@ -9,6 +10,7 @@ import {
 
 declare const inputDir: string;
 declare const home: string;
+declare const files: GeneratedFilePlan["files"];
 const { modsDir } = resolveModsDir({ platform: "darwin", home });
 const names: string[] = listMods(modsDir);
 const result: DeployResult = deployMod({ inputDir, modId: "example", modsDir });
@@ -21,6 +23,11 @@ if (claim) {
   const receipt: DeployResult = claim.deploy({ inputDir, modId: "example" });
   // @ts-expect-error Only the claimed destination may be deployed to.
   claim.deploy({ inputDir, modId: "example", modsDir });
+  const generated: DeployResult = claim.deployFiles({ modId: "example", files });
+  // @ts-expect-error Generated files share the original destination.
+  claim.deployFiles({ modId: "example", files, modsDir });
+  // @ts-expect-error The installation derives its own inventory from the supplied bytes.
+  claim.deployFiles({ modId: "example", files, expectedFiles: [] });
   claim.release();
 }
 
@@ -30,3 +37,5 @@ resolveModsDir();
 listMods();
 // @ts-expect-error Installation must use the destination selected by the host.
 deployMod({ inputDir, modId: "example" });
+// @ts-expect-error Only the holder of a claim can install generated files directly.
+deployMod({ files, modId: "example", modsDir });
