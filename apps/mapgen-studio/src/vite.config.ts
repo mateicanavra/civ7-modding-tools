@@ -20,14 +20,15 @@ function parsePort(value: string | undefined, fallback: number, label: string): 
 
 // Check resolved build inputs before Vite can replace Node imports with browser stubs.
 function browserBoundary(target: "editor" | "preview"): Plugin {
-  const authoring = normalizePath(
-    fileURLToPath(import.meta.resolve("@swooper/mapgen-core/authoring"))
-  );
   return {
     name: `studio:${target}-boundary`,
     apply: "build",
     enforce: "pre",
     generateBundle(_, bundle) {
+      // Config discovery can run before MapGen Core has emitted its authoring entry.
+      const authoring = normalizePath(
+        fileURLToPath(import.meta.resolve("@swooper/mapgen-core/authoring"))
+      );
       for (const chunk of Object.values(bundle)) {
         if (
           chunk.type === "chunk" &&
