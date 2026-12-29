@@ -71,6 +71,12 @@ typed VizProjection
   projector/sink pair at most once. Without both halves, no projection or execution identity is
   computed. The observation is discarded after projection and never becomes artifact or pipeline
   state. These facets observe completed evidence; they never change generation behavior.
+- When a caller requests a filesystem dump, call `outputs.assertNoFailures(runId)` on the
+  adapters from `createDiagnosticDumpAdapters` after generation succeeds and before reporting
+  success. The check requires a persisted `run.start` followed by a successful `run.finish`.
+  A failed trace write, visualization projection or visualization write disqualifies that run
+  even if later writes succeed. A run can legitimately produce zero layers. This check uses
+  the adapter’s observations during execution and does not reopen the files.
 - Recipe algorithms cannot access a visualization sink. Imperative `context.viz` calls and trace
   event envelopes are not visualization authoring surfaces.
 

@@ -22,11 +22,8 @@ describe.sequential("MapGen diagnostic command workflow", () => {
   let runDir = "";
   let logSpy: ReturnType<typeof vi.spyOn>;
 
-  beforeAll(async () => {
-    logSpy = vi.spyOn(ux, "stdout").mockImplementation((message = "") => {
-      messages.push(String(message));
-    });
-    await run(MapgenDiagnosticsDump(diagnostics), [
+  function dump(root: string) {
+    return run(MapgenDiagnosticsDump(diagnostics), [
       "--map-size",
       "MAPSIZE_TINY",
       "--map-seed",
@@ -37,8 +34,15 @@ describe.sequential("MapGen diagnostic command workflow", () => {
       "--label",
       "workflow",
       "--output-root",
-      outputRoot,
+      root,
     ]);
+  }
+
+  beforeAll(async () => {
+    logSpy = vi.spyOn(ux, "stdout").mockImplementation((message = "") => {
+      messages.push(String(message));
+    });
+    await dump(outputRoot);
     const receipt = JSON.parse(messages.at(-1) ?? "null") as {
       outputDir: string;
       runId: string;
@@ -58,6 +62,15 @@ describe.sequential("MapGen diagnostic command workflow", () => {
     expect(existsSync(join(runDir, "manifest.json"))).toBe(true);
     expect(existsSync(join(runDir, "trace.jsonl"))).toBe(true);
   });
+
+  test("dump rejects a file as the output root without printing a receipt", async () => {
+    const blocked = join(outputRoot, "not-a-directory");
+    writeFileSync(blocked, "preserve");
+    messages.length = 0;
+    await expect(dump(blocked)).rejects.toThrow("Diagnostic dump incomplete");
+    expect(messages).toEqual([]);
+    expect(readFileSync(blocked, "utf8")).toBe("preserve");
+  }, 180_000);
 
   test.each([".", "..", "../source", "nested/label", "nested\\label"])(
     "a label cannot select an output path: %s",
