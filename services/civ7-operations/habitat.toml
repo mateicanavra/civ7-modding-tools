@@ -2,7 +2,7 @@ schemaVersion = 1
 id = "civ7-operations"
 ownerProject = "civ7-operations"
 blueprint = "service"
-blueprintVersion = 8
+blueprintVersion = 9
 
 [roots]
 project = "services/civ7-operations"

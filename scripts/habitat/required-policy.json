@@ -591,9 +591,9 @@
       "instance": {
         "id": "civ7-controller",
         "blueprint": "service",
-        "version": 8,
+        "version": 9,
         "source": "@habitat-ai/sdk",
-        "sha256": "b078b9000b51841ada6a8ca194f1c6186e2cfaf080c66b5b784632c46d6ce748"
+        "sha256": "f9237c40549d165cc5ec4d5fecad707b23bb1c29e7d60f967ec4fc084b24a433"
       }
     },
     {
@@ -726,9 +726,9 @@
       "instance": {
         "id": "civ7-operations",
         "blueprint": "service",
-        "version": 8,
+        "version": 9,
         "source": "@habitat-ai/sdk",
-        "sha256": "fc50c2198acf93934c8f23d88797b5841de3cedbdc95155fc22dc2fd78866d41"
+        "sha256": "0b177dcc7ff870e2c6b01dc4ea4f87c5ba1c8493fb9a99c0391fcfac8c0bbe8d"
       }
     },
     {
@@ -737,9 +737,9 @@
       "instance": {
         "id": "civ7-play",
         "blueprint": "service",
-        "version": 8,
+        "version": 9,
         "source": "@habitat-ai/sdk",
-        "sha256": "1f64ce15dc6cbae4c1e4ecece40c987b0c1677bd14561e31d87386a06daef990"
+        "sha256": "c1278c1fd290aec8d1a41271af94b13ccab26bbf1521f125bc019d92d7076c80"
       }
     },
     {
