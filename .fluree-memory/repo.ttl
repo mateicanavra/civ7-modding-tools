@@ -704,6 +704,20 @@ mem:decision-01mb1g3nbxs4kf257msy5x9382 a mem:Decision ;
     mem:createdAt "2026-12-29T18:13:27.037889+00:00"^^xsd:dateTime ;
     mem:rationale "Connection failures do not distinguish a static site from a late daemon. With only the event stream restored, the saved configuration was still missing. The marker selects UI, not authentication or authority." .
 
+mem:decision-01mb1j0jy0p4meapfbvxk6geb2 a mem:Decision ;
+    mem:content "Pipeline uses the authored graph of the recipe shipped with Studio. MapGen Core builds the DAG; Swooper generates typed data from Standard during its metadata build. Studio checks the recipe key, namespace and ID and loads the data on demand, with no graph RPC, daemon reader or fallback. Project maps and setup still require the configured proxy." ;
+    mem:tag "authored-data" ;
+    mem:tag "mapgen" ;
+    mem:tag "pipeline" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "d55bdf7d9" ;
+    mem:artifactRef "packages/swooper-physics/src/authoring/targets.ts" ;
+    mem:artifactRef "plugins/web/app/mapgen-studio/src/recipes/catalog.ts" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-29T18:46:43.393034+00:00"^^xsd:dateTime ;
+    mem:rationale "The worker executes the bundled recipe, not an independently deployed daemon revision. An edge-only change can leave every step ID and UI metadata unchanged. Revisit only for a real runtime-selected recipe." .
+
 mem:fact-01mate5w73xnw792x0wn13vqs4 a mem:Fact ;
     mem:content "Zed's tsgo extension registers typescript-ls as the server. Use workspace selection for the Effect compiler; do not pin a project executable globally." ;
     mem:tag "effect" ;
