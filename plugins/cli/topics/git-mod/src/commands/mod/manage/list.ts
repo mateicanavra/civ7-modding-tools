@@ -1,25 +1,36 @@
-import { Command, Flags } from '@oclif/core';
-import { listMods, resolveModsDir } from '@civ7/plugin-mods';
+import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
+import { Flags, ux } from "@oclif/core";
+import { Effect } from "effect";
+import { type LocalMods, localModsFailure } from "../../../operations.js";
 
-export default class ModManageList extends Command {
-    static summary = 'List locally installed Civ7 mods in the Mods directory';
-    static description = 'Finds the Mods directory on this machine and lists subdirectories.';
-
-    static flags = {
-        dir: Flags.string({ description: 'Override Mods directory path' }),
-    };
-
-    public async run(): Promise<void> {
-        const { flags } = await this.parse(ModManageList);
-        const base = flags.dir ?? resolveModsDir().modsDir;
-        const mods = listMods(base);
-        if (mods.length === 0) {
-            this.log('No mods found.');
+export default function list(mods: LocalMods) {
+  return createOclifCommand({
+    id: "mod:manage:list",
+    summary: "List locally installed Civ7 mods in the Mods directory",
+    description: "Finds the Mods directory on this machine and lists subdirectories.",
+    args: {},
+    flags: {
+      dir: Flags.string({ description: "Override Mods directory path" }),
+    },
+    effect: ({ flags }) =>
+      Effect.try({
+        try: () => {
+          const base =
+            flags.dir ??
+            mods.resolveModsDir({
+              platform: process.platform,
+              home: process.env.HOME,
+              userProfile: process.env.USERPROFILE,
+            }).modsDir;
+          const installed = mods.listMods(base);
+          if (installed.length === 0) {
+            ux.stdout("No mods found.");
             return;
-        }
-        this.log(`Mods directory: ${base}`);
-        for (const m of mods) this.log(`- ${m}`);
-    }
+          }
+          ux.stdout(`Mods directory: ${base}`);
+          for (const m of installed) ux.stdout(`- ${m}`);
+        },
+        catch: (cause) => localModsFailure("list", cause),
+      }),
+  });
 }
-
-

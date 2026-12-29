@@ -1,0 +1,29 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "habitat",
+  "root": "scripts/habitat",
+  "tags": ["type:tool", "role:architecture-policy"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "inputs": ["{workspaceRoot}/**/*"],
+      "outputs": [],
+      "options": {
+        "command": "biome lint --diagnostic-level=error ."
+      }
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "biome format --write ."
+      }
+    },
+    "check": {
+      "executor": "@habitat-ai/cli:verify-checks",
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

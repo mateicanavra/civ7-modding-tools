@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import type {
   AppHeaderSetupState,
   ExplorePanelProps,
@@ -9,7 +8,7 @@ import type {
   SelectOption,
   StudioShellLayoutProps,
   WorldSettings,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
 import {
   AppFooter,
   AppHeader,
@@ -18,7 +17,8 @@ import {
   RecipePanel,
   StageViewTabs,
   StudioShellLayout,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 
 /**
@@ -63,15 +63,13 @@ const setupOptions = {
 
 // ── GameConsole fixtures (panels/GameConsole `LiveReady`) ────────────────────
 const gameConsoleProps = {
-  liveGameStudioRelation: "current",
-  onSyncFromLiveGame: noop,
   onToggleAutoplay: noop,
-  onExplore: noop,
+  onToggleLive: noop,
+  isWatching: true,
   operationControlsDisabled: false,
   isRunInGameRunning: false,
   runInGameStatus: null,
   runInGameCurrentRelation: "current",
-  onRunInGame: noop,
   onCopyRunInGameDiagnostics: noop,
   saveDeployStatus: null,
   liveRuntime: {
@@ -85,10 +83,6 @@ const gameConsoleProps = {
 
 // ── RecipePanel fixtures (panels/RecipePanel `RecipeAndConfig`) ──────────────
 const recipeOptions: SelectOption[] = [{ value: "standard", label: "Standard" }];
-const configOptions: SelectOption[] = [
-  { value: "studio-current", label: "Studio Current" },
-  { value: "swooper-earthlike", label: "Swooper Earthlike" },
-];
 const configSchema = {
   type: "object",
   properties: {
@@ -123,12 +117,14 @@ const recipePanelProps = {
   configSchema,
   onConfigChange: noop,
   recipeOptions,
-  configOptions,
+  mapPicker: {
+    draft: { id: "studio-current", name: "Studio Current" },
+    dialog: null,
+    onOpenChange: noop,
+  },
   selectedStep: "",
   recipeId: "standard",
   onRecipeChange: noop,
-  configId: "studio-current",
-  onConfigSelect: noop,
   onSaveToCurrent: noop,
   onSaveAsNew: noop,
   onImportConfig: noop,

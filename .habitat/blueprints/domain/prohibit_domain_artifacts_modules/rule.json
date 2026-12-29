@@ -19,7 +19,7 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["plugins/mod/map/*/src/domain/**/artifacts.ts"]
+      "patterns": ["packages/swooper-physics/src/domain/**/artifacts.ts"]
     }
   ],
   "supportFiles": {

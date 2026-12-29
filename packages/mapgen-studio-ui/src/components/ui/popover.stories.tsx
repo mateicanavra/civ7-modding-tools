@@ -1,5 +1,5 @@
+import { Button, Label, Popover, PopoverContent, PopoverTrigger } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, Label, Popover, PopoverContent, PopoverTrigger } from "@swooper/mapgen-studio-ui";
 import { SlidersHorizontal } from "lucide-react";
 
 /**

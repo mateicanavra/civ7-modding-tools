@@ -1,5 +1,5 @@
 /**
- * `@swooper/mapgen-studio-ui` — public barrel (value-clean; structure-rewire §3.5).
+ * `@civ7/mapgen-studio-ui` — public barrel (value-clean; structure-rewire §3.5).
  *
  * B2 surface: the 16 primitives (15 shadcn `components/ui` + FieldRow) and the
  * lib foundation (`cn`, `useResolvedTheme`/`resolveThemeFromDom`, `LAYOUT`).

@@ -16,8 +16,7 @@ type EqualMetricComparator = Readonly<{ kind: "equal"; value: MetricValue }>;
 
 /** Closed comparison law for ordered finite numeric facts. */
 type NumericMetricComparator =
-  | Readonly<{ kind: "at-least"; value: number }>
-  | Readonly<{ kind: "at-most"; value: number }>;
+  Readonly<{ kind: "at-least"; value: number }> | Readonly<{ kind: "at-most"; value: number }>;
 
 /** Comparison law retained in target results for human and machine projection. */
 export type MetricComparator = EqualMetricComparator | NumericMetricComparator;

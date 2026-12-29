@@ -14,10 +14,10 @@ Scope: `apps/cli/**`
   topic plugins rather than reimplementing product policy.
 - Keep command behavior tests with the command owner. Keep only genuinely
   shell-wide hook, startup, and binary tests here.
-- Route foundational live control through the bound `civ7-control` client and
-  actor-facing gameplay through the bound `civ7-play` client. Never import the
-  legacy direct-control package, a service-private router/contract, or add a
-  shell-local transport.
+- Select one local Tuner provider, bind Controller through `@civ7/controller-link`
+  and bind independent player commands through Play. Use the authenticated Local
+  API for shared operations. Never import service-private code or add a shell-local
+  transport, raw command dispatch or retries of uncertain writes.
 
 Architecture authority:
 

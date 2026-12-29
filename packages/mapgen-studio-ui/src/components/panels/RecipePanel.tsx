@@ -6,8 +6,7 @@
 // Uses path-based patching for efficient state updates.
 // ============================================================================
 
-import type { MapConfigSaveDeployStatus } from "@civ7/studio-contract";
-import { BookOpen, Eraser, Link, Power, Save, Settings, Undo2 } from "lucide-react";
+import { BookOpen, Eraser, Link, Power, RefreshCw, Save, Settings, Undo2 } from "lucide-react";
 import React, { useId, useState } from "react";
 import type { XSchema } from "typebox/schema";
 import { LAYOUT } from "../../lib/layout.js";
@@ -39,7 +38,8 @@ import {
 } from "../ui/dropdown-menu.js";
 import { IconButton } from "../ui/icon-button.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
-import { formatMapConfigSaveDeployPhaseLabel } from "./statusLabels.js";
+import { MapPicker, type MapPickerProps } from "./MapPicker.js";
+import { formatMapConfigSaveDeployPhaseLabel, type SaveDisplay } from "./statusLabels.js";
 // ============================================================================
 // Props
 // ============================================================================
@@ -59,22 +59,26 @@ export interface RecipePanelProps {
   onConfigChange: (next: PipelineConfig) => void;
   /** Available recipe options */
   recipeOptions: ReadonlyArray<SelectOption>;
-  /** Available complete config options */
-  configOptions: ReadonlyArray<SelectOption>;
+  mapPicker: MapPickerProps;
   /** Currently selected step (for focus mode) */
   selectedStep: string;
   /** Active recipe identity */
   recipeId: string;
   /** Installs the selected recipe's complete default config. */
   onRecipeChange: (recipeId: string) => void;
-  /** Active complete config identity. */
-  configId: string;
-  /** Installs a complete catalog config. */
-  onConfigSelect: (configId: string) => void;
   /** Callback to save the active config to its current identity */
-  onSaveToCurrent: () => void;
+  onSaveToCurrent?: () => void;
   /** Callback to save the active config under a new identity */
-  onSaveAsNew: () => void;
+  onSaveAsNew?: () => void;
+  /** An unresolved save permits status reads, not another submission. */
+  onCheckSaveStatus?: () => void;
+  /** A previous submission is separate from the editable map after a reload. */
+  saveReview?: {
+    target?: { name: string; id: string };
+    requestId?: string;
+    message: string;
+    onKeepDraft(): void;
+  };
   /** Callback to import a complete config */
   onImportConfig: () => void;
   /** Callback to export the active complete config */
@@ -82,7 +86,7 @@ export interface RecipePanelProps {
   /** Whether config save/deploy is running */
   isSaveDeployRunning?: boolean;
   /** Current config save/deploy status */
-  saveDeployStatus?: MapConfigSaveDeployStatus | null;
+  saveDeployStatus?: Pick<SaveDisplay, "phase"> | null;
   /** Whether save actions are disabled by another Studio operation */
   isSaveDisabled?: boolean;
   /** Whether settings have changed since last run */
@@ -109,14 +113,14 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   configSchema,
   onConfigChange,
   recipeOptions,
-  configOptions,
+  mapPicker,
   selectedStep,
   recipeId,
   onRecipeChange,
-  configId,
-  onConfigSelect,
   onSaveToCurrent,
   onSaveAsNew,
+  onCheckSaveStatus,
+  saveReview,
   onImportConfig,
   onExportConfig,
   isSaveDeployRunning = false,
@@ -165,15 +169,23 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
     defaultValue: false,
     onChange: onConfigCollapsedChange,
   });
-  const saveActionDisabled = isSaveDisabled || isSaveDeployRunning;
+  const saveActionDisabled = !saveReview && (isSaveDisabled || isSaveDeployRunning);
   const saveLabel = saveDeployStatus
     ? formatMapConfigSaveDeployPhaseLabel(saveDeployStatus.phase)
     : "Save & Deploy Config";
-  const saveTitle = isSaveDeployRunning
-    ? `Save & Deploy Config: ${saveLabel}`
-    : saveActionDisabled
-      ? "Save unavailable while another operation is running"
-      : "Save & Deploy Config";
+  const fileOnly = Boolean(saveReview || onCheckSaveStatus || (!onSaveToCurrent && !onSaveAsNew));
+  const saveAsOnly = !fileOnly && !onSaveToCurrent;
+  const saveHintId = useId();
+  const saveHint = "Save a new map to keep your edits. Reopen a project map to start over.";
+  const saveTitle = fileOnly
+    ? "Import or export a config"
+    : isSaveDeployRunning
+      ? `Save & Deploy Config: ${saveLabel}`
+      : saveActionDisabled
+        ? "Save unavailable while another operation is running"
+        : saveAsOnly
+          ? saveHint
+          : "Save & Deploy Config";
 
   // Close the save menu the instant the action transitions to disabled. Done
   // during render via the store-prev-value pattern rather than in an effect
@@ -285,18 +297,9 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                   textMuted
                 )}
               >
-                Config
+                Map
               </span>
-              <OptionSelect
-                value={configId}
-                onValueChange={onConfigSelect}
-                ariaLabel="Config"
-                options={configOptions.map((opt) => ({
-                  value: opt.value,
-                  label: opt.label,
-                }))}
-                className="flex-1"
-              />
+              <MapPicker {...mapPicker} />
             </div>
           </div>
         )}
@@ -385,6 +388,30 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
 
         {/* Footer */}
         <div className={cn("flex-shrink-0 px-4 py-2.5 border-t", borderColor, sectionBg)}>
+          {saveReview && (
+            <section
+              aria-label="Previous Save"
+              className="mb-2 grid max-h-[32dvh] gap-1 overflow-y-auto text-data [overflow-wrap:anywhere]"
+            >
+              <div role="status">
+                <p className="font-medium">
+                  {saveReview.target
+                    ? `Submitted: ${saveReview.target.name} (${saveReview.target.id})`
+                    : "Previous Save"}
+                </p>
+                <p>{saveReview.message}</p>
+                <p>
+                  Editing: {mapPicker.draft.name} ({mapPicker.draft.id})
+                </p>
+              </div>
+              {saveReview.requestId && (
+                <span className="font-mono text-muted-foreground">{saveReview.requestId}</span>
+              )}
+              <Button variant="outline" onClick={saveReview.onKeepDraft}>
+                Keep draft for Save As
+              </Button>
+            </section>
+          )}
           <div className="flex items-center gap-2">
             {/*
               Save & Deploy menu — Radix `DropdownMenu` (role=menu/menuitem,
@@ -393,9 +420,15 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
               import/export boundaries. Radix closes on select; the controlled
               open state lets disabled transitions force-close it.
 
-              This is the panel's only footer action: running lives exclusively
-              in the footer run console (Pass-2 run-console spec — one Run CTA).
+              A timed-out submission keeps import/export and status reads
+              available without enabling either Save action.
             */}
+            {onCheckSaveStatus && (
+              <Button variant="outline" className="flex-1 border-0" onClick={onCheckSaveStatus}>
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                Check status
+              </Button>
+            )}
             <DropdownMenu open={showSaveMenu} onOpenChange={setShowSaveMenu}>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -412,20 +445,38 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                       )}
                     >
                       <Save className="w-4 h-4" aria-hidden="true" />
-                      <span>Save & Deploy</span>
+                      <span>
+                        {fileOnly ? "File" : saveAsOnly ? "Save & Deploy As" : "Save & Deploy"}
+                      </span>
                     </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
                 <TooltipContent>{saveTitle}</TooltipContent>
               </Tooltip>
 
-              <DropdownMenuContent align="end" side="top" className="w-36">
-                <DropdownMenuItem onSelect={() => onSaveToCurrent()}>
-                  Save & Deploy
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onSaveAsNew()}>
-                  Save & Deploy As…
-                </DropdownMenuItem>
+              <DropdownMenuContent align="end" side="top" className={saveAsOnly ? "w-56" : "w-36"}>
+                {saveAsOnly && (
+                  <p id={saveHintId} className="px-2 py-1.5 text-data text-muted-foreground">
+                    {saveHint}
+                  </p>
+                )}
+                {!saveReview && onSaveToCurrent && (
+                  <DropdownMenuItem
+                    disabled={!!onCheckSaveStatus}
+                    onSelect={() => onSaveToCurrent()}
+                  >
+                    Save & Deploy
+                  </DropdownMenuItem>
+                )}
+                {!saveReview && onSaveAsNew && (
+                  <DropdownMenuItem
+                    aria-describedby={saveAsOnly ? saveHintId : undefined}
+                    disabled={!!onCheckSaveStatus}
+                    onSelect={() => onSaveAsNew()}
+                  >
+                    Save & Deploy As…
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => onExportConfig()}>Export…</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => onImportConfig()}>Import…</DropdownMenuItem>
               </DropdownMenuContent>

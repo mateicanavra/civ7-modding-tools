@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type KeyboardShortcutContext,
   useKeyboardShortcuts,
-} from "../../src/app/hooks/useKeyboardShortcuts";
-import { shouldIgnoreGlobalShortcutsInEditableTarget } from "../../src/shared/shortcuts/shortcutPolicy";
+} from "@/app/hooks/useKeyboardShortcuts";
+import { shouldIgnoreGlobalShortcutsInEditableTarget } from "@/shared/shortcuts/shortcutPolicy";
 import "./_setup";
 
 // --- Fixtures ---------------------------------------------------------------

@@ -10,7 +10,7 @@
   "operation": {
     "kind": "check"
   },
-  "ownerProject": "civ7-api",
+  "ownerProject": "civ7-game-api",
   "lane": "enforced",
   "forbids": "a runtime:civ7-v8 production source edge that is not positively admitted for the embedded isolate",
   "why": "Civ7 isolate compatibility is a whole-project closure. Production source may use only local production members and exact official declaration dependencies; host, Node, Bun, Tuner, and unresolved imports are excluded by construction.",
@@ -19,7 +19,7 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["packages/civ7-api/src/**/*.ts"]
+      "patterns": ["packages/civ7-game-api/src/**/*.ts"]
     }
   ],
   "supportFiles": {
@@ -34,7 +34,7 @@
     "patternName": "require_civ7_v8_runtime_import_admission",
     "acquisition": {
       "kind": "check",
-      "roots": ["packages/civ7-api/src"]
+      "roots": ["packages/civ7-game-api/src"]
     }
   }
 }

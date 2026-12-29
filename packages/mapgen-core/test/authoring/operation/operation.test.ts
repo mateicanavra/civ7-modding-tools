@@ -1165,18 +1165,42 @@ describe("operation authoring", () => {
     }
   });
 
-  it("rejects inherited typed-array constructor metadata at contract construction", () => {
-    const runtimeMetadata = Object.assign(Object.create({ ctor: "Uint8Array" }), {
+  it("rejects inherited typed-array metadata when snapshotting the contract", () => {
+    for (const key of ["ctor", "kind"] as const) {
+      const metadata = { kind: "typed-array", ctor: "Uint8Array", cardinality: "constructor-only" };
+      const { [key]: inherited, ...own } = metadata;
+      const runtime = Object.assign(Object.create({ [key]: inherited }), own);
+      const value = Type.Unsafe<Uint8Array>(Type.Any({ "x-runtime": runtime }));
+      const id = `test/inherited-operation-input-${key}` as const;
+      expect(() =>
+        defineOp({
+          kind: "compute",
+          id,
+          input: Type.Object({ value }, { additionalProperties: false }),
+          output: Type.Integer(),
+          strategies: [
+            defineStrategy({
+              id: "single",
+              config: Type.Object({}, { additionalProperties: false }),
+            }),
+          ],
+        })
+      ).toThrow(
+        `op:${id}.input.properties.value.x-runtime must contain only plain schema data; mutable object instances are unsupported`
+      );
+    }
+  });
+
+  it("rejects missing typed-array constructor metadata at operation construction", () => {
+    const runtimeMetadata = {
       kind: "typed-array",
       cardinality: "constructor-only",
-    });
-    const inheritedConstructorSchema = Type.Unsafe<Uint8Array>(
-      Type.Any({ "x-runtime": runtimeMetadata })
-    );
+    };
+    const value = Type.Unsafe<Uint8Array>(Type.Any({ "x-runtime": runtimeMetadata }));
     const contract = defineOp({
       kind: "compute",
-      id: "test/inherited-operation-input-constructor",
-      input: Type.Object({ value: inheritedConstructorSchema }, { additionalProperties: false }),
+      id: "test/missing-operation-input-constructor",
+      input: Type.Object({ value }, { additionalProperties: false }),
       output: Type.Integer(),
       strategies: [
         defineStrategy({ id: "single", config: Type.Object({}, { additionalProperties: false }) }),
@@ -1190,16 +1214,16 @@ describe("operation authoring", () => {
     ).toThrow("Unsupported operation typed-array constructor");
   });
 
-  it("rejects inherited typed-array kind metadata at contract construction", () => {
-    const runtimeMetadata = Object.assign(Object.create({ kind: "typed-array" }), {
+  it("rejects missing typed-array kind metadata at operation construction", () => {
+    const runtimeMetadata = {
       ctor: "Uint8Array",
       cardinality: "constructor-only",
-    });
-    const inheritedKindSchema = Type.Unsafe<Uint8Array>(Type.Any({ "x-runtime": runtimeMetadata }));
+    };
+    const value = Type.Unsafe<Uint8Array>(Type.Any({ "x-runtime": runtimeMetadata }));
     const contract = defineOp({
       kind: "compute",
-      id: "test/inherited-operation-input-kind",
-      input: Type.Object({ value: inheritedKindSchema }, { additionalProperties: false }),
+      id: "test/missing-operation-input-kind",
+      input: Type.Object({ value }, { additionalProperties: false }),
       output: Type.Integer(),
       strategies: [
         defineStrategy({ id: "single", config: Type.Object({}, { additionalProperties: false }) }),

@@ -80,7 +80,7 @@ Wire Phase A + Phase B into a single entrypoint that produces `CompiledRecipeCon
 | File | Notes |
 |---|---|
 | `/packages/mapgen-core/src/compiler/recipe-compile.ts` | Define compileRecipeConfig entrypoint; ensure ordering matches spec Phase A/B. |
-| `/docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/compiler.ts` | Reference ordering and types; do not treat as runtime code. |
+| `/docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/compiler.ts.md` | Reference ordering and types; do not treat as runtime code. |
 
 ### Paper Trail
 

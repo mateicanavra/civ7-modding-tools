@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   type PipelineConfig,
   RecipePanel,
   type RecipePanelProps,
   type SelectOption,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 
 /**
@@ -24,10 +24,6 @@ type Story = StoryObj<typeof meta>;
 const noop = () => {};
 
 const recipeOptions: SelectOption[] = [{ value: "standard", label: "Standard" }];
-const configOptions: SelectOption[] = [
-  { value: "studio-current", label: "Studio Current" },
-  { value: "swooper-earthlike", label: "Swooper Earthlike" },
-];
 
 // A small but real RJSF schema + matching config so the editor renders.
 const configSchema = {
@@ -65,12 +61,14 @@ const base = {
   configSchema,
   onConfigChange: noop,
   recipeOptions,
-  configOptions,
+  mapPicker: {
+    draft: { id: "studio-current", name: "Studio Current" },
+    dialog: null,
+    onOpenChange: noop,
+  },
   selectedStep: "",
   recipeId: "standard",
   onRecipeChange: noop,
-  configId: "studio-current",
-  onConfigSelect: noop,
   onSaveToCurrent: noop,
   onSaveAsNew: noop,
   onImportConfig: noop,
@@ -99,6 +97,22 @@ export const RecipeAndConfig: Story = {
       <RecipePanel {...args} />
     </Dock>
   ),
+};
+
+/** A receipt belongs to the submitted map, not the restored editor. */
+export const PreviousSave: Story = {
+  ...RecipeAndConfig,
+  args: {
+    ...base,
+    recipeCollapsed: false,
+    configCollapsed: false,
+    saveReview: {
+      target: { name: "River Trial", id: "river-trial" },
+      requestId: "studio-save-deploy-0c2c9b23-f6eb-4468-8baa-06857b7cfc19",
+      message: "Saved and deployed.",
+      onKeepDraft: noop,
+    },
+  },
 };
 
 /** Isolates recipe selection while the config disclosure is collapsed. */

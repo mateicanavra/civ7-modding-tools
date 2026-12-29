@@ -1,10 +1,10 @@
-import type { RJSFSchema, WidgetProps } from "@rjsf/utils";
 import {
   type BrowserConfigFormContext,
   type ConfigCollapseContext,
   FieldRow,
   Input,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
+import type { RJSFSchema, WidgetProps } from "@rjsf/utils";
 import type { ReactNode } from "react";
 
 /**

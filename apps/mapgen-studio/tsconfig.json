@@ -6,23 +6,22 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
-
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["../../plugins/web/app/mapgen-studio/src/*"]
     },
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedSideEffectImports": true
+    "noUncheckedSideEffectImports": true,
+    "types": ["node", "vite/client"],
+    "declaration": false
   },
-  "include": ["src"],
-  "exclude": ["src/DELETE-WHEN-DONE"]
+  "include": ["src/vite.config.ts", "src/proxy.ts", "runtime", "web.ts", "mapgen-studio.app.ts"]
 }

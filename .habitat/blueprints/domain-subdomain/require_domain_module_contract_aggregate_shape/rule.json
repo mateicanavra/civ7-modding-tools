@@ -19,7 +19,7 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["plugins/mod/map/*/src/domain/*/modules/*/contract.ts"]
+      "patterns": ["packages/swooper-physics/src/domain/*/modules/*/contract.ts"]
     }
   ],
   "supportFiles": {
@@ -34,7 +34,7 @@
     "patternName": "require_domain_module_contract_aggregate_shape",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

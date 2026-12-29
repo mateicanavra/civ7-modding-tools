@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "civ7-config"
+ownerProject = "civ7-config"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/config"
+
+[selections]
+semantics = ["resource-profile"]

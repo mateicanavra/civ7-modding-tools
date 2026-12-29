@@ -1,5 +1,5 @@
 /* ============================================================================
-   @swooper/mapgen-studio-ui — package compile entry (Tailwind v4, CSS-first).
+   @civ7/mapgen-studio-ui — package compile entry (Tailwind v4, CSS-first).
    Produces dist/styles.css: preflight + theme tokens + globals + the utilities
    used by the package's own component/story sources.
 

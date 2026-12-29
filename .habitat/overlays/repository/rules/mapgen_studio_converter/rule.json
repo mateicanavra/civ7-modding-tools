@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "id": "mapgen_studio_converter",
+  "title": "Check the MapGen Studio design converter",
+  "placement": { "niche": "repository", "blueprint": "_self", "category": "structure" },
+  "operation": { "kind": "check" },
+  "ownerProject": "civ7-workspace",
+  "lane": "enforced",
+  "forbids": "unreviewed changes to the converter source inventory",
+  "why": "The repository converter compares Studio component previews with the Storybook build.",
+  "remediate": "Restore the named converter files or review the changed inventory with the Studio and workspace owners.",
+  "message": "The MapGen Studio converter source inventory has changed.",
+  "pathCoverage": [{ "kind": "exact-path", "patterns": ["scripts/mapgen-studio/.ds-sync/**"] }],
+  "supportFiles": {
+    "baseline": ".habitat/overlays/repository/rules/mapgen_studio_converter/baseline.json"
+  },
+  "runner": {
+    "name": "habitat",
+    "mode": "structure",
+    "files": {
+      "structure": ".habitat/overlays/repository/rules/mapgen_studio_converter/structure.toml"
+    }
+  }
+}

@@ -13,7 +13,7 @@ import {
 
 const roots: string[] = [];
 const repoRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../..");
-const apiRoot = join(repoRoot, "packages/civ7-api");
+const apiRoot = join(repoRoot, "packages/civ7-game-api");
 
 async function tempRoot(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "civ7-map-resolution-"));
@@ -141,7 +141,7 @@ describe("Civ7 map-script module resolution", () => {
     const root = await tempRoot();
     const packageDirectory = join(root, "node_modules/@civ7");
     await mkdir(packageDirectory, { recursive: true });
-    await symlink(apiRoot, join(packageDirectory, "api"), "dir");
+    await symlink(apiRoot, join(packageDirectory, "game-api"), "dir");
     await writeJson(join(root, "package.json"), { type: "module" });
     await writeFile(
       join(root, "globals.d.ts"),
@@ -205,7 +205,7 @@ describe("Civ7 map-script module resolution", () => {
     };
     const positiveConfigPath = join(root, "tsconfig.json");
     await writeJson(positiveConfigPath, {
-      extends: "@civ7/api/map-resolution",
+      extends: "@civ7/game-api/map-resolution",
       compilerOptions,
       files: ["globals.d.ts", "positive.ts"],
     });
@@ -240,6 +240,7 @@ describe("Civ7 map-script module resolution", () => {
     }
 
     const unlistedId = "/base-standard/maps/natural-wonder-generator.js";
+    const gameUiId = "/core/ui/context-manager/context-manager.js";
     expect(generatedConfig.compilerOptions.paths[unlistedId]).toBeUndefined();
     await access(
       join(
@@ -249,11 +250,15 @@ describe("Civ7 map-script module resolution", () => {
     );
     await writeFile(
       join(root, "negative.ts"),
-      `import { unlisted } from ${JSON.stringify(unlistedId)};\nvoid unlisted;\n`
+      [
+        `import { unlisted } from "${unlistedId}";`,
+        `import { ContextManager } from "${gameUiId}";`,
+        "void [unlisted, ContextManager];",
+      ].join("\n")
     );
     const negativeConfigPath = join(root, "tsconfig.negative.json");
     await writeJson(negativeConfigPath, {
-      extends: "@civ7/api/map-resolution",
+      extends: "@civ7/game-api/map-resolution",
       compilerOptions,
       files: ["globals.d.ts", "negative.ts"],
     });
@@ -267,8 +272,9 @@ describe("Civ7 map-script module resolution", () => {
       projectReferences: negative.projectReferences,
     });
     const negativeDiagnostics = ts.getPreEmitDiagnostics(negativeProgram);
-    expect(negativeDiagnostics.map((diagnostic) => diagnostic.code)).toEqual([2307]);
+    expect(negativeDiagnostics.map((diagnostic) => diagnostic.code)).toEqual([2307, 2307]);
     expect(diagnosticsText(negativeDiagnostics)).toContain(unlistedId);
+    expect(diagnosticsText(negativeDiagnostics)).toContain(gameUiId);
   });
 });
 
@@ -319,7 +325,7 @@ describe("Civ7 game UI module resolution", () => {
   test("resolves the real game activity signature and preserves incomplete declarations", async () => {
     const root = await tempRoot();
     await mkdir(join(root, "node_modules/@civ7"), { recursive: true });
-    await symlink(apiRoot, join(root, "node_modules/@civ7/api"), "dir");
+    await symlink(apiRoot, join(root, "node_modules/@civ7/game-api"), "dir");
     await writeJson(join(root, "package.json"), { type: "module" });
     const consumer = join(root, "consumer.ts");
     await writeFile(
@@ -339,7 +345,7 @@ describe("Civ7 game UI module resolution", () => {
     );
     const config = join(root, "tsconfig.json");
     await writeJson(config, {
-      extends: "@civ7/api/app-ui-game-resolution",
+      extends: "@civ7/game-api/app-ui-game-resolution",
       compilerOptions: {
         strict: true,
         noEmit: true,

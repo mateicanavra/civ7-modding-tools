@@ -29,7 +29,7 @@ repeats the recipe array order, add nothing.
    transaction cannot complete.
 
 ```ts
-import type { CompletionId } from "@swooper/mapgen-core/authoring";
+import type { CompletionId } from "@civ7/mapgen-core/authoring";
 
 export const STANDARD_COMPLETIONS = {
   elevationBuilt: "completion:map.elevation-built",

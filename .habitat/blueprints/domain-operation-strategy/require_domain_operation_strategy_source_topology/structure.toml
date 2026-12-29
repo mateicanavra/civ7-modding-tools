@@ -2,7 +2,7 @@ schemaVersion = 1
 
 [[scopes]]
 name = "mapgen-domain-operations-require-strategies"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules/!(*.*)/ops/!(*.*)"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules/!(*.*)/ops/!(*.*)"
 kind = "directory"
 mode = "open"
 required = [
@@ -11,7 +11,7 @@ required = [
 
 [[scopes]]
 name = "mapgen-domain-operation-strategy-roots"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules/!(*.*)/ops/!(*.*)/strategies"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules/!(*.*)/ops/!(*.*)/strategies"
 kind = "directory"
 mode = "closed"
 allowEmpty = true
@@ -25,7 +25,7 @@ forbidden = [
 
 [[scopes]]
 name = "mapgen-domain-operation-strategy-leaves"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules/!(*.*)/ops/!(*.*)/strategies/+([a-z0-9])*(-+([a-z0-9]))"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules/!(*.*)/ops/!(*.*)/strategies/+([a-z0-9])*(-+([a-z0-9]))"
 kind = "directory"
 mode = "closed"
 allowEmpty = true

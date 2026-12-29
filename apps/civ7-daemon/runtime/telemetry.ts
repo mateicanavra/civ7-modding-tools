@@ -1,0 +1,48 @@
+import type { OpenTelemetryNodeConfig } from "@habitat-ai/sdk/telemetry";
+
+/** Use the identity returned by operations.current for this daemon lifetime. */
+export function daemonTelemetry(processInstanceId: string, port?: number): OpenTelemetryNodeConfig {
+  const processIdentity = { serviceName: "civ7-daemon", processRole: "server", processInstanceId };
+  if (port === undefined) return { enabled: false, processIdentity };
+  return {
+    enabled: true,
+    processIdentity,
+    traces: { url: `http://127.0.0.1:${port}/v1/traces`, headers: {}, timeoutMilliseconds: 500 },
+    constructionCleanupTimeoutMilliseconds: 500,
+    defaultAttributes: {},
+    exportedNames: ["server.operation", "controller.exchange", "tuner.begin", "tuner.take"],
+    exportedAttributePaths: [
+      "rpc.method",
+      "controller.method",
+      "controller.outcome",
+      "tuner.outcome",
+    ],
+    exportedAttributeValues: {
+      "controller.method": ["instance.ping", "game.autoplayObserve"],
+      "controller.outcome": ["observed", "refused", "unavailable", "indeterminate"],
+      "tuner.outcome": [
+        "ticket",
+        "pending",
+        "ready",
+        "missing",
+        "invalid",
+        "not-dispatched",
+        "indeterminate",
+      ],
+      "rpc.method": [
+        "operations.current",
+        "saveDeploy.start",
+        "saveDeploy.status",
+        "runInGame.start",
+        "runInGame.status",
+        "runInGame.cancel",
+        "runInGame.diagnostics",
+        "autoplay.status",
+        "autoplay.configure",
+        "autoplay.start",
+        "autoplay.startReceipt",
+        "autoplay.stop",
+      ],
+    },
+  };
+}

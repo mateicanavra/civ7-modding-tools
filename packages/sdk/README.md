@@ -1,22 +1,26 @@
 # Civ7 Modding SDK
 
-A TypeScript SDK for programmatically generating Civilization VII mods with strongly-typed builders and comprehensive game data modeling.
+This community-derived TypeScript library builds Civilization VII mods in Node.js. It is not an official game API. Use builders to assemble content, or use nodes and files to control the generated XML.
 
 ## Features
 
 - **Strongly typed builders** for units, civilizations, constructibles, and more
 - **Full control** over XML generation and mod structure
 - **Comprehensive constants** for game entities (units, abilities, effects, etc.)
-- **Localization support** with multiple language options
+- **English text rows** generated from builder localizations
 - **Import utilities** for SQL files and custom assets
 
 ## Installation
+
+Configure the `@mateicanavra` scope for GitHub Packages (`https://npm.pkg.github.com`) and authenticate for package reads before installing.
 
 ```bash
 bun add @mateicanavra/civ7-sdk
 ```
 
 ## Quick Start
+
+Use a dedicated output directory. By default `Mod.build` clears it before writing the manifest and payload. Writes are complete when the method returns.
 
 ```typescript
 import { Mod, UnitBuilder, ACTION_GROUP_BUNDLE, UNIT_CLASS, UNIT } from '@mateicanavra/civ7-sdk';
@@ -52,6 +56,7 @@ mod.add([unit]).build('./my-mod');
 
 #### Completed
 - `UnitBuilder` - Create custom units with stats, costs, and abilities
+- `AbilityBuilder` - Define an ability, its text, optional charges and modifiers. Each unit binding is a separate file under `units/<unit>/abilities/`. The unit and its bindings share a directory. For example, `UNIT_A_B` uses `a-b` and `UNIT_A__B` uses `a--b`.
 - `CivilizationBuilder` - Define new civilizations with unique traits
 - `CivilizationUnlockBuilder` - Set civilization-specific unlocks
 - `LeaderUnlockBuilder` - Configure leader bonuses and abilities
@@ -65,34 +70,21 @@ mod.add([unit]).build('./my-mod');
 #### In Progress
 - Great People builders
 - Wonder builders
-- Unit ability builders
 
 ### Builder Pattern
 
-All builders follow a consistent pattern:
-
-```typescript
-const builder = new SomeBuilder({
-    // Configuration options
-});
-
-// Add to mod
-mod.add([builder]);
-
-// Or get the generated nodes for manual manipulation
-const nodes = builder.getNodes();
-```
+Pass a builder or list of builders to `mod.add`. Each builder returns files from `build()`. To supply files directly, use `mod.addFiles`. The final `mod.build` writes the mod.
 
 ## Low-Level API
 
 For complete control, you can work directly with nodes:
 
 ```typescript
-import { 
-    Mod, 
-    UnitNode, 
-    DatabaseNode, 
-    TypeNode, 
+import {
+    Mod,
+    UnitNode,
+    DatabaseNode,
+    TypeNode,
     XmlFile,
     KIND,
     ACTION_GROUP,
@@ -118,97 +110,72 @@ const database = new DatabaseNode({
 });
 
 const unitFile = new XmlFile({
-    path: `/units/${unit.unitType}.xml`,
+    path: '/units/',
     name: 'unit.xml',
     content: database.toXmlElement(),
     actionGroups: [ACTION_GROUP.AGE_ANTIQUITY_CURRENT],
     actionGroupActions: [ACTION_GROUP_ACTION.UPDATE_DATABASE]
 });
 
-mod.addFiles([unitFile]).build('./my-mod');
+mod.addFiles([unitFile]).build('./manual-mod');
 ```
 
 ## Examples
 
-### Create a Civilization
-```typescript
-import { CivilizationBuilder } from '@mateicanavra/civ7-sdk';
+### Define a civilization
 
-const gondor = new CivilizationBuilder({
+```typescript
+import { ACTION_GROUP_BUNDLE, CIVILIZATION_DOMAIN, CivilizationBuilder } from '@mateicanavra/civ7-sdk';
+
+const civilization = new CivilizationBuilder({
+    actionGroupBundle: ACTION_GROUP_BUNDLE.AGE_ANTIQUITY,
     civilization: {
-        civilizationType: 'CIVILIZATION_GONDOR',
-        name: 'Gondor',
-        // ... configuration
+        civilizationType: 'CIVILIZATION_EXAMPLE',
+        domain: CIVILIZATION_DOMAIN.AntiquityAgeCivilizations,
     },
-    // ... traits, city names, etc.
 });
 ```
 
-### Import Custom Icons
+### Import an existing asset
+
+An import copies the original bytes to `imports/`. It does not convert image formats.
+The builder emits no file if the source does not exist.
+
 ```typescript
-import { ImportFileBuilder } from '@mateicanavra/civ7-sdk';
+import { ACTION_GROUP_BUNDLE, ImportFileBuilder } from '@mateicanavra/civ7-sdk';
 
 const icon = new ImportFileBuilder({
-    source: './assets/my-icon.png',
-    destination: 'UI/Icons/my-icon.dds',
+    actionGroupBundle: ACTION_GROUP_BUNDLE.AGE_ANTIQUITY,
+    content: './assets/my-icon.dds',
+    name: 'my-icon.dds',
 });
 ```
 
-### Create a Progression Tree
+### Start a progression tree
+
 ```typescript
-import { ProgressionTreeBuilder } from '@mateicanavra/civ7-sdk';
+import { ACTION_GROUP_BUNDLE, AGE, ProgressionTreeBuilder } from '@mateicanavra/civ7-sdk';
 
 const civicsTree = new ProgressionTreeBuilder({
-    tree: {
-        treeType: 'PROGRESSIONTREE_CIVICS_GONDOR',
-        age: 'AGE_ANTIQUITY',
-        // ... configuration
+    actionGroupBundle: ACTION_GROUP_BUNDLE.AGE_ANTIQUITY,
+    progressionTree: {
+        progressionTreeType: 'TREE_CIVICS_EXAMPLE',
+        ageType: AGE.ANTIQUITY,
     },
-    nodes: [
-        // ... tree nodes
-    ],
 });
 ```
 
-## Type Safety
+## Constants and localization
 
-The SDK provides comprehensive type definitions for all game constants:
+Import constants such as `UNIT`, `ABILITY`, `TERRAIN`, `RESOURCE` and `CIVILIZATION_DOMAIN`
+from the package root. See the packaged declarations for the complete API.
 
-```typescript
-import { 
-    UNIT,           // All unit types
-    ABILITY,        // All abilities
-    EFFECT,         // All effects
-    TERRAIN,        // All terrain types
-    RESOURCE,       // All resources
-    CIVILIZATION_DOMAIN,  // Civilization domains
-    // ... many more
-} from '@mateicanavra/civ7-sdk';
-```
-
-## Localization
-
-Built-in support for multiple languages:
-
-```typescript
-const builder = new UnitBuilder({
-    // ... configuration
-    localizations: [
-        { language: 'en_US', name: 'Custom Unit', description: 'Description' },
-        { language: 'fr_FR', name: 'Unité Personnalisée', description: 'Description' },
-    ],
-});
-```
-
-## API Reference
-
-For detailed API documentation, see:
-- [TECHNICAL_GUIDE.md](./TECHNICAL_GUIDE.md) - In-depth technical documentation
-- [TypeScript API](./src/index.ts) - Full type definitions
+The quick start supplies a name and description through `localizations`.
+The base localization builder defaults to `en_US` and generates English text rows only.
 
 ## Contributing
 
-This SDK is part of the [civ7-modding-tools](https://github.com/your-org/civ7-modding-tools) monorepo. Contributions are welcome!
+See the [SDK source and tests](https://github.com/mateicanavra/civ7-modding-tools/tree/main/packages/sdk).
 
 ## License
 

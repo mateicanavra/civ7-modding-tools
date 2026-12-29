@@ -1,6 +1,6 @@
-import type { VizLayerEntryV2, VizManifestV2 } from "@swooper/mapgen-viz";
+import type { VizLayerEntryV2, VizManifestV2 } from "@civ7/mapgen-viz";
 import { describe, expect, it } from "vitest";
-import { renderDeckLayers } from "../../src/features/viz/deckgl/render";
+import { renderDeckLayers } from "@/features/viz/deckgl/render";
 
 const BASE: Pick<
   VizLayerEntryV2,

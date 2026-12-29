@@ -17,23 +17,23 @@ predicate standard_recipe_module($source) {
 
 or {
   `$recipe.run($args)` where {
-    $filename <: r".*plugins/mod/map/swooper-physics/test/.*\.tsx?$",
-    not { $filename <: r".*plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
+    $filename <: r".*packages/swooper-physics/test/.*\.tsx?$",
+    not { $filename <: r".*packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
     $program <: contains `import $recipe from $source` where { standard_recipe_module($source) }
   },
   `$recipe.run($args)` where {
-    $filename <: r".*plugins/mod/map/swooper-physics/test/.*\.tsx?$",
-    not { $filename <: r".*plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
+    $filename <: r".*packages/swooper-physics/test/.*\.tsx?$",
+    not { $filename <: r".*packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
     $program <: contains `import { $imported as $recipe } from $source` where { standard_recipe_module($source) }
   },
   `$recipe.run($args)` where {
-    $filename <: r".*plugins/mod/map/swooper-physics/test/.*\.tsx?$",
-    not { $filename <: r".*plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
+    $filename <: r".*packages/swooper-physics/test/.*\.tsx?$",
+    not { $filename <: r".*packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
     $program <: contains `import { $recipe } from $source` where { standard_recipe_module($source) }
   },
   `$module.default.run($args)` where {
-    $filename <: r".*plugins/mod/map/swooper-physics/test/.*\.tsx?$",
-    not { $filename <: r".*plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
+    $filename <: r".*packages/swooper-physics/test/.*\.tsx?$",
+    not { $filename <: r".*packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
     $program <: contains `import * as $module from $source` where { standard_recipe_module($source) }
   }
 }
@@ -42,17 +42,17 @@ or {
 ## Matches fixture
 
 ```typescript
-// @filename: plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/execution.test.ts
+// @filename: packages/swooper-physics/test/recipes/swooper-physics-standard/execution.test.ts
 import authoredRecipe from "../../../src/recipes/standard/recipe.js";
 
 await authoredRecipe.run(context, config);
 
-// @filename: plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/composition.test.ts
+// @filename: packages/swooper-physics/test/recipes/swooper-physics-standard/composition.test.ts
 import { default as selectedRecipe } from "@swooper/swooper-physics/standard";
 
 selectedRecipe?.run(context, config);
 
-// @filename: plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/namespace.test.ts
+// @filename: packages/swooper-physics/test/recipes/swooper-physics-standard/namespace.test.ts
 import * as recipeModule from "../../../src/recipes/standard/recipe.js";
 
 items.map(() => recipeModule.default.run(context, config));
@@ -61,17 +61,17 @@ items.map(() => recipeModule.default.run(context, config));
 ## Ignores fixture
 
 ```typescript
-// @filename: plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe.ts
+// @filename: packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe.ts
 import standardRecipe from "../../../../src/recipes/standard/recipe.js";
 
 standardRecipe.run(context, config);
 
-// @filename: plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/composition.test.ts
+// @filename: packages/swooper-physics/test/recipes/swooper-physics-standard/composition.test.ts
 import standardRecipe from "../../../src/recipes/standard/recipe.js";
 
 expect(standardRecipe.id).toBe("standard");
 
-// @filename: plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/step.test.ts
+// @filename: packages/swooper-physics/test/recipes/swooper-physics-standard/step.test.ts
 step.run(context, config, operations, dependencies);
 
 // @filename: packages/mapgen-core/test/recipe.test.ts

@@ -3,6 +3,12 @@
 Use this map to resolve product meaning and evidence without promoting
 implementation topology, platform law, or framework mechanics into authority.
 
+For current owner names and paths, start with
+`docs/projects/civ7-capability-realization/habitat-architecture.md` and
+`habitat-migration-design.md` in that directory. The earlier Studio host
+and MapGen-runs proposals describe responsibilities now split between
+Civ 7 Operations, the daemon and the Local API. Do not build both.
+
 ## Sealed Product Packet
 
 | Source | Product use |

@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "plugin-git"
+ownerProject = "plugin-git"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/plugin-git"
+
+[selections]
+contract = ["subtree-operations"]
+semantics = ["config", "subtree-push"]

@@ -20,10 +20,10 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/recipes/**/*.ts",
-        "plugins/mod/map/*/src/recipes/**/*.tsx",
-        "plugins/mod/map/*/src/maps/**/*.ts",
-        "plugins/mod/map/*/src/maps/**/*.tsx"
+        "packages/swooper-physics/src/recipes/**/*.ts",
+        "packages/swooper-physics/src/recipes/**/*.tsx",
+        "packages/swooper-physics/src/maps/**/*.ts",
+        "packages/swooper-physics/src/maps/**/*.tsx"
       ]
     }
   ],
@@ -39,7 +39,7 @@
     "patternName": "require_public_domain_surfaces_in_recipes_and_maps",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

@@ -1,6 +1,9 @@
-import { Command } from "@oclif/core";
+import { Errors, ux } from "@oclif/core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import MapgenMetricsReport from "../../../../src/commands/mapgen/metrics/report";
+import MapgenMetricsReport, {
+  MetricsReportFailure,
+} from "../../../../src/commands/mapgen/metrics/report";
+import { run } from "../../../run";
 
 const { evaluate, selectStudies, coreStudies, allStudies } = vi.hoisted(() => ({
   evaluate: vi.fn(),
@@ -57,11 +60,11 @@ describe("MapGen metrics report command", () => {
       });
       return false;
     });
-    vi.spyOn(Command.prototype, "log").mockImplementation((message = "") => {
-      stdout.push(message);
+    vi.spyOn(ux, "stdout").mockImplementation((message = "") => {
+      stdout.push(String(message));
     });
-    vi.spyOn(Command.prototype, "logToStderr").mockImplementation((message = "") => {
-      stderr.push(message);
+    vi.spyOn(ux, "stderr").mockImplementation((message = "") => {
+      stderr.push(String(message));
       events.push("summary");
     });
     vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
@@ -86,7 +89,7 @@ describe("MapGen metrics report command", () => {
   });
 
   test("isolates evaluator telemetry from the single JSON report and restores console.log", async () => {
-    await MapgenMetricsReport.run();
+    await run(MapgenMetricsReport);
 
     expect(selectStudies).toHaveBeenCalledExactlyOnceWith("earthlike-core");
     expect(evaluate).toHaveBeenCalledExactlyOnceWith(coreStudies);
@@ -94,7 +97,7 @@ describe("MapGen metrics report command", () => {
     expect(Buffer.byteLength(stdout[0]!)).toBeGreaterThan(65_536);
     expect(JSON.parse(stdout[0]!)).toEqual(evaluation);
     expect(events).toEqual(["write", "flush", "summary"]);
-    expect(Command.prototype.log).not.toHaveBeenCalled();
+    expect(ux.stdout).not.toHaveBeenCalled();
     expect(stderr).toEqual([
       "metric telemetry 42",
       "Standard metrics pass: 1 scenarios, 1/1 targets passed.",
@@ -106,7 +109,7 @@ describe("MapGen metrics report command", () => {
   });
 
   test("requires explicit all scope to evaluate configuration-stress studies", async () => {
-    await MapgenMetricsReport.run(["--scope", "all"]);
+    await run(MapgenMetricsReport, ["--scope", "all"]);
 
     expect(selectStudies).toHaveBeenCalledExactlyOnceWith("all");
     expect(evaluate).toHaveBeenCalledExactlyOnceWith(allStudies);
@@ -114,14 +117,14 @@ describe("MapGen metrics report command", () => {
   });
 
   test("accepts an explicit Earthlike core scope without adding stress coverage", async () => {
-    await MapgenMetricsReport.run(["--scope", "earthlike-core"]);
+    await run(MapgenMetricsReport, ["--scope", "earthlike-core"]);
 
     expect(selectStudies).toHaveBeenCalledExactlyOnceWith("earthlike-core");
     expect(evaluate).toHaveBeenCalledExactlyOnceWith(coreStudies);
   });
 
   test("refuses an unknown scope before selecting studies or generating maps", async () => {
-    await expect(MapgenMetricsReport.run(["--scope", "desert-only"])).rejects.toThrow(
+    await expect(run(MapgenMetricsReport, ["--scope", "desert-only"])).rejects.toThrow(
       /Expected --scope=desert-only to be one of/
     );
 
@@ -137,7 +140,15 @@ describe("MapGen metrics report command", () => {
       throw failure;
     });
 
-    await expect(MapgenMetricsReport.run()).rejects.toBe(failure);
+    const report = run(MapgenMetricsReport);
+    await expect(report).rejects.toMatchObject({
+      _tag: "MetricsReportFailure",
+      message: failure.message,
+      scope: "earthlike-core",
+    });
+    await expect(report).rejects.toSatisfy(
+      (error: unknown) => error instanceof MetricsReportFailure && error.cause === failure
+    );
 
     expect(stdout).toEqual([]);
     expect(stderr).toEqual(["before evaluator failure"]);
@@ -155,8 +166,8 @@ describe("MapGen metrics report command", () => {
       console.log("failed metric telemetry");
       return failed;
     });
-    const failureExit = new Error("metrics exit");
-    const exit = vi.spyOn(Command.prototype, "exit").mockImplementation(() => {
+    const failureExit = new Errors.ExitError(1);
+    const exit = vi.spyOn(ux, "exit").mockImplementation(() => {
       expect(console.log).toBe(originalLog);
       expect(stdout).toEqual([`${JSON.stringify(failed)}\n`]);
       expect(events).toEqual(["write", "flush", "summary"]);
@@ -167,7 +178,7 @@ describe("MapGen metrics report command", () => {
       throw failureExit;
     });
 
-    await expect(MapgenMetricsReport.run()).rejects.toBe(failureExit);
+    await expect(run(MapgenMetricsReport)).rejects.toBe(failureExit);
 
     expect(exit).toHaveBeenCalledExactlyOnceWith(1);
     expect(Buffer.byteLength(stdout[0]!)).toBeGreaterThan(65_536);
@@ -183,7 +194,7 @@ describe("MapGen metrics report command", () => {
       return false;
     });
 
-    await expect(MapgenMetricsReport.run()).resolves.toBeUndefined();
+    await expect(run(MapgenMetricsReport)).resolves.toBeUndefined();
 
     expect(stderr.at(-1)).toBe("Standard metrics pass: 1 scenarios, 1/1 targets passed.");
     expect(console.log).toBe(originalLog);
@@ -197,7 +208,7 @@ describe("MapGen metrics report command", () => {
       return false;
     });
 
-    await expect(MapgenMetricsReport.run()).rejects.toBe(error);
+    await expect(run(MapgenMetricsReport)).rejects.toBe(error);
 
     expect(stderr).toEqual(["metric telemetry 42"]);
     expect(console.log).toBe(originalLog);

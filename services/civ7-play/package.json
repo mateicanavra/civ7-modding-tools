@@ -1,0 +1,31 @@
+{
+  "name": "@civ7/play",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Player intent and reconciliation over observed Civilization VII state",
+  "type": "module",
+  "exports": {
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "bun-source": "./src/client.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check:test": "tsc -p tsconfig.test.json --noEmit",
+    "test": "bun test ./test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@civ7/controller-wire": "workspace:*",
+    "@habitat-ai/sdk": "0.38.1",
+    "@orpc/contract": "2.0.0-beta.54",
+    "@orpc/server": "2.0.0-beta.54",
+    "effect": "4.2.2",
+    "typebox": "1.4.9"
+  }
+}

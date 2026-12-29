@@ -58,7 +58,7 @@ Git and run the definition-owned study:
 
 ```sh
 : "${STUDY_OUTPUT:?Set STUDY_OUTPUT to a new output directory outside Git}"
-/usr/bin/time -l bun plugins/mod/map/swooper-physics/scripts/compare-coherence.ts \
+/usr/bin/time -l bun packages/swooper-physics/src/tools/compare-coherence.ts \
   --output "$STUDY_OUTPUT" --size huge --seed 1018 --variants baseline
 ```
 

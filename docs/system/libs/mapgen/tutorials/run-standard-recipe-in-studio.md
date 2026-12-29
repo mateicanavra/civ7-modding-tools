@@ -106,12 +106,12 @@ When you need deeper grounding:
 
 ## Ground truth anchors
 
-- Studio runtime recipe selection boundary: `apps/mapgen-studio/src/browser-runner/recipeRuntime.ts`
-- Studio bundled recipe catalog (config schema + UI meta): `apps/mapgen-studio/src/recipes/catalog.ts`
+- Studio runtime recipe selection boundary: `plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts`
+- Studio bundled recipe catalog (config schema + UI meta): `plugins/web/app/mapgen-studio/src/recipes/catalog.ts`
 - Studio mode selector (Browser/Dump): `packages/mapgen-studio-ui/src/components/composites/AppHeader.tsx`
 - Studio complete-config form + JSON view: `packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx`
-- Studio canonical config admission: `apps/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts`
-- Recipe-owned complete default artifact: `plugins/mod/map/swooper-physics/src/recipes/standard/artifacts.ts`
-- Studio worker client (worker creation): `apps/mapgen-studio/src/features/browserRunner/workerClient.ts`
-- Studio worker entrypoint (plan compile + run): `apps/mapgen-studio/src/browser-runner/pipeline.worker.ts`
-- Standard recipe module: `plugins/mod/map/swooper-physics/src/recipes/standard/recipe.ts`
+- Studio canonical config admission: `plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts`
+- Recipe-owned complete default artifact: `packages/swooper-physics/src/recipes/standard/artifacts.ts`
+- Studio worker client (worker creation): `plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts`
+- Studio worker entrypoint (plan compile + run): `plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts`
+- Standard recipe module: `packages/swooper-physics/src/recipes/standard/recipe.ts`

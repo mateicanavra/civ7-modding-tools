@@ -1,3 +1,4 @@
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AppFooter } from "../src/components/composites/AppFooter.js";
@@ -21,8 +22,8 @@ const worldSettings: WorldSettings = {
   resources: "balanced",
 };
 
-function renderFooter(overrides: Partial<Parameters<typeof AppFooter>[0]> = {}) {
-  return renderToStaticMarkup(
+function footer(overrides: Partial<Parameters<typeof AppFooter>[0]> = {}) {
+  return (
     <TooltipProvider>
       <AppFooter
         status="ready"
@@ -55,7 +56,22 @@ function renderFooter(overrides: Partial<Parameters<typeof AppFooter>[0]> = {}) 
   );
 }
 
+function renderFooter(overrides: Partial<Parameters<typeof AppFooter>[0]> = {}) {
+  return renderToStaticMarkup(footer(overrides));
+}
+
 describe("AppFooter world/map console", () => {
+  it("shows the last preview's limits until that preview is replaced", async () => {
+    const view = render(footer({ unavailablePreviewEffects: ["generateLakes", "addFeatures"] }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview limits" }));
+    const limits = await screen.findByRole("dialog", { name: "Preview limits" });
+    expect(limits.textContent).toContain("generateLakes");
+    expect(limits.textContent).toContain("addFeatures");
+    view.rerender(footer({ unavailablePreviewEffects: [] }));
+    expect(screen.queryByRole("button", { name: "Preview limits" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Preview limits" })).toBeNull();
+    view.unmount();
+  });
   it("renders status, map settings, and run controls without any live-game markup", () => {
     const html = renderFooter();
 

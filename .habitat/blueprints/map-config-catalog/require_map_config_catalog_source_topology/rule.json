@@ -19,7 +19,10 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["plugins/mod/map/*/src/maps/catalog", "plugins/mod/map/*/src/maps/catalog/**"]
+      "patterns": [
+        "packages/swooper-physics/src/maps/catalog",
+        "packages/swooper-physics/src/maps/catalog/**"
+      ]
     }
   ],
   "supportFiles": {

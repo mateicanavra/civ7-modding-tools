@@ -151,7 +151,7 @@ So your intuition is correct: the migration plan and remediation docs capture th
 To get to “migration finished” in the sense you describe (parity or explicit evolution/dropping of baggage), I’d recommend adding a short, concrete plan-of-record document and updating/closing relevant issues. Conceptually:
 
 - **Step 1: Explicit parity matrix (JS → TS)**
-  - Create a simple table (in a new doc, e.g. `docs/projects/engine-refactor-v1/resources/M-TS-parity-matrix.md`) with one row per JS module in `_archive/original-mod-swooper-maps-js`:
+  - Create a simple table (in a new doc, e.g. `docs/projects/engine-refactor-v1/resources/M-TS-parity-matrix.md`) with one row per JS module in `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js`:
     - Columns: JS module, TS equivalent, status (`ported`, `superseded`, `intentionally dropped`, `pending`), notes.
   - For example:
     - `layers/placement.js` → `packages/mapgen-core/src/layers/placement.ts` — `ported`, “adapterized, preserves vanilla order, uses foundation placement config”.
@@ -221,7 +221,7 @@ To get to “migration finished” in the sense you describe (parity or explicit
 
   Add a short checklist to `M1-TS-typescript-migration.md` (or a new “Remediation Done” section), something like:
 
-  - [ ] For every JS module in `_archive/original-mod-swooper-maps-js`, we have:
+  - [ ] For every JS module in `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js`, we have:
     - [ ] a TS equivalent, OR
     - [ ] an explicit decision to drop/evolve it, recorded in `M-TS-parity-matrix.md`.
   - [ ] Story tags (hotspot, rift, orogeny belts, margins, corridors) are produced in TS and consumed by coasts/islands/climate/biomes/features.

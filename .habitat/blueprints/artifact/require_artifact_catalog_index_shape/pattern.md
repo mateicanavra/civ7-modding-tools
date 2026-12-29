@@ -18,7 +18,7 @@ predicate has_linked_artifact($body) {
 
 predicate lacks_artifact_catalog_surface($body) {
   or {
-    ! $body <: contains `import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts"`,
+    ! $body <: contains `import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts"`,
     ! has_linked_artifact($body),
     ! $body <: contains `export const artifacts = defineArtifactCatalog({ $... })`
   }
@@ -31,7 +31,7 @@ or {
   program(statements=$body) where {
     $body <: some $statement where {
       ! $statement <: or {
-        `import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts"`,
+        `import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts"`,
         `import { artifact as $artifact } from $source` where {
           $source <: r"^[\"']\./[^/\"']+\.artifact\.js[\"']$"
         },
@@ -45,21 +45,21 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/weather/modules/forecasting/artifacts/index.ts
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/weather/modules/forecasting/artifacts/index.ts
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as forecast } from "./forecast.artifact.js";
 
 export const artifacts = defineArtifactCatalog({ forecast });
 export const forecastArtifact = artifacts.forecast;
 
-// @filename: plugins/mod/map/alternate-mod/src/domain/terrain/modules/surface/artifacts/index.ts
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/alternate-mod/src/domain/terrain/modules/surface/artifacts/index.ts
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import * as surface from "./surface.artifact.js";
 
 export const artifacts = defineArtifactCatalog({ surface });
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/index.ts
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/index.ts
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as strata } from "./strata.artifact.js";
 
 export const artifacts = defineArtifactCatalog({});
@@ -68,8 +68,8 @@ export const artifacts = defineArtifactCatalog({});
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/weather/modules/forecasting/artifacts/index.ts
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/weather/modules/forecasting/artifacts/index.ts
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as forecast } from "./forecast.artifact.js";
 import { artifact as precipitation } from "./precipitation.artifact.js";
 

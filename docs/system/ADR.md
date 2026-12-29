@@ -6,7 +6,7 @@ concern: adr-index
 
 # Architecture Decision Records
 
-> Significant architectural decisions made in this project.
+> Historical records. Log new decisions in [project Fluree memory](../../AGENTS.md#project-memory-fluree).
 
 ---
 
@@ -203,7 +203,7 @@ It inherits neither the retired bridge nor a second semantic policy surface.
 **Status:** Accepted
 **Date:** 2026-06-09
 **Context:** Two recorded authorities for resource placement were never reconciled: the engine-refactor Gameplay-absorption appendix (`docs/projects/engine-refactor-v1/resources/workflow/domain-refactor/plans/gameplay/APPENDIX-SCOPE-AND-ABSORPTION.md`, which planned to absorb the legacy `domain/placement` into a Gameplay domain that "oversees" resources by invoking the engine generator), and the newer `domain/resources` (official corpus, earthlike expectations, family demand planners) introduced by the resource-distribution-policy project. The placement-realignment workstream (D2, S3 entry gate) requires deciding ownership BEFORE wiring, so the decision lands in code and in this record at the same time instead of being retrofitted (the RC1 anti-pattern diagnosed in `docs/projects/placement-realignment/diagnosis.md`).
-**Decision:** `plugins/mod/map/swooper-physics/src/domain/resources` is the owning domain for resource planning: one terminal demand resolver binds the exact canonical expectation corpus to habitat lanes and current legality, then site selection emits typed per-plot intents. Recipe-layer placement steps are thin observation, orchestration, publication, and stamp/reconcile shells. The Gameplay-absorption appendix now points at `domain/resources` for resource planning; a future Gameplay domain consolidation may absorb starts/discoveries/wonders orchestration but does not re-own resource planning logic.
+**Decision:** `packages/swooper-physics/src/domain/resources` is the owning domain for resource planning: one terminal demand resolver binds the exact canonical expectation corpus to habitat lanes and current legality, then site selection emits typed per-plot intents. Recipe-layer placement steps are thin observation, orchestration, publication, and stamp/reconcile shells. The Gameplay-absorption appendix now points at `domain/resources` for resource planning; a future Gameplay domain consolidation may absorb starts/discoveries/wonders orchestration but does not re-own resource planning logic.
 **Consequences:**
 - `domain/placement/ops/plan-resources` (generic scalar scorer) is superseded and deleted in the S3 slice; no dual path remains.
 - Dependency-free static resource facts (`Weight`, `MinimumPerHemisphere`, age validity, and the roster-independent `Staple`/`UnlocksCiv` fallback basis) flow from `@civ7/map-policy` into `domain/resources` planning. `MinimumPerHemisphere` is an amount, not proof that the minimum applies.
@@ -458,8 +458,22 @@ emitting or storing completion state.
 
 ## ADR-016: Swooper Physics definition and Civ7 realization are separate projects
 
-**Status:** Accepted (amended 2026-08-06)
+**Status:** Accepted (amended 2026-12-29)
 **Date:** 2026-07-28
+**2026-12-29 amendment:** Keep the separation between authorship and
+delivery. The Swooper release app builds the catalog. The Civ 7 daemon
+produces a temporary mod for one admitted draft without invoking that
+app. Both use the supplied-input renderer in [ADR-019](#adr-019-concrete-civ7-map-adaptation-belongs-to-the-mod-realization).
+The daemon now binds the installation; Civ 7 Operations owns the request,
+outcome and recovery. These owners supersede the Studio adapter and
+MapGen-runs names below. Studio is a caller, not a deployment host.
+
+**2026-12-27 amendment:** Habitat `package@2` admits an authored calculation
+with supplied inputs. The definition retains `kind:mod` and its public exports.
+The build tools in `src/tools` compile declarations and write the plans;
+`src/authoring` and the recipe do not acquire a filesystem. The release
+app remains a separate project.
+
 **2026-08-06 amendment:** The production realization app owns only the
 deployable artifact and outcome of its own Nx targets. Studio's dynamic run
 path does not import or invoke that app. The qualified Studio
@@ -475,11 +489,11 @@ Studio depend on a deployable mod package merely to consume recipe contracts.
 The mixed owner also obscured which outputs were authored product identity and
 which were one runtime realization of that identity.
 **Decision:** The reusable Swooper product definition lives at
-`plugins/mod/map/swooper-physics` as package `@swooper/swooper-physics`, Nx
+`packages/swooper-physics` as package `@swooper/swooper-physics`, Nx
 project `swooper-physics`, and `kind:mod`. It owns the six domain models, the
 Standard recipe and its authored configuration, shipped map configs/catalog,
 metrics and visualization authorship, and product-specific diagnostic
-commands. The Civ7 realization lives at `apps/mods/map/swooper-physics` as
+commands. The Civ7 realization lives at `apps/swooper-physics-map-mod` as
 package `@swooper/swooper-physics-mod`, Nx project `swooper-physics-mod`, and
 `kind:app`. It owns generated map entrypoints, Civ7 metadata and output files,
 bundling, deployment, and live proof for its own production realization.
@@ -541,9 +555,13 @@ transports, services, engines, algorithms, or product definitions.
 
 **Amendment (2026-07-28):** The shell's physical owner is `apps/cli`, not
 `packages/cli`, because it realizes an executable application rather than a
-reusable package. `apps/cli/civ7.ts` owns development composition,
-`apps/cli/bin/run.js` owns production launch, and command topics remain
-independent plugins.
+reusable package. `apps/cli/bin/run.js` owns production launch, and command
+topics remain independent plugins.
+
+**Amendment (2026-12-27):** The development launcher now lives at
+`apps/cli/src/cli.ts`. Habitat `app@1` enforces the application root. The
+[shell tests](TESTING.md#cli) verify plugin registration and compare both
+launchers.
 
 ## ADR-018: Civ7 capability realization composes the shared Habitat substrate
 
@@ -583,8 +601,27 @@ the required qualified kind and proof topology are admitted.
 
 ## ADR-019: Concrete Civ7 map adaptation belongs to the mod realization
 
-**Status:** Accepted
+**Status:** Accepted (amended 2026-12-29)
 **Date:** 2026-07-31
+**2026-12-29 amendment:** There are now two independent producers. A
+release selects a catalog. A temporary Run supplies one admitted draft
+and must work without the release application. Both need the same
+concrete implementation of map adaptation, setup and registration.
+
+`packages/swooper-map-realization` owns that program as a private build
+input. Build it once against the emitted Standard recipe. The package
+exports two pure file-plan functions, not the game entry, compiler,
+filesystem access or deployment policy. Each script combines the same
+program with one supplied input. The hosts write the resulting trees;
+only Civ VII evaluates the game entry in production.
+
+This changes the location of the private map entry described below,
+not its isolation. No concrete game binding belongs in the headless
+adapter, authored recipe or host execution path. Verify both emitted
+scripts independently of the host module and of installation receipts.
+
+**Original reasoning (2026-07-31, before the second producer):**
+
 **Context:** `packages/civ7-adapter` currently combines a portable
 `EngineAdapter` contract, static capability metadata, deterministic mocks,
 direct `base-standard` imports, setup capture, and concrete Civ7-global

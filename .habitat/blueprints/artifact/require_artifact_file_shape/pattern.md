@@ -15,10 +15,10 @@ language js(typescript)
 
 predicate is_canonical_artifact_contract_import($import) {
   or {
-    $import <: `import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts"`,
-    $import <: `import { defineArtifact, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts"`,
-    $import <: `import { defineArtifact, type Static, Type } from "@swooper/mapgen-core/authoring/contracts"`,
-    $import <: `import { defineArtifact, type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts"`
+    $import <: `import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts"`,
+    $import <: `import { defineArtifact, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts"`,
+    $import <: `import { defineArtifact, type Static, Type } from "@civ7/mapgen-core/authoring/contracts"`,
+    $import <: `import { defineArtifact, type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts"`
   }
 }
 
@@ -44,7 +44,7 @@ predicate is_inline_artifact_refinement($value) {
 }
 
 predicate disallowed_artifact_dependency($source) {
-  ! $source <: r"^[\"']?(?:@swooper/mapgen-core/lib/[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*|@civ7/(?:types|map-policy)|(?:\.\./model|(?:\.\./){3}model)/(?:atoms|policy)/(?:index|[a-z0-9]+(?:[.-][a-z0-9]+)*)\.js)[\"']?$"
+  ! $source <: r"^[\"']?(?:@civ7/mapgen-core/lib/[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*|@civ7/(?:types|map-policy)|(?:\.\./model|(?:\.\./){3}model)/(?:atoms|policy)/(?:index|[a-z0-9]+(?:[.-][a-z0-9]+)*)\.js)[\"']?$"
 }
 
 or {
@@ -60,11 +60,11 @@ or {
     ! is_inline_artifact_refinement($refine)
   },
   import_statement(source=$source) as $import where {
-    $source <: r"^[\"']?@swooper/mapgen-core/authoring/contracts[\"']?$",
+    $source <: r"^[\"']?@civ7/mapgen-core/authoring/contracts[\"']?$",
     ! is_canonical_artifact_contract_import($import)
   },
   import_statement(source=$source) where {
-    ! $source <: r"^[\"']?@swooper/mapgen-core/authoring/contracts[\"']?$",
+    ! $source <: r"^[\"']?@civ7/mapgen-core/authoring/contracts[\"']?$",
     disallowed_artifact_dependency($source)
   },
   export_statement(declaration=$declaration) as $export where {
@@ -94,8 +94,8 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/missing-schema.artifact.ts
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/missing-schema.artifact.ts
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 const LocalSchema = Type.Object({});
 export const artifact = defineArtifact({
@@ -103,8 +103,8 @@ export const artifact = defineArtifact({
   id: "artifact:geology.missingSchema",
 });
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/alternate-runtime-export.artifact.ts
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/alternate-runtime-export.artifact.ts
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 export const artifact = defineArtifact({
   name: "alternateRuntimeExport",
@@ -113,8 +113,8 @@ export const artifact = defineArtifact({
 });
 export const runMutation = () => undefined;
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/detached-refinement.artifact.ts
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/detached-refinement.artifact.ts
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 const validateStrata = (value: { layerCount: number }) => value.layerCount > 0;
 export const artifact = defineArtifact({
@@ -124,8 +124,8 @@ export const artifact = defineArtifact({
   refine: validateStrata,
 });
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/imported-payload.artifact.ts
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/imported-payload.artifact.ts
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 import { StrataSchema } from "../model/atoms/strata.schema.js";
 
 export const artifact = defineArtifact({
@@ -134,9 +134,9 @@ export const artifact = defineArtifact({
   schema: StrataSchema,
 });
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/forbidden-framework.artifact.ts
-import { createArtifactRuntime } from "@swooper/mapgen-core/authoring";
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/forbidden-framework.artifact.ts
+import { createArtifactRuntime } from "@civ7/mapgen-core/authoring";
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 export const artifact = defineArtifact({
   name: "forbiddenFramework",
@@ -147,9 +147,9 @@ export const artifact = defineArtifact({
   },
 });
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/private-operation-contract.artifact.ts
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/private-operation-contract.artifact.ts
 import Contract from "../ops/classify-surface/contract.js";
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 export const artifact = defineArtifact({
   name: "privateOperationContract",
@@ -161,8 +161,8 @@ export const artifact = defineArtifact({
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/strata.artifact.ts
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/strata.artifact.ts
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Publishes admitted geological strata for downstream domain operations. */
 export const artifact = defineArtifact({
@@ -179,14 +179,14 @@ export const artifact = defineArtifact({
   },
 });
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/modules/strata/artifacts/plate-network.artifact.ts
+// @filename: packages/example-mod/src/domain/geology/modules/strata/artifacts/plate-network.artifact.ts
 import {
   defineArtifact,
   type Static,
   Type,
   TypedArraySchemas,
-} from "@swooper/mapgen-core/authoring/contracts";
-import { clampFinite } from "@swooper/mapgen-core/lib/math";
+} from "@civ7/mapgen-core/authoring/contracts";
+import { clampFinite } from "@civ7/mapgen-core/lib/math";
 import { MAP_POLICY } from "@civ7/map-policy";
 import { PlateSchema } from "../model/atoms/plate.schema.js";
 import { STRATA_POLICY } from "../../../model/policy/strata-policy.js";

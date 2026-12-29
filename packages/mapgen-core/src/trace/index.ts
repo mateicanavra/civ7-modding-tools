@@ -20,12 +20,7 @@ const TraceStepIdentitySchema = {
 
 /** Recursive value contract accepted by JSON serialization without coercion or omission. */
 export type TraceJsonValue =
-  | null
-  | boolean
-  | number
-  | string
-  | readonly TraceJsonValue[]
-  | TraceJsonObject;
+  null | boolean | number | string | readonly TraceJsonValue[] | TraceJsonObject;
 
 /** Record-shaped JSON trace payload used by diagnostic event producers. */
 export type TraceJsonObject = Readonly<{ [key: string]: TraceJsonValue }>;

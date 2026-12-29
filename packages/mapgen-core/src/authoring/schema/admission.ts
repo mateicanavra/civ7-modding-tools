@@ -1,5 +1,6 @@
 import type { TSchema } from "typebox";
 import { Compile } from "typebox/compile";
+import { schemaDiagnostics } from "./diagnostics.js";
 
 const NO_SCHEMA_ADMISSION_ISSUES = Object.freeze([]);
 
@@ -29,7 +30,7 @@ export function compileSchemaAdmission(schema: TSchema): SchemaAdmission {
   return Object.freeze((value: unknown): readonly SchemaAdmissionIssue[] => {
     try {
       if (validator.Check(value)) return NO_SCHEMA_ADMISSION_ISSUES;
-      const errors = validator.Errors(value);
+      const errors = schemaDiagnostics(validator.Errors(value));
       if (errors.length === 0) {
         return schemaInspectionFailure("Schema validation refused input without diagnostics.");
       }

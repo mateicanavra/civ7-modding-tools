@@ -1,5 +1,5 @@
+import { ViewControls } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ViewControls } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 
 /**

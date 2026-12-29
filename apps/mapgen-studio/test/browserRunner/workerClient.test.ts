@@ -1,0 +1,183 @@
+// @vitest-environment jsdom
+
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
+import { useBrowserRunner } from "@/features/browserRunner/useBrowserRunner";
+import { createWorkerClient } from "@/features/browserRunner/workerClient";
+import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
+
+const inputs = {
+  recipeId: "standard",
+  pipelineConfig: {},
+  initialSetup: TEST_BROWSER_RUN_INITIAL_SETUP,
+};
+
+class Pipeline {
+  postMessage = vi.fn<(request: BrowserRunRequest) => void>();
+  terminate = vi.fn();
+  onmessage?: (event: { data: BrowserRunEvent }) => void;
+  onerror?: (error: unknown) => void;
+  onmessageerror?: (error: unknown) => void;
+
+  identity(index = 0) {
+    const call = this.postMessage.mock.calls[index];
+    if (!call) throw new Error("Missing preview request");
+    const [{ runToken, generation }] = call;
+    return { runToken, generation };
+  }
+}
+
+describe("preview worker lifetime", () => {
+  let pipeline: Pipeline;
+  const handlers = () => ({ onEvent: vi.fn(), onError: vi.fn() });
+
+  beforeEach(() => {
+    pipeline = new Pipeline();
+    vi.stubGlobal(
+      "Worker",
+      vi.fn(function () {
+        return pipeline;
+      })
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps only the current preview's unavailable operations in the editor", () => {
+    const onVizEvent = vi.fn();
+    const { result, unmount } = renderHook(() => useBrowserRunner({ enabled: true, onVizEvent }));
+    const start = () =>
+      act(() => {
+        result.current.actions.start({
+          recipeId: inputs.recipeId,
+          pipelineConfig: inputs.pipelineConfig,
+          ...inputs.initialSetup,
+        });
+      });
+    const finish = (index: number, unavailable: readonly ("generateLakes" | "addFeatures")[]) =>
+      act(() => {
+        pipeline.onmessage?.({
+          data: {
+            type: "run.finished",
+            ...pipeline.identity(index),
+            evidence: { source: "headless", unavailable },
+          },
+        });
+      });
+
+    start();
+    finish(0, ["generateLakes", "addFeatures"]);
+    const evidence = { source: "headless", unavailable: ["generateLakes", "addFeatures"] };
+    expect(result.current.state.evidence).toEqual(evidence);
+    expect(onVizEvent).toHaveBeenCalledWith({ type: "run.finished", evidence });
+
+    start();
+    expect(result.current.state.evidence).toBeNull();
+    finish(0, ["generateLakes"]);
+    expect(result.current.state.running).toBe(true);
+    expect(result.current.state.evidence).toBeNull();
+    finish(1, []);
+    finish(0, ["addFeatures"]);
+    expect(result.current.state.evidence).toEqual({ source: "headless", unavailable: [] });
+    expect(onVizEvent).toHaveBeenCalledTimes(2);
+    unmount();
+  });
+
+  it("ignores an old generation, another editor and messages after completion", () => {
+    const client = createWorkerClient();
+    const old = handlers();
+    const current = handlers();
+    client.start(inputs, old);
+    client.start(inputs, current);
+    expect(Worker).toHaveBeenCalledTimes(1);
+    const finish = {
+      type: "run.finished",
+      evidence: { source: "headless", unavailable: [] },
+      ...pipeline.identity(1),
+    } as const;
+    pipeline.onmessage?.({ data: { type: "run.error", message: "stale", ...pipeline.identity() } });
+    pipeline.onmessage?.({ data: { ...finish, runToken: "another" } });
+    expect(old.onEvent).not.toHaveBeenCalled();
+    expect(current.onEvent).not.toHaveBeenCalled();
+    pipeline.onmessage?.({ data: finish });
+    pipeline.onmessage?.({ data: finish });
+    client.cancel();
+    expect(current.onEvent).toHaveBeenCalledExactlyOnceWith(finish);
+    expect(pipeline.postMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancels once without acquiring a worker or accepting any late result", () => {
+    const client = createWorkerClient();
+    client.cancel();
+    expect(Worker).not.toHaveBeenCalled();
+    const old = handlers();
+    client.start(inputs, old);
+    const id = pipeline.identity();
+    client.cancel();
+    client.cancel();
+    expect(pipeline.postMessage).toHaveBeenCalledTimes(2);
+    expect(pipeline.postMessage).toHaveBeenLastCalledWith({ type: "run.cancel", ...id });
+    pipeline.onmessage?.({
+      data: { type: "run.finished", evidence: { source: "headless", unavailable: [] }, ...id },
+    });
+    const current = handlers();
+    client.start(inputs, current);
+    pipeline.onmessage?.({ data: { type: "run.canceled", ...id } });
+    expect(old.onEvent).not.toHaveBeenCalled();
+    expect(current.onEvent).not.toHaveBeenCalled();
+    client.terminate();
+    pipeline.onmessage?.({
+      data: {
+        type: "run.finished",
+        evidence: { source: "headless", unavailable: [] },
+        ...pipeline.identity(2),
+      },
+    });
+    expect(current.onEvent).not.toHaveBeenCalled();
+    expect(pipeline.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it("retires a broken worker without letting its errors fail the replacement", () => {
+    const client = createWorkerClient();
+    const old = handlers();
+    client.start(inputs, old);
+    const retired = pipeline;
+    retired.onmessageerror?.("bad message");
+    expect(old.onError).toHaveBeenCalledExactlyOnceWith("bad message");
+    expect(retired.terminate).toHaveBeenCalledTimes(1);
+    pipeline = new Pipeline();
+    const current = handlers();
+    client.start(inputs, current);
+    retired.onerror?.("late");
+    const error = { type: "run.error", message: "rejected", ...pipeline.identity() } as const;
+    pipeline.onmessage?.({ data: error });
+    pipeline.onerror?.("already rejected");
+    expect(current.onError).not.toHaveBeenCalled();
+    expect(current.onEvent).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
+  it("surfaces construction and clone failures and drops an undeliverable cancellation", () => {
+    const client = createWorkerClient();
+    const run = handlers();
+    const failure = new Error("worker unavailable");
+    vi.mocked(Worker).mockImplementationOnce(function () {
+      throw failure;
+    });
+    client.start(inputs, run);
+    expect(run.onError).toHaveBeenCalledExactlyOnceWith(failure);
+    pipeline.postMessage.mockImplementationOnce(() => {
+      throw new DOMException("bad input", "DataCloneError");
+    });
+    client.start(inputs, run);
+    expect(run.onError).toHaveBeenCalledTimes(2);
+    expect(pipeline.terminate).toHaveBeenCalledTimes(1);
+    pipeline = new Pipeline();
+    client.start(inputs, run);
+    pipeline.postMessage.mockImplementationOnce(() => {
+      throw failure;
+    });
+    client.cancel();
+    expect(pipeline.terminate).toHaveBeenCalledTimes(1);
+    expect(run.onError).toHaveBeenCalledTimes(2);
+  });
+});

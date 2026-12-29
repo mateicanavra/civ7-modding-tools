@@ -45,26 +45,24 @@ runner is never a substitute for compiler ownership.
 
 ## Project import boundaries
 
-Run `nx run civ7-workspace:check:boundaries` from the workspace root. Nx
-supplies the project graph for `@nx/enforce-module-boundaries`. The Habitat
-guard rejects a missing graph when the task loads the ESLint config.
+Run `nx run civ7-workspace:check:boundaries` at the root. The workspace and
+project checks use `eslint.config.mjs`. Habitat rejects a missing Nx graph;
+Nx enforces imports against the projects' tags.
 
-When changing exclusions, check authored paths explicitly. ESLint skips
-ignored files during directory traversal but warns when they are named
-individually. Run this regression check after the Nx task, in the same
-shell so ESLint can read the same graph.
+When changing exclusions, name the authored paths explicitly after the Nx
+check, in the same shell. ESLint skips ignored files during traversal but
+warns when they are named individually.
 
 ```sh
-git ls-files -z -- ':(glob)plugins/mod/**/*.ts' \
+git ls-files -z -- ':(glob)packages/swooper-physics/**/*.ts' \
   ':(glob)plugins/cli/topics/git-mod/**/mod/**/*.ts' \
   ':(glob)packages/*/src/types/**/*.ts' |
-  xargs -0 bunx --no-install eslint --no-config-lookup \
-    --config eslint.boundaries.config.mjs --max-warnings 0
+  xargs -0 bunx --no-install eslint --max-warnings 0
 ```
 
-Keep source, scripts and tests in scope. Exclude the directories written
-by the Dacia and Playground builds and the usual `dist/` outputs. A blanket
-exclusion for `mod/` or `types/` also hides authored imports.
+The release apps write to `dist/`; Playground writes to
+`apps/playground/example-generated-mod/`. Neither `mod` nor `types`
+identifies generated output on its own.
 
 ## Running all tests
 
@@ -105,8 +103,8 @@ To run only the Civ7 adapter tests:
 nx run civ7-adapter:test
 ```
 
-See the [Swooper Physics definition router](../../plugins/mod/map/swooper-physics/AGENTS.md)
-and [Civ7 realization router](../../apps/mods/map/swooper-physics/AGENTS.md)
+See the [Swooper Physics definition router](../../packages/swooper-physics/AGENTS.md)
+and [Civ7 realization router](../../apps/swooper-physics-map-mod/AGENTS.md)
 for the current ownership split and focused project verification targets.
 
 See the [MapGen Core test corpus guide](../../packages/mapgen-core/test/README.md)
@@ -133,18 +131,45 @@ nearest test-corpus guide. Bun and Vitest execute transpiled TypeScript; a
 passing runtime suite does not substitute for a TypeScript target whose file
 set includes that suite.
 
+### CLI
+
+Run `nx run civ7-cli:check` from the repository root for the complete
+[shell check](cli/OPERATIONS.md#proof). For the shell tests alone, use
+`nx run civ7-cli:test`. Nx builds the manifests before Vitest compares
+the command sources, plugin owners, aliases and both startup modes.
+
+Command behavior belongs to the topic that implements it. For example,
+run `nx run cli-game:test` for the game commands. The workspace resource
+acquisition tests run separately with `bun run resources:test`.
+
+### SDK playground
+
+Run `nx run civ7-playground:check` at the repository root. Nx builds the
+public SDK and the example mod before the suite checks the result under
+`apps/playground/example-generated-mod`. For just the playground suite, use
+`nx run civ7-playground:test`. The tests inspect the loader registrations,
+icon paths and copied bytes, run the SQL example, and remove and restore
+a required icon in an isolated fixture. They never install a mod.
+
+The example scripts choose inputs from their own `src/assets` directory.
+They write relative to the current working directory. Run individual
+examples only in disposable output directories: the SDK clears the target
+directory before writing a build.
+
 ## Physics Guardrails (Swooper Maps)
 
-For `plugins/mod/map/swooper-physics`, CI/local validation should include:
+For `packages/swooper-physics`, run `nx run swooper-physics:check`. It includes the full test suite, not only the two package proofs:
+
+- The public calculation and authoring plans in `test/semantics` are selected by
+  `habitat.toml`. Run `nx run swooper-physics:test:catalog` for these proofs and the map catalog.
 
 - Placement domain suites (`test/domains/placement/**`, `test/domains/resources/**`) validating direct planning behavior, plus the concrete placement stage suite (`test/recipes/swooper-physics-standard/stages/placement/**`) validating projections and composition.
 - Hydrology domain suite (`test/domains/hydrology/**`) validating direct hydrology behavior, plus concrete recipe and stage cases under `test/recipes/swooper-physics-standard/**` validating runtime fill and projection behavior.
-- Habitat policy checks reported by `bun habitat classify` for the changed
-  source scope. Structural and import invariants belong to Habitat rather than
+- Habitat policy checks from `nx run swooper-physics:check:policy`. Structural and import invariants belong to Habitat rather than
   package tests that scan source text.
 - RNG authority guards (`packages/mapgen-core/test/core/rng.test.ts`,
-  `.habitat/civ7/mapgen/pipeline/runtime/_remainder/prohibit_ambient_rng_in_authored_generation/check.mjs`, and
-  `plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/rng-authority.test.ts`)
+  `.habitat/civ7/mapgen/pipeline/runtime/rules/prohibit_ambient_rng_in_authored_generation/pattern.md`, and
+  `packages/swooper-physics/test/recipes/swooper-physics-standard/rng-authority.test.ts`)
   ensuring authored MapGen entropy comes from `env.seed`, not Civ7 adapter RNG
   or official generators.
 

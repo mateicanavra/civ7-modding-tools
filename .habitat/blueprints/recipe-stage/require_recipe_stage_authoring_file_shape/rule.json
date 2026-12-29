@@ -19,7 +19,9 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["plugins/mod/map/*/src/recipes/*/stages/**/*/index.ts"]
+      "patterns": [
+        "packages/swooper-physics/src/recipes/*/stages/+((?!steps/|artifacts/|model/)[^/.]+/)index.ts"
+      ]
     }
   ],
   "supportFiles": {
@@ -34,7 +36,7 @@
     "patternName": "require_recipe_stage_authoring_file_shape",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

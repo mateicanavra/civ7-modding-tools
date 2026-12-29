@@ -32,7 +32,7 @@ A dump run directory contains:
 - `data/*.bin` — raw grid binaries referenced from `manifest.json`
 
 In this repo, definition-owned dumps are written under
-`plugins/mod/map/swooper-physics/dist/visualization/...`.
+`.civ7/outputs/mapgen/visualization/...`.
 
 ## Quickstart (deterministic probes)
 
@@ -98,11 +98,11 @@ If Foundation layers change but landmask doesn’t, the problem is usually one o
 - Reusable evidence admission, exact binary reads, inventory, and neutral diffing:
   - `packages/mapgen-diagnostics/src/index.ts`
 - Swooper product metric studies:
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/metrics/studies/index.ts`
+  - `packages/swooper-physics/src/recipes/standard/metrics/studies/index.ts`
 - Trace + visualization sink wiring:
   - `packages/mapgen-diagnostics/src/dump.ts`
 - Standard recipe styles:
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/viz.ts`
+  - `packages/swooper-physics/src/recipes/standard/viz.ts`
 
 ## Notes + footguns
 

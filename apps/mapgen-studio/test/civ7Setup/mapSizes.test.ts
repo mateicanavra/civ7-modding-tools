@@ -7,8 +7,8 @@ import {
   getCiv7MapSizePreset,
   getCiv7PlayerCountOptions,
   normalizeCiv7WorldSettings,
-} from "../../src/features/civ7Setup/mapSizes";
-import { MAP_SIZE_OPTIONS } from "../../src/ui/constants/options";
+} from "@/features/civ7Setup/mapSizes";
+import { MAP_SIZE_OPTIONS } from "@/ui/constants/options";
 
 const PRESET_CAPACITIES = [
   ["MAPSIZE_TINY", 4],
@@ -38,28 +38,29 @@ describe("Studio Civ7 map-size policy", () => {
     );
   });
 
-  it.each(
-    PRESET_CAPACITIES
-  )("limits %s player selections to its %i official homeland slots", (mapSize, capacity) => {
-    expect(getCiv7MapSizePlayerCapacity(mapSize)).toBe(capacity);
-    expect(getCiv7PlayerCountOptions(mapSize)).toEqual(
-      Array.from({ length: capacity - 1 }, (_, index) => index + 2)
-    );
-    expect(
-      normalizeCiv7WorldSettings({
-        mapSize,
-        playerCount: capacity + 10,
-        resources: "balanced",
-      })
-    ).toEqual({ mapSize, playerCount: capacity, resources: "balanced" });
-    expect(
-      normalizeCiv7WorldSettings({
-        mapSize,
-        playerCount: capacity - 1,
-        resources: "strategic",
-      })
-    ).toEqual({ mapSize, playerCount: capacity - 1, resources: "strategic" });
-  });
+  it.each(PRESET_CAPACITIES)(
+    "limits %s player selections to its %i official homeland slots",
+    (mapSize, capacity) => {
+      expect(getCiv7MapSizePlayerCapacity(mapSize)).toBe(capacity);
+      expect(getCiv7PlayerCountOptions(mapSize)).toEqual(
+        Array.from({ length: capacity - 1 }, (_, index) => index + 2)
+      );
+      expect(
+        normalizeCiv7WorldSettings({
+          mapSize,
+          playerCount: capacity + 10,
+          resources: "balanced",
+        })
+      ).toEqual({ mapSize, playerCount: capacity, resources: "balanced" });
+      expect(
+        normalizeCiv7WorldSettings({
+          mapSize,
+          playerCount: capacity - 1,
+          resources: "strategic",
+        })
+      ).toEqual({ mapSize, playerCount: capacity - 1, resources: "strategic" });
+    }
+  );
 
   it("shrinks a previously valid Huge roster when the selected map becomes Tiny", () => {
     expect(

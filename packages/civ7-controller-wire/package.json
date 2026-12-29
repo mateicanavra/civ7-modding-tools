@@ -1,0 +1,19 @@
+{
+  "name": "@civ7/controller-wire",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./values": {
+      "types": "./dist/values.d.ts",
+      "import": "./dist/values.js"
+    }
+  },
+  "dependencies": {
+    "typebox": "1.4.9"
+  }
+}

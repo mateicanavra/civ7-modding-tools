@@ -12,7 +12,7 @@ language js(typescript)
 
 or {
   program(statements=$body) where {
-    ! $body <: contains `import { createDomainRouter } from "@swooper/mapgen-core/authoring"`
+    ! $body <: contains `import { createDomainRouter } from "@civ7/mapgen-core/authoring"`
   },
   program(statements=$body) where {
     ! $body <: contains `import contract from "./contract.js"`
@@ -35,7 +35,7 @@ or {
   program(statements=$body) where {
     $body <: some $statement where {
       ! $statement <: or {
-        `import { createDomainRouter } from "@swooper/mapgen-core/authoring"`,
+        `import { createDomainRouter } from "@civ7/mapgen-core/authoring"`,
         `import contract from "./contract.js"`,
         `import $module from $source` where {
           $source <: r"^[\"']\./modules/[a-z0-9]+(?:-[a-z0-9]+)*/router\.js[\"']$"
@@ -51,8 +51,8 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/geology/router.ts
-import { createDomainRouter } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/domain/geology/router.ts
+import { createDomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import tectonics from "./modules/tectonics/router.js";
 
@@ -60,8 +60,8 @@ const geology = createDomainRouter(contract, { tectonics });
 export default geology;
 export { tectonics };
 
-// @filename: plugins/mod/map/example-mod/src/domain/weather/router.ts
-import { createDomainRouter } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/domain/weather/router.ts
+import { createDomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import climate from "./climate/router.js";
 
@@ -72,8 +72,8 @@ export default weather;
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/geology/router.ts
-import { createDomainRouter } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/domain/geology/router.ts
+import { createDomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import tectonics from "./modules/tectonics/router.js";
 

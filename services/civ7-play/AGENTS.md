@@ -1,0 +1,13 @@
+# Play
+
+Own player choices, priorities, preconditions, postconditions and no-repeat advice.
+Expose the managed service through `@civ7/play/client`. Keep its router private.
+The app supplies the authenticated invocation and projects an already-ready Controller
+capability. Do not accept authority or target identity from an operation input.
+
+Only Civ 7 Operations may receive an autoplay mutation capability. Cross-client admission
+and operation records belong there, not here. Never open a connection, install a mod,
+retry an uncertain operation or substitute a later game instance for the selected one.
+
+Run the project check with Nx. Tests use typed facts and conditional sends only.
+An observation fixture is not a claim about native availability.

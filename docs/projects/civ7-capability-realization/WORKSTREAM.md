@@ -1,8 +1,26 @@
 # Civ7 Capability Realization Workstream
 
-**Status:** Final descent; Controller Foundation held at shared service admission
-**Date:** 2026-08-06
+**Status:** Resumed for the offline map workflow. Live qualification and release remain separate.
+**Updated:** 2026-12-28
 **Owner:** Civ7 migration director
+
+Start with the [integration order and goals](migration-resumption.md).
+Keep the pinned replacement proof, shipping check and offline Controller
+map read independent. Use one integrated build for Studio preview, shared
+Save and CLI inspection. Converge on that workflow before live map delivery.
+Defer gameplay-only decisions; they do not gate the map pipeline.
+That page is on `codex/civ7-project-memory`, not shipping main. The private
+director handoff, **Civ-7-Migration-Restart.md**, indexes the local
+evidence, branch snapshot and recovery inputs. Missing local evidence is a reason
+to recover or repeat the affected proof, not to infer a pass.
+
+Use the [architecture](habitat-architecture.md), [file-level design](habitat-migration-design.md)
+and [qualification record](workspace-qualification.md) for current owners,
+dependencies and test results. The August plan below records the original
+acceptance questions. Its service version, staffing, transitional code and
+delivery order are historical. In particular, the 0.5.5 hold does not apply
+to the current service blueprint. Qualify `service@8` on the replacement,
+not by changing the pinned control.
 
 ## Objective
 
@@ -47,22 +65,19 @@ push actor policy downward for convenience.
 
 ## Stack Law
 
-This initiative uses one active linear Graphite stack only:
+Give each independent outcome to its [standing owner](../../process/STEWARDS.md)
+in a separate worktree. Start a Graphite stack from main for a change that
+can ship alone. When work needs a new interface, start from the branch
+that supplies it. Coordinate the interface, not turns at one checkout.
+Owners design, implement and verify their changes. The director integrates
+the revisions and checks the whole workflow through its actual callers.
 
-```text
-agent-root-civ7-habitat-051-ground
-  -> ...
-  -> agent-root-civ7-live-refusal-ground
-  -> future semantic cuts
-```
-
-The Fluree branches and worktrees are external parked workstreams. They are not
-restacked, edited, folded, or merged by this initiative. Review agents provide
-evidence in the shared worktree; they do not create implementation branches.
-
-Every branch is one sealed semantic cut. A branch is not created merely to
-record motion, and Graphite is not synced between individual downstream merges.
-The stack is swept after a contiguous merge run.
+Land verified stacks as they become ready. Keep coupled replacements together
+until the combined result is safe for main. For example, ship a supported
+runtime upgrade independently; do not land the removal of Studio Server
+without its service, Local API and client replacements. Merge bottom to top,
+then sync once and remove only confirmed merged branches and released, clean
+worktrees. Leave unrelated work alone.
 
 ## Container 0: Model Ground
 
@@ -78,8 +93,8 @@ authorities.
 
 **Required decisions:**
 
-- generated official knowledge, controller, host access, Play, and raw
-  diagnostics are distinct authorities;
+- generated official knowledge, Controller, host access and Play are
+  distinct authorities;
 - controller TypeScript executes inside Civ7 shell/game App UI realms;
 - Tuner owns foreign lifecycle and transports bounded envelopes;
 - Play consumes only the public controller client;
@@ -203,13 +218,9 @@ branch, proofs, and initiative index agree.
 **Smallest falsifier:** any accepted behavior, caller, proof axis, deletion row,
 or P1/P2 finding remains unresolved.
 
-The director selects and freezes stage 1 with the model stewards. The read-only
-classification steward validates that selection and owns stable row accounting
-in stage 2; it cannot change a parent receipt. Habitat Designer owns unresolved
-generic or qualified law design. The migration steward executes only accepted
-stages 3-5 from the frozen mapping and fresh execution envelope. Product,
-System, Outcome, Actor/Outcome, vendor, testing, and closure stewards remain
-independent reviewers rather than becoming steps in the implementation agent.
+Apply this loop per outcome. Independent owners can work concurrently.
+Ask a neighboring owner to challenge the result when a decision crosses
+their boundary. Bring gaps in generic platform behavior to Habitat.
 
 ## Container 1: Controller Foundation
 
@@ -227,7 +238,7 @@ rather than hidden behind wildcard `any`.
 selection, exact staged `Base`/`DLC` acquisition, source/install identity,
 snapshot comparison, deterministic projection, and physical replacement. It is
 an `app@1` realization, not a scripts drawer, CLI-topic owner, or reusable
-package invented without a second consumer. `packages/civ7-api` owns only the
+package invented without a second consumer. `packages/civ7-game-api` owns only the
 emitted static authority.
 
 **Seal:** exact source revision, deterministic generation, provenance and
@@ -239,13 +250,10 @@ split before admission.
 
 ### 1.2 Controller Service Kernel
 
-**Admission:** construction is refused until Habitat publishes a policy pack
-that selects a complete `service@1`. The candidate bundled with the installed
-`0.5.5` substrate is structure-only and explicitly has no release-pack
-acceptance. Civ7 does not instantiate it or supply generic replacement law.
-After the published kind is consumed, the destination snapshot and this
-capability's row map, rails, and deletion inventory are re-attested before
-source construction begins. The deletion receipt is earned only at closure.
+**Admission:** use the published service blueprint. The old structure-only
+`service@1` candidate was never accepted. Recheck the selected version and
+policy on the integrated tree. Passing a service check does not prove that
+the deployed client can run in the game.
 
 Construct the smallest complete service authority:
 
@@ -257,7 +265,7 @@ Its first operation set is identity/readiness only: API version, realm, boot
 identity, lifecycle state, and a typed ping. It is not an empty scaffold and it
 does not claim gameplay capability.
 
-**Seal:** native oRPC 2 construction under shared `service@1`, with Effect 4
+**Seal:** native oRPC 2 construction under shared `service@7`, with Effect 4
 used only where operation semantics require it; qualified Civ7 contract and
 semantic proof; and an active `runtime:civ7-v8` closure. The controller and
 generated API projects carry that tag. The same cut records and proves the
@@ -281,8 +289,8 @@ split before admission rather than receive an exception.
 
 ### 1.4 Host Typed Ingress
 
-Bind the controller-owned public client to a narrow Tuner-backed transport in
-each qualified host app. The transport carries envelopes, correlation,
+The host uses the managed Tuner resource to reach the Controller client
+running in the game. The transport carries envelopes, correlation,
 realm/boot checks, and only the completion mechanism selected by live proof. It
 does not contain operation implementations and is not a facade or new resource.
 
@@ -295,32 +303,21 @@ later global visibility. Select direct completion or a mailbox only from that
 evidence.
 
 **Container seal:** a caller invokes typed ping/identity through the public
-client in both shell and game and receives exact realm evidence. The raw
-diagnostic path remains separate.
+client in both shell and game and receives exact realm evidence. A host
+diagnostic alone does not establish readiness.
 
 ## Transition Quarantine
 
-Existing host-injected operations may remain temporarily while Container 1
-lands. They are quarantined by these laws:
-
-- they keep their old consumers until an entire capability slice migrates;
-- they do not implement, wrap, or masquerade as the new controller client;
-- no new mature operation is added there;
-- no aggregate switchboard combines old and new implementations;
-- each migrated vertical deletes its host-generated implementation and consumer
-  edge in the same semantic cut;
-- raw JavaScript survives only in the explicit diagnostic adapter after the
-  last mature operation leaves.
-
-Quarantine is sequencing, not architecture. It has a finite deletion receipt
-and receives no new public law beyond containment.
+Use `6be443f0f` for comparison and rollback. On the integration stack,
+replace the old owners and implement retained behavior at the destination.
+Record missing outcomes explicitly. Do not bridge to the retired hosts,
+restore `game:exec` or substitute a raw command for an unqualified native call.
 
 ## Container 2: Controller Capability Burndown
 
-Port the already classified native capability verticals from
-[PUBLIC-SURFACE-DISPOSITION.md](./PUBLIC-SURFACE-DISPOSITION.md) in dependency
-order. Container 2 may refine implementation grouping from official Civ7
-domains, but it may not defer or reopen semantic ownership.
+For each retained outcome, check the original
+[surface disposition](./PUBLIC-SURFACE-DISPOSITION.md) against the current
+actor and caller. A CLI name alone does not establish a native operation.
 
 Each vertical is one N=1 iteration and contains:
 
@@ -342,8 +339,8 @@ nouns remain nested below the controller's game authority.
 behavior tests, import boundaries, and exact consumer/dead-code proof pass
 before the next vertical begins.
 
-**Container seal:** all mature native operations execute in Civ7; only the
-audited raw diagnostic still sends caller-authored JavaScript.
+**Container seal:** native operations execute in Civ7. Public callers use
+typed operations and cannot send caller-authored JavaScript.
 
 ## Container 3: Civ7 Play
 
@@ -364,24 +361,23 @@ source imports Tuner, provider state, raw execution, or private controller code.
 
 ### 4.1 Host Composition
 
-The CLI and Studio apps select providers, acquire/release resources, bind
-controller and Play clients, mount projections, and drain their scopes. Topic
-plugins and APIs remain projections.
+The daemon owns the lifetime of shared operations and resources. Studio and
+the CLI use the same Local API for those operations. Independent CLI work
+can use in-process clients. Neither caller creates a second admission authority.
 
-### 4.2 MapGen-Runs
+### 4.2 Civ 7 Operations
 
 Extract accepted operation intent, phase state, adoption, retention,
 cancellation, autoplay exclusion, diagnostics, and terminal reconciliation from
-the Studio hybrid. Qualified Studio adapters own source writes,
-materialization, installation, process, and log effects.
+the Studio hybrid. Civ 7 Operations decides which effects are authorized.
+Host providers perform filesystem, installation and process work.
 
-### 4.3 Studio API And Web
+### 4.3 Local API And Studio Web
 
-Preserve the actual caller contract and one-host behavior while implementing
-the owner assignments already frozen in
-[PUBLIC-SURFACE-DISPOSITION.md](./PUBLIC-SURFACE-DISPOSITION.md). Remove
-duplicate live observations and private router mounting; no route ownership is
-decided during this container.
+Project the operations actual callers need through the Local API. Studio's
+web plugin owns the editor and offline worker. Use the earlier
+[surface inventory](./PUBLIC-SURFACE-DISPOSITION.md) to find lost behavior,
+not as a requirement to re-export every historical procedure.
 
 ### 4.4 Live Run Closure
 
@@ -394,7 +390,7 @@ fails; do not compensate in the projection.
 
 Prove zero consumers, delete `packages/civ7-direct-control`, its facade,
 compatibility types, old tests, stale rules, and all mature host-generated
-operation bodies. Preserve only the qualified raw diagnostic surface.
+operation bodies. A missing capability does not authorize a raw fallback.
 
 **Container seal:** CLI and Studio use the same public semantic clients, the
 live run has an honest terminal outcome, and the false package is absent.
@@ -409,8 +405,9 @@ proof without reopening portable authorship.
 
 ### 5.2 Dacia Product
 
-Apply the proven grammar: portable definition plugin, qualified realization
-app, exact install receipt, loader evidence, and independent behavior proof.
+Check authored contributions against the release app's output. A successful
+build alone does not establish completeness, loader selection or game
+behavior. Do not require a new plugin kind merely to place private content.
 Do not copy Swooper-specific policy.
 
 ## Container 6: Estate Reconciliation
@@ -432,7 +429,7 @@ opportunity to invent generic owners for isolated helpers.
   documentation reviews;
 - run live controller, Play, Swooper, Studio, and mod-loader proofs at their
   honest confidence axes;
-- submit and merge the single linear Graphite stack bottom to top;
+- submit and merge each accepted Graphite stack bottom to top;
 - after the contiguous merge run, sweep merged branches and detached worktrees
   with the repository's documented non-interactive Graphite process.
 

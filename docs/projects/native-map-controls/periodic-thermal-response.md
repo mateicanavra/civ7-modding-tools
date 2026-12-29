@@ -8,7 +8,7 @@ periodic response. It is not a new energy-balance simulator. The existing
 quantized terrain, winds and spatial SST iteration do not supply physical
 altitude, velocity, heat capacity or elapsed seasonal time.
 
-Use the frozen [monthly response discriminator](../../../plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/earth-thermal/response-study.md)
+Use the frozen [monthly response discriminator](../../../packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/earth-thermal/response-study.md)
 without refitting its holdout. Annual geographic coefficients and the complex
 annual/semiannual response coefficients have separate meanings. The latter
 are temperature response per dimensionless solar forcing, not inferred heat

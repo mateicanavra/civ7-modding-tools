@@ -1,5 +1,5 @@
+import { MapConfigSaveDialog } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MapConfigSaveDialog } from "@swooper/mapgen-studio-ui";
 import { fn } from "storybook/test";
 
 /** Keeps the save dialog open with realistic current-config defaults for interaction tests. */

@@ -14,6 +14,11 @@
       "types": "./providers/local-socket/index.ts",
       "bun-source": "./providers/local-socket/index.ts",
       "import": "./dist/providers/local-socket/index.js"
+    },
+    "./runtime": {
+      "types": "./runtime.ts",
+      "bun-source": "./runtime.ts",
+      "import": "./dist/runtime.js"
     }
   },
   "scripts": {
@@ -23,6 +28,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
-    "effect": "catalog:"
+    "@habitat-ai/sdk": "0.38.1",
+    "effect": "4.2.2"
   }
 }

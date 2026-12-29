@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "studio-run-workspace"
+ownerProject = "studio-run-workspace"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/studio-run-workspace"
+
+[selections]
+semantics = ["generation-manifest"]

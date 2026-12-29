@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const serverModuleUrl = new URL("../scripts/light-canary-server.mjs", import.meta.url).href;
+const serverModuleUrl = new URL("../src/tools/light-canary-server.mjs", import.meta.url).href;
 const { cleanupLightCanaryRuntime, serveLightCanaryDirectory } = await import(serverModuleUrl);
 
 function closeServer(server: Server) {

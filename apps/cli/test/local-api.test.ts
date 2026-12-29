@@ -1,0 +1,345 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Civ7LocalClient } from "@civ7/local-api/client";
+import { expect, type TestContext, test } from "vitest";
+
+const binary = fileURLToPath(new URL("../bin/run.js", import.meta.url));
+
+async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
+  const home = mkdtempSync(join(tmpdir(), "civ7-shared-cli-"));
+  const linked = join(home, "civ7");
+  symlinkSync(binary, linked);
+  const replies: Array<"redirect" | ((input: { requestId: string }) => object)> = [];
+  const requests: { path?: string; authorization?: string; body: string }[] = [];
+  const server = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = Buffer.concat(chunks).toString();
+    requests.push({
+      path: req.url,
+      authorization: req.headers.authorization,
+      body,
+    });
+    const reply = replies.shift();
+    if (reply === "redirect") {
+      res.writeHead(307, { Location: "/unexpected-recipient" });
+      res.end();
+    } else if (reply) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ json: reply(JSON.parse(body).json) }));
+    } else res.destroy();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  onTestFinished(() => {
+    server.closeAllConnections();
+    server.close();
+    rmSync(home, { recursive: true, force: true });
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Expected a loopback HTTP server");
+  const url = "http://127.0.0.1:" + address.port + "/rpc";
+  async function invoke(args: string[], token = "only-this-fixture", expectedCode = 1) {
+    const child = spawn(linked, ["game", ...args, "--json"], {
+      cwd: home,
+      timeout: 10000,
+      env: {
+        PATH: process.env.PATH,
+        HOME: home,
+        TMPDIR: home,
+        CI: "1",
+        NO_COLOR: "1",
+        OCLIF_SKIP_NEW_VERSION_CHECK: "true",
+        CIV7_LOCAL_API_URL: url,
+        CIV7_LOCAL_API_TOKEN: token,
+        CIV7_TUNER_HOST: "not-a-target.invalid",
+        CIV7_TUNER_PORT: "malformed",
+      },
+    });
+    let stdout = "",
+      stderr = "";
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    const [code, signal] = await once(child, "close");
+    expect(signal).toBeNull();
+    expect(code).toBe(expectedCode);
+    expect(stdout + stderr).not.toContain("only-this-fixture");
+    if (args[0] === "operations" && expectedCode === 0) {
+      expect(stderr).toBe("");
+      expect(stdout).toMatch(/^[^\r\n]+\n$/);
+    }
+    return JSON.parse(stdout);
+  }
+  return { invoke, requests, replies };
+}
+
+test("linked CLI reports Run uncertainty without replaying a start after reply loss", async ({
+  onTestFinished,
+}) => {
+  const { invoke, requests, replies } = await sharedCli(onTestFinished);
+  const current = {
+    ok: true,
+    serverInstanceId: "daemon-fixture",
+    serverStartedAt: "2026-01-01T00:00:00Z",
+    observedAt: "2026-01-01T00:00:01Z",
+    saveDeploy: {
+      active: null,
+      recent: [
+        {
+          requestId: "save-deployed",
+          ok: true,
+          status: "complete",
+          phase: "complete",
+          saved: true,
+          deployed: true,
+          recoveryActions: [],
+        },
+      ],
+    },
+    runInGame: {
+      active: null,
+      // Current identifies the diagnostics for an unattributed Run. Only diagnostics show dispatch.
+      recent: [
+        {
+          requestId: "run-unattributed",
+          diagnosticsId: "run-diagnostics",
+          status: "uncertain",
+          phase: "uncertain",
+          safeFailureCategory: "attribution",
+          recoveryActions: ["copy-diagnostics", "retry-status"],
+        },
+      ],
+    },
+  } satisfies Awaited<ReturnType<Civ7LocalClient["operations"]["current"]>>;
+  const args = ["autoplay", "--action", "start", "--turns", "2"];
+  expect(await invoke(["play", "end-turn", "--send"])).toMatchObject({
+    ok: false,
+    result: { status: "not-dispatched", reason: expect.stringContaining("shared Local API") },
+  });
+  expect(await invoke(args, "")).toMatchObject({ ok: false, result: { status: "not-dispatched" } });
+  expect(requests).toHaveLength(0);
+  const action = await invoke(args);
+  expect(action).toMatchObject({
+    ok: false,
+    result: { status: "uncertain", noRepeat: true, dispatch: "indeterminate" },
+  });
+  expect(requests).toHaveLength(1);
+  expect(requests[0].path).toBe("/rpc/autoplay/start");
+  expect(requests[0].body).toContain(action.result.requestId);
+  expect(requests[0].body).not.toMatch(/actor|permissions|only-this-fixture/);
+  expect(await invoke(["operations", "current"], "")).toMatchObject({ ok: false });
+  expect(requests).toHaveLength(1);
+  replies.push("redirect");
+  expect(await invoke(["operations", "current"])).toMatchObject({ ok: false });
+  expect(requests).toHaveLength(2);
+  expect(requests[1].path).toBe("/rpc/operations/current");
+  replies.push(() => current);
+  expect(await invoke(["operations", "current"], "only-this-fixture", 0)).toEqual({
+    ok: true,
+    result: current,
+  });
+  expect(requests).toHaveLength(3);
+  expect(requests[2].path).toBe("/rpc/operations/current");
+  expect(JSON.parse(requests[2].body)).toEqual({ json: {} });
+  for (const request of requests) expect(request.authorization).toBe("Bearer only-this-fixture");
+}, 35000);
+
+test("a missing receipt and a failed read are distinct in linked CLI output", async ({
+  onTestFinished,
+}) => {
+  const { invoke, requests, replies } = await sharedCli(onTestFinished);
+  const args = ["autoplay", "--action", "start-receipt", "--request-id", "missing"];
+  const missing = { receipt: null, decisionAfter: null };
+  replies.push(() => missing);
+  expect(await invoke(args, undefined, 0)).toEqual({ ok: true, result: missing });
+  expect(await invoke(args)).toMatchObject({ ok: false, result: { status: "failed" } });
+  expect(requests.map(({ path }) => path)).toEqual([
+    "/rpc/autoplay/startReceipt",
+    "/rpc/autoplay/startReceipt",
+  ]);
+}, 15000);
+
+test("a linked caller rejects unrelated confirmations and mismatched start history", async ({
+  onTestFinished,
+}) => {
+  const { invoke, requests, replies } = await sharedCli(onTestFinished);
+  const earlier = {
+    requestId: "unrelated-start",
+    status: "confirmed",
+    reason: "activated",
+    dispatch: "sent",
+    configuration: "changed",
+    noRepeat: true,
+    next: "refresh",
+  } as const satisfies Awaited<ReturnType<Civ7LocalClient["autoplay"]["start"]>>;
+  const review = { requestId: earlier.requestId, revision: "unrelated-review" };
+  const guard = {
+    ...earlier,
+    status: "guarded",
+    reason: "prior-start-review-required",
+    dispatch: "not-dispatched",
+    configuration: "unchanged",
+    next: "reconcile",
+  } as const;
+  replies.push(
+    () => earlier,
+    // The exact ID occurs only on a refused successor, never on the returned receipt.
+    ({ requestId }) => ({
+      receipt: earlier,
+      decisionAfter: review,
+      refusedSuccessor: {
+        ...guard,
+        requestId,
+        status: "refused",
+        reason: "unavailable",
+        noRepeat: false,
+        next: "refresh",
+      },
+    }),
+    () => ({ receipt: earlier, decisionAfter: { ...review, requestId: "another-start" } }),
+    ({ requestId }) => ({
+      ...guard,
+      requestId,
+      priorStart: earlier,
+      decisionAfter: { ...review, requestId: "another-start" },
+    }),
+    // A matching nested ID cannot confirm delivery of the outer command.
+    ({ requestId }) => ({
+      ...guard,
+      priorStart: { ...earlier, requestId },
+      decisionAfter: { ...review, requestId },
+    })
+  );
+  const start = ["autoplay", "--action", "start", "--turns", "1"];
+  const lookup = ["autoplay", "--action", "start-receipt"];
+  const lost = await invoke(start);
+  const id = JSON.parse(requests[0].body).json.requestId;
+  expect(lost).toMatchObject({
+    ok: false,
+    result: { requestId: id, status: "uncertain", dispatch: "indeterminate", noRepeat: true },
+  });
+  const exact = await invoke([...lookup, "--request-id", id]);
+  const latest = await invoke(lookup);
+  for (const response of [exact, latest]) {
+    expect(response).toMatchObject({ ok: false, result: { source: "cli", status: "failed" } });
+  }
+  for (const index of [3, 4]) {
+    const guarded = await invoke(start);
+    expect(guarded).toMatchObject({
+      ok: false,
+      result: {
+        requestId: JSON.parse(requests[index].body).json.requestId,
+        status: "uncertain",
+        dispatch: "indeterminate",
+        noRepeat: true,
+      },
+    });
+    expect(JSON.stringify(guarded)).not.toMatch(/unrelated|another-start/);
+  }
+  expect(JSON.stringify([lost, exact, latest])).not.toMatch(/unrelated|another-start/);
+  expect(requests.map(({ path }) => path)).toEqual([
+    "/rpc/autoplay/start",
+    "/rpc/autoplay/startReceipt",
+    "/rpc/autoplay/startReceipt",
+    "/rpc/autoplay/start",
+    "/rpc/autoplay/start",
+  ]);
+  expect(JSON.parse(requests[1].body)).toEqual({ json: { requestId: id } });
+});
+
+test("linked processes distinguish a prior start, an unsent successor and a new decision", async ({
+  onTestFinished,
+}) => {
+  const { invoke, requests, replies } = await sharedCli(onTestFinished);
+  const start = ["autoplay", "--action", "start", "--turns", "2"];
+  const lookup = ["autoplay", "--action", "start-receipt"];
+  const lost = await invoke(start);
+  const first = lost.result.requestId;
+  expect(lost).toMatchObject({
+    ok: false,
+    result: { status: "uncertain", noRepeat: true, reason: expect.stringContaining(first) },
+  });
+  const priorStart = {
+    requestId: first,
+    status: "uncertain",
+    reason: "dispatch-unknown",
+    dispatch: "indeterminate",
+    configuration: "unknown",
+    noRepeat: true,
+    next: "reconcile",
+  } as const;
+  const refusedSuccessor = {
+    requestId: "unsent",
+    status: "refused",
+    reason: "unavailable",
+    dispatch: "not-dispatched",
+    configuration: "unchanged",
+    noRepeat: false,
+    next: "refresh",
+  } as const;
+  const decisionAfter = { requestId: first, revision: "revision/2" };
+  const receipt = { receipt: priorStart, decisionAfter, refusedSuccessor } satisfies Awaited<
+    ReturnType<Civ7LocalClient["autoplay"]["startReceipt"]>
+  >;
+  const guard = {
+    status: "guarded",
+    reason: "prior-start-review-required",
+    dispatch: "not-dispatched",
+    configuration: "unchanged",
+    noRepeat: true,
+    next: "reconcile",
+    priorStart,
+    decisionAfter,
+    refusedSuccessor,
+  } as const;
+  replies.push(
+    ({ requestId }) => ({ requestId, ...guard }),
+    () => receipt,
+    () => ({ receipt: refusedSuccessor, decisionAfter: null }),
+    ({ requestId }) => ({
+      ...priorStart,
+      requestId,
+      status: "confirmed",
+      dispatch: "sent",
+      reason: "activated",
+      next: "refresh",
+      configuration: "changed",
+    })
+  );
+  const guarded = await invoke(start);
+  expect(guarded).toEqual({ ok: false, result: { requestId: expect.any(String), ...guard } });
+  expect(await invoke(lookup, undefined, 0)).toEqual({ ok: true, result: receipt });
+  expect(await invoke([...lookup, "--request-id", "unsent"], undefined, 0)).toEqual({
+    ok: true,
+    result: { receipt: refusedSuccessor, decisionAfter: null },
+  });
+  const confirmed = await invoke(
+    [...start, "--new-decision-after", JSON.stringify(decisionAfter)],
+    undefined,
+    0
+  );
+  expect(confirmed).toMatchObject({ ok: true, result: { status: "confirmed" } });
+  const second = guarded.result.requestId;
+  const third = confirmed.result.requestId;
+  expect(new Set([first, second, third]).size).toBe(3);
+  expect(requests.map(({ path, body }) => [path, JSON.parse(body)])).toEqual([
+    ["/rpc/autoplay/start", { json: { requestId: first, turns: 2 } }],
+    ["/rpc/autoplay/start", { json: { requestId: second, turns: 2 } }],
+    ["/rpc/autoplay/startReceipt", { json: {} }],
+    ["/rpc/autoplay/startReceipt", { json: { requestId: "unsent" } }],
+    [
+      "/rpc/autoplay/start",
+      { json: { requestId: third, turns: 2, newDecisionAfter: decisionAfter } },
+    ],
+  ]);
+  for (const request of requests) expect(request.authorization).toBe("Bearer only-this-fixture");
+}, 35000);

@@ -24,8 +24,7 @@ export type ProcessOutputOverflow = Readonly<{
 }>;
 
 type ProcessCompletion =
-  | Readonly<{ _tag: "closed" }>
-  | Readonly<{ _tag: "termination-timed-out"; leaked: true }>;
+  Readonly<{ _tag: "closed" }> | Readonly<{ _tag: "termination-timed-out"; leaked: true }>;
 
 export type ProcessResult = Readonly<{
   stdout: string;

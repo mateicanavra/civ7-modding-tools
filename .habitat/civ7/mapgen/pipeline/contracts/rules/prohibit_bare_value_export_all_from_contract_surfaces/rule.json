@@ -20,12 +20,12 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/recipes/*/stages/**/steps/*/config.ts",
-        "plugins/mod/map/*/src/domain/**/ops/**/contract.ts",
-        "plugins/mod/map/*/src/domain/**/ops/**/types.ts",
-        "plugins/mod/map/*/src/domain/**/ops/**/index.ts",
-        "plugins/mod/map/*/src/domain/**/ops/**/rules/**/*.ts",
-        "plugins/mod/map/*/src/domain/**/ops/**/strategies/**/*.ts"
+        "packages/swooper-physics/src/recipes/*/stages/**/steps/*/config.ts",
+        "packages/swooper-physics/src/domain/**/ops/**/contract.ts",
+        "packages/swooper-physics/src/domain/**/ops/**/types.ts",
+        "packages/swooper-physics/src/domain/**/ops/**/index.ts",
+        "packages/swooper-physics/src/domain/**/ops/**/rules/**/*.ts",
+        "packages/swooper-physics/src/domain/**/ops/**/strategies/**/*.ts"
       ]
     }
   ],
@@ -41,7 +41,7 @@
     "patternName": "prohibit_bare_value_export_all_from_contract_surfaces",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

@@ -42,55 +42,55 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/demo.ts
 import moduleRouter from "@mapgen/domain/geology/modules/tectonics/router";
 
 export const value = moduleRouter;
 
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/demo.ts
 import privateOps from "@mapgen/domain/geology/modules/tectonics/ops/private";
 
 export const opsValue = privateOps;
 
-// @filename: plugins/mod/map/another-mod/src/maps/alternate/stages/demo.ts
+// @filename: packages/another-mod/src/maps/alternate/stages/demo.ts
 import { byId } from "@mapgen/domain/geology/modules/tectonics/ops/index.js";
 
 export const lookup = byId;
 
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/demo.ts
 import privateRule from "@mapgen/domain/geology/modules/tectonics/model/rules/is-active.js";
 
 export const privateRuleValue = privateRule;
 
-// @filename: plugins/mod/map/another-mod/src/maps/alternate/stages/demo.ts
+// @filename: packages/another-mod/src/maps/alternate/stages/demo.ts
 export { privateRule } from "@mapgen/domain/biosphere/rules/private";
 
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/biosphere/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/biosphere/demo.ts
 import privateArtifact from "../../../../domain/geology/modules/tectonics/artifacts/plate-network.artifact.js";
 
 export const relativeValue = privateArtifact;
 
-// @filename: plugins/mod/map/another-mod/src/maps/alternate/stages/biosphere/steps/climate-refine/step.ts
+// @filename: packages/another-mod/src/maps/alternate/stages/biosphere/steps/climate-refine/step.ts
 import privateRule from "../../../../../domain/geology/modules/tectonics/ops/compute-plates/rules/private.js";
 
 export const relativeRule = privateRule;
 
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/demo.ts
 import ops from "@mapgen/domain/geology/modules/tectonics/ops";
 
 export const opsValue = ops;
 
-// @filename: plugins/mod/map/another-mod/src/maps/alternate/stages/demo.ts
+// @filename: packages/another-mod/src/maps/alternate/stages/demo.ts
 import privateArtifact from "@mapgen/domain/geology/modules/tectonics/artifacts/plate-network.artifact.js";
 
 export const artifactValue = privateArtifact;
 
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/demo.ts
 import branchPolicy from "@mapgen/domain/geology/modules/tectonics/policy/plate-activity.js";
 
 export const branchPolicyValue = branchPolicy;
 
-// @filename: plugins/mod/map/another-mod/src/maps/alternate/stages/demo.ts
+// @filename: packages/another-mod/src/maps/alternate/stages/demo.ts
 import schemas from "@mapgen/domain/biosphere/model/schemas";
 
 export const schemaValue = schemas;
@@ -99,22 +99,22 @@ export const schemaValue = schemas;
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/demo.ts
 import geology from "@mapgen/domain/geology";
 
 export const rootValue = geology;
 
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/demo.ts
 import policy from "@mapgen/domain/geology/model/policy/plate-activity.js";
 
 export const policyValue = policy;
 
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/biosphere/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/biosphere/demo.ts
 const source = "../../../../domain/rivers/index.js";
 
 export const sourceOnly = source;
 
-// @filename: plugins/mod/map/example-mod/src/recipes/example/stages/demo.ts
+// @filename: packages/example-mod/src/recipes/example/stages/demo.ts
 import geology from "@mapgen/domain/geology";
 import geologyRouter from "@mapgen/domain/geology/router";
 import { CrustSchema } from "@mapgen/domain/geology/model/atoms/crust.schema.js";

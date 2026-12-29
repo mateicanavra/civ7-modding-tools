@@ -537,12 +537,13 @@ not treated as script caching or as corrected-package qualification. A restart
 that selected a different map seed was excluded by the existing fixture guard;
 the corrected exact-seed fresh setup completed normally.
 
-Build through the existing owner target, then deploy and retain its exact tree
-before the separately authorized native launch:
+The historical V25 trial used `{swooper-river-contract-v1}/maps/river-contract.js`
+on `MAPSIZE_TINY` with map seed 1018, game seed 1019 and four players.
+The following command builds the fixture only. The native measurements above
+come from the retained trial.
 
 ```sh
-nx run swooper-physics-mod:build:river-contract-probe declared-finite-head-1018-v25 authored water-declared-finite-head
-nx run swooper-physics-mod:verify:river-contract-probe-live --mutate --map-script '{swooper-river-contract-v1}/maps/river-contract.js' --map-size MAPSIZE_TINY --seed 1018 --game-seed 1019 --player-count 4
+nx run swooper-map-realization:build:river-contract-probe declared-finite-head-1018-v25 authored water-declared-finite-head
 ```
 
 ## Alternative Height-Lifecycle Repair

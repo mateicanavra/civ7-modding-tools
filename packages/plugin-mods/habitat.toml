@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "plugin-mods"
+ownerProject = "plugin-mods"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/plugin-mods"
+
+[selections]
+contract = ["local-install"]
+semantics = ["deploy", "installation-ownership", "profile"]

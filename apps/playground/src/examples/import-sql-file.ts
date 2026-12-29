@@ -7,14 +7,15 @@ import {
   Mod,
   TAG_TRAIT,
 } from "@mateicanavra/civ7-sdk";
+import { exampleAsset } from "../asset.js";
 
-let mod = new Mod({
+const mod = new Mod({
   id: "mod-test",
   version: "1",
 });
 
 const sqlFile = new ImportFileBuilder({
-  content: "../../../assets/example.sql",
+  content: exampleAsset("example.sql"),
   actionGroups: [ACTION_GROUP.SHELL, ACTION_GROUP.AGE_ANTIQUITY_CURRENT],
   actionGroupActions: [ACTION_GROUP_ACTION.UPDATE_TEXT],
 });

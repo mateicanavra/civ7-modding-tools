@@ -1,5 +1,5 @@
 /**
- * @swooper/mapgen-core - Map generation authoring and execution SDK
+ * @civ7/mapgen-core - Map generation authoring and execution SDK
  *
  * This package owns the generic MapGen language, runtime, trace, artifact
  * system, and reusable primitives. Product domain algorithms remain in their

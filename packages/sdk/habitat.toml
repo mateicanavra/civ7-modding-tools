@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "civ7-sdk"
+ownerProject = "civ7-sdk"
+blueprint = "package"
+blueprintVersion = 3
+
+[roots]
+project = "packages/sdk"
+
+[selections]
+semantics = ["ability-builder", "base-builder", "base-file", "civilization-builder", "distribution", "mod", "mod-build"]

@@ -1,43 +1,66 @@
-import type { RunInGameOperationStatus } from "@civ7/studio-contract";
-// The formatters/predicate moved to the package with the B5 statusLabels
-// split; their pins stay here (this suite covers the whole run-in-game status
-// vocabulary the app consumes) and exercise the package's public surface.
-import { formatRunInGamePhaseLabel, runInGamePrimaryActionLabel } from "@swooper/mapgen-studio-ui";
+import { formatRunInGamePhaseLabel, runInGamePrimaryActionLabel } from "@civ7/mapgen-studio-ui";
 import { describe, expect, it } from "vitest";
-import {
-  isRunInGameTerminalPhase,
-  kindForRunInGamePhase,
-} from "../../src/features/runInGame/status";
+import { type RunInGameOperationStatus, runDisplay } from "@/features/runInGame/status";
+import { uncertainRun } from "./fixtures";
 
 describe("Run in Game status helpers", () => {
-  it("classifies running and terminal phases", () => {
-    expect(kindForRunInGamePhase("starting-game")).toBe("running");
-    expect(kindForRunInGamePhase("completed")).toBe("completed");
-    expect(isRunInGameTerminalPhase("observing-runtime")).toBe(false);
-    expect(isRunInGameTerminalPhase("failed")).toBe(true);
+  it("keeps an uncertain launch status-only even after a draft edit", () => {
+    const display = runDisplay(uncertainRun("sent"));
+    expect(display).toEqual({
+      requestId: "sent",
+      diagnosticsId: "details-sent",
+      phase: "uncertain",
+      safeFailureCategory: "attribution",
+      canRetry: false,
+    });
+    expect(runInGamePrimaryActionLabel(display, "current")).toBe("Run status unknown");
+    expect(runInGamePrimaryActionLabel(display, "stale")).toBe("Run status unknown");
   });
 
-  it("formats compact phase labels for footer controls", () => {
+  it("formats compact phase labels for the Game bar", () => {
     expect(formatRunInGamePhaseLabel("starting-game")).toBe("Starting Game");
     expect(formatRunInGamePhaseLabel("observing-runtime")).toBe("Observing Runtime");
   });
 
-  it("keeps process-restart recovery as a diagnostic suggestion, not the Play action", () => {
+  it("requires an explicit retry offer for a failed Run on the same draft", () => {
     const status: RunInGameOperationStatus = {
       requestId: "studio-run-in-game-reload",
+      diagnosticsId: "details",
       phase: "failed",
       status: "failed",
       safeFailureCategory: "runtime-control",
-      recoveryActions: ["restart-civ-process-and-retry", "copy-diagnostics"],
+      recoveryActions: ["copy-diagnostics"],
     };
 
-    expect(runInGamePrimaryActionLabel(status, "current")).toBe("Run Unavailable");
-    expect(runInGamePrimaryActionLabel(status, "stale")).toBe("Run Current");
+    const withPrivateData = { ...status, privateDetails: "not for rendering" };
+    expect(runDisplay(withPrivateData)).toStrictEqual({
+      requestId: status.requestId,
+      phase: "failed",
+      safeFailureCategory: "runtime-control",
+      diagnosticsId: "details",
+      canRetry: false,
+    });
+    expect(runInGamePrimaryActionLabel(runDisplay(status), "current")).toBe("Run Unavailable");
+    expect(runInGamePrimaryActionLabel(runDisplay(status), "stale")).toBe("Run Current");
     expect(
-      runInGamePrimaryActionLabel({ ...status, recoveryActions: ["retry-run"] }, "current")
+      runInGamePrimaryActionLabel(
+        runDisplay({
+          ...status,
+          safeFailureCategory: "request-validation",
+          recoveryActions: ["retry-run"],
+        }),
+        "current"
+      )
     ).toBe("Retry Run");
     expect(
-      runInGamePrimaryActionLabel({ ...status, recoveryActions: ["retry-run"] }, "stale")
+      runInGamePrimaryActionLabel(
+        runDisplay({
+          ...status,
+          safeFailureCategory: "request-validation",
+          recoveryActions: ["retry-run"],
+        }),
+        "stale"
+      )
     ).toBe("Run Current");
   });
 });

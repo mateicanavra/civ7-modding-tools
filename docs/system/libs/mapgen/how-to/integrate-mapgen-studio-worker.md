@@ -43,7 +43,7 @@ Studio’s working shape (today) is:
    - clones the config through the portable JSON boundary,
    - validates that clone unchanged against the selected recipe schema,
    - projects the portable setup through the selected recipe runtime and compiles one plan,
-   - derives its mock adapter setup from the authentic retained plan,
+   - derives its headless adapter setup from the authentic retained plan,
    - translates the executor's `run.start` evidence into the worker protocol identity,
    - runs the recipe with a progress trace sink and visualization facet sink,
    - posts progress and viz upsert events.
@@ -54,7 +54,9 @@ Studio’s working shape (today) is:
 Concrete worker skeleton (excerpt):
 
 ```ts
-// apps/mapgen-studio/src/browser-runner/pipeline.worker.ts
+// plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts
+import { createHeadlessAdapter } from "@civ7/adapter";
+
 const configResult = admitPipelineConfig({
   schema: recipeEntry.configSchema,
   config: request.pipelineConfig,
@@ -67,14 +69,9 @@ const plan = recipeEntry.recipe.compile(initialSetup, config);
 const adapterSetup = recipeEntry.recipe.projectAdapterSetup(plan);
 const verboseSteps = Object.fromEntries(plan.nodes.map((node) => [node.stepId, "verbose"] as const));
 
-const adapter = createMockAdapter({
-  width: adapterSetup.dimensions.width,
-  height: adapterSetup.dimensions.height,
-  mapSizeId: adapterSetup.mapSizeId,
-  mapInfo: adapterSetup.mapInfo,
-  aliveMajorPlayerIds: adapterSetup.aliveMajorPlayerIds,
+const adapter = createHeadlessAdapter({
+  ...adapterSetup,
   rng: createLabelRng(adapterSetup.mapSeed),
-  // Civ7 browser tables omitted.
 });
 const context = createMapContext({ setup: plan.setup, adapter });
 const workerTraceSink = createWorkerTraceSink({ runToken, generation, post, abortSignal });
@@ -128,7 +125,7 @@ Avoid coupling UI engine code to any specific recipe config type:
 Concrete protocol shape (excerpt):
 
 ```ts
-// apps/mapgen-studio/src/browser-runner/protocol.ts
+// plugins/web/app/mapgen-studio/src/browser-runner/protocol.ts
 export type BrowserRunRequest =
   | { type: "run.start"; runToken: string; generation: number; recipeId: string; initialSetup: BrowserRunInitialSetup; pipelineConfig: unknown }
   | { type: "run.cancel"; runToken: string; generation: number };
@@ -173,11 +170,11 @@ To align with current canon:
 Concrete forwarding logic (excerpt):
 
 ```ts
-// apps/mapgen-studio/src/browser-runner/worker-trace-sink.ts
+// plugins/web/app/mapgen-studio/src/browser-runner/worker-trace-sink.ts
 if (event.kind === "step.start") post({ type: "run.progress", runToken, generation, kind: "step.start", stageId: event.stageId, stepId: event.stepId, stepIndex: event.stepIndex });
 if (event.kind === "step.finish") post({ type: "run.progress", runToken, generation, kind: "step.finish", stageId: event.stageId, stepId: event.stepId, stepIndex: event.stepIndex, durationMs: event.durationMs });
 
-// apps/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts
+// plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts
 const emitted = materializeVizProjection(projection, identity, materializeInline);
 postWorkerVizLayer({
   post,
@@ -213,10 +210,10 @@ You’re wired correctly if:
 
 Use these as the “copy from / verify against” sources:
 
-- Worker entrypoint: `apps/mapgen-studio/src/browser-runner/pipeline.worker.ts`
-- Protocol types: `apps/mapgen-studio/src/browser-runner/protocol.ts`
-- Worker client creation: `apps/mapgen-studio/src/features/browserRunner/workerClient.ts`
-- Worker trace sink: `apps/mapgen-studio/src/browser-runner/worker-trace-sink.ts`
-- Worker visualization facet sink: `apps/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
-- Worker recipe runtime registry: `apps/mapgen-studio/src/browser-runner/recipeRuntime.ts`
-- UI bundled recipe artifacts: `apps/mapgen-studio/src/recipes/catalog.ts`
+- Worker entrypoint: `plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts`
+- Protocol types: `plugins/web/app/mapgen-studio/src/browser-runner/protocol.ts`
+- Worker client creation: `plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts`
+- Worker trace sink: `plugins/web/app/mapgen-studio/src/browser-runner/worker-trace-sink.ts`
+- Worker visualization facet sink: `plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
+- Worker recipe runtime registry: `plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts`
+- UI bundled recipe artifacts: `plugins/web/app/mapgen-studio/src/recipes/catalog.ts`

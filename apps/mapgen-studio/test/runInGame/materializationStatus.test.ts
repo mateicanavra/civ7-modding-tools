@@ -1,4 +1,4 @@
-import { materializationStatus } from "@civ7/studio-contract";
+import { materializationStatus } from "@civ7/studio-run-workspace/materialization-evidence";
 import { Value } from "typebox/value";
 import { describe, expect, it } from "vitest";
 

@@ -1,5 +1,5 @@
 {
-  "$schema": "./packages/config/schema/civ.config.schema.json",
+  "$schema": "./packages/config/src/civ.config.schema.json",
   "inputs": {
     // "installDir": "~/Library/Application Support/Steam/steamapps/common/Sid Meier's Civilization VII/CivilizationVII.app/Contents/Resources"
   },
@@ -8,9 +8,6 @@
     "zip": {
       "dir": "archives",
       "name": "civ7-official-resources.zip"
-    },
-    "unzip": {
-      "dir": "resources"
     },
     "graph": {
       "dir": "graph"

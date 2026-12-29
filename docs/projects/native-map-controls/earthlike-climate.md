@@ -27,7 +27,7 @@ rule, or a recalibration of every shipped map. Paired headless evidence:
 ## Investigation Brief
 
 Prepared by root, 2026-09-27. Source baseline: `40a74b5206` after native
-elevation acceptance. Owner: `plugins/mod/map/swooper-physics` unless raw
+elevation acceptance. Owner: `packages/swooper-physics` unless raw
 diagnostics falsify the definition hypothesis. Status: headless acceptance
 passes under the explicit E2.5 amendment; saved Huge Earthlike native proof
 passes for map/game seed 1018. River qualification may proceed.

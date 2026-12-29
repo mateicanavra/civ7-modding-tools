@@ -2,13 +2,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AppHeader, TooltipProvider } from "@swooper/mapgen-studio-ui";
+import { AppHeader, TooltipProvider } from "@civ7/mapgen-studio-ui";
 import { fireEvent, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it } from "vitest";
-import { deriveAppHeaderSetupState } from "../../src/app/hooks/useSetupControls";
-import type { Civ7StudioSetupConfig } from "../../src/features/civ7Setup/setupConfig";
+import { deriveAppHeaderSetupState } from "@/app/hooks/useSetupControls";
+import type { Civ7StudioSetupConfig } from "@/features/civ7Setup/setupConfig";
 
 // AppHeader rendered-markup regression pin: the byte-exact markup AppHeader
 // currently renders across 7 scenarios, so that any UNINTENDED markup change

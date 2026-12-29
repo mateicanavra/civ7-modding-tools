@@ -1,51 +1,29 @@
 ---
 level: error
 ---
-# Enforce Swooper Map-Script-Only Base-Standard Imports
+# Keep official imports inside the embedded Swooper adapter
 
-Runtime `/base-standard/` imports belong only in the deployable Swooper
-map-script realization. Generated `@civ7/api` declarations remain static
-evidence rather than a runtime owner.
+Only the game resolves these modules. The host renderer and both
+producers consume the program as bytes. Grit receives absolute paths
+and skips generated game declarations. A nested copy of the package
+inside another project cannot acquire the adapter's permission.
 
 ```grit
 language js(typescript)
 
 or {
-  `import $imports from $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `import $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `export { $exports } from $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `export type { $exports } from $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `export * from $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `import($source)` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
+  `import $imports from $source`,
+  `import $source`,
+  `export { $exports } from $source`,
+  `export type { $exports } from $source`,
+  `export * from $source`,
+  `import($source)`,
+  `require($source)`
+} where {
+  $source <: r".*/base-standard/.+",
+  or {
+    ! $filename <: r"^(?:.*/)?packages/swooper-map-realization/src/map-script/adapter\.ts$",
+    $filename <: r"^(?:.*/)?(?:apps|packages|plugins|services|resources)/.+/(?:src|test|tools)/(?:.*/)?packages/.*"
   }
 }
 ```
@@ -53,6 +31,18 @@ or {
 ## Matches fixture
 
 ```typescript
+// @filename: packages/example/src/apps/demo-map-mod/src/runtime/map-script/demo.ts
+import "/base-standard/maps/map-globals.js";
+
+// @filename: apps/example-map-mod/src/runtime/map-script-extra/demo.ts
+import "/base-standard/maps/map-globals.js";
+
+// @filename: apps/example/src/runtime/map-script/demo.ts
+import "/base-standard/maps/map-globals.js";
+
+// @filename: apps/example-map-mod/src/build.ts
+import "/base-standard/maps/map-globals.js";
+
 // @filename: packages/example/src/runtime.ts
 import { GameplayMap } from "/base-standard/maps/map-globals.js";
 
@@ -71,7 +61,7 @@ import type { GameplayMap } from "/base-standard/maps/map-globals.js";
 // @filename: packages/example/src/runtime.d.ts
 import { GameplayMap } from "/base-standard/maps/map-globals.js";
 
-// @filename: packages/civ7-api/src/catalog.ts
+// @filename: packages/civ7-game-api/src/catalog.ts
 import { GameplayMap } from "/base-standard/maps/map-globals.js";
 
 // @filename: packages/example/src/source-prefix.ts
@@ -93,11 +83,8 @@ await import("/base-standard/maps/map-globals.js");
 ## Ignores fixture
 
 ```typescript
-// @filename: apps/mods/map/swooper-physics/src/runtime/map-script/demo.ts
+// @filename: packages/swooper-map-realization/src/map-script/adapter.ts
 import "/base-standard/maps/map-globals.js";
-
-// @filename: packages/civ7-api/src/generated/modules/map-globals.d.ts
-import type { MapLike } from "/base-standard/maps/map-like.js";
 
 // @filename: plugins/cli/topics/example/test/commands/example/runtime.test.ts
 const source = "/base-standard/maps/map-globals.js";

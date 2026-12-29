@@ -1,14 +1,11 @@
-import {
-  type MapConfigEnvelope,
-  type RunInGameOperationStatus,
-  serializeMapConfigEnvelope,
-} from "@civ7/studio-contract";
+import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { describe, expect, it } from "vitest";
-import { getRecipeDefaultCanonicalConfig } from "../../src/features/configAuthoring/canonicalConfig";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import {
-  buildRunInGameClientSnapshot,
   relationForRunInGameOperation,
-} from "../../src/features/runInGame/clientState";
+  snapshotRunInGameInputs,
+} from "@/features/runInGame/clientState";
+import { uncertainRun } from "./fixtures";
 
 const worldSettings = {
   mapSize: "MAPSIZE_STANDARD" as const,
@@ -20,25 +17,22 @@ const setupConfig = {
   mapOptions: {},
   playerOptions: [{ playerId: 0, options: {} }],
 };
-const status: RunInGameOperationStatus = {
-  requestId: "studio-run-in-game-test",
-  phase: "completed",
-  status: "completed",
-  recoveryActions: ["copy-diagnostics"],
-};
+const status = uncertainRun("studio-run-in-game-test");
 
 describe("Run in Game client state", () => {
   it("correlates only a server request id and local authoring revision", () => {
     const canonicalConfig = serializeMapConfigEnvelope(getRecipeDefaultCanonicalConfig("standard"));
-    const snapshot = buildRunInGameClientSnapshot({
+    const snapshot = {
       requestId: status.requestId,
-      authoringRevision: 4,
-      seed: "123",
-      gameSeed: "456",
-      worldSettings,
-      setupConfig,
-      canonicalConfig,
-    });
+      ...snapshotRunInGameInputs({
+        authoringRevision: 4,
+        seed: "123",
+        gameSeed: "456",
+        worldSettings,
+        setupConfig,
+        canonicalConfig,
+      }),
+    };
 
     expect(relationForRunInGameOperation({ status, snapshot, authoringRevision: 4 })).toBe(
       "current"
@@ -57,12 +51,9 @@ describe("Run in Game client state", () => {
   });
 
   it("retains an immutable snapshot of the complete configuration that was admitted", () => {
-    const canonicalConfig = serializeMapConfigEnvelope(
-      getRecipeDefaultCanonicalConfig("standard")
-    ) as unknown as MapConfigEnvelope;
+    const canonicalConfig = serializeMapConfigEnvelope(getRecipeDefaultCanonicalConfig("standard"));
     const launchedName = canonicalConfig.name;
-    const snapshot = buildRunInGameClientSnapshot({
-      requestId: status.requestId,
+    const snapshot = snapshotRunInGameInputs({
       authoringRevision: 1,
       seed: "123",
       gameSeed: "456",
@@ -71,7 +62,7 @@ describe("Run in Game client state", () => {
       canonicalConfig,
     });
 
-    (canonicalConfig as { name: string }).name = "Edited after submission";
+    canonicalConfig.name = "Edited after submission";
 
     expect(snapshot.launchEnvelope.canonicalConfig.name).toBe(launchedName);
     expect(snapshot.launchEnvelope.canonicalConfig).not.toBe(canonicalConfig);

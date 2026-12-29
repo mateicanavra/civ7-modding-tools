@@ -59,7 +59,7 @@ Parent issue: `CIV-21-story-tagging.md`.
 - **Links:**
   - Parent: `CIV-21-story-tagging.md`
   - Milestone: `../milestones/M3-core-engine-refactor-config-evolution.md`
-  - JS sources: `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/tagging.js`, `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/corridors.js`
+  - JS sources: `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/tagging.js`, `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/corridors.js`
   - Code references: `packages/mapgen-core/src/story/tagging.ts`, `packages/mapgen-core/src/story/overlays.ts`, `packages/mapgen-core/src/bootstrap/resolved.ts` (`STAGE_ORDER`)
 
 ---
@@ -76,8 +76,8 @@ Parent issue: `CIV-21-story-tagging.md`.
 
 ### Notes
 - Port from:
-  - `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/tagging.js`
-  - `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/corridors.js`
+  - `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/tagging.js`
+  - `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/corridors.js`
 - M3 decision: implement `paleo` as part of the `storySwatches` stage/step (no new `storyPaleo` stage in `STAGE_ORDER` for M3).
 
 ### Review Follow-ups

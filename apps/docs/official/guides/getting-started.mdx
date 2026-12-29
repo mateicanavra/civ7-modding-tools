@@ -102,17 +102,17 @@ First is the folder where you've installed the game. Mods are structured very si
 
 If you're running the game via Steam, the easiest way to find where the game has been installed is to right-click on the game in Steam and go to `Properties`:
 
-![](/civ7-official/modding/guides/images/SteamProperties.png)
+![](/public/civ7-official/modding/guides/images/SteamProperties.png)
 
 The go the `Installed Files` tab and click `Browse`.
  
-![](/civ7-official/modding/guides/images/InstalledFiles.png)
+![](/public/civ7-official/modding/guides/images/InstalledFiles.png)
 
 ----
 
 You'll also want to know where the game's settings live. This is where you'll be manually installing the mods you make, and getting access to logs to help debug them. There are also a few settings you'll want to tweak there to make your work easier as well.
 
-![](/civ7-official/modding/guides/images/AppData.png)
+![](/public/civ7-official/modding/guides/images/AppData.png)
 
 On **Windows**:
 `%localappdata%/Firaxis Games/Sid Meier's Civilization VII/`
@@ -132,7 +132,7 @@ There are a couple of settings that I recommend changing. These setting will mak
 
 First, if you haven't already, make sure you've enabled file extensions in your file browser. You will need to be able to create files with specific file extensions, or change the extensions of specific files.
 
-![](/civ7-official/modding/guides/images/ShowFileExtensions.png)
+![](/public/civ7-official/modding/guides/images/ShowFileExtensions.png)
 
 Now to tweak some game options. Open `AppOptions.txt` (it will be in the same folder as your Mods folder). You'll see a whole bunch of options! You can change most options by **removing the semicolon** at the beginning of the line, and **changing the value** at the end of it, like so:
 
@@ -168,7 +168,7 @@ CopyDatabasesToDisk 1
 
 Let's make your first mod! In the `Mods` folder, create a new empty folder. Name it what you want. Then create a new empty file in that folder. You can also name it what you want, but make sure it has the `.modinfo` file extension.
 
-![](/civ7-official/modding/guides/images/MyFirstMod.png)
+![](/public/civ7-official/modding/guides/images/MyFirstMod.png)
 
 Open the file in a code editor, and copy and paste the following into the file, then save the file.
 
@@ -192,7 +192,7 @@ Open the file in a code editor, and copy and paste the following into the file, 
 
 Congratulations! You've just created your first mod. It doesn't *do* anything yet, but it should appear under the Add-Ons menu when you next boot up the game for you to activate/deactivate. 
 
-![](/civ7-official/modding/guides/images/AddOns.png)
+![](/public/civ7-official/modding/guides/images/AddOns.png)
 
 What you've just done is created a `.modinfo` file. They are the crux of all mods. They tell the game what files to load and what to do with them. They tell the game how your mod interacts with DLC and other mods.
 

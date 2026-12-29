@@ -1,0 +1,147 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "swooper-physics-mod",
+  "tags": ["kind:app"],
+  "targets": {
+    "build": {
+      "command": "bun ./src/build.ts --release",
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
+      "outputs": ["{projectRoot}/dist/mod/**", "{projectRoot}/dist/mod.json"],
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    },
+    "build:studio-deploy": {
+      "command": "bun apps/swooper-physics-map-mod/src/build.ts --studio-deploy packages/swooper-physics/src/maps/configs",
+      "cache": false,
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "env": "SWOOPER_STUDIO_DEPLOY_CONFIG_ID"
+        },
+        {
+          "env": "SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256"
+        }
+      ],
+      "outputs": ["{projectRoot}/dist/studio-deploy/**", "{projectRoot}/dist/studio-deploy.json"],
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "dependsOn": ["check:test", "build"],
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    },
+    "check:test": {
+      "command": "tsc -p test/tsconfig.json --noEmit",
+      "dependsOn": ["^build"],
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    },
+    "check": {
+      "dependsOn": ["...", "check:test", "test"],
+      "executor": "nx:noop",
+      "cache": false,
+      "outputs": []
+    },
+    "test": {
+      "command": "bun test",
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        },
+        "{workspaceRoot}/vitest.config.ts",
+        {
+          "env": "SWOOPER_TEST_MAP_SIZE"
+        },
+        {
+          "env": "SWOOPER_TEST_MAP_SEED"
+        },
+        {
+          "env": "SWOOPER_TEST_GAME_SEED"
+        }
+      ],
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    },
+    "test:studio-run-in-game": {
+      "command": "bun test ./test/runtime/map-bundle-runtime-compatibility.test.ts ./test/artifact",
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
+      "cache": true,
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    },
+    "verify:studio-run-in-game-live": {
+      "command": "bun ./test/live/studio-run-in-game.live.test.ts",
+      "dependsOn": ["build"],
+      "cache": false,
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    },
+    "verify:final-surface-parity": {
+      "command": "bun ./test/live/final-surface-parity.live.test.ts",
+      "dependsOn": ["build"],
+      "cache": false,
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    },
+    "deploy": {
+      "command": "bun ./src/deploy.ts --release",
+      "dependsOn": ["build"],
+      "cache": false,
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    },
+    "deploy:studio": {
+      "command": "bun ./src/deploy.ts --studio-deploy",
+      "dependsOn": ["build:studio-deploy"],
+      "cache": false,
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
+    }
+  }
+}

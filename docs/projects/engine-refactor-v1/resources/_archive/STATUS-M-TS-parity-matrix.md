@@ -2,7 +2,7 @@ M-TS: JS → TS Parity Matrix (Story, World, Layers)
 
 Status: Draft (Story/Corridors Matrix Complete; Bootstrap/World/Layers First Pass)  
 Owner: Engineering  
-Scope: `docs/projects/engine-refactor-v1/resources/_archive/original-mod-swooper-maps-js/**/*.js` vs TS in `packages/mapgen-core/src/**`, plus `MapOrchestrator`.
+Scope: `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js` vs TS in `packages/mapgen-core/src/**`, plus `MapOrchestrator`.
 
 This matrix works **module-by-module** from the JS archive and records:
 - Where we have **parity** (or better-than-parity) in TypeScript.

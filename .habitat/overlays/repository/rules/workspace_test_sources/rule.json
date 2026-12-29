@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "id": "workspace_test_sources",
+  "title": "Check workspace resource test inputs",
+  "placement": { "niche": "repository", "blueprint": "_self", "category": "structure" },
+  "operation": { "kind": "check" },
+  "ownerProject": "civ7-workspace",
+  "lane": "enforced",
+  "forbids": "unreviewed changes to the selected repository sources",
+  "why": "The workspace Vitest configuration selects the resource initialization tests.",
+  "remediate": "Restore the named files or review the new selection with the workspace owner.",
+  "message": "Check workspace resource test inputs: the selected sources have changed.",
+  "pathCoverage": [
+    {
+      "kind": "exact-path",
+      "patterns": ["vitest.config.ts", "scripts/civ7-resources/test/init-submodule.test.ts"]
+    }
+  ],
+  "supportFiles": {
+    "baseline": ".habitat/overlays/repository/rules/workspace_test_sources/baseline.json"
+  },
+  "runner": {
+    "name": "habitat",
+    "mode": "structure",
+    "files": {
+      "structure": ".habitat/overlays/repository/rules/workspace_test_sources/structure.toml"
+    }
+  }
+}

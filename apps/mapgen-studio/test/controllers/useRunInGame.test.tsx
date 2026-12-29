@@ -1,27 +1,35 @@
 // @vitest-environment jsdom
 
-import type { RunInGameOperationStatus } from "@civ7/studio-contract";
+import { createORPCErrorFromJson } from "@orpc/client";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { RunInGameOperationStatus } from "@/features/runInGame/status";
 import "./_setup";
 
-vi.mock("../../src/features/runInGame/api", () => ({ runCurrentConfigInGame: vi.fn() }));
-vi.mock("../../src/lib/orpc", () => ({
+vi.mock("@/lib/orpc", () => ({
   orpcClient: {
-    runInGame: { diagnostics: vi.fn() },
+    runInGame: { start: vi.fn(), diagnostics: vi.fn() },
     studio: { operations: { current: vi.fn() } },
   },
 }));
 
-import { type UseRunInGameArgs, useRunInGame } from "../../src/app/hooks/useRunInGame";
-import { useRunInGameTerminalToast } from "../../src/app/hooks/useRunInGameTerminalToast";
-import { getRecipeDefaultCanonicalConfig } from "../../src/features/configAuthoring/canonicalConfig";
-import { buildLiveRuntimeSuggestionRecords } from "../../src/features/liveRuntime/model";
-import { runCurrentConfigInGame } from "../../src/features/runInGame/api";
-import { DEFAULT_WORLD_SETTINGS } from "../../src/ui/constants/defaults";
+import {
+  type RunLaunchArgs,
+  type UseRunInGameArgs,
+  useRunInGame,
+  useRunInGameLaunch,
+} from "@/app/hooks/useRunInGame";
+import { useRunInGameTerminalToast } from "@/app/hooks/useRunInGameTerminalToast";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
+import { buildLiveRuntimeSuggestionRecords } from "@/features/liveRuntime/model";
+import { snapshotRunInGameInputs } from "@/features/runInGame/clientState";
+import { orpcClient } from "@/lib/orpc";
+import { useRunStore } from "@/stores/runStore";
+import { DEFAULT_WORLD_SETTINGS } from "@/ui/constants/defaults";
+import { uncertainRun } from "../runInGame/fixtures";
 
 const canonicalConfig = getRecipeDefaultCanonicalConfig("standard");
-const runRpc = vi.mocked(runCurrentConfigInGame);
+const runRpc = vi.mocked(orpcClient.runInGame.start);
 const setupConfig = {
   gameOptions: {},
   mapOptions: {},
@@ -31,22 +39,16 @@ const setupConfig = {
 function runningStatus(requestId = "run-request"): RunInGameOperationStatus {
   return {
     requestId,
+    diagnosticsId: "details-" + requestId,
     phase: "deploying",
     status: "running",
     recoveryActions: [],
   };
 }
 
-function completedStatus(requestId: string): RunInGameOperationStatus {
-  return {
-    requestId,
-    phase: "completed",
-    status: "completed",
-    recoveryActions: ["copy-diagnostics"],
-  };
-}
+type FixtureArgs = UseRunInGameArgs & RunLaunchArgs;
 
-function makeArgs(over: Partial<UseRunInGameArgs> = {}): UseRunInGameArgs {
+function makeArgs(over: Partial<FixtureArgs> = {}): FixtureArgs {
   return {
     seed: "123",
     gameSeed: "456",
@@ -73,19 +75,45 @@ function makeArgs(over: Partial<UseRunInGameArgs> = {}): UseRunInGameArgs {
   };
 }
 
-function setup(over: Partial<UseRunInGameArgs> = {}) {
-  const setRunInGameSnapshot = vi.fn<UseRunInGameArgs["setRunInGameSnapshot"]>();
+function setup(over: Partial<FixtureArgs> = {}) {
+  const setRunInGameSnapshot = vi.fn<FixtureArgs["setRunInGameSnapshot"]>();
   const props = makeArgs({ ...over, setRunInGameSnapshot });
-  const view = renderHook((current: UseRunInGameArgs) => useRunInGame(current), {
-    initialProps: props,
-  });
+  const view = renderHook(
+    (current: FixtureArgs) => ({ ...useRunInGame(current), ...useRunInGameLaunch(current) }),
+    {
+      initialProps: props,
+    }
+  );
   return { ...view, props, setRunInGameSnapshot };
 }
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  useRunStore.getState().setRunInGameSnapshot(null);
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
 
 describe("useRunInGame config handoff", () => {
   it("sends the complete config and retains an immutable submitted snapshot", async () => {
+    const read = vi.spyOn(Storage.prototype, "getItem");
+    const write = vi.spyOn(Storage.prototype, "setItem");
+    // Prove the negative assertions below can see both stores in this window.
+    expect(window.location.origin).not.toBe("null");
+    const key = crypto.randomUUID();
+    try {
+      window.localStorage.setItem(key, "local");
+      sessionStorage.setItem(key, "session");
+      expect(window.localStorage.getItem(key)).toBe("local");
+      expect(sessionStorage.getItem(key)).toBe("session");
+      for (const spy of [read, write]) {
+        expect(spy.mock.contexts[0]).toBe(window.localStorage);
+        expect(spy.mock.contexts[1]).toBe(sessionStorage);
+        spy.mockClear();
+      }
+    } finally {
+      window.localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
     runRpc.mockResolvedValue(runningStatus("config-run"));
     const { result, setRunInGameSnapshot } = setup();
 
@@ -98,7 +126,7 @@ describe("useRunInGame config handoff", () => {
         gameSeed: "456",
       })
     );
-    expect(runRpc.mock.calls[0]?.[0].canonicalConfig).toBe(canonicalConfig);
+    expect(runRpc.mock.calls[0]?.[0].canonicalConfig).not.toBe(canonicalConfig);
     const snapshotUpdate = setRunInGameSnapshot.mock.calls[0]?.[0];
     if (typeof snapshotUpdate === "function") {
       throw new Error("Run in Game launch must store an exact submitted snapshot");
@@ -111,6 +139,38 @@ describe("useRunInGame config handoff", () => {
     });
     expect(snapshot?.launchEnvelope.canonicalConfig).not.toBe(canonicalConfig);
     expect(Object.isFrozen(snapshot?.launchEnvelope.canonicalConfig)).toBe(true);
+    if (!snapshot) throw new Error("Missing submitted snapshot");
+    useRunStore.getState().setRunInGameSnapshot(snapshot);
+    expect(useRunStore.getState().runInGameSnapshot).toBe(snapshot);
+    expect(read).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("keeps the submitted settings when editing continues before acknowledgement", async () => {
+    const response = deferred<RunInGameOperationStatus>();
+    runRpc.mockReturnValue(response.promise);
+    const draft = { ...setupConfig, gameOptions: { Victories: ["VICTORY_SCIENCE"] } };
+    const world = { ...DEFAULT_WORLD_SETTINGS, playerCount: 6 };
+    const { result, setRunInGameSnapshot } = setup({ setupConfig: draft, worldSettings: world });
+
+    await act(async () => {
+      const launch = result.current.handleRunInGame();
+      expect(runRpc).toHaveBeenCalledOnce();
+      expect(setRunInGameSnapshot).not.toHaveBeenCalled();
+      draft.gameOptions.Victories.length = 0;
+      world.playerCount = 8;
+      response.resolve(runningStatus("delayed"));
+      await launch;
+    });
+
+    const sent = runRpc.mock.calls[0]?.[0];
+    expect(sent?.setupConfig.gameOptions.Victories).toEqual(["VICTORY_SCIENCE"]);
+    expect(sent?.worldSettings.playerCount).toBe(6);
+    expect(setRunInGameSnapshot).toHaveBeenCalledWith({
+      authoringRevision: 3,
+      requestId: "delayed",
+      launchEnvelope: sent,
+    });
   });
 
   it("rejects invalid configs before invoking Run in Game RPC", async () => {
@@ -148,6 +208,66 @@ describe("useRunInGame config handoff", () => {
     );
   });
 
+  it("keeps a matching draft receipt without offering Apply for a turn-only observation", () => {
+    const props = makeArgs();
+    const requestId = "old-run";
+    const { result } = renderHook(() =>
+      useRunInGame({
+        ...props,
+        runInGameOperation: uncertainRun(requestId),
+        runInGameSnapshot: { ...snapshotRunInGameInputs(props), requestId },
+        liveRuntime: {
+          status: "ok",
+          turn: 41,
+          snapshotStatus: "idle",
+          bindingStatus: "unbound-runtime",
+        },
+        liveRuntimeSuggestions: buildLiveRuntimeSuggestionRecords({
+          sourceSnapshotId: "A",
+          seed: 123,
+        }),
+      })
+    );
+
+    expect(result.current.runInGameCurrentRelation).toBe("current");
+    expect(result.current.syncStudioFromLiveGame).toBeUndefined();
+  });
+
+  it("rejects a late Apply after a same-seed snapshot change and accepts the new suggestion without Run history", () => {
+    const props = makeArgs({
+      liveRuntime: { status: "ok", seed: 123, snapshotId: "A" },
+      liveRuntimeSuggestions: buildLiveRuntimeSuggestionRecords({
+        sourceSnapshotId: "A",
+        gameSeed: 111,
+      }),
+    });
+    const { result, rerender } = renderHook(useRunInGame, { initialProps: props });
+    const applyA = result.current.syncStudioFromLiveGame;
+    expect(applyA).toBeDefined();
+
+    const liveRuntime = { status: "ok" as const, seed: 123, snapshotId: "B" };
+    rerender({ ...props, liveRuntime });
+    expect(result.current.syncStudioFromLiveGame).toBeUndefined();
+    const next = {
+      ...props,
+      liveRuntime,
+      liveRuntimeSuggestions: buildLiveRuntimeSuggestionRecords({
+        sourceSnapshotId: "B",
+        gameSeed: 222,
+      }),
+    };
+    rerender(next);
+    act(() => applyA?.());
+    expect(props.setGameSeed).not.toHaveBeenCalled();
+    const applyB = result.current.syncStudioFromLiveGame;
+    rerender({ ...next, browserRunning: true });
+    act(() => applyB?.());
+    expect(props.setGameSeed).not.toHaveBeenCalled();
+    rerender(next);
+    act(() => result.current.syncStudioFromLiveGame?.());
+    expect(props.setGameSeed).toHaveBeenCalledExactlyOnceWith("222");
+  });
+
   it("syncs independently observed map and game seeds before the next launch", () => {
     const setSeed = vi.fn();
     const setGameSeed = vi.fn();
@@ -169,7 +289,7 @@ describe("useRunInGame config handoff", () => {
       }),
     });
 
-    act(() => result.current.syncStudioFromLiveGame());
+    act(() => result.current.syncStudioFromLiveGame?.());
 
     expect(setSeed).toHaveBeenCalledWith("111");
     expect(setGameSeed).toHaveBeenCalledWith("-222");
@@ -189,24 +309,75 @@ describe("useRunInGame config handoff", () => {
       }),
     });
 
-    act(() => result.current.syncStudioFromLiveGame());
+    act(() => result.current.syncStudioFromLiveGame?.());
 
     expect(setSeed).toHaveBeenCalledWith("333");
     expect(setGameSeed).not.toHaveBeenCalled();
   });
 
-  it("does not fabricate an operation identity when admission fails", async () => {
-    runRpc.mockResolvedValue({
-      ok: false,
-      error: "admission failed",
-      safeFailureCategory: "request-validation",
-    });
+  it.each([
+    [new Error("private connection detail"), "status unknown"],
+    [
+      createORPCErrorFromJson({
+        code: "INTERNAL_SERVER_ERROR",
+        defined: true,
+        message: "private cause",
+        data: undefined,
+      }),
+      "status unknown",
+    ],
+    [
+      createORPCErrorFromJson({
+        code: "CONFLICT",
+        defined: false,
+        message: "private transport error",
+        data: { beforeWrite: true },
+      }),
+      "status unknown",
+    ],
+    [
+      createORPCErrorFromJson({
+        code: "CONFLICT",
+        defined: true,
+        message: "private owner",
+        data: { beforeWrite: true },
+      }),
+      "Another operation",
+    ],
+    [
+      createORPCErrorFromJson({
+        code: "BAD_REQUEST",
+        defined: true,
+        message: "private input",
+        data: { beforeWrite: true },
+      }),
+      "Check the map",
+    ],
+    [
+      createORPCErrorFromJson({
+        code: "SERVICE_UNAVAILABLE",
+        defined: true,
+        message: "private resource",
+        data: { beforeWrite: true },
+      }),
+      "unavailable",
+    ],
+  ] as const)("handles %s without retrying or inventing an operation", async (error, copy) => {
+    runRpc.mockRejectedValueOnce(error);
     const { result, props } = setup();
 
     await act(async () => result.current.handleRunInGame());
 
+    expect(runRpc).toHaveBeenCalledTimes(1);
     expect(props.setRunInGameOperation).not.toHaveBeenCalled();
     expect(props.setRunInGameSnapshot).not.toHaveBeenCalled();
+    expect(props.toast).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(copy), {
+      variant: "error",
+    });
+    expect(props.setLocalError).toHaveBeenLastCalledWith(expect.stringContaining(copy));
+    expect(
+      JSON.stringify([vi.mocked(props.toast).mock.calls, vi.mocked(props.setLocalError).mock.calls])
+    ).not.toContain("private");
   });
 
   it("does not regress a terminal event when the accepted start response arrives later", async () => {
@@ -214,7 +385,7 @@ describe("useRunInGame config handoff", () => {
     const response = deferred<RunInGameOperationStatus>();
     const toastStamp = { current: null as string | null };
     let operation: RunInGameOperationStatus | null = null;
-    const setRunInGameOperation: UseRunInGameArgs["setRunInGameOperation"] = (update) => {
+    const setRunInGameOperation: FixtureArgs["setRunInGameOperation"] = (update) => {
       operation = typeof update === "function" ? update(operation) : update;
     };
     runRpc.mockReturnValue(response.promise);
@@ -225,7 +396,7 @@ describe("useRunInGame config handoff", () => {
       launch = result.current.handleRunInGame();
       await Promise.resolve();
     });
-    operation = completedStatus(requestId);
+    operation = uncertainRun(requestId);
     toastStamp.current = requestId;
     await act(async () => result.current.handleRunInGame());
     expect(runRpc).toHaveBeenCalledTimes(1);
@@ -238,14 +409,49 @@ describe("useRunInGame config handoff", () => {
       await launch;
     });
 
-    expect(operation).toEqual(completedStatus(requestId));
+    expect(operation).toEqual(uncertainRun(requestId));
     expect(toastStamp.current).toBe(requestId);
     expect(props.toast).not.toHaveBeenCalledWith(expect.stringContaining("started"), {
       variant: "info",
     });
   });
 
-  it("toasts a newly pushed terminal once and suppresses retained historical terminals", () => {
+  it("reports cancellation and refused launch separately", () => {
+    const toast = vi.fn();
+    const toastStamp = { current: null as string | null };
+    const { rerender } = renderHook(
+      (operation: RunInGameOperationStatus) =>
+        useRunInGameTerminalToast({
+          runInGameOperation: operation,
+          lastRunInGameToastRef: toastStamp,
+          toast,
+        }),
+      { initialProps: runningStatus("cancelled-run") }
+    );
+
+    rerender({
+      requestId: "cancelled-run",
+      diagnosticsId: "details-cancelled-run",
+      status: "cancelled",
+      phase: "cancelled",
+      safeFailureCategory: "operation-cancelled",
+      recoveryActions: [],
+    });
+    rerender({
+      requestId: "refused-run",
+      diagnosticsId: "details-refused-run",
+      status: "failed",
+      phase: "failed",
+      safeFailureCategory: "runtime-control",
+      recoveryActions: ["copy-diagnostics"],
+    });
+    expect(toast.mock.calls).toEqual([
+      ["Run in Game cancelled: operation-cancelled", { variant: "error" }],
+      ["Run in Game failed: runtime-control", { variant: "error" }],
+    ]);
+  });
+
+  it("announces uncertainty once and suppresses retained historical terminals", () => {
     const requestId = "run-terminal-toast";
     const toast = vi.fn();
     const toastStamp = { current: null as string | null };
@@ -259,24 +465,116 @@ describe("useRunInGame config handoff", () => {
       { initialProps: { operation: runningStatus(requestId) } }
     );
 
-    view.rerender({ operation: completedStatus(requestId) });
-    expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith(`Run in Game complete: ${requestId}`, {
-      variant: "success",
-    });
-    view.rerender({ operation: completedStatus(requestId) });
+    expect(toast).not.toHaveBeenCalled();
+    view.rerender({ operation: uncertainRun(requestId) });
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      "Run in Game status unknown. Check the Game bar for diagnostics.",
+      { variant: "error" }
+    );
+    view.rerender({ operation: uncertainRun(requestId) });
     expect(toast).toHaveBeenCalledTimes(1);
     view.unmount();
 
     const historicalToast = vi.fn();
     renderHook(() =>
       useRunInGameTerminalToast({
-        runInGameOperation: completedStatus(requestId),
+        runInGameOperation: uncertainRun(requestId),
         lastRunInGameToastRef: { current: requestId },
         toast: historicalToast,
       })
     );
     expect(historicalToast).not.toHaveBeenCalled();
+  });
+});
+
+describe("copying Run in Game diagnostics", () => {
+  const operation = uncertainRun("run-1");
+  const lookup = vi.mocked(orpcClient.runInGame.diagnostics);
+  const diagnostics = {
+    diagnosticsId: operation.diagnosticsId,
+    requestId: operation.requestId,
+    createdAt: "2026-06-10T00:00:00.000Z",
+    updatedAt: "2026-06-10T00:00:01.000Z",
+    sections: { operation: { ...operation, internal: "details" }, dispatch: "sent" as const },
+  };
+
+  function prepareCopy() {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const { result, props } = setup({
+      runInGameOperation: operation,
+      lastRunInGameToastRef: { current: operation.requestId },
+    });
+    return { copy: result.current.copyRunInGameDiagnostics, writeText, toast: props.toast };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(["not-found", "unavailable"] as const)(
+    "leaves the clipboard intact on %s",
+    async (reason) => {
+      const { copy, writeText, toast } = prepareCopy();
+      lookup.mockResolvedValueOnce({ ok: false, diagnosticsId: operation.diagnosticsId, reason });
+      await copy();
+      expect(lookup).toHaveBeenCalledExactlyOnceWith({ diagnosticsId: operation.diagnosticsId });
+      expect(writeText).not.toHaveBeenCalled();
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        reason === "not-found"
+          ? "Run in Game diagnostics were not found."
+          : "Run in Game diagnostics are unavailable.",
+        { variant: "error" }
+      );
+    }
+  );
+
+  it("does not disclose a failed lookup or overwrite the clipboard", async () => {
+    const { copy, writeText, toast } = prepareCopy();
+    lookup.mockRejectedValueOnce(new Error("private transport details"));
+    await copy();
+    expect(writeText).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledExactlyOnceWith("Run in Game diagnostics are unavailable.", {
+      variant: "error",
+    });
+  });
+
+  it("does not report success when the browser denies clipboard access", async () => {
+    const { copy, writeText, toast } = prepareCopy();
+    lookup.mockResolvedValueOnce({ ok: true, diagnostics });
+    writeText.mockRejectedValueOnce(new Error("private browser details"));
+    await copy();
+    expect(writeText).toHaveBeenCalledOnce();
+    expect(toast).toHaveBeenCalledExactlyOnceWith("Could not copy Run in Game diagnostics.", {
+      variant: "error",
+    });
+  });
+
+  it("rejects a record for a different request", async () => {
+    const { copy, writeText } = prepareCopy();
+    lookup.mockResolvedValueOnce({ ok: true, diagnostics: { ...diagnostics, requestId: "other" } });
+    await copy();
+    expect(writeText).not.toHaveBeenCalled();
+  });
+  it("copies only public receipt fields after a matching lookup", async () => {
+    const { copy, writeText, toast } = prepareCopy();
+    lookup.mockResolvedValueOnce({ ok: true, diagnostics });
+    await copy();
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      JSON.stringify(
+        {
+          requestId: operation.requestId,
+          diagnosticsId: operation.diagnosticsId,
+          phase: operation.phase,
+          status: operation.status,
+          dispatch: "sent",
+          safeFailureCategory: "attribution",
+        },
+        null,
+        2
+      )
+    );
+    expect(toast).toHaveBeenCalledExactlyOnceWith("Run in Game diagnostics copied", {
+      variant: "info",
+    });
   });
 });
 

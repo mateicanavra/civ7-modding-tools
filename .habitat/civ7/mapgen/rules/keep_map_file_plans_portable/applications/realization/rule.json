@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "id": "keep_map_renderer_file_plans_portable",
+  "title": "Keep map artifact rendering independent of file writers, game modules and build tools",
+  "placement": {
+    "niche": "civ7/mapgen",
+    "blueprint": "_self",
+    "category": "boundary"
+  },
+  "operation": {
+    "kind": "check"
+  },
+  "ownerProject": "swooper-map-realization",
+  "lane": "enforced",
+  "forbids": "map definitions or plan renderers loading the host filesystem, file writer, embedded game implementation or build tools",
+  "why": "A portable map plan describes files. Its caller owns writing them. Only the build command compiles the game program, and only the game executes it.",
+  "remediate": "Return file data to the command, use type-only plan and input imports and supply the embedded program as compiled data.",
+  "message": "Keep file execution, runtime map scripts and compilation outside map planning.",
+  "pathCoverage": [
+    {
+      "kind": "exact-path",
+      "patterns": [
+        "packages/swooper-map-realization/src/index.ts",
+        "packages/swooper-map-realization/src/map-script/input.d.ts",
+        "apps/swooper-physics-map-mod/src/runtime/file-plan.ts"
+      ]
+    }
+  ],
+  "supportFiles": {
+    "baseline": ".habitat/civ7/mapgen/rules/keep_map_file_plans_portable/baseline.json"
+  },
+  "hookCheck": true,
+  "runner": {
+    "name": "grit",
+    "files": {
+      "pattern": ".habitat/civ7/mapgen/rules/keep_map_file_plans_portable/pattern.md"
+    },
+    "patternName": "keep_map_file_plans_portable",
+    "acquisition": {
+      "kind": "check",
+      "roots": ["packages/swooper-map-realization", "apps/swooper-physics-map-mod"]
+    }
+  }
+}

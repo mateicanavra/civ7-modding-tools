@@ -1,0 +1,464 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { localBrowser, type Page, Stagehand } from "@browserbasehq/stagehand";
+import { preview } from "vite";
+import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
+import { studioHost, studioProxy } from "../proxy.ts";
+
+// Never borrow the dev server: its /rpc proxy can reach a running game.
+async function inspect(
+  directory: string,
+  check: (origin: string) => Promise<void>,
+  host: "static" | "unavailable" = "static"
+) {
+  const server = await preview({
+    configFile: false,
+    envFile: false,
+    appType: "mpa",
+    // The real proxy rejects the empty credential locally before forwarding.
+    plugins: host === "unavailable" ? [studioHost(studioProxy({}))] : [],
+    build: { outDir: resolve(directory) },
+    preview: { host: "127.0.0.1", port: 0, open: false },
+  });
+  try {
+    const address = server.httpServer.address();
+    assert(address && typeof address !== "string");
+    // The missing-route probe below is a GET. The Local API client sends POSTs.
+    const rpcPosts: string[] = [];
+    server.httpServer.on("request", (req) => {
+      if (req.method === "POST" && req.url?.startsWith("/rpc/")) rpcPosts.push(req.url);
+    });
+    await check(`http://127.0.0.1:${address.port}`);
+    if (host === "static") {
+      assert.deepEqual(rpcPosts, [], "The static preview tried to contact a daemon");
+    } else {
+      assert.deepEqual([...new Set(rpcPosts)].sort(), [
+        "/rpc/control/savedConfigs",
+        "/rpc/control/setupCatalog",
+        "/rpc/studio/eventsWatch",
+      ]);
+    }
+  } finally {
+    await server.close();
+  }
+}
+
+async function checkGameBar(page: Page) {
+  const chip = 'button[aria-label*="expand game status"]';
+  assert(await page.waitForSelector(chip, { timeout: 15000 }));
+  await page.locator(chip).click();
+  const panel = '[role="dialog"][aria-label="Expanded game status"]';
+  assert(await page.waitForSelector(panel, { timeout: 5000 }));
+  const status = await page.evaluate((selector) => {
+    const dialog = document.querySelector<HTMLElement>(selector);
+    const actions = Array.from(document.querySelectorAll("button"), (button) => [
+      button.textContent?.trim(),
+      button.getAttribute("aria-label"),
+      button.title,
+    ]).flat();
+    return {
+      panel: dialog?.innerText ?? "",
+      canCopy: Boolean(
+        dialog?.querySelector('button[aria-label="Copy Run in Game diagnostics"]:enabled')
+      ),
+      launch: actions.find((label) =>
+        /^(?:Play|Run in Game|Run Current|Retry Run)(?:\n|$)|Launches the current config/i.test(
+          label ?? ""
+        )
+      ),
+    };
+  }, panel);
+  assert.equal(status.launch, undefined, "Unexpected Run in Game action");
+  assert.match(status.panel, /Run in Game\s*Unavailable/i);
+  await page.keyPress("Escape");
+  return status;
+}
+
+async function checkStory(page: Page) {
+  await inspect("../../packages/mapgen-studio-ui/dist/storybook", async (origin) => {
+    await page.goto(`${origin}/iframe.html?id=primitives-switch--with-label&viewMode=story`);
+    const toggle = page.getByRole("switch", { name: "Show grid", exact: true });
+    assert(await page.waitForSelector('[role="switch"]', { timeout: 15000 }));
+    assert.equal(await toggle.count(), 1);
+    for (const checked of [true, false]) {
+      assert.equal(await toggle.isChecked(), checked);
+      await toggle.click();
+      assert.equal(await toggle.isChecked(), !checked);
+    }
+    console.log("Storybook: Show grid toggled and restored");
+    await page.goto(`${origin}/iframe.html?id=panels-gameconsole--live-ready&viewMode=story`);
+    assert(
+      await page.waitForSelector('button[aria-label="Disconnect from live game"]', {
+        timeout: 15000,
+      })
+    );
+    await checkGameBar(page);
+    console.log("Storybook: connected Game bar shows Run in Game as unavailable");
+
+    await page.goto(`${origin}/iframe.html?id=panels-gameconsole--uncertain-run&viewMode=story`);
+    const { panel, canCopy } = await checkGameBar(page);
+    assert.match(panel, /Turn 42/);
+    assert.match(panel, /Run status unknown/);
+    assert.match(panel, /Draft edited/i);
+    assert.match(panel, /run-sent/);
+    assert.match(panel, /Diagnostics: details-sent/);
+    assert.equal(canCopy, true);
+    assert.match(panel, /Saved\s*save-new/);
+    assert.doesNotMatch(panel, /\bComplete\b|Retry Run|Run Current/i);
+    console.log("Storybook: uncertain Run retains diagnostics alongside a separate Save");
+  });
+}
+
+async function checkRiverDensity(page: Page) {
+  const workers = readdirSync("dist/assets").filter((file) =>
+    /^pipeline\.worker-.+\.js$/.test(file)
+  );
+  assert.equal(workers.length, 1);
+  const request = JSON.parse(
+    execFileSync("bun", ["--no-env-file", "test/acceptance/river-fixture.ts"], {
+      encoding: "utf8",
+      env: { ...process.env, MAPGEN_STUDIO_TEST_MAP_SIZE: "MAPSIZE_TINY" },
+    })
+  ) as Extract<BrowserRunRequest, { type: "run.start" }>;
+  const layers = ["hydrology.hydrography.riverClass", "map.rivers.projectedRiverMask"];
+  const grids: Record<string, number[]>[] = [];
+  for (const density of ["normal", "dense", "normal"]) {
+    const result = await page.evaluate(
+      async ({ url, request, density, layers }) => {
+        const worker = new Worker(url, { type: "module" });
+        const fields: Record<string, number[]> = {};
+        try {
+          const config = request.pipelineConfig as {
+            "hydrology-hydrography": { knobs: { riverDensity: string } };
+          };
+          config["hydrology-hydrography"].knobs.riverDensity = density;
+          return await new Promise<Record<string, number[]>>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error("Preview timed out")), 90000);
+            worker.onerror = (error) => reject(new Error(error.message));
+            worker.onmessage = ({ data }: MessageEvent<BrowserRunEvent>) => {
+              if (data.runToken !== request.runToken || data.generation !== request.generation)
+                return;
+              if (data.type === "run.error") reject(new Error(data.message));
+              if (
+                data.type === "viz.layer.upsert" &&
+                data.layer.kind === "grid" &&
+                layers.includes(data.layer.dataTypeKey)
+              ) {
+                fields[data.layer.dataTypeKey] = Array.from(
+                  new Uint8Array(data.layer.field.data.buffer)
+                );
+              }
+              if (data.type === "run.finished") {
+                clearTimeout(timeout);
+                if (data.evidence?.source !== "headless")
+                  reject(new Error("Missing headless evidence"));
+                else resolve(fields);
+              }
+            };
+            worker.postMessage(request);
+          });
+        } finally {
+          worker.terminate();
+        }
+      },
+      {
+        url: "/assets/" + workers[0],
+        request: { ...request, generation: grids.length + 1 },
+        density,
+        layers,
+      }
+    );
+    grids.push(result);
+  }
+  for (const layer of layers) {
+    const original = grids[0]![layer]!;
+    const dense = grids[1]![layer]!;
+    assert.equal(original.length, 60 * 38, layer);
+    assert.equal(dense.length, original.length, layer);
+    assert.deepEqual(grids[2]![layer], original, layer + " did not restore");
+    const changes = original.filter((cell, index) => cell !== dense[index]).length;
+    assert(changes > 0, layer + " did not respond to river density");
+    console.log(`Preview: ${layer} changed ${changes} cells and restored exactly`);
+  }
+}
+
+// A clear center before a click does not prove that a moving notification will
+// leave it clear. Observe the real hit targets until the last notification leaves.
+async function runDuringExportFeedback(page: Page) {
+  await page.evaluate(() => {
+    const run = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Run current map generation"]'
+    );
+    if (!run) throw new Error("Missing Run button");
+    const probe = document.documentElement.dataset;
+    const notifications = () =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-sonner-toast]")).filter((item) =>
+        item.textContent?.includes("Config exported")
+      );
+    const center = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    };
+    let peak = 0;
+    const sample = () => {
+      const messages = notifications();
+      peak = Math.max(peak, messages.length);
+      if (messages.length) {
+        if (center(run)?.closest("[data-sonner-toast]")) probe.runCovered = "true";
+        if (messages.some((item) => item.contains(center(item)))) probe.exportIntercepted = "true";
+      } else if (peak > 0) {
+        probe.exportsCleared = String(peak);
+        return;
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    const observe = (event: Event) => {
+      const front = notifications().find((item) => item.dataset.front === "true");
+      if (!front?.closest('[aria-live="polite"]') || !front.getClientRects().length) return;
+      const style = getComputedStyle(front);
+      if (
+        event.isTrusted &&
+        run.contains(center(run)) &&
+        style.visibility === "visible" &&
+        Number(style.opacity) > 0
+      )
+        probe[event.type] = "trusted";
+    };
+    run.addEventListener("pointerdown", observe, { once: true });
+    run.addEventListener("click", observe, { once: true });
+  });
+  for (const count of [1, 2, 3]) {
+    await page.getByRole("button", { name: "File", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Export…", exact: true }).click();
+    assert(
+      await page.waitForFunction(
+        (expected) =>
+          !document.querySelector('[role="menu"]') &&
+          getComputedStyle(document.body).pointerEvents !== "none" &&
+          document.querySelectorAll("[data-sonner-toast]").length >= expected,
+        count,
+        { timeout: 5000, polling: 25 }
+      )
+    );
+  }
+  await page.getByRole("button", { name: "Run current map generation", exact: true }).click();
+  const result = await page.waitForFunction(
+    () => {
+      const { exportsCleared, runCovered, exportIntercepted, pointerdown, click } =
+        document.documentElement.dataset;
+      return exportsCleared
+        ? { exportsCleared, runCovered, exportIntercepted, pointerdown, click }
+        : null;
+    },
+    undefined,
+    { timeout: 15000 }
+  );
+  assert.equal(result?.exportsCleared, "3");
+  assert.equal(result?.runCovered, undefined, "Export feedback intercepted the Run center");
+  assert.equal(result?.exportIntercepted, undefined, "Export intercepted a pointer");
+  assert.equal(result?.pointerdown, "trusted", "Run missed pointerdown during Export");
+  assert.equal(result?.click, "trusted", "Run missed click during visible Export feedback");
+}
+
+async function checkPipeline(page: Page) {
+  const chunks = () =>
+    page.evaluate(
+      () =>
+        performance
+          .getEntriesByType("resource")
+          .filter(({ name }) => /\/standard-dag-.+\.js$/.test(name)).length
+    );
+  assert.equal(await chunks(), 0, "Map eagerly loaded the recipe graph");
+  const seed = page.locator('input[aria-label^="Generation seed"]');
+  const original = await seed.inputValue();
+  const draft = original === "5432" ? "5433" : "5432";
+  await seed.fill(draft);
+  await page.keyPress("Tab");
+  await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#map-preview canvas");
+    if (!canvas) throw new Error("Missing preview canvas");
+    canvas.dataset.beforePipeline = "true";
+  });
+  const tab = (name: string) =>
+    page.locator(`[aria-label="Stage view"] button[aria-label="${name}"]`);
+  const graph = '[aria-label="Recipe dependency graph for mod-swooper-maps/standard"]';
+  const stage = graph + ' [data-stage-id="hydrology-hydrography"]';
+  const expanded = stage + '[data-stage-expanded="true"][data-stage-selected="true"]';
+  for (const first of [true, false]) {
+    await tab("Pipeline").click();
+    assert(await page.waitForSelector(stage, { timeout: 10000 }));
+    if (first) {
+      await page.evaluate((selector) => {
+        document.querySelector(selector)?.scrollIntoView({ block: "center", inline: "center" });
+      }, stage);
+      await page.locator(stage + " button[aria-expanded]").click();
+    }
+    assert(await page.waitForSelector(expanded, { timeout: 5000 }));
+    assert.equal(await chunks(), 1, "Expected one graph load across both activations");
+    await tab("Map").click();
+    assert(
+      await page.waitForSelector('[aria-label="Map preview"] canvas[data-before-pipeline]', {
+        timeout: 5000,
+      })
+    );
+    assert.equal(await seed.inputValue(), draft, "Switching views changed the draft");
+  }
+  await seed.fill(original);
+  await page.keyPress("Tab");
+  console.log("Studio: Pipeline loaded once and kept the draft, map canvas and expanded selection");
+}
+
+async function checkUnavailableProxy(page: Page) {
+  await inspect(
+    "dist",
+    async (origin) => {
+      await page.goto(origin);
+      assert(await page.waitForSelector('[role="alert"]', { timeout: 15000 }));
+      await checkPipeline(page);
+      console.log("Studio: both tabs remained usable during a proxy outage");
+    },
+    "unavailable"
+  );
+}
+
+async function checkStudio(page: Page) {
+  await inspect("dist", async (origin) => {
+    // This isolated preview has neither an RPC host nor a missing-asset fallback.
+    for (const path of ["/rpc/read", "/assets/missing.worker.js"]) {
+      const response = await fetch(new URL(path, origin), {
+        headers: { accept: "text/html,*/*" },
+        redirect: "error",
+      });
+      assert.equal(response.status, 404, `Unexpected handler for ${path}`);
+      await response.body?.cancel();
+    }
+    // Observe the real module worker without changing the messages, transfer list or UI.
+    await page.addInitScript(() => {
+      window.Worker = class extends Worker {
+        constructor(...args: ConstructorParameters<typeof Worker>) {
+          super(...args);
+          this.addEventListener("message", ({ data }: MessageEvent<BrowserRunEvent>) => {
+            const probe = document.documentElement.dataset;
+            if (data.type === "run.started") {
+              probe.previewStarted = String(data.generation);
+              delete probe.previewGridBytes;
+              delete probe.previewFinished;
+              delete probe.previewUnavailable;
+            }
+            if (
+              data.type === "viz.layer.upsert" &&
+              data.layer.kind === "grid" &&
+              probe.previewStarted === String(data.generation)
+            ) {
+              const bytes = data.layer.field.data.buffer;
+              if (bytes instanceof ArrayBuffer && bytes.byteLength > 0)
+                probe.previewGridBytes = String(bytes.byteLength);
+            }
+            if (data.type === "run.error") probe.previewError = data.message;
+            if (data.type === "run.finished" && probe.previewStarted === String(data.generation)) {
+              if (data.evidence?.source !== "headless")
+                probe.previewError = "Missing headless evidence";
+              else probe.previewUnavailable = JSON.stringify(data.evidence.unavailable);
+              probe.previewFinished = String(data.generation);
+            }
+          });
+          this.addEventListener("error", (event) => {
+            document.documentElement.dataset.previewError = event.message || "Worker failed";
+          });
+        }
+      };
+    });
+    await page.goto(origin);
+    const selector = 'input[aria-label^="Generation seed"]';
+    assert(await page.waitForSelector(selector, { timeout: 20000 }));
+    const seed = page.locator(selector);
+    assert.equal(await seed.count(), 1);
+    const original = await seed.inputValue();
+    const next = original === "1234" ? "1235" : "1234";
+    await seed.fill(next);
+    await page.keyPress("Tab");
+    assert.equal(await seed.inputValue(), next);
+    await seed.fill(original);
+    assert.equal(await seed.inputValue(), original);
+    await page.keyPress("Tab");
+    await runDuringExportFeedback(page);
+    const result = await page.waitForFunction(
+      () => {
+        const { previewFinished, previewStarted, previewGridBytes, previewError } =
+          document.documentElement.dataset;
+        if (previewFinished || previewError)
+          return { previewFinished, previewStarted, previewGridBytes, previewError };
+        return null;
+      },
+      undefined,
+      { timeout: 90000, polling: 100 }
+    );
+    assert(result, "No reply from the preview worker");
+    assert(!result.previewError, result.previewError);
+    assert(
+      result.previewStarted && result.previewStarted === result.previewFinished,
+      "Preview did not run to completion"
+    );
+    assert(Number(result.previewGridBytes) > 0, "No usable binary grid arrived from preview");
+    await page.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll("footer span")).some(
+          (item) => item.textContent === "Ready"
+        ),
+      undefined,
+      { timeout: 10000 }
+    );
+    const unavailable: unknown = await page.evaluate(() =>
+      JSON.parse(document.documentElement.dataset.previewUnavailable ?? "[]")
+    );
+    assert(Array.isArray(unavailable) && unavailable.length > 0, "Expected preview limits");
+    await page.getByRole("button", { name: "Preview limits", exact: true }).click();
+    const limits = '[role="dialog"][aria-label="Preview limits"] li';
+    assert(await page.waitForSelector(limits, { timeout: 10000 }));
+    assert.deepEqual(
+      await page.evaluate(
+        (selector) => Array.from(document.querySelectorAll(selector), (li) => li.textContent),
+        limits
+      ),
+      unavailable,
+      "Displayed preview limits differ from worker evidence"
+    );
+    await page.keyPress("Escape");
+    assert.match(
+      await page.evaluate(() => document.body.innerText),
+      /Offline preview · Run in Game unavailable/
+    );
+    for (const name of ["Connect to live game", "Save & Deploy"]) {
+      assert.equal(await page.getByRole("button", { name, exact: true }).count(), 0);
+    }
+    await checkPipeline(page);
+    await checkRiverDensity(page);
+    console.log(
+      `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`
+    );
+  });
+}
+
+const browser = await localBrowser.launch({ headless: true, acceptDownloads: false });
+try {
+  const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });
+  try {
+    await browser.context.setDomainPolicy({ allowedDomains: ["127.0.0.1"] });
+    for (const check of [checkStory, checkStudio, checkUnavailableProxy]) {
+      const page = await browser.context.newPage();
+      try {
+        await page.setViewportSize(1440, 1000);
+        await check(page);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await stagehand.close();
+  }
+} finally {
+  await browser.close();
+}

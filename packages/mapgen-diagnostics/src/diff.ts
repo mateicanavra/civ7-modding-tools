@@ -1,4 +1,4 @@
-import type { VizScalarFormat } from "@swooper/mapgen-viz";
+import type { VizScalarFormat } from "@civ7/mapgen-viz";
 import {
   hammingU8,
   inventoryPathVizLayers,

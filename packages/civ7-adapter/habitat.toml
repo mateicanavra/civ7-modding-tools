@@ -10,6 +10,7 @@ project = "packages/civ7-adapter"
 [selections]
 contract = ["contract"]
 semantics = [
+  "headless-adapter",
   "map-metadata",
   "mock-adapter",
   "mock-adapter-rng",

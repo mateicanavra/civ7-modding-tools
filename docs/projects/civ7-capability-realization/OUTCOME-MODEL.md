@@ -142,11 +142,11 @@ fresh native check
   reached the current controller.
 - **Never claims:** native acceptance or gameplay outcome.
 
-The current Tuner contract does not yet return an atomically epoch-qualified
-command result; epoch is observed separately and listener correlation is
-private. This card is destination law. Container 1 must either add an
-owner-issued atomic result or define a before/after observation protocol that
-refuses ambiguity.
+Use the epoch returned with the command, not a later status read. The
+provider must discover the state and send on one connection. A reset or
+interruption during discovery does not permit a later command write.
+A missing response after a possible write cannot authorize a retry.
+The epoch identifies the connection, not the game, realm or boot.
 
 ### Civ7 Play
 
@@ -182,14 +182,16 @@ refuses ambiguity.
 ### Map Run Operation
 
 - **Success sequence:** accepted request -> canonical config -> exact generated
-  artifact -> install receipt -> controller-assisted launch/setup -> fresh log
-  and live readback -> terminal outcome.
+  artifact -> checked installation -> unique selected script -> one accepted
+  start -> its generation and first live load verified together -> terminal outcome.
+  A later game does not inherit that result. Neither installation alone nor
+  a completed start from history proves which map is currently loaded.
 - **Refusal:** active-operation conflict, invalid config, unready controller,
   or unsupported target before effects begin.
 - **Cancellation:** accepted cancellation plus the exact phase and effects that
   completed before drain.
-- **Uncertain:** installed or launch-dispatched evidence exists, but fresh live
-  proof is insufficient.
+- **Uncertain:** promotion or dispatch may have happened, but the final effect
+  is unknown. Do not launch again to resolve a missing reply.
 - **Adoption:** a later caller receives the same owner-issued operation record;
   it does not infer status from loose files.
 
@@ -200,7 +202,7 @@ The final result shown to a caller is a composition of owner-issued facts:
 ```text
 resource evidence
   + controller evidence
-  + Play or MapGen-runs policy
+  + Play or Civ 7 Operations policy
   + projection translation
   = caller-visible outcome
 ```

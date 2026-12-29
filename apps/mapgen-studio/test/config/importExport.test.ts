@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getRecipeDefaultCanonicalConfig } from "../../src/features/configAuthoring/canonicalConfig";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import {
   parseMapConfigFile,
   serializeMapConfigFile,
-} from "../../src/features/configAuthoring/importExport";
+} from "@/features/configAuthoring/importExport";
 
 const canonicalConfig = getRecipeDefaultCanonicalConfig("standard");
 

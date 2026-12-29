@@ -10,7 +10,7 @@ import {
   updateStudioSetupGameOption,
   updateStudioSetupMapScript,
   updateStudioSetupPlayerOption,
-} from "../../src/features/civ7Setup/setupConfig";
+} from "@/features/civ7Setup/setupConfig";
 
 describe("Civ7 Studio setup config", () => {
   it("resolves local-player authorship by player identity rather than override order", () => {

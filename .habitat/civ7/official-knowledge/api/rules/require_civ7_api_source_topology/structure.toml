@@ -1,8 +1,8 @@
 schemaVersion = 1
 
 [[scopes]]
-name = "civ7-api-source"
-root = "packages/civ7-api/src"
+name = "civ7-game-api-source"
+root = "packages/civ7-game-api/src"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -20,8 +20,8 @@ required = [
 allowed = []
 
 [[scopes]]
-name = "civ7-api-generated"
-root = "packages/civ7-api/src/generated"
+name = "civ7-game-api-generated"
+root = "packages/civ7-game-api/src/generated"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -29,8 +29,8 @@ required = ["modules", "realms"]
 allowed = []
 
 [[scopes]]
-name = "civ7-api-generated-modules"
-root = "packages/civ7-api/src/generated/modules"
+name = "civ7-game-api-generated-modules"
+root = "packages/civ7-game-api/src/generated/modules"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -38,8 +38,8 @@ required = ["*.d.ts"]
 allowed = []
 
 [[scopes]]
-name = "civ7-api-generated-realms"
-root = "packages/civ7-api/src/generated/realms"
+name = "civ7-game-api-generated-realms"
+root = "packages/civ7-game-api/src/generated/realms"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -47,8 +47,8 @@ required = ["app-ui-game", "app-ui-shell", "map-script"]
 allowed = []
 
 [[scopes]]
-name = "civ7-api-generated-realm-members"
-root = "packages/civ7-api/src/generated/realms/*"
+name = "civ7-game-api-generated-realm-members"
+root = "packages/civ7-game-api/src/generated/realms/*"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -56,8 +56,8 @@ required = ["modules.d.ts"]
 allowed = []
 
 [[scopes]]
-name = "civ7-api-proof"
-root = "packages/civ7-api/test"
+name = "civ7-game-api-proof"
+root = "packages/civ7-game-api/test"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -65,8 +65,8 @@ required = ["contract"]
 allowed = []
 
 [[scopes]]
-name = "civ7-api-contract-proof"
-root = "packages/civ7-api/test/contract"
+name = "civ7-game-api-contract-proof"
+root = "packages/civ7-game-api/test/contract"
 kind = "directory"
 mode = "closed"
 allowEmpty = false

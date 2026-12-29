@@ -3,35 +3,68 @@
   "name": "mapgen-studio-ui",
   "tags": ["kind:library"],
   "targets": {
+    "build": {
+      "outputs": [
+        "{projectRoot}/dist/index.js",
+        "{projectRoot}/dist/styles.css",
+        "{projectRoot}/dist/fonts.css",
+        "{projectRoot}/dist/fonts/**",
+        "{projectRoot}/dist/types/**"
+      ]
+    },
     "check": {
       "executor": "nx:noop",
       "cache": false,
-      "outputs": []
+      "outputs": [],
+      "dependsOn": ["...", "check:test", "check:tools", "test", "verify"]
     },
     "test": {
+      "inputs": [
+        "...",
+        "{workspaceRoot}/scripts/mapgen-studio/.design-sync/config.json",
+        "{workspaceRoot}/scripts/mapgen-studio/.design-sync/conventions.md",
+        "{workspaceRoot}/scripts/mapgen-studio/.design-sync/groups/*.md"
+      ],
       "dependsOn": ["build", "^build"]
     },
     "storybook": {
       "cache": false,
       "continuous": true,
-      "dependsOn": ["^build"],
+      "dependsOn": ["build", "^build"],
+      "command": "storybook dev -c test/storybook --port 6006 --host 127.0.0.1 --ci --exact-port",
       "options": {
-        "cwd": "packages/mapgen-studio-ui",
-        "command": "storybook dev --port 6006 --host 127.0.0.1 --ci --exact-port"
+        "cwd": "packages/mapgen-studio-ui"
       }
     },
     "build-storybook": {
-      "dependsOn": ["^build"]
+      "command": "storybook build -c test/storybook -o dist/storybook",
+      "options": { "cwd": "packages/mapgen-studio-ui" },
+      "cache": true,
+      "inputs": ["default", "^default", "typescriptRuntime"],
+      "outputs": ["{projectRoot}/dist/storybook/**"],
+      "dependsOn": ["build", "^build"]
+    },
+    "static-storybook": {
+      "executor": "@nx/web:file-server",
+      "continuous": true,
+      "cache": false,
+      "dependsOn": ["build-storybook"],
+      "options": {
+        "buildTarget": "mapgen-studio-ui:build-storybook",
+        "staticFilePath": "packages/mapgen-studio-ui/dist/storybook",
+        "host": "127.0.0.1"
+      }
     },
     "test-storybook": {
+      "cache": false,
       "dependsOn": ["storybook"],
+      "command": "wait-on tcp:127.0.0.1:6006 --timeout 30000 && test-storybook -c test/storybook --url http://127.0.0.1:6006 --failOnConsole",
       "options": {
-        "cwd": "packages/mapgen-studio-ui",
-        "command": "wait-on tcp:127.0.0.1:6006 --timeout 30000 && test-storybook --url http://127.0.0.1:6006 --failOnConsole"
+        "cwd": "packages/mapgen-studio-ui"
       }
     },
     "design-sync:check": {
-      "dependsOn": ["build", "^build"],
+      "dependsOn": ["build", "build-storybook", "^build"],
       "cache": false
     }
   }

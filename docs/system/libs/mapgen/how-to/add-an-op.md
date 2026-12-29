@@ -96,7 +96,7 @@ definitions use the same typed-array walker with their mandatory admitted-dimens
 Representative owner-local operation contract:
 
 ```ts
-import { defineOp, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type } from "@civ7/mapgen-core/authoring/contracts";
 import eventDistanceDecayDefinition from "./strategies/event-distance-decay/config.js";
 
 export default defineOp({
@@ -129,7 +129,7 @@ implementations as a default tuple from `strategies/index.ts`.
 Representative operation root:
 
 ```ts
-import { createOp } from "@swooper/mapgen-core/authoring";
+import { createOp } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import strategies from "./strategies/index.js";
 
@@ -150,7 +150,7 @@ export default createOp(contract, {
 Representative module contract:
 
 ```ts
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 import computeEraTectonicFields from "./ops/compute-era-tectonic-fields/contract.js";
 
 const tectonics = defineDomainSubdomain({
@@ -166,7 +166,7 @@ export default tectonics;
 Representative module router:
 
 ```ts
-import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import computeEraTectonicFields from "./ops/compute-era-tectonic-fields/index.js";
 
@@ -221,8 +221,8 @@ nx run-many -t check test build -p mapgen-core swooper-physics
 - Op contract API: `packages/mapgen-core/src/authoring/operation/contract.ts`
 - Op implementation wrapper: `packages/mapgen-core/src/authoring/operation/create.ts`
 - Domain/module contract authoring: `packages/mapgen-core/src/authoring/domain/contract.ts`
-- Example op contract: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-era-tectonic-fields/contract.ts`
-- Example op implementation: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-era-tectonic-fields/index.ts`
-- Example model atoms: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/model/atoms/`
-- Module contract: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/contract.ts`
-- Module router: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/router.ts`
+- Example op contract: `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-era-tectonic-fields/contract.ts`
+- Example op implementation: `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-era-tectonic-fields/index.ts`
+- Example model atoms: `packages/swooper-physics/src/domain/foundation/modules/tectonics/model/atoms/`
+- Module contract: `packages/swooper-physics/src/domain/foundation/modules/tectonics/contract.ts`
+- Module router: `packages/swooper-physics/src/domain/foundation/modules/tectonics/router.ts`

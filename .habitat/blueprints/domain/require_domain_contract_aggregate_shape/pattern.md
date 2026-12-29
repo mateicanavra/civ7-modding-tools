@@ -12,7 +12,7 @@ language js(typescript)
 
 or {
   program(statements=$body) where {
-    ! $body <: contains `import { defineDomain } from "@swooper/mapgen-core/authoring/contracts"`
+    ! $body <: contains `import { defineDomain } from "@civ7/mapgen-core/authoring/contracts"`
   },
   program(statements=$body) where {
     ! $body <: contains `const $contract = defineDomain($args)`
@@ -27,7 +27,7 @@ or {
   program(statements=$body) where {
     $body <: some $statement where {
       ! $statement <: or {
-        `import { defineDomain } from "@swooper/mapgen-core/authoring/contracts"`,
+        `import { defineDomain } from "@civ7/mapgen-core/authoring/contracts"`,
         `import $module from $source` where {
           $source <: r"^[\"']\./modules/[a-z0-9]+(?:-[a-z0-9]+)*/contract\.js[\"']$"
         },
@@ -42,15 +42,15 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/geology/contract.ts
-import { defineDomain } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/contract.ts
+import { defineDomain } from "@civ7/mapgen-core/authoring/contracts";
 import tectonics from "./modules/tectonics/contract.js";
 
 const geology = defineDomain("geology", { tectonics });
 export default geology;
 export { tectonics };
 
-// @filename: plugins/mod/map/example-mod/src/domain/climate/contract.ts
+// @filename: packages/example-mod/src/domain/climate/contract.ts
 import thermal from "./modules/thermal/contract.js";
 
 export default thermal;
@@ -59,8 +59,8 @@ export default thermal;
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/geology/contract.ts
-import { defineDomain } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/contract.ts
+import { defineDomain } from "@civ7/mapgen-core/authoring/contracts";
 import tectonics from "./modules/tectonics/contract.js";
 
 const geology = defineDomain("geology", { tectonics });

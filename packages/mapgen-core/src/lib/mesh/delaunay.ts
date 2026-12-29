@@ -27,7 +27,8 @@ export type DelaunayMeshInput = {
   cellCount: number;
   relaxationSteps: number;
   rngSeed: number;
-  label?: string;
+  /** Stable namespace supplied by the strategy that owns the seed stream. */
+  label: string;
 };
 
 type Point2D = { x: number; y: number };
@@ -126,16 +127,15 @@ function buildNeighborsCsr(neighborsBySite: Array<number[]>): {
 }
 
 /**
- * Builds the relaxed Foundation mesh inside an already-admitted map extent.
+ * Builds a relaxed Delaunay mesh inside an already-admitted map extent.
  *
  * Width and height are physical setup facts supplied by the recipe step; this algorithm normalizes
  * only its own mesh-density and relaxation controls.
  */
 export function buildDelaunayMesh(input: DelaunayMeshInput): DelaunayMesh {
-  const { width, height } = input;
+  const { width, height, label } = input;
   const cellCount = Math.max(1, input.cellCount | 0);
   const relaxationSteps = Math.max(0, input.relaxationSteps | 0);
-  const label = input.label ?? "FoundationMesh";
 
   const labelRng = createLabelRng(input.rngSeed | 0);
   const rng: RngFn = (max, rngLabel) => labelRng(max, rngLabel);

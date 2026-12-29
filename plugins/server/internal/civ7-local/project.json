@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-local-api",
+  "tags": ["role:local-api"],
+  "targets": {
+    "build": {
+      "command": "tsc -p tsconfig.json",
+      "options": {
+        "cwd": "plugins/server/internal/civ7-local"
+      },
+      "dependsOn": ["^build"],
+      "outputs": ["{projectRoot}/dist/**"]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json --noEmit",
+      "options": {
+        "cwd": "plugins/server/internal/civ7-local"
+      },
+      "dependsOn": ["^build"]
+    },
+    "diagnostics:effect": {},
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "diagnostics:effect"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

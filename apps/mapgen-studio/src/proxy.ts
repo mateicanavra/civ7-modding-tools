@@ -1,0 +1,86 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Connect, Plugin, ProxyOptions } from "vite";
+
+const rpcRoute = "^/rpc(?:/|\\?|$)";
+
+function withProxy(html: string): string {
+  return html.replace("</head>", '<meta name="civ7-studio-rpc" content="/rpc"></head>');
+}
+
+/** Advertise the installed host route, independent of daemon health. The build stays portable. */
+export function studioHost(proxy: ProxyOptions): Plugin {
+  return {
+    name: "studio:local-api",
+    apply: "serve",
+    config: () => ({ server: { proxy: { [rpcRoute]: proxy } } }),
+    transformIndexHtml: withProxy,
+    configurePreviewServer(server) {
+      // Vite preview inherits server.proxy but skips transformIndexHtml. Cover
+      // direct index requests before static files and rewritten URLs after fallback.
+      const { root, build } = server.config;
+      const html = withProxy(readFileSync(resolve(root, build.outDir, "index.html"), "utf8"));
+      const serveIndex: Connect.NextHandleFunction = (req, res, next) => {
+        const path = req.url?.split("?")[0];
+        if (
+          (req.method !== "GET" && req.method !== "HEAD") ||
+          (path !== "/" && path !== "/index.html")
+        ) {
+          return next();
+        }
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(html);
+      };
+      server.middlewares.use(serveIndex);
+      return () => {
+        server.middlewares.use(serveIndex);
+      };
+    },
+  };
+}
+
+/** Authenticate same-origin editor requests at the host without exposing its token to the browser. */
+export function studioProxy(env: NodeJS.ProcessEnv): ProxyOptions {
+  const url = new URL(env.CIV7_LOCAL_API_URL ?? "http://127.0.0.1:5174/rpc");
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    url.pathname !== "/rpc"
+  ) {
+    throw new Error("CIV7_LOCAL_API_URL must identify a loopback /rpc endpoint.");
+  }
+  const token = env.CIV7_LOCAL_API_TOKEN;
+  return {
+    target: url.origin,
+    changeOrigin: true,
+    followRedirects: false,
+    bypass(req, res) {
+      if (!res) return false;
+      // The proxy is the authenticated caller. Never forward a cross-origin
+      // request, an ambient credential, or the browser's Authorization header.
+      const host = req.headers.host;
+      if (
+        host !== "127.0.0.1:" + req.socket.localPort ||
+        req.method !== "POST" ||
+        req.headers.origin !== "http://" + host ||
+        (req.headers["sec-fetch-site"] && req.headers["sec-fetch-site"] !== "same-origin")
+      ) {
+        res.statusCode = 403;
+        res.end();
+        return "/rpc";
+      }
+      if (!token || !/^[!-~]+$/.test(token)) {
+        res.statusCode = 503;
+        res.end();
+        return "/rpc";
+      }
+      delete req.headers.cookie;
+      req.headers.authorization = "Bearer " + token;
+    },
+  };
+}

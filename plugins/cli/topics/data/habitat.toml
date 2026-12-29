@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "cli-data"
+ownerProject = "cli-data"
+blueprint = "plugin-cli-topic"
+blueprintVersion = 3
+
+[roots]
+project = "plugins/cli/topics/data"
+
+[selections]

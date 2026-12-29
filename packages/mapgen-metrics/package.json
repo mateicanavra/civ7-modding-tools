@@ -1,5 +1,5 @@
 {
-  "name": "@swooper/mapgen-metrics",
+  "name": "@civ7/mapgen-metrics",
   "version": "0.1.0",
   "private": true,
   "description": "Pure map product measurements and target evaluation",

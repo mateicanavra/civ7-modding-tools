@@ -19,7 +19,7 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["plugins/mod/map/*/src/recipes/**/recipe.ts"]
+      "patterns": ["packages/swooper-physics/src/recipes/**/recipe.ts"]
     }
   ],
   "supportFiles": {
@@ -34,7 +34,7 @@
     "patternName": "require_runtime_domain_op_bundle_imports",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map/swooper-physics/src/recipes"]
+      "roots": ["packages/swooper-physics/src/recipes"]
     }
   }
 }

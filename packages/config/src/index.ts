@@ -1,12 +1,11 @@
-import * as fssync from "node:fs";
-import { promises as fs } from "node:fs";
-import * as os from "node:os";
-import * as path from "node:path";
-import { parse } from "jsonc-parser";
+import { type ParseError, parse, printParseErrorCode } from "jsonc-parser";
+import { Errors } from "typebox/schema";
+import schema from "./civ.config.schema.json" with { type: "json" };
 
 export const DEFAULT_OUTPUT_BASE_DIR = ".civ7/outputs";
 export const DEFAULT_ZIP_DIR = "archives";
-export const DEFAULT_UNZIP_DIR = "resources";
+export const DEFAULT_UNZIP_DIR = "extracted";
+export const DEFAULT_RESOURCE_DIR = "resources";
 export const DEFAULT_GRAPH_DIR = "graph";
 export const DEFAULT_ARCHIVE_NAME = "civ7-official-resources.zip";
 export const DEFAULT_INSTALL_DIR_DARWIN =
@@ -14,134 +13,92 @@ export const DEFAULT_INSTALL_DIR_DARWIN =
 export const DEFAULT_INSTALL_DIR_WIN32 =
   "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Sid Meier's Civilization VII\\Base";
 
-export function expandPath(filePath: string): string {
-  if (filePath && filePath.startsWith("~")) {
-    return path.join(os.homedir(), filePath.slice(1));
-  }
-  return filePath;
-}
+type Outputs = {
+  baseDir?: string;
+  zip?: { dir?: string; name?: string };
+  unzip?: { dir?: string };
+  graph?: { dir?: string };
+};
 
-function dirIsWorkspaceRoot(dir: string): boolean {
-  // Workspace root = nearest package.json declaring workspaces.
-  const pkgPath = path.join(dir, "package.json");
-  if (fssync.existsSync(pkgPath)) {
-    try {
-      const raw = fssync.readFileSync(pkgPath, "utf8");
-      const parsed = JSON.parse(raw) as { workspaces?: unknown };
-      if (parsed && typeof parsed === "object" && "workspaces" in parsed) return true;
-    } catch {
-      // Ignore invalid JSON; fall back to other markers.
+type ResourceConfig = {
+  inputs?: { installDir?: string };
+  src_path?: string;
+  outputs?: Outputs;
+  profiles?: Record<
+    string,
+    {
+      description?: string;
+      outputs?: Outputs;
+      zip?: { include?: string[]; exclude?: string[] };
     }
+  >;
+};
+
+function assertConfig(value: unknown): asserts value is ResourceConfig {
+  const [valid, errors] = Errors(schema, value);
+  if (!valid) {
+    const first = errors[0];
+    throw new Error(`Invalid resource config at ${first.instancePath || "/"}: ${first.message}`);
   }
-
-  return false;
 }
 
-export function findProjectRoot(startDir: string): string {
-  let currentDir = startDir;
-  while (currentDir !== path.parse(currentDir).root) {
-    if (dirIsWorkspaceRoot(currentDir)) {
-      return currentDir;
-    }
-    currentDir = path.dirname(currentDir);
+/** Read one JSONC document. A partial parse must never decide where to write. */
+export function parseResourceConfig(text: string): ResourceConfig {
+  const errors: ParseError[] = [];
+  const parsed: unknown = parse(text, errors, { allowTrailingComma: true });
+  if (errors.length) {
+    const { error, offset } = errors[0];
+    throw new Error(`Invalid JSONC at offset ${offset}: ${printParseErrorCode(error)}`);
   }
-  throw new Error("Could not find project root. Are you in the monorepo?");
+  assertConfig(parsed);
+  return parsed;
 }
 
-export function findConfig(projectRoot: string, configFlag?: string): string | null {
-  const searchPaths = new Set<string | undefined>([
-    configFlag,
-    path.join(process.cwd(), "civ.config.jsonc"),
-    path.join(projectRoot, "civ.config.jsonc"),
-  ]);
-  for (const p of searchPaths) {
-    if (p && fssync.existsSync(p)) return p;
+/** Select each setting once, before the caller binds paths or starts an archive. */
+export function resolveResourceProfile(
+  config: ResourceConfig,
+  {
+    platform,
+    profile = "default",
+    installDir,
+  }: {
+    platform: string;
+    profile?: string;
+    installDir?: string;
   }
-  return null;
+) {
+  const selected =
+    config.profiles && Object.hasOwn(config.profiles, profile)
+      ? config.profiles[profile]
+      : undefined;
+  const local = selected?.outputs;
+  const global = config.outputs;
+  const systemDefault =
+    platform === "darwin"
+      ? DEFAULT_INSTALL_DIR_DARWIN
+      : platform === "win32"
+        ? DEFAULT_INSTALL_DIR_WIN32
+        : "";
+  const include = selected?.zip?.include ?? [];
+  const extracted = local?.unzip?.dir ?? global?.unzip?.dir;
+  return {
+    name: profile,
+    found: selected !== undefined,
+    installDir: installDir || config.inputs?.installDir || config.src_path || systemDefault,
+    baseDir: local?.baseDir ?? global?.baseDir ?? DEFAULT_OUTPUT_BASE_DIR,
+    zipDir: local?.zip?.dir ?? global?.zip?.dir ?? DEFAULT_ZIP_DIR,
+    zipName: local?.zip?.name ?? global?.zip?.name ?? DEFAULT_ARCHIVE_NAME,
+    unzipDir: extracted ?? DEFAULT_UNZIP_DIR,
+    resourceDir: extracted ?? DEFAULT_RESOURCE_DIR,
+    graphDir: local?.graph?.dir ?? global?.graph?.dir ?? DEFAULT_GRAPH_DIR,
+    include: [...include],
+    exclude: include.length ? [] : [...(selected?.zip?.exclude ?? [])],
+  };
 }
 
-export interface ResolvedConfig {
-  raw: Record<string, any>;
-  path: string | null;
-}
-
-export async function loadConfig(
-  projectRoot: string,
-  configFlag?: string
-): Promise<ResolvedConfig> {
-  const p = findConfig(projectRoot, configFlag);
-  if (p) {
-    const raw = await fs.readFile(p, "utf8");
-    return { raw: parse(raw) as Record<string, any>, path: p };
-  }
-  return { raw: {}, path: null };
-}
-
-function getProfile(cfg: Record<string, any>, profileName?: string) {
-  if (!profileName) return {};
-  return cfg.profiles?.[profileName] ?? {};
-}
-
-export function resolveInstallDir(cfg: Record<string, any>, installFlag?: string): string {
-  if (installFlag) return expandPath(installFlag);
-  if (cfg.inputs?.installDir) return expandPath(cfg.inputs.installDir);
-  if (cfg.src_path) return expandPath(cfg.src_path);
-  const platform = os.platform();
-  if (platform === "darwin") return expandPath(DEFAULT_INSTALL_DIR_DARWIN);
-  if (platform === "win32") return DEFAULT_INSTALL_DIR_WIN32;
-  return "";
-}
-
-export interface OutputResolverOptions {
-  projectRoot: string;
-  profile?: string;
-  flagsConfig?: string;
-}
-
-export function resolveZipPath(
-  opts: OutputResolverOptions,
-  cfg: Record<string, any>,
-  zipArg?: string
-): string {
-  const { projectRoot, profile = "default" } = opts;
-  if (zipArg) return path.resolve(projectRoot, expandPath(zipArg));
-  const profileCfg = getProfile(cfg, profile);
-  const profileOutputs = profileCfg.outputs ?? {};
-  const globalOutputs = cfg.outputs ?? {};
-  const baseDir = profileOutputs.baseDir ?? globalOutputs.baseDir ?? DEFAULT_OUTPUT_BASE_DIR;
-  const zipDir = profileOutputs.zip?.dir ?? globalOutputs.zip?.dir ?? DEFAULT_ZIP_DIR;
-  const archiveName = profileOutputs.zip?.name ?? globalOutputs.zip?.name ?? DEFAULT_ARCHIVE_NAME;
-  return path.resolve(projectRoot, expandPath(path.join(baseDir, zipDir, archiveName)));
-}
-
-export function resolveUnzipDir(
-  opts: OutputResolverOptions,
-  cfg: Record<string, any>,
-  extractArg?: string
-): string {
-  const { projectRoot, profile = "default" } = opts;
-  if (extractArg) return path.resolve(projectRoot, expandPath(extractArg));
-  const profileCfg = getProfile(cfg, profile);
-  const profileOutputs = profileCfg.outputs ?? {};
-  const globalOutputs = cfg.outputs ?? {};
-  const baseDir = profileOutputs.baseDir ?? globalOutputs.baseDir ?? DEFAULT_OUTPUT_BASE_DIR;
-  const unzipDir = profileOutputs.unzip?.dir ?? globalOutputs.unzip?.dir ?? DEFAULT_UNZIP_DIR;
-  return path.resolve(projectRoot, expandPath(path.join(baseDir, unzipDir)));
-}
-
-export function resolveGraphOutDir(
-  opts: OutputResolverOptions,
-  cfg: Record<string, any>,
-  seed: string,
-  outArg?: string
-): string {
-  const { projectRoot, profile = "default" } = opts;
-  if (outArg) return path.resolve(projectRoot, expandPath(outArg));
-  const profileCfg = getProfile(cfg, profile);
-  const profileOutputs = profileCfg.outputs ?? {};
-  const globalOutputs = cfg.outputs ?? {};
-  const baseDir = profileOutputs.baseDir ?? globalOutputs.baseDir ?? DEFAULT_OUTPUT_BASE_DIR;
-  const graphDir = profileOutputs.graph?.dir ?? globalOutputs.graph?.dir ?? DEFAULT_GRAPH_DIR;
-  const safeSeed = seed.replace(/[^A-Za-z0-9_\-:.]/g, "_");
-  return path.resolve(projectRoot, expandPath(path.join(baseDir, graphDir, safeSeed)));
+/** Use the same seed directory for graph producers and consumers. */
+export function graphSeedDirectory(seed: string): string {
+  const name = seed.replace(/[^A-Za-z0-9_\-:.]/g, "_");
+  if (!name || name === "." || name === "..") throw new Error("Expected a graph seed.");
+  return name;
 }

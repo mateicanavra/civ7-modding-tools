@@ -2,27 +2,44 @@
   "name": "@civ7/studio-run-workspace",
   "version": "0.1.0",
   "private": true,
-  "description": "Private MapGen Studio Run in Game workspace manifest and correlation artifact contract",
+  "description": "Map launch inputs, materialization evidence, manifests and run correlation",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "bun-source": "./src/index.ts",
       "import": "./dist/index.js"
+    },
+    "./launch-envelope": {
+      "types": "./dist/launch-envelope.d.ts",
+      "bun-source": "./src/launch-envelope.ts",
+      "import": "./dist/launch-envelope.js"
+    },
+    "./materialization-evidence": {
+      "types": "./dist/materialization-evidence.d.ts",
+      "bun-source": "./src/materialization-evidence.ts",
+      "import": "./dist/materialization-evidence.js"
+    },
+    "./authorship-evidence": {
+      "types": "./dist/authorship-evidence.d.ts",
+      "bun-source": "./src/authorship-evidence.ts",
+      "import": "./dist/authorship-evidence.js"
     }
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsup",
-    "check:test": "tsc -p tsconfig.test.json --noEmit",
-    "check:tools": "tsc -p tsconfig.tools.json --noEmit",
+    "build": "tsup --config src/tools/tsup.config.ts",
+    "check:test": "tsc -p test/tsconfig.json --noEmit",
+    "check:tools": "tsc -p src/tools/tsconfig.json --noEmit",
     "clean": "rimraf dist tsconfig.tsbuildinfo",
-    "test": "vitest run --config ./vitest.config.ts",
+    "test": "vitest run --config ./src/tools/vitest.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@civ7/studio-contract": "workspace:*",
+    "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-config": "workspace:*",
+    "@noble/hashes": "2.5.0",
     "typebox": "catalog:"
   },
   "devDependencies": {

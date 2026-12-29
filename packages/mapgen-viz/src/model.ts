@@ -46,9 +46,7 @@ export type VizSpaceId = "tile.hexOddR" | "tile.hexOddQ" | "mesh.world" | "world
 export type VizScaleType = "categorical" | "linear" | "log" | "symlog" | "quantile";
 
 export type VizNoDataSpec =
-  | { kind: "none" }
-  | { kind: "sentinel"; value: number }
-  | { kind: "nan" };
+  { kind: "none" } | { kind: "sentinel"; value: number } | { kind: "nan" };
 
 export type VizValueDomain =
   | { kind: "unit"; min: 0; max: 1 }

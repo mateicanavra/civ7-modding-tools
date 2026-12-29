@@ -32,15 +32,22 @@ describe("compiler normalize helpers", () => {
       "/config"
     );
 
+    expect(result.errors).toEqual([
+      { code: "config.invalid", path: "/config/nested/slash~1key", message: "Unknown key" },
+      { code: "config.invalid", path: "/config/nested/tilde~0key", message: "Unknown key" },
+    ]);
+  });
+
+  it("retains child refusals when the TypeBox error limit truncates the object summary", () => {
+    const schema = Type.Object({}, { additionalProperties: false });
+    const input = Object.fromEntries(Array.from({ length: 9 }, (_, key) => [key, true]));
+
+    const result = validateStrict(schema, input, "/config");
+
     expect(result.errors).toContainEqual({
       code: "config.invalid",
-      path: "/config/nested/slash~1key",
-      message: "Unknown key",
-    });
-    expect(result.errors).toContainEqual({
-      code: "config.invalid",
-      path: "/config/nested/tilde~0key",
-      message: "Unknown key",
+      path: "/config/0",
+      message: "schema is false",
     });
   });
 

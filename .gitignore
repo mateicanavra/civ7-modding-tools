@@ -3,6 +3,9 @@
 # files and directories will be ignored, which is a common and maintainable
 # approach.
 
+# Fluree indexes and configuration stay local. Commit the repo memory TTL.
+/.fluree/
+
 # Node/npm build outputs and sensitive files
 node_modules/
 npm-debug.log*
@@ -34,15 +37,16 @@ apps/docs/dist/
 # Playground generated examples
 apps/playground/example-generated-mod/
 
-# Built mod outputs
+# Old worktrees can retain the former Dacia build output after migration.
 mods/mod-swooper-civ-dacia/mod/
 
 # MapGen Studio live-run config. This is written by Studio for ad hoc launches
 # and must not become a shipped built-in map preset.
-plugins/mod/map/swooper-physics/src/maps/configs/studio-current.config.json
+packages/swooper-physics/src/maps/configs/studio-current.config.json
 
 # MapGen Studio runtime diagnostics are private local evidence, not source.
 .mapgen-studio/
+apps/mapgen-studio/**/*.local
 packages/*/.mapgen-studio/
 
 

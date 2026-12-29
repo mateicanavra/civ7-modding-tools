@@ -32,8 +32,8 @@ or {
 ## Matches fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/recipes/sample/stages/water/rivers/steps/plot-rivers/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample/stages/water/rivers/steps/plot-rivers/config.ts
+import { defineStep } from "@civ7/mapgen-core/authoring";
 
 export const config = defineStep({
   id: "plot-rivers",
@@ -45,8 +45,8 @@ export const config = defineStep({
 ## Ignores fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/recipes/sample/stages/water/rivers/steps/plot-rivers/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample/stages/water/rivers/steps/plot-rivers/config.ts
+import { defineStep } from "@civ7/mapgen-core/authoring";
 import { artifacts } from "@mapgen/domain/hydrology/modules/hydrography/artifacts/index.js";
 import { STANDARD_COMPLETIONS } from "../../../../../completions.js";
 
@@ -56,6 +56,6 @@ export const config = defineStep({
   provides: [STANDARD_COMPLETIONS.riversPlotted, artifacts.projectedNavigableRivers],
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample/stages/water/rivers/steps/plot-rivers/step.ts
+// @filename: packages/example-mod/src/recipes/sample/stages/water/rivers/steps/plot-rivers/step.ts
 const diagnostic = "completion:map.elevation-built";
 ```

@@ -32,9 +32,7 @@ export interface ResourceCatalogEntry {
  * readback evidence instead of hiding drift behind aggregate generator counts.
  */
 export type ResourcePlacementRejectionReason =
-  | "out-of-bounds"
-  | "invalid-resource-type"
-  | "cannot-have-resource";
+  "out-of-bounds" | "invalid-resource-type" | "cannot-have-resource";
 
 export type ResourcePlacementMismatchReason = "wrong-resource-type";
 
@@ -111,8 +109,7 @@ export type NaturalWonderFootprintReadback = {
 };
 
 export type NaturalWonderFootprintReadbackStatus =
-  | "empty-expected-footprint"
-  | "partial-expected-footprint";
+  "empty-expected-footprint" | "partial-expected-footprint";
 
 type NaturalWonderPlacementIdentity = {
   plotIndex: number;
@@ -208,9 +205,9 @@ export interface MapInitParams {
  */
 export type MapInfo = Partial<Civ7MapInfo>;
 
-/** Exact, detached row-major numeric observation; mock state is not native evidence. */
+/** Exact, detached row-major numeric observation; simulated state is not native evidence. */
 export type CurrentMapElevationSnapshot = Readonly<{
-  source: "native" | "mock";
+  source: "native" | "headless" | "mock";
   width: number;
   height: number;
 }> &
@@ -255,12 +252,7 @@ export interface LakeProjectionResult {
 
 /** Geographic symbols, never native enum values or grid-helper neighbor slots. */
 export type RiverDirection =
-  | "EAST"
-  | "NORTHEAST"
-  | "NORTHWEST"
-  | "WEST"
-  | "SOUTHWEST"
-  | "SOUTHEAST";
+  "EAST" | "NORTHEAST" | "NORTHWEST" | "WEST" | "SOUTHWEST" | "SOUTHEAST";
 
 export type ProjectedRiverClass = "MINOR" | "NAVIGABLE";
 
@@ -281,12 +273,11 @@ export type RiverFinalizationArgs = readonly [
 ];
 
 export type RiverCapabilityAvailability =
-  | Readonly<{ status: "available" }>
-  | Readonly<{ status: "unavailable"; reason: string }>;
+  Readonly<{ status: "available" }> | Readonly<{ status: "unavailable"; reason: string }>;
 
 /** Independent call/read availability only, never native semantic or gameplay proof. */
 export type RiverCapabilities = Readonly<{
-  source: "native" | "mock";
+  source: "native" | "headless" | "mock";
   setRiverInfo: RiverCapabilityAvailability;
   finalizeRivers: RiverCapabilityAvailability;
   riverTypeReadback: RiverCapabilityAvailability;
@@ -444,6 +435,7 @@ type CallableKeys<T> = {
  * All terrain/feature reads and writes MUST go through this interface.
  * Implementations:
  * - Civ7Adapter: uses GameplayMap, TerrainBuilder, etc. (production)
+ * - HeadlessAdapter: deterministic local execution with explicit native gaps
  * - MockAdapter: configurable mock for testing (no engine dependencies)
  */
 export interface EngineAdapter {
@@ -682,7 +674,7 @@ export interface EngineAdapter {
    * Civ7 engine RNG (0..max-1).
    *
    * MapGen-authored generation must not use this as an entropy source; use
-   * `ctxRandom`/`deriveStepSeed` from `@swooper/mapgen-core` so Studio, tests,
+   * `ctxRandom`/`deriveStepSeed` from `@civ7/mapgen-core` so Studio, tests,
    * and Civ7 runtime share the same pipeline-owned randomness. This adapter
    * method remains for adapter-owned compatibility with Civ7 engine surfaces.
    */
@@ -732,7 +724,7 @@ export interface EngineAdapter {
   /**
    * Dispatches the complete explicit tuple without defaults or procedural generation.
    * Callers own the once-per-map boundary; repeated native finalization is not idempotent.
-   * The mock applies declared classes only, without simulating native connectivity or validation.
+   * Offline execution applies declared classes only, without simulating native connectivity or validation.
    */
   finalizeRivers(args: RiverFinalizationArgs): void;
 
@@ -860,13 +852,13 @@ export interface EngineAdapter {
    * Run Civ7's official discovery generator.
    * Wraps /base-standard/maps/discovery-generator.js generateDiscoveries().
    *
-   * Returns the attempted/placed counts observed during generation (see
-   * {@link OfficialDiscoveryGenerationResult}).
+   * Reports observed counts only when the generator ran. Offline execution
+   * cannot establish narrative-system outcomes, even when no starts were seated.
    */
   generateOfficialDiscoveries(
     startPositions: ReadonlyArray<number>,
     polarMargin: number
-  ): OfficialDiscoveryGenerationResult;
+  ): OfficialDiscoveryGenerationResult | Readonly<{ status: "unavailable"; source: "headless" }>;
 
   /**
    * Generate snow terrain

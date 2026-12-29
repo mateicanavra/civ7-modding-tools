@@ -30,12 +30,12 @@ No part of this chain authorizes one owner to absorb another.
 
 | Concern | Owner |
 | --- | --- |
-| Swooper domains, recipe, product config, diagnostics, metrics, trace, and visualization semantics | `plugins/mod/map/swooper-physics` |
+| Swooper domains, recipe, product config, diagnostics, metrics, trace, and visualization semantics | `packages/swooper-physics` |
 | Generic authoring/execution language and deterministic runtime mechanics | `packages/mapgen-core` |
 | Neutral diagnostic, metric, and visualization mechanics | matching `packages/mapgen-*` package |
 | Static Civ7 map legality/policy derived from official sources | `packages/civ7-map-policy` |
 | Portable engine-adapter contract/static vocabulary/mock | `packages/civ7-adapter` |
-| Engine globals, map loader, generated map script, deployable outcome | `apps/mods/map/swooper-physics` |
+| Engine globals, map loader, generated map script, deployable outcome | `apps/swooper-physics-map-mod` |
 | Save & Deploy / Run in Game operation authority | `services/mapgen-runs` |
 | Studio physical materialization/install effects | `apps/mapgen-studio/src/runtime/adapters/swooper-map-realization.ts` |
 | Typed live Civ7 app/game/map/UI facts | `services/civ7-controller`, executed inside the controller mod |
@@ -49,7 +49,7 @@ receipts. Studio does not import the realization app or call its targets.
 
 ## Definition Source Grammar
 
-The portable product root is `plugins/mod/map/swooper-physics`.
+The portable product root is `packages/swooper-physics`.
 
 ```text
 src/domain/<domain>/

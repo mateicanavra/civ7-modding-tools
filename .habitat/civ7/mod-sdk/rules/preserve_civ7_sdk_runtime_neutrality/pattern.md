@@ -23,8 +23,8 @@ function preserve_civ7_sdk_runtime_neutrality_status($source) js {
 
   const source = raw.slice(1, -1);
   if (/^(?:\.\.?\/)+mapgen(?:\/|$)/.test(source)) return "blocked:mapgen";
-  if (/^@civ7\/(?:adapter|api|types)(?:\/|$)/.test(source)) return "blocked:civ7";
-  if (/^@swooper\/(?:mapgen-core|swooper-physics)(?:\/|$)/.test(source)) {
+  if (/^@civ7\/(?:adapter|game-api|mapgen-core)(?:\/|$)/.test(source)) return "blocked:civ7";
+  if (/^@swooper\/swooper-physics(?:\/|$)/.test(source)) {
     return "blocked:swooper";
   }
   if (/^\/base-standard\//.test(source)) return "blocked:official-runtime";
@@ -51,16 +51,19 @@ or {
 export * from "./mapgen";
 
 // @filename: packages/sdk/src/runtime/adapter.ts
-import { MockAdapter } from "@civ7/adapter";
+import { createHeadlessAdapter } from "@civ7/adapter";
 
 // @filename: packages/sdk/src/runtime/api.ts
-export type { catalog } from "@civ7/api";
+export { catalog } from "@civ7/game-api/catalog";
 
 // @filename: packages/sdk/src/runtime/types.ts
-import "@civ7/types";
+import type {} from "@civ7/game-api/map-script";
 
 // @filename: packages/sdk/src/runtime/core.ts
-const core = await import("@swooper/mapgen-core");
+const core = await import("@civ7/mapgen-core");
+
+// @filename: packages/sdk/src/runtime/standard.ts
+import standardRecipe from "@swooper/swooper-physics/standard";
 
 // @filename: packages/sdk/src/runtime/native.ts
 export * from "/base-standard/maps/map-globals.js";
@@ -76,5 +79,5 @@ export * from "./builders";
 import { join } from "node:path";
 
 // @filename: packages/sdk/test/runtime.test.ts
-import { MockAdapter } from "@civ7/adapter";
+import { createHeadlessAdapter } from "@civ7/adapter";
 ```

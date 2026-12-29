@@ -1,6 +1,10 @@
 {
-  "extends": "./tsconfig.paths.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "paths": {
+      "@mapgen": ["./src/index.ts"],
+      "@mapgen/*": ["./src/*"]
+    },
     "outDir": "./dist",
     "rootDir": "./src",
     "declaration": true,
@@ -11,5 +15,5 @@
     "types": ["bun-types"]
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["test/**/*.ts"]
+  "exclude": ["src/tools/**/*.ts", "test/**/*.ts"]
 }

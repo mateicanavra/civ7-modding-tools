@@ -20,10 +20,10 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/domain/*/model/atoms",
-        "plugins/mod/map/*/src/domain/*/model/atoms/**",
-        "plugins/mod/map/*/src/domain/*/modules/*/model/atoms",
-        "plugins/mod/map/*/src/domain/*/modules/*/model/atoms/**"
+        "packages/swooper-physics/src/domain/*/model/atoms",
+        "packages/swooper-physics/src/domain/*/model/atoms/**",
+        "packages/swooper-physics/src/domain/*/modules/*/model/atoms",
+        "packages/swooper-physics/src/domain/*/modules/*/model/atoms/**"
       ]
     }
   ],

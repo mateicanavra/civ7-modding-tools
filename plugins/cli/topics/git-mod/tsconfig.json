@@ -1,6 +1,9 @@
 {
+  "extends": "../../../../tsconfig.base.json",
   "compilerOptions": {
     "declaration": true,
+    "noEmit": false,
+    "sourceMap": false,
     "importHelpers": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",

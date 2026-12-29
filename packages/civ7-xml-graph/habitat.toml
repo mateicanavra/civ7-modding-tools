@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "plugin-graph"
+ownerProject = "plugin-graph"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/civ7-xml-graph"
+
+[selections]
+semantics = ["xml-graph"]

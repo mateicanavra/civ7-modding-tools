@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MapGen Studio</title>
+    <style>
+      /* Pre-paint flash guard ONLY. This block must stay unlayered-minimal:
+         unlayered author CSS outranks every Tailwind @layer, so a global reset
+         here would zero all padding/margin utilities app-wide (Pass-3 root
+         cause). Element resets come from Tailwind preflight in index.css.
+         Colors match the dark page tokens (index.css --background/--foreground);
+         the theme script below out-cascades them for light users. */
+      /* The ROOT must carry background + color-scheme (X4 flash fix): the
+         browser's between-navigations clear color comes from the root
+         element's background and the document color-scheme. Styling only
+         <body> leaves a window — navigation commit until body exists — where
+         the canvas clears to the scheme default (white), which is the bright
+         flash on refresh. index.css re-declares color-scheme later; these two
+         must stay in sync with it. */
+      :root {
+        color-scheme: dark;
+        background: #0d0d11;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #0d0d11;
+        color: #e8e8ed;
+        min-height: 100vh;
+      }
+    </style>
+    <script>
+      // Apply theme before first paint (no flash). The design tokens are
+      // DARK-DEFAULT (`:root, .dark` in the package theme.css) and re-skin
+      // under an explicit `.light` class — so the light branch MUST add the
+      // class (the dark-default cascade companion, DESIGN.md §2.2), not just
+      // out-cascade the flash guard. Must stay AFTER the flash-guard <style>
+      // so the light override it appends wins by source order.
+      (function () {
+        try {
+          // Same key + resolution as `useTheme.ts`: explicit light/dark wins;
+          // "system" (or anything else) follows the OS preference.
+          var stored = localStorage.getItem("theme-preference");
+          var dark =
+            stored === "dark" ||
+            (stored !== "light" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) {
+            document.documentElement.classList.add("dark");
+          } else {
+            // Dark-default tokens: without `.light` on the root the light
+            // user would render the DARK palette after hydration.
+            document.documentElement.classList.add("light");
+            // The static flash guard above is dark; out-cascade it (same
+            // specificity, later source order) so light users don't get a
+            // dark pre-React flash (theme.css `.light` --background/--foreground).
+            var s = document.createElement("style");
+            s.textContent =
+              ":root { color-scheme: light; background: #f2f2f7; } " +
+              "body { background: #f2f2f7; color: #1f2937; }";
+            document.head.appendChild(s);
+          }
+        } catch (e) {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/entry.ts"></script>
+  </body>
+</html>

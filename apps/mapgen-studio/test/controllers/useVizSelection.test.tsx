@@ -2,13 +2,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { Type } from "typebox";
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import { type UseVizSelectionArgs, useVizSelection } from "../../src/app/hooks/useVizSelection";
-import { getRecipeDefaultCanonicalConfig } from "../../src/features/configAuthoring/canonicalConfig";
-import { type LayerVariant, type StepDataTypeModel } from "../../src/features/viz/dataTypeModel";
-import type { VizLayerEntryV2 } from "../../src/features/viz/model";
-import type { UseVizStateResult } from "../../src/features/viz/useVizState";
-import type { RecipeArtifacts } from "../../src/recipes/catalog";
-import { useViewStore } from "../../src/stores/viewStore";
+import { type UseVizSelectionArgs, useVizSelection } from "@/app/hooks/useVizSelection";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
+import { type LayerVariant, type StepDataTypeModel } from "@/features/viz/dataTypeModel";
+import type { VizLayerEntryV2 } from "@/features/viz/model";
+import type { UseVizStateResult } from "@/features/viz/useVizState";
+import type { RecipeArtifacts } from "@/recipes/catalog";
+import { useViewStore } from "@/stores/viewStore";
 import "./_setup";
 
 // `useVizState` is mocked to a controllable handle so the cascade can be driven
@@ -16,11 +16,7 @@ import "./_setup";
 // `getOverlaySuggestions` is mocked so the overlay group (EO-3/EO-4) has a
 // deterministic, recipe-independent suggestion catalog.
 type VizMockMethod =
-  | "ingest"
-  | "clearStream"
-  | "setSelectedStepId"
-  | "setSelectedLayerKey"
-  | "setShowDebugLayers";
+  "ingest" | "clearStream" | "setSelectedStepId" | "setSelectedLayerKey" | "setShowDebugLayers";
 
 type VizTestHandle = Omit<UseVizStateResult, VizMockMethod> & {
   ingest: Mock<UseVizStateResult["ingest"]>;
@@ -40,13 +36,13 @@ type OverlaySuggestion = {
 const vizMock = vi.hoisted<{ handle: VizTestHandle | null }>(() => ({ handle: null }));
 const overlayMock = vi.hoisted<{ suggestions: OverlaySuggestion[] }>(() => ({ suggestions: [] }));
 
-vi.mock("../../src/features/viz/useVizState", () => ({
+vi.mock("@/features/viz/useVizState", () => ({
   useVizState: vi.fn(() => {
     if (vizMock.handle === null) throw new Error("Viz test handle is not initialized");
     return vizMock.handle;
   }),
 }));
-vi.mock("../../src/recipes/overlaySuggestions", () => ({
+vi.mock("@/recipes/overlaySuggestions", () => ({
   getOverlaySuggestions: vi.fn(() => overlayMock.suggestions),
 }));
 
@@ -137,6 +133,7 @@ const recipeArtifacts: RecipeArtifacts = {
   configSchema: Type.Object({}),
   defaultCanonicalConfig: getRecipeDefaultCanonicalConfig("standard"),
   catalogConfigs: [],
+  loadDag: vi.fn(),
   uiMeta: {
     namespace: "test",
     recipeId: "test-recipe",

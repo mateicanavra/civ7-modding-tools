@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-const finalizerUrl = new URL("../scripts/light-canary-result.mjs", import.meta.url).href;
+const finalizerUrl = new URL("../src/tools/light-canary-result.mjs", import.meta.url).href;
 const {
   collectDesignSyncObservation,
   collectStorybookObservation,

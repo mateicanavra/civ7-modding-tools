@@ -7,8 +7,8 @@
     "rootDir": "src",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["node"],
+    "types": [],
     "noEmit": false
   },
-  "include": ["src"]
+  "include": ["src", "src/**/*.json"]
 }

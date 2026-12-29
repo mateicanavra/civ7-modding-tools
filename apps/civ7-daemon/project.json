@@ -1,0 +1,120 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-daemon",
+  "tags": ["kind:app"],
+  "targets": {
+    "build": {
+      "command": "tsc -p tsconfig.build.json",
+      "options": {
+        "cwd": "apps/civ7-daemon"
+      },
+      "dependsOn": ["^build"],
+      "outputs": ["{projectRoot}/dist/**"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json --noEmit",
+      "options": {
+        "cwd": "apps/civ7-daemon"
+      },
+      "dependsOn": ["^build"]
+    },
+    "diagnostics:effect": {},
+    "check:test": {
+      "command": "tsc -p test/tsconfig.json --noEmit",
+      "options": {
+        "cwd": "apps/civ7-daemon"
+      },
+      "dependsOn": ["build"]
+    },
+    "test": {
+      "command": "vitest run --project civ7-daemon",
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        },
+        "{workspaceRoot}/vitest.config.ts"
+      ]
+    },
+    "start": {
+      "command": "bun ./dist/server.js",
+      "options": {
+        "cwd": "apps/civ7-daemon"
+      },
+      "dependsOn": ["build"],
+      "cache": false
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        "...",
+        "diagnostics:effect",
+        "check:test",
+        "test",
+        "diagnostics:effect:test",
+        "test:runtime",
+        "test:controller",
+        "test:installed-program"
+      ],
+      "cache": false,
+      "outputs": []
+    },
+    "diagnostics:effect:test": {
+      "options": {
+        "command": "effect-tsgo tsc@7.1.2 --checkers 1 --noEmit --pretty false -p test/tsconfig.json",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "test:runtime": {
+      "command": "bun --no-env-file apps/civ7-daemon/test/runtime/acceptance.ts",
+      "dependsOn": [
+        "build",
+        {
+          "target": "build",
+          "projects": ["civ7-cli"]
+        }
+      ],
+      "cache": false,
+      "outputs": []
+    },
+    "test:controller": {
+      "command": "bun --no-env-file apps/civ7-daemon/test/runtime/controller.ts",
+      "dependsOn": [
+        "build",
+        {
+          "target": "build",
+          "projects": ["civ7-controller-mod", "civ7-cli"]
+        }
+      ],
+      "cache": false,
+      "outputs": []
+    },
+    "test:installed-program": {
+      "command": "bun --no-env-file apps/civ7-daemon/test/runtime/installed-program.ts",
+      "dependsOn": ["build"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

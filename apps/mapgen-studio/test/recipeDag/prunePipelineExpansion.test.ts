@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { prunePipelineExpandedStageIds } from "../../src/features/recipeDag/prunePipelineExpansion";
+import { prunePipelineExpandedStageIds } from "@/features/recipeDag/prunePipelineExpansion";
 
 /**
  * VL-2 — the pipeline-expansion prune must drop ids missing from the loaded DAG

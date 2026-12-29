@@ -2,7 +2,7 @@ schemaVersion = 1
 
 [[scopes]]
 name = "map-config-catalog-roots"
-root = "plugins/mod/map/*/src/maps/catalog"
+root = "packages/swooper-physics/src/maps/catalog"
 kind = "directory"
 mode = "closed"
 required = [

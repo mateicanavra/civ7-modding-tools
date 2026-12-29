@@ -56,5 +56,5 @@ Story orogeny (windward/lee amplification along belts) is explicitly deferred to
   - `packages/mapgen-core/src/layers/climate-engine.ts` (Pass D rift humidity; Pass E orogeny belts is deferred in M2).
   - `packages/mapgen-core/src/bootstrap/tunables.ts` (`CLIMATE_CFG`, `FOUNDATION_CFG.story` views).
 - Historical reference:
-  - `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/layers/climate-engine.js`
-  - `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/bootstrap/tunables.js`
+  - `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/layers/climate-engine.js`
+  - `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/bootstrap/tunables.js`

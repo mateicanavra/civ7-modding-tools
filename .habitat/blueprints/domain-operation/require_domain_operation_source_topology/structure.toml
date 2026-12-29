@@ -2,7 +2,7 @@ schemaVersion = 1
 
 [[scopes]]
 name = "mapgen-prohibit-direct-domain-operation-root-sources"
-root = "plugins/mod/map/*/src/domain/!(*.*)/ops"
+root = "packages/swooper-physics/src/domain/!(*.*)/ops"
 kind = "directory"
 mode = "open"
 allowEmpty = true
@@ -19,7 +19,7 @@ forbidden = [
 
 [[scopes]]
 name = "mapgen-prohibit-direct-domain-operation-descendant-sources"
-root = "plugins/mod/map/*/src/domain/!(*.*)/ops/**/!(*.*)"
+root = "packages/swooper-physics/src/domain/!(*.*)/ops/**/!(*.*)"
 kind = "directory"
 mode = "open"
 allowEmpty = true
@@ -36,7 +36,7 @@ forbidden = [
 
 [[scopes]]
 name = "mapgen-domain-module-operation-collections"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules/!(*.*)/ops"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules/!(*.*)/ops"
 kind = "directory"
 mode = "closed"
 required = [
@@ -45,7 +45,7 @@ required = [
 
 [[scopes]]
 name = "mapgen-domain-module-operation-roots"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules/!(*.*)/ops/!(*.*)"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules/!(*.*)/ops/!(*.*)"
 kind = "directory"
 mode = "closed"
 required = [

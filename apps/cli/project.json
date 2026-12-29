@@ -5,12 +5,30 @@
   "targets": {
     "check": {
       "executor": "nx:noop",
+      "dependsOn": [
+        "...",
+        "build",
+        "check:test",
+        "test",
+        "diagnostics:effect",
+        "diagnostics:effect:test"
+      ],
       "cache": false,
       "outputs": []
     },
+    "test": {
+      "dependsOn": [
+        "...",
+        "build",
+        {
+          "projects": ["civ7-controller-mod"],
+          "target": "build"
+        }
+      ]
+    },
     "build:manifest": {
-      "command": "bun run --bun oclif manifest",
-      "dependsOn": ["^build"],
+      "command": "OCLIF_SKIP_NEW_VERSION_CHECK=true bun run --bun oclif manifest --no-jit",
+      "dependsOn": ["build:tsc"],
       "cache": true,
       "outputs": ["{projectRoot}/oclif.manifest.json"],
       "options": {
@@ -27,13 +45,10 @@
       }
     },
     "build": {
-      "command": "bun -e \"void 0\"",
+      "executor": "nx:noop",
       "cache": false,
       "outputs": [],
-      "dependsOn": ["build:bin-mode"],
-      "options": {
-        "cwd": "apps/cli"
-      }
+      "dependsOn": ["build:manifest", "build:bin-mode"]
     },
     "link:global": {
       "command": "bun link",
@@ -62,8 +77,8 @@
       }
     },
     "run": {
-      "command": "bun run civ7.ts",
-      "dependsOn": ["^build"],
+      "command": "bun run src/index.ts",
+      "dependsOn": ["build"],
       "cache": false,
       "outputs": [],
       "options": {
@@ -86,6 +101,30 @@
       "outputs": [],
       "options": {
         "cwd": "apps/cli"
+      }
+    },
+    "clean:dist": {
+      "command": "rimraf dist oclif.manifest.json",
+      "cache": false,
+      "outputs": [],
+      "options": {
+        "cwd": "apps/cli"
+      }
+    },
+    "build:tsc": {
+      "command": "tsc -p tsconfig.build.json",
+      "dependsOn": ["clean:dist", "^build"],
+      "cache": true,
+      "outputs": ["{projectRoot}/dist"],
+      "options": {
+        "cwd": "apps/cli"
+      }
+    },
+    "diagnostics:effect": {},
+    "diagnostics:effect:test": {
+      "options": {
+        "command": "effect-tsgo tsc@7.1.2 --checkers 1 --noEmit --pretty false -p test/tsconfig.json",
+        "cwd": "{projectRoot}"
       }
     }
   }

@@ -46,8 +46,8 @@ and `proves`.
 - Raw JavaScript diagnostic boundary:
 - Window-capture evidence kept outside Controller and Play:
 - Swooper definition versus production realization:
-- Studio ephemeral realization adapter:
-- MapGen-runs semantic operation ownership:
+- daemon ephemeral realization adapter:
+- Civ 7 Operations semantic operation ownership:
 - Projection versus semantic owner:
 - App composition and process disposal:
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createMockAdapter } from "@civ7/adapter";
+import { createMockAdapter } from "@civ7/adapter/testing";
 
 import { createMapContext, ctxRandom } from "@mapgen/core/index.js";
 import { admitMapSetup } from "@mapgen/core/map-setup.js";

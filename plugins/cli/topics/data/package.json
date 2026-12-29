@@ -3,20 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "description": "Civilization VII data resource commands for the Civ7 CLI.",
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
-    "dist",
-    "oclif.manifest.json"
+    "dist"
   ],
   "scripts": {
     "check:test": "tsc -p test/tsconfig.json --noEmit",
-    "clean:dist": "rimraf dist tsconfig.tsbuildinfo",
+    "clean:dist": "rimraf dist tsconfig.build.tsbuildinfo oclif.manifest.json",
     "test": "vitest run --project cli-data",
     "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
   },
   "oclif": {
-    "commands": "./dist/commands",
     "topics": {
       "data": {
         "description": "Work with Civilization VII data: crawl XML resources, explore relationships, and manage archives."
@@ -26,8 +25,10 @@
   "dependencies": {
     "@civ7/config": "workspace:*",
     "@civ7/plugin-files": "workspace:*",
-    "@civ7/plugin-graph": "workspace:*",
-    "@oclif/core": "^4.11.4",
+    "@civ7/xml-graph": "workspace:*",
+    "@habitat-ai/sdk": "0.38.1",
+    "@oclif/core": "5.1.18",
+    "effect": "4.2.2",
     "tslib": "^2.8.1"
   }
 }

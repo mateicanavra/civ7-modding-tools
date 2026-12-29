@@ -3,60 +3,50 @@
   "version": "0.1.0",
   "private": true,
   "description": "Live Civilization VII control and inspection commands for the Civ7 CLI.",
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
-    "dist",
-    "oclif.manifest.json"
+    "dist"
   ],
   "scripts": {
     "check:test": "tsc -p test/tsconfig.json --noEmit",
-    "clean:dist": "rimraf dist tsconfig.tsbuildinfo",
+    "clean:dist": "rimraf dist tsconfig.build.tsbuildinfo oclif.manifest.json",
     "test": "vitest run --project cli-game",
     "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
   },
   "oclif": {
-    "commands": "./dist/commands",
     "topics": {
       "game": {
         "description": "Operate a running Civilization VII session through local tooling"
-      },
-      "game:ai": {
-        "description": "Read loaded Civ7 AI policy levers from runtime GameInfo"
       },
       "game:local-data": {
         "description": "Inspect local Civ7 SQLite, save, and log evidence"
       },
       "game:map": {
-        "description": "Read current world, plot, grid, start, and visibility map state"
+        "description": "Count local visibility or inspect visible terrain and biomes"
+      },
+      "game:operations": {
+        "description": "Read shared daemon operations"
       },
       "game:play": {
-        "description": "Turn-by-turn live-play shortcuts over direct-control"
-      },
-      "game:play:diplomacy": {
-        "description": "Validate and send diplomatic action responses and first-meet greetings"
-      },
-      "game:play:front": {
-        "description": "Read battlefield pressure, target candidates, and composed military front summaries"
+        "description": "Turn-by-turn gameplay with Play"
       },
       "game:play:notifications": {
-        "description": "Read and schedule live Civ7 notifications; dismiss reviewed items and acknowledge advisor warnings"
-      },
-      "game:play:screen": {
-        "description": "Inspect and dismiss App UI display-queue screens (cinematic moments)"
+        "description": "Read current decision notifications"
       },
       "game:play:unit": {
-        "description": "Read unit readiness, movement, and promotion state; validate or send target, resettle, and upgrade actions"
-      },
-      "game:view": {
-        "description": "Capture a clean, window-scoped screenshot of the live Civ7 session"
+        "description": "Inspect unit readiness and preview visible paths"
       }
     }
   },
   "dependencies": {
-    "@civ7/control-orpc": "workspace:*",
-    "@civ7/direct-control": "workspace:*",
-    "@oclif/core": "^4.11.4",
+    "@civ7/local-api": "workspace:*",
+    "@civ7/play": "workspace:*",
+    "@civ7/tuner": "workspace:*",
+    "@habitat-ai/sdk": "0.38.1",
+    "@oclif/core": "5.1.18",
+    "effect": "4.2.2",
     "tslib": "^2.8.1"
   }
 }

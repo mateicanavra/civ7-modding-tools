@@ -1,10 +1,9 @@
-import SubtreeClearConfigBase from '../../../adapters/subtree/subtree-clear-config-base.js';
-
-export default class ModGitClear extends SubtreeClearConfigBase {
-  static summary = 'Delete all stored mod subtree configurations';
-  static aliases = ['link:clear'];
-  protected domain = 'mod';
-  protected getPrefix(slug: string): string {
-    return `mods/${slug}`;
-  }
-}
+import type { Git } from "../../../operations.js";
+import { subtreeClearConfig } from "../../../subtree-clear-config.js";
+export default (git: Git) =>
+  subtreeClearConfig(git, {
+    id: "mod:git:clear",
+    domain: "mod",
+    summary: "Delete all stored mod subtree configurations",
+    aliases: ["link:clear"],
+  });

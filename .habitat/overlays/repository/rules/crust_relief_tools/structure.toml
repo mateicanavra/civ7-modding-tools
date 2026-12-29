@@ -1,0 +1,9 @@
+schemaVersion = 3
+
+[[scopes]]
+name = "analysis"
+root = "docs/projects/crust-relief/tools"
+kind = "directory"
+mode = "closed"
+sourceRole = "repository"
+required = ["agecorr.mjs", "ascii-map.mjs", "drowned.mjs", "hypso.mjs", "relations.mjs", "render-png.mjs"]

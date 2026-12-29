@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import { useViewportLayout, type ViewportLayout } from "../../src/app/hooks/useViewportLayout";
-import { useRecipeDagQuery } from "../../src/features/recipeDag/useRecipeDagQuery";
-import type { StageView } from "../../src/stores/viewStore";
+import { useViewportLayout, type ViewportLayout } from "@/app/hooks/useViewportLayout";
+import { useRecipeDagQuery } from "@/features/recipeDag/useRecipeDagQuery";
+import type { StageView } from "@/stores/viewStore";
 import "./_setup";
 
 // Mock the DAG query so the hook mounts without a QueryClientProvider and so the
 // VL-6 test can read the exact options the hook passes.
-vi.mock("../../src/features/recipeDag/useRecipeDagQuery", () => ({
+vi.mock("@/features/recipeDag/useRecipeDagQuery", () => ({
   useRecipeDagQuery: vi.fn(() => ({ dag: null, status: "idle", error: null })),
 }));
 
@@ -68,15 +68,22 @@ afterEach(() => {
   rectSpy.mockRestore();
 });
 
+function ViewportProbe({ onRender }: { onRender: (layout: ViewportLayout) => void }) {
+  const layout = useViewportLayout({ recipe: "rec-1", stageView: "map" });
+  onRender(layout);
+  return <div ref={layout.containerRef} />;
+}
+
 describe("useViewportLayout — viewport (VL-1)", () => {
   it("observes the container, tracks resizes, and disconnects on unmount", () => {
     let latest!: ViewportLayout;
-    function Probe() {
-      latest = useViewportLayout({ recipe: "rec-1", stageView: "map" });
-      return <div ref={latest.containerRef} />;
-    }
-
-    const { unmount } = render(<Probe />);
+    const { unmount } = render(
+      <ViewportProbe
+        onRender={(layout) => {
+          latest = layout;
+        }}
+      />
+    );
 
     // The observer is wired to THIS hook's container ref (not some other node)
     // and measured it on mount.
@@ -99,11 +106,13 @@ describe("useViewportLayout — viewport (VL-1)", () => {
   it("clamps a zero-sized container to a 1x1 floor", () => {
     setRect(0, 0);
     let latest!: ViewportLayout;
-    function Probe() {
-      latest = useViewportLayout({ recipe: "rec-1", stageView: "map" });
-      return <div ref={latest.containerRef} />;
-    }
-    render(<Probe />);
+    render(
+      <ViewportProbe
+        onRender={(layout) => {
+          latest = layout;
+        }}
+      />
+    );
     expect(latest.viewportSize).toEqual({ width: 1, height: 1 });
   });
 });

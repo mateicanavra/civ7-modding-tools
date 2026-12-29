@@ -1,5 +1,5 @@
-import type { BrowserRunInitialSetup } from "../../src/browser-runner/protocol";
-import { getRuntimeRecipe } from "../../src/browser-runner/recipeRuntime";
+import type { BrowserRunInitialSetup } from "@/browser-runner/protocol";
+import { getRuntimeRecipe } from "@/browser-runner/recipeRuntime";
 
 declare const setup: BrowserRunInitialSetup;
 

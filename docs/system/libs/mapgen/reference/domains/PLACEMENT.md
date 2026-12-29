@@ -66,8 +66,10 @@ One stage, `placement`, with 12 steps split at real product/effect contracts (en
 
 For certified projection, the terminal step compares immutable
 `artifact:map.rivers.projectedRivers` intent with a fresh `readRiverProjection`
-observation. It publishes `map.rivers.finalParity` and always emits bounded
-`FINAL_RIVER_PARITY_V1` evidence with intended source/class rows. Available
+observation. The `map.rivers.finalParity` metric is independent of log output.
+The native map entry point binds the evidence sink and emits bounded
+`FINAL_RIVER_PARITY_V1` lines with intended source/class rows. Headless hosts
+leave the sink unbound unless they explicitly request receipts. Available
 readback adds observed rows and separate missing-source, extra-source,
 wrong-class, and NAVIGABLE-terrain mismatch counts; unavailable readback carries
 an explicit reason, never fabricated zero mismatches. This receipt is
@@ -314,7 +316,7 @@ exceptions because neither has a meaningful per-plot readback. Plan-side
 scoring layers emit before materialization, so they survive degraded selection.
 Score layers carry explicit unit-domain value specs; zero-means-none
 categorical layers declare transparent zero categories. Coverage is pinned by
-`plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/viz/placement.test.ts`.
+`packages/swooper-physics/test/recipes/swooper-physics-standard/viz/placement.test.ts`.
 
 ## Verification surfaces
 
@@ -322,7 +324,7 @@ categorical layers declare transparent zero categories. Coverage is pinned by
   [`docs/system/libs/mapgen/benchmarks/BENCHMARKS.md`](/system/libs/mapgen/benchmarks/BENCHMARKS.md).
   The Standard recipe's executable twenty-seed placement/resource study, exact
   targets, dimensions, expectations, and measurement-family links live in its
-  [Earthlike placement study sheet](../../../../../../plugins/mod/map/swooper-physics/src/recipes/standard/metrics/studies/benchmarks/earthlike-placement.md).
+  [Earthlike placement study sheet](../../../../../../packages/swooper-physics/src/recipes/standard/metrics/studies/benchmarks/earthlike-placement.md).
   Run it through `civ7 mapgen metrics report`; the ordinary mod test
   target is the behavioral gate. This is completed headless evidence, not a
   live-engine claim.
@@ -331,16 +333,20 @@ categorical layers declare transparent zero categories. Coverage is pinned by
   evidence remains historical. Static facts and fallback admission belong to
 `@civ7/map-policy`; roster-dependent policy flows through `EngineAdapter`, and
   resulting placement behavior is proved through bounded product verification.
-- Live full-grid parity: `nx run swooper-physics-mod:verify:final-surface-parity` (milestone-boundary proof class; see `docs/projects/placement-realignment/MILESTONE-PROOFS.md`).
+- For offline replay, run `nx run swooper-physics-mod:verify:final-surface-parity -- --evidence-file <saved-operation.json> --manifest <generation-manifest.json>`
+  with a completed archived Run snapshot and its matching generation manifest.
+  The command cannot observe the live map. Successful replay reports
+  `observation-unqualified` and exits with code 2. For historical live evidence,
+  see [milestone proofs](../../../../../projects/placement-realignment/MILESTONE-PROOFS.md).
 
 ## Ground truth anchors
 
 - Realignment project (diagnosis, expectations, refactor plan, per-slice evidence): `docs/projects/placement-realignment/`
 - ADR-008 (domain/resources owns resource planning; landmass-region divergence), ADR-009 (deterministic typed reconciliation; readbacks evidence-only), ADR-010 (knob taxonomy): `docs/system/ADR.md`
-- Stage definition: `plugins/mod/map/swooper-physics/src/recipes/standard/stages/placement/index.ts`
-- Stage composition and operation-derived surface: `plugins/mod/map/swooper-physics/src/recipes/standard/stages/placement/index.ts` plus the configuration module owned by each child step
-- Placement artifact catalogs: `plugins/mod/map/swooper-physics/src/domain/placement/modules/{regions,starts,wonders}/artifacts/`
-- Resource artifact catalogs: `plugins/mod/map/swooper-physics/src/domain/resources/modules/{demand,sites,support}/artifacts/`
-- Domain ops: `plugins/mod/map/swooper-physics/src/domain/placement/modules/starts/ops/`, `plugins/mod/map/swooper-physics/src/domain/placement/modules/wonders/ops/`, `plugins/mod/map/swooper-physics/src/domain/resources/modules/*/ops/`
+- Stage definition: `packages/swooper-physics/src/recipes/standard/stages/placement/index.ts`
+- Stage composition and operation-derived surface: `packages/swooper-physics/src/recipes/standard/stages/placement/index.ts` plus the configuration module owned by each child step
+- Placement artifact catalogs: `packages/swooper-physics/src/domain/placement/modules/{regions,starts,wonders}/artifacts/`
+- Resource artifact catalogs: `packages/swooper-physics/src/domain/resources/modules/{demand,sites,support}/artifacts/`
+- Domain ops: `packages/swooper-physics/src/domain/placement/modules/starts/ops/`, `packages/swooper-physics/src/domain/placement/modules/wonders/ops/`, `packages/swooper-physics/src/domain/resources/modules/*/ops/`
 - Policy tables: `packages/civ7-map-policy/src/civ7-tables.gen.ts` (generator-only writes)
-- Completion catalog: `plugins/mod/map/swooper-physics/src/recipes/standard/completions.ts`
+- Completion catalog: `packages/swooper-physics/src/recipes/standard/completions.ts`

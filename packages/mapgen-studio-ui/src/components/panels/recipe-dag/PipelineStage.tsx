@@ -1,4 +1,3 @@
-import type { RecipeDagResult } from "@civ7/studio-contract";
 import { AlertTriangle, ChevronDown, Loader2, Workflow } from "lucide-react";
 import React, { useCallback, useId, useMemo, useState } from "react";
 import { useResolvedTheme } from "../../../lib/useResolvedTheme.js";
@@ -10,6 +9,7 @@ import {
   getRecipeDagDomainPresentation,
   normalizeRecipeDagDomainId,
 } from "./domainPresentation.js";
+import type { RecipeDagView } from "./layout.js";
 import {
   buildArtifactEdgeLabels,
   buildRecipeDagLayout,
@@ -53,7 +53,7 @@ export const PIPELINE_EDGE_INK = "color-mix(in oklab, var(--muted-foreground) 55
 
 export interface PipelineStageProps {
   recipeId: string;
-  dag: RecipeDagResult | null;
+  dag: RecipeDagView | null;
   status: RecipeDagLoadStatus;
   error: string | null;
   expandedStageIds: ReadonlySet<string>;
@@ -481,7 +481,7 @@ const StageEdge = React.memo(function StageEdge(props: {
 
 /** One stage card (header button, counters, expandable step list). */
 const StageNode = React.memo(function StageNode(props: {
-  stage: RecipeDagResult["stages"][number];
+  stage: RecipeDagView["stages"][number];
   position: { x: number; y: number; width: number };
   expanded: boolean;
   selected: boolean;

@@ -1,5 +1,5 @@
+import { IconButton } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { IconButton } from "@swooper/mapgen-studio-ui";
 import { Braces, EllipsisVertical, Link, Maximize, Power, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 

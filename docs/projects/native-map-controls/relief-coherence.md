@@ -7,7 +7,7 @@ classes, climate response, coast transitions, and drainage describe the same
 landscape. The first change is measurement, not a new mountain quota or a
 retrospective adjustment of height to match terrain labels.
 
-The definition owner is `plugins/mod/map/swooper-physics`; measurements live
+The definition owner is `packages/swooper-physics`; measurements live
 under the standard recipe's existing relief family. Physical elevation is an
 integer model quantity, not meters. The native conversion's factor of ten is
 display calibration, not a physical unit conversion. A neighboring hex is the
@@ -547,7 +547,7 @@ largest raw region component size `>=450`, minimum region non-mountain share
 `>=0.65`, minimum region flat-interior share `>=0.35`, minimum total region
 flat-interior count `>=300`, maximum region mountain share `<=0.38`, and minimum
 sum of region foothill and rough-land shares `>=0.25`. See the
-[active orogeny study](../../../plugins/mod/map/swooper-physics/src/recipes/standard/metrics/studies/benchmarks/earthlike-orogeny.md)
+[active orogeny study](../../../packages/swooper-physics/src/recipes/standard/metrics/studies/benchmarks/earthlike-orogeny.md)
 for the current contract.
 
 These laws admit raw regional footprint and aggregate exposed-terrain

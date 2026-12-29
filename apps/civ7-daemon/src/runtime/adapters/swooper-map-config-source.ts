@@ -1,0 +1,259 @@
+import { createHash } from "node:crypto";
+import {
+  type BigIntStats,
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readSync,
+  realpathSync,
+} from "node:fs";
+import {
+  chmod,
+  link,
+  lstat,
+  mkdtemp,
+  open,
+  readdir,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { join } from "node:path";
+import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
+import {
+  fileNameForConfigId,
+  MAP_CONFIG_CATALOG_IDS,
+  projectSwooperMapConfigCatalog,
+  type SerializedSwooperMapConfig,
+  selectSwooperDeployConfigIds,
+} from "@swooper/swooper-physics/authoring";
+import { validateCanonicalMapConfig } from "@swooper/swooper-physics/standard/map-config";
+
+import type { MapRealization } from "./target-ownership.js";
+
+type Revision = { bytes: Buffer; dev: bigint; ino: bigint };
+
+/** Both Save and explicit authoring reads use the daemon's resolved checkout. */
+export function mapConfigDirectory(repoRoot: string) {
+  return join(repoRoot, "packages/swooper-physics/src/maps/configs");
+}
+
+async function checkDirectory(directory: string) {
+  if ((await realpath(directory)) !== directory) {
+    throw new Error("The map source directory must not redirect.");
+  }
+}
+
+const readFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+
+function checkRegular(info: BigIntStats, expected?: Pick<Revision, "dev" | "ino">) {
+  if (!info.isFile() || info.nlink !== 1n) throw new Error("Expected a regular map source.");
+  if (expected && (info.dev !== expected.dev || info.ino !== expected.ino))
+    throw new Error("Map source changed during Save & Deploy.");
+}
+
+/** Open the observed regular file without following a replacement link or blocking on a pipe. */
+async function readSource(path: string) {
+  const before = await lstat(path, { bigint: true });
+  checkRegular(before);
+  if ((await realpath(path)) !== path) throw new Error("Map source must not redirect.");
+  const file = await open(path, readFlags);
+  try {
+    const actual = await file.stat({ bigint: true });
+    checkRegular(actual, before);
+    return {
+      bytes: await file.readFile(),
+      mode: Number(actual.mode & 0o777n),
+      dev: actual.dev,
+      ino: actual.ino,
+    };
+  } finally {
+    await file.close();
+  }
+}
+
+function parseSource({ bytes }: Revision): unknown {
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
+// The installer cannot yield between staging and moving the previous install.
+// Bound the last read to the admitted bytes plus one byte to detect growth.
+function assertCurrent(path: string, expected: Revision) {
+  checkRegular(lstatSync(path, { bigint: true }), expected);
+  if (realpathSync.native(path) !== path) throw new Error("Map source must not redirect.");
+  const fd = openSync(path, readFlags);
+  try {
+    checkRegular(fstatSync(fd, { bigint: true }), expected);
+    const bytes = Buffer.alloc(expected.bytes.length + 1);
+    const size = readSync(fd, bytes);
+    if (!bytes.subarray(0, size).equals(expected.bytes))
+      throw new Error("Map source changed during Save & Deploy.");
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** Save needs every release member plus the saved map, all from this checkout. */
+export async function readDeploymentCatalog(
+  directory: string,
+  revision: Parameters<MapRealization["deployStable"]>[0]
+) {
+  await checkDirectory(directory);
+  const catalogConfigIds = selectSwooperDeployConfigIds(MAP_CONFIG_CATALOG_IDS, revision.configId);
+  const sources = new Map<string, Revision>();
+  const configsById = new Map<string, unknown>();
+  for (const id of catalogConfigIds) {
+    const path = join(directory, fileNameForConfigId(id));
+    const source = await readSource(path);
+    if (
+      id === revision.configId &&
+      createHash("sha256").update(source.bytes).digest("hex") !== revision.sourceSha256
+    )
+      throw new Error("Saved map source no longer matches the requested revision.");
+    sources.set(path, source);
+    configsById.set(id, parseSource(source));
+  }
+  const configs = projectSwooperMapConfigCatalog({ catalogConfigIds, configsById });
+  return {
+    configs,
+    assertFresh(): undefined {
+      for (const [path, source] of sources) assertCurrent(path, source);
+    },
+  };
+}
+
+/** Admit every candidate by its filename and content. Never substitute bundled maps. */
+export async function readMapConfigs(directory: string) {
+  await checkDirectory(directory);
+  const configs = [];
+  let incomplete = false;
+  for (const name of await readdir(directory)) {
+    if (!name.endsWith(".config.json")) continue;
+    try {
+      const { canonicalConfig } = validateCanonicalMapConfig({
+        fileName: name,
+        raw: parseSource(await readSource(join(directory, name))),
+      });
+      configs.push(serializeMapConfigEnvelope(canonicalConfig));
+    } catch {
+      // A failed candidate must neither hide its siblings nor disclose its path.
+      incomplete = true;
+    }
+  }
+  await checkDirectory(directory);
+  configs.sort((a, b) => a.id.localeCompare(b.id, "en"));
+  return { configs, incomplete };
+}
+
+type StartingCopy = Extract<
+  Parameters<MapRealization["prepareSource"]>[0],
+  { intent: "current" }
+>["startingCopy"];
+
+// Compare the editor's starting envelope with the very preimage protected
+// by publication and rollback. A fresh read at Save cannot supply that baseline.
+function matchesStartingCopy(fileName: string, before: Revision | null, copy: StartingCopy) {
+  if (!before) return copy.mustExist === false;
+  try {
+    const { canonicalConfig } = validateCanonicalMapConfig({ fileName, raw: parseSource(before) });
+    return canonicalValueDigest(canonicalConfig) === copy.digest;
+  } catch {
+    // An existing file that cannot be admitted is never an empty slot.
+    return false;
+  }
+}
+
+/** The daemon binds the directory once. Only Swooper-admitted config identities reach this port. */
+export function createSwooperMapConfigSource(directory: string) {
+  return async (
+    { configId, content }: SerializedSwooperMapConfig,
+    condition: "create" | StartingCopy
+  ) => {
+    const fileName = fileNameForConfigId(configId);
+    const target = join(directory, fileName);
+    const bytes = Buffer.from(content);
+
+    async function read() {
+      await checkDirectory(directory);
+      return readSource(target).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      });
+    }
+
+    const before = condition === "create" ? null : await read();
+    const conflict = condition !== "create" && !matchesStartingCopy(fileName, before, condition);
+    let written: Revision | undefined;
+
+    // An editor may replace the file with the same bytes. Rollback belongs
+    // only to the file we actually published.
+    async function checkUnchanged(expected: Revision) {
+      const current = await read();
+      if (
+        !current ||
+        current.dev !== expected.dev ||
+        current.ino !== expected.ino ||
+        !current.bytes.equals(expected.bytes)
+      ) {
+        throw new Error("The map configuration changed during Save & Deploy");
+      }
+    }
+
+    async function publish(next: Buffer, expected: Revision | null) {
+      await checkDirectory(directory);
+      const temp = await mkdtemp(join(directory, ".save-"));
+      const staged = join(temp, "config");
+      try {
+        await writeFile(staged, next);
+        if (before) await chmod(staged, before.mode);
+        const { dev, ino } = await lstat(staged, { bigint: true });
+        if (expected) {
+          await checkUnchanged(expected);
+          await rename(staged, target);
+        } else {
+          // Publish complete bytes only if the name is still free. A check
+          // followed by rename would overwrite a competing creator.
+          await checkDirectory(directory);
+          try {
+            await link(staged, target);
+          } catch (err) {
+            if ((err as NodeJS.ErrnoException).code === "EEXIST") return "exists" as const;
+            throw err;
+          }
+        }
+        written = { bytes: next, dev, ino };
+        return "written" as const;
+      } finally {
+        await rm(temp, { recursive: true, force: true });
+      }
+    }
+
+    return {
+      configId,
+      sourceSha256: createHash("sha256").update(bytes).digest("hex"),
+      async write() {
+        if (conflict) return "source-conflict" as const;
+        const result = await publish(bytes, before);
+        return result === "exists" && condition !== "create"
+          ? ("source-conflict" as const)
+          : result;
+      },
+      async rollback() {
+        if (!written) return {};
+        if (before) {
+          await publish(before.bytes, written);
+          written = undefined;
+          return { restored: true } as const;
+        }
+        await checkUnchanged(written);
+        await rm(target);
+        written = undefined;
+        return { deleted: true } as const;
+      },
+    };
+  };
+}

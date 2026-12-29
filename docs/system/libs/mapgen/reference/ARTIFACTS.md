@@ -54,7 +54,7 @@ import {
   defineArtifact,
   Type,
   TypedArraySchemas,
-} from "@swooper/mapgen-core/authoring/contracts";
+} from "@civ7/mapgen-core/authoring/contracts";
 import { PlateSchema } from "../model/atoms/plate.schema.js";
 
 export const artifact = defineArtifact({
@@ -125,7 +125,7 @@ cross-module use.
 The adjacent catalog is the single selection surface for producers and consumers:
 
 ```ts
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as plateGraph } from "./plate-graph.artifact.js";
 
 /** Canonical lithosphere artifact authorities keyed for authored consumers. */
@@ -178,5 +178,5 @@ detection. Storage remains private to recipe execution and is not an authored st
 - Artifact catalog: `packages/mapgen-core/src/authoring/artifact/catalog.ts`
 - Artifact-store ownership: `packages/mapgen-core/src/core/map-context.ts`
 - Policy: artifact mutation: `docs/system/libs/mapgen/policies/ARTIFACT-MUTATION.md`
-- Example artifact owner: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/plate-graph.artifact.ts`
-- Example module artifact catalog: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/index.ts`
+- Example artifact owner: `packages/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/plate-graph.artifact.ts`
+- Example module artifact catalog: `packages/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/index.ts`

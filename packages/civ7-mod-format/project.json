@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-mod-format",
+  "tags": ["kind:library"],
+  "targets": {
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:contract", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    },
+    "check:contract": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "typescriptRuntime"],
+      "outputs": [],
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "packages/civ7-mod-format",
+        "command": "tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext test/contract/mod-format.typecheck.ts"
+      }
+    }
+  }
+}

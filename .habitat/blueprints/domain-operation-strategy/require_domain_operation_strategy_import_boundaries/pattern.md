@@ -32,11 +32,11 @@ predicate disallowed_strategy_implementation_aggregate_dependency($source) {
 }
 
 predicate disallowed_strategy_config_dependency($source) {
-  ! $source <: r"^[\"']?(?:@civ7/map-policy|@swooper/mapgen-core/authoring/contracts|@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/model/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js|(?:\.\./){4,}model/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js)[\"']?$"
+  ! $source <: r"^[\"']?(?:@civ7/map-policy|@civ7/mapgen-core/authoring/contracts|@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/model/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js|(?:\.\./){4,}model/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js)[\"']?$"
 }
 
 predicate disallowed_strategy_implementation_dependency($source) {
-  ! $source <: r"^[\"']?(?:@civ7/map-policy|@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/(?:model|modules/[a-z0-9]+(?:-[a-z0-9]+)*/model)/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js|@swooper/mapgen-core(?:/authoring(?:/contracts)?|/lib(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*)?|\./config\.js|\.\./\.\./contract\.js|\.\./\.\./rules/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){4,}(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*/)?(?:model|modules/[a-z0-9]+(?:-[a-z0-9]+)*/model))/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js)[\"']?$"
+  ! $source <: r"^[\"']?(?:@civ7/map-policy|@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/(?:model|modules/[a-z0-9]+(?:-[a-z0-9]+)*/model)/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js|@civ7/mapgen-core(?:/authoring(?:/contracts)?|/lib(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*)?|\./config\.js|\.\./\.\./contract\.js|\.\./\.\./rules/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){4,}(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*/)?(?:model|modules/[a-z0-9]+(?:-[a-z0-9]+)*/model))/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js)[\"']?$"
 }
 
 or {
@@ -55,11 +55,11 @@ or {
     ! $import <: `import $binding from $source`
   },
   import_statement(source=$source) where {
-    $filename <: r".*plugins/mod/map/[^/]+/src/domain/[^/]+/modules/[^/]+/ops/[^/]+/strategies/[a-z0-9]+(?:-[a-z0-9]+)*/config\.ts$",
+    $filename <: r".*packages/[^/]+/src/domain/[^/]+/modules/[^/]+/ops/[^/]+/strategies/[a-z0-9]+(?:-[a-z0-9]+)*/config\.ts$",
     disallowed_strategy_config_dependency($source)
   },
   import_statement(source=$source) where {
-    $filename <: r".*plugins/mod/map/[^/]+/src/domain/[^/]+/modules/[^/]+/ops/[^/]+/strategies/[a-z0-9]+(?:-[a-z0-9]+)*/index\.ts$",
+    $filename <: r".*packages/[^/]+/src/domain/[^/]+/modules/[^/]+/ops/[^/]+/strategies/[a-z0-9]+(?:-[a-z0-9]+)*/index\.ts$",
     disallowed_strategy_implementation_dependency($source)
   },
   import_statement(source=$source) as $import where {
@@ -74,91 +74,91 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import { recipe } from "../../../../../../recipes/standard/recipe.js";
 import OperationContract from "../../contract.js";
 import strategyDefinition from "./config.js";
 
 export default createStrategy(OperationContract, strategyDefinition, { run: () => recipe });
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 import { adapter } from "@civ7/adapter";
 
 export default adapter;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
-import { executePlan } from "@swooper/mapgen-core/compiler/normalize";
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+import { executePlan } from "@civ7/mapgen-core/compiler/normalize";
 
 export default executePlan;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 import otherContract from "../../../classify-surface/contract.js";
 
 export default otherContract;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 import { privateRule } from "../../../classify-surface/rules/private-rule.js";
 
 export default privateRule;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 import { privateHelper } from "../../../../private/helper.js";
 
 export default privateHelper;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 import { otherStrategy } from "../other-strategy/index.js";
 
 export default otherStrategy;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/config.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/config.ts
 import OperationContract from "../../contract.js";
 
 export default OperationContract;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/index.ts
 import { plateDriven } from "./plate-driven/index.js";
 
 export default [plateDriven] as const;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/config.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/config.ts
 export const StrategySchema = Type.Object({});
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 const strategy = createStrategy(OperationContract, strategyDefinition, { run: (input) => input });
 export const plateDriven = strategy;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 export { localRule } from "../../rules/local-rule.js";
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 export async function loadRecipe() {
   return import("../../../../../../recipes/standard/recipe.js");
 }
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 type ReliefArtifact = Static<
   typeof import("../../../../artifacts/index.js").artifacts.relief.schema
 >;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
 import { ShapeReliefInput } from "../../contract.js";
 
 const leakedEnvelope: ShapeReliefInput = {};
 export default leakedEnvelope;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/index.ts
 export { recipeStrategy } from "../../../../../../recipes/standard/strategy.js";
 ```
 
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
-import { clamp01 } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
+import { clamp01 } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 import { GLOBAL_RELIEF_CAP } from "@civ7/map-policy";
 import { RIVER_CLASS } from "@mapgen/domain/hydrology/model/policy/river-class.js";
 import { LAKE_POLICY } from "@mapgen/domain/hydrology/modules/hydrography/model/policy/lakes.js";
@@ -189,8 +189,8 @@ export default createStrategy(OperationContract, strategyDefinition, {
     ),
 });
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/config.ts
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/config.ts
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 import { TileClassSchema } from "../../../../model/atoms/tile-class.schema.js";
 import { MOUNTAIN_POLICY } from "../../../../model/policy/mountain-policy.js";
 
@@ -202,7 +202,7 @@ export default defineStrategy({
   }),
 });
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/index.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/index.ts
 import plateDriven from "./plate-driven/index.js";
 
 export default [plateDriven] as const;

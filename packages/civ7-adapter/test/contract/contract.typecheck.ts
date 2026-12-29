@@ -1,22 +1,54 @@
 import {
   type CurrentMapElevationSnapshot,
-  createMockAdapter,
+  createHeadlessAdapter,
+  DEFAULT_PLOT_EFFECT_TYPES,
   type EngineAdapter,
   type FeatureData,
   findCiv7StandardMapSizePreset,
   getCiv7RowLatitude,
-  type MockAdapterConfig,
   type ProjectedRiverClass,
   type RiverCapabilities,
   type RiverDirection,
   type RiverFinalizationArgs,
   type RiverWriteIntent,
 } from "@civ7/adapter";
+import {
+  createMockAdapter,
+  MockAdapter,
+  type MockAdapterConfig,
+  type MockPlotEffectType,
+} from "@civ7/adapter/testing";
+
+// @ts-expect-error Only the testing entry exports the recording factory.
+type RootFactory = typeof import("@civ7/adapter").createMockAdapter;
+// @ts-expect-error Only the testing entry exports the recording class.
+type RootRecorder = typeof import("@civ7/adapter").MockAdapter;
+// @ts-expect-error The product entry has no test override configuration.
+type RootConfig = import("@civ7/adapter").MockAdapterConfig;
+// @ts-expect-error Test-specific plot effect types stay with the recorder.
+type RootEffect = import("@civ7/adapter").MockPlotEffectType;
+
+const headless = createHeadlessAdapter({
+  dimensions: { width: 3, height: 1 },
+  mapSizeId: "local",
+  mapInfo: null,
+  aliveMajorPlayerIds: [1],
+  rng: () => 0,
+  // @ts-expect-error Test-only counts cannot supply a native observation.
+  officialDiscoveriesPlacedCount: 1,
+});
+// @ts-expect-error The host does not receive a recording double.
+headless.calls;
+const port: EngineAdapter = headless;
+// @ts-expect-error Execution evidence does not extend the recipe authority surface.
+port.readExecutionEvidence();
 
 const config = {
   rngSeed: 7,
+  plotEffectTypes: DEFAULT_PLOT_EFFECT_TYPES satisfies readonly MockPlotEffectType[],
 } satisfies MockAdapterConfig;
-const adapter: EngineAdapter = createMockAdapter(config);
+const recorder: MockAdapter = createMockAdapter(config);
+const adapter: EngineAdapter = recorder;
 const feature: FeatureData = {
   Feature: 3,
   Direction: 0,

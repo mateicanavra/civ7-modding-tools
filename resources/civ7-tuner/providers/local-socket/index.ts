@@ -1,39 +1,80 @@
 import { type Civ7Tuner, Civ7TunerFailure, type Civ7TunerFailureOperation } from "@civ7/tuner";
-import { Effect } from "effect";
+import { civ7Tuner } from "@civ7/tuner/runtime";
+import { defineRuntimeProvider } from "@habitat-ai/sdk/runtime/providers";
+import { providerFx } from "@habitat-ai/sdk/runtime/providers/effect";
+import { Effect, type Scope } from "effect";
 import { type LocalSocketCiv7TunerOptions, resolveLocalSocketCiv7TunerConfig } from "./config.js";
 import { LocalSocketCiv7TunerSession } from "./session.js";
 
 export type { LocalSocketCiv7TunerOptions } from "./config.js";
 
+/** Select a session per process binding. Only a state query or command opens a socket. */
+export function localSocketCiv7TunerProvider(options: LocalSocketCiv7TunerOptions = {}) {
+  return defineRuntimeProvider({
+    id: "civ7-tuner-local-socket",
+    title: "Civilization VII Tuner (local socket)",
+    provides: civ7Tuner,
+    requires: [],
+    build() {
+      return providerFx.acquireRelease({
+        acquire: Effect.try({
+          try: () => new LocalSocketCapability(options),
+          catch: (cause) => asFailure(cause, "acquire"),
+        }),
+        release: LocalSocketCapability.release,
+      });
+    },
+  });
+}
+
 /** Acquires one ready local-socket Tuner capability for the surrounding Effect scope. */
-export function acquireLocalSocketCiv7Tuner(options: LocalSocketCiv7TunerOptions = {}) {
+export function acquireLocalSocketCiv7Tuner(
+  options: LocalSocketCiv7TunerOptions = {}
+): Effect.Effect<Civ7Tuner, Civ7TunerFailure, Scope.Scope> {
   const acquire = Effect.tryPromise({
-    try: () => acquireSession(options),
+    try: () => LocalSocketCapability.connected(options),
     catch: (cause) => asFailure(cause, "acquire"),
   });
 
-  return Effect.acquireRelease(acquire, (session) => Effect.promise(() => session.close())).pipe(
-    Effect.map(
-      (session): Civ7Tuner => ({
-        inspect: () => session.inspect(),
-        queryStates: (request) =>
-          Effect.tryPromise({
-            try: () => session.queryStates(request),
-            catch: (cause) => asFailure(cause, "query-states"),
-          }),
-        execute: (request) =>
-          Effect.tryPromise({
-            try: () => session.execute(request),
-            catch: (cause) => asFailure(cause, "execute"),
-          }),
-        reset: () =>
-          Effect.tryPromise({
-            try: () => session.reset(),
-            catch: (cause) => asFailure(cause, "reset"),
-          }),
-      })
-    )
-  );
+  return Effect.acquireRelease(acquire, LocalSocketCapability.release);
+}
+
+class LocalSocketCapability implements Civ7Tuner {
+  readonly #session: LocalSocketCiv7TunerSession;
+
+  constructor(options: LocalSocketCiv7TunerOptions) {
+    this.#session = new LocalSocketCiv7TunerSession(resolveLocalSocketCiv7TunerConfig(options));
+  }
+
+  static async connected(options: LocalSocketCiv7TunerOptions) {
+    const tuner = new LocalSocketCapability(options);
+    await tuner.#session.connect();
+    return tuner;
+  }
+
+  static release(tuner: LocalSocketCapability) {
+    return Effect.promise(() => tuner.#session.close());
+  }
+
+  readonly inspect = () => this.#session.inspect();
+
+  readonly queryStates: Civ7Tuner["queryStates"] = (request) =>
+    Effect.tryPromise({
+      try: (signal) => this.#session.queryStates(request, signal),
+      catch: (cause) => asFailure(cause, "query-states"),
+    });
+
+  readonly execute: Civ7Tuner["execute"] = (request) =>
+    Effect.tryPromise({
+      try: (signal) => this.#session.execute(request, signal),
+      catch: (cause) => asFailure(cause, "execute"),
+    });
+
+  readonly reset = () =>
+    Effect.tryPromise({
+      try: () => this.#session.reset(),
+      catch: (cause) => asFailure(cause, "reset"),
+    });
 }
 
 function asFailure(cause: unknown, operation: Civ7TunerFailureOperation): Civ7TunerFailure {
@@ -44,14 +85,6 @@ function asFailure(cause: unknown, operation: Civ7TunerFailureOperation): Civ7Tu
     message: failureMessage(cause),
     cause,
   });
-}
-
-async function acquireSession(
-  options: LocalSocketCiv7TunerOptions
-): Promise<LocalSocketCiv7TunerSession> {
-  const session = new LocalSocketCiv7TunerSession(resolveLocalSocketCiv7TunerConfig(options));
-  await session.connect();
-  return session;
 }
 
 function isCiv7TunerFailure(cause: unknown): cause is Civ7TunerFailure {

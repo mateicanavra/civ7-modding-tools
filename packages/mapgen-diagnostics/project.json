@@ -5,6 +5,7 @@
   "targets": {
     "check": {
       "executor": "nx:noop",
+      "dependsOn": ["...", "check:test"],
       "cache": false,
       "outputs": []
     }

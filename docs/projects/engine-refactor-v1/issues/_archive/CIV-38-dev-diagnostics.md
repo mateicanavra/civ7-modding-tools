@@ -61,7 +61,7 @@ Finish wiring and validating the developer diagnostics surface and stage‑level
 - Sources:
   - TS dev modules: `packages/mapgen-core/src/dev/**`
   - Orchestrator stage flow: `packages/mapgen-core/src/MapOrchestrator.ts`
-  - JS reference: `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/bootstrap/dev.js`
+  - JS reference: `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/bootstrap/dev.js`
   - Parity/context: `resources/config-wiring-status.md` (diagnostics), `resources/STATUS-M-TS-parity-matrix.md` (§5.5 Dev diagnostics)
 - Should land after config/tunables/orchestrator wiring is stable (CIV‑30/CIV‑31).
 

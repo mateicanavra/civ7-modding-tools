@@ -1,5 +1,5 @@
 {
-  "name": "@swooper/mapgen-core",
+  "name": "@civ7/mapgen-core",
   "version": "0.1.0",
   "description": "Map generation authoring, compilation, and execution SDK",
   "keywords": [
@@ -85,22 +85,21 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsup",
+    "build": "tsup --config src/tools/tsup.config.ts",
     "check:test": "tsc -p test/tsconfig.json --noEmit",
-    "check:tools": "tsc -p tsconfig.tsup.json --noEmit",
+    "check:tools": "tsc -p src/tools/tsconfig.json --noEmit",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@civ7/adapter": "workspace:*",
-    "@swooper/mapgen-metrics": "workspace:*",
-    "@swooper/mapgen-viz": "workspace:*",
+    "@civ7/mapgen-metrics": "workspace:*",
+    "@civ7/mapgen-viz": "workspace:*",
     "d3-delaunay": "^6.0.4",
     "type-fest": "^5.7.0",
     "typebox": "catalog:"
   },
   "devDependencies": {
-    "@civ7/map-policy": "workspace:*",
     "@types/d3-delaunay": "^6.0.4"
   }
 }

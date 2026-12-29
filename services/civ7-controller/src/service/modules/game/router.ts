@@ -1,0 +1,28 @@
+import { autoplayConfigure } from "./router/autoplay-configure.js";
+import { autoplayObserve } from "./router/autoplay-observe.js";
+import { autoplayStart } from "./router/autoplay-start.js";
+import { autoplayStop } from "./router/autoplay-stop.js";
+import { cityReady } from "./router/city-ready.js";
+import { mapGrid } from "./router/map-grid.js";
+import { mapVisibility } from "./router/map-visibility.js";
+import { notificationsObserve } from "./router/notifications-observe.js";
+import { turnObserve } from "./router/turn-observe.js";
+import { turnSend } from "./router/turn-send.js";
+import { unitPath } from "./router/unit-path.js";
+import { unitReady } from "./router/unit-ready.js";
+
+export const router = {
+  turnObserve,
+  unitPath,
+  unitReady,
+  cityReady,
+  mapGrid,
+  mapVisibility,
+  notificationsObserve,
+
+  turnSend,
+  autoplayObserve,
+  autoplayConfigure,
+  autoplayStart,
+  autoplayStop,
+};

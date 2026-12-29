@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LayerVariant } from "../../src/features/viz/dataTypeModel";
+import type { LayerVariant } from "@/features/viz/dataTypeModel";
 import {
   findVariantIdForEra,
   findVariantKeyForEra,
@@ -7,7 +7,7 @@ import {
   parseEraVariantKey,
   resolveFixedEraUiValue,
   snapEraToAvailable,
-} from "../../src/features/viz/era";
+} from "@/features/viz/era";
 
 function makeVariant(variantId: string, variantKey: string | null): LayerVariant {
   return {

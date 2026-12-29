@@ -50,11 +50,14 @@ versioned realm-local controller ingress. Play owns intent, reconciliation,
 no-repeat, and next action. The controller owns native observation, checks,
 at-most-once dispatch, and exact engine evidence.
 
-**Sealed authority:** `packages/civ7-api` is the deterministic projection of the
-identified Civ7 `1.4.2.26` / Steam `24410208` corpus. The original Base
-projection digest was
+**Sealed authority:** `packages/civ7-game-api` projects the pinned official
+scripts for map, shell UI and game UI authoring. Its `./provenance` export
+identifies the build and retained diagnostics for the current projection.
+
+**Historical evidence.** The original Base projection for Civ7 `1.4.2.26` /
+Steam `24410208` had digest
 `bc109467b0f55be1cf6b7d866eb77d11c35909f53c67cef957e7e251bce7cc8d`:
-940 embedded Base TypeScript sources produce 943 direct declaration shards,
+940 embedded Base TypeScript sources produced 943 direct declaration shards,
 2,536 retained diagnostics, 153 source-owned global augmentations, 685 emitted
 `any` keywords, five provenance-visible unresolved targets, and disjoint
 shell, game, and map manifests. Emitted types remain source evidence rather than
@@ -63,10 +66,10 @@ loading-realm, absent-module-definition, unlisted-absolute-module-resolution,
 or any-free declaration claim. It is the first closed `runtime:civ7-v8`
 project.
 
-The exact map-script resolution transfer is now part of that sealed authority at
+The original map-script resolution transfer was recorded at
 tree digest
 `98718b72b1e558db07175c452e111560906e31396c3cb6e6f7f0e7cc3033c573`.
-It admits ten exact MapGen roots and their 23-module declaration closure without
+It admitted ten exact MapGen roots and their 23-module declaration closure without
 `baseUrl`, a wildcard, import suppression, or an unlisted module claim. The
 adapter compiles and emits declarations against that face, runtime bundling
 preserves Civ7 loader imports, and the proof corrected the official `boolean[]`

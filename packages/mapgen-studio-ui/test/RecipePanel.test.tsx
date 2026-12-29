@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RecipePanel } from "../src/components/panels/RecipePanel.js";
+import { RecipePanel, type RecipePanelProps } from "../src/components/panels/RecipePanel.js";
 import { TooltipProvider } from "../src/components/ui/tooltip.js";
 
 afterEach(cleanup);
@@ -17,12 +17,14 @@ describe("RecipePanel overrides toggle", () => {
           configSchema={{ type: "object", properties: {} }}
           onConfigChange={vi.fn()}
           recipeOptions={[{ value: "standard", label: "Standard" }]}
-          configOptions={[{ value: "studio-current", label: "Studio Current" }]}
+          mapPicker={{
+            draft: { id: "studio-current", name: "Studio Current" },
+            dialog: null,
+            onOpenChange: vi.fn(),
+          }}
           selectedStep=""
           recipeId="standard"
           onRecipeChange={vi.fn()}
-          configId="studio-current"
-          onConfigSelect={vi.fn()}
           onSaveToCurrent={vi.fn()}
           onSaveAsNew={vi.fn()}
           onImportConfig={vi.fn()}
@@ -82,7 +84,15 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
     climate: { rainfall: "temperate" },
   };
 
-  const renderPanel = (onConfigChange: (next: unknown) => void, configEditingEnabled = true) =>
+  const renderPanel = (
+    onConfigChange: (next: unknown) => void,
+    configEditingEnabled = true,
+    onCheckSaveStatus?: () => void,
+    saveActions: Pick<RecipePanelProps, "onSaveToCurrent" | "onSaveAsNew" | "saveReview"> = {
+      onSaveToCurrent: vi.fn(),
+      onSaveAsNew: vi.fn(),
+    }
+  ) =>
     render(
       <TooltipProvider>
         <RecipePanel
@@ -91,17 +101,19 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
             climate: { rainfall: "temperate" },
           }}
           baselineConfig={baselineConfig}
+          onCheckSaveStatus={onCheckSaveStatus}
+          {...saveActions}
           configSchema={configSchema}
           onConfigChange={onConfigChange}
           recipeOptions={[{ value: "standard", label: "Standard" }]}
-          configOptions={[{ value: "studio-current", label: "Studio Current" }]}
+          mapPicker={{
+            draft: { id: "studio-current", name: "Studio Current" },
+            dialog: null,
+            onOpenChange: vi.fn(),
+          }}
           selectedStep=""
           recipeId="standard"
           onRecipeChange={vi.fn()}
-          configId="studio-current"
-          onConfigSelect={vi.fn()}
-          onSaveToCurrent={vi.fn()}
-          onSaveAsNew={vi.fn()}
           onImportConfig={vi.fn()}
           onExportConfig={vi.fn()}
           isDirty={false}
@@ -110,6 +122,79 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
         />
       </TooltipProvider>
     );
+
+  it("separates the historical target from the editor and withholds both writes during review", () => {
+    const onKeepDraft = vi.fn();
+    renderPanel(vi.fn(), true, undefined, {
+      onSaveToCurrent: vi.fn(),
+      onSaveAsNew: vi.fn(),
+      saveReview: {
+        requestId: "first-request",
+        target: { name: "River Trial", id: "river-trial" },
+        message: "Saved and deployed.",
+        onKeepDraft,
+      },
+    });
+    const review = screen.getByRole("region", { name: "Previous Save" });
+    expect(review.textContent).toContain("Submitted: River Trial (river-trial)");
+    expect(review.textContent).toContain("Editing: Studio Current (studio-current)");
+    expect(review.textContent).toContain("first-request");
+    fireEvent.click(screen.getByRole("button", { name: "Keep draft for Save As" }));
+    expect(onKeepDraft).toHaveBeenCalledOnce();
+    fireEvent.keyDown(screen.getByRole("button", { name: "File" }), { key: "Enter" });
+    expect(screen.queryAllByRole("menuitem", { name: /Save & Deploy/ })).toHaveLength(0);
+    expect(screen.getByRole("menuitem", { name: /Export/ })).toBeTruthy();
+  });
+
+  it("explains how to keep edits before offering only Save As", () => {
+    const onSaveAsNew = vi.fn();
+    renderPanel(vi.fn(), true, undefined, { onSaveAsNew });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Save & Deploy As" }), { key: "Enter" });
+    expect(screen.queryByRole("menuitem", { name: "Save & Deploy" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /Export/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /Import/ })).toBeTruthy();
+    const create = screen.getByRole("menuitem", {
+      name: "Save & Deploy As…",
+      description: /keep your edits.*Reopen a project map/,
+    });
+    fireEvent.click(create);
+    expect(onSaveAsNew).toHaveBeenCalledOnce();
+  });
+
+  it("keeps status and export available after an unverified draft's Save As times out", () => {
+    const check = vi.fn();
+    renderPanel(vi.fn(), true, check, { onSaveAsNew: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "Check status" }));
+    expect(check).toHaveBeenCalledOnce();
+    fireEvent.keyDown(screen.getByRole("button", { name: "File" }), { key: "Enter" });
+    expect(screen.queryByRole("menuitem", { name: "Save & Deploy" })).toBeNull();
+    expect(
+      screen.getByRole("menuitem", { name: "Save & Deploy As…" }).getAttribute("aria-disabled")
+    ).toBe("true");
+    expect(screen.getByRole("menuitem", { name: /Export/ }).getAttribute("aria-disabled")).not.toBe(
+      "true"
+    );
+    expect(screen.queryByText(/Reopen a project map/)).toBeNull();
+  });
+
+  it("keeps edits and status reads available but blocks both writes after a timeout", () => {
+    const check = vi.fn();
+    const edit = vi.fn();
+    renderPanel(edit, true, check);
+    fireEvent.click(screen.getByRole("button", { name: "Check status" }));
+    expect(check).toHaveBeenCalledOnce();
+    expect(
+      (screen.getByRole("button", { name: "Discard Changes to Elevation" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(false);
+    fireEvent.keyDown(screen.getByRole("button", { name: "File" }), { key: "Enter" });
+    const writes = screen.getAllByRole("menuitem", { name: /Save & Deploy/ });
+    expect(writes).toHaveLength(2);
+    for (const write of writes) expect(write.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: /Export/ }).getAttribute("aria-disabled")).not.toBe(
+      "true"
+    );
+  });
 
   it("change-gates the per-stage Discard icon and rolls only that stage back to the loaded config", () => {
     const onConfigChange = vi.fn();

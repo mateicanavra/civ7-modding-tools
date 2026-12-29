@@ -14,8 +14,8 @@ the design.
 | Facade survival | A wrapper preserves the former mixed method inventory or extracts types from another surface | Delete it; bind and call the independent public clients |
 | Projection becomes service | API/CLI code owns run state, gameplay policy, provider construction, or private service types | Project public owner clients and keep caller policy only |
 | App becomes semantic owner | Composition code duplicates contracts or decides capability outcomes | Limit the app to selection, acquisition, binding, mounting, qualified effects, observation, and disposal |
-| Swooper realization collapse | Studio invokes production realization targets or the production app becomes a reusable runtime | Keep production build/deploy in the realization app and Studio's ephemeral effects in its own adapter |
-| MapGen-runs effect collapse | The service writes source/files or the adapter decides the operation result | Keep transaction meaning in MapGen-runs and physical effects/receipts in app adapters |
+| Swooper realization collapse | Studio invokes production realization targets or the production app becomes a reusable runtime | Keep production build/deploy in the realization app and the daemon's ephemeral effects in its own adapter |
+| Civ 7 Operations effect collapse | The service writes source/files or the adapter decides the operation result | Keep transaction meaning in Civ 7 Operations and physical effects/receipts in app adapters |
 | Direct-control replacement | A renamed convenience surface recreates raw transport plus semantic methods | Delete the shape; expose only explicit resource diagnostics or the exact controller/Play client |
 | Local platform fork | Civ7 authors generic kind constructors or copies shared blueprints | Use upstream Habitat and keep only accepted qualified Civ7 overlays |
 | Vendor-guide fork | Local docs reproduce generic Effect/oRPC recipes or assume another version's behavior | Route to global vendor skills and prove version-sensitive claims against exact installed source |
@@ -28,7 +28,7 @@ the design.
 - Which actor outcome and owner-local fact justify the container?
 - Is this edge authority, construction, projection, or proof?
 - Does a shared prerequisite masquerade as shared semantic ownership?
-- Does Studio's ephemeral realization import or depend on the production app?
+- Does the daemon's ephemeral realization import or depend on the production app?
 - Is the adapter returning an exact receipt or deciding another owner's result?
 - Is a local rule adding qualified Civ7 fact or recreating generic platform law?
 - Which proof classes were actually exercised, and which remain absent?

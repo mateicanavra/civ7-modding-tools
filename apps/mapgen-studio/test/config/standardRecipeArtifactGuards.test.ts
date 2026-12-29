@@ -6,16 +6,14 @@ import {
   studioRecipeUiMeta as STANDARD_RECIPE_UI_META,
 } from "@swooper/swooper-physics/standard/artifacts";
 import { describe, expect, it } from "vitest";
-import { getRuntimeRecipe } from "../../src/browser-runner/recipeRuntime";
-import {
-  admitPipelineConfig,
-  getRecipeDefaultCanonicalConfig,
-} from "../../src/features/configAuthoring/canonicalConfig";
+import { admitPipelineConfig } from "@/browser-runner/pipelineConfig";
+import { getRuntimeRecipe } from "@/browser-runner/recipeRuntime";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import {
   DEFAULT_STUDIO_RECIPE_ID,
   getRecipeArtifacts,
   STUDIO_RECIPE_ARTIFACTS,
-} from "../../src/recipes/catalog";
+} from "@/recipes/catalog";
 import { TEST_GAME_SEED, TEST_MAP_SEED } from "../setup";
 
 function isObject(value: unknown): value is Record<string, unknown> {

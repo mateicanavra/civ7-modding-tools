@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "mapgen-core"
+ownerProject = "mapgen-core"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/mapgen-core"
+
+[selections]
+semantics = ["recipe-execution"]

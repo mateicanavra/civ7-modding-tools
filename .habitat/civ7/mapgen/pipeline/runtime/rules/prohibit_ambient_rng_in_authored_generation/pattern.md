@@ -11,7 +11,7 @@ MapGen's private RNG implementation.
 language js(typescript)
 
 predicate is_authored_map_source($filename) {
-  $filename <: r".*plugins/mod/map/[^/]+/src/(?:domain|recipes/[^/]+)/.*\.ts$"
+  $filename <: r".*packages/[^/]+/src/(?:domain|recipes/[^/]+)/.*\.ts$"
 }
 
 or {
@@ -28,7 +28,7 @@ or {
   },
   import_statement(source=$source) where {
     is_authored_map_source($filename),
-    $source <: r"^[\"']?@swooper/mapgen-core/lib/rng[\"']?$"
+    $source <: r"^[\"']?@civ7/mapgen-core/lib/rng[\"']?$"
   }
 }
 ```

@@ -1,0 +1,33 @@
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
+
+import ComputeAtmosphericCirculationContract from "./ops/compute-atmospheric-circulation/contract.js";
+import ComputeAtmosphericAggregateContract from "./ops/compute-atmospheric-aggregate/contract.js";
+import ComputeMoistureAggregateContract from "./ops/compute-moisture-aggregate/contract.js";
+import ComputeSeasonalSamplingContract from "./ops/compute-seasonal-sampling/contract.js";
+import ComputeClimateDiagnosticsContract from "./ops/compute-climate-diagnostics/contract.js";
+import ComputeMoistureForcingContract from "./ops/compute-moisture-forcing/contract.js";
+import ComputeLandWaterBudgetContract from "./ops/compute-land-water-budget/contract.js";
+import ComputePotentialDemandContract from "./ops/compute-potential-demand/contract.js";
+import ComputePressureFieldContract from "./ops/compute-pressure-field/contract.js";
+import ComputeRadiativeForcingContract from "./ops/compute-radiative-forcing/contract.js";
+import ComputeThermalStateContract from "./ops/compute-thermal-state/contract.js";
+
+/** Climate contract for atmospheric forcing, moisture transport, precipitation, and water budgets. */
+const climate = defineDomainSubdomain({
+  id: "climate",
+  ops: {
+    computeSeasonalSampling: ComputeSeasonalSamplingContract,
+    computeAtmosphericAggregate: ComputeAtmosphericAggregateContract,
+    computeMoistureAggregate: ComputeMoistureAggregateContract,
+    computeRadiativeForcing: ComputeRadiativeForcingContract,
+    computeThermalState: ComputeThermalStateContract,
+    computePressureField: ComputePressureFieldContract,
+    computeAtmosphericCirculation: ComputeAtmosphericCirculationContract,
+    computeMoistureForcing: ComputeMoistureForcingContract,
+    computeLandWaterBudget: ComputeLandWaterBudgetContract,
+    computePotentialDemand: ComputePotentialDemandContract,
+    computeClimateDiagnostics: ComputeClimateDiagnosticsContract,
+  },
+});
+
+export default climate;

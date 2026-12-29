@@ -13,15 +13,15 @@
   "ownerProject": "swooper-physics",
   "lane": "enforced",
   "forbids": "runtime layers redeclaring shared clamp/range/roll helpers",
-  "why": "Shared deterministic helpers live in @swooper/mapgen-core.",
-  "remediate": "Use shared helpers from @swooper/mapgen-core instead of redeclaring them.",
-  "message": "Use shared helpers from @swooper/mapgen-core instead of redeclaring them.",
+  "why": "Shared deterministic helpers live in @civ7/mapgen-core.",
+  "remediate": "Use shared helpers from @civ7/mapgen-core instead of redeclaring them.",
+  "message": "Use shared helpers from @civ7/mapgen-core instead of redeclaring them.",
   "pathCoverage": [
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/recipes/*/stages/**/steps/*/**/!(*.test|*.spec|config).ts",
-        "plugins/mod/map/*/src/domain/**/ops/**/strategies/**/*.ts"
+        "packages/swooper-physics/src/recipes/*/stages/**/steps/*/**/!(*.test|*.spec|config).ts",
+        "packages/swooper-physics/src/domain/**/ops/**/strategies/**/*.ts"
       ]
     }
   ],
@@ -37,7 +37,7 @@
     "patternName": "prohibit_runtime_helper_redeclarations",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatErrorForUi } from "../../src/features/browserRunner/errorFormat";
+import { formatErrorForUi } from "@/features/browserRunner/errorFormat";
 
 describe("formatErrorForUi", () => {
   it("formats Error instances", () => {

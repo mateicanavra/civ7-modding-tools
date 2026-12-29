@@ -18,20 +18,20 @@ authoring, structural validation projection, or stage configuration.
 language js(typescript)
 
 predicate disallowed_root_atom_dependency($source) {
-  ! $source <: r"^[\"']?(?:@swooper/mapgen-core/authoring/schema|type-fest|\./[^\"']+)[\"']?$"
+  ! $source <: r"^[\"']?(?:@civ7/mapgen-core/authoring/schema|type-fest|\./[^\"']+)[\"']?$"
 }
 
 predicate disallowed_module_atom_dependency($source) {
-  ! $source <: r"^[\"']?(?:@swooper/mapgen-core/authoring/schema|type-fest|\./[^\"']+|(?:\.\./){4}model/atoms/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)[\"']?$"
+  ! $source <: r"^[\"']?(?:@civ7/mapgen-core/authoring/schema|type-fest|\./[^\"']+|(?:\.\./){4}model/atoms/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)[\"']?$"
 }
 
 or {
   import_statement(source=$source) where {
-    $filename <: r".*plugins/mod/map/[^/]+/src/domain/[^/]+/model/atoms/[^/]+\.ts$",
+    $filename <: r".*packages/[^/]+/src/domain/[^/]+/model/atoms/[^/]+\.ts$",
     disallowed_root_atom_dependency($source)
   },
   import_statement(source=$source) where {
-    $filename <: r".*plugins/mod/map/[^/]+/src/domain/[^/]+/modules/[^/]+/model/atoms/[^/]+\.ts$",
+    $filename <: r".*packages/[^/]+/src/domain/[^/]+/modules/[^/]+/model/atoms/[^/]+\.ts$",
     disallowed_module_atom_dependency($source)
   },
   or {
@@ -90,8 +90,8 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/geology/model/atoms/crust.schema.ts
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/model/atoms/crust.schema.ts
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 export const CrustSchema = Type.Object({});
 export const artifact = defineArtifact({
@@ -100,26 +100,26 @@ export const artifact = defineArtifact({
   schema: CrustSchema,
 });
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/model/atoms/crust.schema.ts
-import { Type } from "@swooper/mapgen-core/authoring/schema";
+// @filename: packages/example-mod/src/domain/geology/model/atoms/crust.schema.ts
+import { Type } from "@civ7/mapgen-core/authoring/schema";
 
 export const CrustSchema = Type.Object({});
 export function validateCrust(value: unknown): boolean {
   return value !== null;
 }
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/model/atoms/compute-crust.schema.ts
-import { Type } from "@swooper/mapgen-core/authoring/schema";
+// @filename: packages/example-mod/src/domain/geology/model/atoms/compute-crust.schema.ts
+import { Type } from "@civ7/mapgen-core/authoring/schema";
 
 export const ComputeCrustInputSchema = Type.Object({});
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/model/atoms/direct-typebox.schema.ts
+// @filename: packages/example-mod/src/domain/geology/model/atoms/direct-typebox.schema.ts
 import { Type as SchemaBuilder } from "typebox";
 
 export const DirectSchema = SchemaBuilder.Object({});
 
-// @filename: plugins/mod/map/example-mod/src/domain/geology/model/atoms/artifact-contract.schema.ts
-import { Type as SchemaBuilder } from "@swooper/mapgen-core/authoring/contracts";
+// @filename: packages/example-mod/src/domain/geology/model/atoms/artifact-contract.schema.ts
+import { Type as SchemaBuilder } from "@civ7/mapgen-core/authoring/contracts";
 
 export const ArtifactContractSchema = SchemaBuilder.Object({});
 ```
@@ -127,7 +127,7 @@ export const ArtifactContractSchema = SchemaBuilder.Object({});
 ## Ignores Fixture
 
 ```typescript
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** One plate subentity composed by multiple owner-local contracts and artifacts. */
 export const PlateSchema = Type.Object({

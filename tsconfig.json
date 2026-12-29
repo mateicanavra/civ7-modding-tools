@@ -6,12 +6,15 @@
   "files": [],
   "references": [
     { "path": "./packages/config" },
-    { "path": "./packages/civ7-direct-control" },
     { "path": "./packages/sdk" },
-    { "path": "./packages/plugins/plugin-files" },
-    { "path": "./packages/plugins/plugin-graph" },
-    { "path": "./mods/mod-swooper-civ-dacia" },
+    { "path": "./packages/plugin-files" },
+    { "path": "./packages/plugin-git" },
+    { "path": "./packages/plugin-mods" },
+    { "path": "./packages/civ7-mod-format" },
+    { "path": "./packages/civ7-mod-install" },
+    { "path": "./packages/civ7-xml-graph" },
+    { "path": "./apps/dacia-civ-mod" },
     { "path": "./apps/playground" },
-    { "path": "./apps/docs" }
+    { "path": "./apps/docs-authoring" }
   ]
 }

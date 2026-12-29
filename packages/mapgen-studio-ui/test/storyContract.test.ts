@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+const designRoot = join(pkgRoot, "../../scripts/mapgen-studio/.design-sync");
 const componentsRoot = join(pkgRoot, "src", "components");
 
 const walk = (dir: string): string[] =>
@@ -31,7 +32,7 @@ const walk = (dir: string): string[] =>
 
 const storyFiles = walk(componentsRoot).filter((f) => f.endsWith(".stories.tsx"));
 
-const config = JSON.parse(readFileSync(join(pkgRoot, ".design-sync", "config.json"), "utf8")) as {
+const config = JSON.parse(readFileSync(join(designRoot, "config.json"), "utf8")) as {
   docsMap: Record<string, string>;
 };
 const docsMap = config.docsMap;
@@ -45,7 +46,7 @@ const parseImports = (source: string): Array<{ spec: string; typeOnly: boolean }
 };
 
 describe("story import contract (the public API is the story contract)", () => {
-  const EXACT = new Set(["@swooper/mapgen-studio-ui", "react", "lucide-react", "@rjsf/utils"]);
+  const EXACT = new Set(["@civ7/mapgen-studio-ui", "react", "lucide-react", "@rjsf/utils"]);
   const PREFIXES = ["storybook", "@storybook/"];
 
   it("every story value-import comes from the package name or sanctioned tooling", () => {
@@ -96,6 +97,7 @@ describe("story title taxonomy (titles are the sync's card-group authority)", ()
         group,
         `${file}: "${component}" missing from .design-sync/config.json docsMap`
       ).toBeTruthy();
+      expect(statSync(join(pkgRoot, group as string)).isFile()).toBe(true);
       expect(prefix, `${file}: title group "${prefix}" disagrees with docsMap ${group}`).toBe(
         basename(group as string, ".md")
       );
@@ -109,7 +111,7 @@ describe("story title taxonomy (titles are the sync's card-group authority)", ()
   });
 
   it("EXCLUSIONS.md census numerals match the actual storied-component count", () => {
-    const exclusions = readFileSync(join(pkgRoot, ".storybook", "EXCLUSIONS.md"), "utf8");
+    const exclusions = readFileSync(join(pkgRoot, "test/storybook", "EXCLUSIONS.md"), "utf8");
     for (const m of exclusions.matchAll(/\b(\d+)-component\b/g)) {
       expect(Number(m[1]), `EXCLUSIONS.md claims a ${m[1]}-component surface`).toBe(titles.size);
     }
@@ -117,7 +119,7 @@ describe("story title taxonomy (titles are the sync's card-group authority)", ()
 });
 
 describe("conventions.md truth (behavior claims shipped to design agents)", () => {
-  const conventions = readFileSync(join(pkgRoot, ".design-sync", "conventions.md"), "utf8");
+  const conventions = readFileSync(join(designRoot, "conventions.md"), "utf8");
 
   // Components whose source composes the tooltip primitive need the ambient
   // provider; the conventions doc must name every one of them. Derived from

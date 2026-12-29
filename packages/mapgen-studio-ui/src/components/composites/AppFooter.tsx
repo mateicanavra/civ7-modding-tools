@@ -1,4 +1,4 @@
-import { Bolt, Dices, Globe, History, Play } from "lucide-react";
+import { Bolt, Dices, Globe, History, Info, Play } from "lucide-react";
 import React from "react";
 import { LAYOUT } from "../../lib/layout.js";
 import { cn } from "../../lib/utils.js";
@@ -6,6 +6,7 @@ import type { GenerationStatus, MapSize, SelectOption, WorldSettings } from "../
 import { Badge } from "../ui/badge.js";
 import { Button } from "../ui/button.js";
 import { Input } from "../ui/input.js";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
 import { OptionSelect } from "./OptionSelect.js";
 
@@ -30,6 +31,8 @@ export interface AppFooterProps {
   status: GenerationStatus;
   /** Browser-generation values observed at the last accepted run. */
   lastRun?: Readonly<{ seed: string; worldSettings: Readonly<WorldSettings> }> | null;
+  /** Game operations unavailable during the last completed browser preview. */
+  unavailablePreviewEffects?: readonly string[];
   /** Current world settings (size, players) */
   globalSettings: WorldSettings;
   /** Callback when world settings change */
@@ -85,6 +88,7 @@ const FOOTER_HEIGHT = LAYOUT.FOOTER_HEIGHT;
 export const AppFooter: React.FC<AppFooterProps> = ({
   status,
   lastRun,
+  unavailablePreviewEffects,
   globalSettings,
   onGlobalSettingsChange,
   seed,
@@ -197,6 +201,31 @@ export const AppFooter: React.FC<AppFooterProps> = ({
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${statusDotClass}`} />
           <span className={`text-data font-medium ${textPrimary}`}>{statusText}</span>
+          {unavailablePreviewEffects?.length ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Preview limits"
+                  title="Preview limits"
+                >
+                  <Info aria-hidden="true" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent side="top" aria-label="Preview limits" className="text-data">
+                <p className="font-medium">Preview limits</p>
+                <p className="mt-1 text-muted-foreground">
+                  These Civ VII operations were unavailable in the last browser preview.
+                </p>
+                <ul className="mt-2 max-h-48 overflow-auto font-mono">
+                  {unavailablePreviewEffects.map((effect) => (
+                    <li key={effect}>{effect}</li>
+                  ))}
+                </ul>
+              </PopoverContent>
+            </Popover>
+          ) : null}
           {busyTitle ? (
             <Badge variant="warning" title={busyTitle}>
               Busy

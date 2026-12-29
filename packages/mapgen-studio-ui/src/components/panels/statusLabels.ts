@@ -1,83 +1,61 @@
-// Presentation-only labels and predicates for operation status surfaces. App
-// and server modules construct public operation state; this module only turns
-// contract status into Game bar wording and action labels.
+const saveLabels = {
+  idle: "Save",
+  submitting: "Submitting",
+  queued: "Queued",
+  saving: "Saving",
+  deploying: "Deploying",
+  complete: "Saved",
+  "saved-with-warning": "Saved with warning",
+  failed: "Save Failed",
+  unknown: "Save/deploy status unknown",
+} as const;
 
-import type {
-  MapConfigSaveDeployPhase,
-  RunInGameOperationStatus,
-  RunInGamePhase,
-} from "@civ7/studio-contract";
+const runLabels = {
+  "admitting-config": "Admitting Config",
+  "generating-artifacts": "Generating",
+  deploying: "Deploying",
+  "starting-game": "Starting Game",
+  "observing-runtime": "Observing Runtime",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  uncertain: "Run status unknown",
+} as const;
 
-/** How a recorded Run in Game operation relates to the current authored Studio state. */
+export type SaveDisplay = Readonly<{
+  phase: keyof typeof saveLabels;
+  requestId: string;
+  active: boolean;
+  safeFailureCategory?: string;
+}>;
+
+export type RunDisplay = Readonly<{
+  phase: keyof typeof runLabels;
+  requestId: string;
+  diagnosticsId?: string;
+  safeFailureCategory?: string;
+  canRetry: boolean;
+}>;
+
 export type RunInGameRelation = "current" | "stale" | "unknown";
 
-/**
- * Maps save/deploy transport phases to the compact labels used by Studio action surfaces.
- *
- * @param phase - Current save/deploy workflow phase from the Studio contract.
- * @returns The stable user-facing phase label shared by the recipe panel and game console.
- */
-export function formatMapConfigSaveDeployPhaseLabel(phase: MapConfigSaveDeployPhase): string {
-  switch (phase) {
-    case "idle":
-      return "Save";
-    case "queued":
-      return "Queued";
-    case "saving":
-      return "Saving";
-    case "deploying":
-      return "Deploying";
-    case "complete":
-      return "Saved";
-    case "failed":
-      return "Save Failed";
-  }
+/** Compact Save and Deploy phase shared by the recipe panel and game console. */
+export function formatMapConfigSaveDeployPhaseLabel(phase: SaveDisplay["phase"]): string {
+  return saveLabels[phase];
 }
 
-/**
- * Maps Run in Game workflow phases to the compact labels shown while an operation is active.
- *
- * @param phase - Current public Run in Game workflow phase.
- * @returns The user-facing progress label used by status and primary-action projections.
- */
-export function formatRunInGamePhaseLabel(phase: RunInGamePhase): string {
-  switch (phase) {
-    case "admitting-config":
-      return "Admitting Config";
-    case "generating-artifacts":
-      return "Generating";
-    case "deploying":
-      return "Deploying";
-    case "starting-game":
-      return "Starting Game";
-    case "observing-runtime":
-      return "Observing Runtime";
-    case "completed":
-      return "Complete";
-    case "failed":
-      return "Failed";
-    case "cancelled":
-      return "Cancelled";
-  }
+/** Compact Run in Game phase shown while an operation is active. */
+export function formatRunInGamePhaseLabel(phase: RunDisplay["phase"]): string {
+  return runLabels[phase];
 }
 
-/**
- * Resolves the Run in Game button copy from operation state, recovery policy, and authorship drift.
- * Stale terminal operations invite a fresh current-state run rather than retrying old authorship;
- * current failures expose retry only when the server advertises that recovery action.
- *
- * @param status - Latest operation status, when one has been observed.
- * @param relation - Whether that operation belongs to the currently authored Studio state.
- * @returns The primary-action label that communicates progress or the admitted recovery path.
- */
+/** Stale results invite a fresh run, never a retry of the old inputs. */
 export function runInGamePrimaryActionLabel(
-  status?: RunInGameOperationStatus | null,
+  run?: RunDisplay | null,
   relation: RunInGameRelation = "unknown"
 ): string {
-  if (status?.status === "running") return formatRunInGamePhaseLabel(status.phase);
-  if (status?.status === "failed" || status?.status === "cancelled") {
-    if (relation === "stale") return "Run Current";
-    return status.recoveryActions.includes("retry-run") ? "Retry Run" : "Run Unavailable";
-  }
-  return "Run in Game";
+  if (!run) return "Run in Game";
+  if (run.phase !== "failed" && run.phase !== "cancelled")
+    return formatRunInGamePhaseLabel(run.phase);
+  if (relation === "stale") return "Run Current";
+  return run.canRetry ? "Retry Run" : "Run Unavailable";
 }

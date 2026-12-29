@@ -23,7 +23,7 @@ predicate is_noncanonical_step_config_binding($binding) {
 or {
   program(statements=$body) where {
     or {
-      ! $body <: contains `import { $..., createStep, $... } from "@swooper/mapgen-core/authoring"`,
+      ! $body <: contains `import { $..., createStep, $... } from "@civ7/mapgen-core/authoring"`,
       ! $body <: contains `import { config } from "./config.js"`,
       ! $body <: contains `export const $step = createStep(config, $implementation)` where {
         $step <: r"^[A-Z][A-Za-z0-9]*Step$"
@@ -77,35 +77,35 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/missing-step/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/missing-step/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 const SimulateWeatherStep = createStep(config, { run: () => undefined });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/generic-step-name/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/generic-step-name/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 export const step = createStep(config, { run: () => undefined });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/reexported-type/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/reexported-type/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 export const ReexportedTypeStep = createStep(config, { run: () => undefined });
 export type { ExternalEvidence } from "./evidence.js";
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/shadowed-config/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/shadowed-config/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 export const ShadowedConfigStep = createStep(config, {
   run: (context, config, ops, deps) => undefined,
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/mixed-config-identity/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/mixed-config-identity/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 export const MixedConfigIdentityStep = createStep(config, {
@@ -113,8 +113,8 @@ export const MixedConfigIdentityStep = createStep(config, {
   run: (context, options, ops, deps) => undefined,
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/detached-viz/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/detached-viz/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 import { projectWeather } from "./viz.js";
 
@@ -126,8 +126,8 @@ export const DetachedVizStep = createStep(config, {
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/simulate-weather/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/simulate-weather/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 export interface WeatherStepEvidence {
@@ -142,8 +142,8 @@ export const SimulateWeatherStep = createStep(config, {
   run: (context, stepConfig, ops, deps) => undefined,
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/observe-weather/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/observe-weather/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 /** Observes weather without reading authored configuration. */
@@ -151,8 +151,8 @@ export const ObserveWeatherStep = createStep(config, {
   run: (context, _stepConfig, ops, deps) => undefined,
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/visualize-weather/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/visualize-weather/step.ts
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 import { projectWeather } from "./viz.js";
 

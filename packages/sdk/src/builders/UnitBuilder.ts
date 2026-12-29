@@ -1,4 +1,3 @@
-import * as lodash from "lodash-es";
 import { ACTION_GROUP_ACTION, KIND, UNIT_CLASS } from "../constants";
 import { XmlFile } from "../files";
 import { TUnitLocalization, UnitLocalization } from "../localizations";
@@ -25,7 +24,8 @@ import {
   VisualRemapNode,
 } from "../nodes";
 import { TClassProperties, TObjectValues, TPartialRequired } from "../types";
-import { locale, trim } from "../utils";
+import { locale } from "../utils";
+import { unitDirectory } from "../utils/unitDirectory";
 
 import { BaseBuilder } from "./BaseBuilder";
 
@@ -166,7 +166,7 @@ export class UnitBuilder extends BaseBuilder<TUnitBuilder> {
   }
 
   build() {
-    const path = `/units/${lodash.kebabCase(trim(this.unit.unitType))}/`;
+    const path = unitDirectory(this.unit.unitType);
     return [
       new XmlFile({
         path,

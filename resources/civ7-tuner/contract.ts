@@ -41,12 +41,16 @@ export class Civ7TunerFailure extends Data.TaggedError("Civ7TunerFailure")<{
   readonly reason: Civ7TunerFailureReason;
   readonly message: string;
   readonly dispatchStatus?: Civ7TunerDispatchStatus;
+  /** Session epoch of a possible command write. Absent before dispatch. */
+  readonly connectionEpoch?: number;
   readonly details?: unknown;
   readonly cause?: unknown;
 }> {}
 
 /** Raw result returned after one command completes in a selected Tuner state. */
 export type Civ7TunerCommandResult = Readonly<{
+  /** Connection used for discovery and dispatch, even if inspect() has since advanced. */
+  connectionEpoch: number;
   state: Civ7TunerState;
   output: readonly string[];
 }>;
@@ -74,6 +78,8 @@ export interface Civ7Tuner {
   }): Effect.Effect<readonly Civ7TunerState[], Civ7TunerFailure>;
   execute(options: {
     readonly command: string;
+    /** Do not send a command whose admission depended on another connection. */
+    readonly expectedConnectionEpoch?: number;
     readonly state?: Civ7TunerStateSelection;
     readonly timeoutMs?: number;
   }): Effect.Effect<Civ7TunerCommandResult, Civ7TunerFailure>;

@@ -1,6 +1,6 @@
 import { STANDARD_RECIPE_CONFIG } from "@swooper/swooper-physics/standard/artifacts";
 import { describe, expect, it, vi } from "vitest";
-import type { BrowserRunEvent, BrowserRunRequest } from "../../src/browser-runner/protocol";
+import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
 import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
 
 type WorkerHarness = {
@@ -53,7 +53,7 @@ const workerModuleHarness = vi.hoisted(() => {
   };
 });
 
-import "../../src/browser-runner/pipeline.worker.ts?standard-layer-visibility";
+import "@/browser-runner/pipeline.worker.ts?standard-layer-visibility";
 
 function visibilityOf(
   layer: Extract<BrowserRunEvent, { type: "viz.layer.upsert" }>["layer"]
@@ -138,7 +138,13 @@ describe("standard browser runner layer visibility", () => {
           event.type === "run.error" ||
           event.type === "run.canceled"
       );
-      expect(terminal).toEqual(expect.objectContaining({ type: "run.finished" }));
+      expect(terminal).toMatchObject({
+        type: "run.finished",
+        evidence: {
+          source: "headless",
+          unavailable: expect.arrayContaining(["generateOfficialDiscoveries"]),
+        },
+      });
       const started = events.find((event) => event.type === "run.started");
       if (!started || started.type !== "run.started") {
         throw new Error("Browser execution emitted no run.started evidence.");

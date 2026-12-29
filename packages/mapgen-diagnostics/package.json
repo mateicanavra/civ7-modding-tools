@@ -1,5 +1,5 @@
 {
-  "name": "@swooper/mapgen-diagnostics",
+  "name": "@civ7/mapgen-diagnostics",
   "version": "0.1.0",
   "private": true,
   "description": "Path-backed MapGen diagnostic capture, JSON evidence publication, reading, and diffing",
@@ -26,8 +26,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@swooper/mapgen-core": "workspace:*",
-    "@swooper/mapgen-viz": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mapgen-viz": "workspace:*",
     "typebox": "catalog:"
   }
 }

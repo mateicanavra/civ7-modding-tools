@@ -15,17 +15,25 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "schema"
+    "src/civ.config.schema.json"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts",
+    "build": "tsup src/index.ts --format esm,cjs",
     "check:test": "tsc -p test/tsconfig.json --noEmit",
     "clean": "rimraf dist",
-    "dev": "tsup src/index.ts --format esm,cjs --dts --watch",
+    "dev": "tsup src/index.ts --format esm,cjs --watch",
     "test": "vitest run --config ../../vitest.config.ts --project config",
     "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
-    "jsonc-parser": "^3.3.1"
+    "jsonc-parser": "^3.3.1",
+    "typebox": "catalog:"
+  },
+  "tsup": {
+    "dts": {
+      "compilerOptions": {
+        "composite": false
+      }
+    }
   }
 }

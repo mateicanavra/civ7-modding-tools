@@ -8,8 +8,7 @@ import { type Artifact, type ArtifactReadValueOf, assertArtifact } from "./contr
 
 /** Terminal artifact observation that keeps absence distinct from every admitted value. */
 export type ArtifactObservation<A extends Artifact> =
-  | Readonly<{ found: false }>
-  | Readonly<{ found: true; value: ArtifactReadValueOf<A> }>;
+  Readonly<{ found: false }> | Readonly<{ found: true; value: ArtifactReadValueOf<A> }>;
 
 function observeStoredArtifact<A extends Artifact>(
   context: MapContext,

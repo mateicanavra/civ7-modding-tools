@@ -6,7 +6,7 @@ import {
   formatCiv7StudioSeedError,
   parseCiv7StudioSeed,
   randomCiv7StudioSeed,
-} from "../../src/features/civ7Setup/seedPolicy";
+} from "@/features/civ7Setup/seedPolicy";
 
 describe("Civ7 Studio seed policy", () => {
   it("accepts the complete signed-int Civ7 setup seed domain", () => {
@@ -32,16 +32,12 @@ describe("Civ7 Studio seed policy", () => {
     expect(parseCiv7StudioSeed("2147483648")).toMatchObject({ ok: false, reason: "out-of-range" });
   });
 
-  it.each([
-    null,
-    true,
-    false,
-    [],
-    {},
-    [123],
-  ])("rejects non-string/non-number shape %j before numeric coercion", (value) => {
-    expect(parseCiv7StudioSeed(value)).toMatchObject({ ok: false, reason: "not-integer" });
-  });
+  it.each([null, true, false, [], {}, [123]])(
+    "rejects non-string/non-number shape %j before numeric coercion",
+    (value) => {
+      expect(parseCiv7StudioSeed(value)).toMatchObject({ ok: false, reason: "not-integer" });
+    }
+  );
 
   it("generates seeds that Civ7 will not wrap during setup readback", () => {
     for (let i = 0; i < 100; i += 1) {

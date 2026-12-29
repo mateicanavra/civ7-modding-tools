@@ -139,7 +139,7 @@ files:
 
 **Legacy JS orchestrator behavior (repo archive):**
 - Stamps continents **before** building elevation:
-  - Post-landmass: `validateAndFixTerrain()` → `recalculateAreas()` → `stampContinents()`. (`docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/map_orchestrator.js`)
+  - Post-landmass: `validateAndFixTerrain()` → `recalculateAreas()` → `stampContinents()`. (`a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/map_orchestrator.js`)
 - Builds elevation later without restamping continents afterward (no `stampContinents()` after `buildElevation()` in the archive).
 
 **Extracted Civ7 base-standard scripts (if `.civ7/outputs/resources` exists locally):**

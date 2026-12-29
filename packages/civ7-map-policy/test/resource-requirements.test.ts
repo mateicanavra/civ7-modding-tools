@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { getUnconditionalResourceRequirementBasisForAge } from "../src/index.js";
+import {
+  CIV7_BROWSER_TABLES_V0,
+  CIV7_POLICY_TABLES_V1,
+  getUnconditionalResourceRequirementBasisForAge,
+} from "../src/index.js";
 
 describe("unconditional resource requirements", () => {
   it("reports every roster-independent official basis for an age-valid resource", () => {
@@ -16,6 +20,9 @@ describe("unconditional resource requirements", () => {
   });
 
   it("keeps roster-dependent resources out of the static requirement basis", () => {
+    const incense = String(CIV7_BROWSER_TABLES_V0.resourceTypes.RESOURCE_INCENSE);
+    expect(CIV7_POLICY_TABLES_V1.resourceValidAges[incense]).toContain("AGE_ANTIQUITY");
+    expect(CIV7_POLICY_TABLES_V1.resourceRequiredLeaders[incense]).toContain("LEADER_ASHOKA");
     expect(
       getUnconditionalResourceRequirementBasisForAge("RESOURCE_INCENSE", "AGE_ANTIQUITY")
     ).toEqual([]);

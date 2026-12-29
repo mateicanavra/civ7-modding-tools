@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { createMockAdapter } from "@civ7/adapter";
+import { createMockAdapter } from "@civ7/adapter/testing";
 import {
   ArtifactMissingError,
   createStep,

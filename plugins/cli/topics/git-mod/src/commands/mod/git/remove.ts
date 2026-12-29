@@ -1,11 +1,10 @@
-import SubtreeRemoveConfigBase from '../../../adapters/subtree/subtree-remove-config-base.js';
-
-export default class ModGitRemove extends SubtreeRemoveConfigBase {
-  static summary = 'Remove a stored mod subtree configuration';
-  static description = 'Delete config for a slug or repo URL.';
-  static aliases = ['link:remove'];
-  protected domain = 'mod';
-  protected getPrefix(slug: string): string {
-    return `mods/${slug}`;
-  }
-}
+import type { Git } from "../../../operations.js";
+import { subtreeRemoveConfig } from "../../../subtree-remove-config.js";
+export default (git: Git) =>
+  subtreeRemoveConfig(git, {
+    id: "mod:git:remove",
+    domain: "mod",
+    summary: "Remove a stored mod subtree configuration",
+    description: "Delete config for a slug or repo URL.",
+    aliases: ["link:remove"],
+  });

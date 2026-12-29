@@ -103,12 +103,12 @@ not a claim that this first batch proves Earth-scale density or gameplay passage
 The command lives with the portable definition, not the native app:
 
 ```sh
-cd plugins/mod/map/swooper-physics
-bun scripts/compare-coherence.ts --output /absolute/path/to/comparison
+cd packages/swooper-physics
+bun src/tools/compare-coherence.ts --output /absolute/path/to/comparison
 # Independent size/seed repetitions, each with its own baseline:
-bun scripts/compare-coherence.ts --output /absolute/path/to/huge-42 --seed 42 \
+bun src/tools/compare-coherence.ts --output /absolute/path/to/huge-42 --seed 42 \
   --variants baseline,three-eras,fluvial-zero,diffusion-zero,major-percentile,combined
-bun scripts/compare-coherence.ts --output /absolute/path/to/standard-1018 --size standard \
+bun src/tools/compare-coherence.ts --output /absolute/path/to/standard-1018 --size standard \
   --variants baseline,three-eras,fluvial-zero,diffusion-zero,major-percentile,combined
 ```
 

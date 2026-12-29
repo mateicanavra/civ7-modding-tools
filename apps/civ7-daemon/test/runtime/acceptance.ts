@@ -1,0 +1,266 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdir, readdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { createLocalClient } from "@civ7/local-api/client";
+import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
+import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
+import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
+import { startDaemon } from "../../server.js";
+import { verifyStartingCopy } from "./current-save.js";
+import { verifyMapConfigs } from "./map-configs.js";
+import { settledSave, sharedFixture } from "./shared.js";
+import { expectBusy } from "./sibling.js";
+import { verifyLocalTrace } from "./telemetry.js";
+
+await verifyMapConfigs();
+await verifyStartingCopy();
+const f = await sharedFixture();
+const { client, daemon } = f;
+const requestId = randomUUID();
+const canonicalConfig = serializeMapConfigEnvelope({
+  ...standardMapConfigs[0],
+  id: "studio-current",
+});
+try {
+  const state = await client.operations.current({});
+  const origin = {
+    serverInstanceId: state.serverInstanceId,
+    serverStartedAt: state.serverStartedAt,
+  };
+  const startingCopy = { digest: canonicalValueDigest(canonicalConfig), mustExist: false };
+  const save = { requestId, canonicalConfig, intent: "current" as const, origin, startingCopy };
+  const guest = createLocalClient({ url: daemon.origin + "/rpc" });
+  await assert.rejects(guest.saveDeploy.start(save), { code: "UNAUTHORIZED" });
+  await assert.rejects(client.saveDeploy.start({ ...save, ...{ actor: "invented" } }), {
+    code: "BAD_REQUEST",
+  });
+  await assert.rejects(
+    client.saveDeploy.start({ ...save, origin: { ...origin, ...{ installation: "other" } } }),
+    { code: "BAD_REQUEST" }
+  );
+  await assert.rejects(client.control.setupConfig({}), { code: "SERVICE_UNAVAILABLE" });
+  await assert.rejects(guest.control.setupCatalog({}), { code: "UNAUTHORIZED" });
+  const resources = join(f.config.repoRoot, ".civ7", "outputs", "resources");
+  await mkdir(resources, { recursive: true });
+  await writeFile(
+    join(resources, "game-speeds.xml"),
+    '<Row GameSpeedType="GAMESPEED_STANDARD" Name="Standard"/>'
+  );
+  const { catalog } = await client.control.setupCatalog({});
+  assert.deepEqual(catalog.gameSpeeds, [{ value: "GAMESPEED_STANDARD", label: "Standard" }]);
+  // A retired route returns a host 404. An unknown recipe used to return a JSON RPC error.
+  const retired = await fetch(daemon.origin + "/rpc/authoring/recipeDag", {
+    method: "POST",
+    headers: { authorization: "Bearer " + f.config.token, "content-type": "application/json" },
+    body: JSON.stringify({ json: { recipeId: "mod-swooper-maps/standard" } }),
+    redirect: "error",
+  });
+  assert.equal(retired.status, 404);
+  assert.match(retired.headers.get("content-type") ?? "", /^text\/plain\b/);
+  await assert.rejects(
+    client.runInGame.start({
+      canonicalConfig,
+      seed: "43",
+      gameSeed: "47",
+      worldSettings: { mapSize: "MAPSIZE_STANDARD" },
+      setupConfig: {
+        gameOptions: {},
+        mapOptions: {},
+        playerOptions: [{ playerId: 0, options: {} }],
+      },
+    }),
+    (error: unknown) => {
+      assert(error instanceof Error && "code" in error && "data" in error);
+      assert.equal(error.code, "SERVICE_UNAVAILABLE");
+      const data = error.data;
+      assert(
+        data &&
+          typeof data === "object" &&
+          "requestId" in data &&
+          typeof data.requestId === "string"
+      );
+      assert.deepEqual(data, {
+        requestId: data.requestId,
+        beforeWrite: true,
+        safeFailureCategory: "dependency-unavailable",
+        recoveryActions: [],
+      });
+      return true;
+    }
+  );
+  assert.deepEqual((await readdir(f.catalog)).sort(), f.members);
+  const abort = new AbortController();
+  const events = await client.studio.eventsWatch({}, { signal: abort.signal });
+  const first = await events.next();
+  assert(!first.done && first.value.type === "hello");
+  assert.equal(first.value.serverInstanceId, state.serverInstanceId);
+  assert.equal(first.value.serverStartedAt, state.serverStartedAt);
+  assert.equal(f.connections(), 0);
+  const opening = await client.saveDeploy.start(save);
+  assert.equal(opening.requestId, requestId);
+  const event = await events.next();
+  assert(!event.done && event.value.type === "operation");
+  abort.abort();
+  await f.verifyHeld(requestId);
+  const fixed = { ...f.config, port: Number(new URL(daemon.origin).port) };
+  await expectBusy(fixed);
+  const stop = daemon.stop();
+  assert.equal(stop, daemon.stop());
+  try {
+    await assert.rejects(client.saveDeploy.start({ ...save, requestId: randomUUID() }), {
+      code: "UNAUTHORIZED",
+    });
+    await expectBusy(fixed);
+    assert.equal(f.connections(), 0);
+    assert.equal(f.attempts(), 1);
+  } finally {
+    f.release();
+    await stop;
+  }
+
+  const alias = join(fixed.repoRoot, "mods-alias");
+  await symlink(fixed.modsDirectory, alias, "dir");
+  const next = await startDaemon({ ...fixed, modsDirectory: alias });
+  const expected = { canonicalConfig, intent: save.intent, origin, startingCopy };
+  try {
+    const restored = f.connect(next.origin);
+    const after = await restored.operations.current({});
+    assert.notEqual(after.serverInstanceId, state.serverInstanceId);
+    const complete = await restored.saveDeploy.status({ requestId, expected });
+    assert.equal(complete.status, "complete");
+    assert.deepEqual(await restored.authoring.mapConfigs({}), {
+      configs: [
+        ...standardMapConfigs.map((config) => serializeMapConfigEnvelope(config)),
+        canonicalConfig,
+      ].sort((a, b) => a.id.localeCompare(b.id, "en")),
+      incomplete: false,
+    });
+    await assert.rejects(
+      restored.saveDeploy.status({
+        requestId,
+        expected: { origin, canonicalConfig, intent: "create" },
+      }),
+      { code: "NOT_FOUND" }
+    );
+    assert.deepEqual(await restored.saveDeploy.start(save), complete);
+    await assert.rejects(
+      restored.saveDeploy.status({
+        requestId,
+        expected: {
+          ...expected,
+          origin: {
+            serverInstanceId: after.serverInstanceId,
+            serverStartedAt: after.serverStartedAt,
+          },
+        },
+      }),
+      { code: "NOT_FOUND" }
+    );
+    await f.verifyComplete(requestId);
+  } finally {
+    await next.stop();
+  }
+
+  const repoRoot = join(fixed.repoRoot, "different-source");
+  await mkdir(repoRoot);
+  const other = await startDaemon({ ...fixed, repoRoot });
+  try {
+    const changed = f.connect(other.origin);
+    await assert.rejects(changed.saveDeploy.status({ requestId, expected }), { code: "NOT_FOUND" });
+    await assert.rejects(changed.saveDeploy.start(save), { code: "CONFLICT" });
+    assert.deepEqual((await changed.operations.current({})).saveDeploy.recent, []);
+    assert.deepEqual(await readdir(repoRoot), []);
+    assert.equal(f.attempts(), 1);
+    assert.equal(f.connections(), 0);
+  } finally {
+    await other.stop();
+  }
+  await verifyLocalTrace(fixed, f.connect, requestId);
+  // A different installation can have a genuine local receipt with the same ID and draft.
+  const modsDirectory = join(fixed.repoRoot, "other-mods");
+  await mkdir(modsDirectory);
+  const independent = await startDaemon({
+    ...fixed,
+    modsDirectory,
+    coordinationRoot: join(fixed.repoRoot, "other-state"),
+  });
+  try {
+    const local = f.connect(independent.origin);
+    const { serverInstanceId, serverStartedAt } = await local.operations.current({});
+    await assert.rejects(local.saveDeploy.start(save), { code: "CONFLICT" });
+    assert.deepEqual(await readdir(modsDirectory), []);
+    assert.equal(f.attempts(), 1);
+    const localDraft = { ...expected, origin: { serverInstanceId, serverStartedAt } };
+    await local.saveDeploy.start({ requestId, ...localDraft });
+    const lookup = { requestId, expected: localDraft };
+    assert.equal((await settledSave(local, lookup)).status, "complete");
+    await assert.rejects(local.saveDeploy.status({ requestId, expected }), { code: "NOT_FOUND" });
+    await assert.rejects(local.saveDeploy.start(save), { code: "CONFLICT" });
+    assert.equal(f.attempts(), 2);
+    await f.verifyInstalled(modsDirectory);
+  } finally {
+    await independent.stop();
+  }
+  assert.equal(f.connections(), 0);
+  console.log(
+    "Shared Save verified across restart and alias, one install per fixture, wrong issuer refused and zero Tuner connections."
+  );
+} finally {
+  await f.close();
+}
+
+const stale = await sharedFixture();
+try {
+  const installed = join(stale.config.modsDirectory, SWOOPER_PHYSICS_MOD_ID);
+  await mkdir(installed);
+  await writeFile(join(installed, "previous"), "original");
+  const previous = await stat(installed);
+  const { serverInstanceId, serverStartedAt } = await stale.client.operations.current({});
+  const expected = {
+    canonicalConfig,
+    intent: "current" as const,
+    startingCopy: { digest: canonicalValueDigest(canonicalConfig), mustExist: false },
+    origin: { serverInstanceId, serverStartedAt },
+  };
+  const id = randomUUID();
+  await stale.client.saveDeploy.start({ requestId: id, ...expected });
+  await stale.verifyHeld(id);
+
+  // Change only a sibling label after the daemon captured the complete catalog.
+  const sibling = join(stale.catalog, "sundered-archipelago.config.json");
+  const original = await readFile(sibling, "utf8");
+  const map = JSON.parse(original);
+  const name = map.name.replace(/[a-z]/i, (c: string) => (c === "X" ? "Y" : "X"));
+  assert.notEqual(name, map.name);
+  const edited = original.replace(JSON.stringify(map.name), JSON.stringify(name));
+  assert.deepEqual(JSON.parse(edited), { ...map, name });
+  assert.equal(Buffer.byteLength(edited), Buffer.byteLength(original));
+  await writeFile(sibling, edited);
+  stale.release();
+
+  const receipt = await settledSave(stale.client, { requestId: id, expected });
+  assert.deepEqual(receipt, {
+    requestId: id,
+    status: "failed",
+    phase: "failed",
+    ok: false,
+    safeFailureCategory: "deployment",
+    saved: false,
+    recoveryActions: ["inspect-deploy-output"],
+  });
+  const current = await stale.cli(["operations", "current"], 0);
+  assert.deepEqual(current.result.saveDeploy, { active: null, recent: [receipt] });
+  assert.deepEqual((await readdir(stale.catalog)).sort(), stale.members);
+  assert.equal(await readFile(sibling, "utf8"), edited);
+  assert.equal((await stat(installed)).ino, previous.ino);
+  assert.deepEqual(await readdir(installed), ["previous"]);
+  assert.equal(await readFile(join(installed, "previous"), "utf8"), "original");
+  assert.equal(stale.attempts(), 1);
+  assert.equal(stale.connections(), 0);
+  console.log(
+    "Stale catalog refused: sibling edit and prior install preserved, new source removed."
+  );
+} finally {
+  await stale.close();
+}

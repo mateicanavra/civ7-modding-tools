@@ -1,5 +1,5 @@
+import { SegmentedControl, type SegmentedControlProps } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SegmentedControl, type SegmentedControlProps } from "@swooper/mapgen-studio-ui";
 import { Activity, Hexagon, Map as MapIcon, Workflow } from "lucide-react";
 
 /** Registers the segmented-control stories used to inspect stage and layer view selectors. */

@@ -34,11 +34,11 @@ actor intent
 - Dispatch versus acceptance:
 - Observation versus semantic decision:
 - Definition versus production realization:
-- Production versus Studio ephemeral realization:
+- Production versus daemon ephemeral realization:
 - Realm-local controller versus Play:
 - Host controller-client binding versus controller implementation:
 - Raw diagnostic and window-evidence boundaries:
-- Physical receipts versus MapGen-runs semantic outcome:
+- Physical receipts versus Civ 7 Operations semantic outcome:
 
 ## Projection And Consumers
 

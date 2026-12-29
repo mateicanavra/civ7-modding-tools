@@ -68,5 +68,5 @@ These land under CIV-43.
 <!-- SECTION IMPLEMENTATION [NOSYNC] -->
 ## Implementation Notes (Local Only)
 
-- Port directly from `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/tagging.js`, keeping behavior close to JS.
+- Port directly from `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/tagging.js`, keeping behavior close to JS.
 - Prefer context‑oriented helpers (pure functions on `ExtendedMapContext`) to minimize later refactors into steps.

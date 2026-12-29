@@ -6,11 +6,10 @@ Scope: `plugins/cli/topics/game/**`
   command-local game adapters, and its behavior tests.
 - Keep the Civ7 CLI binary, startup, global hooks, and plugin registration in
   `apps/cli`.
-- Receive exact bound public clients from the CLI app: foundational status,
-  setup, map, and view commands call `civ7-control`; actor-facing attention,
-  city, diplomacy, progression, planning, turn, and unit commands call
-  `civ7-play`. Do not import the legacy direct-control package, service-private
-  source, providers, or add a topic-local transport.
+- Use Play for independent player calls. The CLI app supplies trusted actor
+  identification, Controller observations and the authenticated Local API
+  client for shared operations. Do not import service-private source, providers
+  or a topic-local transport. Do not issue raw Tuner expressions.
 - Preserve topic-prefixed discovery under `src/commands/game` and do not add
   forwarding commands to the shell.
 

@@ -4,6 +4,6 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["contract.ts", "test/**/*.ts"],
+  "include": ["contract.ts", "runtime.ts", "test/**/*.ts"],
   "exclude": ["dist", "node_modules", "providers"]
 }

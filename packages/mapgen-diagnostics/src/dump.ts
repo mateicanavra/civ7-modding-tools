@@ -15,7 +15,7 @@ import type {
   StepFacetSinks,
   TraceEvent,
   TraceSink,
-} from "@swooper/mapgen-core";
+} from "@civ7/mapgen-core";
 import {
   assertUniqueVizLayerKeys,
   materializeVizProjection,
@@ -24,7 +24,7 @@ import {
   type VizLayerEntryV2,
   type VizManifestV2,
   type VizPathRef,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import { writeFileAtomically } from "./internal/atomic-file.js";
 import { publishJsonEvidence } from "./publication.js";
 

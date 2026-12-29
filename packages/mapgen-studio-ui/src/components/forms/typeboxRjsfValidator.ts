@@ -96,6 +96,20 @@ function toRawErrorObjects(schema: XSchema, formData: unknown): RawErrorObject[]
       continue;
     }
 
+    // TypeBox 1.4 reports both the failed false schema on a child and
+    // the aggregate on its parent. RJSF expects only the parent error.
+    if (
+      base.keyword === "boolean" &&
+      base.schemaPath.endsWith("/additionalProperties") &&
+      errors.some(
+        (error) =>
+          error.keyword === "additionalProperties" &&
+          error.schemaPath + "/additionalProperties" === base.schemaPath &&
+          error.instancePath === base.instancePath.slice(0, base.instancePath.lastIndexOf("/"))
+      )
+    ) {
+      continue;
+    }
     const additionalProperties = base.params.additionalProperties;
     if (base.keyword === "additionalProperties" && Array.isArray(additionalProperties)) {
       for (const prop of additionalProperties as string[]) {

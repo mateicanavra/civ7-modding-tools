@@ -1,10 +1,10 @@
+import { GameConsole, type GameConsoleProps } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { GameConsole, type GameConsoleProps } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 
 /**
  * Adapted from `.design-sync/previews/GameConsole.tsx`. The live-Civ7 command
- * cluster (live status chip + autoplay / explore / Run-in-Game controls) as
+ * cluster (live status chip + autoplay / live connection / Run in Game history) as
  * composed into the header's Game bar. Tooltips come from the global decorator's
  * `TooltipProvider`.
  */
@@ -18,18 +18,13 @@ type Story = StoryObj<typeof meta>;
 
 const noop = () => {};
 
-// Shared GameConsole props common to both stories; each story differs only by
-// `liveRuntime` (present vs absent) supplied in its own `args`.
 const base = {
-  liveGameStudioRelation: "current",
-  onSyncFromLiveGame: noop,
   onToggleAutoplay: noop,
-  onExplore: noop,
+  onToggleLive: noop,
   operationControlsDisabled: false,
   isRunInGameRunning: false,
   runInGameStatus: null,
   runInGameCurrentRelation: "current",
-  onRunInGame: noop,
   onCopyRunInGameDiagnostics: noop,
   saveDeployStatus: null,
 } satisfies Omit<GameConsoleProps, "liveRuntime">;
@@ -51,6 +46,7 @@ function Bar({ children }: { children: ReactNode }) {
 export const LiveReady: Story = {
   args: {
     ...base,
+    isWatching: true,
     // `seed` is numeric on GameConsoleLiveRuntime (the preview's string was a
     // loose mock); corrected to the real type here.
     liveRuntime: {
@@ -60,6 +56,29 @@ export const LiveReady: Story = {
       readiness: "Civ7 ready",
       autoplayActive: false,
     },
+  },
+  render: (args) => (
+    <Bar>
+      <GameConsole {...args} />
+    </Bar>
+  ),
+};
+
+/** A live game and a successful Save leave the earlier launch unresolved. */
+export const UncertainRun: Story = {
+  args: {
+    ...base,
+    isWatching: true,
+    liveRuntime: { status: "ok", turn: 42, autoplayActive: false },
+    runInGameCurrentRelation: "stale",
+    runInGameStatus: {
+      phase: "uncertain",
+      requestId: "run-sent",
+      diagnosticsId: "details-sent",
+      safeFailureCategory: "attribution",
+      canRetry: false,
+    },
+    saveDeployStatus: { phase: "complete", requestId: "save-new", active: false },
   },
   render: (args) => (
     <Bar>

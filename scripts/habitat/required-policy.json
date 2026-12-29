@@ -1,0 +1,1065 @@
+{
+  "schemaVersion": 1,
+  "requiredTargets": [
+    {
+      "project": "civ7-workspace",
+      "target": "check:hygiene"
+    },
+    {
+      "project": "civ7-workspace",
+      "target": "test"
+    },
+    {
+      "project": "civ7-workspace",
+      "target": "check:dead-code"
+    },
+    {
+      "project": "civ7-workspace",
+      "target": "check:privacy"
+    },
+    {
+      "project": "civ7-workspace",
+      "target": "verify:mapgen-docs"
+    },
+    {
+      "project": "civ7-game-api",
+      "target": "check:contract"
+    },
+    {
+      "project": "civ7-adapter",
+      "target": "check:contract"
+    },
+    {
+      "project": "civ7-adapter",
+      "target": "test"
+    },
+    {
+      "project": "civ7-api-materializer",
+      "target": "test"
+    },
+    {
+      "project": "civ7-api-materializer",
+      "target": "api:check"
+    },
+    {
+      "project": "civ7-config",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-config",
+      "target": "test"
+    },
+    {
+      "project": "civ7-cli",
+      "target": "build:manifest"
+    },
+    {
+      "project": "civ7-cli",
+      "target": "build:bin-mode"
+    },
+    {
+      "project": "civ7-cli",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-cli",
+      "target": "test"
+    },
+    {
+      "project": "civ7-sdk",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-sdk",
+      "target": "check:tools"
+    },
+    {
+      "project": "civ7-sdk",
+      "target": "test"
+    },
+    {
+      "project": "civ7-playground",
+      "target": "build"
+    },
+    {
+      "project": "civ7-playground",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-playground",
+      "target": "test"
+    },
+    {
+      "project": "civ7-docs",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-docs",
+      "target": "test"
+    },
+    {
+      "project": "cli-data",
+      "target": "check:test"
+    },
+    {
+      "project": "cli-data",
+      "target": "test"
+    },
+    {
+      "project": "cli-docs",
+      "target": "check:test"
+    },
+    {
+      "project": "cli-docs",
+      "target": "test"
+    },
+    {
+      "project": "cli-git-mod",
+      "target": "check:test"
+    },
+    {
+      "project": "cli-git-mod",
+      "target": "test"
+    },
+    {
+      "project": "plugin-files",
+      "target": "check:contract"
+    },
+    {
+      "project": "plugin-files",
+      "target": "check:test"
+    },
+    {
+      "project": "plugin-files",
+      "target": "test"
+    },
+    {
+      "project": "plugin-git",
+      "target": "check:contract"
+    },
+    {
+      "project": "plugin-git",
+      "target": "check:test"
+    },
+    {
+      "project": "plugin-git",
+      "target": "test"
+    },
+    {
+      "project": "civ7-mod-format",
+      "target": "check:contract"
+    },
+    {
+      "project": "civ7-mod-format",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-mod-format",
+      "target": "test"
+    },
+    {
+      "project": "civ7-mod-install",
+      "target": "check:contract"
+    },
+    {
+      "project": "civ7-mod-install",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-mod-install",
+      "target": "test"
+    },
+    {
+      "project": "plugin-graph",
+      "target": "check:test"
+    },
+    {
+      "project": "plugin-graph",
+      "target": "test"
+    },
+    {
+      "project": "civ7-map-policy",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-map-policy",
+      "target": "test"
+    },
+    {
+      "project": "civ7-map-policy-tools",
+      "target": "check:tools"
+    },
+    {
+      "project": "civ7-map-policy-tools",
+      "target": "generated:check"
+    },
+    {
+      "project": "civ7-map-policy-tools",
+      "target": "test"
+    },
+    {
+      "project": "mapgen-studio-ui",
+      "target": "verify"
+    },
+    {
+      "project": "mapgen-viz",
+      "target": "check:test"
+    },
+    {
+      "project": "mod-dacia",
+      "target": "build"
+    },
+    {
+      "project": "mod-dacia",
+      "target": "check:test"
+    },
+    {
+      "project": "mod-dacia",
+      "target": "test"
+    },
+    {
+      "project": "mapgen-metrics",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-config",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-config",
+      "target": "test"
+    },
+    {
+      "project": "mapgen-core",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-core",
+      "target": "check:tools"
+    },
+    {
+      "project": "mapgen-core",
+      "target": "test"
+    },
+    {
+      "project": "mapgen-diagnostics",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-studio",
+      "target": "verify"
+    },
+    {
+      "project": "mapgen-studio",
+      "target": "test"
+    },
+    {
+      "project": "mapgen-studio",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "mapgen-studio",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "plugin-mods",
+      "target": "check:contract"
+    },
+    {
+      "project": "plugin-mods",
+      "target": "check:test"
+    },
+    {
+      "project": "plugin-mods",
+      "target": "test"
+    },
+    {
+      "project": "studio-run-workspace",
+      "target": "check:test"
+    },
+    {
+      "project": "studio-run-workspace",
+      "target": "check:tools"
+    },
+    {
+      "project": "studio-run-workspace",
+      "target": "test"
+    },
+    {
+      "project": "resource-civ7-tuner",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "provider-civ7-tuner-local-socket",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "provider-civ7-tuner-local-socket",
+      "target": "test"
+    },
+    {
+      "project": "resource-window-capture",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "provider-window-capture-macos-screencapturekit",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "swooper-physics",
+      "target": "check:tools"
+    },
+    {
+      "project": "swooper-physics",
+      "target": "check:test"
+    },
+    {
+      "project": "swooper-physics",
+      "target": "test"
+    },
+    {
+      "project": "swooper-physics",
+      "target": "test:catalog"
+    },
+    {
+      "project": "swooper-physics-mod",
+      "target": "check:test"
+    },
+    {
+      "project": "swooper-physics-mod",
+      "target": "test"
+    },
+    {
+      "project": "civ7-cli",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "civ7-cli",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "cli-game",
+      "target": "check:test"
+    },
+    {
+      "project": "cli-game",
+      "target": "test"
+    },
+    {
+      "project": "cli-game",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "cli-game",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "cli-mapgen",
+      "target": "check:test"
+    },
+    {
+      "project": "cli-mapgen",
+      "target": "test"
+    },
+    {
+      "project": "cli-mapgen",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "cli-mapgen",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "cli-data",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "cli-data",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "cli-docs",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "cli-docs",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "cli-git-mod",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "cli-git-mod",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "civ7-controller-wire",
+      "target": "check:contract"
+    },
+    {
+      "project": "civ7-controller-wire",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-controller-wire",
+      "target": "test"
+    },
+    {
+      "project": "civ7-controller-link",
+      "target": "check:contract"
+    },
+    {
+      "project": "civ7-controller-link",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-controller-link",
+      "target": "test"
+    },
+    {
+      "project": "civ7-controller-link",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "civ7-controller-link",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "civ7-controller",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-controller",
+      "target": "test"
+    },
+    {
+      "project": "civ7-controller-mod",
+      "target": "test"
+    },
+    {
+      "project": "civ7-play",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-play",
+      "target": "test"
+    },
+    {
+      "project": "civ7-play",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "civ7-play",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "civ7-operations",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-operations",
+      "target": "test"
+    },
+    {
+      "project": "civ7-operations",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "civ7-operations",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "civ7-local-api",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "civ7-daemon",
+      "target": "check:test"
+    },
+    {
+      "project": "civ7-daemon",
+      "target": "test"
+    },
+    {
+      "project": "civ7-daemon",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "civ7-daemon",
+      "target": "diagnostics:effect:test"
+    },
+    {
+      "project": "civ7-daemon",
+      "target": "test:runtime"
+    },
+    {
+      "project": "civ7-daemon",
+      "target": "test:controller"
+    },
+    {
+      "project": "web-mapgen-studio",
+      "target": "check:worker"
+    },
+    {
+      "project": "mapgen-studio-ui",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-studio-ui",
+      "target": "check:tools"
+    },
+    {
+      "project": "mapgen-studio-ui",
+      "target": "test"
+    },
+    {
+      "project": "mapgen-studio",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-studio",
+      "target": "check:tools"
+    },
+    {
+      "project": "swooper-map-realization",
+      "target": "check:contract"
+    },
+    {
+      "project": "swooper-map-realization",
+      "target": "check:test"
+    },
+    {
+      "project": "swooper-map-realization",
+      "target": "test"
+    },
+    {
+      "project": "civ7-daemon",
+      "target": "test:installed-program"
+    }
+  ],
+  "owners": [
+    {
+      "owner": "civ7-adapter",
+      "root": "packages/civ7-adapter",
+      "instance": {
+        "id": "civ7-adapter",
+        "blueprint": "package",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "b19fd8f15b214cf62b8e3436e47f14212e090ee50ad531fb5d2d89fc05e44577"
+      },
+      "overlay": "e6b0e080e5ab8bc540a62581304df8244bc30387b9a30f0d8f51cd806f3f9ea1"
+    },
+    {
+      "owner": "civ7-api-materializer",
+      "root": "apps/civ7-api-materializer",
+      "instance": {
+        "id": "civ7-api-materializer",
+        "blueprint": "app",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "69b81e5262b0dcc7e7bef8c9b3ce0756ffc6b745a6f1cc1d95d17ae0ab2d87f4"
+      },
+      "overlay": "361f023574403da5fd34165f57d83e8dae5c872419066cdbfeb44af506dbfa26"
+    },
+    {
+      "owner": "civ7-cli",
+      "root": "apps/cli",
+      "instance": {
+        "id": "civ7-cli",
+        "blueprint": "app",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "256b1ccc66ff3925d35f432ded369f2133cca03a81096874a658cbc2225bf28d"
+      }
+    },
+    {
+      "owner": "civ7-config",
+      "root": "packages/config",
+      "instance": {
+        "id": "civ7-config",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "a044d88ae85311663e70a02590e404c9afdde4afc56f11bb40299b2e7885b6c0"
+      }
+    },
+    {
+      "owner": "civ7-controller",
+      "root": "services/civ7-controller",
+      "instance": {
+        "id": "civ7-controller",
+        "blueprint": "service",
+        "version": 8,
+        "source": "@habitat-ai/sdk",
+        "sha256": "b078b9000b51841ada6a8ca194f1c6186e2cfaf080c66b5b784632c46d6ce748"
+      }
+    },
+    {
+      "owner": "civ7-controller-link",
+      "root": "packages/civ7-controller-link",
+      "instance": {
+        "id": "civ7-controller-link",
+        "blueprint": "package",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "f772914e9cda719e405c87b59f0a6199f4588b1db02329b3a166fb2f7b038b33"
+      }
+    },
+    {
+      "owner": "civ7-controller-mod",
+      "root": "apps/civ7-controller-mod",
+      "instance": {
+        "id": "civ7-controller-mod",
+        "blueprint": "app",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "73cddd4bba9ff8eb5d41eedb1b18941ee368d14607af497a3c6e28e90d5b8fdd"
+      }
+    },
+    {
+      "owner": "civ7-controller-wire",
+      "root": "packages/civ7-controller-wire",
+      "instance": {
+        "id": "civ7-controller-wire",
+        "blueprint": "package",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "c6fd8ae0442952f884b93a4b3d88a0d355b9bd2e03a63d1882e19a83564e46e5"
+      }
+    },
+    {
+      "owner": "civ7-daemon",
+      "root": "apps/civ7-daemon",
+      "instance": {
+        "id": "civ7-daemon",
+        "blueprint": "app",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "252560d0a8126586d2caa0305a0a01a577b1da54887cd938bbdf8e394d474c83"
+      }
+    },
+    {
+      "owner": "civ7-docs",
+      "root": "apps/docs-authoring",
+      "instance": {
+        "id": "civ7-docs",
+        "blueprint": "app",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "29e02d1d239c4b2043b407fc60c03bf90aeedf46b2c4767525119c9af3baddda"
+      },
+      "overlay": "2d4873f3e2bf4c4a2a6964e9c94342098251138898ed0d18437e1331e2263a30"
+    },
+    {
+      "owner": "civ7-game-api",
+      "root": "packages/civ7-game-api",
+      "instance": {
+        "id": "civ7-game-api",
+        "blueprint": "package",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "69b5d00de2a20bba84281dab87ae2e31134c694d8ff0ffff8c855c76427cc311"
+      },
+      "overlay": "aac70caa31b1f19c776bf6a72d84ec12551b06070a7f6f374c57a1c1fe4fdec6"
+    },
+    {
+      "owner": "civ7-local-api",
+      "root": "plugins/server/internal/civ7-local",
+      "instance": {
+        "id": "civ7-local-api",
+        "blueprint": "plugin",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "5efcca507f8e508120fe944251ad0a561d5961bc427e85bdbb1706e402833b74"
+      }
+    },
+    {
+      "owner": "civ7-map-policy",
+      "root": "packages/civ7-map-policy",
+      "instance": {
+        "id": "civ7-map-policy",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "a256e7920c01523e49ffcf4c6d021a5894a2ca4e62e15ca41ae0262b882a0481"
+      },
+      "overlay": "d2f417e234b4af0752d3408f3d3396dfc975e5e223301a190a9ffe1e2edc648c"
+    },
+    {
+      "owner": "civ7-map-policy-tools",
+      "root": "packages/civ7-map-policy-tools",
+      "instance": {
+        "id": "civ7-map-policy-tools",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "e756268cfe0f93e0137fccf10ef581c7e9dc004179e907fa6c7b16fffa7cded5"
+      }
+    },
+    {
+      "owner": "civ7-mod-format",
+      "root": "packages/civ7-mod-format",
+      "instance": {
+        "id": "civ7-mod-format",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "21e1c8ff2bb1f45a1ff94cd84244e2f5f8171cf3a83b06f716e5a3aaaf60dd32"
+      }
+    },
+    {
+      "owner": "civ7-mod-install",
+      "root": "packages/civ7-mod-install",
+      "instance": {
+        "id": "civ7-mod-install",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "88c0b7c20ac80c640932770fd2d08ce981875cca9fb5fcb48ee8862bb4082c23"
+      }
+    },
+    {
+      "owner": "civ7-operations",
+      "root": "services/civ7-operations",
+      "instance": {
+        "id": "civ7-operations",
+        "blueprint": "service",
+        "version": 8,
+        "source": "@habitat-ai/sdk",
+        "sha256": "fc50c2198acf93934c8f23d88797b5841de3cedbdc95155fc22dc2fd78866d41"
+      }
+    },
+    {
+      "owner": "civ7-play",
+      "root": "services/civ7-play",
+      "instance": {
+        "id": "civ7-play",
+        "blueprint": "service",
+        "version": 8,
+        "source": "@habitat-ai/sdk",
+        "sha256": "1f64ce15dc6cbae4c1e4ecece40c987b0c1677bd14561e31d87386a06daef990"
+      }
+    },
+    {
+      "owner": "civ7-playground",
+      "root": "apps/playground",
+      "instance": {
+        "id": "civ7-playground",
+        "blueprint": "app",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "6aae33ad15af826ebfa9fb2903b8db4c49874d8febed4ffec96c843330996645"
+      }
+    },
+    {
+      "owner": "civ7-sdk",
+      "root": "packages/sdk",
+      "instance": {
+        "id": "civ7-sdk",
+        "blueprint": "package",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "1152f77f96c110c235e78ee76dd66fbd580afa9995ad85bce53df5e102e3bf8b"
+      },
+      "overlay": "f6147d9db23e8c25644c810b9d6ca77318d10c4d300c388e517b77aaeb971e0e"
+    },
+    {
+      "owner": "civ7-workspace",
+      "root": ".",
+      "overlay": "b64209adf30bc53dd42172085d5efe20e904d85e3b9f558d8be97745acbd2e0e"
+    },
+    {
+      "owner": "cli-data",
+      "root": "plugins/cli/topics/data",
+      "instance": {
+        "id": "cli-data",
+        "blueprint": "plugin-cli-topic",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "7bfad84c5a7e86497eeca848d16db834d14aec3762bf3884d868d4ee2d08b060"
+      }
+    },
+    {
+      "owner": "cli-docs",
+      "root": "plugins/cli/topics/docs",
+      "instance": {
+        "id": "cli-docs",
+        "blueprint": "plugin-cli-topic",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "be49c80901554c687fc1fd17689e71bf19ca12cca74ac2108df26c834933d98f"
+      }
+    },
+    {
+      "owner": "cli-game",
+      "root": "plugins/cli/topics/game",
+      "instance": {
+        "id": "cli-game",
+        "blueprint": "plugin-cli-topic",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "56b5ad3d6d50f93e7b0a1a38000b58c46bbabb4fffcf1c4d2835bf774f8b25c2"
+      }
+    },
+    {
+      "owner": "cli-git-mod",
+      "root": "plugins/cli/topics/git-mod",
+      "instance": {
+        "id": "cli-git-mod",
+        "blueprint": "plugin-cli-topic",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "802b0efee638c3e1907ae46edc5be60614ffe1e7c1295a1832029bef1980c2c8"
+      }
+    },
+    {
+      "owner": "cli-mapgen",
+      "root": "plugins/cli/topics/mapgen",
+      "instance": {
+        "id": "cli-mapgen",
+        "blueprint": "plugin-cli-topic",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "6b45b218b357abe74005b02e00088968fa884ea74ba9982f2d7eb253bf38ee0a"
+      }
+    },
+    {
+      "owner": "mapgen-config",
+      "root": "packages/mapgen-config",
+      "instance": {
+        "id": "mapgen-config",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "68850f08c67ccbc7ad7c2794eb8990ea5b797c8ada3f4ad05eefa1bdf053c159"
+      }
+    },
+    {
+      "owner": "mapgen-core",
+      "root": "packages/mapgen-core",
+      "instance": {
+        "id": "mapgen-core",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "73c76f27db79a4e17f3a607a7378caa1159d22afd19f7dd4a01c6140d0cb0d87"
+      },
+      "overlay": "84964f33d89575421283e6d8399495802d14ed04d1a7d69f6e4ee2669ff4dd04"
+    },
+    {
+      "owner": "mapgen-diagnostics",
+      "root": "packages/mapgen-diagnostics",
+      "instance": {
+        "id": "mapgen-diagnostics",
+        "blueprint": "package",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "a718ccf3e53d3b2f6a2760240aea8395e725a7369df07e0d6c1a7bc6cb58a255"
+      }
+    },
+    {
+      "owner": "mapgen-metrics",
+      "root": "packages/mapgen-metrics",
+      "instance": {
+        "id": "mapgen-metrics",
+        "blueprint": "package",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "45b1a26699f39ea8ddc1a093c76b8b97898c02bc6e837033b0ac5b5980d9fc04"
+      }
+    },
+    {
+      "owner": "mapgen-studio",
+      "root": "apps/mapgen-studio",
+      "instance": {
+        "id": "mapgen-studio",
+        "blueprint": "app",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "fdcb65eef5f6cf080f060ca3fb347971393ddcd52cce11b616bc8031dc2a9289"
+      }
+    },
+    {
+      "owner": "mapgen-studio-ui",
+      "root": "packages/mapgen-studio-ui",
+      "instance": {
+        "id": "mapgen-studio-ui",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "435729fcdf40f4467042b889206b80677e4d0a2fe58a9f5073e07e08855d73c5"
+      }
+    },
+    {
+      "owner": "mapgen-viz",
+      "root": "packages/mapgen-viz",
+      "instance": {
+        "id": "mapgen-viz",
+        "blueprint": "package",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "81fb9a33a2f1987b1a09114dd472470fa02865c4a4c457ce9f3304d918704266"
+      }
+    },
+    {
+      "owner": "mod-dacia",
+      "root": "apps/dacia-civ-mod",
+      "instance": {
+        "id": "mod-dacia",
+        "blueprint": "app",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "50e1707f1b08301490de984e83fa4c3a8b2fda10df663c8032df1233a9938384"
+      }
+    },
+    {
+      "owner": "plugin-files",
+      "root": "packages/plugin-files",
+      "instance": {
+        "id": "plugin-files",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "dde079d6b60dfa126a6e2b4751a1207f89f15c37f90f3b656ed1cf2ed769c634"
+      }
+    },
+    {
+      "owner": "plugin-git",
+      "root": "packages/plugin-git",
+      "instance": {
+        "id": "plugin-git",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "4629985cabf0b1d80d1295903357c95438e1716175e1814b64dbae482bf803b4"
+      }
+    },
+    {
+      "owner": "plugin-graph",
+      "root": "packages/civ7-xml-graph",
+      "instance": {
+        "id": "plugin-graph",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "e496fa7a6dc3015e503ecddd6537129216a985e698e4485343291b0a42974fb2"
+      }
+    },
+    {
+      "owner": "plugin-mods",
+      "root": "packages/plugin-mods",
+      "instance": {
+        "id": "plugin-mods",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "1daff4c091f49f5d745e573ea3196c65762f6cf729f00a845f8d3d39b6d8f308"
+      }
+    },
+    {
+      "owner": "provider-civ7-tuner-local-socket",
+      "root": "resources/civ7-tuner/providers/local-socket",
+      "instance": {
+        "id": "civ7-tuner-local-socket",
+        "blueprint": "provider",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "051d9408ee3291c59c6774360a2cd1d0bd3ae6fb6b3741662a062af08ef2cd5d"
+      },
+      "overlay": "75aa662bb70b5bae9331b12e334f1eeb5526d4cbb076add22907dd0c09847ef9"
+    },
+    {
+      "owner": "provider-window-capture-macos-screencapturekit",
+      "root": "resources/window-capture/providers/macos-screencapturekit",
+      "instance": {
+        "id": "window-capture-macos-screencapturekit",
+        "blueprint": "provider",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "a7bd2f081db49f82491e4d4de07f8f29feaab53054bbad36d2ca856e76d0eeaa"
+      },
+      "overlay": "9aee66da9d70b8671907f597489e79230c69694a3a0a9ce3169636c2606eb772"
+    },
+    {
+      "owner": "resource-civ7-tuner",
+      "root": "resources/civ7-tuner",
+      "instance": {
+        "id": "civ7-tuner",
+        "blueprint": "resource",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "b27dc5ec58862acf320e15eead2392ce1f8c4cb70d46adc628d09efdf0e3a87f"
+      }
+    },
+    {
+      "owner": "resource-window-capture",
+      "root": "resources/window-capture",
+      "instance": {
+        "id": "window-capture",
+        "blueprint": "resource",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "c2fea5ebe8aba00e207c392daa02117cfff08b93b3a228b073c235cfe3bfb06e"
+      }
+    },
+    {
+      "owner": "studio-run-workspace",
+      "root": "packages/studio-run-workspace",
+      "instance": {
+        "id": "studio-run-workspace",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "e5d5d9c7be12b7479da5f72b3ff2c617109fce57b01ac9f1fef7d4e7838f400a"
+      }
+    },
+    {
+      "owner": "swooper-map-realization",
+      "root": "packages/swooper-map-realization",
+      "instance": {
+        "id": "swooper-map-realization",
+        "blueprint": "package",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "674f82a17351f69078817d4c53ccad216038cd316bd736ef799d4d7473e1fbfa"
+      },
+      "overlay": "ba9f6163fda4d352cfa55c72b518fbbd7d470b7acd8bbcdbf8d5d93e69a4843c"
+    },
+    {
+      "owner": "swooper-physics",
+      "root": "packages/swooper-physics",
+      "instance": {
+        "id": "swooper-physics",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "9b5862bfdf1bc11dbe18d69d0dc99410702e99d5020861345984277a2c0a5065"
+      },
+      "overlay": "391531fa1147fad3ead14724939257ce51f3ab8f0d33591325902d031a2d22ea"
+    },
+    {
+      "owner": "swooper-physics-mod",
+      "root": "apps/swooper-physics-map-mod",
+      "instance": {
+        "id": "swooper-physics-mod",
+        "blueprint": "app",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "103a52d802e7af6069688799d01eac5a0594734e4f10bacecada2916fea636f2"
+      }
+    },
+    {
+      "owner": "web-mapgen-studio",
+      "root": "plugins/web/app/mapgen-studio",
+      "instance": {
+        "id": "web-mapgen-studio",
+        "blueprint": "plugin",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "fa21c2e8df74dbfb1b580ff787dbaaba2c076cc06baf584f915d7af8aa2b6a06"
+      }
+    }
+  ]
+}

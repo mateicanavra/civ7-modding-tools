@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useLatestRef } from "../../src/app/hooks/useLatestRef";
+import { useLatestRef } from "@/app/hooks/useLatestRef";
 import "./_setup";
 
 /**

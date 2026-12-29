@@ -2,7 +2,7 @@ schemaVersion = 1
 
 [[scopes]]
 name = "map-mod-realization-proof"
-root = "apps/mods/map/*/test"
+root = "apps/*-map-mod/test"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -17,7 +17,7 @@ required = [
 
 [[scopes]]
 name = "map-mod-realization-artifact-proof"
-root = "apps/mods/map/*/test/artifact"
+root = "apps/*-map-mod/test/artifact"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -25,7 +25,7 @@ required = ["*.test.ts"]
 
 [[scopes]]
 name = "map-mod-realization-deployment-proof"
-root = "apps/mods/map/*/test/deployment"
+root = "apps/*-map-mod/test/deployment"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -33,7 +33,7 @@ required = ["*.test.ts"]
 
 [[scopes]]
 name = "map-mod-realization-runtime-proof"
-root = "apps/mods/map/*/test/runtime"
+root = "apps/*-map-mod/test/runtime"
 kind = "directory"
 mode = "closed"
 allowEmpty = false
@@ -44,7 +44,7 @@ required = [
 
 [[scopes]]
 name = "map-mod-realization-live-proof"
-root = "apps/mods/map/*/test/live"
+root = "apps/*-map-mod/test/live"
 kind = "directory"
 mode = "closed"
 allowEmpty = false

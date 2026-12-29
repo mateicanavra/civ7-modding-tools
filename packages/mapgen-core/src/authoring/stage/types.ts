@@ -59,9 +59,7 @@ type StageCompileFn<
 
 /** Author-facing configuration layer exposed by one stage. */
 export type StageAuthoringConfigLayer =
-  | "configurationless"
-  | "semantic-public-config"
-  | "internal-step-config";
+  "configurationless" | "semantic-public-config" | "internal-step-config";
 
 /** Runtime step identity projected into generated stage-authoring metadata. */
 export type StageAuthoringRuntimeStep<StepId extends string = string> = Readonly<{

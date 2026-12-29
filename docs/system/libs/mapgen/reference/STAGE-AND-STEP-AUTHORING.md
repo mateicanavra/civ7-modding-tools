@@ -60,7 +60,7 @@ stage-local artifact catalogs as compatibility surfaces.
 import { artifacts as hydrologyHydrographyArtifacts } from "../../../../../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as morphologyLandformsArtifacts } from "../../../../../../../domain/morphology/modules/landforms/artifacts/index.js";
 import { artifacts as morphologyShelfArtifacts } from "../../../../../../../domain/morphology/modules/shelf/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 import { STANDARD_COMPLETIONS } from "../../../../../completions.js";
 
@@ -128,7 +128,7 @@ occurrence; `MapContext` never exposes the raw adapter.
 Representative example (createStep boundary; excerpt; see full file in anchors):
 
 ```ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 /** Projects admitted river evidence into Civ7 and captures engine readback. */
@@ -191,5 +191,5 @@ topology by sorting or repairing the authored recipe.
 - Config compilation uses StageContractAny/StepModuleAny: `packages/mapgen-core/src/compiler/recipe-compile.ts`
 - Recipe DAG projection: `packages/mapgen-core/src/authoring/recipe/dag.ts`
 - Policy: schemas and validation: `docs/system/libs/mapgen/policies/SCHEMAS-AND-VALIDATION.md`
-- Example step config (contract + artifacts): `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/config.ts`
-- Example step module (createStep boundary): `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/step.ts`
+- Example step config (contract + artifacts): `packages/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/config.ts`
+- Example step module (createStep boundary): `packages/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/step.ts`

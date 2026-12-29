@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "civ7-local-api"
+ownerProject = "civ7-local-api"
+blueprint = "plugin"
+blueprintVersion = 2
+
+[roots]
+project = "plugins/server/internal/civ7-local"
+
+[selections]

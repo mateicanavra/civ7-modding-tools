@@ -1,0 +1,37 @@
+import { clamp01 } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+
+import { rampDown01, rampUp01 } from "../../../../model/policy/feature-score-selection.js";
+import Contract from "../../contract.js";
+import StrategyDefinition from "./config.js";
+
+/** Requires hydromorphic substrate proxy, then favors moist, frozen cold terrain. */
+const coldHydromorphicStrategy = createStrategy(Contract, StrategyDefinition, {
+  run: (input, config) => {
+    const size = input.width * input.height;
+
+    const score01 = new Float32Array(size);
+
+    for (let i = 0; i < size; i++) {
+      if (input.landMask[i] === 0) continue;
+      if (input.hydromorphicMask[i] === 0) continue;
+
+      // The hydromorphic proxy admits wet substrate, not measured peat chemistry.
+      // Cold climate alone must not create bog intents on well-drained terrain;
+      // generic soil fertility is not a bog nutrient prerequisite.
+      const waterSuit = rampUp01(input.water01[i], config.waterMin01, 1);
+      const coldSuit = rampDown01(
+        input.surfaceTemperature[i],
+        config.tempColdMaxC,
+        config.tempWarmMaxC
+      );
+      const freezeSuit = rampUp01(input.freezeIndex[i], config.freezeMin01, 1);
+
+      score01[i] = clamp01(waterSuit * coldSuit * freezeSuit);
+    }
+
+    return { score01 };
+  },
+});
+
+export default coldHydromorphicStrategy;

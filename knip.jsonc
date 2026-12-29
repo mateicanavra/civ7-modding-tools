@@ -5,7 +5,9 @@
   // The root catalog is repository vendor-plane authority. A version remains valid even
   // while no current project selects it directly during an atomic vendor migration.
   "ignoreIssues": {
-    "package.json": ["catalog"]
+    "package.json": ["catalog"],
+    // Without root middleware, service and impl export the same builder.
+    "services/*/src/service/impl.ts": ["duplicates"]
   },
   "workspaces": {
     ".": {
@@ -13,9 +15,16 @@
       // Habitat acquires the pinned Grit binary through provider construction. TypeBox
       // supports root-level TypeScript references, while string-width deliberately anchors
       // the yargs 17 CommonJS dependency path.
-      "ignoreDependencies": ["@getgrit/cli", "oclif", "string-width", "typebox"],
+      // @effect/tsgo embeds the plugin named in tsconfig.base.json.
+      "ignoreDependencies": [
+        "@effect/language-service",
+        "@getgrit/cli",
+        "oclif",
+        "string-width",
+        "typebox"
+      ],
       "biome": {
-        "config": ["biome.json", "biome.effect.json"]
+        "config": ["biome.json"]
       },
       "nx": {
         "config": [
@@ -34,19 +43,35 @@
         ]
       }
     },
-    "apps/docs": {
-      // Mintlify resolves rooted snippet imports from the docs workspace.
-      "entry": ["snippets/**/*.{js,jsx,ts,tsx}"],
-      "ignoreDependencies": ["mintlify"]
+    "apps/civ7-controller-mod": {
+      // The compiler selects both game realm roots dynamically.
+      "entry": ["src/game.ts", "src/shell.ts"]
+    },
+    "apps/civ7-daemon": {
+      // Studio's browser acceptance launches this isolated host as a subprocess.
+      "entry": ["test/runtime/browser-session.ts"]
+    },
+    "services/civ7-controller": {
+      "entry": ["test/mechanics/contract/*.typecheck.ts"]
+    },
+    "packages/civ7-controller-link": {
+      "entry": ["test/contract/*.typecheck.ts"]
+    },
+    "packages/civ7-controller-wire": {
+      "entry": ["test/contract/*.typecheck.ts"]
     },
     "apps/mapgen-studio": {
-      "entry": ["test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}"]
+      "entry": [
+        "test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}",
+        "test/acceptance/river-fixture.ts",
+        "test/acceptance/studio-save.ts"
+      ]
     },
     "apps/playground": {
       // Each checked-in SDK example is an independently executable authoring entrypoint.
       "entry": ["src/examples/*.ts"]
     },
-    "plugins/mod/map/swooper-physics": {
+    "packages/swooper-physics": {
       // Closed Habitat kinds make these declaration-only gateways intentional public
       // entrypoints even when the current recipe graph does not import every owner.
       "entry": [
@@ -58,22 +83,27 @@
         "src/domain/*/modules/*/artifacts/index.ts",
         "test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}",
         // Standalone receipt/extraction commands are invoked externally, not by recipe imports.
-        "scripts/compare-coherence.ts",
+        "src/tools/compare-coherence.ts",
         "test/recipes/swooper-physics-standard/fixtures/earth/extract.ts",
         "test/recipes/swooper-physics-standard/fixtures/earth-thermal/height-capture.ts",
         "test/recipes/swooper-physics-standard/fixtures/earth-thermal/response-capture.ts"
       ]
     },
-    "apps/mods/map/swooper-physics": {
-      // Nx already exposes the app entrypoints. Knip needs the uncached live proof and
-      // cannot observe the compiler's dynamic resolution of uri-js into an esbuild module.
+    "packages/swooper-map-realization": {
+      // The compiler resolves the bootstrap and uri-js during the build. Probe builders
+      // reference the diagnostic registrations in generated game source.
       "entry": [
-        "test/live/*.live.test.ts",
-        // Diagnostic builders import these registrations through generated native source strings.
-        "test/runtime/elevation-contract-map.fixture.ts",
-        "test/runtime/river-contract-map.fixture.ts"
+        "src/index.ts",
+        "src/map-script/program.ts",
+        "test/contract/public-surface.typecheck.ts",
+        "test/controls/implementation.mjs",
+        "test/semantics/elevation-contract-map.fixture.ts",
+        "test/semantics/river-contract-map.fixture.ts"
       ],
       "ignoreDependencies": ["uri-js"]
+    },
+    "apps/swooper-physics-map-mod": {
+      "entry": ["test/live/*.live.test.ts"]
     },
     "resources/civ7-tuner": {
       "entry": ["test/**/*.typecheck.ts"]
@@ -85,13 +115,28 @@
       // Habitat compiles this declaration-only public contract independently.
       "entry": ["test/contract/*.typecheck.ts"]
     },
-    "packages/civ7-api": {
+    "packages/civ7-game-api": {
       // Habitat selects these independently compiled realm and public-surface contracts.
       "entry": ["test/contract/*.typecheck.ts"],
       // Generated declarations are exact protected vendor evidence. Projection currentness
       // and semantic contracts own them; dead-code analysis must not reinterpret their
       // unresolved Civ7 runtime module IDs as workspace imports.
       "ignore": ["src/generated/**/*.d.ts"]
+    },
+    "packages/civ7-mod-format": {
+      "entry": ["test/contract/*.typecheck.ts"]
+    },
+    "packages/plugin-files": {
+      "entry": ["test/contract/*.typecheck.ts"]
+    },
+    "packages/plugin-git": {
+      "entry": ["test/contract/*.typecheck.ts"]
+    },
+    "packages/plugin-mods": {
+      "entry": ["test/contract/*.typecheck.ts"]
+    },
+    "packages/civ7-mod-install": {
+      "entry": ["test/contract/*.typecheck.ts"]
     },
     "packages/civ7-map-policy": {
       // Generated setup policy is inspected through its source generator and currentness
@@ -118,17 +163,24 @@
     "packages/mapgen-core": {
       "entry": ["test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}"]
     },
+    "packages/mapgen-config": {
+      "entry": ["test/contract/*.typecheck.ts"]
+    },
     "packages/mapgen-metrics": {
-      "entry": ["test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}"]
+      "entry": ["test/contract/*.typecheck.ts"]
     },
     "packages/mapgen-studio-ui": {
-      "entry": ["src/styles/fonts.css", "test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}"],
+      "entry": [
+        "src/styles/fonts.css",
+        "test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}",
+        "test/storybook/{main.ts,preview.tsx,preview-env.d.ts}",
+        "src/**/*.stories.tsx"
+      ],
       // The light-canary commands intentionally load Playwright from the isolated,
-      // lockfile-owned .ds-sync tool environment. Nx owns the Storybook command,
-      // but Knip does not project binaries from its executor-less target string.
-      "ignoreDependencies": ["@storybook/test-runner", "playwright", "wait-on"]
+      // lockfile-owned .ds-sync tool environment.
+      "ignoreDependencies": ["playwright"]
     },
-    "packages/mapgen-studio-ui/.ds-sync": {
+    "scripts/mapgen-studio/.ds-sync": {
       "entry": [
         "package-*.mjs",
         "resync.mjs",
@@ -141,7 +193,7 @@
       "ignoreDependencies": ["@types/react"]
     },
     "packages/mapgen-viz": {
-      "entry": ["test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}"]
+      "entry": ["test/contract/*.typecheck.ts"]
     }
   }
 }

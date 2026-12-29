@@ -20,8 +20,8 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/recipes/*/stages/**/steps/*/**/!(*.test|*.spec|config).ts",
-        "plugins/mod/map/*/src/domain/**/ops/**/*.ts"
+        "packages/swooper-physics/src/recipes/*/stages/**/steps/*/**/!(*.test|*.spec|config).ts",
+        "packages/swooper-physics/src/domain/**/ops/**/*.ts"
       ]
     }
   ],
@@ -37,7 +37,7 @@
     "patternName": "prohibit_runtime_local_config_default_merging",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

@@ -1,20 +1,25 @@
-import { parseArtifactPresentation } from "@swooper/mapgen-studio-ui";
+import { parseArtifactPresentation } from "@civ7/mapgen-studio-ui";
 import { describe, expect, it } from "vitest";
-import { getRecipeDagId } from "../../src/recipes/catalog";
-import { createRecipeDagService } from "../../src/server/recipeDag/service";
-
-// APP-SIDE half of the recipe DAG artifact-presentation coverage (B5 split):
-// the pure parser/formatter unit tests moved to the package with the module
-// (packages/mapgen-studio-ui/test/artifactPresentation.test.ts); this corpus
-// contract test stays here because it pairs the APP's DAG service (the live
-// bundled standard recipe) with the package's public parser — a new artifact
-// added to the recipe without a semantic domain mapping fails HERE.
+import { getRecipeDagId, loadRecipeDag, STUDIO_RECIPE_ARTIFACTS } from "@/recipes/catalog";
 
 describe("recipe DAG artifact domain coverage", () => {
+  it.each(STUDIO_RECIPE_ARTIFACTS)(
+    "preserves the authored stage and step order for $id",
+    async ({ id, uiMeta }) => {
+      const dag = await loadRecipeDag(id);
+      expect(dag.recipeKey).toBe(getRecipeDagId(id));
+      expect(uiMeta.stages.length).toBeGreaterThan(0);
+      const order = (stage: { stageId: string; steps: readonly { fullStepId: string }[] }) => ({
+        stage: stage.stageId,
+        steps: stage.steps.map((step) => step.fullStepId),
+      });
+      expect(dag.stages.map(order)).toEqual(uiMeta.stages.map(order));
+    }
+  );
+
   it("classifies every bundled standard recipe artifact into a semantic icon domain", async () => {
-    const recipeDagId = getRecipeDagId("standard");
-    expect(recipeDagId).toBe("mod-swooper-maps/standard");
-    const dag = await createRecipeDagService().getRecipeDag(recipeDagId);
+    const dag = await loadRecipeDag("standard");
+    expect(dag.recipeKey).toBe("mod-swooper-maps/standard");
     const artifactIds = new Set<string>();
     for (const stage of dag.stages) {
       for (const artifact of stage.artifactRequires) artifactIds.add(artifact.id);

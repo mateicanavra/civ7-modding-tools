@@ -1,0 +1,148 @@
+import { type Static, Type } from "typebox";
+
+export const closed = { additionalProperties: false };
+export const Id = Type.String({
+  minLength: 1,
+  maxLength: 128,
+  description: "Opaque correlation or document identity.",
+});
+const count = { minimum: 0, maximum: 2147483647 };
+export const MapSelectionEvidence = Type.Object(
+  {
+    mapScript: Type.String({
+      minLength: 1,
+      pattern: "\\S",
+      description: "Exact map script selected in this shell document.",
+    }),
+    rowCount: Type.Integer({
+      ...count,
+      description: "Raw configuration Maps rows before filtering.",
+    }),
+    matchingRowCount: Type.Integer({
+      ...count,
+      description: "Rows whose File exactly equals the selected script.",
+    }),
+  },
+  closed
+);
+export type MapSelectionEvidence = Static<typeof MapSelectionEvidence>;
+const player = Type.Integer({ ...count, description: "An explicitly selected player." });
+const reportedPlayer = Type.Integer({
+  ...count,
+  minimum: -1,
+  description: "Native player ID, including the unassigned sentinel.",
+});
+const position = {
+  playerId: reportedPlayer,
+  turn: Type.Integer({ ...count, description: "Current native turn number." }),
+};
+export const TurnEvidence = Type.Object(
+  {
+    ...position,
+    hasSentTurnComplete: Type.Boolean({
+      description: "The game already received a local turn-complete request.",
+    }),
+    canUnreadyTurn: Type.Boolean({ description: "The action panel would unready this player." }),
+    endTurnDisabled: Type.Boolean({ description: "The ordinary action button is disabled." }),
+    autoplayActive: Type.Boolean({ description: "Autoplay has control." }),
+    canEndTurn: Type.Boolean({ description: "Action panel permits an end-turn request." }),
+  },
+  closed
+);
+export const AutoplayEvidence = Type.Object(
+  {
+    ...position,
+    isActive: Type.Boolean({ description: "Autoplay currently active." }),
+    turns: Type.Integer({ ...count, minimum: -1, description: "Native autoplay turn counter." }),
+    isPaused: Type.Boolean({ description: "Autoplay currently paused." }),
+    isPausedOrPending: Type.Boolean({ description: "Pause active or pending." }),
+    observeAsPlayer: reportedPlayer,
+    returnAsPlayer: reportedPlayer,
+  },
+  closed
+);
+const turns = Type.Integer({ ...count, minimum: 1, description: "Requested autoplay turn limit." });
+export const AutoplayOptions = Type.Object(
+  {
+    turns: Type.Optional(turns),
+    observeAsPlayer: Type.Optional(player),
+    returnAsPlayer: Type.Optional(player),
+    pause: Type.Optional(Type.Boolean({ description: "Requested pause state." })),
+  },
+  closed
+);
+export const NativeCall = Type.Union([
+  Type.Object({ field: Type.Literal("turns"), value: turns }, closed),
+  Type.Object(
+    {
+      field: Type.Union([Type.Literal("observeAsPlayer"), Type.Literal("returnAsPlayer")]),
+      value: player,
+    },
+    closed
+  ),
+  Type.Object(
+    { field: Type.Union([Type.Literal("pause"), Type.Literal("active")]), value: Type.Boolean() },
+    closed
+  ),
+  Type.Object({ field: Type.Literal("endTurn"), value: Type.Literal(true) }, closed),
+]);
+export type NativeCall = Static<typeof NativeCall>;
+export type TurnEvidence = Static<typeof TurnEvidence>;
+export type AutoplayEvidence = Static<typeof AutoplayEvidence>;
+export type AutoplayOptions = Static<typeof AutoplayOptions>;
+
+const applied = Type.Array(NativeCall, { maxItems: 5 });
+const preActivation = Type.Optional(AutoplayEvidence);
+export const TurnDispatch = Type.Union([
+  Type.Object({ kind: Type.Literal("dispatched"), before: TurnEvidence, applied }, closed),
+  Type.Object(
+    { kind: Type.Literal("indeterminate"), before: TurnEvidence, applied, attempted: NativeCall },
+    closed
+  ),
+]);
+export const AutoplayDispatch = Type.Union([
+  Type.Object(
+    { kind: Type.Literal("dispatched"), before: AutoplayEvidence, applied, preActivation },
+    closed
+  ),
+  Type.Object(
+    {
+      kind: Type.Literal("indeterminate"),
+      before: AutoplayEvidence,
+      applied,
+      attempted: NativeCall,
+      preActivation,
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      kind: Type.Literal("partial"),
+      before: AutoplayEvidence,
+      applied,
+      reason: Type.Union([Type.Literal("changed"), Type.Literal("unavailable")]),
+      observed: Type.Union([AutoplayEvidence, Type.Null()]),
+    },
+    closed
+  ),
+]);
+export type TurnDispatch = Static<typeof TurnDispatch>;
+export type AutoplayDispatch = Static<typeof AutoplayDispatch>;
+export {
+  CityEvidence,
+  CityQuery,
+  ComponentId,
+  NotificationsEvidence,
+  NotificationsQuery,
+  UnitEvidence,
+  UnitQuery,
+} from "./observations.js";
+export { matchesUnitPath, maxPathPlots, UnitPathEvidence, UnitPathQuery } from "./unit-path.js";
+export {
+  containsVisibilityBounds,
+  isVisibilityBounds,
+  MapGridEvidence,
+  VisibilityBounds,
+  VisibilityEvidence,
+  VisibilityQuery,
+} from "./visibility.js";

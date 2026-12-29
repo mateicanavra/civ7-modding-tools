@@ -1,0 +1,42 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-controller",
+  "tags": ["type:service", "role:servicepackage", "runtime:civ7-v8"],
+  "targets": {
+    "build": {
+      "command": "tsc -p tsconfig.build.json",
+      "options": {
+        "cwd": "services/civ7-controller"
+      },
+      "dependsOn": ["^build"],
+      "outputs": ["{projectRoot}/dist/**"]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json --noEmit",
+      "options": {
+        "cwd": "services/civ7-controller"
+      },
+      "dependsOn": ["^build"]
+    },
+    "check:test": {
+      "command": "tsc -p tsconfig.test.json --noEmit",
+      "options": {
+        "cwd": "services/civ7-controller"
+      },
+      "dependsOn": ["build"]
+    },
+    "test": {
+      "command": "node --experimental-strip-types --test test/behavior/instance.test.ts",
+      "options": {
+        "cwd": "services/civ7-controller"
+      },
+      "dependsOn": ["build"]
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

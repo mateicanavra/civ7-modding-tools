@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "plugin-files",
+  "tags": ["kind:plugin"],
+  "targets": {
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:contract", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    },
+    "check:contract": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "typescriptRuntime"],
+      "outputs": [],
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "packages/plugin-files",
+        "command": "tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext test/contract/file-operations.typecheck.ts"
+      }
+    }
+  }
+}

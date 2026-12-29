@@ -224,11 +224,13 @@
       - [REF narsil mcp](/system/libs/narsil-mcp/REF-narsil-mcp.md)
       - [SETUP narsil mcp](/system/libs/narsil-mcp/SETUP-narsil-mcp.md)
   - **Mods**
+    - [Dacia release](/system/mods/dacia.md)
     - **Swooper Maps**
       - [architecture](/system/mods/swooper-maps/architecture.md)
       - [vision](/system/mods/swooper-maps/vision.md)
       - **Adrs**
         - [adr 002 plot tagging adapter](/system/mods/swooper-maps/adrs/adr-002-plot-tagging-adapter.md)
         - [index](/system/mods/swooper-maps/adrs/index.md)
-  - **Sdk**
-    - [overview](/system/sdk/overview.md)
+  - **Mod authoring SDK**
+    - [Overview](/system/sdk/overview.md)
+    - [Testing](/system/sdk/testing.md)

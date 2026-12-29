@@ -71,7 +71,7 @@ Paths below are relative to the repository, not new ownership:
 
 | Owner | Changes |
 | --- | --- |
-| `packages/civ7-map-policy/scripts/generate.ts` | Schema-backed defaults and provenance; new landmass facts; delete modifier extraction; regenerate `src/civ7-tables.gen.ts` |
+| `packages/civ7-map-policy-tools/src/generate.ts` | Schema-backed defaults and provenance; new landmass facts; delete modifier extraction; regenerate `src/civ7-tables.gen.ts` |
 | `packages/civ7-map-policy/src/resources` | Refresh curated corpus facts and types/runtime IDs; delete modifier resolver and export; preserve curated dispositions |
 | Swooper resource-demand schemas, policy, contract, strategy and artifact | Admitted-resource minima, positive fractional weights, exact fact validation, unique-admission refusal; remove obsolete engine/minimum inputs |
 | Swooper site-selection contract and rotation strategy | Eligible positive-region minima and fractional rotation |

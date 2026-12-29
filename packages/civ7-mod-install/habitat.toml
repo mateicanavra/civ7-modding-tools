@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "civ7-mod-install"
+ownerProject = "civ7-mod-install"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/civ7-mod-install"
+
+[selections]
+contract = ["installation-plan"]
+semantics = ["installation-plan"]

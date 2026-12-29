@@ -12,14 +12,14 @@
   },
   "ownerProject": "civ7-workspace",
   "lane": "enforced",
-  "forbids": "map-mod realization source files outside their finite application, runtime, and map-script owners",
-  "why": "The released app blueprint closes the package-backed application root. This qualified map-mod overlay closes only the reusable Civ7 realization source interior: finite build and deploy entrypoints invoke qualified installation, runtime file planning, and one complete map-script kernel instead of accumulating root scripts, checked-in output, generated source, or CLI process dependencies.",
-  "remediate": "Place build and deploy entrypoints under src, host installation under src/runtime/adapters, pure realization mechanics under src/runtime, and the native adapter, setup capture, entrypoint, and compiler under src/runtime/map-script. Remove loose siblings, root scripts, tracked generated sources, checked-in mod output, and calls through a CLI process. Product-specific proof inventories belong to their owning niche rather than this kind law.",
+  "forbids": "map release sources outside the finite catalog, deployment and installation owners",
+  "why": "The release app stages an admitted catalog and installs the resulting tree. The shared renderer owns the embedded program. Run materialization belongs to the daemon.",
+  "remediate": "Keep build and deploy entrypoints under src, catalog staging in runtime/file-plan.ts and local installation in runtime/adapters. Move embedded code into the qualified Swooper realization.",
   "message": "Map-mod realizations must preserve their closed qualified source topology.",
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["apps/mods/map/*/src", "apps/mods/map/*/src/**"]
+      "patterns": ["apps/*-map-mod/src", "apps/*-map-mod/src/**"]
     }
   ],
   "supportFiles": {

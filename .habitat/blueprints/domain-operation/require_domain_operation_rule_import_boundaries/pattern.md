@@ -14,7 +14,7 @@ orchestration.
 language js(typescript)
 
 predicate disallowed_operation_rule_dependency($source) {
-  ! $source <: r"^[\"']?(?:@civ7/map-policy|@swooper/mapgen-core(?:/authoring(?:/contracts)?|/lib(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*)?|type-fest|\./(?:index|[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){3}model/(?:atoms/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)|policy/[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){5}model/(?:atoms/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)|policy/[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){4}[a-z0-9]+(?:-[a-z0-9]+)*/model/atoms/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)[\"']?$"
+  ! $source <: r"^[\"']?(?:@civ7/map-policy|@civ7/mapgen-core(?:/authoring(?:/contracts)?|/lib(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*)?|type-fest|\./(?:index|[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){3}model/(?:atoms/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)|policy/[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){5}model/(?:atoms/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)|policy/[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){4}[a-z0-9]+(?:-[a-z0-9]+)*/model/atoms/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)[\"']?$"
 }
 
 or {
@@ -32,22 +32,22 @@ or {
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
 import Contract from "../contract.js";
 
 export const contract = Contract;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
 import { artifacts } from "../../../artifacts/index.js";
 
 export const schema = artifacts.relief.schema;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
 import { recipe } from "../../../../../../recipes/standard/recipe.js";
 
 export const hiddenOrchestration = recipe;
 
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
 import type { ReliefWorkQueue } from "../types.js";
 
 export const queue = {} as ReliefWorkQueue;
@@ -56,8 +56,8 @@ export const queue = {} as ReliefWorkQueue;
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+// @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/rules/project.ts
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 import { classifyRelief } from "./classify-relief.js";
 import type { ReliefField } from "../../../model/atoms/relief-field.schema.js";
 import { RELIEF_POLICY } from "../../../model/policy/relief-policy.js";

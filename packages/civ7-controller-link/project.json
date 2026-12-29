@@ -1,0 +1,64 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-controller-link",
+  "tags": ["role:controller-binding"],
+  "targets": {
+    "build": {
+      "command": "tsc -p tsconfig.json",
+      "options": {
+        "cwd": "packages/civ7-controller-link"
+      },
+      "dependsOn": ["^build"],
+      "outputs": ["{projectRoot}/dist/**"]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json --noEmit",
+      "options": {
+        "cwd": "packages/civ7-controller-link"
+      },
+      "dependsOn": ["^build"]
+    },
+    "check:contract": {
+      "command": "tsc --ignoreConfig --types node --strict --skipLibCheck --noEmit --module NodeNext --target ES2022 test/contract/public-surface.typecheck.ts",
+      "options": {
+        "cwd": "packages/civ7-controller-link"
+      },
+      "dependsOn": ["build"]
+    },
+    "check:test": {
+      "command": "tsc -p test/tsconfig.json --noEmit",
+      "options": {
+        "cwd": "packages/civ7-controller-link"
+      },
+      "dependsOn": ["build"]
+    },
+    "test": {
+      "command": "node --experimental-strip-types --test test/semantics/dispatch.test.ts",
+      "options": {
+        "cwd": "packages/civ7-controller-link"
+      },
+      "dependsOn": ["build"]
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        "...",
+        "check:contract",
+        "check:test",
+        "test",
+        "diagnostics:effect",
+        "diagnostics:effect:test"
+      ],
+      "cache": false,
+      "outputs": []
+    },
+    "diagnostics:effect": {},
+    "diagnostics:effect:test": {
+      "dependsOn": ["build"],
+      "options": {
+        "command": "effect-tsgo tsc@7.1.2 --checkers 1 --noEmit --pretty false -p test/tsconfig.json",
+        "cwd": "{projectRoot}"
+      }
+    }
+  }
+}

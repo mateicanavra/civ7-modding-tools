@@ -1,8 +1,9 @@
-import SubtreePullBase from "../../../adapters/subtree/subtree-pull-base.js";
-
-export default class GitPull extends SubtreePullBase {
-  static summary = "Pull remote changes into a subtree";
-  static description = "Fetch and merge updates from the remote repository into the local subtree.";
-
-  protected domain = "git";
-}
+import type { Git } from "../../../operations.js";
+import { subtreePull } from "../../../subtree-pull.js";
+export default (git: Git) =>
+  subtreePull(git, {
+    id: "git:subtree:pull",
+    domain: "git",
+    summary: "Pull remote changes into a subtree",
+    description: "Fetch and merge updates from the remote repository into the local subtree.",
+  });

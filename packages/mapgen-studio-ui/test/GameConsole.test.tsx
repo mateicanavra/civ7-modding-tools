@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import type { RunInGameOperationStatus } from "@civ7/studio-contract";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameConsole, type GameConsoleProps } from "../src/components/panels/GameConsole.js";
@@ -44,12 +43,14 @@ function renderConsole(overrides: Partial<GameConsoleProps> = {}) {
   return document.body.innerHTML;
 }
 
+type RunDisplay = NonNullable<GameConsoleProps["runInGameStatus"]>;
+
 function renderWithStatus(
-  status: RunInGameOperationStatus,
+  status: RunDisplay,
   relation: "current" | "stale" | "unknown" = "unknown"
 ) {
   return renderConsole({
-    isRunInGameRunning: status.status === "running",
+    isRunInGameRunning: !["uncertain", "failed", "cancelled"].includes(status.phase),
     runInGameStatus: status,
     runInGameCurrentRelation: relation,
     onCopyRunInGameDiagnostics: vi.fn(),
@@ -77,7 +78,7 @@ type PrivateRunStatusLeakSentinel = Readonly<{
 
 function terminalStatusWithPrivateSentinels(
   terminalStatus: "failed" | "cancelled"
-): RunInGameOperationStatus & PrivateRunStatusLeakSentinel {
+): RunDisplay & PrivateRunStatusLeakSentinel {
   const privateSentinels = {
     command: "runInGame.start --source /private-sentinel/user/source.config.json",
     rawOutput: "Traceback: setup cannot see /tmp/private-deploy/Swooper.lua",
@@ -85,7 +86,7 @@ function terminalStatusWithPrivateSentinels(
     workspaceRoot: "/private-sentinel/user/run-workspace",
     materialization: {
       generatedModRoot: "/private-sentinel/user/generated-mod",
-      sourcePath: "plugins/mod/map/swooper-physics/src/maps/configs/private.config.json",
+      sourcePath: "packages/swooper-physics/src/maps/configs/private.config.json",
     },
     attribution: {
       sourceDeploymentPath: "/private-sentinel/user/Civ7/Mods/Swooper.lua",
@@ -99,7 +100,7 @@ function terminalStatusWithPrivateSentinels(
   const common = {
     requestId: `studio-run-in-game-${terminalStatus}-public`,
     diagnosticsId: `run-diagnostics-${terminalStatus}-public`,
-    recoveryActions: ["copy-diagnostics" as const],
+    canRetry: false,
     ...privateSentinels,
   };
 
@@ -107,19 +108,47 @@ function terminalStatusWithPrivateSentinels(
     return {
       ...common,
       phase: "failed",
-      status: "failed",
+
       safeFailureCategory: "runtime-observation",
-    } satisfies RunInGameOperationStatus & PrivateRunStatusLeakSentinel;
+    } satisfies RunDisplay & PrivateRunStatusLeakSentinel;
   }
   return {
     ...common,
     phase: "cancelled",
-    status: "cancelled",
+
     safeFailureCategory: "operation-cancelled",
-  } satisfies RunInGameOperationStatus & PrivateRunStatusLeakSentinel;
+  } satisfies RunDisplay & PrivateRunStatusLeakSentinel;
 }
 
 describe("GameConsole Run in Game status", () => {
+  it("keeps prior diagnostics without offering a launch or retry while connected", () => {
+    const copy = vi.fn();
+    renderConsole({
+      onRunInGame: undefined,
+      isWatching: true,
+      liveRuntime: { status: "ok", turn: 42, autoplayActive: false },
+      runInGameStatus: {
+        phase: "failed",
+        requestId: "previous-run",
+        diagnosticsId: "previous-diagnostics",
+        safeFailureCategory: "runtime-observation",
+        canRetry: true,
+      },
+      onCopyRunInGameDiagnostics: copy,
+    });
+
+    expect(screen.getByRole("button", { name: "Disconnect from live game" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /^(Play|Retry Run|Run Current|Run in Game)\b/ })
+    ).toBeNull();
+    expect(screen.queryByText("Play")).toBeNull();
+    expect(screen.getByText("Unavailable")).toBeTruthy();
+    expect(screen.getByText("previous-run")).toBeTruthy();
+    expect(screen.getByText("runtime-observation")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy Run in Game diagnostics" }));
+    expect(copy).toHaveBeenCalledOnce();
+  });
+
   it("wires the rendered Play control to the Run in Game callback", () => {
     const onRunInGame = vi.fn();
     render(
@@ -158,9 +187,9 @@ describe("GameConsole Run in Game status", () => {
     const html = renderWithStatus({
       requestId: "studio-run-in-game-test",
       phase: "observing-runtime",
-      status: "running",
+
       diagnosticsId: "run-diagnostics-studio-run-in-game-test",
-      recoveryActions: ["copy-diagnostics", "retry-status"],
+      canRetry: false,
     });
 
     expect(html).toContain("Observing Runtime");
@@ -173,10 +202,10 @@ describe("GameConsole Run in Game status", () => {
     const html = renderWithStatus({
       requestId: "studio-run-in-game-failed",
       phase: "failed",
-      status: "failed",
+
       safeFailureCategory: "runtime-observation",
       diagnosticsId: "run-diagnostics-studio-run-in-game-failed",
-      recoveryActions: ["copy-diagnostics", "retry-run"],
+      canRetry: true,
     });
 
     expect(html).not.toContain("Refresh Run in Game status");
@@ -193,9 +222,9 @@ describe("GameConsole Run in Game status", () => {
       runInGameStatus: {
         requestId: "studio-run-in-game-no-repeat",
         phase: "failed",
-        status: "failed",
+
         safeFailureCategory: "runtime-observation",
-        recoveryActions: ["retry-status", "copy-diagnostics"],
+        canRetry: false,
       },
     });
 
@@ -205,54 +234,56 @@ describe("GameConsole Run in Game status", () => {
     expect(onRunInGame).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "failed",
-    "cancelled",
-  ] as const)("keeps %s terminal public copy safe and action-neutral in the status panel", (terminalStatus) => {
-    const safeFailureCategory =
-      terminalStatus === "failed" ? "runtime-observation" : "operation-cancelled";
-    const statusWithPrivateSentinels = terminalStatusWithPrivateSentinels(terminalStatus);
-    const html = renderWithStatus(statusWithPrivateSentinels);
+  it.each(["failed", "cancelled"] as const)(
+    "keeps %s terminal public copy safe and action-neutral in the status panel",
+    (terminalStatus) => {
+      const safeFailureCategory =
+        terminalStatus === "failed" ? "runtime-observation" : "operation-cancelled";
+      const statusWithPrivateSentinels = terminalStatusWithPrivateSentinels(terminalStatus);
+      const html = renderWithStatus(statusWithPrivateSentinels);
 
-    expect(html).toContain(terminalStatus === "failed" ? "Failed" : "Cancelled");
-    expect(html).toContain(`studio-run-in-game-${terminalStatus}-public`);
-    expect(html).toContain(safeFailureCategory);
-    expect(html).toContain(`run-diagnostics-${terminalStatus}-public`);
+      expect(html).toContain(terminalStatus === "failed" ? "Failed" : "Cancelled");
+      expect(html).toContain(`studio-run-in-game-${terminalStatus}-public`);
+      expect(html).toContain(safeFailureCategory);
+      expect(html).toContain(`run-diagnostics-${terminalStatus}-public`);
 
-    const statusPanel = document.querySelector<HTMLElement>('[aria-label="Expanded game status"]');
-    expect(statusPanel).not.toBeNull();
-    const statusPanelText = statusPanel?.textContent ?? "";
-    expect(statusPanelText).not.toContain("Retry Run");
-    expect(statusPanelText).not.toContain("Run Current");
-    expect(statusPanelText).not.toContain("Restart Civ");
-    expect(statusPanelText).not.toContain("Playing");
-    expect(statusPanelText).not.toContain("Starting Game");
+      const statusPanel = document.querySelector<HTMLElement>(
+        '[aria-label="Expanded game status"]'
+      );
+      expect(statusPanel).not.toBeNull();
+      const statusPanelText = statusPanel?.textContent ?? "";
+      expect(statusPanelText).not.toContain("Retry Run");
+      expect(statusPanelText).not.toContain("Run Current");
+      expect(statusPanelText).not.toContain("Restart Civ");
+      expect(statusPanelText).not.toContain("Playing");
+      expect(statusPanelText).not.toContain("Starting Game");
 
-    for (const unsafeCopy of [
-      "runInGame.start",
-      "/private-sentinel/user",
-      "/tmp/private-deploy",
-      "/private/workspace",
-      "plugins/mod/map/swooper-physics/src/maps/configs/private.config.json",
-      "Swooper.lua",
-      "Traceback",
-      "Error: hidden",
-      "Private diagnostics section must not render",
-      "sourceDeploymentPath",
-      "generatedModRoot",
-    ]) {
-      expect(html).not.toContain(unsafeCopy);
+      for (const unsafeCopy of [
+        "runInGame.start",
+        "/private-sentinel/user",
+        "/tmp/private-deploy",
+        "/private/workspace",
+        "packages/swooper-physics/src/maps/configs/private.config.json",
+        "Swooper.lua",
+        "Traceback",
+        "Error: hidden",
+        "Private diagnostics section must not render",
+        "sourceDeploymentPath",
+        "generatedModRoot",
+      ]) {
+        expect(html).not.toContain(unsafeCopy);
+      }
     }
-  });
+  );
 
   it("keeps restart-Civ recovery off the primary Run in Game action", () => {
     const html = renderWithStatus(
       {
         requestId: "studio-run-in-game-restart-needed",
         phase: "failed",
-        status: "failed",
+
         safeFailureCategory: "runtime-control",
-        recoveryActions: ["copy-diagnostics", "restart-civ-process-and-retry", "retry-run"],
+        canRetry: true,
       },
       "current"
     );
@@ -266,9 +297,9 @@ describe("GameConsole Run in Game status", () => {
       {
         requestId: "studio-run-in-game-stale-restart-needed",
         phase: "failed",
-        status: "failed",
+
         safeFailureCategory: "runtime-control",
-        recoveryActions: ["copy-diagnostics", "restart-civ-process-and-retry", "retry-run"],
+        canRetry: true,
       },
       "stale"
     );
@@ -282,9 +313,9 @@ describe("GameConsole Run in Game status", () => {
       {
         requestId: "studio-run-in-game-map-script-failed",
         phase: "failed",
-        status: "failed",
+
         safeFailureCategory: "runtime-observation",
-        recoveryActions: ["copy-diagnostics", "dismiss-civ-notification-and-retry", "retry-run"],
+        canRetry: true,
       },
       "current"
     );
@@ -298,30 +329,81 @@ describe("GameConsole Run in Game status", () => {
   it("marks a previous operation stale when the authored Studio state has changed", () => {
     const html = renderWithStatus(
       {
-        requestId: "studio-run-in-game-complete",
-        phase: "completed",
-        status: "completed",
-        recoveryActions: ["copy-diagnostics"],
+        requestId: "studio-run-in-game-sent",
+        phase: "uncertain",
+        safeFailureCategory: "attribution",
+        canRetry: false,
       },
       "stale"
     );
 
-    expect(html).toContain("Stale");
-    expect(html).toContain("Studio state: Stale");
+    expect(html).toContain("Draft edited");
+    expect(html).toContain("Studio state: Draft edited");
+    expect(html).toContain("Run status unknown");
+    expect(html).not.toContain("Run Current");
+    expect(html).not.toContain("Playing...");
+    const runDot = screen.getByText("Run status unknown").previousElementSibling;
+    expect(runDot?.classList.contains("bg-warning")).toBe(true);
   });
 });
 
 describe("GameConsole live runtime and save/deploy", () => {
+  const bindingNote = "Studio can see the game but can’t verify which map was loaded.";
+
+  it.each([
+    undefined,
+    "unbound-runtime",
+    "obsolete",
+    "stale",
+    "partial",
+    "failed",
+    "proven-studio-run",
+  ])("keeps an uncertain Run separate from a live game with binding %s", (bindingStatus) => {
+    const liveRuntime = { status: "ok" as const, turn: 41, seed: 123, bindingStatus };
+    renderConsole({
+      liveRuntime,
+      onRunInGame: undefined,
+      runInGameCurrentRelation: "current",
+      runInGameStatus: {
+        phase: "uncertain",
+        requestId: "old-run",
+        safeFailureCategory: "attribution",
+        canRetry: false,
+      },
+    });
+    const chip = screen.getByRole("button", { name: /Live: Turn 41/ });
+    expect(chip.getAttribute("aria-label")).toContain(bindingNote);
+    expect(chip.getAttribute("aria-label")).not.toContain("Current");
+    expect(screen.getByText(bindingNote)).toBeTruthy();
+    expect(screen.getByText("Draft unchanged")).toBeTruthy();
+    expect(screen.getByText("old-run")).toBeTruthy();
+    expect(screen.getByText("Run status unknown")).toBeTruthy();
+    expect(screen.queryByText("Complete")).toBeNull();
+    expect(screen.queryByText("Apply to Studio")).toBeNull();
+  });
+
+  it("shows and announces a changed game on the same turn without inventing a seed", () => {
+    const html = renderConsole({
+      liveRuntime: { status: "ok", turn: 41, changeNotice: "Game view changed" },
+    });
+    const label = "Game view changed · Turn 41";
+    const chip = screen.getByRole("button", { name: /Live: Game view changed/ });
+    expect(chip.textContent).toContain(label);
+    expect(chip.getAttribute("aria-label")).toContain(bindingNote);
+    expect(screen.getByLabelText("Expanded game status").textContent).toContain(label);
+    expect(screen.getByText(bindingNote)).toBeTruthy();
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe(label);
+    expect(html).not.toContain("Seed ?");
+  });
+
   it("renders save/deploy status with its request id", () => {
     const html = renderConsole({
       operationControlsDisabled: true,
       operationBusyLabel: "Game controls are paused while Save & Deploy is running.",
       saveDeployStatus: {
-        ok: true,
+        active: true,
         requestId: "studio-save-deploy-test",
         phase: "deploying",
-        status: "running",
-        recoveryActions: ["copy-diagnostics", "retry-status"],
       },
     });
 
@@ -332,13 +414,41 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(html).toContain("disabled");
   });
 
-  it("renders a Civ7 autoplay start button from live runtime status", () => {
+  it("opens a review without starting and requires a separate decision", () => {
+    const check = vi.fn();
+    const start = vi.fn();
+    renderConsole({
+      defaultStatusOpen: false,
+      liveRuntime: { status: "ok", autoplayActive: false },
+      onToggleAutoplay: check,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Review autoplay start" }));
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
+    renderConsole({
+      defaultStatusOpen: false,
+      liveRuntime: { status: "ok", autoplayActive: false },
+      autoplayReview: {
+        message: "Previous start A was uncertain.",
+        onCheck: check,
+        onDismiss: vi.fn(),
+        onStart: start,
+      },
+    });
+    expect(screen.getByText("Previous start A was uncertain.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Check start" }));
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Start new autoplay" }));
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders a Civ7 autoplay review button from live runtime status", () => {
     const html = renderConsole({
       liveRuntime: { status: "ok", readiness: "ready", autoplayActive: false },
       onToggleAutoplay: vi.fn(),
     });
 
-    expect(html).toContain("Start Civ7 autoplay");
+    expect(html).toContain("Review autoplay start");
   });
 
   it("renders a Civ7 autoplay stop button when autoplay is active", () => {
@@ -351,36 +461,40 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(html).toContain("Auto");
   });
 
-  it("renders the Explore placeholder disabled until a handler is wired", () => {
-    const html = renderConsole();
-
-    expect(html).toContain("Explore: tile visibility control is not yet available");
-  });
-
-  it("renders the wired Explore reveal action when live and a handler exists", () => {
+  it("offers explicit live demand and permits disconnection during other operations", () => {
+    expect(renderConsole({ onToggleLive: vi.fn() })).toContain("Connect to live game");
     const html = renderConsole({
-      liveRuntime: { status: "ok", readiness: "ready" },
-      onExplore: vi.fn(),
+      onToggleLive: vi.fn(),
+      isWatching: true,
+      operationControlsDisabled: true,
     });
-
-    expect(html).toContain("Explore: reveal the full map in the live game");
+    expect(html).toContain("Disconnect from live game");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).not.toContain("Explore");
   });
 
-  it("disables Explore and narrates the in-flight request while revealing", () => {
-    const html = renderConsole({
-      liveRuntime: { status: "ok", readiness: "ready" },
-      onExplore: vi.fn(),
-      isExploreActionRunning: true,
+  it("keeps diagnostics usable without authorizing replay after a draft edit", () => {
+    const launch = vi.fn();
+    const copy = vi.fn();
+    renderConsole({
+      onRunInGame: launch,
+      onCopyRunInGameDiagnostics: copy,
+      runInGameStatus: { phase: "uncertain", requestId: "unknown", canRetry: false },
+      runInGameCurrentRelation: "stale",
     });
-
-    expect(html).toContain("Explore request in flight");
+    const play = screen.getByRole("button", { name: /^Run status unknown/ });
+    expect(play).toHaveProperty("disabled", true);
+    fireEvent.click(play);
+    expect(launch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Copy Run in Game diagnostics" }));
+    expect(copy).toHaveBeenCalledOnce();
   });
 
-  it("shows the shared busy reason on disabled Autoplay and Explore controls", () => {
+  it("shows the shared busy reason on disabled Autoplay controls", () => {
     const html = renderConsole({
       liveRuntime: { status: "ok", readiness: "ready" },
       onToggleAutoplay: vi.fn(),
-      onExplore: vi.fn(),
+      onToggleLive: vi.fn(),
       operationControlsDisabled: true,
       operationBusyLabel: "Game controls are paused while Run in Game is running.",
     });
@@ -389,17 +503,17 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(html).toContain("Busy");
   });
 
-  it("highlights live seed status when a proved live game is out of sync with Studio", () => {
+  it("offers an observed suggestion without claiming the live game is ahead of Studio", () => {
+    const apply = vi.fn();
     const html = renderConsole({
       liveRuntime: { status: "ok", turn: 12, seed: 123 },
-      liveGameStudioRelation: "stale",
-      onSyncFromLiveGame: vi.fn(),
+      onSyncFromLiveGame: apply,
     });
 
-    expect(html).toContain("Apply live game suggestion to Studio");
-    // The stale-live-game emphasis is token-driven (`warning`), not a raw
-    // palette class — the design system forbids hardcoded color utilities.
-    expect(html).toContain("border-warning");
+    expect(screen.getByText(bindingNote)).toBeTruthy();
+    expect(html).not.toContain("Live game is ahead");
+    fireEvent.click(screen.getByRole("button", { name: "Apply live game suggestion to Studio" }));
+    expect(apply).toHaveBeenCalledOnce();
     expect(html).toContain("Seed 123");
     // Responsive chip: the seed suffix rides a container-query span so the
     // chip collapses to just the turn when the Game bar narrows.
@@ -413,9 +527,9 @@ describe("GameConsole combined status chip + hang-off (Z-wave)", () => {
       defaultStatusOpen: false,
       runInGameStatus: {
         requestId: "studio-run-in-game-closed",
-        phase: "completed",
-        status: "completed",
-        recoveryActions: ["copy-diagnostics"],
+        phase: "uncertain",
+        safeFailureCategory: "attribution",
+        canRetry: false,
       },
       onCopyRunInGameDiagnostics: vi.fn(),
     });
@@ -436,8 +550,8 @@ describe("GameConsole combined status chip + hang-off (Z-wave)", () => {
       runInGameStatus: {
         requestId: "studio-run-in-game-running",
         phase: "deploying",
-        status: "running",
-        recoveryActions: ["copy-diagnostics", "retry-status"],
+
+        canRetry: false,
       },
     });
     expect(running).toContain("Playing...");
@@ -455,9 +569,9 @@ describe("GameConsole combined status chip + hang-off (Z-wave)", () => {
     renderConsole({
       runInGameStatus: {
         requestId: "studio-run-in-game-aria",
-        phase: "completed",
-        status: "completed",
-        recoveryActions: ["copy-diagnostics"],
+        phase: "cancelled",
+        safeFailureCategory: "operation-cancelled",
+        canRetry: false,
       },
       onCopyRunInGameDiagnostics: vi.fn(),
     });
@@ -482,9 +596,9 @@ describe("GameConsole combined status chip + hang-off (Z-wave)", () => {
       runInGameStatus: {
         requestId: "studio-run-in-game-folded",
         phase: "failed",
-        status: "failed",
+
         safeFailureCategory: "deployment",
-        recoveryActions: ["copy-diagnostics", "retry-run"],
+        canRetry: true,
       },
     });
 

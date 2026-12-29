@@ -20,7 +20,7 @@ Define the canonical visualization contract and route readers to the single cano
 - MapGen Studio renders visualization via deck.gl:
   - live runs consume streamed layer upserts (`viz.layer.upsert`),
   - Swooper diagnostic commands consume path-backed dump folders through
-    `@swooper/mapgen-diagnostics` when produced.
+    `@civ7/mapgen-diagnostics` when produced.
 - Studio’s primary UI terminology is:
   - **Data type**: `dataTypeKey` (semantic identity; what a visualization *means*),
   - **Space**: `spaceId` (coordinate space),
@@ -33,7 +33,7 @@ Hard rule:
 
 ## Projection and materialization kernel
 
-`@swooper/mapgen-viz` owns the environment-neutral path from spatial evidence to a v2 layer:
+`@civ7/mapgen-viz` owns the environment-neutral path from spatial evidence to a v2 layer:
 
 ```text
 typed VizProjection
@@ -49,7 +49,7 @@ typed VizProjection
 - Binary materialization is the only environment boundary. The Viz kernel privately snapshots each
   exact typed-array view, then derives bounds and scalar statistics from those snapshots before
   invoking an environment adapter. Each binary slot transfers that single owned snapshot to its
-  synchronous materializer. Studio transfers its buffer inline; `@swooper/mapgen-diagnostics`
+  synchronous materializer. Studio transfers its buffer inline; `@civ7/mapgen-diagnostics`
   persists the same bytes and returns a relative path. No second copy capability or intermediate
   ownership state exists, and caller-owned source storage never crosses the boundary.
 - `admitPathVizManifest` is the single runtime admission boundary for untrusted path-backed v2
@@ -96,7 +96,7 @@ stage and step shapes; a
 surfaces predictable without turning `steps/` into a public namespace. If a
 second step or another stage needs a helper, promote it to the owner stage's
 `viz.ts` and delete any wrapper at the old private path. Portable projection
-geometry belongs in `@swooper/mapgen-viz`, not in a recipe stage helper.
+geometry belongs in `@civ7/mapgen-viz`, not in a recipe stage helper.
 
 Forbidden shapes:
 
@@ -119,8 +119,8 @@ Forbidden shapes:
 - Step facet contract and dispatch: `packages/mapgen-core/src/engine/step-projectors.ts` and
   `packages/mapgen-core/src/engine/step-facets.ts`
 - Path-backed diagnostic capture/read/diff capability: `packages/mapgen-diagnostics/src/index.ts`
-- Studio worker facet sink: `apps/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
-- Standard recipe style vocabulary: `plugins/mod/map/swooper-physics/src/recipes/standard/viz.ts`
+- Studio worker facet sink: `plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
+- Standard recipe style vocabulary: `packages/swooper-physics/src/recipes/standard/viz.ts`
 - Recipe-step source topology:
   `.habitat/blueprints/recipe-step/require_recipe_step_source_topology/structure.toml`
 - Runtime capability boundary: `MapContext` omits a visualization sink and

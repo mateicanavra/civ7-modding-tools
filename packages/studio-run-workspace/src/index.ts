@@ -1,3 +1,9 @@
+export {
+  type CatalogRevision,
+  catalogInstallPlan,
+  STUDIO_CATALOG_DIRECTORY,
+  SWOOPER_PHYSICS_MOD_ID,
+} from "./catalog.js";
 export { type RunCorrelation, runCorrelationForManifest } from "./correlation.js";
 export {
   buildStudioRunGenerationManifest,
@@ -6,30 +12,27 @@ export {
   canonicalValueDigest,
   generationManifestDigest,
   parseStudioRunGenerationManifest,
-  readStudioRunGenerationManifest,
+  parseStudioRunManifestFile,
+  prepareStudioRunManifestFile,
   type StudioRunGenerationManifest,
   type StudioRunGenerationManifestInput,
   type StudioRunGenerationManifestPayload,
   type StudioRunGenerationManifestReference,
   studioRunGenerationManifestPayloadSchema,
   studioRunGenerationManifestSchema,
-  writeStudioRunGenerationManifest,
+  studioRunMapScriptHeader,
 } from "./generationManifest.js";
 export {
   assertSafeRunRequestId,
   assertSafeRunStorageId,
   createRunArtifactId,
-  DEFAULT_RUN_IN_GAME_WORKSPACE_ROOT,
-  jailedRunWorkspacePath,
   logicalRunRequestRoot,
+  RUN_GENERATED_MOD_DIRECTORY,
   RUN_GENERATION_MANIFEST_FILE,
   type RunArtifactId,
-  resolveRunWorkspaceRoot,
   SAFE_RUN_ARTIFACT_ID,
   SAFE_RUN_REQUEST_ID,
   STUDIO_RUN_MAP_ROW_ID,
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
-  type StudioRunWorkspacePaths,
-  studioRunWorkspacePaths,
 } from "./paths.js";

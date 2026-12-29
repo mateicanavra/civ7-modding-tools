@@ -1,8 +1,4 @@
-import type {
-  DeepReadonly,
-  JsonWireObject,
-  JsonWireValue,
-} from "@civ7/studio-contract";
+import type { DeepReadonly, JsonWireObject, JsonWireValue } from "@civ7/mapgen-config";
 
 // ============================================================================
 // TYPES INDEX
@@ -178,7 +174,7 @@ export interface ViewState {
 // Component-owned re-homed types (structure-rewire §3.4)
 // ============================================================================
 // Types that live WITH their owning component but re-export through this
-// barrel so `@swooper/mapgen-studio-ui/types` stays the single types surface.
+// barrel so `@civ7/mapgen-studio-ui/types` stays the single types surface.
 
 export type { AppHeaderSetupState } from "../components/composites/AppHeader.js";
 export type { StageView } from "../components/composites/StageViewTabs.js";

@@ -1,0 +1,39 @@
+import { useCallback } from "react";
+
+import { toast as sonnerToast } from "sonner";
+
+/** The variant set the adapter maps to sonner methods (`success`/`error`/`info`). */
+type ToastVariant = "default" | "success" | "error" | "info";
+
+/**
+ * The single toast contract every container/hook depends on. Threaded IN to the
+ * domain hooks (rather than re-importing sonner) so notification behavior has one
+ * owner and the call sites stay decoupled from the toast backend.
+ */
+export type ToastFn = (
+  message: string,
+  options?: { variant?: ToastVariant; duration?: number; passive?: boolean }
+) => void;
+
+/** Passive confirmations stay in Sonner's live region while clicks reach the editor. */
+export function useToast(): ToastFn {
+  return useCallback<ToastFn>((message, options) => {
+    const sonnerOptions = {
+      ...(options?.duration !== undefined && { duration: options.duration }),
+      ...(options?.passive && { style: { pointerEvents: "none" as const } }),
+    };
+    switch (options?.variant) {
+      case "success":
+        sonnerToast.success(message, sonnerOptions);
+        break;
+      case "error":
+        sonnerToast.error(message, sonnerOptions);
+        break;
+      case "info":
+        sonnerToast.info(message, sonnerOptions);
+        break;
+      default:
+        sonnerToast(message, sonnerOptions);
+    }
+  }, []);
+}

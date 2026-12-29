@@ -1,0 +1,37 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-game-api",
+  "tags": ["kind:library", "role:official-api", "runtime:civ7-v8"],
+  "targets": {
+    "check:contract": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "typescriptRuntime"],
+      "outputs": [],
+      "options": {
+        "cwd": "packages/civ7-game-api",
+        "parallel": false,
+        "commands": [
+          "tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext test/contract/public-surface.typecheck.ts",
+          "tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext test/contract/map-script.typecheck.ts",
+          "tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext test/contract/app-ui-shell.typecheck.ts",
+          "tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext test/contract/app-ui-game.typecheck.ts",
+          "tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext test/contract/civ7-v8.typecheck.ts"
+        ]
+      }
+    },
+    "check": {
+      "executor": "nx:noop",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [
+        "...",
+        "check:contract",
+        {
+          "projects": ["civ7-api-materializer"],
+          "target": "api:check"
+        }
+      ]
+    }
+  }
+}

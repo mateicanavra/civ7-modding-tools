@@ -1,5 +1,5 @@
+import { SchemaConfigForm, type SchemaConfigFormProps } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SchemaConfigForm, type SchemaConfigFormProps } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 import { alwaysExpandedCollapse, noop } from "../../storybook/mockWidgetProps.js";
 

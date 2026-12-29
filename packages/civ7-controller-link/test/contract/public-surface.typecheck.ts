@@ -1,0 +1,42 @@
+import { type Connection, createController, createSharedController } from "@civ7/controller-link";
+import type { TurnEvidence } from "@civ7/controller-wire";
+
+declare const connection: Connection;
+declare const expected: TurnEvidence;
+const independent = createController(connection);
+const shared = createSharedController(connection);
+const call = { requestId: "x", target: { realm: "game", boot: "d", epoch: 1 } } as const;
+void independent.game.turnObserve(call);
+void independent.game.autoplayObserve(call);
+const bounds = { x: 0, y: 0, width: 1, height: 1 };
+void independent.game.mapVisibility({ ...call, expectedPlayerId: 0, bounds });
+void independent.game.mapGrid({ ...call, expectedPlayerId: 0, bounds });
+// @ts-expect-error The grid cannot override the viewer or grant sight.
+void independent.game.mapGrid({ ...call, expectedPlayerId: 0, bounds, includeHidden: true });
+// @ts-expect-error Only a verified player precondition can bind a visibility read.
+void independent.game.mapVisibility({ ...call, playerId: 0, bounds });
+const path = { ...call, expectedPlayerId: 0, destination: { x: 8, y: 4 } };
+void independent.game.unitPath({ ...path, unitId: { owner: 0, id: 7, type: 26 } });
+// @ts-expect-error A path requires a complete component ID, even if ready could not recover its type.
+void independent.game.unitPath({ ...path, unitId: { owner: 0, id: 7 } });
+void shared.game.turnSend({ ...call, expected });
+void shared.game.autoplayObserve(call);
+// @ts-expect-error Admission cannot target an unbound connection.
+void shared.game.turnSend({ requestId: "x", expected });
+// @ts-expect-error Independent callers may check turn readiness only.
+independent.game.turnSend;
+// @ts-expect-error Autoplay configuration requires the shared binding.
+independent.game.autoplayConfigure;
+// @ts-expect-error Autoplay writes must use the managed operation service.
+independent.game.autoplayStart;
+// @ts-expect-error Stopping autoplay also requires the shared binding.
+independent.game.autoplayStop;
+// @ts-expect-error No host-supplied command text.
+shared.execute;
+
+const shell = { requestId: "s", target: { realm: "shell", boot: "b", epoch: 3 } } as const;
+void shared.shell.mapSelection(shell);
+// @ts-expect-error The actual selection cannot be replaced by a caller's script.
+void shared.shell.mapSelection({ ...shell, mapScript: "other" });
+// @ts-expect-error A selection read cannot discover its own boot.
+void shared.shell.mapSelection({ requestId: "s" });

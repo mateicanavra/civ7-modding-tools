@@ -38,9 +38,11 @@ Imports are evidence of those relations, not the architecture itself.
 
 - Official Civ7 resources are identified source evidence. Generated types and
   policy are deterministic derived contracts, not runtime truth.
-- The SDK owns portable mod authoring. A definition owns product-specific
-  content; a realization owns generated files, installation, loader behavior,
-  and live proof.
+- A definition owns authored content. The release application selects loader
+  actions, dependencies and payloads. `@civ7/mod-format` renders the supplied
+  manifest and English text without filesystem access. The application owns
+  packaging, installation and live proof. The community-derived SDK is a
+  legacy builder surface, not the authority for what the game loads.
 - MapGen Core owns generic authoring and execution mechanics. Swooper Physics
   owns its domains, recipe, product diagnostics, metrics, trace, and
   visualization.

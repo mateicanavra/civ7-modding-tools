@@ -1,0 +1,1671 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
+import { TextEncoder as TypeBoxEncoder } from "../../src/typebox-encoder.ts";
+
+type Enter = {
+  (request: unknown): Promise<unknown>;
+  begin(raw: unknown): string;
+  take(raw: unknown): string;
+};
+const ping = {
+  operation: "instance.ping",
+  requestId: "discovery",
+  version: 1,
+  realm: "game",
+  discover: true,
+};
+const artifacts = new URL("../../dist/mod/", import.meta.url);
+
+function setup() {
+  const calls: unknown[] = [];
+  const component = {
+    canEndTurn: () => true,
+    canUnreadyTurn: () => false,
+    sendEndTurn: () => calls.push("force"),
+    sendUnreadyTurn: () => calls.push("unready"),
+  };
+  let disabled = false;
+  const document = {
+    querySelector(selector: string) {
+      assert.equal(selector, ".action-panel");
+      return {
+        maybeComponent: component,
+        querySelector: (button: string) => {
+          assert.equal(button, ".action-panel__button-next-action");
+          return { classList: { contains: (name: string) => name === "disabled" && disabled } };
+        },
+      };
+    },
+  };
+  const autoplay = {
+    isActive: false,
+    turns: 20,
+    isPaused: false,
+    isPausedOrPending: false,
+    observeAsPlayer: 0,
+    returnAsPlayer: 0,
+    setTurns(value: number) {
+      calls.push(["turns", value]);
+      this.turns = value;
+    },
+    setPause(value: boolean) {
+      calls.push(["pause", value]);
+      this.isPaused = this.isPausedOrPending = value;
+    },
+    setObserveAsPlayer(value: number) {
+      calls.push(["observe", value]);
+      this.observeAsPlayer = value;
+    },
+    setReturnAsPlayer(value: number) {
+      calls.push(["return", value]);
+      this.returnAsPlayer = value;
+    },
+    setActive(value: boolean) {
+      calls.push(["active", value]);
+      this.isActive = value;
+    },
+  };
+  const game = { turn: 41 };
+  const context = { localPlayerID: 0, hasSentTurnComplete: () => false };
+  const sandbox = createContext({
+    document,
+    Game: game,
+    GameContext: context,
+    Autoplay: autoplay,
+  });
+  let active = false;
+  let reads = 0;
+  const manager = {
+    isGameActive() {
+      reads++;
+      return active;
+    },
+  };
+  async function load(realm: "game" | "shell") {
+    const code = await readFile(new URL("ui/" + realm + ".js", artifacts), "utf8");
+    const script = new SourceTextModule(code, { context: sandbox });
+    const dependencies: string[] = [];
+    await script.link((specifier) => {
+      dependencies.push(specifier);
+      return new SyntheticModule(
+        ["ContextManager"],
+        function () {
+          this.setExport("ContextManager", manager);
+        },
+        { context: sandbox }
+      );
+    });
+    assert.deepEqual(
+      dependencies,
+      realm === "game" ? ["/core/ui/context-manager/context-manager.js"] : []
+    );
+    await script.evaluate();
+    assert.equal("TextEncoder" in sandbox, false);
+    assert.equal(typeof sandbox.Civ7ControllerV1, "function");
+    return sandbox.Civ7ControllerV1 as Enter;
+  }
+  return {
+    calls,
+    component,
+    autoplay,
+    game,
+    context,
+    sandbox,
+    load,
+    manager,
+    reads: () => reads,
+    setDisabled: (value: boolean) => {
+      disabled = value;
+    },
+    setActive: (value: boolean) => {
+      active = value;
+    },
+  };
+}
+
+test("the bundle-local encoder matches UTF-8 at scalar boundaries and for lone surrogates", () => {
+  const local = new TypeBoxEncoder();
+  const native = new TextEncoder();
+  for (const text of [
+    "",
+    "Civ VII \0\x7f\x80\u07ff\u0800\ud7ff\ue000\uffff\u{10000}\u{10ffff}",
+    "\ud800A\udfff\ud800\ud800\udc00\udc00",
+  ]) {
+    assert.deepEqual(local.encode(text), native.encode(text));
+  }
+});
+
+test("both emitted modules avoid Unicode property escapes unsupported by App UI", async () => {
+  for (const file of ["ui/shell.js", "ui/game.js"]) {
+    const code = await readFile(new URL(file, artifacts), "utf8");
+    assert.equal(/\\[pP]\{/.test(code), false, file);
+  }
+});
+
+test("the emitted mod registers both UI bundles unconditionally in their own realms", async () => {
+  const xml = await readFile(new URL("civ7-controller.modinfo", artifacts), "utf8");
+  // Direct module evaluation bypasses both the loader criterion and the action type.
+  const compact = (text: string) => text.trim().replace(/>\s+</g, "><");
+  const registration = xml
+    .slice(xml.indexOf("<Mod "))
+    .replace(/<Properties>[\s\S]*?<\/Properties>/, "");
+  assert.equal(
+    compact(registration),
+    compact(`
+    <Mod id="civ7-controller" version="1" xmlns="ModInfo">
+      <ActionCriteria>
+        <Criteria id="always"><AlwaysMet></AlwaysMet></Criteria>
+      </ActionCriteria>
+      <ActionGroups>
+        <ActionGroup id="civ7-controller-shell" scope="shell" criteria="always">
+          <Actions><UIScripts><Item>ui/shell.js</Item></UIScripts></Actions>
+        </ActionGroup>
+        <ActionGroup id="civ7-controller-game" scope="game" criteria="always">
+          <Actions><UIScripts><Item>ui/game.js</Item></UIScripts></Actions>
+        </ActionGroup>
+      </ActionGroups>
+    </Mod>`)
+  );
+  // Opening a path alone can hide a case mismatch on a case-insensitive filesystem.
+  assert.deepEqual((await readdir(artifacts)).sort(), ["civ7-controller.modinfo", "ui"]);
+  assert.deepEqual((await readdir(new URL("ui/", artifacts))).sort(), ["game.js", "shell.js"]);
+});
+
+test("registered scripts expose one versioned entry per document without host services", async () => {
+  const fixture = setup();
+  const shell = await fixture.load("shell");
+  const fixtureShell = JSON.parse(JSON.stringify(await shell({ ...ping, realm: "shell" })));
+  assert.deepEqual(fixtureShell.result, { kind: "shell" });
+  await assert.rejects(shell(ping));
+  assert.equal(fixture.reads(), 0);
+  fixture.sandbox.document = {};
+  const enter = await fixture.load("game");
+  assert.equal(await fixture.load("game"), enter);
+  await assert.rejects(shell({ ...ping, realm: "shell" }));
+  await assert.rejects(enter({ ...ping, operation: "instance.reset" }));
+  await assert.rejects(enter({ ...ping, method: "isGameActive" }));
+  await assert.rejects(enter({ ...ping, discover: false }));
+  assert.equal(fixture.reads(), 0);
+  const first = JSON.parse(JSON.stringify(await enter(ping)));
+  assert.notEqual(first.boot, fixtureShell.boot);
+  assert.deepEqual(first.result, { kind: "observed", gameActive: false });
+  const request = {
+    version: 1,
+    realm: "game",
+    requestId: "p",
+    operation: "instance.ping",
+    expectedBoot: first.boot,
+  };
+  fixture.setActive(true);
+  assert.deepEqual(JSON.parse(JSON.stringify(await enter(request))).result, {
+    kind: "observed",
+    gameActive: true,
+  });
+  fixture.manager.isGameActive = () => {
+    throw new Error("secret detail");
+  };
+  assert.deepEqual(JSON.parse(JSON.stringify(await enter(request))).result, {
+    kind: "unavailable",
+  });
+  const pending = enter(request);
+  fixture.sandbox.document = {};
+  await assert.rejects(pending, /No qualified Controller reply/);
+  const next = await fixture.load("game");
+  const replacement = JSON.parse(JSON.stringify(await next(request)));
+  assert.notEqual(replacement.boot, first.boot);
+  assert.deepEqual(replacement.result, { kind: "replaced" });
+  assert.equal(fixture.reads(), 2);
+});
+
+async function playing() {
+  const fixture = setup();
+  const enter = await fixture.load("game");
+  const { boot } = JSON.parse(JSON.stringify(await enter(ping)));
+  let id = 0;
+  const ask = async (operation: string, input: unknown = {}, expectedBoot: string = boot) => {
+    const request = {
+      version: 1,
+      realm: "game",
+      operation: "game." + operation,
+      requestId: String(++id),
+      expectedBoot,
+      input,
+    };
+    const reply = JSON.parse(JSON.stringify(await enter(request)));
+    assert.equal(reply.requestId, request.requestId);
+    assert.equal(reply.operation, request.operation);
+    assert.equal(reply.boot, boot);
+    return reply.result;
+  };
+  return { ...fixture, ask };
+}
+
+const visibility = { expectedPlayerId: 0, bounds: { x: 6, y: 4, width: 3, height: 2 } };
+
+async function withMap() {
+  const f = await playing();
+  f.setActive(true);
+  const viewer = Object.assign(f.context, { localObserverID: 0 });
+  const states = { VISIBLE: 0, HIDDEN: 3, REVEALED: 7 };
+  const ids = { NO_PLAYER: -1, OBSERVER_ID: 99 };
+  const reads: [number, number, number][] = [];
+  const map = {
+    getGridWidth: () => 9,
+    getGridHeight: () => 6,
+    getRevealedState(player: number, x: number, y: number) {
+      reads.push([player, x, y]);
+      return [0, 7, 3, 7, 0, 7][reads.length - 1];
+    },
+  };
+  const players = { isParticipant: (id: number): boolean => id === 0 };
+  Object.assign(f.sandbox, {
+    Players: players,
+    PlayerIds: ids,
+    RevealedStates: states,
+    GameplayMap: map,
+  });
+  return { ...f, map, states, ids, viewer, players, plots: reads };
+}
+
+const pathQuery = {
+  expectedPlayerId: 0,
+  unitId: { owner: 0, id: 7, type: 26 },
+  destination: { x: 8, y: 4 },
+};
+const noPath = { kind: "refused", reason: "unavailable" };
+
+async function withPath() {
+  const f = await withMap();
+  const unit = { id: { ...pathQuery.unitId }, location: { x: 6, y: 4 } };
+  const states = new Map<string, number>();
+  const distances: number[][] = [];
+  const map = Object.assign(f.map, {
+    getRevealedState(player: number, x: number, y: number) {
+      assert.equal(player, 0);
+      return states.get(`${x},${y}`) ?? f.states.VISIBLE;
+    },
+    getLocationFromIndex: (index: number) => ({ x: index % 9, y: Math.floor(index / 9) }),
+    getIndexFromLocation: ({ x, y }: { x: number; y: number }) => y * 9 + x,
+    getPlotDistance(ax: number, ay: number, bx: number, by: number) {
+      distances.push([ax, ay, bx, by]);
+      return ay === by && (bx === ax + 1 || (ax === 8 && bx === 0)) ? 1 : 2;
+    },
+  });
+  const path = { plots: [42, 43, 44] };
+  const reads: unknown[] = [];
+  const units = {
+    get(id: unknown) {
+      reads.push(["unit", id]);
+      return unit;
+    },
+    getPathTo(id: unknown, destination: unknown) {
+      assert.equal(this, units);
+      assert.equal(id, unit.id);
+      reads.push(["path", id, destination]);
+      return path;
+    },
+  };
+  Object.assign(f.sandbox, {
+    Units: units,
+    WorldInput: { requestMoveOperation: () => f.calls.push("move") },
+  });
+  const askPath = () => f.ask("unitPath", pathQuery);
+  return {
+    ...f,
+    unit,
+    units,
+    map,
+    statesByPlot: states,
+    distances,
+    path,
+    nativeReads: reads,
+    askPath,
+  };
+}
+
+test("the path follows the current unit and requires VISIBLE at each exact plot", async () => {
+  const f = await withPath();
+  const { unitId, destination } = pathQuery;
+  const origin = { x: 6, y: 4 };
+  for (const state of [f.states.REVEALED, f.states.HIDDEN, 99]) {
+    f.statesByPlot.clear();
+    f.statesByPlot.set("7,5", state);
+    f.nativeReads.length = 0;
+    assert.deepEqual(await f.askPath(), {
+      kind: "observed",
+      evidence: {
+        playerId: 0,
+        observerId: 0,
+        turn: 41,
+        mapSize: { width: 9, height: 6 },
+        unitId,
+        origin,
+        destination,
+        plots: [origin, { x: 7, y: 4 }, destination],
+      },
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(f.nativeReads)), [
+      ["unit", unitId],
+      ["path", unitId, destination],
+      ["unit", unitId],
+    ]);
+    f.statesByPlot.clear();
+    f.statesByPlot.set("7,4", state);
+    assert.deepEqual(await f.askPath(), noPath);
+  }
+  assert.deepEqual(f.calls, []);
+});
+
+test("a seam is adjacent only when the native distance says so", async () => {
+  const f = await withPath();
+  f.unit.location.x = 8;
+  f.path.plots = [44, 36, 37];
+  const query = { ...pathQuery, destination: { x: 1, y: 4 } };
+  const preview = await f.ask("unitPath", query);
+  assert.deepEqual(preview.evidence.plots, [{ x: 8, y: 4 }, { x: 0, y: 4 }, query.destination]);
+  assert.deepEqual(f.distances, [
+    [8, 4, 0, 4],
+    [0, 4, 1, 4],
+  ]);
+  f.map.getPlotDistance = () => 2;
+  assert.deepEqual(await f.ask("unitPath", query), noPath);
+});
+
+test("unqualified viewers, unit IDs and endpoints cannot reach the path getter", async () => {
+  const f = await withPath();
+  assert.deepEqual(await f.ask("unitPath", pathQuery, "old"), { kind: "replaced" });
+  f.viewer.localObserverID = 1;
+  assert.deepEqual(await f.askPath(), noPath);
+  f.viewer.localObserverID = 0;
+  for (const key of ["type", "owner", "id"] as const) {
+    f.unit.id[key]++;
+    assert.deepEqual(await f.askPath(), noPath);
+    f.unit.id[key]--;
+  }
+  for (const key of ["6,4", "8,4"]) {
+    for (const state of [f.states.HIDDEN, f.states.REVEALED, 90]) {
+      f.statesByPlot.set(key, state);
+      assert.deepEqual(await f.askPath(), noPath);
+    }
+    f.statesByPlot.clear();
+  }
+  for (const x of [6, 9]) {
+    assert.deepEqual(await f.ask("unitPath", { ...pathQuery, destination: { x, y: 4 } }), noPath);
+  }
+  assert.equal(
+    f.nativeReads.some((entry) => Array.isArray(entry) && entry[0] === "path"),
+    false
+  );
+});
+
+test("a partial, fabricated, nonadjacent or malformed path discloses nothing", async () => {
+  const f = await withPath();
+  for (const plots of [
+    [],
+    [42],
+    [43, 44],
+    [42, 43],
+    [42, 44],
+    [42, -1, 44],
+    [42, 54, 44],
+    [42, 43.5, 44],
+    [42, ...Array(511).fill(43), 44],
+  ]) {
+    f.path.plots = plots;
+    assert.deepEqual(await f.askPath(), noPath);
+  }
+  f.path.plots = [42, 43, 44];
+  f.map.getIndexFromLocation = () => 42;
+  assert.deepEqual(await f.askPath(), noPath);
+  f.units.getPathTo = () => {
+    throw new Error("private route detail");
+  };
+  assert.deepEqual(await f.askPath(), noPath);
+});
+
+test("a mutable native unit, observer, turn, dimensions or document can invalidate a read", async () => {
+  const f = await withPath();
+  f.unit.location.x = 5;
+  f.units.getPathTo = () => {
+    f.unit.location.x = 6;
+    return f.path;
+  };
+  assert.deepEqual(await f.askPath(), noPath);
+  assert.equal((await f.askPath()).kind, "observed");
+  f.units.getPathTo = () => {
+    f.unit.location.x++;
+    return f.path;
+  };
+  assert.deepEqual(await f.askPath(), noPath);
+  f.unit.location.x = 6;
+  for (const change of [
+    () => f.unit.id.type++,
+    () => f.viewer.localObserverID++,
+    () => f.game.turn++,
+    () => {
+      f.map.getGridWidth = () => 10;
+    },
+    () => {
+      f.sandbox.document = {};
+    },
+  ]) {
+    f.unit.id.type = 26;
+    f.viewer.localObserverID = 0;
+    f.map.getGridWidth = () => 9;
+    f.units.getPathTo = () => {
+      change();
+      return f.path;
+    };
+    assert.deepEqual(await f.askPath(), noPath);
+  }
+});
+
+async function withGrid() {
+  const f = await withMap();
+  const details: unknown[] = [];
+  const states = new Map([
+    ["6,4", f.states.VISIBLE],
+    ["7,4", f.states.REVEALED],
+  ]);
+  const map = Object.assign(f.map, {
+    getRevealedState(player: number, x: number, y: number) {
+      f.plots.push([player, x, y]);
+      return states.get(`${x},${y}`) ?? f.states.HIDDEN;
+    },
+    getTerrainType(x: number, y: number) {
+      details.push(["terrain", x, y]);
+      assert.equal(this, map);
+      return x === 6 ? 0 : 1;
+    },
+    getBiomeType(x: number, y: number) {
+      details.push(["biome", x, y]);
+      assert.equal(this, map);
+      return x === 6 ? 2 : 3;
+    },
+  });
+  const info = {
+    Terrains: {
+      lookup(id: number) {
+        details.push(["terrain lookup", id]);
+        assert.equal(this, info.Terrains);
+        return { TerrainType: id === 0 ? "TERRAIN_COAST" : "TERRAIN_HILL" };
+      },
+    },
+    Biomes: {
+      lookup(id: number) {
+        details.push(["biome lookup", id]);
+        assert.equal(this, info.Biomes);
+        return { BiomeType: id === 2 ? "BIOME_MARINE" : "BIOME_PLAINS" };
+      },
+    },
+  };
+  f.sandbox.GameInfo = info;
+  const grid = (x = 6, width = 1) =>
+    f.ask("mapGrid", {
+      expectedPlayerId: 0,
+      bounds: { x, y: 4, width, height: 1 },
+    });
+  return { ...f, map, info, details, statesByPlot: states, grid };
+}
+
+test("a one-plot grid reads only that plot and returns raw type keys", async () => {
+  const f = await withGrid();
+  assert.deepEqual(await f.grid(), {
+    kind: "observed",
+    evidence: {
+      playerId: 0,
+      observerId: 0,
+      turn: 41,
+      mapSize: { width: 9, height: 6 },
+      bounds: { x: 6, y: 4, width: 1, height: 1 },
+      plots: [
+        {
+          x: 6,
+          y: 4,
+          visibility: "visible",
+          terrainType: "TERRAIN_COAST",
+          biomeType: "BIOME_MARINE",
+        },
+      ],
+    },
+  });
+  assert.deepEqual(f.details, [
+    ["terrain", 6, 4],
+    ["terrain lookup", 0],
+    ["biome", 6, 4],
+    ["biome lookup", 2],
+  ]);
+  assert.ok(f.plots.length > 0);
+  for (const read of f.plots) assert.deepEqual(read, [0, 6, 4]);
+  assert.deepEqual(f.calls, []);
+});
+
+test("equal visibility totals disclose details only at the coordinate visible now", async () => {
+  const f = await withGrid();
+  const hidden = { x: 8, y: 4, visibility: "hidden" };
+  const counts = async () =>
+    (
+      await f.ask("mapVisibility", {
+        expectedPlayerId: 0,
+        bounds: { x: 6, y: 4, width: 3, height: 1 },
+      })
+    ).evidence.counts;
+  assert.deepEqual(await counts(), { visible: 1, revealed: 1, hidden: 1 });
+  assert.deepEqual((await f.grid(6, 3)).evidence.plots, [
+    { x: 6, y: 4, visibility: "visible", terrainType: "TERRAIN_COAST", biomeType: "BIOME_MARINE" },
+    { x: 7, y: 4, visibility: "revealed" },
+    hidden,
+  ]);
+  assert.deepEqual(f.details.splice(0), [
+    ["terrain", 6, 4],
+    ["terrain lookup", 0],
+    ["biome", 6, 4],
+    ["biome lookup", 2],
+  ]);
+  f.statesByPlot.set("6,4", f.states.REVEALED);
+  f.statesByPlot.set("7,4", f.states.VISIBLE);
+  assert.deepEqual(await counts(), { visible: 1, revealed: 1, hidden: 1 });
+  assert.deepEqual((await f.grid(6, 3)).evidence.plots, [
+    { x: 6, y: 4, visibility: "revealed" },
+    { x: 7, y: 4, visibility: "visible", terrainType: "TERRAIN_HILL", biomeType: "BIOME_PLAINS" },
+    hidden,
+  ]);
+  assert.deepEqual(f.details, [
+    ["terrain", 7, 4],
+    ["terrain lookup", 1],
+    ["biome", 7, 4],
+    ["biome lookup", 3],
+  ]);
+});
+
+test("withheld cells and counts do not require terrain or biome support", async () => {
+  const f = await withGrid();
+  Reflect.deleteProperty(f.map, "getTerrainType");
+  Reflect.deleteProperty(f.sandbox, "GameInfo");
+  assert.deepEqual((await f.grid(7, 2)).evidence.plots, [
+    { x: 7, y: 4, visibility: "revealed" },
+    { x: 8, y: 4, visibility: "hidden" },
+  ]);
+  assert.deepEqual(await f.grid(), { kind: "refused", reason: "unavailable" });
+  assert.equal((await f.ask("mapVisibility", visibility)).kind, "observed");
+  assert.deepEqual(f.details, []);
+});
+
+test("losing sight during viewer validation or a terrain lookup prevents the next getter", async () => {
+  const f = await withGrid();
+  const unavailable = { kind: "refused", reason: "unavailable" };
+  let heights = 0;
+  f.map.getGridHeight = () => {
+    if (++heights === 2) f.statesByPlot.set("6,4", f.states.REVEALED);
+    return 6;
+  };
+  assert.deepEqual(await f.grid(), unavailable);
+  assert.deepEqual(f.details, []);
+  f.statesByPlot.set("6,4", f.states.VISIBLE);
+  f.info.Terrains.lookup = () => {
+    f.statesByPlot.set("6,4", f.states.HIDDEN);
+    return { TerrainType: "TERRAIN_COAST" };
+  };
+  assert.deepEqual(await f.grid(), unavailable);
+  assert.deepEqual(f.details, [["terrain", 6, 4]]);
+});
+
+test("resolving the native method cannot grant stale access to terrain or biome", async () => {
+  for (const name of ["getTerrainType", "getBiomeType"] as const) {
+    const f = await withGrid();
+    const original = f.map[name];
+    let resolved = false;
+    Object.defineProperty(f.map, name, {
+      get() {
+        resolved = true;
+        f.statesByPlot.set("6,4", f.states.HIDDEN);
+        return original;
+      },
+    });
+    assert.deepEqual(await f.grid(), { kind: "refused", reason: "unavailable" });
+    assert.equal(resolved, true);
+    assert.deepEqual(
+      f.details,
+      name === "getTerrainType"
+        ? []
+        : [
+            ["terrain", 6, 4],
+            ["terrain lookup", 0],
+          ]
+    );
+  }
+});
+
+test("grid discards the whole sample on incomplete facts or a changed view", async () => {
+  const f = await withGrid();
+  const unavailable = { kind: "refused", reason: "unavailable" };
+  assert.deepEqual(await f.ask("mapGrid", visibility, "old"), { kind: "replaced" });
+  assert.deepEqual(await f.grid(8, 2), unavailable);
+  f.viewer.localObserverID = 1;
+  assert.deepEqual(await f.grid(), unavailable);
+  f.viewer.localObserverID = 0;
+  assert.deepEqual(f.plots, []);
+  f.statesByPlot.set("7,4", 99);
+  assert.deepEqual(await f.grid(6, 2), unavailable);
+  f.statesByPlot.set("7,4", f.states.VISIBLE);
+  const lookup = f.info.Biomes.lookup.bind(f.info.Biomes);
+  f.info.Biomes.lookup = (id) => {
+    if (id === 3) throw new Error("private lookup detail");
+    return lookup(id);
+  };
+  assert.deepEqual(await f.grid(6, 2), unavailable);
+  f.info.Biomes.lookup = () => ({ BiomeType: "" });
+  assert.deepEqual(await f.grid(), unavailable);
+  for (const change of [
+    () => f.statesByPlot.set("6,4", f.states.REVEALED),
+    () => f.viewer.localObserverID++,
+    () => f.game.turn++,
+    () => {
+      f.map.getGridWidth = () => 10;
+    },
+    () => {
+      f.sandbox.document = {};
+    },
+  ]) {
+    f.statesByPlot.set("6,4", f.states.VISIBLE);
+    f.viewer.localObserverID = 0;
+    f.map.getGridWidth = () => 9;
+    let changes = 0;
+    f.info.Biomes.lookup = (id) => {
+      if (id === 3) {
+        change();
+        changes++;
+      }
+      return lookup(id);
+    };
+    assert.deepEqual(await f.grid(6, 2), unavailable);
+    assert.equal(changes, 1);
+  }
+  assert.deepEqual(f.calls, []);
+});
+
+test("visibility reads exactly the local player's rectangle and returns counts only", async () => {
+  const f = await withMap();
+  assert.deepEqual(await f.ask("mapVisibility", visibility), {
+    kind: "observed",
+    evidence: {
+      playerId: 0,
+      observerId: 0,
+      turn: 41,
+      mapSize: { width: 9, height: 6 },
+      bounds: visibility.bounds,
+      counts: { visible: 2, revealed: 3, hidden: 1 },
+    },
+  });
+  assert.deepEqual(f.plots, [
+    [0, 6, 4],
+    [0, 7, 4],
+    [0, 8, 4],
+    [0, 6, 5],
+    [0, 7, 5],
+    [0, 8, 5],
+  ]);
+  assert.deepEqual(f.calls, []);
+});
+
+test("missing or throwing map bindings leave sibling reads on the same boot intact", async () => {
+  const f = await playing();
+  const enter = await f.load("game");
+  f.setActive(true);
+  Object.assign(f.context, { localObserverID: 0 });
+  const before = JSON.parse(JSON.stringify(await enter(ping)));
+  const unavailable = { kind: "refused", reason: "unavailable" };
+  assert.deepEqual(await f.ask("mapVisibility", visibility), unavailable);
+  let touched = 0;
+  Object.defineProperty(f.sandbox, "GameplayMap", {
+    get() {
+      touched++;
+      throw new Error("map absent");
+    },
+  });
+  assert.deepEqual(await f.ask("mapVisibility", visibility), unavailable);
+  assert.deepEqual(JSON.parse(JSON.stringify(await enter(ping))), before);
+  assert.equal((await f.ask("turnObserve")).kind, "observed");
+  assert.equal(touched, 1);
+});
+
+test("stale target, wrong viewer or invalid dimensions cannot query any plot", async () => {
+  const f = await withMap();
+  const refused = { kind: "refused", reason: "unavailable" };
+  const sample = () => f.ask("mapVisibility", visibility);
+  assert.deepEqual(await f.ask("mapVisibility", visibility, "old"), { kind: "replaced" });
+  assert.deepEqual(await f.ask("mapVisibility", { ...visibility, expectedPlayerId: 1 }), refused);
+  assert.deepEqual(
+    await f.ask("mapVisibility", {
+      ...visibility,
+      bounds: { ...visibility.bounds, x: 7 },
+    }),
+    refused
+  );
+  f.setActive(false);
+  assert.deepEqual(await sample(), refused);
+  f.setActive(true);
+  f.viewer.localObserverID = 1;
+  assert.deepEqual(await sample(), refused);
+  f.viewer.localObserverID = 0;
+  f.ids.OBSERVER_ID = 0;
+  assert.deepEqual(await sample(), refused);
+  f.ids.OBSERVER_ID = 99;
+  f.autoplay.isActive = true;
+  assert.deepEqual(await sample(), refused);
+  f.autoplay.isActive = false;
+  f.players.isParticipant = () => false;
+  assert.deepEqual(await sample(), refused);
+  f.players.isParticipant = () => true;
+  f.states.HIDDEN = 0;
+  assert.deepEqual(await sample(), refused);
+  f.states.HIDDEN = 3;
+  f.map.getGridHeight = () => Number.NaN;
+  assert.deepEqual(await sample(), refused);
+  assert.deepEqual(f.plots, []);
+});
+
+test("native failures or viewer and turn drift discard the entire sample", async () => {
+  const f = await withMap();
+  const sample = () => f.ask("mapVisibility", visibility);
+  const refused = { kind: "refused", reason: "unavailable" };
+  let visited = 0;
+  f.map.getRevealedState = () => (++visited === 2 ? 100 : 0);
+  assert.deepEqual(await sample(), refused);
+  assert.equal(visited, 2);
+  f.map.getRevealedState = () => {
+    throw new Error("no visibility");
+  };
+  assert.deepEqual(await sample(), refused);
+  f.map.getRevealedState = () => {
+    f.viewer.localObserverID = 1;
+    return 3;
+  };
+  assert.deepEqual(await sample(), refused);
+  f.viewer.localObserverID = 0;
+  f.map.getRevealedState = () => {
+    f.game.turn++;
+    return 3;
+  };
+  assert.deepEqual(await sample(), refused);
+  f.map.getRevealedState = () => {
+    f.sandbox.document = {};
+    return 3;
+  };
+  assert.deepEqual(await sample(), refused);
+});
+
+test("turn guards never invoke force, unready or the endgame path", async () => {
+  const f = await playing();
+  const expected = {
+    playerId: 0,
+    turn: 41,
+    hasSentTurnComplete: false,
+    canEndTurn: true,
+    canUnreadyTurn: false,
+    autoplayActive: false,
+    endTurnDisabled: false,
+  };
+  assert.deepEqual(await f.ask("turnObserve"), { kind: "observed", evidence: expected });
+  const send = (change = {}) => f.ask("turnSend", { expected: { ...expected, ...change } });
+  assert.deepEqual(await send(), { kind: "refused", reason: "unavailable" });
+  f.component.canUnreadyTurn = () => true;
+  assert.equal((await send()).reason, "changed");
+  assert.equal((await send({ canUnreadyTurn: true })).reason, "blocked");
+  f.component.canUnreadyTurn = () => false;
+  f.setDisabled(true);
+  assert.equal((await send({ endTurnDisabled: true })).reason, "blocked");
+  f.setDisabled(false);
+  f.autoplay.isActive = true;
+  assert.equal((await send({ autoplayActive: true })).reason, "blocked");
+  Reflect.deleteProperty(f.autoplay, "isActive");
+  assert.equal((await f.ask("turnObserve")).reason, "unavailable");
+  assert.deepEqual(f.calls, []);
+});
+
+test("autoplay rechecks the exact target and every explicit operand before activation", async () => {
+  const f = await playing();
+  const { evidence: expected } = await f.ask("autoplayObserve");
+  assert.deepEqual(expected, {
+    playerId: 0,
+    turn: 41,
+    isActive: false,
+    turns: 20,
+    isPaused: false,
+    isPausedOrPending: false,
+    observeAsPlayer: 0,
+    returnAsPlayer: 0,
+  });
+  const options = { turns: 1, pause: false, observeAsPlayer: 2, returnAsPlayer: 0 };
+  const input = { expected, options };
+  assert.deepEqual(await f.ask("autoplayStart", input, "other"), { kind: "replaced" });
+  f.game.turn++;
+  assert.equal((await f.ask("autoplayStart", input)).reason, "changed");
+  f.game.turn--;
+  assert.deepEqual(f.calls, []);
+  const receipt = await f.ask("autoplayStart", input);
+  assert.equal(receipt.kind, "dispatched");
+  assert.deepEqual(f.calls, [
+    ["turns", 1],
+    ["observe", 2],
+    ["return", 0],
+    ["pause", false],
+    ["active", true],
+  ]);
+  assert.equal((await f.ask("autoplayStart", input)).reason, "changed");
+  const active = (await f.ask("autoplayObserve")).evidence;
+  assert.equal((await f.ask("autoplayStart", { expected: active, options: {} })).reason, "blocked");
+  assert.equal(
+    (await f.ask("autoplayStop", { expected: active, options: { returnAsPlayer: 0 } })).kind,
+    "dispatched"
+  );
+  assert.deepEqual(f.calls.slice(5), [
+    ["return", 0],
+    ["active", false],
+  ]);
+  const stopped = (await f.ask("autoplayObserve")).evidence;
+  assert.equal(
+    (await f.ask("autoplayConfigure", { expected: stopped, options: { pause: true } })).kind,
+    "dispatched"
+  );
+  assert.deepEqual(f.calls.slice(7), [["pause", true]]);
+});
+
+test("unreadable and partially applied settings never become successful activation", async () => {
+  const f = await playing();
+  const { evidence: expected } = await f.ask("autoplayObserve");
+  const input = { expected, options: { turns: 1, pause: false } };
+  const activate = () => f.ask("autoplayStart", input);
+  const pause = f.autoplay.setPause;
+  Reflect.deleteProperty(f.autoplay, "setPause");
+  assert.equal((await activate()).reason, "unavailable");
+  assert.deepEqual(f.calls, []);
+  f.autoplay.setPause = pause;
+  f.autoplay.setTurns = (value) => {
+    f.calls.push(["ignored", value]);
+  };
+  assert.deepEqual(await activate(), {
+    kind: "partial",
+    reason: "changed",
+    before: expected,
+    observed: expected,
+    applied: [{ field: "turns", value: 1 }],
+  });
+  f.autoplay.setTurns = () => {
+    throw new Error("private");
+  };
+  assert.deepEqual(await activate(), {
+    kind: "indeterminate",
+    before: expected,
+    applied: [],
+    attempted: { field: "turns", value: 1 },
+  });
+  f.autoplay.setTurns = () => {
+    Reflect.deleteProperty(f.autoplay, "turns");
+  };
+  assert.deepEqual(await activate(), {
+    kind: "partial",
+    before: expected,
+    reason: "unavailable",
+    observed: null,
+    applied: [{ field: "turns", value: 1 }],
+  });
+  assert.equal((await activate()).reason, "unavailable");
+  assert.equal((await f.ask("autoplayObserve")).reason, "unavailable");
+  assert.deepEqual(f.calls, [["ignored", 1]]);
+});
+
+test("document replacement after admission prevents any native mutation", async () => {
+  const f = await playing();
+  const { evidence: expected } = await f.ask("autoplayObserve");
+  const pending = f.ask("autoplayStart", { expected, options: { turns: 1 } });
+  f.sandbox.document = {};
+  await assert.rejects(pending, /No qualified Controller reply/);
+  assert.deepEqual(f.calls, []);
+});
+
+test("a one-turn activation retains the inactive readback even after consumption or a throw", async () => {
+  for (const throws of [false, true]) {
+    const f = await playing();
+    const { evidence: expected } = await f.ask("autoplayObserve");
+    f.autoplay.setActive = (value) => {
+      f.autoplay.isActive = value;
+      f.autoplay.turns = 0;
+      if (throws) throw new Error("changed before throwing");
+    };
+    const start = await f.ask("autoplayStart", { expected, options: { turns: 1 } });
+    assert.equal(start.kind, throws ? "indeterminate" : "dispatched");
+    assert.deepEqual(start.preActivation, { ...expected, turns: 1 });
+    if (throws) assert.deepEqual(start.attempted, { field: "active", value: true });
+    assert.equal((await f.ask("autoplayObserve")).evidence.turns, 0);
+  }
+});
+
+for (const replacement of ["document", "receiver"]) {
+  for (const phase of ["first setting", "activation"]) {
+    test(`autoplay checks the ${replacement} after the final getter before ${phase}`, async () => {
+      const f = await playing();
+      const { evidence: expected } = await f.ask("autoplayObserve");
+      const copy = { ...f.autoplay };
+      let planned = false;
+      let replaced = false;
+      // Arm only after the router's initial evidence read, when the setter is bound.
+      Object.defineProperty(f.autoplay, "setActive", {
+        get() {
+          planned = true;
+          return copy.setActive;
+        },
+      });
+      Object.defineProperty(f.autoplay, "returnAsPlayer", {
+        get() {
+          if (planned && !replaced && (phase === "first setting" || f.autoplay.turns === 1)) {
+            replaced = true;
+            if (replacement === "document") f.sandbox.document = {};
+            else f.sandbox.Autoplay = { ...copy, turns: f.autoplay.turns };
+          }
+          return copy.returnAsPlayer;
+        },
+      });
+      const result = await f.ask("autoplayStart", { expected, options: { turns: 1 } });
+      assert.equal(replaced, true);
+      if (phase === "first setting") {
+        assert.deepEqual(f.calls, []);
+        assert.deepEqual(result, { kind: "refused", reason: "unavailable" });
+      } else {
+        assert.deepEqual(f.calls, [["turns", 1]]);
+        assert.deepEqual(result, {
+          kind: "partial",
+          before: expected,
+          applied: [{ field: "turns", value: 1 }],
+          reason: "unavailable",
+          observed: null,
+        });
+      }
+    });
+  }
+}
+
+test("unknown asynchronous setters and a replacement during setup cannot activate", async () => {
+  const f = await playing();
+  const { evidence: expected } = await f.ask("autoplayObserve");
+  const request = { expected, options: { turns: 1 } };
+  f.autoplay.setTurns = () => Promise.resolve();
+  assert.deepEqual(await f.ask("autoplayStart", request), {
+    kind: "indeterminate",
+    before: expected,
+    applied: [],
+    attempted: { field: "turns", value: 1 },
+  });
+  f.autoplay.setTurns = () => {
+    f.sandbox.document = {};
+  };
+  assert.deepEqual(await f.ask("autoplayStart", request), {
+    kind: "partial",
+    before: expected,
+    applied: [{ field: "turns", value: 1 }],
+    reason: "unavailable",
+    observed: null,
+  });
+  assert.deepEqual(f.calls, []);
+});
+
+test("explicit entity requests refuse missing, foreign or substituted entities", async () => {
+  const f = await playing();
+  const first = { owner: 0, id: 1, type: 2 };
+  const selected = { owner: 0, id: 2, type: 2 };
+  const city = { owner: 0, id: 3, type: 1 };
+  const reads: number[] = [];
+  const player = {
+    getHeadSelectedUnit: () => selected,
+    getFirstReadyUnit: () => first,
+    getHeadSelectedCity: () => city,
+  };
+  Object.assign(f.sandbox, {
+    UI: { Player: player },
+    Units: {
+      get(id: typeof first) {
+        reads.push(id.id);
+        return {
+          id: id.id === 1 ? first : selected,
+          type: 2,
+          location: { x: 0, y: 1 },
+          Health: { damage: 0 },
+          Movement: { movementMovesRemaining: 0 },
+        };
+      },
+    },
+    Cities: {
+      get() {
+        return { id: city, name: "City", population: 7, isTown: false };
+      },
+    },
+    GameInfo: { Units: { lookup: () => ({ UnitType: "UNIT_FIXTURE" }) } },
+  });
+  const selectedUnit = await f.ask("unitReady", { radius: 3, maxOperations: 1 });
+  assert.deepEqual(selectedUnit.evidence, {
+    playerId: 0,
+    turn: 41,
+    truncated: true,
+    unitId: selected,
+    unit: { typeName: "UNIT_FIXTURE", location: { x: 0, y: 1 }, damage: 0, movesRemaining: 0 },
+    legalOperations: null,
+    promotionReadiness: null,
+    nearby: null,
+  });
+  assert.deepEqual((await f.ask("unitReady", { unitId: first })).evidence.unitId, first);
+  assert.equal(
+    (await f.ask("unitReady", { unitId: { ...first, owner: 1 } })).reason,
+    "unavailable"
+  );
+  assert.equal((await f.ask("unitReady", { unitId: { ...first, id: 999 } })).reason, "unavailable");
+  assert.equal((await f.ask("unitReady", { unitId: { ...first, type: 3 } })).reason, "unavailable");
+  assert.deepEqual(reads, [2, 1, 999, 1]);
+  const own = await f.ask("cityReady", { cityId: city });
+  assert.deepEqual(own.evidence, {
+    playerId: 0,
+    turn: 41,
+    truncated: true,
+    cityId: city,
+    city: { name: "City", population: 7, isTown: false, location: null },
+    legalOperations: null,
+    productionCandidates: null,
+    townFocusOptions: null,
+    populationPlacement: null,
+  });
+  assert.equal((await f.ask("cityReady", { cityId: { ...city, id: 55 } })).reason, "unavailable");
+  await assert.rejects(f.ask("unitReady", { radius: 6 }));
+  await assert.rejects(f.ask("cityReady", { maxOperations: 257 }));
+  await assert.rejects(f.ask("unitReady", { requestId: "other" }));
+  assert.deepEqual(f.calls, []);
+});
+
+async function withBlockingCity() {
+  const f = await playing();
+  const target = { owner: 0, id: 3, type: 1 };
+  const city = { id: { ...target }, owner: 0, name: "Town", isTown: true };
+  const blocker = { owner: 0, id: 40, type: 20 };
+  const native = {
+    selection: { owner: -1, id: -1, type: 0 } as unknown,
+    kind: 5,
+    notification: { Target: target as unknown },
+    onLookup: (): void => undefined,
+  };
+  const reads: unknown[] = [];
+  const player = {
+    getHeadSelectedCity() {
+      reads.push("head");
+      return native.selection;
+    },
+    selectCity: () => f.calls.push("select"),
+    lookAtID: () => f.calls.push("focus"),
+  };
+  const api = {
+    getEndTurnBlockingType(owner: number) {
+      reads.push(["kind", owner]);
+      return native.kind;
+    },
+    findEndTurnBlocking(owner: number, kind: number) {
+      reads.push(["blocker", owner, kind]);
+      return blocker;
+    },
+    find(id: unknown) {
+      reads.push(["find", id]);
+      return native.notification;
+    },
+    activate: () => f.calls.push("activate"),
+    dismiss: () => f.calls.push("dismiss"),
+  };
+  Object.assign(f.game, { Notifications: api });
+  Object.assign(f.sandbox, {
+    UI: { Player: player },
+    EndTurnBlockingTypes: { NONE: 0 },
+    Cities: {
+      get(id: unknown) {
+        reads.push(["city", id]);
+        native.onLookup();
+        return city;
+      },
+    },
+  });
+  return { ...f, target, city, blocker, native, player, api, readsLog: reads };
+}
+
+test("city readiness prefers an explicit request, then selection, then an owned blocker", async () => {
+  const f = await withBlockingCity();
+  const { target, blocker, native, readsLog } = f;
+  native.selection = { ...target, id: 7 };
+  assert.deepEqual((await f.ask("cityReady", { cityId: target })).evidence.cityId, target);
+  assert.deepEqual(JSON.parse(JSON.stringify(readsLog.splice(0))), [["city", target]]);
+  native.selection = target;
+  assert.deepEqual((await f.ask("cityReady")).evidence.cityId, target);
+  assert.deepEqual(JSON.parse(JSON.stringify(readsLog.splice(0))), [
+    "head",
+    ["city", target],
+    "head",
+  ]);
+  for (const selection of [null, { owner: -1, id: -1, type: 0 }]) {
+    native.selection = selection;
+    const read = await f.ask("cityReady");
+    assert.deepEqual(read, {
+      kind: "observed",
+      evidence: {
+        playerId: 0,
+        turn: 41,
+        cityId: target,
+        truncated: true,
+        city: { name: "Town", isTown: true, location: null, population: null },
+        legalOperations: null,
+        productionCandidates: null,
+        townFocusOptions: null,
+        populationPlacement: null,
+      },
+    });
+    const resolve = ["head", ["kind", 0], ["blocker", 0, native.kind], ["find", blocker]];
+    assert.deepEqual(JSON.parse(JSON.stringify(readsLog.splice(0))), [
+      ...resolve,
+      ["city", target],
+      ...resolve,
+    ]);
+  }
+  assert.deepEqual(f.calls, []);
+});
+
+test("a failed city request or selection never silently substitutes the blocker", async () => {
+  const f = await withBlockingCity();
+  const unavailable = { kind: "refused", reason: "unavailable" };
+  const stale = { ...f.target, id: 45 };
+  assert.deepEqual(await f.ask("cityReady", {}, "old"), { kind: "replaced" });
+  assert.deepEqual(await f.ask("cityReady", { cityId: stale }), unavailable);
+  f.native.selection = stale;
+  assert.deepEqual(await f.ask("cityReady"), unavailable);
+  for (const selection of [
+    undefined,
+    { owner: -1, id: 3, type: 0 },
+    { owner: 0, id: 3 },
+    { ...f.target, owner: 1 },
+    { ...f.target, type: 4 },
+  ]) {
+    f.native.selection = selection;
+    assert.deepEqual(await f.ask("cityReady"), unavailable);
+  }
+  f.player.getHeadSelectedCity = () => {
+    throw new Error("selection missing");
+  };
+  assert.deepEqual(await f.ask("cityReady"), unavailable);
+  Reflect.deleteProperty(f.player, "getHeadSelectedCity");
+  assert.deepEqual(await f.ask("cityReady"), unavailable);
+  assert.equal(
+    f.readsLog.some((item) => Array.isArray(item) && item[0] === "kind"),
+    false
+  );
+  assert.deepEqual(f.calls, []);
+});
+
+test("a blocker cannot resolve a city by numeric ID alone", async () => {
+  const f = await withBlockingCity();
+  const unavailable = { kind: "refused", reason: "unavailable" };
+  f.native.kind = 0;
+  assert.deepEqual(await f.ask("cityReady"), unavailable);
+  f.native.kind = 5;
+  f.blocker.owner = 1;
+  assert.deepEqual(await f.ask("cityReady"), unavailable);
+  f.blocker.owner = 0;
+  for (const target of [
+    undefined,
+    { owner: 0, id: 3 },
+    { ...f.target, owner: 1 },
+    { ...f.target, type: 4 },
+    { ...f.target, type: 26 },
+  ]) {
+    f.native.notification.Target = target;
+    assert.deepEqual(await f.ask("cityReady"), unavailable);
+  }
+  assert.equal(
+    f.readsLog.some((item) => Array.isArray(item) && item[0] === "city"),
+    false
+  );
+  f.native.notification.Target = f.target;
+  f.city.owner = 1;
+  assert.deepEqual(await f.ask("cityReady"), unavailable);
+  f.city.owner = 0;
+  for (const key of ["owner", "id", "type"] as const) {
+    f.city.id[key]++;
+    assert.deepEqual(await f.ask("cityReady"), unavailable);
+    f.city.id[key]--;
+  }
+  Reflect.deleteProperty(f.api, "findEndTurnBlocking");
+  assert.deepEqual(await f.ask("cityReady"), unavailable);
+  assert.deepEqual(f.calls, []);
+});
+
+test("same-turn replacement of the blocker, target or selection invalidates a city read", async () => {
+  const f = await withBlockingCity();
+  for (const change of [
+    () => f.native.kind++,
+    () => f.blocker.id++,
+    () => {
+      f.blocker.type = 10;
+    },
+    () => f.target.id++,
+    () => {
+      f.native.selection = { ...f.target };
+    },
+    () => f.game.turn++,
+    () => f.context.localPlayerID++,
+    () => {
+      f.sandbox.document = {};
+    },
+  ]) {
+    f.native.selection = null;
+    f.target.id = 3;
+    f.context.localPlayerID = 0;
+    let changes = 0;
+    f.native.onLookup = () => {
+      change();
+      changes++;
+    };
+    assert.deepEqual(await f.ask("cityReady"), { kind: "refused", reason: "unavailable" });
+    assert.equal(changes, 1, "the city lookup must exercise this change exactly once");
+  }
+  assert.deepEqual(f.calls, []);
+});
+
+test("the last blocker lookup cannot carry the same target into a new turn", async () => {
+  const f = await withBlockingCity();
+  let finds = 0;
+  f.api.find = () => {
+    if (++finds === 2) f.game.turn++;
+    return f.native.notification;
+  };
+  assert.deepEqual(await f.ask("cityReady"), { kind: "refused", reason: "unavailable" });
+  assert.equal(finds, 2);
+  assert.deepEqual(f.calls, []);
+});
+
+test("notifications preserve an out-of-window blocker, limits and unknowns", async () => {
+  const f = await playing();
+  const first = { owner: 0, id: 10 };
+  const blocking = { owner: 0, id: 11 };
+  const query = { maxNotifications: 1 };
+  const notifications = {
+    getIdsForPlayer(playerId: number, filter: number) {
+      assert.equal(playerId, 0);
+      assert.equal(filter, 3);
+      return [first, blocking];
+    },
+    getEndTurnBlockingType() {
+      return 5;
+    },
+    findEndTurnBlocking() {
+      return blocking;
+    },
+    find() {
+      return { Summary: "Fixture", CanUserDismiss: false };
+    },
+    getType() {
+      return 12;
+    },
+    getTypeName() {
+      return "NOTICE";
+    },
+  };
+  Object.assign(f.game, { Notifications: notifications, turnDate: "stale" });
+  assert.equal((await f.ask("notificationsObserve", query)).reason, "unavailable");
+  Object.assign(f.sandbox, {
+    EndTurnBlockingTypes: { NONE: 0 },
+    IgnoreNotificationType: { DISMISSED: 3 },
+  });
+  const observe = () => f.ask("notificationsObserve", query);
+  assert.equal((await observe()).evidence.turnDate, null);
+  Object.assign(f.game, {
+    getTurnDate(...args: unknown[]) {
+      assert.equal(this, f.game);
+      assert.deepEqual(args, []);
+      return "1000 BCE";
+    },
+  });
+  const { evidence } = await observe();
+  assert.equal(evidence.turnDate, "1000 BCE");
+  assert.equal(evidence.truncated, true);
+  assert.deepEqual(evidence.blockingNotificationId, blocking);
+  assert.deepEqual(evidence.notifications, [
+    {
+      notificationId: blocking,
+      typeName: "NOTICE",
+      summary: "Fixture",
+      message: null,
+      canUserDismiss: false,
+      isEndTurnBlocking: true,
+      target: null,
+    },
+  ]);
+  assert.equal(evidence.firstReadyUnitId, null);
+  assert.equal(evidence.turn, 41);
+  assert.equal(evidence.playerId, 0);
+  assert.equal(
+    (await f.ask("notificationsObserve", { maxNotifications: 2 })).evidence.truncated,
+    false
+  );
+  await assert.rejects(f.ask("notificationsObserve", { maxNotifications: 101 }));
+  await assert.rejects(f.ask("notificationsObserve", { maxNotifications: 0 }));
+  Object.assign(f.game, { getTurnDate: () => 1000 });
+  assert.equal((await observe()).evidence.turnDate, null);
+  Object.assign(f.game, {
+    getTurnDate() {
+      throw new Error("private date detail");
+    },
+  });
+  assert.deepEqual(await observe(), { kind: "refused", reason: "unavailable" });
+  Object.assign(f.game, {
+    getTurnDate() {
+      f.game.turn++;
+      return "later";
+    },
+  });
+  assert.deepEqual(await observe(), { kind: "refused", reason: "unavailable" });
+  Reflect.deleteProperty(f.game, "getTurnDate");
+  Reflect.deleteProperty(notifications, "findEndTurnBlocking");
+  assert.equal((await f.ask("notificationsObserve", query)).reason, "unavailable");
+  assert.deepEqual(f.calls, []);
+});
+
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test("synchronous Tuner reads collect one completed activation only in its own document", async () => {
+  const f = setup();
+  const enter = await f.load("game");
+  const { boot } = JSON.parse(JSON.stringify(await enter(ping)));
+  const request = {
+    operation: "game.autoplayStart",
+    version: 1,
+    requestId: "start",
+    realm: "game",
+    expectedBoot: boot,
+    input: {
+      expected: {
+        turn: 41,
+        playerId: 0,
+        isActive: false,
+        turns: 20,
+        isPaused: false,
+        isPausedOrPending: false,
+        observeAsPlayer: 0,
+        returnAsPlayer: 0,
+      },
+      options: { turns: 1, pause: false },
+    },
+  };
+  const submission = { token: crypto.randomUUID(), request };
+  const ticket = JSON.parse(enter.begin(submission));
+  assert.deepEqual(ticket, {
+    token: submission.token,
+    requestId: "start",
+    operation: request.operation,
+    realm: "game",
+    boot,
+  });
+  assert.throws(() => enter.begin(submission));
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { ticket, status: "pending" });
+  await settle();
+  for (const change of [
+    { token: crypto.randomUUID() },
+    { requestId: "x" },
+    { realm: "shell" },
+    { boot: "other" },
+    { operation: "game.turnSend" },
+    { extra: true },
+  ]) {
+    assert.deepEqual(JSON.parse(enter.take({ ...ticket, ...change })), { status: "missing" });
+  }
+  const ready = JSON.parse(enter.take(ticket));
+  assert.deepEqual(ready.ticket, ticket);
+  assert.equal(ready.status, "ready");
+  assert.equal(ready.reply.result.kind, "dispatched");
+  assert.equal(ready.reply.boot, boot);
+  assert.equal(ready.reply.requestId, "start");
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "missing" });
+  assert.throws(() => enter.begin(submission));
+  assert.deepEqual(f.calls, [
+    ["turns", 1],
+    ["pause", false],
+    ["active", true],
+  ]);
+});
+
+test("a replaced document can neither publish nor retrieve the original completion", async () => {
+  const f = setup();
+  const enter = await f.load("shell");
+  const submission = { token: crypto.randomUUID(), request: { ...ping, realm: "shell" } };
+  const ticket = JSON.parse(enter.begin(submission));
+  f.sandbox.document = {};
+  const next = await f.load("shell");
+  await settle();
+  assert.throws(() => enter.begin({ ...submission, token: crypto.randomUUID() }));
+  for (const owner of [enter, next])
+    assert.deepEqual(JSON.parse(owner.take(ticket)), { status: "missing" });
+  const current = JSON.parse(next.begin({ ...submission, token: crypto.randomUUID() }));
+  assert.notEqual(current.boot, ticket.boot);
+  await settle();
+  const result = JSON.parse(next.take(current));
+  assert.deepEqual(result.reply.result, { kind: "shell" });
+  assert.equal(result.reply.boot, current.boot);
+});
+
+test("expired replies cannot surface late and abandoned slots are bounded without timers", async () => {
+  const f = setup();
+  const enter = await f.load("shell");
+  let now = 0;
+  f.sandbox.Date = { now: () => now };
+  const submit = () =>
+    JSON.parse(enter.begin({ token: crypto.randomUUID(), request: { ...ping, realm: "shell" } }));
+  const ticket = submit();
+  for (let i = 1; i < 128; i++) submit();
+  assert.throws(submit);
+  now += 5000;
+  await settle();
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "expired" });
+  const fresh = submit();
+  await settle();
+  assert.equal(JSON.parse(enter.take(fresh)).status, "ready");
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "missing" });
+});
+
+test("a scheduled sweep discards an abandoned reply without another submission", async () => {
+  const f = setup();
+  const enter = await f.load("game");
+  const expire: (() => void)[] = [];
+  f.sandbox.setTimeout = (callback: () => void, ms: number) => {
+    assert.equal(ms, 5000);
+    expire.push(callback);
+  };
+  const ticket = JSON.parse(enter.begin({ token: crypto.randomUUID(), request: ping }));
+  await settle();
+  assert.equal(f.reads(), 1);
+  assert.equal(expire.length, 1);
+  expire[0]();
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "missing" });
+});
+
+const river = "{swooper-maps}/maps/river-trial.js";
+
+async function configuredShell() {
+  const f = setup();
+  const enter = await f.load("shell");
+  const { boot } = JSON.parse(JSON.stringify(await enter({ ...ping, realm: "shell" })));
+  const rows = Array.from({ length: 21 }, (_, i) => ({
+    Domain: "StandardMaps",
+    WorldBuilderOnly: false,
+    File: i === 0 ? river : "other-" + i,
+  }));
+  const selected = { value: river, invalidReason: 0 };
+  const parameter = {
+    value: selected,
+    invalidReason: 0,
+    domain: { possibleValues: [{ value: river }] },
+  };
+  const map = { script: river };
+  const config = {
+    getMap() {
+      assert.equal(this, config);
+      return map;
+    },
+  };
+  const setupState = {
+    currentRevision: 7,
+    findGameParameter(name: string) {
+      assert.equal(this, setupState);
+      assert.equal(name, "Map");
+      return parameter;
+    },
+  };
+  let reads = 0;
+  let changes = 14906;
+  let onQuery: () => void = () => {};
+  const database = {
+    changes(name: string) {
+      assert.equal(this, database);
+      assert.equal(name, "config");
+      return changes;
+    },
+    query(name: string, sql: string): unknown {
+      assert.equal(this, database);
+      assert.equal(name, "config");
+      assert.equal(sql, "SELECT Domain, File, WorldBuilderOnly FROM Maps");
+      reads++;
+      onQuery();
+      return rows;
+    },
+  };
+  const ui = { isInShell: () => true, isInGame: () => false, isInLoading: () => false };
+  Object.assign(f.sandbox, {
+    UI: ui,
+    Configuration: config,
+    GameSetup: setupState,
+    Database: database,
+    Modding: { getActiveMods: () => [] },
+  });
+  const request = {
+    version: 1,
+    realm: "shell",
+    operation: "shell.mapSelection",
+    requestId: "selection",
+    expectedBoot: boot,
+    input: {},
+  };
+  const ask = async () => JSON.parse(JSON.stringify(await enter(request))).result;
+  return {
+    f,
+    enter,
+    request,
+    ask,
+    rows,
+    map,
+    setupState,
+    parameter,
+    selected,
+    ui,
+    database,
+    reads: () => reads,
+    duringQuery(fn: () => void) {
+      onQuery = fn;
+    },
+    changeDatabase() {
+      changes++;
+    },
+  };
+}
+
+test("shell ticket counts exact raw Files against the actual selection without a module gate", async () => {
+  const s = await configuredShell();
+  const ticket = JSON.parse(s.enter.begin({ token: crypto.randomUUID(), request: s.request }));
+  await settle();
+  const ready = JSON.parse(s.enter.take(ticket));
+  assert.equal(ready.status, "ready");
+  assert.deepEqual(ready.ticket, ticket);
+  const observed = (matchingRowCount: number, rowCount = 21) => ({
+    kind: "observed",
+    evidence: { mapScript: river, rowCount, matchingRowCount },
+  });
+  assert.deepEqual(ready.reply.result, observed(1));
+  assert.equal(s.reads(), 1);
+  assert.deepEqual(JSON.parse(s.enter.take(ticket)), { status: "missing" });
+  s.rows[1] = { Domain: "AnotherDomain", File: river, WorldBuilderOnly: true };
+  assert.deepEqual(await s.ask(), observed(2));
+  s.rows[0].File = river.toUpperCase();
+  s.rows[1].File = river + " ";
+  assert.deepEqual(await s.ask(), observed(0));
+  s.rows.length = 0;
+  assert.deepEqual(await s.ask(), observed(0, 0));
+  assert.equal(s.reads(), 4);
+  assert.deepEqual(s.f.calls, []);
+});
+
+test("shell selection needs an unchanged document, configuration and valid parameter", async () => {
+  const unavailable = { kind: "refused", reason: "unavailable" };
+  const s = await configuredShell();
+  const old = { ...s.request, expectedBoot: "old" };
+  assert.deepEqual(JSON.parse(JSON.stringify(await s.enter(old))).result, { kind: "replaced" });
+  await assert.rejects(s.enter({ ...s.request, input: { file: river } }));
+  s.parameter.invalidReason = 1;
+  assert.deepEqual(await s.ask(), unavailable);
+  s.parameter.invalidReason = 0;
+  s.selected.invalidReason = 1;
+  assert.deepEqual(await s.ask(), unavailable);
+  s.selected.invalidReason = 0;
+  s.selected.value = river.toUpperCase();
+  assert.deepEqual(await s.ask(), unavailable);
+  s.selected.value = river;
+  s.ui.isInLoading = () => true;
+  assert.deepEqual(await s.ask(), unavailable);
+  assert.equal(s.reads(), 0);
+  s.ui.isInLoading = () => false;
+  for (const change of [
+    () => s.setupState.currentRevision++,
+    () => s.changeDatabase(),
+    () => {
+      s.selected.invalidReason = 1;
+    },
+  ]) {
+    s.duringQuery(change);
+    assert.deepEqual(await s.ask(), unavailable);
+  }
+  s.selected.invalidReason = 0;
+  s.duringQuery(() => {
+    s.map.script = s.selected.value = "another";
+  });
+  assert.deepEqual(await s.ask(), unavailable);
+  s.duringQuery(() => {
+    s.f.sandbox.document = {};
+  });
+  assert.deepEqual(await s.ask(), unavailable);
+  assert.equal(s.reads(), 5);
+});
+
+test("unreadable shell queries cannot supply an empty or partial count", async () => {
+  const s = await configuredShell();
+  for (const rows of [undefined, null, {}, "", [...s.rows, {}], [{ File: " " }], [{ File: 0 }]]) {
+    s.database.query = () => rows;
+    assert.deepEqual(await s.ask(), { kind: "refused", reason: "unavailable" });
+  }
+  s.database.query = () => {
+    throw new Error("private");
+  };
+  assert.deepEqual(await s.ask(), { kind: "refused", reason: "unavailable" });
+  s.database.query = function* () {
+    const cursor = { File: river };
+    yield cursor;
+    cursor.File = "other";
+    yield cursor;
+  };
+  assert.deepEqual((await s.ask()).evidence, {
+    mapScript: river,
+    rowCount: 2,
+    matchingRowCount: 1,
+  });
+  s.database.query = () => s.rows.values();
+  assert.equal((await s.ask()).evidence.matchingRowCount, 1);
+  s.database.query = () => ({ 0: s.rows[0], length: 1 });
+  assert.equal((await s.ask()).evidence.rowCount, 1);
+});

@@ -1,23 +1,30 @@
-import { Command, Flags } from "@oclif/core";
+import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
+import { Flags, ux } from "@oclif/core";
+import { Data, Effect } from "effect";
 import {
   type Civ7LocalDataInventory,
   inspectCiv7LocalData,
   type LocalDatabaseEntry,
   type LocalFileEntry,
-} from "../../../adapters/local-data/inspect";
+} from "../../../local-data.js";
 
-export default class GameLocalDataInspect extends Command {
-  static summary = "Inspect local Civ7 disk evidence";
-  static description =
-    "Inventories local Civ7 SQLite, save, and log files for read-only enrichment and forensic use. This does not replace live direct-control reads.";
+export class LocalDataInspectionFailure extends Data.TaggedError("LocalDataInspectionFailure")<{
+  readonly cause: unknown;
+  readonly message: string;
+}> {}
 
-  static examples = [
+export default createOclifCommand({
+  id: "game:local-data:inspect",
+  summary: "Inspect local Civ7 disk evidence",
+  description:
+    "Inventories local Civ7 SQLite, save, and log files for read-only enrichment and forensic use. This does not replace live observations.",
+  examples: [
     "<%= config.bin %> game local-data inspect --json",
     "<%= config.bin %> game local-data inspect --no-table-counts",
     '<%= config.bin %> game local-data inspect --app-support-dir "/path/to/Civilization VII"',
-  ];
-
-  static flags = {
+  ],
+  args: {},
+  flags: {
     "app-support-dir": Flags.string({
       description: "Civilization VII application-support directory to inspect",
     }),
@@ -38,25 +45,33 @@ export default class GameLocalDataInspect extends Command {
       description: "Emit machine-readable JSON",
       default: false,
     }),
-  };
+  },
+  effect: ({ flags }) =>
+    Effect.try({
+      try: () => {
+        const inventory = inspectCiv7LocalData({
+          appSupportDir: flags["app-support-dir"],
+          includeTableCounts: flags["table-counts"],
+          maxSaves: flags["max-saves"],
+          maxLogs: flags["max-logs"],
+        });
 
-  public async run(): Promise<void> {
-    const { flags } = await this.parse(GameLocalDataInspect);
-    const inventory = inspectCiv7LocalData({
-      appSupportDir: flags["app-support-dir"],
-      includeTableCounts: flags["table-counts"],
-      maxSaves: flags["max-saves"],
-      maxLogs: flags["max-logs"],
-    });
+        if (flags.json) {
+          ux.stdout(JSON.stringify({ ok: true, inventory }));
+          return;
+        }
 
-    if (flags.json) {
-      this.log(JSON.stringify({ ok: true, inventory }));
-      return;
-    }
-
-    logInventory(this.log.bind(this), inventory);
-  }
-}
+        logInventory(ux.stdout, inventory);
+      },
+      catch: (cause) => {
+        if (cause instanceof Error && "code" in cause) return cause;
+        return new LocalDataInspectionFailure({
+          cause,
+          message: cause instanceof Error ? cause.message : "Could not inspect local Civ7 data.",
+        });
+      },
+    }),
+});
 
 function logInventory(log: (message: string) => void, inventory: Civ7LocalDataInventory): void {
   log(`Civ7 local data: ${inventory.appSupportDir} (${inventory.exists ? "found" : "missing"})`);

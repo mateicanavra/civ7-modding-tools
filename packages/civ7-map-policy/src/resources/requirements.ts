@@ -6,10 +6,7 @@ export type UnconditionalResourceRequirementBasis = "staple" | "unlocks-civ";
 
 /** Canonical roster-independent requirement basis, including the empty not-required case. */
 export type UnconditionalResourceRequirementBasisSet =
-  | readonly []
-  | readonly ["staple"]
-  | readonly ["unlocks-civ"]
-  | readonly ["staple", "unlocks-civ"];
+  readonly [] | readonly ["staple"] | readonly ["unlocks-civ"] | readonly ["staple", "unlocks-civ"];
 
 /**
  * Returns the official roster-independent reasons a resource is required in an age.

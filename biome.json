@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.3/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -15,20 +15,21 @@
       "!types/**",
       "!**/types/**",
       "!mod/**",
-      "!**/mod/**",
+      "!mods/*/mod/**",
+      "!.agents/skills/bulletproof-react/references/docs/assets/logo.svg",
       "!.nx/**",
       "!.civ7/outputs/**",
       "!docs/_archive/**",
       "!**/_archive/**",
       "!openspec/changes/**/workstream/*.json",
       "!openspec/changes/**/workstream/**/*.json",
-      "!apps/mods/map/swooper-physics/src/maps/generated/**",
-      "!packages/civ7-api/src/**",
+      "!packages/swooper-physics/src/maps/generated/**",
+      "!packages/civ7-game-api/src/**",
       "!packages/civ7-map-policy/src/civ7-tables.gen.ts",
       "!packages/civ7-map-policy/src/setup-parameters.gen.ts",
       "!.repos/effect/**",
-      "!packages/mapgen-studio-ui/.ds-sync/**",
-      "!packages/mapgen-studio-ui/.design-sync/light-canary-tokens.json",
+      "!scripts/mapgen-studio/.ds-sync/**",
+      "!scripts/mapgen-studio/.design-sync/light-canary-tokens.json",
       "!apps/docs/public/**/*.svg",
       "!docs/projects/habitat-harness/execution-surface-map/execution-surface-map.json"
     ]
@@ -48,7 +49,7 @@
       "react": "recommended"
     },
     "rules": {
-      "recommended": false,
+      "preset": "none",
       "correctness": {
         "noConstAssign": "error",
         "noSelfAssign": "error",
@@ -76,6 +77,23 @@
     }
   },
   "overrides": [
+    {
+      "includes": [
+        "**/*.{m,M}{d,D}",
+        "**/*.{y,Y}{m,M}{l,L}",
+        "**/*.{y,Y}{a,A}{m,M}{l,L}",
+        "**/*.{g,G}{s,S}",
+        "**/*.{h,H}{t,T}{m,M}"
+      ],
+      "formatter": { "enabled": false },
+      "linter": { "enabled": false },
+      "assist": { "enabled": false }
+    },
+    {
+      "includes": ["**/mod/**", "packages/swooper-physics/**"],
+      "formatter": { "enabled": false },
+      "assist": { "enabled": false }
+    },
     {
       "includes": ["packages/mapgen-studio-ui/src/**", "!**/*.stories.tsx"],
       "linter": {

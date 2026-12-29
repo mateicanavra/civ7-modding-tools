@@ -1,6 +1,6 @@
 # M-TS: TypeScript Migration – Concern Canvas
 
-Reorganization of the findings from `M-TS-typescript-migration-review.md`, cross-checked against the current TypeScript mapgen (`packages/mapgen-core/**`) and the original JS archive under `docs/projects/engine-refactor-v1/resources/_archive/original-mod-swooper-maps-js/`.
+Reorganization of the findings from `M-TS-typescript-migration-review.md`, cross-checked against the current TypeScript mapgen (`packages/mapgen-core/**`) and the original JS archive under `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js`.
 
 Legend (per item, implicit from section but called out where useful):
 - **D** = Downstream side-effect (symptom of an upstream choice)

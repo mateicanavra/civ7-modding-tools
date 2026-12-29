@@ -20,8 +20,8 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/domain/*/modules/*/ops",
-        "plugins/mod/map/*/src/domain/*/modules/*/ops/**"
+        "packages/swooper-physics/src/domain/*/modules/*/ops",
+        "packages/swooper-physics/src/domain/*/modules/*/ops/**"
       ]
     }
   ],

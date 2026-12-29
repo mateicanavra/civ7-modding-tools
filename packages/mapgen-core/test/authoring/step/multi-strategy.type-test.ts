@@ -117,18 +117,15 @@ if (false) {
   output.rows.push(3);
 }
 
-defineStep({
+const scopedStep = {
   id: "invalid-scoped-default-step",
   requires: [],
   provides: [],
-  ops: {
-    multi: {
-      // @ts-expect-error Steps select canonical contracts, not step-local default wrappers.
-      contract: MultiStrategyOp,
-      defaultStrategy: "fast",
-    },
-  },
-});
+} as const;
+const scopedDefault = { contract: MultiStrategyOp, defaultStrategy: "fast" } as const;
+defineStep({ ...scopedStep, ops: { multi: MultiStrategyOp } });
+// @ts-expect-error Steps select canonical contracts, not step-local default wrappers.
+defineStep({ ...scopedStep, ops: { multi: scopedDefault } });
 
 export type StepSelectionRetainsExactContract = Expect<
   IsEqual<Required<typeof MultiOpStepContract>["ops"]["multi"], typeof MultiStrategyOp>

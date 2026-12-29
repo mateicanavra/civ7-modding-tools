@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-play",
+  "projectType": "library",
+  "sourceRoot": "services/civ7-play/src",
+  "tags": ["type:service", "role:servicepackage", "role:play"],
+  "targets": {
+    "build": {
+      "inputs": ["default", "^default", "typescriptRuntime"],
+      "outputs": ["{projectRoot}/dist/**"]
+    },
+    "diagnostics:effect": {},
+    "diagnostics:effect:test": {},
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:test", "test", "diagnostics:effect", "diagnostics:effect:test"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

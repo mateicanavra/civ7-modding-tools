@@ -1,0 +1,36 @@
+{
+  "name": "@civ7/plugin-git",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared Git utilities for Civ7 monorepo packages (subtree import/push/pull, remotes, status).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs",
+    "check:test": "tsc -p test/tsconfig.json --noEmit",
+    "clean": "rimraf dist",
+    "dev": "tsup src/index.ts --format esm,cjs --watch",
+    "test": "vitest run --project plugin-git",
+    "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
+  },
+  "tsup": {
+    "dts": {
+      "compilerOptions": {
+        "composite": false
+      }
+    }
+  }
+}

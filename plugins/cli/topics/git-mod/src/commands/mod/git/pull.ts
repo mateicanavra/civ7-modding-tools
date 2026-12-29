@@ -1,15 +1,10 @@
-import { Args } from '@oclif/core';
-import SubtreePullBase from '../../../adapters/subtree/subtree-pull-base.js';
-
-export default class ModGitPull extends SubtreePullBase {
-  static summary = 'Pull remote changes into mods/<slug>';
-  static description = 'Fetch and merge updates from the mirror repository into the local mod subtree.';
-  static args = { slug: Args.string({ description: 'Mod slug', required: true }) } as const;
-  static aliases = ['link:pull'];
-
-  protected domain = 'mod';
-
-  protected getPrefix(slug: string): string {
-    return `mods/${slug}`;
-  }
-}
+import type { Git } from "../../../operations.js";
+import { subtreePull } from "../../../subtree-pull.js";
+export default (git: Git) =>
+  subtreePull(git, {
+    id: "mod:git:pull",
+    domain: "mod",
+    summary: "Pull remote changes into mods/<slug>",
+    description: "Fetch and merge updates from the mirror repository into the local mod subtree.",
+    aliases: ["link:pull"],
+  });

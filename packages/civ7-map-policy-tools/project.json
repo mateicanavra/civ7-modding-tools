@@ -1,0 +1,45 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-map-policy-tools",
+  "tags": ["kind:package-tool"],
+  "targets": {
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:tools", "generated:check", "test"]
+    },
+    "check:tools": {
+      "executor": "nx:run-commands",
+      "outputs": [],
+      "options": {
+        "command": "tsc -p packages/civ7-map-policy-tools/tsconfig.json --noEmit"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "outputs": [],
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/.civ7/outputs/resources/Base/Assets/schema/gameplay/01_GameplaySchema.sql"
+      ],
+      "options": {
+        "command": "bun test packages/civ7-map-policy-tools/test"
+      }
+    },
+    "generate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "bun --conditions bun-source packages/civ7-map-policy-tools/src/generate.ts --write"
+      }
+    },
+    "generated:check": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "outputs": [],
+      "options": {
+        "command": "bun --conditions bun-source packages/civ7-map-policy-tools/src/generate.ts"
+      }
+    }
+  }
+}

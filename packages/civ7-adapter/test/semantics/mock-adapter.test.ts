@@ -5,11 +5,8 @@ import {
   copyElevationIntent,
 } from "../../src/current-map-surface.js";
 
-import {
-  createMockAdapter,
-  DEFAULT_PLOT_EFFECT_TYPES,
-  MockAdapter,
-} from "../../src/mock-adapter.js";
+import { DEFAULT_PLOT_EFFECT_TYPES } from "../../src/index.js";
+import { createMockAdapter, MockAdapter } from "../../src/mock-adapter.js";
 import type { RiverDirection, RiverFinalizationArgs, RiverWriteIntent } from "../../src/types.js";
 
 describe("MockAdapter", () => {
@@ -282,6 +279,29 @@ describe("MockAdapter", () => {
     expect(featuresAfter[0]).toBe(40_001);
     expect(terrain[0]).toBe(1);
     expect(features[0]).toBe(2);
+  });
+
+  it("reads fresh area IDs without issuing maintenance commands on cold or changed maps", () => {
+    class RecordingAdapter extends MockAdapter {
+      readonly commands: string[] = [];
+
+      override storeWaterData(): void {
+        this.commands.push("storeWaterData");
+      }
+
+      override recalculateAreas(): void {
+        this.commands.push("recalculateAreas");
+      }
+    }
+
+    const adapter = new RecordingAdapter({ width: 3, height: 1 });
+    expect(Array.from(adapter.readCurrentMapAreaIds())).toEqual([0, 0, 0]);
+    expect(adapter.commands).toEqual([]);
+
+    const result = adapter.stampLakes(3, 1, new Uint8Array([0, 1, 0]));
+    expect(Array.from(result.engineAreaId)).toEqual([0, 1, 0]);
+    expect(adapter.getAreaId(1, 0)).toBe(1);
+    expect(adapter.commands).toEqual(["recalculateAreas", "storeWaterData"]);
   });
 
   it("honors getter overrides for every detached layer and river observation", () => {

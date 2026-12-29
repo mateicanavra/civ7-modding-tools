@@ -1,0 +1,122 @@
+import { clamp } from "@civ7/mapgen-core/lib/math";
+
+type LabelRng = (range: number, label: string) => number;
+
+type HypsometryConfig = Readonly<{
+  targetWaterPercent: number;
+  targetScalar: number;
+  variance: number;
+}>;
+
+const DEFAULT_BOUNDARY_THRESHOLD = 200;
+const DEFAULT_TARGET_STEP = 5;
+const MAX_ITERATIONS = 8;
+
+// Hard guardrail: hypsometry targetPct is the primary objective.
+// Within a bounded window, prefer satisfying explicit constraints (boundary/continental) and
+// then minimize deviation from the hypsometry target.
+const MAX_TARGET_ADJUSTMENT_PCT = 20; // percentage points
+
+/**
+ * Applies variance to the target water percent using a deterministic RNG.
+ */
+export function resolveTargetPercent(config: HypsometryConfig, rng: LabelRng): number {
+  const targetBase = config.targetWaterPercent;
+  const targetScaled = targetBase * config.targetScalar;
+  const variance = config.variance;
+  const jitter = variance > 0 ? ((rng(1000, "sea-level") / 1000) * 2 - 1) * variance : 0;
+  return clamp(targetScaled + jitter, 0, 100);
+}
+
+/**
+ * Chooses a sea level that satisfies boundary/continental targets when provided.
+ */
+export function resolveSeaLevel(params: {
+  values: number[];
+  targetPct: number;
+  elevation: ArrayLike<number>;
+  crustType: ArrayLike<number>;
+  boundaryCloseness: ArrayLike<number>;
+  boundaryTarget: number | null;
+  continentalTarget: number | null;
+  boundaryThreshold?: number;
+}): number {
+  const {
+    values,
+    targetPct: initialTarget,
+    elevation,
+    crustType,
+    boundaryCloseness,
+    boundaryTarget,
+    continentalTarget,
+    boundaryThreshold = DEFAULT_BOUNDARY_THRESHOLD,
+  } = params;
+
+  if (values.length === 0) return 0;
+
+  const targetPctStep = DEFAULT_TARGET_STEP;
+  const clampPct = (pct: number): number => clamp(pct, 0, 100);
+  const resolveSeaLevelAtPct = (pct: number): number => {
+    const clamped = clampPct(pct);
+    const idx = Math.min(
+      values.length - 1,
+      Math.max(0, Math.floor((clamped / 100) * values.length))
+    );
+    return values[idx] ?? 0;
+  };
+  const evaluate = (candidateSeaLevel: number): { constraintError: number; seaLevel: number } => {
+    let landCount = 0;
+    let boundaryLand = 0;
+    let continentalLand = 0;
+    const size = elevation.length;
+    for (let i = 0; i < size; i++) {
+      if (elevation[i] <= candidateSeaLevel) continue;
+      landCount++;
+      if (boundaryCloseness[i] >= boundaryThreshold) boundaryLand++;
+      if ((crustType[i] ?? 0) === 1) continentalLand++;
+    }
+
+    const boundaryShare = landCount > 0 ? boundaryLand / landCount : 0;
+    const continentalShare = landCount > 0 ? continentalLand / landCount : 0;
+    const boundaryErr = boundaryTarget == null ? 0 : Math.max(0, boundaryTarget - boundaryShare);
+    const continentalErr =
+      continentalTarget == null ? 0 : Math.max(0, continentalTarget - continentalShare);
+    const constraintError = boundaryErr + continentalErr;
+
+    return { constraintError, seaLevel: candidateSeaLevel };
+  };
+
+  const initialPct = clampPct(initialTarget);
+
+  const scoreCandidate = (
+    pct: number
+  ): { constraintError: number; pctDelta: number; seaLevel: number } => {
+    const clampedPct = clampPct(pct);
+    const seaLevel = resolveSeaLevelAtPct(clampedPct);
+    const evald = evaluate(seaLevel);
+    const pctDelta = Math.abs(clampedPct - initialPct);
+    return { constraintError: evald.constraintError, pctDelta, seaLevel };
+  };
+
+  // Greedy local steps can drift too far if constraints are unsatisfiable.
+  // Instead, scan a bounded window around the initial hypsometry target.
+  let best = scoreCandidate(initialPct);
+  for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
+    const delta = (iter + 1) * targetPctStep;
+    if (delta > MAX_TARGET_ADJUSTMENT_PCT) break;
+    const down = scoreCandidate(initialPct - delta);
+    const up = scoreCandidate(initialPct + delta);
+
+    const pick = (a: typeof best, b: typeof best): typeof best => {
+      if (b.constraintError < a.constraintError) return b;
+      if (b.constraintError > a.constraintError) return a;
+      // Tie-break: prefer less deviation from the hypsometry target.
+      if (b.pctDelta < a.pctDelta) return b;
+      return a;
+    };
+    best = pick(best, down);
+    best = pick(best, up);
+  }
+
+  return best.seaLevel;
+}

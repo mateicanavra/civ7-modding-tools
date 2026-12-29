@@ -15,62 +15,35 @@ deliberately rather than maintaining parallel Node and Bun entrypoints.
 
 | Use | Supported command | Entrypoint |
 | --- | --- | --- |
-| Development composition | `nx run civ7-cli:run -- <args>` | `apps/cli/civ7.ts` with freshly built topic plugins |
+| Development composition | `nx run civ7-cli:run -- <args>` | `apps/cli/src/index.ts` with freshly built topic plugins |
 | Built workspace CLI | `bun apps/cli/bin/run.js <args>` | production shell and compiled topic plugins |
 | Linked CLI | `nx run civ7-cli:link:global`, then `civ7 <args>` | Bun shebang in `bin/run.js` |
-| Topic manifest | `bun run --bun oclif manifest` through its Nx target | compiled topic package |
 | Shell manifest | `bun run --bun oclif manifest` through `civ7-cli:build` | assembled CLI shell |
 | npm-style archive | `bun pm pack` | validation only; not a standalone executable |
 | Standalone executable | unsupported | deferred distribution design |
 
-Do not invoke `node apps/cli/bin/run.js`. Do not use `civ7.ts` for a deployment
+Do not invoke `node apps/cli/bin/run.js`. Do not use `src/index.ts` for a deployment
 or other production-shaped execution. Do not hand-edit topic `dist` output or
 an `oclif.manifest.json` file.
 
-## Build Order
+## Build and discovery
 
-Nx builds workspace dependencies before the CLI. Each topic plugin then:
+Nx builds the dependencies and five topic packages before the shell.
+Each topic owns its command definitions under `plugins/cli/topics/<topic>`.
+The shell selects each topic once in `apps/cli/civ7.app.ts`. Habitat derives
+the command bundle from that selection in `apps/cli/cli.ts`. oclif loads
+`COMMANDS` and the finalization hook from the compiled module. Topic packages
+supply topic metadata, not independent manifests, launchers or hooks.
 
-1. emits TypeScript to `dist`;
-2. generates its oclif manifest from that compiled command tree;
-3. exposes no independent binary or global hook.
+The shell build emits the command manifest and makes `bin/run.js` executable.
+Run `civ7 --help` for the available commands and `civ7 --version` for the
+installed package version. Unknown and retired commands exit 2. The
+[shell inventory](../../../apps/cli/test/pre-migration.json) distinguishes
+selected commands with known limitations from gaps and retirements.
+Historical examples do not establish that a command is available.
 
-The shell builds after its topic plugins, generates its root-plugin manifest,
-and makes `bin/run.js` executable. Topic manifests own their commands; the root
-manifest does not aggregate those command rows. Application deploy targets
-depend on the shell build and call the production launcher with Bun.
-
-## Plugin Assembly
-
-The application shell lives at `apps/cli`; cohesive command topics live at
-`plugins/cli/topics/<topic>`. Every topic package must appear exactly once in
-the shell's `oclif.plugins` list and must be backed by a `workspace:*`
-dependency. The shell owns startup and assembly, not topic commands. The shell
-behavior test derives the topic corpus from the filesystem and proves the
-production launcher exposes it.
-
-## Topic Plugin Interior
-
-Under oclif's pattern discovery, a command module's path below `src/commands`
-is its canonical colon-delimited command id; an `index.ts` module represents
-the command at its containing topic path. Command trees therefore contain only
-executable command modules and nested topic directories. A helper placed there
-would become another command candidate.
-
-Each command module default-exports one concrete command class, declares no
-`static id`, exposes no second runtime value, and imports no other command
-module. The generic topic law rejects path-derived collisions and local edges
-outside the topic adapter interior. The assembled shell separately requires an
-exact source-to-manifest bijection, rejects canonical and alias collisions
-across registered topics, and proves every identity resolves to its owning
-plugin.
-
-CLI-specific flag, output, and capability translation belongs under the
-topic's optional `src/adapters` surface. Reusable behavior remains in its named
-package owner. Topic projects keep both interiors closed and lower-kebab, then
-regenerate their manifest after any command move. Product-owned surface tests
-pin exact public ids, compatibility aliases, and explicit topic metadata where
-an accidental path move would be a breaking change.
+See [CLI resource configuration](configuration.md) for profile and archive inputs.
+For graph rendering and source selection, see [XML graphs](xml-graph.md).
 
 ## Distribution Boundary
 
@@ -85,51 +58,343 @@ outside the workspace. That work remains governed by DEF-020 in
 
 ## Proof
 
-For shell changes, run the Nx-owned `civ7-cli` check, test, and build graph. The
-shell test must execute `bin/run.js` with Bun and observe all registered topics.
+Run `nx run civ7-cli:check` from the workspace root. It builds the topics and
+shell manifest, makes the binary executable, typechecks the tests and runs
+the [shell suite](../TESTING.md#cli). The suite starts both launchers outside
+the package and compares their help and registered topics.
+
 For deployment callers, verify their owning project graph and use a non-mutating
 CLI command such as `mod manage deploy --help`; do not use a real deploy as a
 build-time smoke test.
 
-## Graceful Application Exit
+## Documentation preview
 
-An already-registered, same-name mod normally needs only an in-game map/session
-restart after deployment. A full application quit is for newly registered mods
-or genuine application recovery, not ordinary redeployment or the expected
-loss of the gameplay Tuner state at the main menu.
+Use the built CLI from the workspace. Relative `--siteDir` paths start at
+the workspace root. The chosen directory must contain the selected
+engine's entry file.
 
-For authorized maintainer recovery, discover `game exec --help`, confirm the
-host and App UI state, and use Civ's own shipped exit primitive:
+| Command after `bun apps/cli/bin/run.js` | Result |
+| --- | --- |
+| `docs serve --skipSync --no-open` | Preview the Mintlify site at `apps/docs` without updating resources or opening a browser. |
+| `docs serve --engine docsify` | Serve the project reader from `docs/index.html` on loopback without staging game data. |
+| `docs serve --engine docsify --siteDir ./my-site --port 4010` | Serve the custom site's `index.html` and files. Use `--skipSync` to leave its resources alone. |
 
-```bash
-env -u CIV7_TUNER_HOST -u CIV7_TUNER_HOSTS -u CIV7_TUNER_PORT \
-  civ7 game exec 'engine.call("exitToDesktop")' --host 127.0.0.1 --port 4318 \
-  --state 'App UI' --timeout-ms 10000 --json
+The default port is 4000. `--host` applies only to Docsify. Preview only
+trusted site directories. The Docsify page is served as static files.
+For project sidebar regeneration and live reload, use `bun run docs:project`.
+
+Mintlify requires `docs.json`. Unless you pass `--skipSync`, Mintlify and
+custom Docsify sites prepare local reference files under
+`public/civ7-official` and `civ7-official` respectively. A local archive
+takes precedence over the extracted directory. If neither is available,
+the CLI keeps the previous resources. Preparation failure stops the command.
+With `CI` set, the command prepares files but does not start a server or
+open a browser.
+[Site checks](../../../apps/docs/TESTING.md) describe the separate Nx opt-in.
+
+## Local Git links
+
+Use `civ7 git subtree list` for general imports or `civ7 mod git list`
+(alias `civ7 link list`) for mods. Add `--json` for machine output.
+Both read this repository's local Git configuration, shared by its
+worktrees. Neither inspects files to decide whether a link exists.
+
+Use `remove <slug>` for one entry, or `remove --repoUrl <url>` for a
+unique match. Use `clear` to forget all links in that family. These
+commands remove only the saved URL, branch and remote name. They leave
+Git remotes, push settings and imported files alone. If Git cannot
+update the configuration, inspect `list` before retrying. Each key
+is a separate Git update.
+
+The CLI rejects `--deleteLocal`. To remove imported source, review and
+commit that change separately in Git.
+
+## Publishing a subtree
+
+`civ7 git subtree push <slug>` and `civ7 mod git push <slug>` publish
+the committed subtree to the configured branch or `--branch`. They require
+a matching saved URL and a single push URL. Uncommitted files are not
+part of the split, even with `--yes`.
+
+Only `--autoFastForwardTrunk` requests a second update. The CLI selects
+`--trunk`, the saved trunk, or the remote's default branch, in that order.
+If none is available, it stops before publishing. A named branch may be
+created if missing. Both updates use the same split commit without force.
+If the second update fails, the first stands. Inspect the remote before
+retrying. Saved automation settings are informational: the CLI does not
+create or merge pull requests.
+
+## Mod Git status
+
+Run `civ7 mod git status <slug>` (alias `civ7 link status <slug>`) in a Git
+checkout. Status reads local configuration only. It does not fetch refs,
+contact a remote, or test push access.
+
+- Text shows the repository root, subtree prefix and push settings for
+  the saved remote name.
+- `--json` matches the stored repository URL to the first matching local
+  remote. A missing or stale URL gives only `repoRoot` and `modsPrefix`.
+  If the name and URL disagree, inspect `git remote -v` before syncing.
+- Outside a checkout the command fails. `git subtree status` is separate:
+  its slug is optional and its settings come from the Git link, not the mod.
+
+Run `nx run cli-git-mod:check` to verify these commands with local fixtures.
+
+## Mod replacement
+
+`mod manage list` and `mod manage deploy` accept `--dir` to name the
+Mods directory explicitly. A relative override is relative to the caller.
+Without an override, the installer needs a fully qualified `USERPROFILE`
+on Windows or an absolute `HOME` on macOS and Linux (`USERPROFILE` if
+`HOME` is empty or unset). If that fails, correct the environment or use
+`--dir`. No command infers a profile from the working directory.
+
+`mod manage deploy`, Save and Run in Game use the same installer. Supply a
+nonempty directory of regular files, separate from the target. The installer
+uses the file hashes from Run in Game or captures the input before copying.
+It copies beside `Mods`, then reads the completed staging tree. Every relative
+path and SHA-256 digest must match. Missing, extra, linked or changed files
+stop the install before either rename. A staging receipt proves the bytes
+matched, not that the game loaded them.
+
+Use a direct path for `--dir`. Listing and installing reject a path when
+a link followed by `..` would select a different directory after normalization.
+The installer rechecks both the Mods directory and the target before
+replacement. If moving the old install hides the build or the route to Mods,
+it attempts to restore the old install instead of promoting the new one.
+The installer claims the Mods directory before replacement. A competing
+deployment fails without changing the installed mod.
+
+The parent of `Mods` must be writable and support renames onto the same
+filesystem. Only one writer should deploy a given mod at a time. Replacement
+uses two renames, not a crash-atomic directory exchange. If promotion fails,
+the installer tries to put the previous directory back. If it cannot, stop
+other writers and inspect the reported `.civ7-<mod-id>-*/previous` directory
+before retrying. Never replace a competing install blindly. A cleanup warning
+after a successful deployment does not mean the mod needs deploying again.
+
+## Game commands
+
+- `game play topics --json` lists current command shortcuts offline. Use
+  `-f end-turn` to filter by family or alias. Each row explains what the
+  commands can establish and where historical project notes go further.
+  An empty `commands` array means the family offers references only.
+  Family aliases are filters. Check a shortcut’s `--help` for required
+  arguments before using it.
+- `game health --json` lists advertised Tuner states (`health.probe` is
+  `states`). Add `--state "App UI"` to require a state by name or ID.
+  Discovery can succeed without an active game.
+- `game health --tuner --json` verifies the active Controller target and
+  reads the turn (`health.probe` is `turn`). `game status --json` reports
+  the same observation under `status.target` and `status.evidence`.
+  Both can succeed with `evidence.playerId` equal to `-1` (unassigned).
+  Neither checks map dimensions, enumerates players or authorizes actions.
+  A failed probe exits 1 with `ok: false` and a reason.
+- These reads use `127.0.0.1` and `CIV7_TUNER_PORT` (default 4318).
+  Invalid endpoint settings fail before connecting.
+- `game play end-turn --json` checks readiness only. `--send` exits 1 with
+  `not-dispatched` before connecting. Ordinary turn completion needs an
+  admitted Local API operation and a qualified native action. Force is
+  neither an alternative nor a fallback.
+- `game operations current --json` and `game autoplay --json` read from
+  the shared Local API. Set `CIV7_LOCAL_API_TOKEN` and, if needed, override
+  `CIV7_LOCAL_API_URL` (default `http://127.0.0.1:5174/rpc`). Autoplay
+  changes require an explicit `start`, `configure` or `stop` action.
+
+The raw `game exec` command is retired. Use the game's Quit control and
+confirmation for a required application exit. Verify the original process
+has exited before replacing live settings or databases. A disconnected
+Tuner session does not establish that the application has exited.
+
+### Inspect a local city
+
+Run `civ7 game play ready-city --json` to inspect the selected city.
+Only when the game confirms that no city is selected can the current
+blocking notification supply an owned city target. To inspect a specific
+city, pass its ComponentID JSON with `--city-id`. An invalid or unavailable
+request never falls back to another city.
+
+Check `view.cityId` and `view.city` for identity, name, location, population
+and town status. The view is partial. Null production, town focus, placement
+and legal operation fields mean unknown, including counts in `--compact` output.
+`game watch --include-ready-city` reports an error for a sample if the
+city cannot be matched to the selection or blocking target in that sample.
+
+### Check local map visibility
+
+Run `civ7 game play unit ready --json` and look for `view.unit.location`.
+If the location is null, there is no coordinate to check. If it reports
+`{"x":1,"y":5}`, check that plot with
+`civ7 game map visibility --bounds 1,5,1,1 --json`.
+
+The command checks the supplied coordinates in the current game. Suppose
+a later read on the same turn reports the unit at `8,5`. The original command still
+checks `1,5`, even if both plots are visible. To check a newer location,
+read the unit again, verify its ID and pass the new coordinates. Separate
+reads cannot establish that the unit stayed there or that the same game
+remained loaded between calls.
+
+A larger rectangle such as `--bounds 6,4,3,2` covers columns 6 through 8
+and rows 4 and 5.
+
+Supply `x,y,width,height` as four unsigned decimal integers without spaces.
+Coordinates start at zero. Both dimensions must be positive and the area
+must fit within 512 plots. Each coordinate plus its dimension must fit
+within 2147483647. The whole rectangle must fit on the current map.
+
+The CLI checks the local player through Play on the selected loopback
+Tuner connection. This read requires no daemon or token. It verifies the
+game target without authenticating the peer. The local observer must
+match the participating player and autoplay must be inactive.
+
+On exit 0, `ok` is true and `result.status` is `confirmed`. Check
+`result.value.target`, `playerId`, `observerId` and `turn` before comparing
+samples. The value includes `mapSize`, the requested `bounds` and three
+mutually exclusive counts. `counts.visible` covers plots visible now,
+`counts.revealed` covers revealed plots outside current sight, and
+`counts.hidden` covers hidden plots. The counts sum to the requested area.
+The command returns no terrain, units or plot grid and never changes fog
+of war. Player selection, Explore and Reveal are unavailable.
+
+If the CLI cannot identify the player or Play cannot confirm the entire
+sample, the command exits 1 with `ok: false` and `result.reason`. Treat
+missing counts as unknown. Invalid arguments fail during parsing before
+the CLI connects. Omit `--json` to print the result with indentation.
+
+### Inspect one plot or a small area
+
+To inspect the plot at `1,5`, run `civ7 game map grid --bounds 1,5,1,1 --json`.
+For three columns and two rows starting at `6,4`, run
+`civ7 game map grid --bounds 6,4,3,2 --json`. Supply all four numbers.
+The same [bounds and local player checks](#check-local-map-visibility)
+apply to both commands. The rectangle must fit without wrapping and cover
+at most 512 plots. You can request a grid directly. An earlier visibility
+count cannot establish which plots are visible now.
+
+On exit 0, check `ok` and `result.status` (`confirmed`). The sample in
+`result.value` includes the target, player and observer IDs, turn, map size,
+requested bounds and a flat `plots` array. Columns increase within each row,
+then the next row starts at the original column. Each plot has `x`, `y`
+and `visibility`.
+
+- `visible` includes the game's `terrainType` and `biomeType` keys. A coast
+  terrain key alone cannot distinguish a lake from the sea.
+- `revealed` and `hidden` include only the coordinates and visibility.
+  A hidden 1×1 result is a successful observation with no terrain details.
+
+On exit 1, check `result.reason`. A failed read supplies no partial grid.
+Invalid arguments fail before connection. Omit `--json` for an indented
+result. Use `--bounds` even for a single plot. Positional plot or grid
+arguments, field selection and other players' views are unavailable.
+
+### Preview a visible unit path
+
+Run `civ7 game play unit ready --json` and copy the full `view.unitId` for
+the local unit you want to inspect. If the ID lacks `owner`, `id` or `type`,
+stop. The preview requires all three values. For example, if the ID is
+`{"owner":0,"id":7,"type":26}` and your destination is column 1, row 5, run
+
+```sh
+civ7 game play unit move-preview --unit-id '{"owner":0,"id":7,"type":26}' --destination 1,5 --json
 ```
 
-Use the execution matrix above when the CLI is not linked. Inspect `--dry-run`
-before dispatch. This existing explicit diagnostic is not a dedicated typed
-quit command; it does not justify adding new behavior to frozen legacy control
-code or creating a command-local transport.
+Use zero-based unsigned decimal coordinates without spaces. The command
+reads the current unit position through Play on the selected Tuner connection.
+If the unit moved to `8,5` after the earlier read, even on the same turn,
+the path must start at `8,5`. The participating local player must own the
+unit and match the observer. Autoplay must be inactive.
 
-Run this on the intended game host with its discovered local port. Explicit
-`--host` does not suppress inherited host fallback or the loopback default;
-clear inherited Tuner variables, verify the health response's endpoint and
-inspect the dry-run host list. Remote recovery should execute on the game host,
-not assume this diagnostic offers exclusive remote targeting.
+On exit 0, check `ok` and `result.status` (`confirmed`). The ordered
+`result.value.plots` contains 2 to 512 distinct coordinates, including
+`origin` and `destination`. Each step must have distance one according to
+the game, including steps across a map edge. Every plot must be visible
+now. A previously revealed plot outside current sight fails that check.
+The value also identifies the `target`, `playerId`, `observerId`, `turn`,
+`mapSize` and `unitId`.
 
-Dispatch once with authorization to lose unsaved progress, then independently
-verify the original Civ process exited on the same host. A successful command,
-fulfilled `undefined`, lost Tuner connection or timeout alone is not the exit
-postcondition. Reconcile uncertain outcomes before retrying; never automatically
-fall back to force-kill. Only confirmed exit admits live settings/database
-replacement and the owning operation's later relaunch.
+Invalid arguments fail before connecting. If the read fails or Play refuses
+it, the CLI exits 1 with `ok: false` and `result.reason`. Treat the route
+as unknown. The command returns no partial path. A confirmed preview neither
+moves the unit nor establishes that a move is legal or when it would arrive.
 
-If Tuner is unavailable, the existing private Cohtml inspector can issue the
-same primitive through documented browser Console UI, or use Civ's own Quit
-control and its confirmation. See the operational debugging skill's
-[graceful-exit procedure](../../../.agents/skills/civ7-operational-debugging/references/graceful-exit.md)
-for state selection, process evidence and ownership boundaries.
+### Trace a Local API read
+
+Tracing is off by default. Set `CIV7_OTLP_TRACE_PORT` only on the daemon
+process to select a trusted local OTLP HTTP collector. Start the daemon
+with `nx run civ7-daemon:start` and use the same Local API token in the
+CLI. The destination is fixed to `http://127.0.0.1:<port>/v1/traces`.
+Invalid ports, the Local API port (`5174`) and the configured Tuner port
+disable tracing. The default Tuner port (`4318`) stays reserved even when
+you set `CIV7_TUNER_PORT` to another port.
+
+Run `civ7 game operations current --json`. In HyperDX Traces, filter by
+`ServiceName:"civ7-daemon"` and match `service.instance.id` to the returned
+`serverInstanceId`. Find `server.operation` and its descendant
+`service.operation` with `rpc.method=operations.current` in one trace.
+The instance changes when the daemon restarts. Unset the variable and
+restart the daemon to stop export. If the collector rejects a batch, the
+read can still succeed. A missing trace does not justify retrying an operation.
+
+For one isolated `autoplay.status` read, follow parent span IDs from
+`server.operation` through the two `service.operation` spans. Operations
+uses a ping and an observation to identify the player. Play makes its own
+observation. Each `controller.exchange` covers one `tuner.begin` and any
+`tuner.take` calls for that ticket. A `ready` take can still contain an
+invalid reply. Check `controller.outcome` for host validation and the
+matching client receipt for the actual decision. If the trace ends early,
+only the recorded steps are visible. The game exports no spans.
+
+The daemon selects traces only. It exports timing, technical status,
+process identity, approved method names and fixed outcome categories.
+Keep arguments, credentials, paths and results out of telemetry.
+Use operation receipts for recovery.
+
+### Review an autoplay start
+
+If a start loses its reply or receives a reply for another request, keep
+the original `result.requestId`. The CLI exits 1 with
+`uncertain` and `noRepeat: true`. Never retry automatically. Read the recorded
+outcome and check what is happening in the game.
+
+```sh
+civ7 game autoplay --action start-receipt --request-id "$request_id" --json
+civ7 game autoplay --json
+```
+
+Omit `--request-id` to find the latest start that may have taken effect for
+the authenticated actor and endpoint. The daemon can read its records even
+when the game is offline. Exit 0 and `ok: true` mean the lookup succeeded.
+Read `result.receipt.status` for the recorded outcome. Even a confirmed
+receipt cannot establish whether autoplay is still active.
+A null receipt means no matching record was found in scope. It cannot prove
+that the game received nothing. A failed lookup exits 1. The CLI rejects
+a receipt for a different requested ID or a review that names a different
+start. It never substitutes the latest receipt for a failed exact lookup.
+
+If you need to regain control, use `civ7 game autoplay --action stop --json`.
+Leave player flags unset to let Play choose the trusted return player.
+Check status again if the result is uncertain. Status and stop remain
+available without reviewing a start, even if autoplay changed the observed
+player in the same game session. After a restart, verify the current player
+and game before acting. Changing players or restarting does not clear the
+review requirement.
+
+A start that needs review exits 1 with `guarded` and `not-dispatched` for
+the new request. Inspect `result.priorStart` and any `result.refusedSuccessor`
+separately. If you decide to start again, copy the complete, current
+`result.decisionAfter` object into `decision_after` and choose the settings
+for the new start.
+
+```sh
+civ7 game autoplay --action start --turns 1 --new-decision-after "$decision_after" --json
+```
+
+Each start gets a fresh ID. The service consumes the reviewed pair of
+`requestId` and `revision` when it records admission, even if the start
+is subsequently refused before dispatch. A rejection before admission
+leaves the pair unchanged. If the pair is stale or missing, read the current
+receipt again and review it before making another decision. A historical
+lookup with `decisionAfter: null` cannot authorize a new start.
 
 ## Upstream References
 

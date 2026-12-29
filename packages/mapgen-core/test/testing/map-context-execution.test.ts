@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { createMockAdapter } from "@civ7/adapter";
+import { createMockAdapter } from "@civ7/adapter/testing";
 import { admitMapSetup, createMapContext, ctxRandom } from "@mapgen/core/index.js";
 import { withMapContextExecutionForTest } from "@mapgen/testing/index.js";
 
-function createTestContext() {
+function createTestContext(emitEvidence?: (line: string) => void) {
   const syntheticDimensions = { width: 2, height: 2 } as const;
   return createMapContext({
     setup: admitMapSetup({
@@ -13,10 +13,26 @@ function createTestContext() {
       latitudeBounds: { topLatitude: 60, bottomLatitude: -60 },
     }),
     adapter: createMockAdapter(syntheticDimensions),
+    emitEvidence,
   });
 }
 
 describe("MapContext test execution", () => {
+  it("gives only an active step access to the host's optional evidence sink", () => {
+    const lines: string[] = [];
+    const context = createTestContext((line) => lines.push(line));
+    expect(context.emitEvidence).toBeUndefined();
+    const retained = withMapContextExecutionForTest(context, (step) => {
+      step.emitEvidence?.("receipt");
+      return step.emitEvidence;
+    });
+    expect(() => retained?.("late")).toThrow();
+    expect(lines).toEqual(["receipt"]);
+    withMapContextExecutionForTest(createTestContext(), (step) => {
+      expect(step.emitEvidence).toBeUndefined();
+    });
+  });
+
   it("returns a synchronous test action result", () => {
     const context = createTestContext();
 

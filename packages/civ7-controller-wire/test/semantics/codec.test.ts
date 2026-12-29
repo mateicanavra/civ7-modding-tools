@@ -1,0 +1,463 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  parseCompletion,
+  parseGameReply,
+  parseGameRequest,
+  parseReply,
+  parseRequest,
+  parseShellReply,
+  parseSubmission,
+  parseTicket,
+} from "@civ7/controller-wire";
+
+const header = { version: 1, realm: "game", requestId: "r" };
+const ping = { ...header, operation: "instance.ping" };
+const target = { ...ping, expectedBoot: "A" };
+const answer = { ...ping, boot: "A", result: { kind: "observed", gameActive: false } };
+const before = {
+  playerId: 0,
+  turn: 41,
+  isActive: false,
+  turns: 20,
+  isPaused: false,
+  isPausedOrPending: false,
+  observeAsPlayer: 0,
+  returnAsPlayer: 0,
+};
+const write = {
+  ...header,
+  operation: "game.autoplayStart",
+  expectedBoot: "A",
+  input: { expected: before, options: { turns: 1, pause: false } },
+};
+const calls = [
+  { field: "turns", value: 1 },
+  { field: "pause", value: false },
+  { field: "active", value: true },
+];
+const sent = { kind: "dispatched", before, applied: calls, preActivation: { ...before, turns: 1 } };
+const reply = { ...header, operation: write.operation, boot: "A", result: sent };
+
+test("grid replies cover the exact rectangle in order and withhold all nonvisible facts", () => {
+  const operation = "game.mapGrid";
+  const bounds = { x: 5, y: 3, width: 2, height: 2 };
+  const input = { expectedPlayerId: 0, bounds };
+  const request = { ...header, expectedBoot: "A", operation, input };
+  const visible = {
+    x: 5,
+    y: 3,
+    visibility: "visible",
+    terrainType: "TERRAIN_COAST",
+    biomeType: "BIOME_MARINE",
+  };
+  const revealed = { x: 6, y: 3, visibility: "revealed" };
+  const hidden = { x: 5, y: 4, visibility: "hidden" };
+  const last = { ...visible, x: 6, y: 4 };
+  const plots = [visible, revealed, hidden, last];
+  const evidence = {
+    playerId: 0,
+    observerId: 0,
+    turn: 41,
+    mapSize: { width: 7, height: 5 },
+    bounds,
+    plots,
+  };
+  const observe = (change: object) =>
+    parseGameReply(request, {
+      ...header,
+      operation,
+      boot: "A",
+      result: { kind: "observed", evidence: { ...evidence, ...change } },
+    });
+  assert.deepEqual(observe({}).result, { kind: "observed", evidence });
+  for (const change of [
+    { observerId: 1 },
+    { playerId: 1 },
+    { bounds: { ...bounds, x: 4 } },
+    { mapSize: { width: 6, height: 5 } },
+    { counts: {} },
+    { plots: plots.slice(0, -1) },
+    { plots: [...plots, last] },
+    { plots: [visible, hidden, revealed, last] },
+    { plots: [visible, revealed, hidden, hidden] },
+    { plots: [visible, { ...revealed, terrainType: "TERRAIN_FLAT" }, hidden, last] },
+    { plots: [visible, revealed, { ...hidden, biomeType: "BIOME_PLAINS" }, last] },
+    ...[
+      { visibility: "hidden" },
+      { visibility: "unknown" },
+      { terrainType: "" },
+      { terrainType: "BIOME_TUNDRA" },
+      { biomeType: null },
+      { biomeType: "BIOME_" + "A".repeat(123) },
+      { debug: "secret" },
+    ].map((change) => ({ plots: [{ ...visible, ...change }, revealed, hidden, last] })),
+  ])
+    assert.throws(() => observe(change));
+  for (const bad of [
+    { ...input, includeHidden: true },
+    { ...input, fields: ["terrain"] },
+    { ...input, bounds: { ...bounds, width: 257 } },
+    { ...input, bounds: { ...bounds, x: 2147483646 } },
+  ])
+    assert.throws(() => parseGameRequest({ ...request, input: bad }));
+});
+
+test("paths bind the full component, viewer, geometry and both endpoints", () => {
+  const operation = "game.unitPath";
+  const unitId = { owner: 0, id: 7, type: 26 };
+  const origin = { x: 8, y: 4 };
+  const middle = { x: 0, y: 4 };
+  const destination = { x: 1, y: 4 };
+  const input = { expectedPlayerId: 0, unitId, destination };
+  const request = { ...header, expectedBoot: "A", operation, input };
+  const evidence = {
+    playerId: 0,
+    observerId: 0,
+    turn: 41,
+    mapSize: { width: 9, height: 6 },
+    unitId,
+    origin,
+    destination,
+    plots: [origin, middle, destination],
+  };
+  const observe = (value: unknown) =>
+    parseGameReply(request, {
+      ...header,
+      boot: "A",
+      operation,
+      result: { kind: "observed", evidence: value },
+    });
+  assert.deepEqual(observe(evidence).result, { kind: "observed", evidence });
+  for (const change of [
+    { unitId: { owner: 0, id: 7 } },
+    { unitId: { ...unitId, type: -1 } },
+    { expectedPlayerId: 1 },
+    { destination: { x: 2147483647, y: 4 } },
+    { destination: { x: 1.5, y: 4 } },
+    { origin },
+  ])
+    assert.throws(() => parseGameRequest({ ...request, input: { ...input, ...change } }));
+  for (const change of [
+    { observerId: 1 },
+    { playerId: 1 },
+    { unitId: { ...unitId, type: 2 } },
+    { unitId: { ...unitId, id: 0 } },
+    { unitId: { ...unitId, owner: 1 } },
+    { mapSize: { width: 8, height: 6 } },
+    { origin: middle },
+    { destination: middle, plots: [origin, middle] },
+    { plots: [origin] },
+    { plots: [middle, destination] },
+    { plots: [origin, middle] },
+    { plots: [origin, middle, middle, destination] },
+    { plots: [origin, { x: 9, y: 4 }, destination] },
+    { turns: [0, 1, 1] },
+  ])
+    assert.throws(() => observe({ ...evidence, ...change }));
+  for (const length of [512, 513]) {
+    const plots = Array.from({ length }, (_, x) => ({ x, y: 4 }));
+    const last = plots[length - 1];
+    const path = {
+      ...evidence,
+      origin: plots[0],
+      destination: last,
+      plots,
+      mapSize: { width: length, height: 6 },
+    };
+    const parse = () =>
+      parseGameReply(
+        { ...request, input: { ...input, destination: last } },
+        {
+          ...header,
+          boot: "A",
+          operation,
+          result: { kind: "observed", evidence: path },
+        }
+      );
+    if (length === 512) assert.doesNotThrow(parse);
+    else assert.throws(parse);
+  }
+});
+
+test("discovery is explicit and each reply belongs to one game request", () => {
+  assert.deepEqual(parseReply(target, answer), answer);
+  assert.deepEqual(parseReply({ ...ping, discover: true }, answer), answer);
+  for (const invalid of [
+    ping,
+    { ...target, discover: true },
+    { ...target, operation: "instance.reset" },
+    { ...target, expectedBoot: "" },
+    { ...target, epoch: 12 },
+  ]) {
+    assert.throws(() => parseRequest(invalid));
+  }
+  for (const invalid of [
+    { ...answer, requestId: "r2" },
+    { ...answer, boot: "B" },
+    { ...answer, realm: "shell" },
+    { ...answer, version: 2 },
+    { ...answer, private: true },
+    ...[
+      { kind: "replaced" },
+      { kind: "unavailable", reason: "private" },
+      { kind: "observed", gameActive: 0 },
+      { kind: "shell" },
+    ].map((result) => ({ ...answer, result })),
+  ]) {
+    assert.throws(() => parseReply(target, invalid));
+  }
+  const replaced = { ...answer, boot: "B", result: { kind: "replaced" } };
+  assert.deepEqual(parseReply(target, replaced), replaced);
+  assert.throws(() => parseReply({ ...ping, discover: true }, replaced));
+});
+
+test("visibility binds the complete rectangle and the viewer to one request", () => {
+  const bounds = { x: 1, y: 2, width: 32, height: 16 };
+  const input = { expectedPlayerId: 2, bounds };
+  const operation = "game.mapVisibility";
+  const request = { ...header, operation, expectedBoot: "A", input };
+  const counts = { hidden: 500, revealed: 10, visible: 2 };
+  const evidence = {
+    playerId: 2,
+    observerId: 2,
+    turn: 0,
+    mapSize: { width: 34, height: 18 },
+    bounds,
+    counts,
+  };
+  const answer = (sample: unknown) => ({
+    ...header,
+    operation,
+    boot: "A",
+    result: { kind: "observed", evidence: sample },
+  });
+  assert.deepEqual(parseGameReply(request, answer(evidence)), answer(evidence));
+  for (const invalid of [
+    { ...input, playerId: 2 },
+    { ...input, includeHidden: true },
+    { bounds },
+    { ...input, expectedPlayerId: -1 },
+    ...[
+      { width: 513, height: 1 },
+      { width: 27, height: 19 },
+      { width: 0 },
+      { x: -1 },
+      { y: 1.5 },
+      { y: 2147483647 },
+    ].map((change) => ({ ...input, bounds: { ...bounds, ...change } })),
+  ])
+    assert.throws(() => parseGameRequest({ ...request, input: invalid }));
+  for (const change of [
+    { bounds: { ...bounds, x: 2 } },
+    { mapSize: { width: 32, height: 18 } },
+    { counts: { ...counts, hidden: 499 } },
+    { counts: { ...counts, visible: -1, hidden: 503 } },
+    { counts: { ...counts, hidden: 499.5, visible: 2.5 } },
+    { playerId: 3, observerId: 3 },
+    { observerId: 3 },
+    { grid: [] },
+  ])
+    assert.throws(() => parseGameReply(request, answer({ ...evidence, ...change })));
+});
+
+test("activation requires the requested settings and all returned calls in order", () => {
+  assert.deepEqual(parseGameReply(write, reply), reply);
+  for (const invalid of [
+    { ...reply, requestId: "late" },
+    { ...reply, result: { kind: "dispatched", before, applied: calls } },
+    { ...reply, result: { ...sent, preActivation: before } },
+    { ...reply, result: { ...sent, preActivation: { ...before, turns: 1, isActive: true } } },
+    {
+      ...reply,
+      result: { kind: "indeterminate", before, applied: calls.slice(0, 2), attempted: calls[2] },
+    },
+    { ...reply, operation: "game.autoplayStop" },
+    { ...reply, boot: "B" },
+    { ...reply, realm: "shell" },
+    ...[
+      { ...sent, before: { ...before, turn: 42 } },
+      { ...sent, applied: calls.slice(1) },
+      { ...sent, applied: [calls[1], calls[0], calls[2]] },
+      { ...sent, applied: [{ field: "turns", value: 20 }, ...calls.slice(1)] },
+      { ...sent, kind: "partial", observed: before, reason: "changed" },
+      { ...sent, kind: "indeterminate", attempted: calls[2] },
+      { kind: "refused", reason: "internal-stack" },
+      { kind: "replaced" },
+    ].map((result) => ({ ...reply, result })),
+  ]) {
+    assert.throws(() => parseGameReply(write, invalid));
+  }
+  for (const invalid of [
+    { ...write, input: {} },
+    { ...write, input: { ...write.input, options: { pause: 1 } } },
+    { ...write, input: { ...write.input, options: { turns: 0 } } },
+    { ...write, operation: "game.autoplayConfigure", input: { expected: before, options: {} } },
+    { ...write, operation: "game.autoplayStart", method: "setActive" },
+  ]) {
+    assert.throws(() => parseGameRequest(invalid));
+  }
+  for (const result of [
+    { kind: "partial", before, applied: [calls[0]], reason: "changed", observed: before },
+    { kind: "partial", before, applied: [calls[0]], reason: "unavailable", observed: null },
+    { kind: "indeterminate", before, applied: [calls[0]], attempted: calls[1] },
+    { kind: "refused", reason: "changed" },
+  ])
+    assert.deepEqual(parseGameReply(write, { ...reply, result }).result, result);
+});
+
+test("turn evidence requires ordinary action controls and an exact target", () => {
+  const request = { ...header, operation: "game.turnObserve", expectedBoot: "A", input: {} };
+  const evidence = {
+    playerId: 0,
+    turn: 41,
+    hasSentTurnComplete: false,
+    canEndTurn: true,
+    canUnreadyTurn: false,
+    endTurnDisabled: false,
+    autoplayActive: false,
+  };
+  const observed = {
+    ...header,
+    operation: request.operation,
+    boot: "A",
+    result: { kind: "observed", evidence },
+  };
+  assert.deepEqual(parseGameReply(request, observed), observed);
+  for (const key of Object.keys(evidence)) {
+    const partial = { ...evidence };
+    Reflect.deleteProperty(partial, key);
+    assert.throws(() =>
+      parseGameReply(request, { ...observed, result: { kind: "observed", evidence: partial } })
+    );
+  }
+  assert.throws(() =>
+    parseGameReply(request, {
+      ...observed,
+      boot: "B",
+      result: { kind: "observed", evidence: { ...evidence, turn: 42 } },
+    })
+  );
+});
+
+test("the reply must identify the requested own component", () => {
+  const unitId = { owner: 0, id: 9, type: 1 };
+  const request = {
+    ...header,
+    operation: "game.unitReady",
+    expectedBoot: "A",
+    input: { unitId, radius: 1 },
+  };
+  const evidence = {
+    playerId: 0,
+    turn: 41,
+    truncated: true,
+    unitId,
+    unit: { typeName: null, location: null, damage: 0, movesRemaining: 2 },
+    legalOperations: null,
+    nearby: null,
+    promotionReadiness: null,
+  };
+  const data = {
+    ...header,
+    operation: request.operation,
+    boot: "A",
+    result: { kind: "observed", evidence },
+  };
+  assert.deepEqual(parseGameReply(request, data), data);
+  for (const change of [{ owner: 1 }, { id: 8 }, { type: 0 }]) {
+    assert.throws(() =>
+      parseGameReply(request, {
+        ...data,
+        result: { kind: "observed", evidence: { ...evidence, unitId: { ...unitId, ...change } } },
+      })
+    );
+  }
+  assert.throws(() => parseGameRequest({ ...request, input: { unitId, radius: 6 } }));
+  assert.throws(() => parseGameRequest({ ...request, input: { unitId, target: "B" } }));
+});
+
+test("only a closed, correlated ticket can carry a pending or ready completion", () => {
+  const token = crypto.randomUUID();
+  const request = parseSubmission({ token, request: write }).request;
+  const ticket = parseTicket(
+    { token, realm: "game", operation: write.operation, requestId: "r", boot: "A" },
+    token,
+    request
+  );
+  for (const bad of [
+    { token: "", request: write },
+    { token, request: write, extra: 1 },
+    { token, request: { ...write, expectedBoot: undefined } },
+  ])
+    assert.throws(() => parseSubmission(bad));
+  for (const change of [
+    { token: crypto.randomUUID() },
+    { realm: "shell" },
+    { operation: "instance.ping" },
+    { requestId: "other" },
+    { boot: "" },
+    { extra: 1 },
+  ])
+    assert.throws(() => parseTicket({ ...ticket, ...change }, token, request));
+  const pending = { ticket, status: "pending" };
+  const ready = { ticket, status: "ready", reply };
+  assert.deepEqual(parseCompletion(ticket, pending), pending);
+  assert.deepEqual(parseCompletion(ticket, ready), ready);
+  for (const raw of [
+    {},
+    { ...pending, reply },
+    { ticket, status: "ready" },
+    { ...ready, extra: 1 },
+    { ...ready, ticket: { ...ticket, boot: "B" } },
+  ])
+    assert.throws(() => parseCompletion(ticket, raw));
+});
+
+test("shell selection pins a boot, has no operands and carries only consistent counts", () => {
+  const common = {
+    version: 1,
+    requestId: "selection",
+    realm: "shell",
+    operation: "shell.mapSelection",
+  };
+  const request = { ...common, expectedBoot: "one", input: {} };
+  const token = crypto.randomUUID();
+  const submission = { token, request };
+  assert.deepEqual(parseSubmission(submission), submission);
+  for (const change of [
+    { realm: "game" },
+    { expectedBoot: "" },
+    { discover: true },
+    { input: { file: "other" } },
+    { input: { sql: "SELECT File FROM Maps" } },
+  ])
+    assert.throws(() => parseSubmission({ token, request: { ...request, ...change } }));
+  const evidence = { mapScript: "{module}/maps/Map.js", rowCount: 5, matchingRowCount: 1 };
+  const answer = { ...common, boot: "one", result: { kind: "observed", evidence } };
+  assert.deepEqual(parseShellReply(request, answer), answer);
+  for (const change of [
+    { requestId: "other" },
+    { realm: "game" },
+    { operation: "instance.ping" },
+    { boot: "two" },
+    { result: { kind: "replaced" } },
+  ])
+    assert.throws(() => parseShellReply(request, { ...answer, ...change }));
+  for (const change of [
+    { mapScript: " " },
+    { matchingRowCount: null },
+    { matchingRowCount: 6 },
+    { matchingRowCount: -1 },
+    { rowCount: 1.5 },
+    { rowCount: Number.MAX_SAFE_INTEGER + 1 },
+    { files: [] },
+  ]) {
+    assert.throws(() =>
+      parseShellReply(request, {
+        ...answer,
+        result: { kind: "observed", evidence: { ...evidence, ...change } },
+      })
+    );
+  }
+});

@@ -3,7 +3,7 @@ import {
   findCiv7StandardMapSizePreset,
   getCiv7StandardMapSizePreset,
 } from "@civ7/map-policy";
-import type { BrowserRunInitialSetup } from "../src/browser-runner/protocol";
+import type { BrowserRunInitialSetup } from "@/browser-runner/protocol";
 
 const DEFAULT_TEST_MAP_SIZE_ID = "MAPSIZE_TINY";
 

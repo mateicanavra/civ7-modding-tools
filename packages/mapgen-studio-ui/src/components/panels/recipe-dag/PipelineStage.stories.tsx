@@ -1,5 +1,5 @@
+import { PipelineStage, type PipelineStageProps } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { PipelineStage, type PipelineStageProps } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 import { recipeDagFixture } from "../../../storybook/recipeDagFixture.js";
 
@@ -8,7 +8,7 @@ import { recipeDagFixture } from "../../../storybook/recipeDagFixture.js";
  * graph as a first-class stage view: a headless-laid-out SVG canvas — dependency
  * rank crossed with derived domain lanes, bundled artifact edges, and selectable stage
  * nodes that expand to their steps. Driven by the shared `recipeDagFixture`
- * (a valid `RecipeDagResult`) so `buildRecipeDagLayout` lays it out
+ * (just the fields rendered here) so `buildRecipeDagLayout` lays it out
  * deterministically with no server.
  */
 const meta = {

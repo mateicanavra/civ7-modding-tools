@@ -216,38 +216,39 @@ describe("macOS ScreenCaptureKit provider execution", () => {
     expect(await temporaryFiles(dirname(destination))).toEqual([]);
   });
 
-  test.each(
-    outputStreams
-  )("caps %s bytes, stops the child, and returns typed overflow evidence", async (stream) => {
-    const child = new SignaledChild();
-    let detached = false;
-    const supervisor = new ProcessSupervisor(
-      (_command, _args, options) => {
-        detached = options.detached;
-        queueMicrotask(() => child[stream].write("0123456789"));
-        return child;
-      },
-      { terminateGraceMs: 5, killGraceMs: 5, outputLimitBytes: 8 }
-    );
+  test.each(outputStreams)(
+    "caps %s bytes, stops the child, and returns typed overflow evidence",
+    async (stream) => {
+      const child = new SignaledChild();
+      let detached = false;
+      const supervisor = new ProcessSupervisor(
+        (_command, _args, options) => {
+          detached = options.detached;
+          queueMicrotask(() => child[stream].write("0123456789"));
+          return child;
+        },
+        { terminateGraceMs: 5, killGraceMs: 5, outputLimitBytes: 8 }
+      );
 
-    const failure = await Effect.runPromise(
-      Effect.flip(supervisor.run({ command: "capture-helper", args: [] }))
-    );
-    await Effect.runPromise(supervisor.release());
+      const failure = await Effect.runPromise(
+        Effect.flip(supervisor.run({ command: "capture-helper", args: [] }))
+      );
+      await Effect.runPromise(supervisor.release());
 
-    expect(detached).toBe(true);
-    expect(child.signals).toEqual(["SIGTERM"]);
-    expect(failure).toMatchObject({
-      _tag: "ProcessSupervisorFailure",
-      reason: "output-overflow",
-      outputOverflow: { stream, limitBytes: 8, observedBytes: 10 },
-      processResult: {
-        completion: { _tag: "closed" },
-        signalAttempts: [{ signal: "SIGTERM", target: "child", delivered: true }],
-      },
-    });
-    expect(failure.processResult?.[stream]).toBe("01234567");
-  });
+      expect(detached).toBe(true);
+      expect(child.signals).toEqual(["SIGTERM"]);
+      expect(failure).toMatchObject({
+        _tag: "ProcessSupervisorFailure",
+        reason: "output-overflow",
+        outputOverflow: { stream, limitBytes: 8, observedBytes: 10 },
+        processResult: {
+          completion: { _tag: "closed" },
+          signalAttempts: [{ signal: "SIGTERM", target: "child", delivered: true }],
+        },
+      });
+      expect(failure.processResult?.[stream]).toBe("01234567");
+    }
+  );
 
   test("sweeps a detached process group after its leader closes during termination", async () => {
     const child = new ProcessGroupChild(4242);

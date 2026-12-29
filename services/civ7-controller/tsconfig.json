@@ -1,0 +1,5 @@
+{
+  "extends": ["../../tsconfig.base.json", "@civ7/game-api/app-ui-game-resolution"],
+  "compilerOptions": { "types": [], "noUnusedLocals": true, "rootDir": "src", "outDir": "dist" },
+  "include": ["src"]
+}

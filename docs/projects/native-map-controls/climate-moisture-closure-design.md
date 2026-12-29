@@ -146,7 +146,7 @@ the limits of simple upslope estimates; it does not prescribe this scheme.
 ## Current Authority And Vintages
 
 All paths in this section are under
-`plugins/mod/map/swooper-physics/src/`.
+`packages/swooper-physics/src/`.
 
 | Owner | Actual responsibility |
 | --- | --- |

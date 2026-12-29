@@ -9,7 +9,7 @@ description: "Explains Civ VII Narrative Events and how to build pop-ups with li
 
 **Narrative Events** are a brand-new feature in Civilization VII. You've probably seen them as the various pop-ups that appear as you play.
 
-![](/civ7-official/modding/guides/images/NarrativeEvent_Vanilla.png)
+![](/public/civ7-official/modding/guides/images/NarrativeEvent_Vanilla.png)
 
 As the name suggests, they're a great vehicle for narrative, and a great way to bring a sense of life to the game. Now, with the power of modding, you too can bring your own stories into Civilization VII!
 
@@ -19,7 +19,7 @@ We interact with Narrative Events through pop-ups, so it's best to consider how 
 
 Most pop-ups are actually composed of **multiple Narrative Events**. So to make a single pop-up you'll be normally be creating multiple events and linking them together.
 
-![](/civ7-official/modding/guides/images/NarrativeEventDiagram.png)
+![](/public/civ7-official/modding/guides/images/NarrativeEventDiagram.png)
 
 For example, the above popup consists of **4 Narrative Event entries**. Event A is the pop-up itself. Events B to D are each of the three buttons presented to you as choices. These buttons are events in their own right and may have their own popups with further choices. **We would say Event A leads to Events B, C, and D**
 
@@ -40,7 +40,7 @@ To reiterate, the **Pop-up** and **the Buttons** in a pop-up usually **belong to
 > **Note:** 
 > There is one exception to this, which is a Narrative Event that **does not lead to further events**. In which case, the Pop-up will only have one button that says "Close", text is **pulled from the same Narrative Event** for the **Description**. The **Name** and **Imperative** are ignored.
 >
-> ![](/civ7-official/modding/guides/images/SingleEvent.png)
+> ![](/public/civ7-official/modding/guides/images/SingleEvent.png)
 
 # Creating an Event
 
@@ -112,7 +112,7 @@ Let's create a Pop-up with two choices. For this we'll need to make three separa
 
 So we've defined three new Narrative Events (A, B, and C) in `Types`/`NarrativeStories`. In `NarrativeStory_Links`, we tell the game that A leads to B and C.
 
-![](/civ7-official/modding/guides/images/Event_1.png)
+![](/public/civ7-official/modding/guides/images/Event_1.png)
 
 
 <details class="code-example">
@@ -256,7 +256,7 @@ A single Narrative Event can have multiple NarrativeRewardIcons.
     </NarrativeRewardIcons>
 ```
 
-![](/civ7-official/modding/guides/images/NarrativeIcons.png)
+![](/public/civ7-official/modding/guides/images/NarrativeIcons.png)
 
 You can theoretically use any icon defined in the game's Icon database here, but normally, only **Yield** icons, **Attribute** icons, and one of a number of preset options are used (so in the above example, `BUILDING_ALTAR` is **non-standard** usage, but it *IS* possible). There is also a `Negative` field that can be used with Yield icons and a number of the preset options to get a red negative version of said icon.
 ### NarrativeStory_TextReplacements
@@ -296,7 +296,7 @@ To do this we use the `NarrativeStory_TextReplacements` table.
 </Database>
 ```
 
-![](/civ7-official/modding/guides/images/NarrativeTextReplacements.png)
+![](/public/civ7-official/modding/guides/images/NarrativeTextReplacements.png)
 
 * `NarrativeStoryTextType` determines which part of a Narrative Event you want to replace text in.
 	* `BODY` replaces text in the `Completion`
@@ -318,7 +318,7 @@ To do this we use the `NarrativeStory_TextReplacements` table.
 
 Discoveries are a subset of Narrative Events, replacing the various "goody huts" from previous games in the series. Discoveries are triggered by moving onto one of a variety of landmarks that appear on the map.
 
-![](/civ7-official/modding/guides/images/DiscoveryPopup.png)
+![](/public/civ7-official/modding/guides/images/DiscoveryPopup.png)
 
 Making a Discovery is mostly the same as making a Narrative Event with a few quirks.
 
@@ -367,7 +367,7 @@ The `Queue` determines two things:
 
 You can see a full list of queues in the `NarrativeStory_Queues` table.
 
-![](/civ7-official/modding/guides/images/InitialDiscovery.png)
+![](/public/civ7-official/modding/guides/images/InitialDiscovery.png)
 
 You will also want to assign the `DISCOVERY_BASE_REWARD` to this initial Narrative Event.
 

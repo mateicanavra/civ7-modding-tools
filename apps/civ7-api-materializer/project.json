@@ -6,7 +6,7 @@
     "api:generate": {
       "executor": "nx:run-script",
       "cache": false,
-      "outputs": ["{workspaceRoot}/packages/civ7-api/src/**"],
+      "outputs": ["{workspaceRoot}/packages/civ7-game-api/src/**"],
       "options": {
         "script": "api:generate"
       }
@@ -24,7 +24,7 @@
       "cache": false,
       "outputs": [
         "{workspaceRoot}/.civ7/outputs/resources/**",
-        "{workspaceRoot}/packages/civ7-api/src/**"
+        "{workspaceRoot}/packages/civ7-game-api/src/**"
       ],
       "options": {
         "script": "materialize"
@@ -42,7 +42,7 @@
       "executor": "nx:noop",
       "cache": false,
       "outputs": [],
-      "dependsOn": ["typecheck", "test", "api:check", "check:policy", "^check"]
+      "dependsOn": ["...", "test", "api:check"]
     }
   }
 }

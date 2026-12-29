@@ -1,44 +1,17 @@
 // @vitest-environment jsdom
-import type { MapConfigSaveDeployStatus, RunInGameOperationStatus } from "@civ7/studio-contract";
-import { act, render, renderHook } from "@testing-library/react";
+
+import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import {
-  type StudioOperations,
-  useStudioOperations,
-} from "../../src/app/hooks/useStudioOperations";
+import { useStudioOperations } from "@/app/hooks/useStudioOperations";
+import type { MapConfigSaveDeployStatus } from "@/features/mapConfigSave/status";
+import type { RunInGameOperationStatus } from "@/features/runInGame/status";
 import "./_setup";
 
-const runOp = (status: RunInGameOperationStatus["status"]): RunInGameOperationStatus => {
-  const base = {
-    requestId: `run-${status}`,
-    recoveryActions: [] as RunInGameOperationStatus["recoveryActions"],
-  };
-  switch (status) {
-    case "running":
-      return { ...base, status, phase: "observing-runtime" };
-    case "completed":
-      return { ...base, status, phase: "completed" };
-    case "failed":
-      return {
-        ...base,
-        status,
-        phase: "failed",
-        safeFailureCategory: "internal-defect",
-      };
-    case "cancelled":
-      return {
-        ...base,
-        status,
-        phase: "cancelled",
-        safeFailureCategory: "operation-cancelled",
-      };
-  }
-};
-const saveOp = (status: MapConfigSaveDeployStatus["status"]) =>
-  ({ status }) as unknown as MapConfigSaveDeployStatus;
+import { runningStatus } from "../mapConfigSave/fixtures";
+import { uncertainRun } from "../runInGame/fixtures";
 
 describe("useStudioOperations — synchronous busy gate (BG-1 / ADD-3)", () => {
-  it("keeps each busy boolean === (op.status === 'running') in the SAME render (no one-render lag)", () => {
+  it("derives busy controls without a one-render lag", () => {
     type Frame = {
       runOp: RunInGameOperationStatus | null;
       runRunning: boolean;
@@ -46,11 +19,8 @@ describe("useStudioOperations — synchronous busy gate (BG-1 / ADD-3)", () => {
       saveRunning: boolean;
     };
     const frames: Frame[] = [];
-    let latest!: StudioOperations;
-
-    function Probe() {
+    const { result } = renderHook(() => {
       const ops = useStudioOperations();
-      latest = ops;
       // Captured DURING render: a republish-via-effect would make `running` lag
       // the operation for exactly the render that changed it.
       frames.push({
@@ -59,16 +29,21 @@ describe("useStudioOperations — synchronous busy gate (BG-1 / ADD-3)", () => {
         saveOp: ops.saveDeployOperation,
         saveRunning: ops.saveDeployRunning,
       });
-      return null;
-    }
+      return ops;
+    });
 
-    render(<Probe />);
-    const running = runOp("running");
-    const complete = runOp("completed");
-    const savingNow = saveOp("running");
-    act(() => latest.setRunInGameOperation(running));
-    act(() => latest.setSaveDeployOperation(savingNow));
-    act(() => latest.setRunInGameOperation(complete));
+    const terminal = uncertainRun("run-1");
+    const running: RunInGameOperationStatus = {
+      requestId: terminal.requestId,
+      diagnosticsId: terminal.diagnosticsId,
+      status: "running",
+      phase: "observing-runtime",
+      recoveryActions: ["retry-status"],
+    };
+    const savingNow = runningStatus("saving");
+    act(() => result.current.setRunInGameOperation(running));
+    act(() => result.current.setSaveDeployOperation(savingNow));
+    act(() => result.current.setRunInGameOperation(terminal));
 
     expect(frames.length).toBeGreaterThanOrEqual(4); // initial + 3 commits
 
@@ -79,8 +54,17 @@ describe("useStudioOperations — synchronous busy gate (BG-1 / ADD-3)", () => {
     }
 
     // End state sanity.
-    expect(latest.runInGameRunning).toBe(false); // last set = complete
-    expect(latest.saveDeployRunning).toBe(true);
+    expect(result.current.runInGameRunning).toBe(false);
+    expect(result.current.saveDeployRunning).toBe(true);
+  });
+
+  it("blocks conflicting controls during submission, separately from daemon activity", () => {
+    const { result } = renderHook(() => useStudioOperations());
+    act(() => result.current.setPendingSaveId("A"));
+    expect(result.current.saveDeployOperation).toBeNull();
+    expect(result.current.saveDeployRunning).toBe(true);
+    act(() => result.current.setPendingSaveId(null));
+    expect(result.current.saveDeployRunning).toBe(false);
   });
 
   it("defaults every derived signal to falsey on the first render", () => {

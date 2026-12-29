@@ -1,0 +1,650 @@
+# Fluree Memory — repo-scoped
+# Auto-managed by `fluree memory`. Manual edits are supported.
+@prefix mem: <https://ns.flur.ee/memory#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+mem:constraint-01mate5tfjmq4p0f5wmtgjv5ft a mem:Constraint ;
+    mem:content "Reconcile the original request after a lost Save response, cancellation or reconnect. Never repeat an accepted mutation or discard edits made after submission." ;
+    mem:tag "cli" ;
+    mem:tag "deploy" ;
+    mem:tag "retry" ;
+    mem:tag "save" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:24:59.634965+00:00"^^xsd:dateTime ;
+    mem:rationale "Unknown completion is not failure." .
+
+mem:constraint-01mate5v56tsq2929dgch2gf52 a mem:Constraint ;
+    mem:content "For target-bound actions preserve the original realm and boot through dispatch. Verify them at in-game ingress before the side effect. Never silently retarget with a new probe." ;
+    mem:tag "boot" ;
+    mem:tag "controller" ;
+    mem:tag "dispatch" ;
+    mem:tag "identity" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:00.326902+00:00"^^xsd:dateTime ;
+    mem:rationale "A replacement game may look healthy without being the intended recipient." .
+
+mem:constraint-01mate5ve5skf59906n903ebb4 a mem:Constraint ;
+    mem:content "Do not implement Explore with UI commands, visibility grants, queue suspension, draining or polling. Explore All and Reveal All are research leads only, not equivalent capabilities." ;
+    mem:tag "controller" ;
+    mem:tag "engine" ;
+    mem:tag "explore" ;
+    mem:tag "visibility" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:00.613827+00:00"^^xsd:dateTime ;
+    mem:rationale "No callable native replacement has been established by those labels." .
+
+mem:constraint-01mate5vr6x2gf79df0bk7m3pq a mem:Constraint ;
+    mem:content "Target Effect 4 only. No Effect 3 support layer, CI matrix or legacy-specific checks. Before v1 preserve required behavior, not old endpoints or dependencies by default." ;
+    mem:tag "compatibility" ;
+    mem:tag "effect" ;
+    mem:tag "pre-v1" ;
+    mem:tag "typescript" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:00.934609+00:00"^^xsd:dateTime ;
+    mem:rationale "Upgrade consumers together instead of maintaining two implementations." .
+
+mem:constraint-01mav4nt4tbbjhx2qkebrzz1qm a mem:Constraint ;
+    mem:content "Use a Civ 7 source rule for a repeatable relationship between authors and their dependencies. A sibling and a harmless variation must pass; a real violation must fail under the actual owner. Use types, structure, project boundaries and product or build tests for their own proofs. Route missing generic capabilities to Habitat." ;
+    mem:tag "blueprint" ;
+    mem:tag "grit" ;
+    mem:tag "habitat" ;
+    mem:tag "verification" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T06:58:12.250049+00:00"^^xsd:dateTime .
+
+mem:constraint-01mavea29n8wpzhjf00qrtt3z4 a mem:Constraint ;
+    mem:content "The map policy library owns portable facts. Its private tool reads pinned resources and reviewed source exports; only explicit generation writes tables. Keep currentness independent of both the policy and file helper builds." ;
+    mem:tag "habitat" ;
+    mem:tag "map-policy" ;
+    mem:tag "mapgen" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T09:46:33.141934+00:00"^^xsd:dateTime ;
+    mem:rationale "A consumer build verifies the tables before compiling the library. Requiring built policy output to perform that check would create a bootstrap cycle." .
+
+mem:constraint-01mavh62kaa0h2zjs47085jsy3 a mem:Constraint ;
+    mem:content "Run in Game shares an immutable request format, not storage. The workflow chooses the commit point. Host storage creates the request once; the separate generator reads the specified file and admits the recipe. Compare with the original request digest before generation and after it, before installation." ;
+    mem:tag "delivery" ;
+    mem:tag "mapgen" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T10:36:48.106186+00:00"^^xsd:dateTime ;
+    mem:rationale "A second valid request can reuse the ID with different launch input. Verifying only the ID or the replacement file's own digest would allow the wrong mod to be installed." .
+
+mem:constraint-01mavmb3bcjy1vvb8gwd2w2n8a a mem:Constraint ;
+    mem:content "Only civ7-api-materializer refreshes the official resource snapshot. Generic CLI archives may not replace a submodule. Keep the default XML read root (.civ7/outputs/resources) separate from generic extraction (.civ7/outputs/extracted). A custom profile can select a shared scratch dataset explicitly." ;
+    mem:tag "cli" ;
+    mem:tag "materializer" ;
+    mem:tag "provenance" ;
+    mem:tag "resources" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/process/resources-submodule.md" ;
+    mem:artifactRef "docs/system/cli/configuration.md" ;
+    mem:artifactRef "packages/config/src/index.ts" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T11:31:58.444235+00:00"^^xsd:dateTime ;
+    mem:rationale "Preserving a .git marker is not preserving the installed-source receipt, provenance or materializer transaction." .
+
+mem:constraint-01maw3v5qbfbn3k4g4wxjaaqyc a mem:Constraint ;
+    mem:content "The community-derived @mateicanavra/civ7-sdk ships a Node/Bun helper, not a map calculation. Keep one source manifest and README, declarations, import and require. Check the actual archive via civ7-sdk:test without publishing. The package@2 README restriction (HAB-238, c547a6e9a) is historical; packages/sdk uses package@3 at 8e9b28e78." ;
+    mem:tag "distribution" ;
+    mem:tag "habitat" ;
+    mem:tag "mod-authoring" ;
+    mem:tag "sdk" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T16:02:53.803727+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-28T20:49:38.465418+00:00"^^xsd:dateTime .
+
+mem:constraint-01mawg1m1gnqabnzjk6ce8b328 a mem:Constraint ;
+    mem:content "Studio Save supplies its config ID and SHA-256 of the serialized bytes to both the stable build and installer. Compare before parsing, match the requested revision before staging, then verify every path and digest against the producer's sibling inventory. The generic CLI and temporary Run are independent. See 2695c3c01." ;
+    mem:tag "installation" ;
+    mem:tag "mapgen" ;
+    mem:tag "release" ;
+    mem:tag "save" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T19:36:07.984745+00:00"^^xsd:dateTime ;
+    mem:rationale "A second Save of the same ID can have an identical manifest and file count but different scripts. The inventory describes the build, not the outcome of a lost Save." .
+
+mem:constraint-01maz5jc5w5bycn3wsmryf6y50 a mem:Constraint ;
+    mem:content "Qualify shared Studio and CLI operations on one identified artifact set. Include the separately built Storybook and worker. A successful offline comparison does not prove game fidelity, and restoring callers does not prove recovery of an installation or a pending receipt." ;
+    mem:tag "artifacts" ;
+    mem:tag "cli" ;
+    mem:tag "rollback" ;
+    mem:tag "studio" ;
+    mem:tag "testing" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T20:30:45.948800+00:00"^^xsd:dateTime ;
+    mem:rationale "The ordinary and CI plans omit the workbench build. A different build or a repeated request can appear to restore the same visible outcome." .
+
+mem:constraint-01mazbvtnqvhrstcqvfpc2qe8d a mem:Constraint ;
+    mem:content "Save freezes serverInstanceId and serverStartedAt from verified hello/current before submission. Operations checks the issuing pair with actor, target, request and original draft. A replacement daemon can recover a matching retained receipt, not authorize a new write or substitute a same-ID result. Preserve later edits. History does not prove current installed bytes; uncertainty never permits replay." ;
+    mem:tag "identity" ;
+    mem:tag "operations" ;
+    mem:tag "save" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:severity "must" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T22:20:47.159622+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-29T00:04:07.617483+00:00"^^xsd:dateTime .
+
+mem:decision-01mate5aq30yn5v7j69mxrchbb a mem:Decision ;
+    mem:content "Civ 7 target: one headless daemon hosts shared operations. Civ 7 Local API is the internal oRPC projection at /rpc used by Studio and CLI, not a Studio server or a second Tuner." ;
+    mem:tag "cli" ;
+    mem:tag "daemon" ;
+    mem:tag "local-api" ;
+    mem:tag "rpc" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:24:43.491259+00:00"^^xsd:dateTime ;
+    mem:rationale "Work survives browser exit; a CLI can reconnect to the same operation without acquiring a second registry." .
+
+mem:decision-01mate5tbea5qkphd86txtjq6j a mem:Decision ;
+    mem:content "Civ 7 Operations owns admission, authorization and lifetime for Save, deploy, Run in Game, cancellation, retention and conflicting autoplay on each target. Authenticate at trusted ingress; enforce permissions inside services for RPC and direct callers." ;
+    mem:tag "authorization" ;
+    mem:tag "autoplay" ;
+    mem:tag "cli" ;
+    mem:tag "operations" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:24:59.502123+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-28T10:34:07.651173+00:00"^^xsd:dateTime ;
+    mem:rationale "A second local instance cannot see pending work or authorize access to another actor's result." .
+
+mem:decision-01mate5tkv8h0h24axevpzwcpe a mem:Decision ;
+    mem:content "Keep editing, UI state and offline preview in one React web app with a bundled worker. RPC is separate. The daemon owns live polling; startup and passive subscriptions must not activate Tuner." ;
+    mem:tag "offline" ;
+    mem:tag "react" ;
+    mem:tag "rpc" ;
+    mem:tag "studio" ;
+    mem:tag "worker" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:24:59.771750+00:00"^^xsd:dateTime ;
+    mem:rationale "Offline work needs no game. Missing RPC or worker paths must not receive the SPA shell." .
+
+mem:decision-01mate5tr70jbhnfvq08zxnt80 a mem:Decision ;
+    mem:content "Use in-process services for independent CLI work, including isolated reads. Use the Local API for shared operations. Play owns player decisions; Civ 7 Operations delegates a contested action once to Play." ;
+    mem:tag "cli" ;
+    mem:tag "local-api" ;
+    mem:tag "play" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:24:59.911331+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-28T10:34:07.955397+00:00"^^xsd:dateTime ;
+    mem:rationale "Neither the CLI nor Play creates a parallel operation owner." .
+
+mem:decision-01mate5twjs1v6skazksqshmtp a mem:Decision ;
+    mem:content "Build Controller as a Habitat service deployed inside Civ VII, with its in-process oRPC client behind a versioned global entry. Keep native calls and legality under the proper realm, not player strategy." ;
+    mem:tag "controller" ;
+    mem:tag "game" ;
+    mem:tag "habitat" ;
+    mem:tag "orpc" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:00.050223+00:00"^^xsd:dateTime ;
+    mem:rationale "No second router, HTTP server in the game or supplemental bindClient is needed. Embedded execution still requires qualification." .
+
+mem:decision-01mate5v0ygnaz5m20a3bbttj8 a mem:Decision ;
+    mem:content "The host composes typed game calls over the existing civ7-tuner resource and socket provider. Neither Play nor Civ 7 Operations acquires a socket. Do not create another Controller resource." ;
+    mem:tag "controller" ;
+    mem:tag "provider" ;
+    mem:tag "transport" ;
+    mem:tag "tuner" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:00.190380+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-28T10:34:08.099732+00:00"^^xsd:dateTime ;
+    mem:rationale "The physical transport and the native service have different lifetimes." .
+
+mem:decision-01mate5v9ttw4zz3d1mvjejfhk a mem:Decision ;
+    mem:content "Prefer direct synchronous native actions. Let the in-game service handle genuine asynchronous work. Qualify framework promises separately in embedded V8; do not require a general UI observation loop." ;
+    mem:tag "async" ;
+    mem:tag "controller" ;
+    mem:tag "effect" ;
+    mem:tag "native" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:00.474531+00:00"^^xsd:dateTime ;
+    mem:rationale "Native return, service resolution and delivery over Tuner are distinct." .
+
+mem:decision-01mate5vjgr7nz3fnx8myj5gzs a mem:Decision ;
+    mem:content "On the replacement, civ7-api-materializer projects pinned official game evidence into @civ7/game-api (packages/civ7-game-api), not the Civ 7 Local API. No alias or game runtime ships with the declarations. Observed identifiers and calls do not establish typed, realm-specific Controller capabilities." ;
+    mem:tag "civ7-game-api" ;
+    mem:tag "engine" ;
+    mem:tag "game-knowledge" ;
+    mem:tag "materializer" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:00.752870+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-29T00:20:43.873716+00:00"^^xsd:dateTime ;
+    mem:rationale "Wrapper return types, metadata rows and strings do not establish native signatures." .
+
+mem:decision-01mate5vy1tw6rt60zswx02tmj a mem:Decision ;
+    mem:content "Use Habitat verification plus Civ-specific Nx checks. Declare required owners and dependencies independently of the observed graph; prove disconnection fails and repair passes." ;
+    mem:tag "ci" ;
+    mem:tag "habitat" ;
+    mem:tag "nx" ;
+    mem:tag "testing" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:01.121105+00:00"^^xsd:dateTime ;
+    mem:rationale "Deleting both a task and its dependency can otherwise produce a false green." .
+
+mem:decision-01mate5w2pcrzg01r9xcm8gfbm a mem:Decision ;
+    mem:content "Supported moisture inputs: marine 0..1800, background 0..2.4, ascent 0..8, speed 0..80, gradient 150..600, wetness 0..2. Only normalized wetness can reach 2.3." ;
+    mem:tag "hydrology" ;
+    mem:tag "mapgen" ;
+    mem:tag "moisture" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/system/libs/mapgen/reference/domains/HYDROLOGY.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:01.270904+00:00"^^xsd:dateTime ;
+    mem:rationale "Bound gains around shipped values and limit integration cost without capping precipitation." .
+
+mem:decision-01matgvgxjcwqmna0asbbhamsn a mem:Decision ;
+    mem:content "MapGen Core owns recipe construction, compilation and execution machinery. Swooper owns Standard, executable decisions, configs, pure authoring and proofs shared by Studio, CLI and game. A release app consumes whole contributions and owns Civ bindings, bootstrap, manifest and delivery. Temporary runs are separate. A loader family alone does not imply a new Habitat plugin kind." ;
+    mem:tag "controller" ;
+    mem:tag "habitat" ;
+    mem:tag "mapgen" ;
+    mem:tag "mods" ;
+    mem:tag "swooper" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md#map-authoring-contract" ;
+    mem:artifactRef "docs/system/ADR.md#adr-016-swooper-physics-definition-and-civ7-realization-are-separate-projects" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T01:11:47.890306+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-27T01:40:38.267841+00:00"^^xsd:dateTime ;
+    mem:rationale "One manifest can mix data and multiple realms without a process. Different hosts run the same product definition. HAB-209 concerns external activation; HAB-219 concerns definition ownership. Neither permits a placeholder kind." .
+
+mem:decision-01matnv4051bh6yt9y9951y0p9 a mem:Decision ;
+    mem:content "Swooper selects and serializes configs. The daemon binds source storage and deploy once. Save to current can write its ID; Save As must create a new normalized ID. Reject open, shipped and occupied IDs, preserve edits and correlate by the original request. Nx stages release and Studio builds separately for one stable installation. Run in Game remains a separate mod." ;
+    mem:tag "release" ;
+    mem:tag "save" ;
+    mem:tag "studio" ;
+    mem:tag "swooper" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T02:38:57.541837+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-27T20:22:12.708272+00:00"^^xsd:dateTime ;
+    mem:rationale "A module path can refer to different source bytes than the build. A shared output tree can publish a nonmember or allow cache restoration to replace a saved map. Source undo is not installer recovery." .
+
+mem:decision-01matnv96fjgnqxfjr51fnhtbv a mem:Decision ;
+    mem:content "The community modding SDK in packages/sdk is not a canonical game dependency. Own a small pure Civ mod-format package for manifest and payload rendering. Select complete contributions in the definition; the release app binds them to the loader and installs the result." ;
+    mem:tag "delivery" ;
+    mem:tag "mods" ;
+    mem:tag "rendering" ;
+    mem:tag "sdk" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md#what-the-author-owns" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T02:39:02.864028+00:00"^^xsd:dateTime ;
+    mem:rationale "Game loader inputs and independently verified output, not a third-party builder, define correctness. MapGen Core is a separate authoring SDK." .
+
+mem:decision-01matnvcrb113dpnewcjwpjevn a mem:Decision ;
+    mem:content "The Studio web plugin owns its view models, query integration and worker messages. It consumes the mounted Local API plugin's typed client, not a free-standing Studio contract. Portable config and run-file data belong to their independent format owners." ;
+    mem:tag "contracts" ;
+    mem:tag "orpc" ;
+    mem:tag "studio" ;
+    mem:tag "web" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T02:39:06.507639+00:00"^^xsd:dateTime ;
+    mem:rationale "Browser-local state, transport declarations and cross-host file validation have different owners. Removing an RPC import must not erase runtime validation." .
+
+mem:decision-01matr7yeya2zdapxbg1ayk9jh a mem:Decision ;
+    mem:content "Keep preview on a typed native Worker channel. Use oRPC query options for service reads. Browser navigation does not mount a second router on the daemon." ;
+    mem:tag "orpc" ;
+    mem:tag "preview" ;
+    mem:tag "studio" ;
+    mem:tag "worker" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T03:20:55.006789+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-27T03:32:33.820267+00:00"^^xsd:dateTime ;
+    mem:rationale "Default oRPC MessagePort encoding on 1.14.6 and beta.54 lost nested layer buffers. Explicit transfer worked, but adds no capability to native progress, transfer and cancellation." .
+
+mem:decision-01matx68z8cfzgzjbn9pgxmkcc a mem:Decision ;
+    mem:content "A service owns expected failures. The Local API exposes actionable oRPC codes and safe data; Studio consumes their typed client, not a second error catalog. Browser-only failures live beside their feature." ;
+    mem:tag "errors" ;
+    mem:tag "orpc" ;
+    mem:tag "save" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T04:47:23.112743+00:00"^^xsd:dateTime ;
+    mem:rationale "A refused Save is distinct from a lost response. Never infer authorization or completion from message text. A retained terminal result can settle the matching draft without erasing newer edits or another active request." .
+
+mem:decision-01matx693ay1fa3ve4wfd75h2w a mem:Decision ;
+    mem:content "On the Habitat 0.31 qualification stack, packages/swooper-physics is a package@2 product calculation (Civ kind:mod). Standard, maps and portable authoring stay together; Core owns mechanics, not decisions. CLI and worker execute it; the release app owns game bootstrap. A calculation never authorizes host effects." ;
+    mem:tag "habitat" ;
+    mem:tag "mapgen" ;
+    mem:tag "packages" ;
+    mem:tag "swooper" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T04:47:23.242623+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-27T09:31:57.707987+00:00"^^xsd:dateTime ;
+    mem:rationale "HAB-219 accepts independent calculations, not host authority. Verify the selected bundle revision in each host. A service still rechecks permission for effects. Game activation is separate under HAB-209." .
+
+mem:decision-01mavw28jq0r7pptx5x37mr3y5 a mem:Decision ;
+    mem:content "The portable map definition and the stable release are separate projects. On the qualification stack apps/swooper-physics-map-mod (app@1, Nx swooper-physics-mod) consumes packages/swooper-physics; a temporary run depends on the installed mod and cannot replace it. Moving the root changed esbuild path labels and a URI module key, not the recipe or loader ID. See 0b69db399." ;
+    mem:tag "habitat" ;
+    mem:tag "mapgen" ;
+    mem:tag "release" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T13:46:57.495556+00:00"^^xsd:dateTime .
+
+mem:decision-01mavwwgnhb40k83c4apbjx9er a mem:Decision ;
+    mem:content "Historical only: app@1 at b634a4e52 preserved oclif startup. The replacement at b0cb2ec8b uses app@2 in apps/cli/civ7.app.ts with five topics. Verify both launchers and selected command behavior; do not revert to the old shell or infer parity from the topic count." ;
+    mem:tag "architecture" ;
+    mem:tag "cli" ;
+    mem:tag "habitat" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T14:01:17.745153+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-28T20:49:38.381479+00:00"^^xsd:dateTime ;
+    mem:rationale "A closed root does not prove the binary works. Nx requires manifest, permissions, test typecheck and both-launcher proof; replay command identities and offline behavior before switching hosts." .
+
+mem:decision-01maw1rz2hga98ksp6f0nh96c1 a mem:Decision ;
+    mem:content "Switch all five Civ CLI topics together when adopting Habitat app@2. Select topic-owned descriptors once; export COMMANDS and FINALLY_HOOK from one derived bundle and pass that bundle to the root host. Verify ownerId/commandId plus native aliases and behavior, not root pluginName alone. Do not combine discovery registries." ;
+    mem:tag "architecture" ;
+    mem:tag "cli" ;
+    mem:tag "habitat" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T15:26:44.305691+00:00"^^xsd:dateTime .
+
+mem:decision-01maw7dd9bk1yw63t8q9f025t7 a mem:Decision ;
+    mem:content "Habitat package@2 admits reusable native file and archive helpers inert at import. The native host chooses scope, publication and recovery. In managed CLI commands require the service client or sanctioned provider-backed operation, not a raw path that bypasses the selected filesystem." ;
+    mem:tag "architecture" ;
+    mem:tag "cli" ;
+    mem:tag "filesystem" ;
+    mem:tag "habitat" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T17:05:17.099708+00:00"^^xsd:dateTime .
+
+mem:decision-01mawba9g5sgfak690nvd82wme a mem:Decision ;
+    mem:content "Deleting a local Git link is never authority to delete imported source. Shared Git settings can precede import and apply to multiple worktrees. The CLI rejects --deleteLocal and preserves both the remote and authored files (dae0e3a2e)." ;
+    mem:tag "cli" ;
+    mem:tag "git" ;
+    mem:tag "ownership" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md#local-git-links" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T18:13:29.221431+00:00"^^xsd:dateTime .
+
+mem:decision-01mawq06p17m3v7r9613v1pemb a mem:Decision ;
+    mem:content "Dacia is a private Habitat app, not a public mod kind. Preserve the three shell bindings independently of gameplay selection: Mongolia, Prussia and Catherine remain shell-only. Its 16 selected trait effects do not include the separate Mountain Sanctuary +3 candidate. Verify installed icon resolution separately from fixed-ID output parity before release." ;
+    mem:tag "dacia" ;
+    mem:tag "habitat" ;
+    mem:tag "mods" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T21:37:41.569432+00:00"^^xsd:dateTime ;
+    mem:rationale "Only the private app consumes these builders. Activating all candidates would change gameplay; the 28-file output at fbabf0061 matches its parent." .
+
+mem:decision-01mawwfezvn234exw0fbxcf11q a mem:Decision ;
+    mem:content "Use the same deterministic headless adapter for Studio preview, CLI dumps and Standard metrics or replay. Keep overrides and recording in testing support. Preserve unavailable native observations rather than reporting zeros." ;
+    mem:tag "cli" ;
+    mem:tag "headless" ;
+    mem:tag "mapgen" ;
+    mem:tag "preview" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T23:13:24.475569+00:00"^^xsd:dateTime ;
+    mem:rationale "Two consumers of one simulation can detect stale configuration and lost output, not qualify game behavior." .
+
+mem:decision-01max4z592qt2ep29em9ey4h7y a mem:Decision ;
+    mem:content "Civ 7 Operations admits a new autoplay start only against the exact last possibly effective request and the latest admission revision. An unsent admitted successor changes that revision. The operator must decide again; a fresh UUID, a receipt read or current inactivity never authorizes replay. Studio also sends the original daemon instance, realm, boot and connection epoch for live writes." ;
+    mem:tag "autoplay" ;
+    mem:tag "cli" ;
+    mem:tag "controller" ;
+    mem:tag "operations" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "apps/civ7-daemon/test/runtime/lost-start.ts" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T01:41:47.426619+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-28T10:34:07.816400+00:00"^^xsd:dateTime ;
+    mem:rationale "The game can finish a turn before a lost HTTP reply is noticed, or restart between viewing the Game bar and acting." .
+
+mem:decision-01max7zdxksrxq8aj8akr62qje a mem:Decision ;
+    mem:content "Use Habitat 0.38.0 service@8 for Controller, Play and Operations (HAB-252). Keep contract, schemas, procedure DTOs and router private. Hosts supply named ports; plugins consume bound clients via useService and services via serviceDep. The Local API owns a closed transport projection, never a second authority. Exercise the managed graph, not sealed implementation details." ;
+    mem:tag "contracts" ;
+    mem:tag "habitat" ;
+    mem:tag "local-api" ;
+    mem:tag "operations" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T02:34:22.003999+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-29T00:04:07.498211+00:00"^^xsd:dateTime .
+
+mem:decision-01max7ze0vy0eacjwt41wt532d a mem:Decision ;
+    mem:content "Recover authorized autoplay receipts by actor, game, action, request and payload without Tuner or Mods. New writes share one nonwaiting writer through cleanup; recheck a miss under exclusion before admission. Only file work needs the installation lease. A standalone installer alone must not prevent Stop; an active Save or Run must still block another game write." ;
+    mem:tag "autoplay" ;
+    mem:tag "installation" ;
+    mem:tag "operations" ;
+    mem:tag "recovery" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T02:34:22.107808+00:00"^^xsd:dateTime .
+
+mem:decision-01mazbvthjk88canw6aj3xb9az a mem:Decision ;
+    mem:content "Civ 7 Architecture is a proactive peer for product boundaries across Habitat, Civ tools and the game. It can deliver cross-domain changes with the owners, not approve their work. Platform owns supported construction; the director decides architecture, sequence, integration and acceptance." ;
+    mem:tag "architecture" ;
+    mem:tag "stewardship" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/process/STEWARDS.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T22:20:47.026545+00:00"^^xsd:dateTime ;
+    mem:rationale "Correct components can fail as a system. The steward traces that failure before owners commit to a workaround." .
+
+mem:decision-01mazdabka8qtdhv5xz2q4p4zt a mem:Decision ;
+    mem:content "Prioritize Studio and map delivery through shared Save and attributable Run. Controller executes native map reads; Play supplies viewer semantics where used, not launch authority. Defer player-only workflows. Keep Save recovery, not a separate release rollback rehearsal." ;
+    mem:tag "controller" ;
+    mem:tag "mapgen" ;
+    mem:tag "migration" ;
+    mem:tag "play" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/migration-resumption.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T22:46:11.818397+00:00"^^xsd:dateTime ;
+    mem:rationale "The map pipeline can converge independently of gameplay design. A correct grid does not prove which launch loaded it." .
+
+mem:fact-01mate5w73xnw792x0wn13vqs4 a mem:Fact ;
+    mem:content "Zed's tsgo extension registers typescript-ls as the server. Use workspace selection for the Effect compiler; do not pin a project executable globally." ;
+    mem:tag "effect" ;
+    mem:tag "typescript" ;
+    mem:tag "zed" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:25:01.411682+00:00"^^xsd:dateTime .
+
+mem:fact-01mateam805p250qnfzczv6kgw a mem:Fact ;
+    mem:content "Official Base 1.5.0.43: 960 embedded TS/TSX sources contain 52 direct engine.call sites (10 literal names), plus 152 three-argument Game.*Commands or *Operations sendRequest calls. Of the latter 107 use nonliteral selectors. Inspect before declaration emit; strings alone miss most uses." ;
+    mem:tag "engine" ;
+    mem:tag "game-knowledge" ;
+    mem:tag "materializer" ;
+    mem:tag "orpc" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:27:37.088023+00:00"^^xsd:dateTime .
+
+mem:fact-01mateambrxfpvrdnk2ybtbjrn a mem:Fact ;
+    mem:content "The official create-game-model startGame wrapper returns void because it drops the promise from engine.call. Its generated declaration is not a native handler signature." ;
+    mem:tag "async" ;
+    mem:tag "controller" ;
+    mem:tag "engine" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T00:27:37.208297+00:00"^^xsd:dateTime .
+
+mem:fact-01mavnznf2m4e04w5gv56ta6bk a mem:Fact ;
+    mem:content "Dacia previously assembled all three unlocks. The pre-import refactor 4768200d4 switched build.ts from allUnlocks to empty sharedUnlocks; the per-civilization declarations survived. Prussia and Catherine also match the playground example, including the bias and text pattern. This explains an omission but does not establish intended gameplay or ages." ;
+    mem:tag "dacia" ;
+    mem:tag "delivery" ;
+    mem:tag "mods" ;
+    mem:tag "unlock" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "apps/dacia-civ-mod/src/mod.ts" ;
+    mem:artifactRef "apps/playground/src/examples/civilization.ts" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T12:00:40.930514+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-29T00:25:31.498301+00:00"^^xsd:dateTime .
+
+mem:fact-01mavxzym953s8geq9sr8z2t02 a mem:Fact ;
+    mem:content "The SDK playground is an app@1 example host, not a release. Its required inputs are relative to the example source; output is relative to the caller. Compare registrations and bytes against authored choices: a missing local file can silently disappear from both manifest and build. Game-provided asset references need not be local files." ;
+    mem:tag "mods" ;
+    mem:tag "playground" ;
+    mem:tag "sdk" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T14:20:38.921088+00:00"^^xsd:dateTime .
+
+mem:fact-01mavz3ma1zat4a9r4jgk8cefr a mem:Fact ;
+    mem:content "Mod Git status is local. Text describes the saved remote name, JSON matches the saved URL against local remotes. Neither is proof of access. The shared installer has no Git dependency; CLI Git commands still use Git directly." ;
+    mem:tag "cli" ;
+    mem:tag "git" ;
+    mem:tag "mods" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T14:40:08.001406+00:00"^^xsd:dateTime .
+
+mem:fact-01maw2k2rfs9w28j3x3k8e926g a mem:Fact ;
+    mem:content "HAB-237 shipped in Habitat 0.35.0: omit JSON by default; enableJsonFlag: true for native return values; explicit flags.json for presenter output. Five-topic inert trial matched all definitions and 142 help views. Keep live dispatch separate until actual bodies, bounded native errors and HAB-236 layout qualify." ;
+    mem:tag "admission" ;
+    mem:tag "cli" ;
+    mem:tag "habitat" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md#managed-cli-qualification" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T15:41:00.047498+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-27T18:01:45.367142+00:00"^^xsd:dateTime .
+
+mem:fact-01mawencw4c2xj82vpn99cjkh9 a mem:Fact ;
+    mem:content "Dacia's Mongolia unlock is ambiguous: b6c36fe19 says Exploration but sets AGE.MODERN for the target. Official game snapshot 9f6b93e puts Mongolia in Exploration. Confirm age and intended unlock selection before enabling content; shell rows alone do not establish the gameplay payload." ;
+    mem:tag "dacia" ;
+    mem:tag "mods" ;
+    mem:tag "selection" ;
+    mem:tag "unlock" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T19:11:58.852323+00:00"^^xsd:dateTime .
+
+mem:fact-01mawsmkgfv4874g5ypc4c5szd a mem:Fact ;
+    mem:content "Tuner execute reports the connection epoch of discovery and send together. Before a write, interrupted discovery must not later dispatch. After a possible write, a lost reply remains indeterminate and carries the epoch. Never infer a boot or permission to retry from the epoch. Loopback proof e5ef9d8c2." ;
+    mem:tag "controller" ;
+    mem:tag "dispatch" ;
+    mem:tag "tuner" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-native-review.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T22:23:47.215930+00:00"^^xsd:dateTime .
+
+mem:fact-01mawtvx3yyn1gc391ahmd3b71 a mem:Fact ;
+    mem:content "On Habitat 0.36.0, importing the service@7 aggregate contract from ./client loaded the game router in all eight build variants. Use the projection-owned closed codec instead. A separate realm client over loopback passed correlation and cancellation checks; live completion is still unproved (HAB-247)." ;
+    mem:tag "contract" ;
+    mem:tag "controller" ;
+    mem:tag "habitat" ;
+    mem:tag "packaging" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-27T22:45:15.006081+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-27T23:13:24.346207+00:00"^^xsd:dateTime .
+
+mem:fact-01may9br0szv8ybmb8h28d544z a mem:Fact ;
+    mem:content "A parent resource compiling a nested Nx provider can serve stale JavaScript with a projectRoot glob. Both Tuner and window capture reproduced it. Hash the actual provider path from workspaceRoot and test a warm provider-only edit against a fresh compile and the unaffected sibling." ;
+    mem:tag "cache" ;
+    mem:tag "nx" ;
+    mem:tag "provider" ;
+    mem:tag "testing" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:artifactRef "resources/civ7-tuner/project.json" ;
+    mem:artifactRef "resources/window-capture/project.json" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T12:17:48.569841+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-28T12:20:00.770887+00:00"^^xsd:dateTime .
+
+mem:fact-01mayjp7f2x3kc4rwj9q5vst7e a mem:Fact ;
+    mem:content "On Node 26, Vitest's jsdom environment can expose the jsdom Storage prototype but retain Node's localStorage and sessionStorage. Bind both to jsdom.window before Studio authoring hydration and restore the original descriptors on teardown." ;
+    mem:tag "jsdom" ;
+    mem:tag "node" ;
+    mem:tag "storage" ;
+    mem:tag "studio" ;
+    mem:tag "vitest" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-28T15:00:49.250703+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-28T15:01:13.447529+00:00"^^xsd:dateTime ;
+    mem:rationale "A spy on the other realm can miss real writes and make a negative assertion pass. Check a real persisted value or a positive access on the active receiver." .

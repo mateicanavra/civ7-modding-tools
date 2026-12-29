@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "civ7-mod-format"
+ownerProject = "civ7-mod-format"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/civ7-mod-format"
+
+[selections]
+contract = ["mod-format"]
+semantics = ["mod-format"]

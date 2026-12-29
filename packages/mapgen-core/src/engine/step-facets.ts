@@ -1,6 +1,6 @@
+import type { MetricProjection } from "@civ7/mapgen-metrics";
+import type { VizProjection } from "@civ7/mapgen-viz";
 import { classifyThenable, containThenable } from "@mapgen/lib/async/thenable.js";
-import type { MetricProjection } from "@swooper/mapgen-metrics";
-import type { VizProjection } from "@swooper/mapgen-viz";
 import type { StepFacetInput, StepFacets } from "./step-projectors.js";
 
 export type { StepFacetInput, StepFacets } from "./step-projectors.js";

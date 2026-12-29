@@ -1,0 +1,22 @@
+schemaVersion = 1
+id = "swooper-map-realization"
+ownerProject = "swooper-map-realization"
+blueprint = "package"
+blueprintVersion = 3
+
+[roots]
+project = "packages/swooper-map-realization"
+
+[selections]
+contract = ["public-surface"]
+semantics = [
+  "elevation-contract-probe",
+  "map-script-adapter",
+  "map-script-entrypoint",
+  "map-script-setup",
+  "plans",
+  "river-contract-probe",
+  "river-full-map",
+  "water-connectivity",
+  "water-height-maintenance",
+]

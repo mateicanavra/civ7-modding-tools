@@ -31,7 +31,7 @@ const ANCHOR: NaturalWonderFootprintOffset = { dx: 0, dy: 0 };
  * are parity-invariant). The footprint direction-index convention is preserved
  * (the placement-class switch keys `primary = dir`, `clockwise = dir + 1`).
  *
- * These are defined in-package by value (NOT imported from `@swooper/mapgen-core`,
+ * These are defined in-package by value (NOT imported from `@civ7/mapgen-core`,
  * which `kind:library` may not depend on); an in-package consistency test pins
  * the neighbor *set* against `policy-grid.ts` per parity so the odd-R copies
  * cannot silently drift.

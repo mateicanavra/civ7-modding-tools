@@ -398,7 +398,7 @@ consequences of coherent water and surface eligibility.
 ## Implementation Lanes
 
 Paths in the first five lanes are relative to
-`plugins/mod/map/swooper-physics/src/`. These are bounded owner changes, not
+`packages/swooper-physics/src/`. These are bounded owner changes, not
 new frameworks or an invitation to refactor unrelated stage infrastructure.
 
 1. **Physical leaves and schemas.** Hydrography
@@ -433,7 +433,7 @@ new frameworks or an invitation to refactor unrelated stage infrastructure.
    Extend the current bank rather than adding another runner or report system.
    Retire old Earthlike-only lake/quota-policy tests only when replacement
    assertions cover the new behavior; retain legacy tests for legacy branches.
-6. **Realization proof.** The app at `apps/mods/map/swooper-physics` owns V6,
+6. **Realization proof.** The app at `apps/swooper-physics-map-mod` owns V6,
    generated-file proof, deployment and correlated native runs. Adapter contract
    readers may need the narrow removal of the misleading readback-derived
    `minorRiverStampingSupported` flag, coordinated with its existing portable

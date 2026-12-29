@@ -1,24 +1,291 @@
 # mapgen-studio
 
-The MapGen Studio frontend (React 19 + Vite + Tailwind v4). See
-[`system.md`](./system.md) for the as-built design language.
+The Habitat app selects the [Studio web plugin](../../plugins/web/app/mapgen-studio/src/)
+and mounts its editor through Vite. The plugin owns React state, the Local API
+client and a dedicated offline preview worker. See [the design guide](../../plugins/web/app/mapgen-studio/src/design/system.md).
 
-## UI components, Storybook, and the design sync live in the package
+After a browser run, open **Preview limits** beside the World status to see
+which Civ VII operations were unavailable. The button appears only when the
+worker reports unavailable operations. Starting another preview clears the
+list. A completed preview reports local simulation results only.
 
-The studio's 45-component presentational surface is
-**`@swooper/mapgen-studio-ui`** (`packages/mapgen-studio-ui`) — a real workspace
+## Open a map
+
+**Map** shows your current draft. Select it to see bundled maps, available
+offline. On a host with the Local API proxy, choose **Open project maps**
+to read the daemon’s map sources once. If some files cannot be read,
+Studio shows a warning and lists the maps
+it could load. Check the group, name, ID and description before choosing a map.
+Two maps can share a name, and a bundled map can differ from its project copy.
+
+**Replace draft** opens the displayed copy and discards unsaved map edits.
+Setup and seeds stay the same. Cancel to keep editing. Open the list again
+to see newer files. Opening a copy writes nothing. Studio remembers the
+version you opened, including the name and description. If an earlier
+Save timed out, use **Check status** for that request before saving again.
+
+**Import…** replaces the draft with a complete config file and keeps your
+seeds and setup. If you select another file while the first is loading,
+only the latest selection can open. Cancelling the file picker leaves a
+pending import alone. If you edit the draft, change a seed or open another
+map during the read, Studio keeps your newer work. Select the file again
+if you still want to replace the draft.
+
+## UI components and Storybook
+
+The studio's presentational surface is
+**`@civ7/mapgen-studio-ui`** (`packages/mapgen-studio-ui`) — a real workspace
 package with a compiled dist, generated `.d.ts`, and a compiled stylesheet. The
 app imports it like any dependency; its theme/fonts seams feed this app's
-Tailwind compile (`src/index.css`).
-
-Everything that used to sit app-side moved with it (B7 extraction repoint):
+Tailwind compile (`plugins/web/app/mapgen-studio/src/index.css`).
 
 - **Storybook workbench** — package-hosted, stories co-located in the package
   `src/`: `nx run mapgen-studio-ui:storybook`. The app has zero story files;
-  `packages/mapgen-studio-ui/.storybook/EXCLUSIONS.md` records which app-side
+  `packages/mapgen-studio-ui/test/storybook/EXCLUSIONS.md` records which app-side
   hosts (StudioShell, StudioProviders, DeckCanvas, CanvasStage) deliberately
   stay unstoried.
-- **Design sync (claude.ai/design)** — `packages/mapgen-studio-ui/.design-sync/`
-  + `.ds-sync/`, repointed at the package's real artifacts. One-command local
-  check: `bunx nx run 'mapgen-studio-ui:"design-sync:check"'`. The operator's
-  manual is the package's `.design-sync/NOTES.md` (append-only, read bottom-up).
+- **Design sync** uses the private converter and configuration under
+  `scripts/mapgen-studio/`. Run `nx run 'mapgen-studio-ui:"design-sync:check"'`
+  for the local check. See the [operator notes](../../scripts/mapgen-studio/.design-sync/NOTES.md).
+
+## Verify the browser experience
+
+Run from the workspace root after a frozen Bun install. Use the repository
+Node version and a local Chrome installation.
+
+| Command | What it exercises |
+| --- | --- |
+| `bunx nx run mapgen-studio-ui:storybook` | Interactive component workbench on loopback port 6006. |
+| `nx run mapgen-studio-ui:build-storybook` | Packaged stories under `packages/mapgen-studio-ui/dist/storybook`. |
+| `bunx nx run web-mapgen-studio:check:worker` | Check the preview with Web Worker types, without page or Node globals. Included in `check`. |
+| `bunx nx run mapgen-studio:verify:browser` | Build Studio and Storybook, check the worker bundle, then use Stagehand to exercise the stories and run an offline preview while repeated Export notifications are visible. |
+| `nx run mapgen-studio:test:shared` | Recover a named Save across a daemon restart in the open editor, then start autoplay in the Game bar and stop it through the built CLI. |
+
+The shared check uses **Save & Deploy As** to create “River Trial” in the
+built editor through an authenticated preview proxy. While the test holds
+the catalog read open, the CLI sees the same request and a conflicting autoplay
+start is refused. The daemon closes its event stream, finishes the Save
+and shuts down. A replacement daemon listens at the same address.
+
+The test holds the editor’s status request until it checks that the old
+selection remains and the Game bar has withheld **Saved**. After the exact
+lookup succeeds, Studio selects “River Trial” and enables Save again.
+The CLI confirms the same request. Save opens zero Tuner connections.
+
+The fixture contains copies of the authored maps and an empty Mods
+directory. The daemon renders the catalog and installs it under its own
+claim. The check compares the installed River Trial script with the saved
+config and the built map program. It neither runs the release build nor
+loads the mod in Civ VII.
+
+The Game bar then connects to a loopback fixture running the built Controller
+with simulated game globals. Reviewing Start makes no changes. One explicit
+Start survives a reconnect with the turn action panel absent. The CLI checks
+the receipt and current activity, then stops autoplay. Studio shows the same
+Start ID after Stop. This explicit Chrome check runs outside the ordinary
+check and does not verify a live game or use a game profile.
+
+The offline browser check owns short-lived loopback previews and a fresh headless
+Chrome profile. It needs no model key, running game, daemon or dev server.
+It toggles and restores Show grid in Storybook, then edits and restores
+the generation seed in Studio. The static preview checks that the editor
+sends no Local API requests. The connected Game bar and the offline
+editor must show Run in Game as unavailable with no launch action. A
+second Game bar story pairs an uncertain Run with a later successful Save.
+The check verifies that the Run still shows its own request and diagnostics
+with **Draft edited** visible. In Studio, the check runs the built preview,
+verifies that a binary grid reaches the editor and waits for the editor
+to return to Ready. It compares the displayed preview limits with the
+worker's report. Opening **Pipeline** twice must load the graph once and
+preserve the edited seed, map canvas, selected stage and expanded steps.
+The check repeats this switch with a proxy that refuses requests locally
+to verify the connection error leaves both tabs usable.
+The same shipped worker
+must change both river-class and projected-mask grids for Earthlike Tiny at
+dense river settings, then recover the original grids at normal density.
+This tests the offline path, not native equivalence. Missing worker and RPC
+paths must not serve the app shell. These are offline checks, not evidence
+for a deployed server or game communication. The browser target is
+explicit and uncached; it is not a dependency of the ordinary check.
+
+### Editor and daemon
+
+Use **Run** in the footer to preview the map offline. In **Offline preview**,
+use **File** to import or export a complete config. Studio keeps local setup
+and seed controls and makes no Local API requests. Project maps, saved game
+configurations, Save & Deploy and live controls require the proxy.
+
+Open **Pipeline** to inspect the authored dependencies of the selected
+recipe, including its stages, steps and artifact diagnostics. Studio loads
+the graph shipped with the preview worker on first use, with or without
+the proxy. If that graph is missing or belongs to another recipe, Pipeline
+reports it as unavailable. Switch back to **Map** to continue with the same
+draft and preview.
+
+With the proxy, expand the Game bar to see **Run in Game** marked
+**Unavailable**. The
+[local daemon](../civ7-daemon/src/runtime/composition.ts) cannot verify
+which map the game loaded. Even with a live connection and a Mods directory,
+it refuses launch requests before writing a manifest, generating files,
+installing a mod or launching the game.
+
+If a previous run exists, the expanded Game bar keeps its status, request ID
+and diagnostics accessible. **Run status unknown** means Studio cannot
+confirm the outcome. A live turn, a saved config and a finished browser
+preview cannot establish which map loaded. Failed and cancelled requests
+keep their own labels. Studio reads the current snapshot after the
+initial handshake and each operation invalidation. It never retries the
+launch. Copying diagnostics includes only public receipt details for a
+matching record.
+
+Use **Connect to live game** in the Game bar to request observations.
+Disconnect to release that subscription and clear suggestions. The passive
+operation stream never starts live reads. The Game bar shows the observed
+turn. The game view can reload or the connection can change on the same turn. Studio
+announces the change and keeps the notice visible for that turn. Expand the
+bar for details. **Draft unchanged** and **Draft edited** compare the editor
+revision with a past Run. They cannot identify the map loaded in the game,
+even if the seeds match. **Apply to Studio** requires a suggestion from the
+displayed snapshot. The daemon currently supplies a turn and autoplay state
+without a setup snapshot or seed, so it offers no such suggestion.
+
+Use **Review autoplay start** in the Game bar or **Check start** in expanded
+game status to read the previous request. A confirmed start can already have
+finished. Check the live game separately. **Start new autoplay** uses the
+current game settings and the exact decision you reviewed. If the game
+changes or another caller acts first, review again. Losing a reading,
+disconnecting or observing active autoplay also cancels a pending review
+and removes the Start offer. Check again after recovery, even if the same
+game returns. **Stop Civ7 autoplay**
+uses the current live game and needs no start review.
+
+Before sending a start, Studio keeps its request ID in this tab's session
+storage. If the reply is lost, use **Check start** after reconnecting or
+reloading. A missing receipt leaves the request unresolved. A historical
+receipt identifies that attempt only. Check again for the current decision.
+Studio never sends another start on its own.
+
+### Save a map
+
+Studio waits for the daemon’s greeting and current operations to identify
+the same instance before it sends a Save. You can keep editing offline.
+
+**Save & Deploy** uses the current map ID. An existing project map must
+still match the copy you opened or last saved, including its metadata.
+If you opened a project map or confirmed a Save, deleting that source
+also blocks replacement, even after a reload. New drafts, bundled maps
+and imported files can create a missing file. Export includes only the
+working map, so importing it starts a new draft.
+
+Studio keeps the draft and its starting copy together in browser storage.
+Open tabs keep their own edits. Reloading restores the last draft stored
+by any tab at this address. Save checks the currently connected project.
+The browser copy cannot identify which project you originally opened.
+
+If Studio restores an older draft or cannot verify its starting copy,
+the Save menu shows **Save & Deploy As** as the only save option. You
+can still edit, preview and export the draft. Save a new map to keep
+your edits, or reopen the project map to start over.
+
+If another author saves first, Studio keeps your edits. Use **Save &
+Deploy As** to keep both versions before reopening the other author's
+map. Choose a distinct name. "My Map" and "My Map!" produce the same
+ID. The new ID must differ from the open draft, shipped maps and saved
+files.
+
+Each deployment replaces the installed catalog with the current project
+copies of the shipped maps plus the selected map if it is not one of
+them. Saving a second custom map leaves the first in **Open project maps**,
+not in that installation. To install the first again, reopen it and choose
+**Save & Deploy**. You do not need to change it first. Installation does
+not tell you which map a running game loaded.
+
+### Recover a Save
+
+Before sending a Save, Studio records the request in the submitting tab's
+session storage. If it cannot record the request, it sends nothing.
+The record includes the request
+ID, the original daemon instance and start time, whether you chose to create
+or update, the draft you sent and, for an update, the version you
+started from. A matching ID in the active or recent
+list can belong to another submission. Studio checks the original details
+against the stored receipt before adopting a recovered result, even when
+the same daemon responds. A replacement daemon can confirm the original
+receipt for the same caller, game endpoint, source and installation.
+That receipt records what the original Save installed. Another writer may
+have changed the files since then.
+
+In the original editor, a confirmed Save can update the baseline without overwriting later
+edits, renaming an imported file or displacing another active operation.
+If Studio cannot confirm a match, the outcome stays unknown. Use **Check
+status** when available. Studio never resubmits a Save automatically.
+
+After a reload, the current draft may come from another tab. **Previous
+Save** checks the submitted map separately. It never renames the draft,
+changes its starting copy or repeats the write. Open a project map to
+edit that copy, or choose **Keep draft for Save As** to keep editing
+without updating the old file. This choice survives reloads and failed
+saves until you open a project copy or successfully save the draft as a new map.
+
+A damaged record cannot confirm a result. Closing the tab or clearing
+browser storage can discard the record altogether. Neither cancels a
+Save. Check the project and installation before deciding what to do next.
+
+### Where the editor is served
+
+**Local preview.** From the repository root, run `nx run mapgen-studio:dev`.
+The editor listens on `127.0.0.1:5173` by default. Editing and generating
+previews in the browser work without a daemon, token or running game.
+Leave `CIV7_LOCAL_API_TOKEN` unset for the offline editor.
+To check a cold start, change the generation seed and click **Run** once.
+The preview should reach **Ready** without reloading the page. Vite scans
+both the editor and the preview worker at startup to keep that first run intact.
+
+**Shared operations.** Set the same `CIV7_LOCAL_API_TOKEN` in the environment
+of both the development server and the daemon before starting them. Use a
+nonempty token of printable ASCII characters without spaces. Run
+`nx run civ7-daemon:start` separately from the repository root.
+The [development proxy](src/proxy.ts) authenticates same-origin POSTs to
+`/rpc` on the host. The Vite host mounts the proxy and marks the served
+HTML together. The static build contains the same editor without that
+marker. The marker tells the editor which controls to offer and grants
+no access. Never expose the token in a Vite client variable.
+If the daemon goes away, Studio keeps the shared controls and reconnects
+to recover operations. Once the event stream and operation snapshot agree
+on the daemon, Studio retries failed saved configuration and setup catalog
+reads. A replacement daemon refreshes both lists. Your draft stays intact.
+Leave `CIV7_LOCAL_API_URL` unset or use `http://127.0.0.1:5174/rpc`.
+The daemon cannot switch ports if that listener is busy.
+
+- For game observation and autoplay, you can omit `CIV7_MODS_DIR`. Live
+  controls need a reachable game through the loopback Tuner.
+- For **Save & Deploy**, set `CIV7_MODS_DIR` on the daemon to the absolute
+  path of an existing, accessible Mods directory before startup. Save works
+  without Tuner. An empty or relative path prevents startup. If an absolute
+  path is missing or inaccessible, the daemon starts without installation
+  access. It never creates the directory. Correct the path or permissions
+  and restart the daemon to enable installation.
+
+On shutdown the daemon stops accepting requests, drains pending work and
+releases the listener. Standalone installers must still claim the same
+physical Mods directory.
+
+The daemon keeps receipts under the OS account home in `.local/state/civ7`.
+An unresolved Save can be checked against its original ID, source, installation
+and submitted configuration without resending it. Do not assume changing
+the source tree or restarting a process made a previous operation safe to repeat.
+
+**Static Railway build.** Use the repository root as the build directory
+and [`apps/mapgen-studio/src/railway.json`](src/railway.json) as the
+project configuration. The root pins are [Node 26.15.1](../../.nvmrc)
+and [Bun 1.5.0](../../.bun-version). The configured build runs
+`bun run nx run mapgen-studio:build --outputStyle=static` from that root.
+The start command changes to `apps/mapgen-studio` and runs
+[Caddy](src/Caddyfile) to serve `dist`. This gives the editor and offline
+preview only. It provides no Local API, installation or game access.
+
+To check a hosting change, load and refresh a nested document path such as
+`/studio/world/43`. Check the JS, CSS and worker resolved by that page
+against the built files, then run an offline preview. This checks hosting,
+not a promise of a saved-world route. An absent asset, an unknown RPC path
+or a JSON request for that same path must never receive the editor HTML.
