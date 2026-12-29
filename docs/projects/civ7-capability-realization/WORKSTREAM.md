@@ -1,56 +1,33 @@
 # Civ7 Capability Realization Workstream
 
-**Start with the [delivery sequence](migration-resumption.md#integration-order).**
-Main carries the [resource checkout fix](workspace-qualification.md#ci-resource-checkout)
-and [game UI declarations](workspace-qualification.md#game-ui-declarations-on-main).
-The Habitat replacement is local. It lets authors preview the shipped
-recipe, open a project source, save under the writer's guard and inspect the
-result from the CLI. [Reload](workspace-qualification.md#reopening-a-draft-after-reload)
-keeps the starting document separate from the [submitting tab's
-request](workspace-qualification.md#interrupted-save-as-in-two-tabs).
+**[Offline map authoring is on main](workspace-qualification.md#offline-map-authoring-on-main).**
+Preview the shipped recipe, open a project map, save it against its starting
+copy, install it and inspect the same operation from the CLI. A [lost
+reply](habitat-migration-design.md#lost-save-reply) does not authorize a
+second write. The submitting tab's receipt and the latest draft can refer
+to different maps.
 
-Next, verify and deliver the [offline scope](migration-resumption.md#6i-review-the-offline-workflow-against-main).
-Keep Run and setup sync disabled. Generation does not prove which map
-loaded. Hosting is not a migration prerequisite.
+- [Delivery order and owners](migration-resumption.md#integration-order):
+  take the next unmerged change from the accepted main. Verify each
+  consumer against the same outputs before moving up the stack.
+- [Architecture](habitat-architecture.md) and [file-level design](habitat-migration-design.md):
+  follow a request through Studio or the CLI, the Local API and Operations.
+- [Qualification](workspace-qualification.md): compare the tested tree,
+  built callers, installed files and independent expectations. The private
+  director handoff **Civ-7-Migration-Restart.md** indexes the receipts.
 
-**Updated:** 2026-12-29
+**Run in Game and setup sync are unavailable.** The [installed Controller
+read](workspace-qualification.md#river-trial-in-the-installed-game) passed.
+[Restart and reload](workspace-qualification.md#same-map-different-starts)
+reused identifiers. Selection and generation still cannot prove
+[which launch produced the current world](native-execution.md#which-launch-produced-this-map).
+Operations owns that verdict. Gameplay-only decisions do not gate the map
+pipeline. Neither hosting nor a live trial follows from a code merge.
+
 **Owner:** Civ 7 migration director
 
-Start with the [integration order and goals](migration-resumption.md).
-Use the [combined evidence](workspace-qualification.md#integrated-offline-workflow-at-632c6341b)
-before scheduling new trials. Retain the pinned control and the accepted
-build. Later evidence covers [package resolution and staging](workspace-qualification.md#package-resolution-and-staging)
-and [Studio controls](workspace-qualification.md#studio-controls-at-fb78ad066)
-separately. The [live trial build](workspace-qualification.md#live-trial-build-at-72fa6fe58)
-is preserved at `72fa6fe58`.
-The [live Controller read](workspace-qualification.md#river-trial-in-the-installed-game)
-passed. [Restart and reload](workspace-qualification.md#same-map-different-starts)
-reused native identifiers. The [shell selection fixture](workspace-qualification.md#selection-and-studio-at-e7658ac54)
-passed at `e7658ac54`. The daemon now [installs a temporary draft](workspace-qualification.md#catalog-and-temporary-map-installation)
-without building the release app. [Operations owns the Run verdict](habitat-migration-design.md#what-a-run-can-report).
-[Shared map tooling](workspace-qualification.md#shared-map-tooling) passed at
-`94014b9d6`. [The fresh editor](workspace-qualification.md#reopening-a-project-map)
-at `a954cbf13` now opens the exact saved source by name and ID without
-a receipt, installed mod or game. [Direct installation](workspace-qualification.md#direct-catalog-installation)
-at `39d3bccca` kept the release separate. [Two authors](workspace-qualification.md#two-editors-one-map)
-at `873716dd0` kept both versions without overwriting each other.
-The [matched 0.39.0 pair](workspace-qualification.md#habitat-0390-on-the-author-workflow)
-at `3ff5e7a67` passed on that workflow. The [local proposal](workspace-qualification.md#offline-proposal-against-main)
-preserves that exact code and the earlier [refusal of ambiguous launches](workspace-qualification.md#run-receipts-and-offline-replay).
-Before enabling Run, establish [which launch produced this map](native-execution.md#which-launch-produced-this-map).
-Gameplay-only decisions do not gate the map pipeline.
-
-The maintained packet travels with the migration. The private director
-handoff, **Civ-7-Migration-Restart.md**, indexes the local evidence,
-branch snapshots and recovery inputs.
-
-Use the [architecture](habitat-architecture.md), [file-level design](habitat-migration-design.md)
-and [qualification record](workspace-qualification.md) for current owners,
-dependencies and test results. The August plan below records the original
-acceptance questions. Its service version, staffing, transitional code and
-delivery order are historical. In particular, the 0.5.5 hold does not apply
-to the current service blueprint. Qualify changes on the replacement;
-keep the earlier control pinned.
+The August plan below records the original acceptance questions. Its
+0.5.5 hold, staffing, transitional code and delivery order are historical.
 
 ## Objective
 

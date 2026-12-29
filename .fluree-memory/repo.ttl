@@ -4,7 +4,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
-    mem:content "Replace the legacy hosts for the offline map workflow once interrupted Save As and integrated checks pass. Keep preview, project Open, guarded Save and Save As, installation and CLI inspection. Withhold live Run and setup sync. Treat the 48 unavailable legacy commands as explicit gaps, not parity; retire game:exec." ;
+    mem:content "Use the Habitat hosts on main for offline map preview, project Open, guarded Save and Save As, installation and CLI inspection. PR #2399 qualified interrupted Save As across two tabs and a daemon restart. Keep Run and setup sync unavailable without attributable live evidence. Of 96 legacy CLI commands, 47 were retained, 48 unavailable and game:exec retired." ;
     mem:tag "cli" ;
     mem:tag "migration" ;
     mem:tag "operations" ;
@@ -13,8 +13,10 @@ mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
     mem:scope mem:repo ;
     mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
     mem:artifactRef "docs/projects/civ7-capability-realization/migration-resumption.md" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:branch "agent-civ7-workflow-guide" ;
     mem:createdAt "2026-12-29T20:06:28.616359+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-29T22:17:38.805293+00:00"^^xsd:dateTime ;
     mem:rationale "An author can edit, install and inspect a map without a live launch. Keeping the previous hosts would split authority. A generation receipt cannot identify the active game, and the missing player commands need outcome-specific decisions." .
 
 mem:decision-01mb1pjm637qt3jg53rkg8et42 a mem:Decision ;

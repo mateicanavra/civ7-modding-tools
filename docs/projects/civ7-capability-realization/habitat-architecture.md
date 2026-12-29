@@ -15,15 +15,16 @@ direction of service calls.
 
 ## Where the implementation stands
 
-The diagrams describe the local Habitat replacement. Shipping main still
-uses the earlier hosts. The [qualification record](workspace-qualification.md)
-separates tested revisions from planned behavior.
+The [offline workflow on main](workspace-qualification.md#offline-map-authoring-on-main)
+uses these owners. The diagrams also show where a later live launch would
+fit. The [qualification record](workspace-qualification.md) separates an
+installed file, a running Controller and a verified game load.
 
 | User action | Executing owners | Limit |
 | --- | --- | --- |
 | Preview a map | The Studio worker and CLI diagnostics use the headless adapter and the same authored Standard recipe. | A [static editor](workspace-qualification.md#studio-host-capabilities) needs neither a daemon nor a game. Matching outputs do not establish engine fidelity. |
 | Open, Save and inspect | The Local API routes Open to host reads and Save to Operations. The daemon supplies storage and installation. The CLI reads operation history. | [Reload](workspace-qualification.md#reopening-a-draft-after-reload) can recover the draft from another tab. The [submitting tab](habitat-migration-design.md#lost-save-reply) checks its original request separately. |
-| Read a running game | A host supplies Tuner. The Controller runs in Civ VII. Play interprets native facts for the caller. | The [installed read](workspace-qualification.md#river-trial-in-the-installed-game) proved a bounded observation, not which launch produced the world. [CLI coverage](habitat-migration-design.md#cli-comparison) is narrower than on main. |
+| Read a running game | A host supplies Tuner. The Controller runs in Civ VII. Play interprets native facts for the caller. | The [installed read](workspace-qualification.md#river-trial-in-the-installed-game) proved a bounded observation, not which launch produced the world. [CLI coverage](habitat-migration-design.md#cli-comparison) is narrower than before the host replacement. |
 
 **Run in Game is unavailable.** Operations refuses before admitting a
 write. The dotted route below needs [evidence of the requested launch](native-execution.md#which-launch-produced-this-map),

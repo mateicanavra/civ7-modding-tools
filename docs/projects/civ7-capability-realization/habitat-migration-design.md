@@ -50,7 +50,7 @@ and [public dispositions](PUBLIC-SURFACE-DISPOSITION.md) for intent.
 Keep the [prior discovery](habitat-migration-discovery.md) and
 [native review](habitat-native-review.md) as evidence, including failed
 experiments. The following paths are repository-relative.
-The candidate uses `services/civ7-operations` in place of `services/mapgen-runs`.
+The offline workflow uses `services/civ7-operations` in place of `services/mapgen-runs`.
 Verify both consumers and all four required checks. Braces expand to
 named files. New paths are Civ proposals unless explicitly attributed to a
 generator. Preserve unmentioned files in place. No deletion follows just
@@ -60,20 +60,21 @@ Start with the [runtime, system and workspace diagrams](habitat-architecture.md)
 One Civ 7 daemon hosts the Civ 7 Local API for Studio and CLI. The
 Civ 7 Operations service authorizes shared operations. The Controller service
 runs in the game. [Native execution findings](native-execution.md) refine
-the August model on probing, Explore and asynchronous work. These proposals
-supersede the Studio-specific host and blanket preflight in earlier plans.
+the August model on probing, Explore and asynchronous work. Do not restore
+a Studio-specific host or a blanket preflight.
 
 ## Workspace | Platform and Testing Design
 
 See [the qualification record](workspace-qualification.md) for the isolated
 toolchain stack, checks already run and the remaining product and release gates.
 
-**Session 05.** Use Node 26.15.1, Bun 1.5.0 and native Nx 24.2.1.
-Use [Habitat CLI and SDK 0.40.0 together](workspace-qualification.md#habitat-0400-on-the-author-workflow).
-Compare against the [0.38.1 pair](workspace-qualification.md#habitat-0381-on-the-replacement)
-on the same two-editor implementation. The [paired 0.37.1 builds](workspace-qualification.md#shipping-boundaries-and-the-paired-upgrade)
-are comparison inputs only. Shipping at `ac8b3dde4` has the 0.38.0
-toolchain but no Habitat service descriptors. The replacement has three.
+Use Node 26.15.1, Bun 1.5.0 and native Nx 24.2.1. Take the matched
+Habitat CLI and SDK pins from the checked-out manifests and lockfile.
+[Offline authoring](workspace-qualification.md#offline-map-authoring-on-main)
+landed with 0.38.1 and three services. [0.39.0](workspace-qualification.md#habitat-0390-on-the-author-workflow)
+and [service v9](workspace-qualification.md#habitat-0400-on-the-author-workflow)
+have separate comparisons. Older tooling and the pre-service host at
+`ac8b3dde4` are historical inputs only.
 Follow the [integration order](migration-resumption.md#integration-order).
 Verify both registry archives, the frozen lock and the installed copies.
 Keep TypeScript 6.0.3 as a direct compiler dependency. The installed
@@ -82,20 +83,14 @@ Use a repeated checks-only preview on the replacement, not full init.
 The [checks contract](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.37.0/apps/habitat/README.md#check-production-project-locations)
 covers production placement as well as scheduled work.
 
-**Upgrade the two consumers separately.** For Node 26 adoption
-([HAB-253](https://linear.app/mateic/issue/HAB-253)), use a paired
-published CLI and SDK. Do not override an engine range.
+**Qualify one workspace.** Keep the native Nx plugin, independent policy
+approval, placement verifier and product checks. Compare owner, instance,
+rule and execution results. A passing owner check does not prove correct
+placement. Do not override engine ranges. Verify that each service, plugin
+and application resolves the same SDK as the CLI. Keep the Effect 4 graph
+and leave checks for retired hosts retired.
 
-- On shipping main, keep the native Nx plugin and compare the exact
-  owner, instance, rule and execution results against the independent
-  baseline. A passing owner check does not prove correct placement.
-  Report placement findings separately.
-- On the replacement branch, keep the reviewed policy, placement
-  verifier and product checks. Confirm that every service, plugin and
-  application resolves the same SDK as the CLI. Preserve the Effect 4
-  graph. Do not copy rules for retired packages onto these owners.
-
-For both, test the shell and child processes, install frozen, compare
+Test the shell and child processes, install frozen, compare
 the actual task graphs and run the ordinary checks and local CI. Lose a
 required check deliberately, prove the loss is detected, then restore it.
 If a resource build emits a nested provider's code, include the provider

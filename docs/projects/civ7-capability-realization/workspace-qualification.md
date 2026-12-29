@@ -1,12 +1,11 @@
 # Civ 7 workspace qualification
 
-**Shipping and replacement are distinct.** The shipping baseline
-uses Node 26.15.1, Bun 1.5.0, Nx 24.2.1 and Habitat CLI and SDK 0.38.0.
-Its policy checks do not qualify the new product. The isolated migration
-started at `a1418d209` with Habitat CLI 0.5.5. Previous versions below
-identify comparisons, not setup instructions. Neither hosted CI nor live
-game access is enabled by this work. See the [migration design](habitat-migration-design.md).
-Use the [integration order](migration-resumption.md) for the caller proofs.
+Start with [offline map authoring on main](#offline-map-authoring-on-main)
+and the [delivery order](migration-resumption.md#integration-order).
+Use the [design](habitat-migration-design.md) for ownership. The older
+shipping workspace and isolated migration starting at `a1418d209` are
+comparisons, not two products to maintain. Neither a code merge nor
+a successful local check enables hosted CI, live access or a release.
 
 Select the [workspace runtimes](../../process/CONTRIBUTING.md#prerequisites)
 in the parent shell, including for Graphite. Check Node both directly
@@ -1421,8 +1420,8 @@ covered 67 tests, five public contracts and strict TypeScript consumers.
 The local hook passed 190 tasks and local CI passed 237 (157 cached).
 The actual Graphite submission repeated the hook after restacking.
 The merged tree matches the tested tree. This is not a hosted CI result.
-Shipping uses `@civ7/api`; the replacement names the generated game
-surface `@civ7/game-api`. Neither name refers to the daemon's Local API.
+The generated game surface moved from `@civ7/api` to `@civ7/game-api`
+in #2399. Neither name refers to the daemon's Local API.
 
 ### Replacement on the accepted base
 
@@ -1455,6 +1454,24 @@ editor showed Saved against Earthlike without checking the submitted
 request. An explicit Current overwrote Earthlike from 28 to 29 plates.
 There was no automatic retry. The [two-tab trial](#interrupted-save-as-in-two-tabs)
 checks the repair.
+
+### Offline map authoring on main
+
+[PR #2399](https://github.com/mateicanavra/civ7-modding-tools/pull/2399)
+landed on `e2974becf` as `2ed119e1e`. Its tree `5dded9a61` matches the
+tested `4390a8425` exactly. Node 26.15.1, Bun 1.5.0, native Nx 24.2.1
+and the Habitat 0.38.1 pair ran the following checks:
+
+| Question | Evidence on that tree |
+| --- | --- |
+| Was the whole graph selected? | 383 fresh check tasks and 390 uncached local CI tasks. Both matched 47 reviewed owners, 134 requirements and 160 policy evaluations, 80 locked. The installed verifier rejected both disconnecting the Operations test and removing it, then accepted the restored plans. |
+| Did the built callers agree? | The 29-task browser and 60-task shared checks passed. The 813 files across 22 output roots matched after rebuilding and after submission. The release catalog and temporary installation used the same map program. |
+| Did a lost response cause another write? | The [two-tab trial](#interrupted-save-as-in-two-tabs) withheld the reply across two reloads. One Save As added River Trial. Earthlike and the newer Desert Mountains edits survived. The CLI agreed. The original request recovered after daemon restart; another installation and a changed request did not. No Tuner connection. |
+| Was the installed map loaded? | Not tested. Disposable sources and mod directories qualify installation only. Run and setup sync remain unavailable. |
+
+Both checked Graphite submissions ran all 383 tasks. The GitHub commit
+signature and parent were verified. The CI workflow, hooks and game
+resource pin were unchanged. Local execution is not hosted CI.
 
 ### Proving the graph can fail
 

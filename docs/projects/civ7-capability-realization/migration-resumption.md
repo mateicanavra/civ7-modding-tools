@@ -1,10 +1,9 @@
 # Civ 7 migration: restart goals
 
-**Next: [verify and deliver the offline workflow](#6i-review-the-offline-workflow-against-main).**
-[The baseline](workspace-qualification.md#game-ui-declarations-on-main) is on
-main. The [two-tab trial](workspace-qualification.md#interrupted-save-as-in-two-tabs)
-passed on the first replacement branch.
-A local check is not a hosted result.
+**Start from [offline authoring on main](workspace-qualification.md#offline-map-authoring-on-main).**
+[PR #2399](https://github.com/mateicanavra/civ7-modding-tools/pull/2399)
+replaced both legacy hosts. Follow the [delivery order](#integration-order)
+for the remaining changes. A local check is not a hosted result.
 The live Controller read passed and the director restored the original
 profile. [Selection passed on fixtures](workspace-qualification.md#selection-and-studio-at-e7658ac54).
 The [installed draft](workspace-qualification.md#catalog-and-temporary-map-installation)
@@ -29,17 +28,18 @@ If they differ, reconcile the differences with the owner first. Never
 regenerate an approval from the candidate. Do not substitute a temporary
 owner for a paused steward.
 
-**One product stack.** Main includes #2397 and #2398. The first
-replacement branch starts after the game UI declarations. Do not
-reintroduce a second projection branch. Use `gt log short --stack` at
-the workflow guide.
+**One product stack.** Main includes #2397 (resource checkout), #2398
+(game UI declarations) and #2399 (offline authoring). Keep the original
+52 commits of #2399 as review evidence, not a second implementation.
+Inspect `gt log short --stack` and the remote main before starting a
+change. Skip merged entries. Never recreate a retired branch.
 The rows below are review boundaries, not independently authorized
 releases. Read from the accepted main upward. The identifiers in the
 evidence sections are pre-restack comparisons, not branches to recreate.
 
 | Review in order | What must hold together |
 | --- | --- |
-| `agent-civ7-map-authoring` | Replace the hosts, share the MapGen SDK and install the catalog. Studio uses the shipped graph. Keep Open, guarded Save, delayed imports, reload and [interrupted Save As](#6v-separate-pending-save-as-from-the-draft) together. |
+| [#2399](https://github.com/mateicanavra/civ7-modding-tools/pull/2399) | Delivered together: shared MapGen SDK and catalog, Studio Pipeline, Open, guarded Save, delayed imports, reload and [interrupted Save As](#6v-separate-pending-save-as-from-the-draft). |
 | `agent-civ7-platform-390` | Keep Habitat CLI and SDK 0.39.0 with the verified workflow and user guides. |
 | `agent-civ7-map-evidence` | Verify preview measurements, saved grids and complete requested dumps. |
 | `agent-civ7-platform-400` | Qualify service v9 and its declaration dependencies together on Habitat 0.40.0. |
@@ -47,19 +47,17 @@ evidence sections are pre-restack comparisons, not branches to recreate.
 | `agent-civ7-op-check` | Reduce redundant searches without changing the operation rule's match ranges. |
 | `agent-civ7-workflow-guide` | Carry the design packet and decision snapshot with the product. |
 
-Review the first change by responsibility. Start with the service and
-resource boundaries, then the writer and its callers, then the Studio
-experience. A commit that exposes Current without its guard or forgets
-the opening copy is not an acceptable stopping point. Check [the integrated
-result](#6i-review-the-offline-workflow-against-main) with [6v](#6v-separate-pending-save-as-from-the-draft)
-included.
+A commit that exposes Current without its guard or forgets the opening
+copy is not an acceptable stopping point. Recheck the [integrated
+result](#6i-review-the-offline-workflow-against-main) including [6v](#6v-separate-pending-save-as-from-the-draft)
+against the built callers, not only the service tests.
 
 The two flattened comparison commits are not the delivery history.
 `5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.
 Keep the original commits. The guide at `1458fe03b` changed no product
 files. Compare each subsequent tree and explain base changes separately.
 
-**Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
+**Earlier qualification, not the delivery order.** At `632c6341b`, goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
 on this revision. Check [package resolution and staging](workspace-qualification.md#package-resolution-and-staging)
 and [Studio controls](workspace-qualification.md#studio-controls-at-fb78ad066)
@@ -563,9 +561,9 @@ Run remains unavailable.
 
 ### 6i. Review the offline workflow against main
 
-**Local, not submitted.** The [proposal](workspace-qualification.md#offline-proposal-against-main)
-is a historical comparison. The [delivery stack](#integration-order) keeps
-the implementation commits. Review the writer and its callers together:
+**On main at `2ed119e1e`.** The [proposal](workspace-qualification.md#offline-proposal-against-main)
+is a historical comparison. The [landed tree](workspace-qualification.md#offline-map-authoring-on-main)
+includes the starting-copy guard and interrupted Save As recovery.
 Operations requires the starting copy, and Studio supplies it.
 
 1. **Accepted scope.** Replace the legacy hosts for offline preview, Open,
@@ -674,7 +672,7 @@ not overwriting a project file.
 
 ### 6v. Separate pending Save As from the draft
 
-**Verified locally at `43fe37077`.** Studio records the exact pending
+**Delivered in #2399.** Studio records the exact pending
 submission in the sending tab. Operations owns the write and the
 retained receipt. A reloaded editor reads that status without adopting
 it into the draft. The [two-tab trial](workspace-qualification.md#interrupted-save-as-in-two-tabs)
@@ -690,7 +688,7 @@ keep the existing read and refusal of unsupported `--send` distinct from
 proof of ordinary completion. Partial settings or a lost reply never
 authorize a retry.
 Choose one player outcome from the [caller inventory](habitat-migration-design.md#cli-comparison).
-At pause, 47 of 96 legacy commands were selected, 48 were gaps and
+At the offline merge, 47 of 96 legacy commands were selected, 48 were gaps and
 `game:exec` was retired. Selection is not parity. Decide whether to retain,
 combine, retire or defer the outcome with evidence. For retained behavior,
 prove the real caller's output, refusal and recovery through its service.
@@ -703,7 +701,7 @@ and the caller proof in every case. Repeat only for the next justified outcome.
 ### Separate authorization: live and release
 
 These are downstream decisions, **not permissions inherited from a restart**.
-For the current trial, verify the real loader and typed response first.
+For a new approved trial, verify the real loader and typed response first.
 Then test [which launch produced the map](native-execution.md#which-launch-produced-this-map).
 Keep evidence of generation separate from evidence of the current load.
 Diagnostic traces can explain a failure, never authorize a transition.
