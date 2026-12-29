@@ -1129,6 +1129,32 @@ All 48 package tests and all 390 uncached local CI tasks passed. The
 The six outputs [checked for Studio](#what-water-stats-measures)
 matched across all 351 files. No new public preview was needed.
 
+### Delivering a diagnostic dump
+
+At `23d42bb7c`, a regular file at `--output-root` prevented the CLI
+from creating its directory. The command still exited 0 and printed a
+423-byte receipt. At `cea1509ae`, the same invocation exited 1 with
+no stdout. The file's identity, modification time and bytes were unchanged.
+
+Use `mapgen diagnostics dump` with Earthlike Tiny, map seed 1337, game
+seed 7331, players 0 and 1 and an isolated output root. With a writable
+root, dump, list, trace and self-comparison succeeded. The 413 layers
+and 125 events matched the previous run after excluding run IDs and
+timing. The selected grid's 2,280 bytes were identical. These counts
+describe this input only.
+
+- Interrupt a middle trace write. The finish record still said success,
+  but the sink rejected 124 collected events. Repair restored all 125.
+- Fail a projection or its write, then successfully emit another layer.
+  The run stayed incomplete. Both layers succeeded on a fresh run.
+- Request 42 plates on a 28-cell mesh. The generation error remained
+  primary with either output root. Neither failure printed a receipt.
+
+The sink reports observed failures, not an audit of files changed after
+delivery. The [selected grid reader](#compare-saved-grids) checks the
+payload at read time. Local CI passed all 390 tasks uncached. The same
+351 product files matched `23d42bb7c` across the six comparison roots.
+
 ### Hosted checkout and preview
 
 **Observed 2026-12-29, not an instruction to activate anything.** The

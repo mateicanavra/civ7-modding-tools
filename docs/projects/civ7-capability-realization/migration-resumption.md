@@ -34,9 +34,10 @@ Use the original 38 branches for source review, not for submission.
 
 **Local follow-ups.** The [Water stats correction](#6m-read-preview-measurements)
 on `agent-civ7-preview-water` at `967de8b72` and the [saved-grid reader](#6n-check-the-selected-grid)
-on `agent-civ7-grid-integrity` at `23d42bb7c` sit above the unchanged
-proposal. The passive preview serves the verified editor without a daemon.
-The second change did not alter that build.
+on `agent-civ7-grid-integrity` at `23d42bb7c` precede the [dump delivery
+check](#6o-deliver-the-requested-dump) on `agent-civ7-dump-completion` at
+`cea1509ae`. Neither diagnostics change altered the verified editor.
+The passive preview serves that editor without a daemon.
 
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
@@ -102,6 +103,7 @@ flowchart LR
   Local --> Reinstall["6L. Reinstall an earlier saved map"]
   Local --> Water["6m. Read preview measurements"]
   Water --> Grids["6n. Check the selected grid"]
+  Grids --> Dump["6o. Report missing dump evidence"]
   Local --> Scope["Decide on the live feature gaps"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
   Checkout --> Inputs["Verify hosted configuration"]
@@ -117,7 +119,7 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local,Checkout,Reinstall,Water,Grids proof
+  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump proof
   class Scope,Inputs,Review control
   class T,J,G live
 ```
@@ -580,6 +582,13 @@ layers. Keep the planning and application jumps independent.
 through the SDK and linked command. Reject a writer-named grid whose
 identity or bytes disagree. A different portable filename does not
 declare those checks. Unsupported layers have no comparison result.
+
+### 6o. Deliver the requested dump
+
+**Verified locally.** CLI and Map Studies [checked output failures](workspace-qualification.md#delivering-a-diagnostic-dump)
+during otherwise successful generation. An explicit dump must fail
+without a receipt if its trace or visualizations are incomplete. A real
+generation error takes precedence. Optional instrumentation stays optional.
 
 ### 7. Later: close one retained player workflow at a time
 

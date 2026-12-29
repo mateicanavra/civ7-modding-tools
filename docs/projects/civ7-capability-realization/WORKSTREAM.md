@@ -2,8 +2,9 @@
 
 **Status:** [Offline map authoring proposal](migration-resumption.md#6i-review-the-offline-workflow-against-main)
 at `1458fe03b`, with [Water stats](migration-resumption.md#6m-read-preview-measurements)
-at `967de8b72` and [grid comparisons](migration-resumption.md#6n-check-the-selected-grid)
-at `23d42bb7c`. Local only. Main stays at `ac8b3dde4`. Review the
+at `967de8b72`, [grid comparisons](migration-resumption.md#6n-check-the-selected-grid)
+at `23d42bb7c`, and [dump delivery](migration-resumption.md#6o-deliver-the-requested-dump)
+at `cea1509ae`. Local only. Main stays at `ac8b3dde4`. Review the
 [remaining CLI gaps](habitat-migration-design.md#cli-comparison) and
 [hosted configuration](workspace-qualification.md#hosted-checkout-and-preview)
 before submission. Run in Game remains unavailable.

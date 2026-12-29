@@ -1047,6 +1047,12 @@ mark the same tile. Producer labels such as "Engine" refer to the
 adapter used for that run. They do not identify a running game.
 `@civ7/mapgen-viz` owns layer identity. For CLI dumps,
 `@civ7/mapgen-diagnostics` [checks the selected binary](workspace-qualification.md#compare-saved-grids).
+For a [requested dump](workspace-qualification.md#delivering-a-diagnostic-dump),
+the same package records trace and visualization failures per run.
+The CLI checks `outputs.assertNoFailures(runId)` after generation, before
+printing a receipt. Require a persisted start and successful finish, not
+a fixed list of layers. This does not turn optional instrumentation into
+a condition for generating a map.
 The river contract probe under `packages/swooper-map-realization/test`
 is a test fixture, not a production instrumentation source or a release gate.
 
