@@ -22,21 +22,22 @@ leaves are finite, explicit capabilities.
 
 ## Current Product Chains
 
-The repository currently ships:
-
-- a commandless oclif app composed from CLI topic plugins;
-- official Civ7 resource extraction and generated static policy;
-- the Civ7 SDK and colocated mod definitions;
-- Swooper Physics as a portable MapGen definition plus a partial Civ7
-  realization;
-- a hybrid direct-control/Tuner and semantic control-service chain;
-- MapGen Studio browser preview, configuration authoring, and host-scoped
-  realization operations.
-
-Some current containers still mix these roles. Their accepted dispositions and
-proof gates are tracked in
-[Civ7 Capability Realization](projects/civ7-capability-realization/); this
-overview does not present target containers as shipped.
+- **Game knowledge.** The [official resource workflow](process/resources-submodule.md)
+  supplies source evidence for generated script declarations and map policy.
+- **Map preview.** [Studio](../apps/mapgen-studio/README.md) runs the Swooper
+  Standard recipe in a browser worker. The
+  [CLI diagnostic dump](system/libs/mapgen/how-to/debug-with-trace-and-viz.md)
+  runs it locally with explicit inputs. Both use the headless adapter.
+- **Save & Deploy.** Studio sends a request through the daemon's Local API.
+  Civ 7 Operations admits the Save. The daemon writes the source and installs
+  the catalog. The [CLI](system/cli/OPERATIONS.md#game-commands) can inspect
+  the same operation.
+- **Standalone mods.** Release apps package definitions for Civ VII.
+  [Swooper Maps](system/mods/swooper-maps/architecture.md) shares its map
+  program with the daemon. Saving in Studio does not run a release build.
+- **Live observations.** The CLI can [inspect visible plots](system/cli/OPERATIONS.md#inspect-one-plot-or-a-small-area)
+  through Play and the in-game Controller over Tuner. This read cannot
+  establish which launch produced the map. **Run in Game** remains unavailable.
 
 ## Toolchain
 
@@ -53,6 +54,6 @@ overview does not present target containers as shipped.
 - [Architecture Decisions](system/ADR.md)
 - [Deferrals](system/DEFERRALS.md)
 - [Mod authoring SDK](system/sdk/overview.md)
-- [CLI](system/cli/)
+- [CLI](system/cli/OPERATIONS.md)
 - [Dacia release](system/mods/dacia.md)
-- [Swooper Physics](system/mods/swooper-maps/)
+- [Swooper Physics](system/mods/swooper-maps/architecture.md)

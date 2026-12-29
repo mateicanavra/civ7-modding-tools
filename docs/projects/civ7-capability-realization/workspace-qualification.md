@@ -72,25 +72,959 @@ hook runs, including the failure with 290 cache hits. Both the isolated
 repair and the build producer passed the uncached check at `812f13336`.
 The producer ran all 374 planned tasks, with 976 direct edges, 27 Effect
 diagnostics and 158 evaluated applications across 46 owners.
+Protected local CI ran all 381 tasks uncached on the same revision.
+The two graphs retained 48 projects, 116 project dependencies and
+130 required targets. CI retained 982 direct task dependencies. All
+158 applications ran and passed. The catalog comparison differed only in
+absolute checkout prefixes. Native placement also passed independently.
 
-**Integrated inputs.** The five [reviewed trees](migration-resumption.md#integration-boundaries)
+**Integrated inputs.** The first five [reviewed trees](migration-resumption.md#integration-boundaries)
 end at `1fed20fce` (tree `90a7ef922`). The independent approval changes
 the three service declarations and blueprint assets to v8, then maps the
 generated API owner to `civ7-game-api`, including its contract target and
 four affected policy overlays. All 1,006 generated files are unchanged by
-the rename. Include the guide at `6391af712` and the Studio startup fix.
+the rename. The complete build includes the guide and both Studio fixes.
 Compare project, target, root and direct dependency identities, not
 just the totals. For policy results match owner, instance, rule, runner,
 lane and lock status. Only the three sets of nine service rules and the
 Game API owner and instance change names. The materializer does not.
+
+### Cold configuration discovery
+
+**Build inputs.** On `afd7cd841`, the pre-push check stopped at workspace
+hygiene and dead-code analysis. The repair at `52b6f65c0` retained all
+seven Controller type refusals. The Operations build emitted the same
+60 JavaScript files and public client declaration. Only the adapter and
+its internal index declarations changed.
+
+**Before building any project**, run
+`bunx --no-install nx run civ7-workspace:check:dead-code --skip-nx-cache`
+on a clean, frozen install. On `52b6f65c0` this incorrectly reported
+Studio's entry as unused. Knip could not load the Vite config before
+`packages/mapgen-core/dist/authoring/index.js` existed. In an isolated
+fixture, restoring only that file made the same check pass.
+
+At `632c6341b`, loading the config for serve or build selects the editor
+source without any Core output. The production hooks still resolve the
+compiled entry to check that the worker constructs a recipe and the
+editor does not. The cold check and Studio bundle verification passed.
+Two valid synthetic inputs passed the actual hooks; nine invalid inputs
+were rejected. Neither a prebuild nor an unused-file exception is needed.
 
 **Studio cold start.** With no token or daemon, the first Run at
 `6391af712` triggered a page reload and a generation error, even without
 hot edits. Scanning both the editor and worker at startup (`e521354ea`)
 let the first Run reach Ready twice. A fresh frozen installation retained
 seed 7331 through hot updates and returned the same 84 by 54 grid as the
-run without edits. The configuration test checks both entry paths. Only
-the browser run tests reload and completion. Neither proves engine fidelity.
+run without edits. At `632c6341b`, one browser probe timed out before
+Run. Warm and empty-cache repetitions both retained the edit, reached
+Ready without a reload and returned identical 84 by 54 grids. The
+configuration test checks entry paths, not browser completion. Neither
+test establishes engine fidelity.
+
+### Integrated build at 632c6341b
+
+The [nine integration changes](migration-resumption.md#integration-boundaries)
+run on `ac8b3dde4` with official resource `9cca6c652`. The installed
+0.38.0 CLI and SDK matched the registry archives (117 and 334 files).
+All 12 Effect consumers resolved 4.2.2. The checks-only setup preview
+proposed no changes, and Habitat resolved native placement. All 49
+install inputs match the frozen lock experiment at `52b6f65c0`:
+changing only the CLI host's SDK to 0.37.1 failed installation, and
+restoring the manifest succeeded without a lock change.
+
+| Local verification | Tasks executed | Direct edges | Roots | Tests reported |
+| --- | ---: | ---: | ---: | ---: |
+| Cold pre-push hook | 374 | 976 | 146 | 3,802 in 38 suites |
+| Uncached protected CI | 381 | 982 | 149 | 3,921 in 42 suites |
+
+Both runs also passed the daemon's shared-operation and Controller
+scenarios. CI added the metrics, visualization, diagnostics and macOS
+capture provider suites, documentation sync and build, and the workspace
+build. It retained every hook task. Against the corrected comparison
+CI, Studio added four tests; the CLI, Controller, Controller mod, Operations,
+API materializer and map policy added one each.
+
+Both histories matched the planned identities for 48 projects, 116
+project edges, all 130 required targets and 27 Effect diagnostics.
+All 158 applications across 46 owners ran and passed with the expected
+lock status. The three service upgrades account for 27 changed rule keys;
+the generated game API accounts for its owner and instance keys. Those
+29 changes account for the new policy batch markers. No check was
+dropped to make the upgrade pass.
+
+Storybook ran as a separate build. Its two dependencies came from cache,
+but the workbench itself was built afresh. The index contained 94 stories
+and 46 documentation entries. The other 1,295 output files matched by
+path and content before and after. A built story is not a browser test.
+
+### What the readers receive
+
+The offline handoff at `632c6341b` covers 37 projects reached from
+Studio, its UI workbench, the CLI, the daemon and the two mod builds.
+It initially covered 2,423 source and configuration files, 1,502 files
+under 34 output roots and the CLI command manifest. Verify all 3,926
+paths **plus** the [35 supplemental source files](#offline-readers-at-632c6341b).
+Bundles alone are insufficient. For example, the linked CLI
+loads the Standard recipe from built JavaScript, but reads the catalog
+and map configuration from authored source. The CLI app supplies the
+Local API client to the game topic; the command does not own the client.
+
+The [earlier 187-path receipt](#shared-offline-workflow-at-9ec8e35e7)
+is a comparison, not a second source of binaries:
+
+- 171 paths match byte for byte.
+- 12 changed in place: five daemon source maps (their JavaScript did not
+  change), the CLI Play adapter's read permission, Studio's HTML entry,
+  three map scripts and their inventory, and the lockfile.
+- Four paths were replaced. Follow the HTML to the editor and then its
+  worker, including both source maps. All four have new names and bytes.
+
+Of the 3,743 paths newly covered, four are those replacement assets,
+2,421 are additional source inputs, 207 belong to the workbench and
+1,111 are other outputs. The broader inventory makes input drift
+detectable. It does not prove that two callers agree or that the game
+loaded the map.
+
+### Offline readers at 632c6341b
+
+**Inputs.** Keep the 3,926-path manifest and its 35-file source
+supplement together. A Bun trace of linked CLI help reached 1,262
+first-party modules. Of these, 27 came from source outside the original
+inventory: 22 in Map Policy and five in the adapter. The CLI imports
+their built packages. Swooper's TypeScript aliases cause the same process
+to load source as well. See the [resolution boundary](habitat-migration-design.md#offline-package-resolution).
+
+Both additional source directories matched Git. All 19 CLI snapshots
+agreed on bytes, modification times, change times and file identities,
+including before and after the six map runs, invalid input, command
+inventory and Controller session. Import traces establish reachability,
+not a list of every call during each uninstrumented run. The CLI dump,
+adapter root and packaged worker did not load recording code. The explicit
+testing import reached 19 recording sites and exercised recording and reset.
+
+**Callers.** The served workbench toggled and restored Show grid. The
+built editor submitted three seed changes to its actual worker. The Tiny
+case sent the fixed input directly to that same served worker. The linked
+CLI independently executed both cases. Its trace completed all 53 steps
+per run. The visualization index names the 41 steps that emitted layers,
+not the entire execution. A seed of `2147483648` returned status 2,
+empty stdout, a named error on stderr and no dump.
+
+| Only change | Compared across callers | Cells changed | Return to original |
+| --- | --- | --- | --- |
+| Standard 84 by 54, map seed 1337 to 7331, game seed 123 | Three river class grids | 415 | Identical |
+| Tiny Earthlike 60 by 38, normal to dense | Three river class grids | 89 | Identical |
+| Same Tiny runs | Three projected mask grids | 37 | Identical |
+
+All 27,288 compared bytes agreed by layer, size and cell. The CLI also
+reported 212 mask differences on Standard; that mask was not captured in
+the editor. Tiny used map seed 1780185340, game seed 1780185341, players
+0 and 1 and latitude bounds 80 to -80. Of the 89 changed cells, 52 went
+from absent to minor, five from absent to major and 32 from minor to major.
+At `y * 60 + x`, the projected mask marked class 2 in all three Tiny runs
+in both callers. This is Standard's dry-source projection, not a rule for
+all Hydrology orders or wet outlets. These numbers are observations, not
+quality thresholds.
+
+The two hosts label absent setup options [differently](#swooper-calculation).
+Each host changed and restored its own plan fingerprint. Neither supplied
+game-owned continent stamping, cliff generation, start placement, official
+discoveries, fertility recalculation or advanced start regions. In a
+separate copy, the unmodified browser check passed, rejected a worker with
+`GameplayMap` added and passed after byte restoration. This checks a
+forbidden reference, not general runtime isolation or native fidelity.
+
+### Controller and Local API fixtures at 632c6341b
+
+The built mod registered separate unconditional shell and game UIScripts.
+The linked CLI read a map through Play, managed Tuner on loopback and the
+emitted game bundle in a synthetic document. A replacement at identification
+prevented grid dispatch. Replacement at ingress read zero plots. Viewer 7
+read a fresh cell; hidden terrain stayed hidden. Wrong boot, wrong viewer,
+missing cells, excess hidden detail and truncated replies failed. A split
+32 by 16 response returned 512 ordered cells. The move preview also rejected
+a stale document without sending an action. No installed loader, embedded
+V8 timing, real game state or launch attribution was exercised.
+
+The mounted Local API client observed `NOT_FOUND` (404) for a missing
+receipt, `SERVICE_UNAVAILABLE` (503) for unavailable setup and `CONFLICT`
+(409) for a stale issuer before any write. No producer, operation row or
+Tuner connection appeared. The 500 for unreadable autoplay history comes
+from the uncached controller scenario, not the three-request probe.
+
+### One shared Save at 632c6341b
+
+The served editor initially displayed Studio Current. The trial selected
+Swooper Earthlike by name and compared the entire preview input with
+the tracked Earthlike configuration. The only change was mantle mesh
+plate count, from 28 to 29. The lithosphere count stayed at 42. At 13
+cells per plate, the matching worker run and generation produced 377
+sites, 3,016 position bytes and 1,508 area bytes. Both seeds were 123 on
+the Standard 84 by 54 map. This is distinct from the river sensitivity
+comparison above.
+
+| Boundary | Observation |
+| --- | --- |
+| Studio to Operations | One create request for River Trial. The submitted recipe and settings matched the preview. Only the ID and display name changed for Save As. |
+| Swooper to release app | The serialized source matched the submitted draft byte for byte. One real `swooper-physics-mod:build:studio-deploy` used that ID and source digest. |
+| Release app to disposable Mods | Nine paths and all bytes matched the staging inventory. The registered map script embedded the entire edited draft and its configuration and envelope hashes. XML registration, title and description agreed. A concurrent deploy via a directory alias failed on installation ownership. |
+| CLI to Local API | `game operations current --json` saw the original request saved and deploying, then complete on a replacement daemon. No Run was active. This read alone cannot confirm which draft was saved. |
+| Studio recovery | The proxy dropped the successful HTTP response before forwarding its headers. Reconnection alone left the document unchanged. One status lookup with the original issuer, intent and submitted draft established the result. Studio adopted River Trial, kept the later edit to 30 and could Undo to 29. No second write. |
+
+The Local API refused a different issuing daemon, intent or later draft.
+A **separate** daemon acceptance test on this revision used a different
+store with its own valid receipt for the same ID and payload. It could
+not settle the original request. That test uses a fixture producer,
+not the installed map above.
+
+The trial used a disposable home, state and installation. It observed
+one producer attempt, one completed operation, no Tuner connections and
+no live subscriptions. It covers an orderly daemon replacement. It does
+not prove recovery from a crash during copying, guarantee the content of
+a later installation, or demonstrate that the game loaded this map.
+See [issuer-bound recovery](habitat-migration-design.md#lost-save-reply).
+
+### Integrated offline workflow at 632c6341b
+
+**Accepted for local use, not for release.** One build connects the
+[grid comparison](#offline-readers-at-632c6341b) and the
+[Save trial](#one-shared-save-at-632c6341b). The trials used different
+inputs on purpose. The grid comparison asks whether the two callers
+agree. The Save trial asks whether the map the author just previewed
+was the one installed. Neither asserts that the game loaded that map.
+
+```mermaid
+flowchart LR
+    I["632c6341b and verified inputs"] --> W["Served Studio worker"]
+    I --> C["Linked CLI"]
+    W --> G["Nine matching river grids"]
+    C --> G
+    W --> P["Earthlike edit: 377 sites"]
+    P --> S["Original submission and saved bytes"]
+    S --> B["Nx staging and isolated install"]
+    S --> D["Operations receipt"]
+    C -->|"Inspect same ID"| D
+    D -->|"Keyed recovery"| U["App keeps the later edit"]
+    B -.-> L["Current load: unproven"]
+    classDef proof fill:#19583f,color:#fff,stroke:#83bfa8
+    classDef hold fill:#805311,color:#fff,stroke:#eeb85e
+    class G,B,U proof
+    class L hold
+```
+
+The worker, served editor and CLI launcher matched the file inventory.
+Save used the same distribution. All preview and Controller readers
+released it before the real producer ran. With River Trial staged and
+again after cleanup, every original byte matched. Nx rewrote 620 built
+files with identical contents. All 35 supplemental sources retained their
+original file identities. Cleanup removed only the created source,
+staging receipt and nine staged files. The installed tree was in a
+disposable Mods directory, not the player's profile.
+
+**What the graph covers.** Six roots reach 37 projects and 108 distinct
+dependency pairs. Nx reports 110 edges because the CLI and the map
+release app each have a static and dynamic reference to the Local API.
+The release app references it from a live parity test, not the offline
+packager. A graph edge does not prove that a process ran.
+
+| Responsibility | Evidence | Limit |
+| --- | --- | --- |
+| Studio, MapGen, CLI and Operations | Served app and workbench, worker and linked CLI executions, one real producer, deployment and recovery | One story and selected workflows, not the full UI or every CLI command |
+| Controller, Tuner and Play | Separate shell and game registrations, synthetic game grid through managed loopback | No installed loader or native timing evidence |
+| Remaining workspace | Hook and CI each ran tasks on 47 of 48 projects. Ten outside the six roots had checks, including the API and policy producers, capture tools, docs and Dacia. | Build, policy or tests as applicable, not proof of user outcomes. The optional `ds-sync-deps` design converter ran in neither graph. |
+
+Operations has no qualified source for [which launch produced this map](native-execution.md#which-launch-produced-this-map).
+The daemon binds no observation adapter. The mounted start test requires
+`SERVICE_UNAVAILABLE`, `beforeWrite: true` and an empty catalog. Keep
+that refusal until the load can be attributed to the admitted request.
+
+### Package resolution and staging
+
+**Two targeted checks, not a second installation.** Keep the
+[accepted workflow](#integrated-offline-workflow-at-632c6341b) tied to
+its original files. Removing Swooper's source redirects changed the
+distributed maps even though Studio's worker and the CLI were unchanged.
+
+| Revision | What ran | What to compare |
+| --- | --- | --- |
+| `7eeede101` | Frozen install and 291 uncached Nx tasks. Both dependency builds finished before Standard. | Same 48 projects and 116 edges. Of 3,673 compared files, only the recipe tsconfig, three map scripts and their sibling inventory changed. Neither the daemon distribution nor Storybook was in this comparison. |
+| `7eeede101` | Six CLI generations, 53 steps each. Invalid seeds and duplicate player IDs were refused. | All 12 grids matched the earlier CLI output. Nine matched the archived worker grids (27,288 bytes). The linked CLI stopped loading 22 policy and five adapter source modules. |
+| `69cf6db39` | Both launch-environment tests failed before the change. All 28 producer and snapshot tests passed afterward. One real Studio catalog build used the original River Trial bytes. | All nine paths matched the new inventory. Five non-script files matched the accepted Save. Three stock scripts matched the rebuilt release. The saved script embedded the submitted configuration. No second Save or install. |
+
+The original Save left an Nx background process using the disposable
+home. On the corrected producer, test with contrary environment flags,
+a foreign workspace and an unapproved credential key. Assert the exact
+child environment **before** adding test-only worker and cache limits.
+The completed build left no process, socket or open file in the checked
+locations on either scan. This does not test a forced timeout.
+
+**What changed inside the maps?** Each script lost 118,272 bytes. The
+three release scripts no longer bundled the second copy of Map Policy.
+To check all four pairs, load each original and rebuilt module in a
+separate VM with inert game imports. Require both registered callbacks
+and refusal of generation before initialization. Supply the same map
+row, dimensions, seeds, players and latitude bounds to each pair. Stop
+at the complete plan receipt, before creating the native adapter. All
+four pairs agreed on the entire receipt, including the configuration,
+setup evidence and plan fingerprint. Unedited Earthlike did not produce
+River Trial's fingerprint at the same setup.
+
+**Why the preview fingerprint differs.** At seed 123, Studio recorded
+all 79 missing option values as unavailable. The loader fixture could
+distinguish 31 missing getters, 25 options without an authored key and
+three ambiguous keys from 20 absent values. Recompiling River Trial
+with only those 59 reasons changed to Studio's `value-unavailable`
+reproduced the preview fingerprint. Physical setup and all 53 compiled
+steps, including configuration and dependencies, were unchanged. Preserve
+the actual reasons. Neither the comparison nor the fixture is evidence
+of native execution or [which game loaded the map](native-execution.md#which-launch-produced-this-map).
+
+### Studio controls at fb78ad066
+
+**Run** in the footer generates an offline preview. **Run in Game** in
+the Game bar shows status and diagnostics, not a launch or retry action.
+A live connection alone cannot establish which map the game loaded.
+
+- All 25 panel tests and 53 focused controller tests passed. A connected
+  panel with a retryable failure still exposed the previous diagnostics
+  without offering a retry. The test with a launch callback exercises the
+  reusable component, not a capability supplied by the shipped editor.
+- Run `nx run-many -t check:test verify:browser -p mapgen-studio mapgen-studio-ui --parallel=1 --nxBail --outputStyle=static`.
+  Use an isolated socket directory, not the shared temporary root. The
+  first attempt stopped at that guard. A second caught an assertion that
+  confused **Run current map generation** with **Run Current**. Match the
+  whole launch label or its tooltip, not the preview button's prefix.
+  The final graph passed with 17 of 30 tasks cached. The browser check
+  ran fresh.
+- Stagehand used isolated Chrome against the built app and Storybook on
+  loopback, without a daemon or game. The connected story and offline
+  editor both showed **Unavailable**. Watching remained opt-in. The check
+  toggled and restored the grid, edited and restored the seed, and received
+  a 4,536-byte grid. The river control changed 89 class cells and 37 mask
+  cells, then restored both arrays exactly. That tests offline propagation,
+  not river fidelity in the game.
+
+Compared with `632c6341b`, 77 of 80 Studio files were identical, including
+the worker and its source map. Only the HTML, entry script and its map
+changed. The served script retains diagnostics and Save start/status calls
+but no longer calls `runInGame.start`. The optional component still contains
+launch copy. Test the rendered controls, not the absence of a word from a
+bundle. The Storybook index was byte-identical (94 stories, 46 docs); that
+does not mean all story bundles matched.
+
+The direct workspace `knip --no-progress` check passed. Separately, compiling
+the daemon with its build tsconfig to an isolated directory emitted 23
+JavaScript files and 23 source maps. After resolving source paths, only
+the map producer and its map differed from the accepted daemon. Calling
+the compiled producer with conflicting Nx flags still disabled the Nx
+daemon and Nx Cloud and dropped the unapproved environment keys. The
+staging command carried the original saved digest. We inspected it
+without running another build, Save or installation. We did not run full
+CI or launch the game at this tip.
+
+### Live trial build at 72fa6fe58
+
+The first installed Controller failed before registration. The embedded
+parser rejected TypeBox's Unicode property escapes. The host also
+lacked `TextEncoder`. Separately, App UI returned `{}` for a Promise even
+when its callback ran. See [native execution](native-execution.md) for
+the distinction between submission and collection.
+
+Run `nx run-many -t check -p civ7-controller-link civ7-daemon civ7-cli mapgen-studio --parallel=1 --outputStyle=static`.
+The first run caught an implicit type in the trace test in both TypeScript
+and Effect diagnostics. With the explicit type, all 289 tasks passed
+(223 cached). Both `civ7-daemon:test:controller` and `civ7-daemon:test:runtime`
+ran fresh. This is a selected graph, not a new full workspace acceptance.
+
+The 78 files served in the static editor matched `fb78ad066` exactly.
+The isolated trial installation matched the shell and game bundles,
+the Controller manifest and all nine files of the [restaged catalog](#package-resolution-and-staging).
+These checks qualify the inputs. The live observations below are separate.
+
+### River Trial in the installed game
+
+**Catalog launch, not Studio Run.** In an isolated Civ VII 1.5.1 profile,
+the Controller and Swooper were the only enabled community mods. Check
+enablement after update prompts. The installed shell and game modules
+each answered a typed ping through the real Tuner. After the transition,
+the host discovered a different Controller boot. Each ping needed one
+submission and one collection. These are observations, not timing bounds.
+
+| Question | Trial A | What it cannot establish |
+| --- | --- | --- |
+| What did the shell accept? | One guarded local `Network.hostGame` returned `true` with River Trial, Standard and both seeds set to 123. | This was a controlled native call, not a managed Studio launch. |
+| What ran? | A new scripting log contained one 14-part start, 24 final river parts, 64 elevation parts and one matching 14-part completion. Removing one part or adding a second series failed the trial check. | A later load can reuse a prior generation. The catalog does not have a Run request ID. |
+| Which authored change? | Recompiling the saved input (`310d416d`) with the emitted setup reproduced the inspected plan. Earthlike instead produced 28 plates, not 29. The 53 ordered preview steps matched the native plan. | The preview did not observe the same option availability. This is not proof of identical engine output. |
+| What could the viewer see? | At turn one, `game map grid --bounds 33,18,7,7 --json` matched the game boot, player and observer 0 and all 49 coordinates. Seven visible cells carried detail. The 19 revealed and 23 hidden cells did not. | The 7 visible cells agreed with the zero/positive elevation split (3 coast, 4 land). None tests a positive navigable river. A patch is not a launch identifier. |
+
+Keep these observations separate from [attribution to the current load](native-execution.md#which-launch-produced-this-map).
+
+### Same map, different starts
+
+**One process, four game documents.** A second trial added read-only
+diagnostics to River Trial, not to the Controller. It kept the same
+catalog entry, settings and installed script through D, R, B and C below.
+Each action had its own log baseline and Controller boot check. Do not
+use this instrumented script to fill in a missing observation in stock A.
+
+| Action, in order | New generation | Compared with D |
+| --- | --- | --- |
+| D: host locally, then save at turn one | Yes | Both seeds 123, Standard, 84 by 54. |
+| R: Restart | Yes | Both seeds changed. Both GUID halves, log frame, campaign and the unsaved flag stayed the same. |
+| B: return to shell and host the original settings | Yes | Both seeds matched. All four identifier fields changed. |
+| C: load the verified save from D | No new series in the interval | Both seeds and all four identifier fields matched. The game reported a saved load. |
+
+In both shells, `Maps` had 21 rows and the effective Map parameter had
+21 choices. Each had exactly one match for the selected file. Both
+validity codes were zero. The configuration and installed mods showed
+Controller and Swooper enabled. The shell's active-mod list was empty
+before D and populated before B. That list alone cannot decide readiness.
+This was the catalog file, not the temporary Run mod.
+
+**Authored input.** In D, R and B, the 14-part start and 14-part completion
+agreed. Recompiling River Trial with each recorded setup reproduced its
+53-step plan. The unedited Earthlike control did not. A, D and B agreed
+on the decoded lifecycle, terminal river and elevation payloads, including
+all 4,536 final elevations, 129 navigable and 299 minor source rows.
+R had 130 navigable and 283 minor rows. Despite the net increase of one,
+255 cells changed navigable status and 2,915 elevations changed. The two
+seeds changed together. This is not a river density experiment.
+
+**Current view.** D, B and C returned identical plot records for the same
+49-cell CLI read, each on its own verified game boot. Only seven plots
+exposed terrain and biome. The rest established visibility, not surface
+equality. No grid was taken for R. The save digest was unchanged on reload.
+Neither identical outputs nor identical views identify a unique start.
+
+**Teardown.** After the normal quit confirmation, macOS reported the same
+native access fault as on previous exits. The game and Steam exited.
+The trial operator reverted the diagnostic, checked the catalog and
+Controller files, and verified the original profile against its pre-trial
+digest. Do not classify a successful map read as a clean process shutdown.
+
+### One live Studio read at 72fa6fe58
+
+With Live Watch off, the [Studio client](habitat-migration-design.md#trace-one-studio-game-read)
+made one authenticated status request through the local proxy. The
+reply matched the request, reported a consistent activity state, and
+dispatched no mutation. The daemon's operation history stayed empty.
+HyperDX stored a single 32-span trace for the read: Operations pinged and
+observed, then Play observed separately. All three host exchanges had
+one ticket and one ready response each.
+
+The browser sent no trace context. All 32 spans were internal to
+`civ7-daemon`, including `server.operation`. Both the single-trace
+Service Map and the aggregate Traces map filtered to the same request at
+100% sampling with no grouping showed no services. This is the expected
+negative control for [HAB-263](https://linear.app/mateic/issue/HAB-263).
+It does not indicate a missing handler or prove a game-side span.
+
+### Selection and Studio at e7658ac54
+
+The [selection and display changes](migration-resumption.md#integration-boundaries)
+are newer than the installed trial. No game ran for this proof.
+
+| Question | Result |
+| --- | --- |
+| What is selected? | The emitted shell and host link ran the typed discovery and selection calls against 21 rows. The result counted one, two and zero exact matches. Replacing the document refused the old target without a fourth query. The emitted shell, game and host link matched the independent Live Control builds. |
+| Does it match the installation? | Controller reports the raw count. Operations requires one match for the installed script. A menu with one visible option is insufficient. A continuous generation log still cannot establish the current load. |
+| What can Studio say? | The focused 77 cases passed. A healthy connection does not establish a map match. History compares the submitted draft, not the live map. Stale and busy controls refuse an earlier suggestion. |
+
+Run `check` for `civ7-controller-mod`, `civ7-controller`, `civ7-controller-wire`,
+`civ7-controller-link`, `civ7-operations`, `civ7-daemon`, `civ7-cli`,
+`mapgen-studio` and `mapgen-studio-ui` in one Nx graph. Against the accepted
+`632c6341b` dependency closure, all 306 task identities matched (150 ran,
+156 cached). All 131 policy applications on 36 owners ran or restored
+evaluated passes, with matching lock states. Studio passed 382 tests, the
+daemon 97 and the CLI host 36. The focused cases overlap those suites.
+The bundle check passed.
+
+Run `mapgen-studio:verify:browser` separately. At the same revision,
+Stagehand ran against built Storybook and Studio in isolated Chrome.
+The grid toggle restored, the connected story and offline preview kept
+Run unavailable, and the live connection stayed opt-in. Editing and
+restoring the seed preceded a 4,536-byte preview grid. A **separate**
+river-density change on a 60 by 38 worker fixture changed 89 river-class
+cells and 37 projected-mask cells. Restoring density restored both fields
+byte for byte. This proves that the shipped worker responds to the control,
+not that the game generates the same rivers. No live game or full CI here.
+
+### Catalog and temporary map installation
+
+[One renderer](habitat-migration-design.md#one-map-program-two-producers)
+supplies two hosts. Save stages the stable catalog through the release app.
+For a temporary map the daemon consumes the built renderer directly. Neither
+the installed trial at `72fa6fe58` nor the browser check at `e7658ac54`
+used this renderer.
+
+**Compare the emitted inputs.** Build both hosts together in the current
+worktree, without launching Civ VII or touching a player's profile:
+
+```sh
+nx run-many -t build -p civ7-daemon,swooper-physics-mod --parallel=1
+bun --no-env-file apps/civ7-daemon/test/runtime/installed-program.ts --catalog apps/swooper-physics-map-mod/dist/mod
+```
+
+The second command installs into a disposable directory. The ordinary
+`civ7-daemon:test:installed-program` task uses a generated catalog so it
+remains independent of the release app. Passing that task alone does not
+verify what the release app built.
+
+| Change one input | Result at `f5013c900` |
+| --- | --- |
+| Withhold the release app | The built daemon still installed the draft. Both hosts worked without the renderer's source. A missing built renderer failed, as did missing built Standard. |
+| Change only the request ID | Of the four files, only `maps/studio-run.js` changed. The artifact and manifest identities changed. The config and launch digests and plan fingerprint did not. |
+| Change the plate count | Both digests and the plan fingerprint changed. |
+| Put the new header and markers on the old script, or redirect the XML row | Both attempts stopped before replacement. The prior installation, stable sibling and retained request records survived. |
+| Change only the mesh implementation | The Standard schema stayed the same. Both hosts' embedded program digests changed together from `2a4edca3` to `ef05cebd`. Reverting recovered the original program. |
+
+**Check execution separately.** The isolated script registered
+`RequestMapInitData` and `GenerateMap`. Catalog generation read the ambient
+map seed once. The temporary map used the requested seed without consulting
+that getter. The separate saved River Trial stage contained nine files.
+With seed 123, the 53-step plan selected 29 plates rather than Earthlike's
+28. These probes stopped before native terrain generation. They do not
+establish that the game discovered the temporary mod, loaded this code or
+[accepted a particular launch](native-execution.md#which-launch-produced-this-map).
+
+**Check what the cache restored.** The changed strategy ran Standard,
+the renderer and both host builds with new task hashes. On restoration
+all 27 task hashes returned to their original values. Standard ran again
+by design. The three cacheable consumers restored the original outputs,
+including the renderer after removal of its entire output directory.
+No configuration schema change was needed to invalidate the program.
+
+**Verify the integrated change at `b8e0e64b2`.** The release test now
+accepts the ordered readonly dependency list, the VM fixture no longer
+depends on interpolation indentation, and the directory binding documents
+its identity check. The emitted catalog and installed draft comparison
+returned the same report as `f5013c900`. The readable sources for the
+renderer and the release app were unnecessary to install the temporary
+draft. Removing the built renderer failed as expected.
+
+| Local check | Task results | Task dependencies | Roots |
+| --- | --- | --- | --- |
+| Ordinary pre-push | 383 passed, 109 executed fresh | 1,022 | 148 |
+| Protected CI with caching disabled | 390 passed, all executed fresh | 1,028 | 151 |
+
+The independently predicted graphs matched 49 projects and 125 project
+links. Both runs accounted for 47 reviewed owners, 134 required targets
+and 160 policy evaluations including 80 locked ones. The import check
+allowed six intended paths and refused 16 invalid ones, including four
+direct imports of another application's source. An unresolvable package
+name alone would not prove a boundary. All 78 served Studio files matched
+the accepted `e7658ac54` build. This was local CI, not a hosted run or
+another live trial.
+
+### Habitat 0.38.1 on the replacement
+
+**Isolated result at `38a3cb8b4`.** Only 16 pins in 15 manifests and
+their lock entries changed from `b8e0e64b2`. The two registry archives
+matched the [release](https://github.com/rawr-ai/rawr-hq-template/actions/runs/52422023047/attempts/1).
+The frozen install passed. All 16 imports and the CLI's own SDK import
+resolved to 0.38.1. Check resolution from the importer, not by assuming
+Bun installed a nested directory. The checks-only preview proposed no edits.
+
+With a real Git origin and `TMPDIR` **inside** the checkout, run
+`bun habitat check --instance civ7-play --rule service_v8_client_lineage`.
+It passed, failed with one evaluated error in
+`services/civ7-play/src/client.ts` when the client exported its private
+contract, and passed after restoring the original bytes. A runner error
+does not satisfy this test. See [HAB-259](https://linear.app/mateic/issue/HAB-259).
+
+The published uncached caller is byte-identical to 0.38.0. Retain the
+independent approval from the shared map program. The focused rule check
+does not qualify either the full workspace or a hosted CI run.
+
+### Run receipts and offline replay
+
+**Controlled observations, real callers.** With the same setup and fresh
+generation A, substitute a different current game B with the same seed
+and dimensions, a reload at turn 11, or no first read. At `b8e0e64b2`
+the first two produced a false success. At `16c3a4157` all three stayed
+uncertain after replacing the service. Each retained the original setup,
+both log payloads and the missing link to the loaded artifact. The
+missing read added a runtime gap, not a log error. See
+[the native limit](native-execution.md#which-launch-produced-this-map).
+
+Build Operations and its consumers before testing the daemon. A direct
+script using the previous `dist` still accepted a retired receipt. With
+rebuilt packages the SQLite adapter, Local API client and CLI agreed on
+an uncertain Run and a complete Save with the same ID. A production
+start returned `SERVICE_UNAVAILABLE` before writing. Substituting a
+retired `completed` result in storage failed the Run and combined reads
+without altering either record. The separate Save read still succeeded.
+No Tuner connection, deployment or live trial was involved.
+
+The emitted Studio workbench kept Run unavailable both after offline
+preview and in a connected Game bar. A separate story showed the
+uncertain Run's diagnostics alongside a successful Save. On the built
+app, changing river density and restoring it changed 89 river-class
+cells and 37 projected-mask cells, then restored both grids exactly.
+All three worker plans and six grids (60 by 38 cells, one byte per cell) matched the
+[accepted offline workflow](#integrated-offline-workflow-at-632c6341b).
+This tests the browser and shared map tooling, not engine fidelity.
+
+The release no longer needs the Local API to compare captured maps.
+Use `swooper-physics-mod:verify:final-surface-parity` with an archived
+private operation (`--evidence-file`) and its `--manifest`. Without an
+independent observation, replay can succeed but parity is unqualified
+(exit 2). A public status, request ID or diagnostics ID is not the input.
+
+The former river and elevation checks both called the same deployment
+reader. Neither ran the named script. The two fixture builders in
+`swooper-map-realization` still produce the instrumented maps. Their
+outputs test specific native behavior only when run in the game.
+
+**Integrated verification at `16c3a4157`.** Seven affected suites
+reported 977 passes, including the two retired selectors. The emitted
+catalog and temporary draft still shared the same map program as
+`b8e0e64b2`. Reconstruct the exact tree from the five product tips
+recorded in the two commits above the 0.38.1 upgrade and the regenerated
+lock. All comparisons below use the separate 6a approval.
+
+| Local check | Tasks | Dependencies | Roots |
+| --- | ---: | ---: | ---: |
+| Ordinary pre-push | 383 (334 fresh) | 1,019 | 148 |
+| Protected CI | 390 (all fresh) | 1,025 | 151 |
+
+Removing the release app's unused API dependency removed two project
+links and three task edges in each plan. Neither retired command was
+scheduled. Both plans kept all 47 policy owners, 134 required targets
+and 160 evaluated applications, including 80 locked ones. Check task
+identities and dependency order against the prior plan, not just counts.
+These local checks do not establish hosted CI or live activation.
+
+### Shared map tooling
+
+At `4df25452b` the six [reusable packages](habitat-architecture.md#map-authoring-contract)
+moved together. The project names, export keys, recipe, mod IDs and
+saved format did not change. Overlaying the two disjoint sets of changed
+files and merging the two tips independently produced the exact committed
+tree. The CLI comparison test at `94014b9d6` is the only change above it
+in this check.
+
+**Install.** Carry the renamed workspace identities through the lockfile
+before asking Bun to resolve it. Resolving new names against the old
+lock selected a different `type-fest` for Core and Metrics. Two lockfile
+runs against the renamed inputs instead preserved the previous selections.
+All four direct consumers resolved 5.7.0 in the clean and upgraded installs.
+
+A frozen install alone left 31 obsolete workspace links in an existing
+checkout. On an upgrade, inspect ignored links under each consumer's
+`node_modules/@swooper`. Remove only former tooling links that point
+to the renamed local packages. Reinstall frozen. Across 44 workspaces,
+no retired package resolved. The 14 consumers kept all 30 declared edges,
+all 27 export keys resolved after building, and there was one Core.
+
+**Policy.** Only the Map Policy, SDK and Swooper rule fingerprints
+changed in the independent approval. In a separate checkout, both
+`defineArtifact` and `validateStrict` resolved. The Biomes step passed
+with the authoring import, failed on line 1 for
+`prohibit_runtime_validation_and_compiler_imports` with the runtime import,
+and passed again after restoration. The rejection was not a module error.
+
+**Output.** Reversing only the 932 renamed import specifiers in emitted
+Standard reproduced its previous bytes. The schema, renderer and injected
+map program did not change. The catalog and temporary map each reached
+the same first step and plan fingerprint as their corresponding host
+input. A copy of the setup and a separately admitted lookalike were
+rejected. This test stops before the step runs in the game.
+
+**CLI and analysis.** The existing three captures each retained 413 layers
+and 125 trace events. The typed reader rejected a wrong scalar and space.
+Comparing bytes detected swapped grids of identical shape. The linked CLI
+reported 89 changed river cells and zero after restoration. For an unsupported
+`list --json`, the initial probe expected empty stdout. Replaying the same
+command on `632c6341b` confirmed exit 2, one newline on stdout and identical
+help on stderr, with no inventory. Successful JSON comparisons stayed strict.
+
+**Browser.** The emitted Studio editor and Storybook ran in isolated
+Chrome. A recovered uncertain Run kept its diagnostics alongside a separate
+Save. A connected editor still withheld Run. Changing the seed, running
+offline and restoring the seed worked. In a separate worker replay the
+three generation plans and all six 60 by 38 byte grids matched
+`16c3a4157`. Switching density changed 89 river classifications and
+37 projected cells. Both grids returned to their original bytes. This
+measures offline sensitivity and restoration, not native engine fidelity.
+
+**Graph.** The pre-push hook ran 383 tasks, 345 fresh. All 47 policy owners
+and the CLI comparison ran fresh. The six package names changed in Nx
+metadata. The 49 projects, 123 typed links, 626 targets, 148 check roots,
+1,019 prerequisite edges and cache choices matched the prior graph.
+The protected local CI invocation ran all 390 tasks without cache hits.
+Its 151 roots and 1,025 prerequisite edges matched, including execution
+order. Both runs evaluated all 160 policy applications across 47 owners,
+including all 80 locked applications. No required target disappeared.
+All 78 files in the verified static preview matched `16c3a4157` byte for
+byte. Neither local run attests hosted CI or game execution.
+
+### Opening a saved map
+
+At `94014b9d6`, **Save & Deploy As** kept both authored maps, but the
+editor could not find an earlier copy by name. The emitted editor used
+the normal authenticated proxy, Local API, Operations and installer with
+isolated source and Mods directories. The trial called the release
+application's catalog reader and staging functions in place of its
+subprocess. It did not test Nx scheduling or start the game.
+
+| Studio action | Preview at the same setup | Saved sources | Installed maps |
+| --- | --- | --- | --- |
+| Select Earthlike | 28 plates, 364 sites | None in the empty test directory | None |
+| Save As River Trial A | 29 plates, 377 sites | A | Three bundled maps and A |
+| Save As River Trial B | 30 plates, 390 sites | A and B | Three bundled maps and B |
+
+Each edit changed only the mesh count before Save As. The browser's
+worker input matched the submitted config. Each distinct request ID
+matched a completed receipt, a source revision, and nine staged files
+identical to the installation. The second Save preserved A's file and
+bytes. The four final script inputs matched B and the three original
+maps. All carried the expected program. A separate release selection
+still contained only the three originals.
+
+**Stop at the missing action.** Keep those sources, but give a fresh
+daemon no Mods binding or earlier records. Open a clean browser. Config
+offered Studio Current and the three bundled maps. Neither copy was
+listed. Only then did the operator locate A outside Studio and supply its
+file to Import. This restored the exact envelope and repeated the plan
+and 377 sites at the original setup. No further Save, new receipt,
+installation change or Tuner connection occurred. This proves Import,
+not discovery. A plan and a point count do not prove terrain equality.
+
+**Browser control.** Two earlier attempts stopped before any Save. One
+read 24 instead of 28. The other exported 29 but observed no completed
+second preview. The successful trial checked the settled selection, form,
+Export and worker. The export notification temporarily covered the center
+of Run before both edited previews. Only an unobstructed click with a new
+worker generation counted. This does not establish either earlier cause.
+
+### Reopening a project map
+
+At `a954cbf13` the built editor repeated the two saves above. A new
+daemon had the same source directory but no Mods binding or operation
+history. A new browser had neither a draft nor a file to import. Both
+sessions used the authenticated Local API.
+
+**Choose by identity.** Select **Map**, then **Open project maps**. The
+first *River Trial A* was a different document. The editor showed both
+IDs and reported a malformed neighbor without hiding valid maps. It
+asked for confirmation before replacing the draft. The trial also
+opened the other copy and distinguished the project and bundled versions
+of `swooper-earthlike` (31 and 28 plates). Each explicit read requested
+one list, never a file path. Choosing a result did not fetch it again.
+
+**Check content, not the label.** Opening `river-trial-a` kept the
+editor's seed at 731. Restoring the original setup (84 by 54, both seeds
+123) reproduced the saved input, compiled plan and 377 sites from A.
+The two original saves also matched the earlier trial's source and
+installation bytes. The source files and installation did not change
+during discovery. B stayed installed. No Save, install or Tuner
+connection occurred in the new session.
+
+**Check the click that starts the worker.** At `a320e40aa`, an Export
+notification moved over Run between the hit test and the click. The
+event went to the notification; no edited preview ran. With the fix,
+trusted clicks during visible feedback reached Run on the first attempt
+for all four previews. Studio also exercises three stacked Exports in
+`mapgen-studio:verify:browser`. The separate shared check recovered one
+Save after a lost reply and daemon restart. Opening a source is not a
+way to recover a receipt.
+
+The first pre-push run rejected the ordinary comment on the exported
+`useMapPicker`. At `dd4959dac` the same guarantee is documented at the
+declaration. A fresh 57-task build produced 353 files across six outputs.
+Only the editor source map changed: one comment, with identical mappings.
+All executable bytes match the two-save trial. The 383-task pre-push
+check passed with 342 fresh results. The separate browser check toggled
+the Storybook grid, ran the editor under stacked notifications and
+restored both changed river grids. Run in Game stayed unavailable.
+The protected local run executed all 390 tasks uncached. All 47 reviewed
+owners passed. Both graphs retained their expected dependencies and all
+six output trees matched their pre-check bytes.
+
+As in the earlier trial, the test supplied the release application's
+catalog reader and staging functions. It used the real installer in an
+isolated directory. This does not yet prove direct installation without
+the release application, or that Civ VII loaded the result.
+
+### Direct catalog installation
+
+At `39d3bccca`, the built Studio used the normal authenticated daemon.
+The daemon had a separate source directory and empty Mods, with no
+release application in that directory. The test did not substitute a
+producer. A fresh build of six outputs contained no retired producer.
+The standalone release stayed unchanged.
+
+| Author action | Expected evidence | Observed |
+| --- | --- | --- |
+| Start with Earthlike at 28 plates. Save to Current at 29. | Same three IDs, changed selected script. | Eight files. Only the Earthlike script differed from the release. |
+| Change only the name of Sundered Archipelago in the source folder. Save As River Trial B at 30. | Keep edited Earthlike, pick up the renamed sibling and add B. | Nine files. The sibling script, localized text, configuration XML, manifest and new script differed from the first installation. |
+| Start a fresh editor and daemon without Mods or history. Open the project Earthlike. | Choose 29 rather than the bundled 28. | Preserved seed 731, then reproduced the original preview at 123. No third Save or Tuner connection. |
+
+The independent comparison covered the complete loader inventory, every
+script input, localized names and all file digests. A second render from
+the intended inputs reproduced both inventories. Each installed script
+carried the release program, including after the sibling edit. Neither
+this comparison nor a successful receipt proves the game loaded a map.
+
+**Compare results, not counts.** In the built CLI, run
+`mapgen diagnostics dump --config-file` on the two actual saved files.
+Match the editor's Standard 84 by 54 setup, seeds 123 and player IDs 0–5.
+For the first Foundation mesh, compare ordered Float32 coordinate pairs,
+bounds and areas against the worker. The 377 sites for Earthlike matched
+both before and after reopening. All 390 for B matched. Changing one
+interior coordinate without changing bounds or changing one area failed
+comparison. The hosts report different option availability. This proves
+agreement on this mesh, not whole plans or game fidelity.
+
+**Refuse stale inputs during installation.** In
+`civ7-daemon:test:runtime`, edit only a sibling name without changing its
+length after the daemon reads the catalog. Both clients report the same
+failed Save. The new source disappears, the sibling edit survives and
+the previous installation keeps its identity. The receipt does not claim
+the installed state. The adapter tests also change a file after staging,
+substitute an identical copy and redirect it. No replacement is allowed.
+The stored-receipt replay now compares the three seeded source files by
+identity and bytes. Its earlier empty-directory expectation predated the
+fixture's use of real map files.
+
+At this revision 57 build tasks ran fresh. The shared-client and browser
+checks passed. The ordinary hook ran 342 of 383 tasks fresh. All 390
+tasks in the independent local CI run executed without the cache. The
+two plans retained 1,019 and 1,025 dependency edges respectively. Both
+evaluated 160 policy applications across 47 owners, with all 134
+required targets accounted for. The six output inventories (351 files)
+matched before and after verification. This was not a hosted CI run.
+
+### Intervening saves
+
+At `39d3bccca`, two authenticated clients opened the same 28-plate
+Earthlike. One saved 29. After that completed, the stale editor saved 30
+to the same ID. **Both received success.** The second replaced the first
+source and installed script. Both receipts survived daemon restart and
+rejected mismatched lookups. A separate Save As of the displaced content
+created a 29-plate copy without changing the original's new 30-plate
+content. The failure predates staging: an exclusive writer can still
+start from a stale document. See [the starting copy](migration-resumption.md#6g-protect-an-intervening-save).
+
+### Two editors, one map
+
+At `873716dd0`, two independent browser sessions opened the same project
+copy of Earthlike through one authenticated daemon. Each opened it only
+once. Both had 28 plates and the same starting digest.
+
+| Action | What the author saw | What changed on disk |
+| --- | --- | --- |
+| B saved 29 | Save and deployment confirmed | Earthlike 29 and the eight-file catalog |
+| A tried Current with 30 | Terminal `source-conflict`, editable draft, no pending retry | Neither the project source nor any installed file changed, including file identity |
+| A chose Save As, River Rescue | A new ID confirmed at 30 | Earthlike still 29, River Rescue 30, nine files installed |
+
+All three terminal responses matched the Local API and exact status
+rereads. The refusal reported both `saved: false` and `deployed: false`.
+The test checked draft export and preserved editing. No game or Tuner
+was involved.
+
+An independent replay compared the intended documents by value, saved
+bytes against each submitted serialization, and complete installation
+inventories against a new render. JSON member order differed from the
+original file. Both previews matched the corresponding CLI coordinates
+and areas retained from the direct-install trial (377 and 390 cells).
+This comparison used existing CLI evidence. It did not run the game.
+
+Separate tests covered metadata-only changes, deletion, malformed or
+redirected files, first publication, an unrelated same-ID import, exact
+lookup after restart and edits made while Save was pending. The service
+and daemon ran 161 and 115 tests respectively. Studio ran 399. This
+protects two clients of the same writer. It is not an atomic comparison
+against arbitrary external writers racing the final filesystem rename.
+
+All 57 build tasks ran fresh. The shared-client and browser checks
+passed. The ordinary hook ran 342 of 383 tasks fresh. Independent local
+CI ran all 390 uncached. Both plans matched the approved 49 projects,
+123 typed dependencies, 47 owners, 134 required targets and 160 policy
+checks. All 351 files across the six output inventories matched after CI.
+
+### Habitat 0.39.0 on the author workflow
+
+The difference between `873716dd0` and `3ff5e7a67` is exactly the
+reviewed change from `dd4959dac` to `fa781dca2`: 15 manifests and
+`bun.lock`. Two CLI pins and fourteen SDK pins select 0.39.0. The
+installed CLI and SDK matched the registry archives (117 and 334 files).
+All four TypeScript consumers resolved `type-fest` 5.7.0. The built Civ
+CLI still had 48 commands. Habitat's `agent:plugins:list` was not one.
+
+For each of the check and CI plans, start with the approved 0.38.1
+graph. Replace only the 21 versioned Habitat inputs on 18 tasks (three
+CLI, eighteen SDK). Compare the full result with both the isolated
+upgrade and the integrated plan. Removing one input must fail that
+comparison. Do not take an approval from the new tree.
+
+On the isolated pair, the uncached Swooper policy check passed with
+an allowed import, rejected `validateStrict` from the compiler in the
+biomes step, then passed after repair. The failure named the step and
+`prohibit_runtime_validation_and_compiler_imports`. The integrated
+change preserved the policy, independent caller and step. It did not
+repeat the source mutation.
+
+Two new browser sessions and a fresh daemon repeated the
+[two-editor trial](#two-editors-one-map). Both started with 28 plates. Saving 29
+succeeded. Saving stale 30 reported `source-conflict` without changing
+the source or installed files. The rejected draft could still be
+exported and saved as River Rescue. A fresh render matched all eight
+files after the first Save and all nine after Save As. The three
+operation lookups agreed with their original results.
+
+| Saved file | Plate count | Sites | Independent CLI comparison |
+| --- | ---: | ---: | --- |
+| Earthlike | 29 | 377 | Coordinates and areas matched the winning preview. |
+| River Rescue | 30 | 390 | Matched the rejected preview. Only the ID and name changed for Save As. |
+
+Both CLI runs read the actual saved files with seeds 123/123, Standard
+size (84 by 54) and players 0 through 5. This checks those mesh fields,
+not the whole generated world, installation in a real profile or which
+map the game loaded.
+
+All 57 build tasks ran fresh. The shared workflow passed, including
+one Save across a lost reply and daemon restart. The Storybook and
+browser checks kept Run in Game unavailable. In the offline worker,
+normal to dense river settings changed 89 river-class cells and 37
+projected mask cells. Returning to normal restored both grids exactly.
+
+The hook completed 383 tasks (342 fresh). The independent local CI
+graph completed all 390 uncached. Both matched 49 projects, 123 typed
+dependencies, 47 policy owners, 134 required targets and 160 policy
+applications. All 47 owner checks ran fresh in each. The six output
+inventories matched the earlier build and remained unchanged through
+CI (351 files). The static preview served all 78 distributable files
+byte for byte. Neither a hosted check nor a new game trial ran.
+
+### Proving the graph can fail
+
+On `632c6341b`, the cold pre-push hook executed all 374 tasks without
+cache hits. Compare **which** tasks ran, not how many lines Nx printed.
+The history includes tasks that group dependencies without logging a
+command. Match the 146 roots, 976 direct edges, 130 requirements and
+158 evaluated policy applications against the independently reviewed
+selection. The hook reported 3,802 tests in 38 suites and two separate
+daemon scenarios. Neither scenario is an in-game test.
+
+Repeat each change in isolation on both the check and CI plans. The
+published 0.38.0 verifier accepted the intact plans and their exact
+restorations. These fault tests replay the plans, not the whole build.
+
+| Change | Expected rejection |
+| --- | --- |
+| Remove only the edge from `civ7-operations:check` to `civ7-operations:check:test`. | The required direct edge is missing. Reachability through typecheck is insufficient. |
+| Remove `civ7-adapter:check:contract` from the plan but keep its requirement. | The required task is missing. |
+| Remove that task **and** its requirement. | Both reduced plans pass the local comparison. The protected caller rejects the changed policy against the independent approval before starting Nx. |
+
+Keep the caller, registry pins and accepted `required-policy.json` outside
+the candidate's control. Do not replace a failed comparison with a new
+snapshot of that candidate. These are local exercises of the protected
+caller, not evidence that hosted CI ran.
+
+### Historical comparison inputs
 
 The [published 0.37.1 pair](https://github.com/rawr-ai/rawr-hq-template/actions/runs/52350364384)
 has two different consumers. These are the last observations **before**

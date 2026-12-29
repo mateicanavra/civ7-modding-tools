@@ -194,27 +194,35 @@ This scene is intentionally separate from ordinary control and Play.
 
 ### Scene 7: Run A Map In Civ7
 
+Run in Game is unavailable while the host cannot link an accepted start
+to its generation and first live load. Civ 7 Operations refuses the
+request before any write. Studio can still show history and diagnostics.
+
+The [success path](OUTCOME-MODEL.md#map-run-operation) requires every step.
+
 ```text
 map playtester
-  -> Studio API
-  -> MapGen-runs accepted request
-  -> canonical config and generated artifact
-  -> qualified installation
-  -> public controller client for launch/setup
-  -> fresh logs and live readback
-  -> terminal correlated outcome
+  -> Studio submits the draft through the daemon's Civ 7 Local API
+  -> Civ 7 Operations authorizes the request and reserves the target
+  -> daemon rereads the request manifest and obtains the temporary file plan
+  -> daemon stages, installs and verifies the draft beside the stable mod
+  -> Controller reports the selected script and raw matching row count
+  -> Operations verifies one matching row for the installed script
+  -> one accepted start, its generation and its first live load verified together
+  -> Civ 7 Operations records the outcome
 ```
 
-The Studio web app may reload and adopt the operation, but it does not become
-the operation owner.
+After reconnecting, Studio can adopt the same operation record. A completed
+Run remains history when the game changes. A missing reply after possible
+dispatch leaves the outcome uncertain. Never resend the start to resolve it.
 
 ## Channel Matrix
 
 | Channel | May do | Must not do |
 | --- | --- | --- |
 | CLI | Compose public clients, expose diagnostics explicitly, format owner results | Acquire private routers, hide uncertainty, implement product semantics |
-| Studio API | Own caller contract, auth/policy, transport metadata, projection | Own MapGen run state or native controller operations |
-| Studio web | Present views, submit intent, adopt operations | Infer owner state from loose files or transport success |
+| Civ 7 Local API | Authenticate callers, project requests to Civ 7 Operations and return its results | Authorize operations, own Run state or call private routers |
+| Studio web | Present drafts, submit intent and adopt owner-issued receipts | Infer the loaded map from a receipt, installed files or transport success |
 | Controller mod | Realize controller router in Civ7 realms | Own Play policy or host lifecycle |
 | Mod loader | Load declared scripts and content | Prove semantic behavior by itself |
 

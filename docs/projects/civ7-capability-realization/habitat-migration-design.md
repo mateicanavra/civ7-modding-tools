@@ -61,14 +61,15 @@ See [the qualification record](workspace-qualification.md) for the isolated
 toolchain stack, checks already run and the remaining product and release gates.
 
 **Session 05.** Use Node 26.15.1, Bun 1.5.0 and native Nx 24.2.1.
-Use the [published Habitat 0.38.0 pair](https://github.com/rawr-ai/rawr-hq-template/actions/runs/52397551560)
-for integration. The [paired 0.37.1 builds](workspace-qualification.md#shipping-boundaries-and-the-paired-upgrade)
-are comparison inputs only. Shipping at `7d0926f96` uses the 0.37.0 CLI
-and has no Habitat service descriptors. The replacement has three.
+Use [Habitat CLI and SDK 0.39.0 together](workspace-qualification.md#habitat-0390-on-the-author-workflow).
+Compare against the [0.38.1 pair](workspace-qualification.md#habitat-0381-on-the-replacement)
+on the same two-editor implementation. The [paired 0.37.1 builds](workspace-qualification.md#shipping-boundaries-and-the-paired-upgrade)
+are comparison inputs only. Shipping at `ac8b3dde4` has the 0.38.0
+toolchain but no Habitat service descriptors. The replacement has three.
 Follow the [integration order](migration-resumption.md#integration-order).
 Verify both registry archives, the frozen lock and the installed copies.
-Keep TypeScript 6.0.3. The CLI now requires the compiler as a peer;
-remove the temporary discovery override when both packages move together.
+Keep TypeScript 6.0.3 as a direct compiler dependency. The installed
+CLI uses it as a peer without a discovery override.
 Use a repeated checks-only preview on the replacement, not full init.
 The [checks contract](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.37.0/apps/habitat/README.md#check-production-project-locations)
 covers production placement as well as scheduled work.
@@ -101,7 +102,7 @@ check that the sibling still hits. Do not add a reverse project dependency.
 | Source rules | Compare the original 16 owners, 10 shared applications and 96 local rules by identity, not count. Keep qualified Civ overlays. Verify the Tuner and window-capture providers as separate owners. A private application declaration is not a substitute for an exported package or selected web plugin. |
 | Boundaries | Preserve `requireBoundaryGraph` in `eslint.config.mjs` and exclude generated artifacts precisely. An authored source under a mod must still be evaluated. |
 | Local requirements | Keep explicit edges in `nx.json` and each owner. Require hygiene, privacy, dead code, docs, API and adapter contracts, materializer, Map Policy and `packages/civ7-map-policy-tools`, Swooper and its realization. Check the built Studio worker and UI artifacts through their owning projects. |
-| Independent approval | Check `scripts/habitat/required-policy.json` against an approval prepared outside the candidate. Use the [0.38.0 release caller](https://github.com/rawr-ai/rawr-hq-template/blob/2747acd71efaa5b20e13a33c043d23784e0fd05a/apps/habitat/test/fixtures/required-policy.mjs) on a clean revision for uncached CI. This is local evidence, not hosted enforcement. Keep pre-push on ordinary check, hosted CI disabled and the Stop hook absent. |
+| Independent approval | Check `scripts/habitat/required-policy.json` against an approval prepared outside the candidate. Use the [0.38.1 release caller](https://github.com/rawr-ai/rawr-hq-template/blob/d5183b9a8f8c0a674d421d3515d9827b834ace87/apps/habitat/test/fixtures/required-policy.mjs) on a clean revision for uncached CI. This is local evidence, not hosted enforcement. Keep pre-push on ordinary check, hosted CI disabled and the Stop hook absent. |
 
 **Control tests.** Remove a required edge and then its task. Both must fail
 against the retained requirement. If the candidate also deletes the
@@ -344,10 +345,10 @@ flowchart LR
     class Stop bad
 ```
 
-Prefer an immediate result. Use the in-game Effect service for genuinely
-asynchronous work. Prove how the actual game returns completion with the
-[native qualification cases](native-execution.md); do not preselect a
-mailbox or poller. Hold state discovery, interrupt before
+Prefer an immediate native result. Use the in-game Effect service for
+asynchronous work. The real console does not await promises. Collect the
+[specific reply](native-execution.md#controller-discriminate-three-boundaries)
+without resending the action or waiting for UI quiescence. Hold state discovery, interrupt before
 write, release the reply and require zero command writes, a working sibling
 and one eventual release. A lost reply after write is uncertain. Test offline
 help and preview with zero socket attempts, unavailable live read, online
@@ -475,12 +476,22 @@ supersedes the previous setup request, including a late response for the
 same snapshot ID. The Run verifier still needs the actual map grid.
 This supersedes the sample requirement in the older Studio shell plan.
 
-**Ten without a browser call.** Keep keyed `mapConfigs.status`,
-`runInGame.{status,cancel}` and `studio.serverInfo` for recovery and process
-identity. Share readiness observations for `civ7.status` and
-`civ7.live.status`, preserving HTTP failure versus an embedded error.
-Run verification uses live status even though browser polling was removed
-in `5b6454d9f`. Check `civ7.mapSummary` and `civ7.live.entities` against
+**Current Studio at `fb78ad066`.** In
+`plugins/web/app/mapgen-studio/src/app/StudioShell.tsx`, use `useRunInGame`
+to observe previous runs. The editor does not consume `useRunInGameLaunch`
+or supply `onRunInGame` to
+`packages/mapgen-studio-ui/src/components/panels/GameConsole.tsx`.
+The panel can show the last request ID, status and diagnostics without
+a launch callback. Keep [the editor and connected story](workspace-qualification.md#studio-controls-at-fb78ad066)
+consistent. The Local API still refuses an unsupported start independently
+of the UI. Only [load attribution](native-execution.md#which-launch-produced-this-map),
+not a live connection, could justify restoring that action.
+
+**Ten without a browser call in the original census.** Recheck the need
+for recovery and process identity at the service, not by restoring the
+old routes. The former verifier used live status even after the browser
+stopped polling at `5b6454d9f`. A status read is not proof of a launch.
+Check `civ7.mapSummary` and `civ7.live.entities` against
 the [manual diagnostics](../../../openspec/changes/mapgen-studio-game-door-invariant/workstream/status-endpoint-corpus.md).
 Keep `civ7.gameInfo` for single-table diagnostics. Recommend retiring
 `civ7.live.gameInfo` if consumer review confirms only tests use it. It
@@ -514,10 +525,39 @@ which service owns the behavior.
 | --- | --- | --- |
 | Draft edits, schema feedback, preview and trace display | Studio browser and preview worker | Local pure imports and worker messages. No service or daemon needed for these computations. Revalidate privileged requests on the host. |
 | Pipeline diagram | The daemon's `src/runtime/adapters/recipe-dag.ts` replaces the [server reader](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/recipeDag/service.ts) | Request `authoring.recipeDag` lazily over internal RPC. [Building the DAG](../../../packages/mapgen-core/src/authoring/recipe/dag.ts) is pure, but the host selects the sources. Do not bundle recipe implementations in the browser or create a new service for this. |
-| Saved files, installed setup catalog | Civ 7 daemon | Project host adapters through `control.savedConfigs` and `control.setupCatalog`. No game connection for local files. |
+| Saved game setups and installed setup catalog | Civ 7 daemon | `control.savedConfigs` reads game setup files, not authored map configurations. `control.setupCatalog` reads installed content. Neither needs a game connection. |
+| Open a project map | Daemon: `swooper-map-config-source.ts` reads from Save's binding. Local API: `reads.ts` exposes the authenticated `authoring.mapConfigs({})` snapshot. | Studio's `useMapPicker.ts` retains the chosen copy until confirmation. The UI's `MapPicker.tsx` distinguishes project and bundled choices. No caller path, status lookup or second read by name. See [opening a map source](habitat-architecture.md#opening-a-map-source). |
 | Current game observation | Civ 7 daemon to game | Only explicit `studio.liveWatch` demand starts polling. A healthy sample can carry the target, turn and autoplay state. It does not bind a Studio run, supply a setup snapshot or enable Explore. |
 | Save, Run, cancellation, diagnostics, operation status, events and conflicting autoplay | One Civ 7 daemon for the shared targets | Use that daemon's projection from other processes. Its local Civ 7 Operations instance owns admission and records. The browser owns draft adoption, not execution. |
 | CLI health, diagnostics and independent reads | CLI process | Local adapters or managed service clients. A live command still crosses Tuner. Neither help nor offline file diagnostics require Studio. |
+
+**Opening a source.** Keep the read beside `authoring.recipeDag`
+in the Local API's `src/reads.ts` and `src/api.ts`. Bind the same resolved
+root in daemon `src/runtime/composition.ts`. The host reader admits
+direct, regular files through Swooper's `validateCanonicalMapConfig`,
+including filename and ID agreement. Return only valid envelopes.
+Do not read through a redirected directory or file. The read needs
+neither a Mods claim nor game access. It does not attest Save history.
+
+In Studio, `useConfigAuthoring.ts` installs the explicit choice as a
+whole document. Show name, ID and description for ambiguous matches.
+Treat the response as a snapshot, not a permanent file binding. Confirm
+replacement, including after reload. Session drift is not proof that the
+discarded contents are saved. Ignore stale results after a later request,
+disconnect, dismissal, edit or document replacement. A pending Save keeps
+its original **Check status** action. Neither Save action can submit
+again while unresolved; a late receipt cannot replace another draft.
+
+**Protecting the open copy.** In the web plugin, `stores/authoringStore.ts`
+captures the complete document digest and whether the file must exist.
+`app/hooks/useSaveDeploy.ts` snapshots these with the edits. Local API
+`src/actions.ts` passes them to Operations. Its `model/policy/operations.ts`
+includes them in request identity. The daemon's `swooper-map-config-source.ts`
+compares them with the source it would replace. `model/policy/save.ts`
+returns a terminal `source-conflict` without staging or writing. Studio
+keeps the edits. A [separate Save As](workspace-qualification.md#two-editors-one-map)
+can create a different ID. Do not refresh the opening version on dispatch
+or create a second writer.
 
 **What a connected Studio can say.** The active document can change
 without the turn changing. Compare the observed targets, not the turn.
@@ -701,6 +741,16 @@ checks readiness but refuses `--send`. A force command is not a
 substitute. Compare actual behavior: cold help, alias resolution, errors,
 exit status, exact machine output and release of acquired resources.
 
+For offline authoring, the relevant consumer is the CLI reading a saved
+configuration. At `3ff5e7a67`, it reproduced the two editors' site
+coordinates and areas from their separate files. The planned seats in
+`placement.starts.startPosition` do not establish where a running game
+placed its founders. Nor does a local terrain rectangle replace a full
+world summary. Keep native confirmation, other viewers, restart and
+camera capture separate. The [visual audit](../native-map-controls/visual-audit.md)
+is a real caller of the old capture command. Its existing pictures remain
+usable, but the offline workflow cannot refresh them.
+
 For acceptance, rerun the [five-topic comparison](habitat-migration-discovery-replay.md#compare-managed-cli-discovery).
 [HAB-237](https://linear.app/mateic/issue/HAB-237) shipped in 0.35.0.
 Omit JSON support by default. For native JSON, set `enableJsonFlag: true`
@@ -748,49 +798,38 @@ Check refused, not dispatched and uncertain results separately, including
 exit and JSON.
 Do not promise standalone distribution; see [CLI operations](../../system/cli/OPERATIONS.md#distribution-boundary).
 
-**Civ 7 Local API.** There is no destination package named
-`studio-server` or `studio-contract`. Treat them as source locations in the
-[historical proof inventory](PROOF-CORPUS.md#studio-contract-and-server).
-Split `apps/mapgen-studio/src/server/daemon/daemon.ts`.
-Move health, startup and disposal to `apps/civ7-daemon/server.ts`.
-Keep `apps/mapgen-studio/{mapgen-studio.app.ts,web.ts}` for the web entry,
-assets and development proxy. The daemon must work without the browser. Test the
-[internal RPC mount](https://github.com/rawr-ai/rawr-hq-template/blob/a661eecd6b501ee973cbca0f906ceac13c01ab40/packages/core/runtime/process-runtime/src/adapters/elysia.ts#L46-L71)
-with trusted ingress and one `/rpc` base. Do not infer authorization from a
-prefix or choose OpenAPI because an old folder said API. The 0.30 pack admits
-`plugins/server/internal/civ7-local` and `plugins/web/app/mapgen-studio`.
-Its [plugin shell](https://github.com/rawr-ai/rawr-hq-template/blob/a661eecd6b501ee973cbca0f906ceac13c01ab40/.habitat/blueprints/plugin/versions/2/structure.toml)
-does not admit a top-level `test/`. The selecting app owns mounted proof:
-`apps/civ7-daemon/test/` exercises the public RPC surface and
-`apps/mapgen-studio/test/` exercises the built web client and worker.
-Keep service tests at the service. Preserve private hook ordering and
-worker type tests until the pack admits a private owner; do not ship
-them under `src` or export private helpers to satisfy placement. Verify
-test discovery and the new owners' required checks before moving files.
+**Civ 7 Local API.** At `632c6341b`, `apps/civ7-daemon/server.ts` starts
+and drains the headless daemon. Its only plugin is the internal oRPC
+Local API. Check the daemon with an authenticated `operations.current`
+request. A successful reply identifies the daemon instance. Game readiness
+requires separate evidence. The daemon declares no `/healthz` route.
+The former Studio server and
+contract belong to the [historical proof inventory](PROOF-CORPUS.md#studio-contract-and-server).
 
-At the first runnable Habitat daemon, Platform owns process-level telemetry
-and Testing Design verifies the receiving end. Use the supported provider and
-the existing local collector. Trace one harmless Local API request to its
-service, then find the same test trace in local HyperDX storage with stable
-service and instance identity. Use only approved operation names and outcome
-categories. Do not record parameters, configurations, file paths or payloads.
-Check that normal execution works with collection off. An exporter reporting
-success does not show which process served a request.
+**Studio hosting.** In `apps/mapgen-studio`, `web.ts` resolves the editor
+selected for `/`. The web plugin's `src/lib/orpc.ts` derives query types
+from `@civ7/local-api/client` and calls same-origin `/rpc`. Keep the
+router and daemon token out of the browser.
 
-Use [the internal plugin's native status configuration](https://github.com/rawr-ai/rawr-hq-template/blob/a661eecd6b501ee973cbca0f906ceac13c01ab40/packages/core/sdk/README.md#L831-L870)
-to preserve public codes at the actual HTTP mount. Test the response status
-as well as the typed client error. A custom code can otherwise default
-to 400. Check a competing Save (409), absent request (404), refused
-Tuner admission (503) and post-dispatch timeout (500), with no native
-diagnostics or automatic replay. Verify `/healthz`, `/rpc`, browser assets
-and unknown paths at the composed origin, not just each plugin in isolation.
+| Mode | What the host serves |
+| --- | --- |
+| Local development | `mapgen-studio:dev` starts Vite alone. `src/vite.config.ts` serves the editor and configures `src/proxy.ts`. Offline generation works independently. Start `civ7-daemon:start` separately for shared operations. |
+| Served preview with shared operations | `mapgen-studio:test:shared` serves the built editor through Vite preview. `test/acceptance/studio-save.ts` explicitly supplies the same proxy for Save recovery and autoplay with the CLI. |
+| Static distribution | `src/railway.json` configures Caddy to serve `dist` for editing and offline preview only. `src/Caddyfile` excludes API, RPC, `/healthz` and missing assets from the HTML navigation fallback. |
 
-The [old browser client](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/lib/orpc.ts)
-depended on a server package. In the web plugin, `src/lib/orpc.ts` uses
-`@civ7/local-api/client` at the same origin's `/rpc`. It derives UI query
-types from the client. The host supplies credentials outside the browser.
-No router imports, web-visible daemon token or browser-owned copy of the API. Check both
-the development proxy and the packaged mount, including a wrong base.
+The proxy forwards same-origin POSTs to a loopback `/rpc` endpoint. It
+drops cookies and replaces browser authorization with the host's bearer
+token. The daemon authenticates the caller. `test/devServer/viteProxyStream.test.ts`
+checks rejection of remote targets, wrong paths and cross-origin requests,
+plus stream delivery. Keep hook tests in the app and worker type checks in
+`web-mapgen-studio:check:worker`. Service tests stay with their owners.
+
+**Mounted errors.** `civ7-daemon:test:runtime` checks typed failures.
+Also verify HTTP statuses at the daemon for a Save conflict (409), missing
+receipt (404), unavailable setup data (503) and unreadable operation
+records (500). `civ7-daemon:test:controller` distinguishes a refused
+autoplay Start from uncertain dispatch after a lost Stop reply. Preserve
+those outcomes without exposing native diagnostics or retrying.
 
 - **Local API.** In `plugins/server/internal/civ7-local/src`, `actions.ts`
   and `autoplay.ts` define the twelve public action procedures. `reads.ts`
@@ -811,14 +850,136 @@ the development proxy and the packaged mount, including a wrong base.
   could start [setup reads](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/app/hooks/useLiveRuntime.ts)
   even with polling stopped. Never replay an old sample as a new target.
 
-- **Studio.** Move the editor, draft recovery, typed Local API calls and
-  dedicated preview worker directly into `plugins/web/app/mapgen-studio/src`.
-  Keep web selection, assets, the development proxy and built caller tests
-  in `apps/mapgen-studio`. Keep `packages/mapgen-studio-ui` as a library.
-  Remove the Studio daemon mount and server contract import. Submit Save A
+- **Studio.** The editor, draft recovery, typed Local API calls and
+  dedicated preview worker live in `plugins/web/app/mapgen-studio/src`.
+  The composition app in `apps/mapgen-studio` owns web selection, assets,
+  the development proxy and built caller tests. `packages/mapgen-studio-ui`
+  is a library. In `apps/mapgen-studio/src/vite.config.ts`, scan both the
+  editor and preview worker before first Run. Resolve the compiled authoring
+  entry only in the production bundle check. Loading the config must not
+  require a prior MapGen build. Keep the server contract out of the browser.
+  Submit Save A
   once, edit B, then reconnect with C active. Only a matching retained A
   receipt can settle the submitted revision. Preserve B and C. Buffered
   progress must not undo steps already confirmed or hide a final rollback.
+
+### Trace a Local API read
+
+**Existing path at `fb78ad066`.** Tracing defaults to off.
+In `apps/civ7-daemon`, `runtime/processes.ts`
+requires the telemetry resource. `runtime/profiles/local.ts` selects the
+Habitat 0.38.0 OpenTelemetry provider. `server.ts` supplies `runtime/telemetry.ts`
+with the daemon instance ID and optional port. Use this one process
+provider for traces only. The method list covers shared actions, including
+`operations.current` and `saveDeploy.status`. It omits `studio.liveWatch`.
+Keep the [caller boundaries](habitat-architecture.md#what-a-hyperdx-trace-can-tell-us)
+intact without global instrumentation or a second exporter.
+
+**Stored evidence.** At `fb78ad066`, a separate Bun process used the
+built `@civ7/local-api/client` to read `operations.current` once from an
+isolated compiled daemon. Before shutdown, Platform found both spans
+in local HyperDX storage under the returned instance and followed their
+parent chain. Both statuses were `Unset`. The read opened zero Tuner
+connections. This proves the daemon path. The packaged CLI remains a
+separate caller check.
+
+**To inspect a CLI read**
+
+1. At daemon startup, set `CIV7_OTLP_TRACE_PORT` only in that process to
+   the trusted local OTLP HTTP port. It targets `http://127.0.0.1:<port>/v1/traces`.
+   Reserve Local API port 5174, the configured Tuner port and its default
+   4318. Since `0ef28045a`, `src/runtime/config.ts` disables export for
+   absent, invalid or reserved ports even when Tuner moves elsewhere.
+2. With other callers idle, run `civ7 game operations current --json` once
+   through the authenticated CLI. Record the time window and
+   `result.serverInstanceId`. A restart creates a new instance. The CLI
+   response contains no trace ID, so concurrent identical reads can be
+   ambiguous.
+3. Allow for batching while the daemon is running. In HyperDX, filter
+   `ServiceName:"civ7-daemon"` by that window and match `service.instance.id`
+   to the returned daemon ID.
+   Find `server.operation` and `service.operation` with
+   `rpc.method=operations.current` in one trace. Follow parent span IDs
+   from service to server through any intermediate spans. Siblings or
+   coincident timestamps cannot demonstrate this call chain.
+
+**Collector failure.** At `c92b856a9`, `civ7-daemon:test:runtime` checks
+`operations.current` with a receiver returning 200 or 400, bounded stop
+and a restart with export off. The fixture in `test/runtime/telemetry.ts`
+inspects batches after shutdown. It cannot establish storage or behavior
+with no receiver. Unset the variable and restart to disable export.
+
+**If a grid read needs timing**, measure the existing CLI path separately.
+Distinguish target discovery in `apps/cli/src/runtime/adapters/play.ts`
+from Play's grid request. Time the host exchange through
+`packages/civ7-controller-link` up to reply validation. Preserve the
+distinction between no dispatch, uncertain delivery and a matched reply.
+Keep trace context out of the Controller wire contract.
+
+### Trace one Studio game read
+
+**Qualification target from `c92b856a9`.** Use the existing Studio client
+in `plugins/web/app/mapgen-studio/src/lib/orpc.ts`. In the served editor,
+call `orpcClient.autoplay.status({ requestId })` once. Observe one same-origin
+POST to `/rpc/autoplay/status` through the authenticated host proxy. Keep
+the fresh request ID in memory for reply validation. Leave Live Watch
+off because it polls. Check Start only reads history.
+
+**Trace the existing calls.** Platform owns the daemon's Habitat spans.
+Follow the [stored parent chain](#trace-a-local-api-read) from one
+`autoplay.status` server span on the isolated daemon during the browser
+request. Competing roots or detached exchanges leave correlation unresolved.
+In `apps/civ7-daemon/src/runtime/observations.ts`, carry only the current
+tracer and parent from `observePlayer` into its two Effect runs. Keep the
+subscriber poller independent.
+
+| Nearest service ancestor | Expected Controller calls in order | Purpose |
+| --- | --- | --- |
+| Civ 7 Operations | `instance.ping`, then `game.autoplayObserve` | Bind the player to an active game document and connection. |
+| Play, inside Operations | `game.autoplayObserve` | Check the player and return the fresh sample. The binding read cannot answer for Play. |
+
+Live Control owns host timing in `packages/civ7-controller-link`. For
+success require three `controller.exchange` spans with
+`controller.outcome=observed`. Each has one ticketed `tuner.begin` and
+one to seven `tuner.take` calls on the same epoch and App UI state.
+Every take before the final ready result must be a correlated pending
+response. Never resubmit.
+An unsent take after submission leaves the exchange `indeterminate`.
+A ready take still requires a valid nested reply for the original request
+and boot. Classify an unsent begin or a validated report of unavailability
+as `unavailable`. The Tuner spans distinguish these cases. Keep blocked,
+changed or replaced targets `refused`. Preserve the typed reply unchanged.
+
+**Decide at the caller.** Require a matching ID, `confirmed`, and an
+`active` or `inactive` reason consistent with a boolean `before.isActive`.
+Require unchanged configuration and no `attempted`, `applied`,
+`preActivation` or `after` fields. Here `dispatch: "not-dispatched"` refers
+to mutation. Even three observed
+exchanges can yield `refused/wrong-player`. Keep a missing or malformed
+browser reply distinct from a typed refusal.
+
+**Offline controls.** Corrupt the nested ping reply and require
+`refused/unavailable` before Play. Corrupt only the final nested reply
+and require `failed/unavailable` without `before` or a repeat. Both faults
+must show an indeterminate exchange despite a ready take. Disabled export
+and an unreachable collector must preserve the read, call counts and
+bounded shutdown. Inspect stored spans before claiming live coverage.
+Limit telemetry to process identity, timing, technical status and fixed
+method, stage and outcome labels. Exclude user and operation identifiers,
+tickets, configuration, paths, arguments, returned data and error text
+from attributes, events and status messages.
+
+**Transport qualification.** Start with the [actual negative control](workspace-qualification.md#one-live-studio-read-at-72fa6fe58).
+After Habitat qualifies its transport, check the existing browser
+RPC link and the actual Bun/Elysia daemon. The browser's HTTP CLIENT
+must inject its own parent context only for the trusted route. The
+transparent proxy authenticates and preserves that context. The daemon's
+HTTP SERVER must have that CLIENT as its direct parent. Verify that the
+handler and service calls also descend from the SERVER: extracting the
+incoming context again inside oRPC can detach them. Check the waterfall,
+then both service maps. Do not rename internal operations, add another
+provider or export browser credentials. This check never requires a new
+game action.
 
 ### Service and caller contracts
 
@@ -869,8 +1030,8 @@ adapter paths below are under `apps/civ7-daemon/`.
 | Request | Source and destination | Failure that changes the answer |
 | --- | --- | --- |
 | Preview | Keep the compiler and execution SDK in `packages/mapgen-core`. Keep Standard, its stages and configured maps in `packages/swooper-physics/` using [package@2](habitat-architecture.md#what-habitat-must-support). Use the portable file format in `packages/mapgen-config/src/map-config-envelope.ts`. No API, Studio types, recipe selection or Standard defaults there. | With identical worker artifacts, trace `packages/mapgen-viz/src/projection.ts` and Studio layer selection before touching generation. |
-| Save and Deploy | Swooper authoring emits data. The daemon binds `src/runtime/adapters/swooper-map-config-source.ts` once at composition. Civ 7 Operations owns admission. The daemon asks the release app to build only, then installs with its own acquired handle. Standalone release commands acquire their own claim. See [source and output ownership](habitat-architecture.md#source-and-build-outputs). | Restoring authored source does not restore installed bytes after a failed copy. A caller ID is not durable deduplication across daemon restart. |
-| Run in Game | The daemon binds per-request materialization in `src/runtime/adapters/map-realization.ts`. Keep the private manifest writer in `studio-run-files.ts` and observations in `maps/fresh-log-files.ts` under the same adapters root. Preserve the separate generator read. | Kill the daemon after the game starts but fail the starting-game record write. Disk can still say deploying. A missing record does not authorize another launch. |
+| Save and Deploy | Swooper authoring emits data. The daemon binds `src/runtime/adapters/swooper-map-config-source.ts` once at composition. Civ 7 Operations owns admission. The daemon renders the complete catalog and installs it under its own claim. Standalone release commands acquire their own claim. See [source and output ownership](habitat-architecture.md#source-and-build-outputs). | Restoring authored source does not restore installed bytes after a failed copy. A caller ID is not durable deduplication across daemon restart. |
+| Run in Game | The daemon binds per-request materialization in `src/runtime/adapters/map-realization.ts`. Keep the private manifest writer in `studio-run-files.ts` and observations in `maps/fresh-log-files.ts` under the same adapters root. Reread the exact admitted manifest before rendering. | Kill the daemon after the game starts but fail the starting-game record write. Disk can still say deploying. A missing record does not authorize another launch. |
 
 **Offline execution.** Supply a new `createHeadlessAdapter` from
 `@civ7/adapter` to the preview worker, CLI diagnostics dump, Standard
@@ -886,13 +1047,40 @@ projected mask for normal, dense and normal again. Require change and
 restoration, not historical counts. Run for relevant changes to these
 inputs, producers or consumers. Do not use this as native verification.
 
+### Offline package resolution
+
+A workspace package name must select the same runtime implementation
+from the CLI and from the built recipe. The CLI loads Map Policy and the
+adapter through their package exports. At `632c6341b`, Bun also applies
+`packages/swooper-physics/tsconfig.json` to emitted recipes. Standard
+loads policy source and its metrics entry loads adapter source. Those
+redirects date to standalone compiler checks at `367f43e0c`. Nx now builds
+the dependencies before the recipe, generators, tests and type checks.
+
+At `7eeede101` the two aliases are gone. Keep Swooper's intentional
+authored exports. The CLI, Standard and metrics use the built policy
+and adapter. No second resolver or filename rule is needed. Compare
+[the emitted maps as well as the grids](workspace-qualification.md#package-resolution-and-staging):
+a worker can be byte-identical while a release script changes.
+
+Save no longer starts a child build. In the daemon's
+`src/runtime/adapters/`, `swooper-map-config-source.ts` reads the
+current files in Swooper's order, including the selected revision.
+`map-realization.ts` calls the built renderer and passes the files and
+a synchronous source check to `Installation.deployFiles` in
+`packages/plugin-mods/src/index.ts`. Before replacing the installation,
+the installer verifies the staged plan, runs that check and verifies
+the tree again under the same claim. Temporary Run remains separate.
+
+### Map realization
+
 Launch inputs, materialization evidence and authorship evidence now have
 separate portable entries in `packages/studio-run-workspace/src/`
 (`launch-envelope.ts`, `materialization-evidence.ts`, `authorship-evidence.ts`).
 The root exports the format, logical names, serialization and verification.
 The daemon binds `adapters/studio-run-files.ts` in its map realization
-under `apps/civ7-daemon/src/runtime/`. The generator reads the file in its own
-process in `apps/swooper-physics-map-mod/src/runtime/run-manifest.ts`.
+under `apps/civ7-daemon/src/runtime/`. It rereads and verifies the file,
+then passes the value to [the renderer](#one-map-program-two-producers).
 Keep lease, diagnostics and retention I/O private to their current host;
 they have a different lifetime from a single generation request.
 See [delivery checks](habitat-architecture.md#run-in-game-delivery) and
@@ -901,12 +1089,49 @@ See [delivery checks](habitat-architecture.md#run-in-game-delivery) and
 **Release ownership.** The [release application](workspace-qualification.md#map-release-placement)
 at `apps/swooper-physics-map-mod/` keeps the Nx name `swooper-physics-mod`.
 Paths inside the app are relative to its root, not to a checkout selected by Studio.
-Keep the shared Standard export independent of that app. The daemon now
-replaces [the Studio launcher](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/studio/engines.ts)
-but still invokes `swooper-physics-mod:gen:run-manifest`. Before retiring that
-target, exercise the daemon adapter with the production app unavailable.
-Require the same manifest and referenced files, the existing stable mod
+Keep the shared Standard export independent of that app. The daemon
+replaces [the Studio launcher](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/studio/engines.ts).
+Exercise the temporary producer with the release app unavailable.
+Require the intended manifest and referenced files, the stable mod
 dependency and no writes to the stable installation.
+
+**Qualify selection separately from installation.** Start with one genuine
+four-file Run mod visible at startup. The user must have enabled
+`mod-swooper-studio-run` and its dependency `swooper-maps`. The latter's
+folder is `mod-swooper-maps`, not its module ID. After applying the intended
+setup, require both effective modules, exactly one matching `Maps.File` row
+and that exact selected script: `{mod-swooper-studio-run}/maps/studio-run.js`.
+`MAP_STUDIO_RUN` supplies localization, not the database lookup. Refuse
+before starting on missing or ambiguous selection. Do not enable mods or
+reload the UI on the user's behalf.
+
+**Read the selection, not a prediction.** Keep `instance.ping` for
+discovery. The private `shell.mapSelection` read targets the expected
+boot and connection epoch. Controller reads the selected script and
+the applied Map parameter in one stable shell document. Count raw
+`Maps.File` matches before filtering or deduplication. A change in
+`GameSetup.currentRevision` or `Database.changes("config")`, an invalid
+selection or a torn sample is not a count of zero. Do not accept a
+caller-supplied script as the observation. Operations compares it with
+the installed file. In the [catalog trial](workspace-qualification.md#same-map-different-starts),
+21 rows with one exact match was valid. A second match hidden from
+the menu must still block the start. This is a read, not authorization.
+
+In `services/civ7-operations/src/service/model/policy/run.ts`, the
+current `prepare` is read-only. The launch adapter must check the actual
+selection **after** setup writes and **before** the native start. Retain
+that sample for `evidence.ts`, not a new read of a later shell. Once
+setup has written, a failed check is not a zero-write refusal. A matching
+log and runtime dimensions still cannot identify the current launch.
+
+**Test reuse in one game process.** Return to the shell after request A.
+Replace the Run tree with B, changing only the request. Keep path, version,
+settings and seeds identical. Verify B's installed bytes independently.
+Require exactly one fresh generation and completion pair with B's request,
+artifact, manifest, configuration and launch digests. The latter two match
+A. Reject a stale A, mixed or duplicate series and a lost log prefix.
+This tests whether B executed, not first-time discovery in a running shell
+or [which game is current](native-execution.md#which-launch-produced-this-map).
 
 **Keep Save stable and Run ephemeral.** The baseline
 [Save](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/mapConfigs/deploy.ts)
@@ -919,6 +1144,88 @@ or let Studio import a realization app. Hold removal of that invocation
 until the stable producer has an approved external invocation and receipt,
 or the product promise changes. Run uses only `mod-swooper-studio-run`;
 it depends on, but must not overwrite, `mod-swooper-maps`.
+
+### One map program, two producers
+
+**Implemented at `b8e0e64b2`.** See the [catalog and installed draft comparison](workspace-qualification.md#catalog-and-temporary-map-installation).
+The [run operator](ACTOR-ROLE-OUTCOME-MODEL.md#run-operator) needs a
+temporary draft without changing the installed catalog. The real
+production caller of the retired `swooper-physics-mod:gen:run-manifest`
+was the daemon, not Studio. Its input-ID test did not read the emitted
+config and its two-file fixture could not prove a usable four-file mod.
+
+Follow [map configuration and operations](PRODUCT-AUTHORITY.md#map-configuration-and-run-operations),
+[realization chains](SYSTEM-MODEL.md#mapgen-realization-chains),
+[app ownership](TOPOLOGY.md#app-cards) and the
+[Run outcome](OUTCOME-MODEL.md#map-run-operation). The second independent
+producer is the case anticipated by [ADR-019](../../system/ADR.md#adr-019-concrete-civ7-map-adaptation-belongs-to-the-mod-realization).
+Preserve [ADR-016](../../system/ADR.md#adr-016-swooper-physics-definition-and-civ7-realization-are-separate-projects):
+neither the daemon nor Studio imports the release application for Save or Run.
+
+| Sole owner | Files and relationships | What stays out |
+| --- | --- | --- |
+| MapGen | `packages/swooper-map-realization` is a `package@3` for the Swooper renderer, not the [reusable SDK](habitat-architecture.md#map-authoring-contract). Its `src/tools/build.ts` compiles `src/map-script/program.ts` once. The private bootstrap imports the public Standard recipe. `src/index.ts` renders both plans. | No runtime acquisition, file writes by the public renderer, game exports or copy of the recipe. |
+| Map release app | `apps/swooper-physics-map-mod/src/build.ts` supplies the selected catalog. `src/runtime/file-plan.ts` selects the saved revision and staging destination. Keep the installer and loader checks. | No temporary target, Run manifest entry, daemon dependency or second compiler. |
+| Map Operations | `apps/civ7-daemon/src/runtime/adapters/map-realization.ts` uses current sources for Save and the verified request manifest for Run. Both call the built renderer and install under a claim. `services/civ7-operations/src/service/model/policy/{run,evidence}.ts` checks correlation and owns cancellation and settlement. | No Nx child, no per-request bundler, no browser-selected paths. Keep the Local API and host lifetime independent of the release build. |
+| Platform | Transfer the embedded-import and file-plan checks with their code. Restrict the new role in `eslint.config.mjs` and the [taxonomy](../habitat-harness/taxonomy.md). Account for every new, moved and removed proof in the independent policy comparison. | No general permission for packages to import engine modules. No new generic plugin kind. |
+
+Use a single public, supplied-input renderer. Ship the private ESM body
+as data in the same emitted host module. Keep static game imports,
+the encoder and TypeBox compatibility in that body. Prefix it with one
+safely encoded module-local input, after the Run header when present.
+Do not search and replace code, share mutable globals, load the game in
+the daemon, or install an extra sidecar. The catalog uses native seed
+and catalog hashes. A Run uses the requested calculation seed and all
+five correlation fields. Neither can grant itself launch authority.
+
+**Proof before acceptance.**
+
+1. Build after the actual `swooper-physics:build:standard` output. Its
+   parent build is a no-op. Check cache invalidation by changing a reachable
+   implementation without changing the input schema, then restoring it.
+   Both hosts must consume the new program and restore the original.
+   Missing output cannot fall back to private source. Check allowed and
+   forbidden imports, public types and the final embedded ESM separately.
+2. With the release app absent, the emitted daemon adapter must install A
+   and then B under fresh claims in a disposable destination. Change only
+   request ID. Keep both input digests, change request, artifact and
+   manifest identity. Bind paths, sizes and hashes **before** writing.
+   Compare the full staged and installed trees. Only the map script changes.
+   Preserve the stable sibling and both request records through cleanup.
+3. Independently read the dependency, shell row, game import and text.
+   Evaluate the installed scripts in isolated realms. Check the actual
+   envelope, escaped text, hook registrations, correlation and seed source.
+   Alter the draft separately to prove sensitivity. A wrong script under
+   the expected header, a redirected row, a missing file or cancellation
+   observed before promotion must not replace A. Failed or interrupted
+   readback after replacement is uncertain. After verified installation
+   but before native dispatch, cancellation stops the launch. It does
+   not undo the installation. A public Run status is not an inventory.
+4. Stop if the runtime needs a host import, two compilers, a weaker check,
+   an unreviewed policy change or a release-app fallback. No Controller,
+   Play, Tuner, capture, live profile or raw command changes. An installed
+   artifact proves neither activation nor the identity of the current game.
+
+### What a Run can report
+
+The production daemon supplies no launch observer. Operations must refuse
+before it claims a writer, creates a file or contacts the game. The paths
+below also apply when recovering an earlier request or exercising the
+service with a controlled adapter.
+
+| Question | Owner and evidence | Limit |
+| --- | --- | --- |
+| Did the intended files arrive? | The daemon reads the deployed bytes. Operations checks both scripts and their exact marker sets before launch. | A contradiction stops dispatch. It cannot undo a promotion. |
+| What did generation report? | The daemon reads a fresh, bounded pair of messages. Operations compares each payload with the admitted manifest. | Missing observations are gaps, not contradictions. Matching messages do not identify a load. |
+| Which game is open? | Controller reports the current observation. Operations retains it separately from setup and generation. | Without `runtime.loadedArtifact`, a sent request remains uncertain even if both seeds and dimensions agree. |
+| What can a client do? | Read the receipt or copy diagnostics. Studio and the CLI use the same Local API. | Do not retry a launch, expose raw payloads or turn a healthy connection or a successful Save into Run success. |
+
+Keep the offline comparison separate. A complete archived packet is an
+input to Standard's parity analysis, not a service receipt. The renderer's
+`build:river-contract-probe` and `build:elevation-contract-probe` produce
+instrumented test maps. The generic Studio evidence reader inspects a
+catalog script or saved log. It neither runs those fixtures nor measures
+native rivers or elevations.
 
 ### Lost Save reply
 
@@ -938,12 +1245,16 @@ lookups. A replacement may report the old receipt, not replay the request.
 An absent or mismatched receipt leaves the result unknown. No polling or
 resubmission.
 
-**Proof for goal 4.** Exercise both a restart retaining A and a different
-store answering with the same ID and payload. A historical receipt does
+**Recovery evidence.** The [isolated Save](workspace-qualification.md#one-shared-save-at-632c6341b)
+proved a restart retaining A. A separate daemon test used a different
+store with the same ID and payload. A historical receipt does
 not prove what is installed now. Compare installed bytes separately.
 Advance the submitted baseline only on confirmation of both write and
 installation, and only for the original document generation. Keep later
 edits dirty. Never rename or replace a different document.
+
+The following interleaving is a design case. The integrated trial used a
+replacement daemon with a completed A, not a newer active operation C.
 
 ```mermaid
 sequenceDiagram
@@ -982,8 +1293,9 @@ identifies content, not the writer.
 The stable map and temporary run both use `packages/civ7-mod-format/src`.
 `manifest.ts` renders ordered, scoped item actions and validates references.
 `text.ts` renders English localization. `paths.ts` indexes relative file
-names shared with the installer. The release app still owns map database
-rows, map scripts, loader choices and output. Test the resulting registrations
+names shared with the installer. The Swooper renderer chooses the map
+database rows, scripts and loader actions. The release app and daemon
+write their respective plans. Test the resulting registrations
 against product intent, not just emitted files: a manifest and its directory
 can agree while omitting a whole contribution. The community builder in
 `packages/sdk/src/core/Mod.ts` still serves legacy consumers; it is neither a
@@ -1049,18 +1361,21 @@ console.log([...studio].sort().join("\n"));
 
 ## What remains open
 
-1. **Workspace:** the [offline candidate](workspace-qualification.md#shared-offline-workflow-at-9ec8e35e7)
-   passed placement, policy and the local caller graphs. Repeat those
-   checks on the integrated tree. Follow the [map-first sequence](migration-resumption.md).
-   Do not enable hosted CI as part of qualification.
-2. **Controller:** qualify the emitted V8 closure, loader registration and two-realm evidence. Confirm
-   a typed map read on the target boot. Controller owns native execution;
-   Play interprets viewer-scoped reads, not launch attribution. Operations
-   must link its admitted Run to the loaded map independently of grid contents.
-3. **Applications:** qualify stable Save delivery, contract placement,
-   consumer-specific readiness and streaming. Preserve the currently supported
-   build, both mod trees and pending operation evidence. Never redispatch
-   an unresolved request during recovery.
+1. **Workspace:** keep the [offline author workflow](workspace-qualification.md#integrated-offline-workflow-at-632c6341b)
+   and [installed draft](workspace-qualification.md#catalog-and-temporary-map-installation)
+   reproducible when the SDK or a consumer changes. Check the outputs each
+   host actually loads. Neither a graph comparison nor local CI proves a
+   hosted run.
+2. **Controller:** both realms answered in the [installed catalog trial](workspace-qualification.md#river-trial-in-the-installed-game).
+   The newer [shell selection read](workspace-qualification.md#selection-and-studio-at-e7658ac54)
+   ran on fixtures. At the next authorized trial verify that the real
+   shell selected exactly one row for the temporary script, not the catalog
+   script. Do not repeat a start just to verify this read.
+3. **Operations:** [connect the start to its first live load](native-execution.md#which-launch-produced-this-map)
+   before enabling Run. A generation log can identify the draft used in
+   that execution. It cannot identify the current game. Keep preview and
+   Save independent. A recovered Save proves a past effect, not the current
+   installation or permission to write again.
 
 The previous command and procedure inventories are comparison inputs.
 Keep offline operator guidance about shipped actions. Retire speculative

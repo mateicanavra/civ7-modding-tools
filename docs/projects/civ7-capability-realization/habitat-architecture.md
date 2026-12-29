@@ -14,66 +14,93 @@ Do not compose both.
 
 ## Where the implementation stands
 
-Compare shipping source at `7d0926f96` (resources 1.5.1.38) with the
-pinned control at `b0cb2ec8b` (1.5.0.43). Integration uses the shipping
-resources and [Habitat 0.38.0 service clients](habitat-migration-design.md#service-and-caller-contracts).
-Neither a refreshed source
-snapshot nor a generated declaration proves the running game loaded it.
-Read the [restart goals](migration-resumption.md) before
-using either. These dispositions apply to individual claims, not entire
+Shipping at `ac8b3dde4` uses resources 1.5.1.38 and Habitat 0.38.0.
+The comparison build at `812f13336` retains resources 1.5.0.43 and Habitat
+0.37.1. The [integration stack](migration-resumption.md#integration-boundaries)
+uses the shipping resources (`9cca6c652`) with [service v8 clients](habitat-migration-design.md#service-and-caller-contracts).
+The [integrated toolchain](workspace-qualification.md#habitat-0390-on-the-author-workflow)
+uses Habitat CLI and SDK 0.39.0. The [0.38.1 patch](workspace-qualification.md#habitat-0381-on-the-replacement)
+remains the comparison point for the two-editor workflow.
+Neither a source snapshot nor a generated declaration proves the running
+game loaded it. These dispositions apply to individual claims, not entire
 domains. **Implemented and verified** refers only to the named revision
 and environment. **Implemented, awaiting qualification** means the path
 exists on the candidate but the integrated result is unproven.
 
-| Domain | Shipping owner | Implemented, awaiting qualification on the candidate |
+| Domain | Shipping owner | Integrated owner (see revisions below) |
 | --- | --- | --- |
 | Controller | `packages/civ7-direct-control` | `services/civ7-controller` and `apps/civ7-controller-mod/src/build.ts`. Synthetic realms cannot establish actual loader activation or asynchronous completion. |
 | Play | `services/civ7-control` and direct calls | `services/civ7-play` owns intent and preview. The daemon supplies the shared Controller. Turn send still refuses; preview is not permission. |
 | Operations | `packages/studio-server` and independent CLI paths | `apps/civ7-daemon/src/runtime/composition.ts` composes one authority; `plugins/server/internal/civ7-local/src/api.ts` exposes it. Observation is null, so Run must refuse before writes. |
 | Studio | `apps/mapgen-studio` React source, Studio server and contract packages | `apps/mapgen-studio/mapgen-studio.app.ts` selects `plugins/web/app/mapgen-studio`. Browser editing and the preview worker stay separate from local authority. |
 | CLI | oclif host and five topic plugins | `apps/cli/civ7.app.ts` composes five topics. The selected surface has 47 legacy commands plus operation inspection (61 identities), not all 96 original commands. |
-| MapGen | MapGen Core and Swooper | `packages/mapgen-core` provides machinery, `packages/swooper-physics/src/recipes/standard` owns decisions and `packages/civ7-adapter/src/headless-adapter.ts` supports offline execution. The release app supplies native bindings. |
+| MapGen | MapGen Core and Swooper | `packages/mapgen-core` provides machinery, `packages/swooper-physics/src/recipes/standard` owns decisions and `packages/civ7-adapter/src/headless-adapter.ts` supports offline execution. The private game program in `packages/swooper-map-realization` supplies native bindings. |
 
-- **Implemented and verified:** at `9ec8e35e7`, offline preview compared six
-  grids and exercised Save. Subsequent changes at `c4300a35e` invalidate
-  reuse of that proof for the current candidate. It never proved game fidelity.
+- **Implemented and verified locally:** [offline authoring and delivery](workspace-qualification.md#integrated-offline-workflow-at-632c6341b)
+  on one build. The served editor, worker and CLI agreed on the compared
+  fields. The daemon installed the edited map once in an isolated Mods
+  directory. Studio recovered the original request after replacement;
+  the CLI observed the same operation. These are not engine results.
+- **Verified on disk at `b8e0e64b2`:** the catalog build and the daemon
+  [use the same game program](workspace-qualification.md#catalog-and-temporary-map-installation).
+  The daemon can install a temporary draft without the release application.
+  That installation did not run in a player's game.
+- **Verified with substituted observations at `16c3a4157`:**
+  [the service and its callers](workspace-qualification.md#run-receipts-and-offline-replay)
+  keep a sent Run uncertain when another game matches the setup. A Save
+  with the same request ID remains a separate operation. Production
+  refuses Run before the first write.
+- **Verified in an installed game at `72fa6fe58`:** both Controller
+  scripts answered through Tuner. The game boot returned a
+  [viewer-scoped grid](workspace-qualification.md#river-trial-in-the-installed-game)
+  after a manual catalog launch. The [Studio status read](workspace-qualification.md#one-live-studio-read-at-72fa6fe58)
+  reached the same game without enabling Watch. [The same map generated
+  twice](workspace-qualification.md#same-map-different-starts) with distinct
+  identifiers. Restart kept the identifiers and produced different terrain.
+  Neither identifies [the current launch](native-execution.md#which-launch-produced-this-map).
 - **Designed, not implemented:** connect the real game observation to Run
   and prove the same operation survives a client reconnect. Do not turn a
   successful build, a matching seed or an accepted request into a load receipt.
 - **Unresolved:** identify the supported native visibility operation and
-  qualify completion inside the intended game realm. Do not restore display
+  distinguish accepted actions from their effects. Do not restore display
   queue manipulation, force a turn, or assume all remaining CLI gaps are ports.
 
 ## Migration sequence
 
-Read top to bottom. Workspace and native research can progress independently.
-Build at the destination. Require both proofs before enabling the first live caller.
+Verify the replacement at its destination. Preview, the Controller
+fixture and Save can read one verified build concurrently. Give Save
+its own source files, state and installation. Do not rebuild shared
+outputs during the trial. Live qualification remains separate.
 
 ```mermaid
 flowchart TD
-    B["Verified product baseline"] --> R["Recovered source review"]
-    R --> H["Habitat CLI and SDK"]
-    H --> Q["Required checks and rollback"]
-    H --> P["Replace legacy owners in the integration stack"]
-    Q --> A
-    P --> S["Effect 4 services and native host graphs"]
-    S --> O["Studio and CLI offline proof"]
-    O --> A
-    N["Official engine sources"] --> E["Typed native capabilities"]
-    E --> C["Controller in the game"]
-    S --> C
-    C --> A["Verify retained client workflows"]
-    A --> D["Land the tested stack"]
+    B["Pinned control and independent policy"] --> Q["Verify the integrated build"]
+    H["Shipping resources and Habitat pair"] --> Q
+    P["Replacement owners and Effect 4 services"] --> Q
+    Q --> S["Identify the files every caller will use"]
+    S --> O["Studio and CLI: compare preview grids"]
+    S --> C["Controller: read a grid on a fixture"]
+    S --> W["One Save, lost reply and CLI recovery"]
+    O --> A["Accept offline authoring and delivery"]
+    C --> A
+    W --> A
+    A --> I["Compare catalog and temporary installation"]
+    C -.->|"Live approval"| L["Qualify the installed Controller"]
+    L --> T["Verify the actual shell selection"]
+    I -.->|"Live approval"| T
+    T --> R["Attribute the current load to the requested launch"]
     classDef baseline fill:#216044,color:#fff,stroke:#62cb95
     classDef workspace fill:#244e83,color:#fff,stroke:#82bafa
     classDef proof fill:#784b0c,color:#fff,stroke:#efbd51
-    class B,R baseline
-    class H,Q,S workspace
-    class P,N,E,C,A,D proof
+    class B,H,P baseline
+    class Q,S workspace
+    class O,C,W,A,I proof
+    classDef live fill:#663d85,color:#fff,stroke:#cda0ef
+    class L,T,R live
 ```
 
 [Recovered source review](pre-migration-reconciliation.md#recovered-source-review)
-clears the workspace change only. A verified build cannot authorize a game action.
+clears the workspace change only. Neither workflow grants release authority.
 
 ## Runtime: where code executes
 
@@ -240,14 +267,15 @@ flowchart TD
     Poll --> Fresh["Fresh game state and setup"]
     Fresh --> Actions["Status, setup suggestions and autoplay review"]
     Poll -->|Last viewer leaves| Stop["Finish in-flight read, stop new ticks"]
-    Open -->|Run in Game| Run{"Can the host identify the launch?"}
+    Inspect --> History["Run in Game: unavailable, history and diagnostics only"]
+    API["Direct Local API request"] --> Run{"Can the host identify the launch?"}
     Run -->|No, current daemon| Refuse["Refuse before writing"]
     Run -->|Required for release| Read["Admit Run and verify its own launch and map"]
     Read --> Passive
     classDef live fill:#234f82,color:#fff,stroke:#83b8f4
     classDef passive fill:#19583f,color:#fff,stroke:#76cfac
     class Watch,Poll,Fresh,Actions,Stop live
-    class Open,Passive,Inspect passive
+    class Open,Passive,Inspect,History passive
 ```
 
 Use **Connect to live game** in the Game bar for turn updates.
@@ -265,8 +293,65 @@ last release stops it even during a pending read. In the current daemon,
 `startRun` in Civ 7 Operations returns `dependency-unavailable` before a
 write. A live snapshot cannot identify which save was loaded. Require
 [evidence linking a launch to the current load](native-execution.md#which-launch-produced-this-map)
-before enabling Run. Then test that an accepted Run completes its own
+before enabling Run in Game. Then test that an accepted Run completes its own
 readback after the browser disconnects.
+
+Keep three questions separate. A receipt answers what the service
+confirmed once. A draft revision tells the editor whether the author
+has edited that submission. Live Watch reports the game it sees now.
+An ordinary turn update contains no map identity or setup snapshot. Do
+not label the current map from a past result or a seed match. Apply a
+suggestion only to the displayed snapshot, never to its successor.
+
+In [the local Studio build](workspace-qualification.md#studio-controls-at-fb78ad066)
+the footer **Run** starts the offline worker. The Game bar can show a
+previous run, including its diagnostics, but offers no launch or retry,
+even while connected. Reading status must never require starting a run.
+
+### What a HyperDX trace can tell us
+
+At `fb78ad066`, the daemon can export traces through Habitat's process
+provider to a trusted local OTLP collector. For a slow Local API read,
+[find the stored trace](habitat-migration-design.md#trace-a-local-api-read)
+and compare time inside Civ 7 Operations with the enclosing server span.
+If both are short, inspect the caller and transport separately.
+
+| Call | Execution path | Where the evidence ends |
+| --- | --- | --- |
+| `civ7 game operations current --json` | CLI → HTTP `/rpc` → Local API → Civ 7 Operations | The spans measure the daemon handler and service call. Measure the full round trip at the caller. This read needs no game. |
+| Studio checks a Save | Editor → host proxy → Local API → Civ 7 Operations | The trace identifies the daemon serving the read. A replacement can return the original issuer's receipt. Match it to the exact submission. |
+| [Studio reads autoplay status once](habitat-migration-design.md#trace-one-studio-game-read) | Editor → host proxy → Local API → Operations → Play | Operations identifies the player through the daemon's Controller link. Play reads again through the same link for the answer. Host timing ends at reply validation. |
+| `civ7 game map grid` | CLI → Play → typed Controller link → Tuner → game document | This read bypasses the daemon. Check the reply against the connection epoch, realm, boot, viewer and bounds. A match cannot identify the loaded map or Controller build. |
+
+The Tuner exchange includes the wait for a game reply. It cannot separate
+socket latency from time spent in Civ VII. Keep the game document free of
+exporters. A matched response can still fail Play's player check.
+
+The [live Studio read](workspace-qualification.md#one-live-studio-read-at-72fa6fe58)
+reached the game, but the trace started in the daemon. Dashed arrows
+below show actual traffic outside the recorded span tree.
+
+```mermaid
+flowchart LR
+  browser["Studio browser"] -. "same-origin RPC" .-> proxy["Host proxy"]
+  proxy -. "authenticated HTTP" .-> api
+  subgraph host["Daemon waterfall"]
+    api["Local API handler"] --> ops["Operations"]
+    ops --> binding["Ping and identify player"]
+    ops --> play["Play"]
+    play --> status["Read activity"]
+    binding --> link["Controller exchanges"]
+    status --> link
+    link --> transport["Tuner submit and collect"]
+  end
+  transport -. "game protocol" .-> game["Controller in Civ VII"]
+```
+
+Keep tracing optional. A successful handler can return a refusal. A
+missing span can mean export failed after dispatch. Neither signal
+authorizes a retry. Use [operation recovery](habitat-migration-design.md#lost-save-reply)
+for writes and [independent game evidence](native-execution.md#which-launch-produced-this-map)
+for launch attribution.
 
 ### Failure ownership
 
@@ -543,7 +628,7 @@ apps/
   mapgen-studio/                 Composition entry only: mount, assets, process selection
   civ7-controller-mod/           Bundle, install and prove realm activation
   dacia-civ-mod/                 Private Dacia selection, assembly and release
-  swooper-physics-map-mod/       Stable map release and concrete game bindings
+  swooper-physics-map-mod/       Standalone catalog release and comparison build
 plugins/
   server/internal/civ7-local/    First-party API and its typed client
   web/app/mapgen-studio/         Editor, views, events, worker integration
@@ -564,6 +649,7 @@ packages/
   civ7-map-policy-tools         Private generation and freshness checks
   mapgen-core, mapgen-viz        Generation and trace projection
   swooper-physics/               Standard and maps (package@2)
+  swooper-map-realization/       Two file plans, one private game program (package@3)
   mapgen-config                 JSON envelope, portable snapshot and serialization
   mapgen-studio-ui              Reusable presentation
   studio-run-workspace          Portable run inputs, manifests and digests
@@ -596,9 +682,10 @@ not start a process, load a game or produce a mod. This is a Civ design
 role, not a claim that Habitat has admitted a new plugin kind.
 
 The game defines what it can ingest. The [release app](KIND-LAW-MATRIX.md#mod-realization-project)
-selects complete authored contributions, binds the engine, generates any
-entry points and packages the result. The app chooses dependencies, scope,
-action order and files. `@civ7/mod-format` renders the selected manifest
+selects complete authored contributions and packages the result.
+For maps, both hosts consume the same loader and entry point rules
+through `@swooper/map-realization`. No host reassembles a partial map
+from individual files. `@civ7/mod-format` renders the selected manifest
 and English text from data and checks each reference against supplied
 paths. One file may serve both the shell and game. The package has no
 filesystem, game or product dependency. The community SDK in `packages/sdk`
@@ -618,15 +705,24 @@ flowchart TD
     Config --> Preview
     Standard --> Diagnostics["CLI diagnostics"]
     Config --> Diagnostics
-    Standard --> App["Map release app"]
-    Config --> App
+    Standard --> Program["Private game program"]
+    Program --> Render["@swooper/map-realization: file plans"]
+    Config --> App["Map release app"]
+    Render --> App
+    Config --> Save["Daemon: current catalog"]
+    Render --> Save
+    Save --> Tree
+    Render --> Draft["Daemon: temporary draft"]
+    Admitted["Operations: admitted draft"] --> Draft
     Loader["Civ VII loader requirements"] --> Format["@civ7/mod-format: XML from selected inputs"]
-    Format --> App
-    App --> Tree["Game entry, manifest and payload"]
+    Format --> Render
+    App --> Tree["Stable catalog"]
+    Draft --> Temp["Temporary mod"]
+    Temp -.->|requires| Tree
     classDef authored fill:#244e83,color:#fff,stroke:#82bafa
     classDef built fill:#216044,color:#fff,stroke:#62cb95
     class Standard,Config authored
-    class Tree built
+    class Tree,Temp built
 ```
 
 | Concern | Authored responsibility | Keep out |
@@ -643,6 +739,43 @@ when there are independent authors or consumers with shared invariants.
 
 ### Map authoring contract
 
+Name reusable tools for Civ 7 and authored products for their author.
+Six packages share the `@civ7/mapgen-` prefix. Core executes a supplied
+recipe and exposes the metric and visualization types. Config carries
+a recipe-independent envelope. Diagnostics reads supplied evidence,
+and Studio UI presents it. None chooses a map.
+
+| Consumer needs | Public package |
+| --- | --- |
+| Author, compile and execute recipes | `@civ7/mapgen-core` |
+| Read and serialize a configuration | `@civ7/mapgen-config` |
+| Measure a run and describe a visualization | `@civ7/mapgen-metrics`, `@civ7/mapgen-viz` |
+| Inspect recorded runs and compare layers | `@civ7/mapgen-diagnostics` |
+| Display the editor and inspection controls | `@civ7/mapgen-studio-ui` |
+
+Use the same physical Core for a recipe and the host executing it.
+The setup admitted by Core carries object identity. Copying its fields or
+admitting the same values a second time cannot recreate that identity.
+The [consumer checks](workspace-qualification.md#shared-map-tooling)
+cover both package resolution and the first step of the plan.
+
+Two callers do not make a renderer generic. `@swooper/map-realization`
+binds Standard, its hazards and the Swooper mod identities. Its private
+engine adapter, setup capture and hook registration are candidates for
+reuse. Before exposing them as Civ tooling, build a second recipe without
+Swooper in its import graph. Run both emitted hooks with base setup and
+with a custom projection. Keep the product renderer's rejection of
+unrelated recipes.
+
+**Example: where do players start?** Civ supplies `PlayersLandmass1` and
+`PlayersLandmass2`. They are not fixed compass directions. In the pinned
+game resources (`9cca6c652`, `Base/modules/base-standard/maps/`),
+`terra-incognita.js:78-96,159-166` can swap the two counts before use;
+`pangaea-plus.js:284-295` sums them for one continent. Expose the source
+values to other authors. Standard owns the decision to interpret them
+as west and east start slots. Preserve that choice for existing maps.
+Do not impose it on an unrelated recipe.
+
 1. **Compose a recipe.** [MapGen Core](../../../packages/mapgen-core/src/authoring/recipe/create.ts)
    checks the recipe identity, ordered stages, setup and operation bindings.
    Standard (`src/recipes/standard/recipe.ts` in `packages/swooper-physics`)
@@ -657,8 +790,9 @@ when there are independent authors or consumers with shared invariants.
    game globals, binding concrete adapters and attaching run evidence
    cannot be required to declare a recipe. Today's `MapDefinition` in `src/recipes/standard/initial-setup.ts`
    describes a loader declaration, not the minimum recipe contract. Keep
-   schema generation and pure file plans with the author. The application
-   binds concrete capabilities. A recipe never discovers a checkout.
+   recipe schemas and catalog policy with Swooper. The realization
+   package supplies game bindings and mod file plans. The host owns
+   the destination. A recipe never discovers a checkout.
 
 ### Official map facts
 
@@ -687,6 +821,42 @@ The arrows show data flow. Callers depend on the library, never on the
 generator. `civ7-map-policy:generate` writes tracked outputs;
 `civ7-map-policy:generated:check` and the normal build only verify them.
 
+### Opening a map source
+
+The editor can open a bundled preset, import a file or read a map saved
+in the project. **Open project maps** requests the
+[admitted sources](workspace-qualification.md#reopening-a-project-map)
+from the same directory the daemon uses for Save. It does not consult
+the installation, the game or previous operations.
+
+```mermaid
+flowchart LR
+    B["Bundled preset"] --> Pick["Explicit selection"]
+    F["Imported file"] --> Pick
+    C["Current map sources"] --> Read["Daemon reads a snapshot"]
+    Read -->|"Authenticated Local API"| Pick
+    Pick --> Draft["Studio draft"]
+    Draft --> Preview["Local worker"]
+    Draft -->|"Separate Save request"| Ops["Operations"]
+    Ops --> C
+    Ops --> Receipt["Request history"]
+    Ops --> Installed["Selected deployment"]
+    classDef source fill:#244e83,color:#fff,stroke:#82bafa
+    classDef effect fill:#19583f,color:#fff,stroke:#83bfa8
+    class B,F,C,Draft source
+    class Ops,Receipt,Installed effect
+```
+
+The open document owns its displayed name. A bundled preset and a
+checkout source can share an ID but differ in name or content. Two
+sources can share a name. Show the origin, name and ID. Confirm the
+selected copy without another lookup. If a source is unreadable, keep
+valid neighbors available and indicate a partial list. A directory
+failure is not an empty list. A newer edit invalidates the choice.
+
+Opening preserves the independent game setup. It cannot recover a Save,
+grant write access, change the seeds or enroll a map for release.
+
 ### Source and build outputs
 
 **Where a config is saved and where a mod is built are different questions.**
@@ -699,21 +869,22 @@ the build outputs; there is no Git or workspace selector in the service.
 flowchart LR
     Draft["Studio draft"] --> Admit["Swooper: admit and serialize"]
     Admit --> Choice{"Save intent"}
-    Choice -->|Current| Store["Write current ID"]
+    Choice -->|Current| Match{"Does the file still match the opening copy?"}
+    Match -->|Yes or allowed first file| Store["Write current ID"]
+    Match -->|Conflict| Refuse
     Choice -->|Save As| New["Create a new ID only"]
     New -->|ID in use| Refuse["Keep draft, skip deploy"]
     New -->|Created| Rev["Saved ID and source SHA-256"]
     Store --> Rev
-    Rev --> Overlay["Studio deployment build"]
-    Rev --> Gate["Match selection and staged files"]
-    Catalog["Shipped catalog"] --> Overlay
-    Catalog --> Release["Release build"]
-    Overlay --> S["dist/studio-deploy + sibling inventory"]
-    Release --> R["dist/mod + sibling inventory"]
-    S --> Gate
-    R --> Gate
+    Rev --> Read["Daemon: release members plus saved revision"]
+    Catalog["Swooper catalog IDs"] --> Read
+    Read --> Plan["Render complete files in memory"]
+    Plan --> Gate["Verify staged tree and current sources"]
     Gate --> Install["mod-swooper-maps"]
-    Draft --> Run["Run in Game"]
+    Catalog --> Release["Standalone release build"]
+    Release --> R["dist/mod + sibling inventory"]
+    R -->|Standalone deployment| Install
+    Draft -.->|Only after launch qualification| Run["Run in Game"]
     Run --> Temp["mod-swooper-studio-run"]
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
     classDef output fill:#216044,color:#fff,stroke:#62cb95
@@ -721,23 +892,32 @@ flowchart LR
     class Install,Temp output
 ```
 
-Save to current can create a first file or update a shipped map. Save As
-creates a sibling. Compare the normalized ID with the open draft in Studio,
-reserve shipped IDs from Swooper and publish the file only if the name is
-free. A collision leaves the draft open. Status and reconnect use the
-original request ID. Submitting a corrected name starts a new operation.
+**Save to current** compares the complete starting document, including
+metadata, with the source protected by the writer. Compare admitted
+values, not JSON key order. A project file opened or saved in this
+editor must still exist. Bundled, imported and restored drafts can create
+their first file. None can replace a different version. The browser
+keeps the starting copy through edits. A confirmed Save advances it to
+the submitted version, not to any later edits.
 
-The Studio build reads the selected file once. It checks those bytes
-against the Save and parses the same bytes. Saving a new ID does not
-enroll it in the release. The release
-command takes no saved selection. Neither path accepts the other's output.
+A [source conflict](workspace-qualification.md#two-editors-one-map)
+ends that request. The author can export the draft or use **Save As**
+to keep both versions. Save As always requests a new ID. Reserve shipped
+IDs and publish only if the name is free. Status recovery uses the
+original request and starting copy. Changing the name starts a new request.
 
-Each build writes its mode, selection and planned file digests beside the
-output tree. Nx tracks both outputs. Only the ordinary build is cacheable.
-The daemon checks the saved bytes before the build and again before handing
-the plan to the installer. The installer verifies the entire staged tree
-under its physical installation claim. A matching
-inventory does not establish who built it. Keep the builds and cache trusted.
+The built definition fixes membership and order. Save reads every
+required file from the bound directory. It checks the selected bytes
+against the Save digest and parses those same bytes. Missing members
+cannot fall back to the bundled catalog. A saved extra ID belongs to
+this installation, not the next release or another map's Save.
+
+Under its installation claim the daemon stages the complete plan,
+verifies it, checks each source's identity and contents again, and
+promotes only the verified tree. It does not run Nx. Neither the
+release build nor the standalone comparison tree is an input to Save.
+A matching script from the comparison build cannot establish sibling
+freshness or identify the writer.
 
 A failed Save may restore its source only while the same file and bytes remain.
 That is not proof of restoring an installation. See the
@@ -754,13 +934,50 @@ and protection against intervening edits.
 
 Expose the bounded store to Civ 7 Operations, not a general filesystem or a
 checkout resource. The provider performs I/O; the workflow decides when
-to commit or undo. Nx metadata generation works without a daemon.
+to commit or undo. Save and the temporary producer both render in memory.
+Only the [standalone release](habitat-migration-design.md#offline-package-resolution)
+needs the release build.
 
 ### Run in Game delivery
 
+**Target flow, not an enabled action.** Operations refuses before writing
+while the daemon has no qualified launch observation. The diagram below
+describes what must happen after admission, not evidence of a live run.
+
+**[One map program, two producers](habitat-migration-design.md#one-map-program-two-producers).**
+The [isolated installation](workspace-qualification.md#catalog-and-temporary-map-installation)
+uses the emitted daemon adapter, not a live Run.
+The catalog and Run wrappers differ in supplied data. Build the shared
+program once, not once per request. Keep installation authority separate.
+
+```mermaid
+flowchart LR
+    Recipe["Public Standard recipe"] --> Compiler["Build private map ESM"]
+    Native["Map entry, setup and Civ adapter"] --> Compiler
+    Compiler --> Data["Built renderer with embedded program"]
+    Definitions["Catalog selection"] --> Release["Map release app"]
+    Data --> Release
+    Release --> Stable["Stable catalog"]
+    Save["Daemon: current map sources"] --> Stable
+    Data --> Save
+    Definitions --> Save
+    Input["Operations: admitted request"] --> Daemon["Daemon: verify manifest"]
+    Data --> Daemon
+    Daemon --> Planned["Four planned files"]
+    Planned --> Check["Compare staged and installed bytes"]
+    Check --> Temporary["Temporary map mod"]
+    Temporary -.->|requires| Stable
+    classDef build fill:#244e83,color:#fff,stroke:#82bafa
+    classDef host fill:#754512,color:#fff,stroke:#efbb71
+    classDef artifact fill:#19583f,color:#fff,stroke:#83bfa8
+    class Recipe,Native,Compiler,Data build
+    class Daemon,Release,Save,Check host
+    class Stable,Temporary artifact
+```
+
 A request ID identifies a directory, not its contents. Two valid requests
 can use the same ID and different seeds. Keep the original digest through
-generation and installation. Neither process may choose a request based on
+generation and installation. No producer may choose a request based on
 its current directory or the latest file.
 
 ```mermaid
@@ -768,34 +985,33 @@ sequenceDiagram
     participant W as Run workflow
     participant H as Host storage
     participant F as Run format
-    participant G as Map generator
+    participant G as Built plan renderer
     W->>H: Record the admitted launch input
     H->>F: Snapshot, serialize and derive IDs before I/O
     F-->>H: Manifest text and digests
     H->>H: Create once under the bound root
     H-->>W: File reference and original digests
-    W->>W: Record materializing with the reference
+    W->>W: Match request, artifact and digests
     W->>H: Start generation
     H->>H: Check path, request and digest
-    H->>G: One manifest path
-    G->>F: Verify file contents against the request ID
+    H->>F: Reread and verify this file against the admitted identity
+    H->>G: Verified manifest value, no paths
     G->>G: Admit Standard, render and label the script
-    G-->>H: Request-local output
-    H->>H: Recheck input and compare output to original
+    G-->>H: Four final payloads
+    H->>H: Freeze inventory, write, compare staged bytes to plan
 ```
 
-The format is a library used by both processes. The workflow controls
-when to persist; it does not open files. A failed or cancelled write
-must not start generation. The generator checks the exact file itself
-and never installs the result. Compare the script even after the input
-passes its second check: a different manifest can be substituted for
-the duration of the build and restored before it returns.
+The workflow controls when to persist, never opens files and never
+authorizes a failed or cancelled write to start generation. Only the
+host reads the manifest. The renderer takes the verified value, not a
+path that might name a different input during generation. Compare the
+result to the retained plan, not just to a second copy of the output.
 
 ```mermaid
 flowchart TD
-    A["Civ 7 Operations: admitted request"] -->|One manifest path| B["Swooper: verified output"]
-    A -->|Expected digest| C["Compare script to admitted input"]
-    B -->|Read generated tree| C
+    A["Civ 7 Operations: admitted request"] -->|Verified input| B["Swooper: file plan"]
+    A -->|Expected digest| C["Match the request and every planned file"]
+    B -->|Stage and reread| C
     C -->|Match| D["Recheck staged tree before replacement"]
     C -->|Missing or different| R["Leave installed mod alone"]
     D -->|Changed| R
@@ -820,7 +1036,24 @@ The script's first line records the manifest the trusted generator used.
 Inspect that line and the request markers in the same bytes used to hash
 the tree. A matching string elsewhere in the bundle is not a receipt.
 These checks detect input drift. They neither authenticate arbitrary
-code nor establish which script the game loaded.
+code nor establish which script the game loaded. The shell registers
+the map row. The game imports the script. Check [the effective selection
+and replacement](habitat-migration-design.md#map-realization) before
+claiming that a particular request executed.
+
+Controller reports what Civ selected, not what the caller hoped to see.
+Operations compares it with the installed artifact and decides whether
+to proceed. The captured shell observation must predate dispatch. A
+post-launch read cannot reconstruct it. If Operations loses contact
+after sending, neither a rediscovered game nor a matching script may
+replace the original evidence. See [the missed-read challenge](native-execution.md#which-launch-produced-this-map).
+
+The seed written to the recipe log is a calculation input. For a
+temporary Run, `buildSwooperRunGeneratedModFilePlan` supplies the requested seed.
+The map entry uses it in preference to `GameplayMap.getRandomSeed()`.
+The saved catalog normally uses the latter. Verify the effective native
+setup independently. The temporary script cannot confirm the setting
+by echoing its own input.
 
 The CLI, release app and temporary Studio run pass an explicit destination
 to `@civ7/plugin-mods`. Only a host that needs the default supplies platform
@@ -895,10 +1128,13 @@ development output. These are declarations, not evidence of activation.
 
 ```mermaid
 flowchart TD
-    Map["One Standard recipe"] --> Build["Map build app"]
+    Map["One Standard recipe"] --> Renderer["Shared map renderer"]
+    Renderer --> Build["Map build app"]
     Map --> Preview["Studio worker"]
     Map --> CLI["CLI diagnostics"]
-    Map --> Run["Daemon run adapter"]
+    Renderer --> Run["Daemon run adapter"]
+    Renderer --> Save["Daemon Save adapter"]
+    Save --> Stable
     Build --> Stable["Installed map mod"]
     Run --> Temp["Temporary run mod"]
     Temp -.->|"Requires"| Stable
@@ -917,7 +1153,7 @@ flowchart TD
     classDef runtime fill:#663d85,color:#fff,stroke:#cda0ef
     classDef assembly fill:#805411,color:#fff,stroke:#efbd51
     class Map,Dacia,Code,Entry source
-    class Build,CivBuild,Bundle,Run assembly
+    class Build,CivBuild,Bundle,Run,Save,Renderer assembly
     class Stable,Temp,Mod,Content artifact
     class World,Shell,Game,Data runtime
 ```
@@ -929,19 +1165,19 @@ purple is game execution. Emitted realm scripts do not prove activation.
 At `13ef1dcfb` the daemon binds the catalog and the installation once.
 Its `src/runtime/adapters/map-realization.ts` replaces the
 [Studio launcher](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/studio/engines.ts).
-Save builds the stable catalog, checks the saved revision again and
-promotes the verified files. The temporary producer still calls the
-map app's `gen:run-manifest`. Its four-file plan depends on the installed
+Save renders the stable catalog directly, checks all source revisions
+and promotes the verified files. The temporary producer passes a verified
+manifest to the built package. Its four-file plan depends on the installed
 `swooper-maps` module and must never replace it. Production Run refuses
 before writing because the host cannot yet identify the launched save.
-Prove a separate producer without the release app before retiring that target.
-Keep the concrete engine binding with the map entry as
+Test the daemon producer with the release app absent.
+Keep the concrete engine binding with the private map entry as
 [ADR-019](../../system/ADR.md#adr-019-concrete-civ7-map-adaptation-belongs-to-the-mod-realization)
 requires.
 
 **One executable definition.** Studio's preview worker (`plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts`),
 [CLI diagnostics](../../../plugins/cli/topics/mapgen/src/commands/mapgen/diagnostics/dump.ts)
-and the release app's `src/runtime/map-script/entrypoint.ts`
+and the private `packages/swooper-map-realization/src/map-script/bootstrap.ts`
 consume the same `@swooper/swooper-physics/standard` export.
 The interpreter can be a support package. The selected stages, domains,
 configuration and catalog are the product. Require the same recipe and

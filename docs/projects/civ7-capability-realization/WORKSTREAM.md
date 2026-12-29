@@ -1,18 +1,39 @@
 # Civ7 Capability Realization Workstream
 
-**Status:** Resumed for the offline map workflow. Live qualification and release remain separate.
-**Updated:** 2026-12-28
-**Owner:** Civ7 migration director
+**Status:** Offline authoring accepted at `632c6341b`. Catalog and
+temporary draft installation verified in isolation at `b8e0e64b2`.
+[Run refusal and recovery](workspace-qualification.md#run-receipts-and-offline-replay)
+verified against controlled observations at `16c3a4157`.
+The live Controller read passed. Run in Game remains unavailable.
+**Updated:** 2026-12-29
+**Owner:** Civ 7 migration director
 
 Start with the [integration order and goals](migration-resumption.md).
-Keep the pinned replacement proof, shipping check and offline Controller
-map read independent. Use one integrated build for Studio preview, shared
-Save and CLI inspection. Converge on that workflow before live map delivery.
-Defer gameplay-only decisions; they do not gate the map pipeline.
-That page is on `codex/civ7-project-memory`, not shipping main. The private
-director handoff, **Civ-7-Migration-Restart.md**, indexes the local
-evidence, branch snapshot and recovery inputs. Missing local evidence is a reason
-to recover or repeat the affected proof, not to infer a pass.
+Use the [combined evidence](workspace-qualification.md#integrated-offline-workflow-at-632c6341b)
+before scheduling new trials. Retain the pinned control and the accepted
+build. Later evidence covers [package resolution and staging](workspace-qualification.md#package-resolution-and-staging)
+and [Studio controls](workspace-qualification.md#studio-controls-at-fb78ad066)
+separately. The [live trial build](workspace-qualification.md#live-trial-build-at-72fa6fe58)
+is `72fa6fe58`, on `agent-civ7-integration-status-trace`.
+The [live Controller read](workspace-qualification.md#river-trial-in-the-installed-game)
+passed. [Restart and reload](workspace-qualification.md#same-map-different-starts)
+reused native identifiers. The [shell selection fixture](workspace-qualification.md#selection-and-studio-at-e7658ac54)
+passed at `e7658ac54`. The daemon now [installs a temporary draft](workspace-qualification.md#catalog-and-temporary-map-installation)
+without building the release app. [Operations owns the Run verdict](habitat-migration-design.md#what-a-run-can-report).
+[Shared map tooling](workspace-qualification.md#shared-map-tooling) passed at
+`94014b9d6`. [The fresh editor](workspace-qualification.md#reopening-a-project-map)
+at `a954cbf13` now opens the exact saved source by name and ID without
+a receipt, installed mod or game. [Direct installation](workspace-qualification.md#direct-catalog-installation)
+at `39d3bccca` kept the release separate. [Two authors](workspace-qualification.md#two-editors-one-map)
+at `873716dd0` kept both versions without overwriting each other.
+The [matched 0.39.0 pair](workspace-qualification.md#habitat-0390-on-the-author-workflow)
+at `3ff5e7a67` passed on that workflow. Next, [review the complete offline change against main](migration-resumption.md#6i-review-the-offline-workflow-against-main).
+Before enabling Run, establish [which launch produced this map](native-execution.md#which-launch-produced-this-map).
+Gameplay-only decisions do not gate the map pipeline.
+
+The maintained packet is on `codex/civ7-project-memory`, not shipping
+main. The private director handoff, **Civ-7-Migration-Restart.md**,
+indexes the local evidence, branch snapshot and recovery inputs.
 
 Use the [architecture](habitat-architecture.md), [file-level design](habitat-migration-design.md)
 and [qualification record](workspace-qualification.md) for current owners,

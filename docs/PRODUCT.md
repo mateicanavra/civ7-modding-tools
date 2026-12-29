@@ -14,6 +14,23 @@ game files or confusing local output with game behavior.
 - **Tool builders** consume public contracts, generated Civ7 policy, and
   owner-issued evidence.
 
+## Author a map
+
+1. [Start MapGen Studio](../apps/mapgen-studio/README.md#where-the-editor-is-served),
+   choose a bundled map, edit it and select **Run**. The preview runs in
+   the browser without a daemon or a running game.
+2. [Save & Deploy](../apps/mapgen-studio/README.md#save-a-map) requires
+   the authenticated local daemon and a writable Mods directory.
+   It writes the project source and replaces the installed catalog with
+   the current copies of the shipped maps plus the selected map.
+3. [Open project maps](../apps/mapgen-studio/README.md#open-a-map) reads
+   the project sources through the daemon. You can reopen an earlier
+   custom map by ID even after another map replaces it in the installation.
+   Restore the same setup and seeds to compare previews.
+
+**Run in Game is unavailable.** Studio cannot yet verify which map Civ VII
+loaded, even after a successful preview and installation.
+
 ## Capabilities
 
 - **Official game knowledge:** extract an identified official resource corpus
@@ -30,11 +47,11 @@ game files or confusing local output with game behavior.
   while preserving provider epoch and controller realm/boot identity.
 - **Civ7 Play:** interpret the playable situation, pursue actor intent,
   reconcile uncertain dispatch, and identify the next safe action.
-- **Raw diagnostics:** inspect Tuner state or execute audited JavaScript through
-  an explicit qualified escape hatch, never as a mature operation path.
-- **Map configuration and operations:** author stable MapGen configuration and
-  run request-correlated Save & Deploy, Run in Game, inspection, adoption, and
-  cancellation flows.
+- **Shared operations** let you match the Save request ID in Studio to
+  [current operations in the CLI](system/cli/OPERATIONS.md#game-commands).
+  If the reply is lost, keep the tab open and
+  [check the original Save](../apps/mapgen-studio/README.md#recover-a-save).
+  A matching ID alone cannot confirm the outcome.
 - **Product surfaces:** project those capabilities through the CLI, Studio,
   public SDKs, APIs, docs, examples, and Civ7 loader entrypoints without
   duplicating semantic ownership.
