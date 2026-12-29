@@ -191,8 +191,8 @@ v4's `@layer utilities`, zeroing every padding/margin utility app-wide. Decision
 - **Footer = two consoles.** A centered **Studio console** (status, last run,
   seed, reroll, auto-run, Run) and a right-docked, named **Game console**
   (live Civ7 status/sync, autoplay, Run in Game status, save-deploy chip).
-  Studio↔game relation chips (Current/Stale/Previous, stale sync ring) live on
-  the Game console; studio dirty state stays on the Studio console.
+  Run history compares the submitted draft with the editor revision. The
+  live game shows observed values and keeps map identity unverified.
 - **Explore toolbar groups by target:** VIEW (camera fit, edges overlay) and
   DATA (render, space, era, variant, overlay) clusters with eyebrow labels;
   the debug toggle is a DATA-list filter and lives on the DATA section header.
@@ -330,12 +330,12 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   in-flight or stale → warning; live ok → success); while an operation runs
   the chip text narrates its phase, then settles back to `Turn N · Seed S`.
   No secondary status pills ride the bar — the run-relation pill
-  (Current/Stale/Previous), request ids, errors, and recovery hints live in
+  (Draft unchanged/Draft edited/Previous), request ids, errors, and recovery hints live in
   the **status hang-off**: a popup panel docked under the chip (`popover`
   tier, chevron-disclosed, outside-click + Escape dismissal — popup
   semantics keep it from ever stacking against the setup row). Secondary
-  per-operation affordances live inside it: Apply-live-to-Studio, refresh
-  status (`RotateCw`), copy diagnostics (**`Bug`** — it's the debug action).
+  controls include **Apply to Studio** for suggestions from the displayed
+  snapshot and **Copy diagnostics** for the recorded Run.
 - **Console glyph registry (v3):** autoplay idle = composed glyph (one
   `Play` triangle inside the clockwise `RotateCw` loop — "keep playing
   forward"). Stop uses `Square`. Connect and disconnect use `Plug` and `Unplug`.

@@ -225,7 +225,21 @@ describe("Live setup follows pushed evidence", () => {
     expect(consumed).not.toHaveBeenCalled();
   });
 
-  it.each([okStatus({ status: "error" }), okStatus({ snapshotId: undefined })])(
+  it.each([
+    okStatus({ status: "error" }),
+    okStatus({ snapshotId: undefined }),
+    {
+      status: "ok",
+      turn: 41,
+      autoplayActive: false,
+      observedTarget: {
+        serverInstanceId: "daemon",
+        target: { realm: "game", boot: "B", epoch: 1 },
+      },
+      snapshotStatus: "idle",
+      bindingStatus: "unbound-runtime",
+    },
+  ] as const)(
     "clears stale suggestions and skips reads without usable evidence: %o",
     async (state) => {
       const reply = deferred<SetupResult>();

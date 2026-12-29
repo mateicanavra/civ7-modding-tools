@@ -113,7 +113,6 @@ export function useLiveRuntime(watching = false): UseLiveRuntimeResult {
           seed: statusState.seed,
           gameSeed: suggestedGameSeed,
           setupConfig: suggestedSetupConfig,
-          provedStudioRun: false,
         })
       );
     } catch (err) {
@@ -129,7 +128,6 @@ export function useLiveRuntime(watching = false): UseLiveRuntimeResult {
         buildLiveRuntimeSuggestionRecords({
           sourceSnapshotId,
           seed: statusState.seed,
-          provedStudioRun: false,
           now: () => new Date(observedAt),
         })
       );

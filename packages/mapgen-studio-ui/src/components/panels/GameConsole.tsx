@@ -33,7 +33,6 @@ import {
 /** Read-only live Civ7 runtime snapshot the console renders. */
 export interface GameConsoleLiveRuntime {
   changeNotice?: string;
-  bindingNote?: string;
   status: "idle" | "ok" | "error";
   turn?: number;
   seed?: number;
@@ -47,9 +46,7 @@ export interface GameConsoleLiveRuntime {
 export interface GameConsoleProps {
   /** Read-only live Civ7 runtime status */
   liveRuntime?: GameConsoleLiveRuntime;
-  /** Whether the current Studio config/seed matches the proved live game state. */
-  liveGameStudioRelation?: "current" | "stale" | "unknown";
-  /** Callback to apply a visible live-runtime or proved-run suggestion back into Studio. */
+  /** Only supplied for a suggestion from the displayed live snapshot. */
   onSyncFromLiveGame?: () => void;
   /** Whether a Civ7 autoplay start/stop request is in flight */
   isAutoplayActionRunning?: boolean;
@@ -102,7 +99,6 @@ const AutoplayGlyph: React.FC = () => (
 
 export const GameConsole: React.FC<GameConsoleProps> = ({
   liveRuntime,
-  liveGameStudioRelation = "unknown",
   onSyncFromLiveGame,
   isAutoplayActionRunning = false,
   onToggleAutoplay,
@@ -155,6 +151,10 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
         : "Live idle";
   const liveTextSeedSuffix = liveRuntime?.status === "ok" && turn && seed ? ` · ${seed}` : "";
   const liveText = `${liveTextPrimary}${liveTextSeedSuffix}`;
+  const bindingNote =
+    liveRuntime?.status === "ok"
+      ? "Studio can see the game but can’t verify which map was loaded."
+      : undefined;
   const runInGamePhaseLabel = runInGameStatus
     ? formatRunInGamePhaseLabel(runInGameStatus.phase)
     : "Run in Game";
@@ -162,9 +162,9 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   const runInGameStateLabel =
     runInGameStatus && !isRunInGameRunning
       ? runInGameCurrentRelation === "stale"
-        ? "Stale"
+        ? "Draft edited"
         : runInGameCurrentRelation === "current"
-          ? "Current"
+          ? "Draft unchanged"
           : "Previous"
       : null;
   const runInGameFailed =
@@ -189,10 +189,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
       runInGameCurrentRelation !== "stale" &&
       !runInGameStatus.canRetry);
   const liveSyncAvailable =
-    liveRuntime?.status === "ok" &&
-    liveGameStudioRelation === "stale" &&
-    Boolean(onSyncFromLiveGame) &&
-    !operationControlsDisabled;
+    liveRuntime?.status === "ok" && Boolean(onSyncFromLiveGame) && !operationControlsDisabled;
   const autoplayControlDisabled =
     operationControlsDisabled ||
     isAutoplayActionRunning ||
@@ -229,8 +226,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
           saveDeployStatus?.phase === "saved-with-warning" ||
           saveDeployStatus?.phase === "unknown" ||
           runInGameStatus?.phase === "uncertain" ||
-          runInGameCurrentRelation === "stale" ||
-          liveGameStudioRelation === "stale"
+          runInGameCurrentRelation === "stale"
         ? "bg-warning"
         : liveRuntime?.status === "ok"
           ? "bg-success"
@@ -256,13 +252,11 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     );
   const chipTitle = [
     `Live: ${liveText}`,
-    liveRuntime?.bindingNote,
+    bindingNote,
     liveRuntime?.autoplayActive
       ? `Autoplay active${liveRuntime.autoplayPaused ? " (paused)" : ""}`
       : null,
-    liveGameStudioRelation === "stale"
-      ? "Live game is ahead of Studio — open for the apply action"
-      : null,
+    liveSyncAvailable ? "Live suggestions available" : null,
     runInGameStatus ? `Run in Game: ${runInGamePhaseLabel}` : null,
     runInGameStateLabel ? `Studio state: ${runInGameStateLabel}` : null,
     runInGameStatus?.requestId ? `Request: ${runInGameStatus.requestId}` : null,
@@ -315,26 +309,12 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                 aria-label={chipTitle}
                 className={cn(
                   "inline-flex h-7 min-w-0 max-w-[280px] cursor-pointer items-center gap-2 rounded border px-2 transition-colors hover:bg-accent",
-                  liveGameStudioRelation === "stale"
-                    ? "border-warning text-warning ring-1 ring-warning/40"
-                    : statusOpen
-                      ? "border-input bg-accent"
-                      : "border-transparent"
+                  statusOpen ? "border-input bg-accent" : "border-transparent"
                 )}
               >
-                <Radio
-                  className={cn(
-                    "w-3.5 h-3.5",
-                    liveGameStudioRelation === "stale" ? "text-warning" : textMuted
-                  )}
-                />
+                <Radio className={cn("w-3.5 h-3.5", textMuted)} />
                 <div className={cn("w-2 h-2 shrink-0 rounded-full", combinedDotClass)} />
-                <span
-                  className={cn(
-                    "truncate text-data font-medium",
-                    liveGameStudioRelation === "stale" ? "text-warning" : textPrimary
-                  )}
-                >
+                <span className={cn("truncate text-data font-medium", textPrimary)}>
                   {chipContent}
                 </span>
                 {liveRuntime?.autoplayActive ? (
@@ -448,8 +428,8 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   {liveText}
                 </span>
               </div>
-              {liveRuntime?.bindingNote ? (
-                <p className="text-label text-muted-foreground">{liveRuntime.bindingNote}</p>
+              {bindingNote ? (
+                <p className="text-label text-muted-foreground">{bindingNote}</p>
               ) : null}
               {liveRuntime?.readiness &&
               liveRuntime.status === "ok" &&
@@ -463,7 +443,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   onClick={onSyncFromLiveGame}
                   aria-label={applyLiveTitle}
                   title={applyLiveTitle}
-                  className="self-start border-warning/40 text-warning hover:bg-warning/10"
+                  className="self-start"
                 >
                   Apply to Studio
                 </Button>

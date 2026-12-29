@@ -24,6 +24,7 @@ import { orpcClient } from "../../lib/orpc";
 import type { AuthoringState } from "../../stores/authoringStore";
 import type { RunState } from "../../stores/runStore";
 import { mergeRunInGameOperation } from "../operationAdoption";
+import { useLatestRef } from "./useLatestRef";
 import type { UseLiveRuntimeResult } from "./useLiveRuntime";
 import { useRunInGameTerminalToast } from "./useRunInGameTerminalToast";
 import type { StudioOperations } from "./useStudioOperations";
@@ -224,20 +225,28 @@ export function useRunInGame({
     toast,
   });
 
+  // A suggestion belongs to one observation. It says nothing about which Run loaded.
+  const currentSnapshotSuggestions = useMemo(() => {
+    const { snapshotId, snapshotStatus, status } = liveRuntime;
+    if (status !== "ok" || !snapshotId || (snapshotStatus && snapshotStatus !== "ok")) return [];
+    return liveRuntimeSuggestions.filter(
+      (record) =>
+        record.applyPath === "visible-studio-control" && record.sourceSnapshotId === snapshotId
+    );
+  }, [liveRuntime, liveRuntimeSuggestions]);
+  const latestSync = useLatestRef({
+    suggestions: currentSnapshotSuggestions,
+    busy: browserRunning || runInGameRunning || saveDeployRunning,
+  });
+
   const syncStudioFromLiveGame = useCallback(() => {
-    if (liveRuntime.status !== "ok") return;
-    if (browserRunning || runInGameRunning || saveDeployRunning) {
+    if (latestSync.current.suggestions !== currentSnapshotSuggestions) return;
+    if (latestSync.current.busy) {
       toast("Finish the current Studio operation before syncing from the live game.", {
         variant: "info",
       });
       return;
     }
-    const currentSnapshotSuggestions = liveRuntimeSuggestions.filter(
-      (record) =>
-        record.applyPath === "visible-studio-control" &&
-        record.sourceSnapshotId !== undefined &&
-        record.sourceSnapshotId === liveRuntime.snapshotId
-    );
     const applySuggestedSeed = (
       value: unknown,
       source: string,
@@ -259,24 +268,22 @@ export function useRunInGame({
       return true;
     };
 
-    const provedSeedSuggestion = currentSnapshotSuggestions.find(
+    const seedSuggestion = currentSnapshotSuggestions.find(
       (record) => record.affectedConfigPath === "seed"
     );
-    const provedGameSeedSuggestion = currentSnapshotSuggestions.find(
+    const gameSeedSuggestion = currentSnapshotSuggestions.find(
       (record) => record.affectedConfigPath === "gameSeed"
     );
-    const provedSetupSuggestion = currentSnapshotSuggestions.find(
+    const setupSuggestion = currentSnapshotSuggestions.find(
       (record) => record.affectedConfigPath === "setupConfig"
     );
-    const didApplySeed = provedSeedSuggestion
-      ? applySuggestedSeed(provedSeedSuggestion.value, "Live runtime map", setSeed)
+    const didApplySeed = seedSuggestion
+      ? applySuggestedSeed(seedSuggestion.value, "Live runtime map", setSeed)
       : false;
-    const didApplyGameSeed = provedGameSeedSuggestion
-      ? applySuggestedSeed(provedGameSeedSuggestion.value, "Live runtime game", setGameSeed)
+    const didApplyGameSeed = gameSeedSuggestion
+      ? applySuggestedSeed(gameSeedSuggestion.value, "Live runtime game", setGameSeed)
       : false;
-    const didApplySetup = provedSetupSuggestion
-      ? applySuggestedSetup(provedSetupSuggestion.value)
-      : false;
+    const didApplySetup = setupSuggestion ? applySuggestedSetup(setupSuggestion.value) : false;
     if (!didApplySeed && !didApplyGameSeed && !didApplySetup) {
       toast("Live game suggestions did not include an applicable Studio seed or setup change.", {
         variant: "error",
@@ -284,18 +291,7 @@ export function useRunInGame({
       return;
     }
     toast("Live runtime suggestions applied to Studio.", { variant: "success" });
-  }, [
-    browserRunning,
-    liveRuntime.snapshotId,
-    liveRuntime.status,
-    liveRuntimeSuggestions,
-    runInGameRunning,
-    saveDeployRunning,
-    toast,
-    setSeed,
-    setGameSeed,
-    setSetupConfig,
-  ]);
+  }, [currentSnapshotSuggestions, latestSync, toast, setSeed, setGameSeed, setSetupConfig]);
 
   const copyRunInGameDiagnostics = useCallback(async () => {
     if (!runInGameOperation) return;
@@ -349,7 +345,7 @@ export function useRunInGame({
 
   return {
     runInGameCurrentRelation,
-    syncStudioFromLiveGame,
+    syncStudioFromLiveGame: currentSnapshotSuggestions.length ? syncStudioFromLiveGame : undefined,
     copyRunInGameDiagnostics,
   };
 }

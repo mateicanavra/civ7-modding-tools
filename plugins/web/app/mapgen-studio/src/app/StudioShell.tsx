@@ -311,23 +311,6 @@ export function StudioShell(props: StudioShellProps) {
       toast,
     });
 
-  const liveGameStudioRelation = useMemo<"current" | "stale" | "unknown">(() => {
-    if (liveRuntime.status !== "ok" || liveRuntime.bindingStatus === "unbound-runtime")
-      return "unknown";
-    if (liveRuntime.seed !== undefined && String(liveRuntime.seed) !== seed) return "stale";
-    if (runInGameCurrentRelation === "current" && runInGameOperation?.status === "completed") {
-      return "current";
-    }
-    return runInGameCurrentRelation === "stale" ? "stale" : "unknown";
-  }, [
-    liveRuntime.seed,
-    liveRuntime.status,
-    liveRuntime.bindingStatus,
-    seed,
-    runInGameCurrentRelation,
-    runInGameOperation,
-  ]);
-
   const autoplay = useAutoplay({
     liveRuntime,
     setLiveRuntime,
@@ -457,14 +440,7 @@ export function StudioShell(props: StudioShellProps) {
       onHeaderHeightChange={handleHeaderHeightChange}
       gameConsole={
         <GameConsole
-          liveRuntime={{
-            ...liveRuntime,
-            bindingNote:
-              liveRuntime.status === "ok" && liveRuntime.bindingStatus === "unbound-runtime"
-                ? "Studio can see the game but can’t verify which map was loaded."
-                : undefined,
-          }}
-          liveGameStudioRelation={liveGameStudioRelation}
+          liveRuntime={liveRuntime}
           onSyncFromLiveGame={syncStudioFromLiveGame}
           {...autoplay}
           onToggleLive={() => setWatching((value) => !value)}

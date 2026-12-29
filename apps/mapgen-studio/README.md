@@ -97,8 +97,11 @@ Disconnect to release that subscription and clear suggestions. The passive
 operation stream never starts live reads. The Game bar shows the observed
 turn. The game view can reload or the connection can change on the same turn. Studio
 announces the change and keeps the notice visible for that turn. Expand the
-bar for details. The daemon supplies no live setup snapshot or seed, and
-seeing a turn does not establish which map the game loaded.
+bar for details. **Draft unchanged** and **Draft edited** compare the editor
+revision with a past Run. They cannot identify the map loaded in the game,
+even if the seeds match. **Apply to Studio** requires a suggestion from the
+displayed snapshot. The daemon currently supplies a turn and autoplay state
+without a setup snapshot or seed, so it offers no such suggestion.
 
 Use **Review autoplay start** in the Game bar or **Check start** in expanded
 game status to read the previous request. A confirmed start can already have

@@ -63,8 +63,6 @@ const setupOptions = {
 
 // ── GameConsole fixtures (panels/GameConsole `LiveReady`) ────────────────────
 const gameConsoleProps = {
-  liveGameStudioRelation: "current",
-  onSyncFromLiveGame: noop,
   onToggleAutoplay: noop,
   onToggleLive: noop,
   isWatching: true,

@@ -19,8 +19,6 @@ type Story = StoryObj<typeof meta>;
 const noop = () => {};
 
 const base = {
-  liveGameStudioRelation: "current",
-  onSyncFromLiveGame: noop,
   onToggleAutoplay: noop,
   onToggleLive: noop,
   operationControlsDisabled: false,

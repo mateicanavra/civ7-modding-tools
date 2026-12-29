@@ -59,7 +59,6 @@ type LiveRuntimeSuggestionRecordBase = Readonly<{
   id: string;
   sourceSnapshotId: string;
   createdAt: string;
-  confidence: "observed-runtime" | "proved-studio-run";
   applyPath: "visible-studio-control";
 }>;
 
@@ -102,11 +101,9 @@ export function buildLiveRuntimeSuggestionRecords(args: {
   seed?: number;
   gameSeed?: number;
   setupConfig?: unknown;
-  provedStudioRun?: boolean;
   now?: () => Date;
 }): ReadonlyArray<LiveRuntimeSuggestionRecord> {
   const createdAt = (args.now ?? (() => new Date()))().toISOString();
-  const confidence = args.provedStudioRun ? "proved-studio-run" : "observed-runtime";
   const prefix = args.sourceSnapshotId;
   const records: LiveRuntimeSuggestionRecord[] = [];
   if (args.seed !== undefined) {
@@ -114,7 +111,6 @@ export function buildLiveRuntimeSuggestionRecords(args: {
       id: `${prefix}:seed`,
       sourceSnapshotId: args.sourceSnapshotId,
       createdAt,
-      confidence,
       affectedConfigPath: "seed",
       value: String(args.seed),
       applyPath: "visible-studio-control",
@@ -125,7 +121,6 @@ export function buildLiveRuntimeSuggestionRecords(args: {
       id: `${prefix}:gameSeed`,
       sourceSnapshotId: args.sourceSnapshotId,
       createdAt,
-      confidence,
       affectedConfigPath: "gameSeed",
       value: String(args.gameSeed),
       applyPath: "visible-studio-control",
@@ -136,7 +131,6 @@ export function buildLiveRuntimeSuggestionRecords(args: {
       id: `${prefix}:setupConfig`,
       sourceSnapshotId: args.sourceSnapshotId,
       createdAt,
-      confidence,
       affectedConfigPath: "setupConfig",
       value: args.setupConfig,
       applyPath: "visible-studio-control",

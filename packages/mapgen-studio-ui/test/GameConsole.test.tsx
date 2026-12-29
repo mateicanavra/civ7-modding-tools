@@ -337,16 +337,42 @@ describe("GameConsole Run in Game status", () => {
       "stale"
     );
 
-    expect(html).toContain("Stale");
-    expect(html).toContain("Studio state: Stale");
+    expect(html).toContain("Draft edited");
+    expect(html).toContain("Studio state: Draft edited");
   });
 });
 
 describe("GameConsole live runtime and save/deploy", () => {
+  const bindingNote = "Studio can see the game but can’t verify which map was loaded.";
+
+  it.each([
+    undefined,
+    "unbound-runtime",
+    "obsolete",
+    "stale",
+    "partial",
+    "failed",
+    "proven-studio-run",
+  ])("keeps a completed Run separate from a live game with binding %s", (bindingStatus) => {
+    const liveRuntime = { status: "ok" as const, turn: 41, seed: 123, bindingStatus };
+    renderConsole({
+      liveRuntime,
+      onRunInGame: undefined,
+      runInGameCurrentRelation: "current",
+      runInGameStatus: { phase: "completed", requestId: "old-run", canRetry: false },
+    });
+    const chip = screen.getByRole("button", { name: /Live: Turn 41/ });
+    expect(chip.getAttribute("aria-label")).toContain(bindingNote);
+    expect(chip.getAttribute("aria-label")).not.toContain("Current");
+    expect(screen.getByText(bindingNote)).toBeTruthy();
+    expect(screen.getByText("Draft unchanged")).toBeTruthy();
+    expect(screen.getByText("old-run")).toBeTruthy();
+    expect(screen.queryByText("Apply to Studio")).toBeNull();
+  });
+
   it("shows and announces a changed game on the same turn without inventing a seed", () => {
-    const bindingNote = "Studio can’t verify which map was loaded.";
     const html = renderConsole({
-      liveRuntime: { status: "ok", turn: 41, changeNotice: "Game view changed", bindingNote },
+      liveRuntime: { status: "ok", turn: 41, changeNotice: "Game view changed" },
     });
     const label = "Game view changed · Turn 41";
     const chip = screen.getByRole("button", { name: /Live: Game view changed/ });
@@ -456,17 +482,17 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(html).toContain("Busy");
   });
 
-  it("highlights live seed status when a proved live game is out of sync with Studio", () => {
+  it("offers an observed suggestion without claiming the live game is ahead of Studio", () => {
+    const apply = vi.fn();
     const html = renderConsole({
       liveRuntime: { status: "ok", turn: 12, seed: 123 },
-      liveGameStudioRelation: "stale",
-      onSyncFromLiveGame: vi.fn(),
+      onSyncFromLiveGame: apply,
     });
 
-    expect(html).toContain("Apply live game suggestion to Studio");
-    // The stale-live-game emphasis is token-driven (`warning`), not a raw
-    // palette class — the design system forbids hardcoded color utilities.
-    expect(html).toContain("border-warning");
+    expect(screen.getByText(bindingNote)).toBeTruthy();
+    expect(html).not.toContain("Live game is ahead");
+    fireEvent.click(screen.getByRole("button", { name: "Apply live game suggestion to Studio" }));
+    expect(apply).toHaveBeenCalledOnce();
     expect(html).toContain("Seed 123");
     // Responsive chip: the seed suffix rides a container-query span so the
     // chip collapses to just the turn when the Game bar narrows.
