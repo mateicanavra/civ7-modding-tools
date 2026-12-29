@@ -12,23 +12,16 @@ type ToastVariant = "default" | "success" | "error" | "info";
  */
 export type ToastFn = (
   message: string,
-  options?: { variant?: ToastVariant; duration?: number }
+  options?: { variant?: ToastVariant; duration?: number; passive?: boolean }
 ) => void;
 
-/**
- * `useToast` — the sonner adapter that preserves the legacy
- * `toast(message, { variant })` call shape used throughout the Studio shell.
- *
- * This was previously an inline `useCallback` at the top of `AppContent`. It is
- * MOVED here verbatim (presentation-only): the variant maps to the matching
- * sonner method and the optional `duration` threads through unchanged. Extracting
- * it lets every container/hook depend on a stable, single toast contract instead
- * of re-deriving the adapter, without altering any notification behavior.
- */
+/** Passive confirmations stay in Sonner's live region while clicks reach the editor. */
 export function useToast(): ToastFn {
   return useCallback<ToastFn>((message, options) => {
-    const sonnerOptions =
-      options?.duration !== undefined ? { duration: options.duration } : undefined;
+    const sonnerOptions = {
+      ...(options?.duration !== undefined && { duration: options.duration }),
+      ...(options?.passive && { style: { pointerEvents: "none" as const } }),
+    };
     switch (options?.variant) {
       case "success":
         sonnerToast.success(message, sonnerOptions);

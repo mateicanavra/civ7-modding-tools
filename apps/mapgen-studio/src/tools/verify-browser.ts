@@ -163,6 +163,85 @@ async function checkRiverDensity(page: Page) {
   }
 }
 
+// A clear center before a click does not prove that a moving notification will
+// leave it clear. Observe the real hit targets until the last notification leaves.
+async function runDuringExportFeedback(page: Page) {
+  await page.evaluate(() => {
+    const run = document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Run current map generation"]'
+    );
+    if (!run) throw new Error("Missing Run button");
+    const probe = document.documentElement.dataset;
+    const notifications = () =>
+      Array.from(document.querySelectorAll<HTMLElement>("[data-sonner-toast]")).filter((item) =>
+        item.textContent?.includes("Config exported")
+      );
+    const center = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    };
+    let peak = 0;
+    const sample = () => {
+      const messages = notifications();
+      peak = Math.max(peak, messages.length);
+      if (messages.length) {
+        if (center(run)?.closest("[data-sonner-toast]")) probe.runCovered = "true";
+        if (messages.some((item) => item.contains(center(item)))) probe.exportIntercepted = "true";
+      } else if (peak > 0) {
+        probe.exportsCleared = String(peak);
+        return;
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    const observe = (event: Event) => {
+      const front = notifications().find((item) => item.dataset.front === "true");
+      if (!front?.closest('[aria-live="polite"]') || !front.getClientRects().length) return;
+      const style = getComputedStyle(front);
+      if (
+        event.isTrusted &&
+        run.contains(center(run)) &&
+        style.visibility === "visible" &&
+        Number(style.opacity) > 0
+      )
+        probe[event.type] = "trusted";
+    };
+    run.addEventListener("pointerdown", observe, { once: true });
+    run.addEventListener("click", observe, { once: true });
+  });
+  for (const count of [1, 2, 3]) {
+    await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Export…", exact: true }).click();
+    assert(
+      await page.waitForFunction(
+        (expected) =>
+          !document.querySelector('[role="menu"]') &&
+          getComputedStyle(document.body).pointerEvents !== "none" &&
+          document.querySelectorAll("[data-sonner-toast]").length >= expected,
+        count,
+        { timeout: 5000, polling: 25 }
+      )
+    );
+  }
+  await page.getByRole("button", { name: "Run current map generation", exact: true }).click();
+  const result = await page.waitForFunction(
+    () => {
+      const { exportsCleared, runCovered, exportIntercepted, pointerdown, click } =
+        document.documentElement.dataset;
+      return exportsCleared
+        ? { exportsCleared, runCovered, exportIntercepted, pointerdown, click }
+        : null;
+    },
+    undefined,
+    { timeout: 15000 }
+  );
+  assert.equal(result?.exportsCleared, "3");
+  assert.equal(result?.runCovered, undefined, "Export feedback intercepted the Run center");
+  assert.equal(result?.exportIntercepted, undefined, "Export intercepted a pointer");
+  assert.equal(result?.pointerdown, "trusted", "Run missed pointerdown during Export");
+  assert.equal(result?.click, "trusted", "Run missed click during visible Export feedback");
+}
+
 async function checkStudio(page: Page) {
   await inspect("dist", async (origin) => {
     // This isolated preview has neither an RPC host nor a missing-asset fallback.
@@ -223,7 +302,7 @@ async function checkStudio(page: Page) {
     await seed.fill(original);
     assert.equal(await seed.inputValue(), original);
     await page.keyPress("Tab");
-    await page.getByRole("button", { name: "Run current map generation", exact: true }).click();
+    await runDuringExportFeedback(page);
     const result = await page.waitForFunction(
       () => {
         const { previewFinished, previewStarted, previewGridBytes, previewError } =
@@ -279,7 +358,7 @@ async function checkStudio(page: Page) {
   });
 }
 
-const browser = await localBrowser.launch({ headless: true });
+const browser = await localBrowser.launch({ headless: true, acceptDownloads: false });
 try {
   const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });
   try {

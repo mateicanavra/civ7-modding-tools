@@ -112,7 +112,7 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
   const exportConfig = useCallback(() => {
     const file = serializeMapConfigFile(canonicalConfig);
     downloadMapConfigFile(file.filename, file.json);
-    toast("Config exported", { variant: "success" });
+    toast("Config exported", { variant: "success", passive: true });
   }, [canonicalConfig, toast]);
 
   const openImport = useCallback(() => importInputRef.current?.click(), []);

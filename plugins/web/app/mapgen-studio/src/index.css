@@ -29,3 +29,9 @@
 
 @source "../../../../../packages/mapgen-studio-ui/src";
 @source not "../../../../../packages/mapgen-studio-ui/src/**/*.stories.{tsx,ts}";
+
+/* Sonner slides toasts below their resting edge on entry and exit. Keep the
+   stack's hit area out of the footer, with half the 16px gap for its shadow. */
+[data-sonner-toaster][data-y-position="bottom"] {
+  clip-path: inset(-100vh -100vw -8px);
+}

@@ -50,7 +50,7 @@ Node version and a local Chrome installation.
 | `bunx nx run mapgen-studio-ui:storybook` | Interactive component workbench on loopback port 6006. |
 | `nx run mapgen-studio-ui:build-storybook` | Packaged stories under `packages/mapgen-studio-ui/dist/storybook`. |
 | `bunx nx run web-mapgen-studio:check:worker` | Check the preview with Web Worker types, without page or Node globals. Included in `check`. |
-| `bunx nx run mapgen-studio:verify:browser` | Build Studio and Storybook, check the worker bundle, then exercise one story and the app with Stagehand. |
+| `bunx nx run mapgen-studio:verify:browser` | Build Studio and Storybook, check the worker bundle, then use Stagehand to exercise the stories and run an offline preview while repeated Export notifications are visible. |
 | `nx run mapgen-studio:test:shared` | Recover a named Save across a daemon restart in the open editor, then start autoplay in the Game bar and stop it through the built CLI. |
 
 The shared check uses **Save & Deploy As** to create “River Trial” in the
