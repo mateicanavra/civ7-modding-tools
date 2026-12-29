@@ -25,7 +25,8 @@ owner for a paused steward.
 landed the published pair at `ac8b3dde4`. Keep the [pinned comparison](workspace-qualification.md#shipping-boundaries-and-the-paired-upgrade)
 separate. A one-line JSDoc correction (`812f13336`) is the only change
 from the original control. Isolate fault injection from the build producer.
-Use the [five integration branches](#integration-boundaries) for the map workflow.
+Qualify the [integration stack through `startup`](#integration-boundaries)
+as one build. Keep later documentation handbacks separate from that identity.
 
 Qualify the [published Habitat 0.38.0 pair](https://github.com/rawr-ai/rawr-hq-template/actions/runs/52397551560)
 separately. [HAB-252](https://linear.app/mateic/issue/HAB-252) established
@@ -35,8 +36,12 @@ Retain independent required-policy coverage. An opaque service cannot be
 tested by calling its hidden constructor.
 
 There are two builds, but only one full caller replay. After the pinned
-comparison, Platform qualifies the integrated build. Only the
-director-accepted artifact set goes to Studio, CLI and Map Operations.
+comparison, Platform qualifies the integrated build. Delivery identifies
+its actual outputs. Only the director-accepted set goes to the callers.
+Run the read-only previews and Controller fixture concurrently. On a shared
+checkout, finish those reads before Save: the real producer can rebuild
+dependencies that the other callers have open. Recheck the original
+inventory both with the new map staged and after removing the fixture.
 
 ```mermaid
 flowchart LR
@@ -44,12 +49,14 @@ flowchart LR
   B["2A. Pinned baseline"] --> I["2B. Integrate and requalify"]
   H["0.38.0: services and consumers"] --> I
   M --> I
-  I --> P["3. Offline preview"]
-  I --> S["4. Shared Save"]
+  I --> D["Identify the outputs"]
+  D --> P["3. Offline preview"]
+  P --> S["4. Shared Save"]
   P --> R["5. Accept the map workflow"]
   S --> R
   F["6. Controller map fixture"] --> V["Verify the integrated Controller"]
-  I --> V
+  D --> V
+  V -->|"Release shared checkout"| S
   V --> L["Live Controller with approval"]
   R --> G["Prove Run in Game with approval"]
   L --> G
@@ -57,7 +64,7 @@ flowchart LR
   classDef proof fill:#19583f,color:#fff,stroke:#83bfa8
   classDef live fill:#805311,color:#fff,stroke:#eeb85e
   class A,B,H,M,I control
-  class P,S,R,F,V proof
+  class D,P,S,R,F,V proof
   class L,G live
 ```
 
@@ -109,7 +116,7 @@ not for new work. Check Git, Graphite and PRs before integration.
 | Root off main | Accountable owner | Preserve |
 | --- | --- | --- |
 | `codex/civ7-habitat-migration-design` | Director | Two documentation branches through `codex/civ7-project-memory`. Reconcile separately from code. |
-| `agent-civ7-integration-projection` | Director for integration; Platform for build | Five branches on `ac8b3dde4`. Keep Delivery's shipping receipts separate. |
+| `agent-civ7-integration-projection` | Director for integration; Platform for build | Seven branches through `startup` on `ac8b3dde4`. Keep Delivery's shipping receipts separate. |
 | `agent-civ7-toolchain-native-nx24` | Director for integration; Platform for build | 48 branches on the path to `b0cb2ec8b`, plus the CLI side leaf below. Main has 14 commits and this path has 172 since `a1418d209`. No blanket restack. |
 
 CLI's `agent-civ7-cli-path-preview` (`c96c7a0b3`) and integrated
@@ -125,9 +132,8 @@ merge candidates merely because their own tests passed.
 [Resource PR #2395](https://github.com/mateicanavra/civ7-modding-tools/pull/2395) merged at `7d0926f96`. It
 pairs [the published 1.5.1 snapshot](https://github.com/mateicanavra/civ7-official-resources/commit/9cca6c6521aa7e5ae2f78d90982acd5d96c2cc18)
 with the API and map-policy projections. All 190 local pre-push tasks passed.
-The candidate still uses `9f6b93e`.
-Preserve its baseline first, then bring both projections across with the
-gitlink. Replay the consumer checks for Donut sea level, Fish as a staple,
+Only the pinned control uses `9f6b93e`. The integrated tree uses the new
+gitlink and both projections. Replay the consumer checks for Donut sea level, Fish as a staple,
 and the changed Ivory and Hides weights. Earlier installed-game evidence
 does not qualify the new build.
 
@@ -158,6 +164,12 @@ All branch names below start with `agent-civ7-integration-`.
    together. A browser without its matching service cannot establish recovery.
 5. `game-api` (`1fed20fce`): use `@civ7/game-api` for generated game
    declarations. Retain `civ7-api-materializer` as the producer, not an alias.
+6. `guide` (`6391af712`): carry the ownership model, project memory and
+   working instructions alongside the product.
+7. `startup`: include Studio's cold preview repair (`e521354ea`) and the
+   [operator guide](../../../OPERATIONAL-FIELD-GUIDE.md#studio-and-mapgen-flow)
+   (`b7812c934`). Build this tip, not the preceding guide. A successful
+   first Run in development does not qualify the distributed worker.
 
 Compare the complete Git tree with the independently composed owner inputs
 before qualification. Retain shipping fixes by behavior: nested recipe
@@ -211,9 +223,12 @@ any lost shipping check, including [authored path coverage](workspace-qualificat
 **Pinned control.** Start at `b0cb2ec8b`. Verify the frozen install,
 empty repeat setup preview, hook, uncached check and local CI against
 the independently retained approval, never an approval copied from the
-candidate. Account for the 374/381 task plans, 130 required targets with
-direct edges, 158 evaluated applications across 46 owners and Effect 4
-throughout the resolved graph. Explain differences by identity, not totals.
+candidate. Account for the 374/381 task plans, 158 evaluated applications
+across 46 owners and Effect 4 throughout the resolved graph. Of 130
+requirements, 128 are direct dependencies of their owner's check. The
+other two are `civ7-cli:build:manifest` and `civ7-cli:build:bin-mode`,
+both direct dependencies of `civ7-cli:build` under the CLI check.
+Explain differences by identity, not totals.
 Testing Design warms an isolated copy of this candidate, removes only the
 `SPIKE.md` target linked by `docs/system/libs/mapgen/MAPGEN.md` and
 requires the hook to fail only on `civ7-workspace:verify:mapgen-docs`.

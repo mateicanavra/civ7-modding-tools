@@ -120,17 +120,22 @@ sight later. If only reveal passes, expose only reveal under its own name.
 
 ## Engine commands: from official files to typed calls
 
+**Share the evidence. Keep execution in each realm.** Neither MapGen nor
+Controller calls the other. When a map script and the game UI use the same
+native method name, qualify each use independently. This applies to reads
+as well as commands.
+
 ```mermaid
 flowchart TD
-    A["Official game files"] --> B["Materializer: source maps and JS"]
+    A["Pinned game files"] --> B["Materializer reads source maps and JS"]
     A --> C["Command IDs and metadata"]
-    B --> D["Observed calls by build and realm"]
+    B --> D["Observed calls and evidence of realm membership"]
     C --> D
-    D --> E{"Signature and realm verified?"}
+    D --> E{"Verified for this build and realm?"}
     E -->|"No"| U["Research inventory only"]
-    E -->|"Yes"| F["Generated civ7-game-api types"]
-    F --> G["Controller service"]
-    G --> H["Native invocation in the game"]
+    E -->|"Yes"| F["Generated type in the matching game-api entry"]
+    F -->|"Map script"| G["Swooper native adapter"]
+    F -->|"Game UI"| H["Controller game operations"]
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
     classDef admitted fill:#216044,color:#fff,stroke:#62cb95
     classDef held fill:#784b0c,color:#fff,stroke:#efbd51
@@ -139,11 +144,73 @@ flowchart TD
     class F,G,H admitted
 ```
 
-Extend the [API materializer](../../../apps/civ7-api-materializer/src/source-maps.ts)
+### What the generator knows
+
+At `1fed20fce`, the [materializer](../../../apps/civ7-api-materializer/src/projection.ts)
+records the build, snapshot digest, declaration sources, diagnostics and
+unresolved dependencies in `@civ7/game-api`. Keep two kinds of evidence
+distinct.
+
+- [Realm membership](../../../apps/civ7-api-materializer/src/realms.ts)
+  starts at official map configuration or UI registrations and follows
+  retained **declaration** edges. Function bodies can use additional modules.
+- [Module resolution](../../../apps/civ7-api-materializer/src/module-resolution.ts)
+  maps selected absolute imports to declarations. The map app selects
+  support modules explicitly. Controller selects ContextManager and its
+  dependencies within the game UI set. Neither path discovers native globals.
+
+### Terrain read across two realms
+
+**Both callers pass two coordinates. A common numeric signature and
+identical semantics remain unverified.** The Base snapshot for 1.5.1.38
+(build 26660673, resources `9cca6c652`) gives these examples under
+`Base/modules/base-standard/`.
+
+| Shipped source | Evidence for `GameplayMap.getTerrainType(x, y)` | Limit |
+| --- | --- | --- |
+| `maps/archipelago.js:225–228` | The map loop compares the result with ocean and coast IDs. | No guarantee about freshness after a terrain write. |
+| `ui/unit-flags/unit-flag-manager.js:397–405` | A game UI helper passes the result to `GameInfo.Terrains.lookup`. | Its loop allows `x == width`. This cannot establish valid bounds or wrapping. |
+| `ui-next/tooltips/plot-tooltip/helpers.js:13–23` | The tooltip also checks `isLake` before labelling a coast as a lake. | Display logic cannot redefine the raw terrain key. This module is outside the game declaration set. |
+
+To reproduce the comparison, match the SHA-256 of `.civ7-source-receipt.json`
+to `provenance.receipt.sourceSnapshot.sourceReceiptSha256`. Parse Base JS
+and embedded TS/TSX with TypeScript 6.0.3. Count direct call expressions
+with the literal receiver and member above. Join each virtual module ID
+to `catalog.realms.{map,game,shell}.moduleIds`.
+
+The 16 JS files each match the call count in their embedded sources.
+Counting each pair once gives **37 calls**, all with two arguments.
+Eight fall in the map set, two in game UI, none in shell and 27 outside
+all three. Nine of those 27 occur in `maps/map-utilities.js`, which
+`map-resolution.json` explicitly resolves. Missing membership leaves
+the realm unresolved. These counts exclude aliases and dynamic selectors.
+
+**Why keep the arguments?** In an in-memory copy of embedded
+`maps/archipelago.ts:285`, swapping `iX` and `iY` changed the source digest
+and argument order. The count and TypeScript's `transpileDeclaration`
+output stayed identical with the materializer's compiler options.
+The snapshot detects changed bytes. Recording the ordered expressions
+identifies the changed call even when the declaration stays the same.
+
+**MapGen Core** uses `EngineAdapter`. Studio's worker and the CLI run the
+Swooper recipe headlessly without the daemon or game. The release app runs
+the same recipe with `src/runtime/map-script/adapter.ts` bound to the native
+receiver. Its numeric result is a local expectation. MapGen owns when to
+sample after maintenance and checks river metadata separately from terrain.
+
+**Controller** binds the actual receiver in the current document.
+Keep boot, viewer, observer and bounds checks. Recheck sight before
+reading details and validate each numeric ID and row key. Hidden and
+revealed cells carry no terrain. Discard the sample if the viewer or
+individual visibility changes, even with identical totals. Copying the
+map snapshot's integer coercion here could turn a missing value into zero.
+See **Generating native signatures** in the [migration design](habitat-migration-design.md).
+
+### Extending the evidence
+
+Collect observations from [embedded sources](../../../apps/civ7-api-materializer/src/source-maps.ts)
 before [declaration emit](../../../apps/civ7-api-materializer/src/declaration-emit.ts)
-discards bodies. Publish revision-scoped evidence alongside the
-Game API catalog (`packages/civ7-game-api/src/catalog.ts`). The first output is
-an inventory we can check, not a router generated from strings.
+discards bodies. Keep these observations separate from callable types.
 
 | Source in official Base | What it proves | What it cannot prove |
 | --- | --- | --- |
@@ -168,7 +235,7 @@ the number of commands or supported signatures.
    controls. A module import or name match alone cannot establish a realm.
 3. Emit callable types only with an authoritative signature or independent
    binding evidence for that build and realm. Reject unsupported variants.
-   Test regeneration and drift before letting Controller depend on a call.
+   Test regeneration and drift before either consumer adopts a signature.
    Do not infer a typed native Explore command from its UI label.
 
 ## Controller: discriminate three boundaries

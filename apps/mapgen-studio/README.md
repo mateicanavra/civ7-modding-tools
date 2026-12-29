@@ -147,6 +147,9 @@ the Save or make it safe to repeat.
 **Local preview.** From the repository root, run `nx run mapgen-studio:dev`.
 The editor listens on `127.0.0.1:5173` by default. Editing and generating
 previews in the browser work without a daemon, token or running game.
+To check a cold start, change the generation seed and click **Run** once.
+The preview should reach **Ready** without reloading the page. Vite scans
+both the editor and the preview worker at startup to keep that first run intact.
 
 **Shared operations.** Set the same `CIV7_LOCAL_API_TOKEN` in the environment
 of both the development server and the daemon before starting them. Use a

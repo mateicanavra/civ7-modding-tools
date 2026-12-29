@@ -80,6 +80,14 @@ function browserBoundary(target: "editor" | "preview"): Plugin {
 export default defineConfig(async ({ command }) => ({
   root: fileURLToPath(new URL(".", import.meta.url)),
   plugins: [browserBoundary("editor"), react(), tailwindcss()],
+  // The first Run starts a separate module graph. Scan it alongside the editor
+  // so late dependency optimization cannot reload the page mid-preview.
+  optimizeDeps: {
+    entries: [
+      "index.html",
+      "../../../plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts",
+    ],
+  },
   worker: { plugins: () => [browserBoundary("preview")] },
   resolve: {
     alias: [

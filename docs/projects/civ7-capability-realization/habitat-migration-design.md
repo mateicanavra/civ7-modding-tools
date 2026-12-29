@@ -136,6 +136,38 @@ check provenance against the same source before relying on a declaration.
 Recheck affected symbols in the actual ruleset and realm;
 a matching private method is not a public API.
 
+**Generating native signatures.** Start with the
+[terrain read](native-execution.md#terrain-read-across-two-realms)
+independently of offline map integration. Keep the existing package and
+realm entries. The retired `@civ7/types` combined handwritten globals,
+module declarations and generated river values. Do not restore that
+[ambient surface](SOURCE-RECONCILIATION.md). Map policy tools separately
+derive reusable rules for `@civ7/map-policy` from pinned data and reviewed
+evidence. The daemon's internal oRPC Local API projects shared operations.
+Civ 7 Operations owns their authorization and execution. This work needs
+no additional service, resource or plugin.
+
+1. **Game Knowledge** extends the materializer's source analysis and
+   projection receipt first. Record the build, source span, receiver,
+   ordered arguments, result use and evidence for each realm. Regenerate
+   twice from the pin and compare inventories. Swap two arguments and
+   require the inventory to show the change even when the declaration
+   stays identical. Keep ambiguous calls unverified. This step needs
+   no new public export.
+2. **MapGen and Live Control** qualify their uses independently. For a
+   verified signature, Game Knowledge generates a type only in the matching
+   realm entry. Test that an isolated consumer in an unverified realm
+   cannot use it. If the binding evidence changes, recheck the affected
+   claim before emitting it again. Keep `Civ7GameplayMap` and
+   `Civ7TerrainBuilder` local wherever proof is missing.
+3. **Each consumer** adopts only the verified members it uses. Preserve
+   headless preview and the release adapter's readback checks. For
+   Controller, retain receiver and visibility checks in
+   `game/model/policy/{native,map-grid}.ts` and challenge them in
+   `apps/civ7-controller-mod/test/runtime/realm.test.ts` by changing sight
+   during method lookup. Fixtures prove refusal behavior. Native availability
+   still requires independent evidence in the intended build and realm.
+
 **Service shape.** Select [service v8](https://github.com/rawr-ai/rawr-hq-template/tree/2747acd71efaa5b20e13a33c043d23784e0fd05a/.habitat/blueprints/service/versions/8)
 in `services/{civ7-controller,civ7-play,civ7-operations}/habitat.toml`.
 Move the [client surfaces and consumers](#service-and-caller-contracts)

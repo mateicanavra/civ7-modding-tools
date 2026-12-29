@@ -67,13 +67,30 @@ comment. The corrected hook passed 374 tasks. Removing only the linked
 `civ7-workspace:verify:mapgen-docs` and named the broken link from
 `MAPGEN.md`. Restoring the exact bytes passed all 374 tasks. This proves
 the link check observes the missing target, not that every check is sound.
+Nx history recorded a fresh execution of that validator on all three
+hook runs, including the failure with 290 cache hits. Both the isolated
+repair and the build producer passed the uncached check at `812f13336`.
+The producer ran all 374 planned tasks, with 976 direct edges, 27 Effect
+diagnostics and 158 evaluated applications across 46 owners.
 
 **Integrated inputs.** The five [reviewed trees](migration-resumption.md#integration-boundaries)
 end at `1fed20fce` (tree `90a7ef922`). The independent approval changes
 the three service declarations and blueprint assets to v8, then maps the
 generated API owner to `civ7-game-api`, including its contract target and
 four affected policy overlays. All 1,006 generated files are unchanged by
-the rename. Check owner and target identities, not just the totals.
+the rename. Include the guide at `6391af712` and the Studio startup fix.
+Compare project, target, root and direct dependency identities, not
+just the totals. For policy results match owner, instance, rule, runner,
+lane and lock status. Only the three sets of nine service rules and the
+Game API owner and instance change names. The materializer does not.
+
+**Studio cold start.** With no token or daemon, the first Run at
+`6391af712` triggered a page reload and a generation error, even without
+hot edits. Scanning both the editor and worker at startup (`e521354ea`)
+let the first Run reach Ready twice. A fresh frozen installation retained
+seed 7331 through hot updates and returned the same 84 by 54 grid as the
+run without edits. The configuration test checks both entry paths. Only
+the browser run tests reload and completion. Neither proves engine fidelity.
 
 The [published 0.37.1 pair](https://github.com/rawr-ai/rawr-hq-template/actions/runs/52350364384)
 has two different consumers. These are the last observations **before**
