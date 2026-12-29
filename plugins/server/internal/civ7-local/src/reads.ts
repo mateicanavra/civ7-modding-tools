@@ -5,10 +5,9 @@ import {
   Civ7SignedIntSeedSchema,
 } from "@civ7/map-policy/setup";
 import { mapConfigEnvelopeSchema } from "@civ7/mapgen-config";
-import type { RecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
 import { savedSetupConfigRef } from "@civ7/studio-run-workspace/launch-envelope";
 import { standard } from "@habitat-ai/sdk/service/schema";
-import { eventIterator, oc, type } from "@orpc/contract";
+import { eventIterator, oc } from "@orpc/contract";
 import { Refine, type Static, Type } from "typebox";
 
 const setupObservedScalarSchema = Type.Union([
@@ -245,7 +244,6 @@ const read = oc.errors({
 /** Public read models; adapters to local files and the game stay at the application. */
 export interface HostReads {
   mapConfigs(): Promise<Static<typeof mapConfigs>>;
-  recipeDag(input: { recipeId: string }): Promise<RecipeDag>;
   setupCatalog(input: Record<string, never>): Promise<Static<typeof catalog>>;
   savedConfigs(input: Record<string, never>): Promise<Static<typeof savedConfigsOutputSchema>>;
   setupConfig(input: Record<string, never>): Promise<Static<typeof setup>>;
@@ -257,12 +255,6 @@ export type LiveEvent = Static<typeof live>;
 export const readContract = {
   authoring: {
     mapConfigs: read.input(empty).output(standard(mapConfigs)),
-    recipeDag: read
-      .errors({ NOT_FOUND: { status: 404, message: "Unknown recipe." } })
-      .input(
-        standard(Type.Object({ recipeId: Type.String({ minLength: 1, maxLength: 200 }) }, closed))
-      )
-      .output(type<RecipeDag>()),
   },
   control: {
     setupConfig: read.input(empty).output(standard(setup)),

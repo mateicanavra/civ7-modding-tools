@@ -29,7 +29,9 @@
         "{projectRoot}/dist/recipes/standard.defaults.json",
         "{projectRoot}/dist/recipes/standard.d.ts",
         "{projectRoot}/dist/recipes/standard-artifacts.js",
-        "{projectRoot}/dist/recipes/standard-artifacts.d.ts"
+        "{projectRoot}/dist/recipes/standard-artifacts.d.ts",
+        "{projectRoot}/dist/recipes/standard-dag.js",
+        "{projectRoot}/dist/recipes/standard-dag.d.ts"
       ],
       "options": {
         "cwd": "packages/swooper-physics"

@@ -96,7 +96,11 @@ The check verifies that the Run still shows its own request and diagnostics
 with **Draft edited** visible. In Studio, the check runs the built preview,
 verifies that a binary grid reaches the editor and waits for the editor
 to return to Ready. It compares the displayed preview limits with the
-worker's report. The same shipped worker
+worker's report. Opening **Pipeline** twice must load the graph once and
+preserve the edited seed, map canvas, selected stage and expanded steps.
+The check repeats this switch with a proxy that refuses requests locally
+to verify the connection error leaves both tabs usable.
+The same shipped worker
 must change both river-class and projected-mask grids for Earthlike Tiny at
 dense river settings, then recover the original grids at normal density.
 This tests the offline path, not native equivalence. Missing worker and RPC
@@ -109,7 +113,14 @@ explicit and uncached; it is not a dependency of the ordinary check.
 Use **Run** in the footer to preview the map offline. In **Offline preview**,
 use **File** to import or export a complete config. Studio keeps local setup
 and seed controls and makes no Local API requests. Project maps, saved game
-configurations, Pipeline, Save & Deploy and live controls require the proxy.
+configurations, Save & Deploy and live controls require the proxy.
+
+Open **Pipeline** to inspect the authored dependencies of the selected
+recipe, including its stages, steps and artifact diagnostics. Studio loads
+the graph shipped with the preview worker on first use, with or without
+the proxy. If that graph is missing or belongs to another recipe, Pipeline
+reports it as unavailable. Switch back to **Map** to continue with the same
+draft and preview.
 
 With the proxy, expand the Game bar to see **Run in Game** marked
 **Unavailable**. The

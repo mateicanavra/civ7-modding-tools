@@ -7,7 +7,6 @@ import {
 } from "@civ7/studio-run-workspace/launch-envelope";
 import type { Static } from "typebox";
 import { Check } from "typebox/value";
-import { readRecipeDag } from "./recipe-dag.js";
 import { loadCiv7SetupCatalog } from "./setup-catalog.js";
 import { mapConfigDirectory, readMapConfigs } from "./swooper-map-config-source.js";
 
@@ -39,9 +38,6 @@ export function createHostReads({ repoRoot, appResourcesRoot, savedConfigsRoot }
   return {
     mapConfigs() {
       return readMapConfigs(mapConfigDirectory(repoRoot));
-    },
-    async recipeDag({ recipeId }: { recipeId: string }) {
-      return readRecipeDag(recipeId);
     },
     async setupCatalog(_input: Record<string, never>) {
       const catalog = await loadCiv7SetupCatalog({ repoRoot, appResourcesRoot });

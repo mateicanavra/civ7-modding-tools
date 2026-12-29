@@ -18,7 +18,6 @@
   "dependencies": {
     "@civ7/map-policy": "workspace:*",
     "@civ7/mapgen-config": "workspace:*",
-    "@civ7/mapgen-core": "workspace:*",
     "@civ7/operations": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
     "@habitat-ai/sdk": "0.38.1",

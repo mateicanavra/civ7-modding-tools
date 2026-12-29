@@ -133,6 +133,7 @@ const recipeArtifacts: RecipeArtifacts = {
   configSchema: Type.Object({}),
   defaultCanonicalConfig: getRecipeDefaultCanonicalConfig("standard"),
   catalogConfigs: [],
+  loadDag: vi.fn(),
   uiMeta: {
     namespace: "test",
     recipeId: "test-recipe",

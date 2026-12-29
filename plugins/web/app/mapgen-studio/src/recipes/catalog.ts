@@ -1,4 +1,5 @@
 import { type MapConfigEnvelope, snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
+import type { RecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
 import type { XSchema } from "typebox/schema";
 
 export type StudioRecipeId = string;
@@ -33,6 +34,8 @@ export type RecipeArtifacts = Readonly<{
   catalogConfigs: ReadonlyArray<MapConfigEnvelope>;
   /** UI-facing stage metadata derived from the authored recipe source. */
   uiMeta: StudioRecipeUiMeta;
+  /** Load only the graph data shipped alongside this recipe's preview worker. */
+  loadDag: () => Promise<RecipeDag>;
   /** Applies recipe-owned semantic admission without rebuilding the envelope. */
   admitCanonicalConfig: (config: MapConfigEnvelope) => MapConfigEnvelope;
 }>;
@@ -81,6 +84,7 @@ export const STUDIO_RECIPE_ARTIFACTS: readonly RecipeArtifacts[] = [
     defaultCanonicalConfig: standardDefaultCanonicalConfig,
     catalogConfigs: standardCatalogConfigs,
     uiMeta: swooperStandardUiMeta,
+    loadDag: async () => (await import("./standard-dag")).standardRecipeDag,
     admitCanonicalConfig: (config) =>
       validateStandardMapConfigSnapshotForSchema(config, swooperStandardConfigSchema),
   },
@@ -108,8 +112,22 @@ export function getRecipeArtifacts(recipeId: StudioRecipeId): RecipeArtifacts {
   return recipe;
 }
 
-/** Returns the namespaced identity used only by the presentation DAG service. */
+/** Namespaced identity of the registered recipe's authored graph. */
 export function getRecipeDagId(recipeId: StudioRecipeId): string {
   const { namespace, recipeId: authoredRecipeId } = getRecipeArtifacts(recipeId).uiMeta;
   return `${namespace}/${authoredRecipeId}`;
+}
+
+/** Never present a different recipe's graph under the current preview. */
+export async function loadRecipeDag(recipeId: StudioRecipeId): Promise<RecipeDag> {
+  const recipe = getRecipeArtifacts(recipeId);
+  const dag = await recipe.loadDag();
+  if (
+    dag?.recipeKey !== getRecipeDagId(recipeId) ||
+    dag.recipeId !== recipe.uiMeta.recipeId ||
+    dag.namespace !== recipe.uiMeta.namespace
+  ) {
+    throw new Error("The bundled pipeline does not match the selected recipe.");
+  }
+  return dag;
 }

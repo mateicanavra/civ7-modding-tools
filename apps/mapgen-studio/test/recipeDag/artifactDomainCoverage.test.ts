@@ -1,26 +1,13 @@
-import { buildRecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
 import { parseArtifactPresentation } from "@civ7/mapgen-studio-ui";
-import { swooperStudioRecipeDagSources } from "@swooper/swooper-physics/standard/dag";
 import { describe, expect, it } from "vitest";
-import { getRecipeDagId, STUDIO_RECIPE_ARTIFACTS } from "@/recipes/catalog";
-
-function recipeDag(recipeKey: string) {
-  const source = swooperStudioRecipeDagSources.find((source) => source.id === recipeKey);
-  if (!source) throw new Error("Missing authored recipe DAG: " + recipeKey);
-  return buildRecipeDag({
-    namespace: source.namespace,
-    recipeId: source.recipeId,
-    recipeKey,
-    title: source.title,
-    stages: source.stages,
-  });
-}
+import { getRecipeDagId, loadRecipeDag, STUDIO_RECIPE_ARTIFACTS } from "@/recipes/catalog";
 
 describe("recipe DAG artifact domain coverage", () => {
   it.each(STUDIO_RECIPE_ARTIFACTS)(
     "preserves the authored stage and step order for $id",
     async ({ id, uiMeta }) => {
-      const dag = recipeDag(getRecipeDagId(id));
+      const dag = await loadRecipeDag(id);
+      expect(dag.recipeKey).toBe(getRecipeDagId(id));
       expect(uiMeta.stages.length).toBeGreaterThan(0);
       const order = (stage: { stageId: string; steps: readonly { fullStepId: string }[] }) => ({
         stage: stage.stageId,
@@ -31,9 +18,8 @@ describe("recipe DAG artifact domain coverage", () => {
   );
 
   it("classifies every bundled standard recipe artifact into a semantic icon domain", async () => {
-    const recipeDagId = getRecipeDagId("standard");
-    expect(recipeDagId).toBe("mod-swooper-maps/standard");
-    const dag = recipeDag(recipeDagId);
+    const dag = await loadRecipeDag("standard");
+    expect(dag.recipeKey).toBe("mod-swooper-maps/standard");
     const artifactIds = new Set<string>();
     for (const stage of dag.stages) {
       for (const artifact of stage.artifactRequires) artifactIds.add(artifact.id);

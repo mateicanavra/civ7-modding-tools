@@ -1,4 +1,4 @@
-import { buildRecipeDag, collectOperations, deriveRecipeConfigSchema } from "@civ7/mapgen-core/authoring";
+import { collectOperations, deriveRecipeConfigSchema } from "@civ7/mapgen-core/authoring";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
 import { projectSwooperMapConfigCatalog, serializeSwooperMapConfig } from "../../src/authoring/index";
@@ -13,7 +13,7 @@ import {
   validateCanonicalMapConfig,
 } from "../../src/maps/configs/canonical";
 import standardRecipe, { STANDARD_STAGES } from "../../src/recipes/standard/recipe";
-import { swooperStandardRecipeDagStages } from "../../src/recipes/studio-contracts/index.js";
+import { standardRecipeDag } from "../../dist/recipes/standard-dag.js";
 import { createStandardRecipeTestInitialSetup } from "../recipes/swooper-physics-standard/fixtures/standard-recipe.js";
 import { TEST_MAP_SIZE } from "../setup.js";
 
@@ -239,9 +239,7 @@ describe("Shipped map configs", () => {
       "morphology/compute-channel-incision",
       "morphology/compute-channel-topography",
     ]) expect(registry).toHaveProperty(id);
-    const dag = buildRecipeDag({
-      recipeId: "standard", namespace: "mod-swooper-maps", stages: swooperStandardRecipeDagStages,
-    });
+    const dag = standardRecipeDag;
     expect(dag.stages.map(stage => stage.stageId)).not.toContain("morphology-routing");
     expect(dag.edges.some(edge => edge.artifact.id === "artifact:morphology.routing")).toBe(false);
     expect(dag.diagnostics.filter(diagnostic => diagnostic.kind !== "artifact-consumer-missing")).toEqual([]);

@@ -101,7 +101,7 @@ export function StudioShell(props: StudioShellProps) {
   const setExploreLayersExpanded = useViewStore((s) => s.setExploreLayersExpanded);
   const exploreWaterStatsExpanded = useViewStore((s) => s.exploreWaterStatsExpanded);
   const setExploreWaterStatsExpanded = useViewStore((s) => s.setExploreWaterStatsExpanded);
-  const stageView = useViewStore((s) => (hasLocalApi ? s.stageView : "map"));
+  const stageView = useViewStore((s) => s.stageView);
   const setStageView = useViewStore((s) => s.setStageView);
   const configEditingEnabled = useViewStore((s) => s.configEditingEnabled);
   const setConfigEditingEnabled = useViewStore((s) => s.setConfigEditingEnabled);
@@ -144,7 +144,7 @@ export function StudioShell(props: StudioShellProps) {
     recipeDag,
     pipelineExpandedStageIds,
     handlePipelineStageToggle,
-  } = useViewportLayout({ recipe: recipeDagId, stageView });
+  } = useViewportLayout({ recipe: canonicalConfig.recipe, stageView });
 
   const lastRunSnapshot = useRunStore((s) => s.lastRunSnapshot);
   const runInGameSnapshot = useRunStore((s) => s.runInGameSnapshot);
@@ -662,14 +662,22 @@ export function StudioShell(props: StudioShellProps) {
         </RightDock>
       ) : null}
 
-      {hasLocalApi && (
-        <StageViewTabs value={stageView} onValueChange={setStageView} top={panelTop} />
-      )}
+      {/* Keep both tabs reachable while a connection or generation error is visible. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-2"
+        style={{ top: panelTop }}
+      >
+        <StageViewTabs
+          value={stageView}
+          onValueChange={setStageView}
+          top={0}
+          className="pointer-events-auto static translate-x-0"
+        />
+        <ErrorBanner message={error} top={0} className="pointer-events-auto static translate-x-0" />
+      </div>
 
       {header}
       {footer}
-
-      <ErrorBanner message={error} top={panelTop} />
     </div>
   );
 }

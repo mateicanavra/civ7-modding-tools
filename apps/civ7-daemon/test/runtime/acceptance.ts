@@ -40,11 +40,24 @@ try {
     { code: "BAD_REQUEST" }
   );
   await assert.rejects(client.control.setupConfig({}), { code: "SERVICE_UNAVAILABLE" });
-  await assert.rejects(client.authoring.recipeDag({ recipeId: "../injected" }), {
-    code: "NOT_FOUND",
+  await assert.rejects(guest.control.setupCatalog({}), { code: "UNAUTHORIZED" });
+  const resources = join(f.config.repoRoot, ".civ7", "outputs", "resources");
+  await mkdir(resources, { recursive: true });
+  await writeFile(
+    join(resources, "game-speeds.xml"),
+    '<Row GameSpeedType="GAMESPEED_STANDARD" Name="Standard"/>'
+  );
+  const { catalog } = await client.control.setupCatalog({});
+  assert.deepEqual(catalog.gameSpeeds, [{ value: "GAMESPEED_STANDARD", label: "Standard" }]);
+  // A retired route returns a host 404. An unknown recipe used to return a JSON RPC error.
+  const retired = await fetch(daemon.origin + "/rpc/authoring/recipeDag", {
+    method: "POST",
+    headers: { authorization: "Bearer " + f.config.token, "content-type": "application/json" },
+    body: JSON.stringify({ json: { recipeId: "mod-swooper-maps/standard" } }),
+    redirect: "error",
   });
-  const dag = await client.authoring.recipeDag({ recipeId: "mod-swooper-maps/standard" });
-  assert(dag.stages.length > 0);
+  assert.equal(retired.status, 404);
+  assert.match(retired.headers.get("content-type") ?? "", /^text\/plain\b/);
   await assert.rejects(
     client.runInGame.start({
       canonicalConfig,

@@ -111,15 +111,6 @@ export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
               throw errors.SERVICE_UNAVAILABLE();
             }
           }),
-          recipeDag: impl.authoring.recipeDag.handler(async ({ input, errors }) => {
-            try {
-              return await reads.recipeDag(input);
-            } catch (cause) {
-              if (cause instanceof Error && cause.name === "RecipeDagNotFound")
-                throw errors.NOT_FOUND();
-              throw errors.SERVICE_UNAVAILABLE();
-            }
-          }),
         },
         control: {
           setupConfig: impl.control.setupConfig.handler(async ({ errors }) => {

@@ -1,9 +1,13 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "bun:test";
+import { buildRecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
 import { inspectGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import { authoringTargets, projectSwooperMapConfigCatalog } from "../../src/authoring/index.js";
 import { studioRecipeUiMeta } from "../../dist/recipes/standard-artifacts.js";
+import { standardRecipeDag } from "../../dist/recipes/standard-dag.js";
+import shippedRecipe from "../../dist/recipes/standard.js";
+import { standardStageContractManifest } from "../../src/recipes/standard/contract-manifest.js";
 import { compileTypes } from "../../src/tools/generate-studio-recipe-types.js";
 import standardRecipe from "../../src/recipes/standard/recipe.js";
 
@@ -33,6 +37,8 @@ describe("Swooper definition authoring targets", () => {
       "dist/recipes/standard.d.ts",
       "dist/recipes/standard-artifacts.js",
       "dist/recipes/standard-artifacts.d.ts",
+      "dist/recipes/standard-dag.js",
+      "dist/recipes/standard-dag.d.ts",
     ]);
 
     expect(authoringTargets.mapCatalogMetadata.createPlan(configs)).toEqual(catalogPlan);
@@ -70,5 +76,33 @@ describe("Swooper definition authoring targets", () => {
     expect(
       studioRecipeUiMeta.stages.flatMap((stage) => stage.steps.map((step) => step.fullStepId))
     ).toEqual(standardRecipe.recipe.steps.map((step) => step.id));
+  });
+
+  it("ships the complete authored graph in preview execution order", () => {
+    expect(standardRecipeDag).toEqual(buildRecipeDag({
+      recipeId: "standard",
+      namespace: "mod-swooper-maps",
+      title: "Swooper Maps / Standard",
+      stages: standardStageContractManifest,
+    }));
+    expect(standardRecipeDag.recipeKey).toBe(`${studioRecipeUiMeta.namespace}/${studioRecipeUiMeta.recipeId}`);
+    expect(standardRecipeDag.stages.flatMap((stage) => stage.steps.map((step) => step.fullStepId)))
+      .toEqual(shippedRecipe.recipe.steps.map((step) => step.id));
+  });
+
+  it("keeps parallel river artifacts distinct from completion requirements", () => {
+    const rivers = standardRecipeDag.stages.find((stage) => stage.stageId === "map-rivers");
+    const plot = rivers?.steps.find((step) => step.stepId === "plot-rivers");
+    expect(plot?.completionRequires).toContain("completion:map.elevation-built");
+    expect(plot?.completionProvides).toContain("completion:map.rivers-plotted");
+    const networkInputs = standardRecipeDag.edges.filter(
+      ({ from, to }) => from.fullStepId === "mod-swooper-maps.standard.hydrology-hydrography.network"
+        && to.fullStepId === plot?.fullStepId
+    );
+    expect(networkInputs.map(({ artifact }) => artifact.id).sort()).toEqual([
+      "artifact:hydrology.hydrography",
+      "artifact:hydrology.lakePlan",
+      "artifact:morphology.topography",
+    ]);
   });
 });

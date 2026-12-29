@@ -5,13 +5,20 @@ import { resolve } from "node:path";
 import { localBrowser, type Page, Stagehand } from "@browserbasehq/stagehand";
 import { preview } from "vite";
 import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
+import { studioHost, studioProxy } from "../proxy.ts";
 
 // Never borrow the dev server: its /rpc proxy can reach a running game.
-async function inspect(directory: string, check: (origin: string) => Promise<void>) {
+async function inspect(
+  directory: string,
+  check: (origin: string) => Promise<void>,
+  host: "static" | "unavailable" = "static"
+) {
   const server = await preview({
     configFile: false,
     envFile: false,
     appType: "mpa",
+    // The real proxy rejects the empty credential locally before forwarding.
+    plugins: host === "unavailable" ? [studioHost(studioProxy({}))] : [],
     build: { outDir: resolve(directory) },
     preview: { host: "127.0.0.1", port: 0, open: false },
   });
@@ -24,7 +31,15 @@ async function inspect(directory: string, check: (origin: string) => Promise<voi
       if (req.method === "POST" && req.url?.startsWith("/rpc/")) rpcPosts.push(req.url);
     });
     await check(`http://127.0.0.1:${address.port}`);
-    assert.deepEqual(rpcPosts, [], "The static preview tried to contact a daemon");
+    if (host === "static") {
+      assert.deepEqual(rpcPosts, [], "The static preview tried to contact a daemon");
+    } else {
+      assert.deepEqual([...new Set(rpcPosts)].sort(), [
+        "/rpc/control/savedConfigs",
+        "/rpc/control/setupCatalog",
+        "/rpc/studio/eventsWatch",
+      ]);
+    }
   } finally {
     await server.close();
   }
@@ -248,6 +263,67 @@ async function runDuringExportFeedback(page: Page) {
   assert.equal(result?.click, "trusted", "Run missed click during visible Export feedback");
 }
 
+async function checkPipeline(page: Page) {
+  const chunks = () =>
+    page.evaluate(
+      () =>
+        performance
+          .getEntriesByType("resource")
+          .filter(({ name }) => /\/standard-dag-.+\.js$/.test(name)).length
+    );
+  assert.equal(await chunks(), 0, "Map eagerly loaded the recipe graph");
+  const seed = page.locator('input[aria-label^="Generation seed"]');
+  const original = await seed.inputValue();
+  const draft = original === "5432" ? "5433" : "5432";
+  await seed.fill(draft);
+  await page.keyPress("Tab");
+  await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#map-preview canvas");
+    if (!canvas) throw new Error("Missing preview canvas");
+    canvas.dataset.beforePipeline = "true";
+  });
+  const tab = (name: string) =>
+    page.locator(`[aria-label="Stage view"] button[aria-label="${name}"]`);
+  const graph = '[aria-label="Recipe dependency graph for mod-swooper-maps/standard"]';
+  const stage = graph + ' [data-stage-id="hydrology-hydrography"]';
+  const expanded = stage + '[data-stage-expanded="true"][data-stage-selected="true"]';
+  for (const first of [true, false]) {
+    await tab("Pipeline").click();
+    assert(await page.waitForSelector(stage, { timeout: 10000 }));
+    if (first) {
+      await page.evaluate((selector) => {
+        document.querySelector(selector)?.scrollIntoView({ block: "center", inline: "center" });
+      }, stage);
+      await page.locator(stage + " button[aria-expanded]").click();
+    }
+    assert(await page.waitForSelector(expanded, { timeout: 5000 }));
+    assert.equal(await chunks(), 1, "Expected one graph load across both activations");
+    await tab("Map").click();
+    assert(
+      await page.waitForSelector('[aria-label="Map preview"] canvas[data-before-pipeline]', {
+        timeout: 5000,
+      })
+    );
+    assert.equal(await seed.inputValue(), draft, "Switching views changed the draft");
+  }
+  await seed.fill(original);
+  await page.keyPress("Tab");
+  console.log("Studio: Pipeline loaded once and kept the draft, map canvas and expanded selection");
+}
+
+async function checkUnavailableProxy(page: Page) {
+  await inspect(
+    "dist",
+    async (origin) => {
+      await page.goto(origin);
+      assert(await page.waitForSelector('[role="alert"]', { timeout: 15000 }));
+      await checkPipeline(page);
+      console.log("Studio: both tabs remained usable during a proxy outage");
+    },
+    "unavailable"
+  );
+}
+
 async function checkStudio(page: Page) {
   await inspect("dist", async (origin) => {
     // This isolated preview has neither an RPC host nor a missing-asset fallback.
@@ -358,6 +434,7 @@ async function checkStudio(page: Page) {
     for (const name of ["Connect to live game", "Save & Deploy"]) {
       assert.equal(await page.getByRole("button", { name, exact: true }).count(), 0);
     }
+    await checkPipeline(page);
     await checkRiverDensity(page);
     console.log(
       `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`
@@ -370,7 +447,7 @@ try {
   const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });
   try {
     await browser.context.setDomainPolicy({ allowedDomains: ["127.0.0.1"] });
-    for (const check of [checkStory, checkStudio]) {
+    for (const check of [checkStory, checkStudio, checkUnavailableProxy]) {
       const page = await browser.context.newPage();
       try {
         await page.setViewportSize(1440, 1000);

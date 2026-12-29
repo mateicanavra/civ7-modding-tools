@@ -18,8 +18,8 @@
       "import": "./dist/recipes/standard-artifacts.js"
     },
     "./standard/dag": {
-      "types": "./src/recipes/studio-contracts/index.ts",
-      "import": "./src/recipes/studio-contracts/index.ts"
+      "types": "./dist/recipes/standard-dag.d.ts",
+      "import": "./dist/recipes/standard-dag.js"
     },
     "./standard/map-config": {
       "types": "./src/maps/configs/index.ts",
