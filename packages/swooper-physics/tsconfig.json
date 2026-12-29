@@ -1,10 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "paths": {
-      "@civ7/adapter": ["../civ7-adapter/src/index.ts"],
-      "@civ7/map-policy": ["../civ7-map-policy/src/index.ts"]
-    },
     "outDir": "./dist",
     "rootDir": "../..",
     "declaration": false,
