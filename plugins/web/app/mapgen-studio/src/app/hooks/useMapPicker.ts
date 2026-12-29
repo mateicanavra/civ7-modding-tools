@@ -12,7 +12,7 @@ type View =
   | { kind: "choose"; project: "idle" | "loading" | "error" | Snapshot }
   | ({ kind: "confirm" } & Selection);
 
-// Each choice closes over one admitted copy. Never resolve a displayed name or ID a second time.
+/** Open the exact bundled or project copy the author confirmed, without resolving its name or ID again. */
 export function useMapPicker(
   draft: MapConfigEnvelope,
   bundled: readonly MapConfigEnvelope[],
