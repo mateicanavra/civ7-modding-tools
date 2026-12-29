@@ -39,7 +39,7 @@ try {
     console.log(JSON.stringify({ origin: fixture.daemon.origin }));
     const { requestId } = await receive("deploying");
     assert(typeof requestId === "string" && requestId.length > 0);
-    const originalId = await fixture.verifyHeld(requestId);
+    const issuer = await fixture.verifyHeld(requestId);
     const { origin } = fixture.daemon;
     const config = { ...fixture.config, port: Number(new URL(origin).port) };
     // Shutdown ends the original event stream before the held producer can
@@ -51,7 +51,7 @@ try {
     assert.equal(replacement.origin, origin);
     const restored = fixture.connect(replacement.origin);
     const state = await restored.operations.current({});
-    assert.notEqual(state.serverInstanceId, originalId);
+    assert.notEqual(state.serverInstanceId, issuer.serverInstanceId);
     assert.equal(state.saveDeploy.active, null);
     assert.deepEqual(await readdir(fixture.catalog), ["river-trial.config.json"]);
     const canonicalConfig: unknown = JSON.parse(await readFile(fixture.source, "utf8"));
@@ -61,13 +61,16 @@ try {
     // A fresh path alone cannot distinguish creating a resource from updating it.
     const receipt = await restored.saveDeploy.status({
       requestId,
-      expected: { intent: "create", canonicalConfig },
+      expected: { intent: "create", canonicalConfig, origin: issuer },
     });
     assert.equal(receipt.requestId, requestId);
     assert.equal(receipt.status, "complete");
     assert.deepEqual(state.saveDeploy.recent, [receipt]);
     await assert.rejects(
-      restored.saveDeploy.status({ requestId, expected: { intent: "current", canonicalConfig } }),
+      restored.saveDeploy.status({
+        requestId,
+        expected: { intent: "current", canonicalConfig, origin: issuer },
+      }),
       { code: "NOT_FOUND" }
     );
     assert.equal(peer.connections(), 0);

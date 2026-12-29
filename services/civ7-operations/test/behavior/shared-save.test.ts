@@ -97,7 +97,6 @@ test("a stale first read during identical simultaneous admissions never schedule
   let binds = 0;
   const peer = boot({
     ...host,
-    identity: peerIdentity,
     ownership: {
       async tryAcquire(target, key) {
         const lease = await host.ownership.tryAcquire(target, key);
@@ -183,9 +182,11 @@ test("status proves the exact submitted Save after restart without admitting any
   const peer = boot({ ...host, identity: peerIdentity })();
   const actions = [...calls],
     records = Array.from(disk.values());
-  const expected = { intent: save.intent, canonicalConfig: save.canonicalConfig };
-  expect(await peer.saveDeploy.status({ ...key, expected })).toEqual(original);
+  const { requestId, ...expected } = save;
+  expect(await peer.saveDeploy.status({ requestId, expected })).toEqual(original);
   for (const changed of [
+    { ...expected, origin: { ...save.origin, serverStartedAt: "later" } },
+    { ...expected, origin: { ...save.origin, serverInstanceId: "other" } },
     { ...expected, intent: "create" as const },
     { ...expected, canonicalConfig: { ...expected.canonicalConfig, config: { water: 0.8 } } },
   ]) {
@@ -199,4 +200,47 @@ test("status proves the exact submitted Save after restart without admitting any
   expect(await peer.saveDeploy.status(key)).toEqual(original);
   expect(calls).toEqual(actions);
   expect(Array.from(disk.values())).toEqual(records);
+});
+
+test("a replacement cannot admit a stale Save or substitute its own identical receipt", async () => {
+  const a = fixture();
+  const b = fixture();
+  const peer = b.boot({
+    ...b.host,
+    identity: peerIdentity,
+    target: { ...b.host.target, installation: "other-mods" },
+  })();
+  const { requestId, ...expected } = save;
+  const conflict = { code: "CONFLICT", data: { requestId, beforeWrite: true } };
+  // The daemon changed between the editor reading current and its POST.
+  for (const origin of [
+    save.origin,
+    { ...peerIdentity, serverInstanceId: save.origin.serverInstanceId },
+    { ...peerIdentity, serverStartedAt: save.origin.serverStartedAt },
+  ]) {
+    await expect(peer.saveDeploy.start({ ...save, origin })).rejects.toMatchObject(conflict);
+  }
+  expect(b.calls).toEqual([]);
+  expect(b.disk.size).toBe(0);
+
+  await a.client.saveDeploy.start(save);
+  const original = await until(
+    () => a.client.saveDeploy.status({ requestId, expected }),
+    (r) => r.status === "complete"
+  );
+  const local = { ...expected, origin: peerIdentity };
+  await peer.saveDeploy.start({ requestId, ...local });
+  const other = await until(
+    () => peer.saveDeploy.status({ requestId, expected: local }),
+    (r) => r.status === "complete"
+  );
+  expect(other).toEqual(original);
+  expect((await peer.operations.current({})).saveDeploy.recent).toEqual([original]);
+  const before = [...b.calls];
+  await expect(peer.saveDeploy.status({ requestId, expected })).rejects.toMatchObject({
+    code: "NOT_FOUND",
+  });
+  await expect(peer.saveDeploy.start(save)).rejects.toMatchObject(conflict);
+  expect(b.calls).toEqual(before);
+  expect(b.calls.filter((step) => step === "stable")).toHaveLength(1);
 });

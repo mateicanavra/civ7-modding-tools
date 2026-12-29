@@ -27,20 +27,20 @@ import { getRecipeArtifacts } from "@/recipes/catalog";
 import { completeStatus, failedStatus, runningStatus } from "../mapConfigSave/fixtures";
 
 const canonicalConfig = getRecipeDefaultCanonicalConfig("standard");
+const origin = { serverInstanceId: "source", serverStartedAt: "2026-06-01T00:00:00Z" };
 const submit = vi.mocked(saveRepoBackedConfig);
 const saveRpc = vi.mocked(orpcClient.saveDeploy.start);
 const statusRpc = vi.mocked(orpcClient.saveDeploy.status);
 
 function makeArgs(over: Partial<UseSaveDeployArgs> = {}): UseSaveDeployArgs {
   return {
-    documentGeneration: 1,
+    getDocument: vi.fn(() => ({ documentGeneration: 1, canonicalConfig })),
     setSaveDeployOperation: vi.fn(),
     saveDeployOperation: null,
     setPendingSaveId: vi.fn(),
     saveDeployRunning: false,
     browserRunning: false,
     runInGameRunning: false,
-    canonicalConfig,
     installCanonicalConfig: vi.fn(),
     adoptSavedBaseline: vi.fn(),
     toast: vi.fn(),
@@ -53,8 +53,7 @@ function currentOperations(
 ): StudioOperationsCurrent {
   return {
     ok: true,
-    serverInstanceId: "source",
-    serverStartedAt: "2026-06-01T00:00:00Z",
+    ...origin,
     observedAt: "2026-06-01T00:00:01Z",
     runInGame: { active: null, recent: [] },
     saveDeploy,
@@ -122,8 +121,8 @@ describe("useSaveDeploy config ownership", () => {
       const receipt = { ...failedStatus(requestId), deployed: true, safeFailureCategory: category };
       const snapshot = currentOperations({ active: null, recent: [receipt] });
       await act(async () => {
+        statusRpc.mockResolvedValueOnce(receipt);
         result.current.reconcileSaveDeploy(snapshot);
-        result.current.observeSaveDeploy(receipt);
         await saving;
       });
       expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
@@ -216,7 +215,7 @@ describe("useSaveDeploy config ownership", () => {
     async (outcome) => {
       const response = deferred<MapConfigSaveDeployStatus>();
       saveRpc.mockReturnValue(response.promise);
-      const { result, props, rerender } = setup();
+      const { result, props } = setup();
       let save: Promise<void> | undefined;
 
       await act(async () => {
@@ -233,7 +232,10 @@ describe("useSaveDeploy config ownership", () => {
       if (!alternate) throw new Error("Expected a standard recipe catalog config");
       const edited = replaceCanonicalConfig(canonicalConfig, alternate.config);
       if (!edited) throw new Error("Expected the edited canonical config to remain valid");
-      rerender({ ...props, canonicalConfig: edited });
+      vi.mocked(props.getDocument).mockReturnValue({
+        documentGeneration: 1,
+        canonicalConfig: edited,
+      });
 
       await act(async () => {
         const id = submit.mock.calls[0]![0].requestId;
@@ -288,11 +290,14 @@ describe("useSaveDeploy config ownership", () => {
     act(() => {
       setSaveDeployOperation(null);
       setSaveDeployOperation(completeStatus(requestId));
-      result.current.observeSaveDeploy(completeStatus(requestId));
+      statusRpc.mockResolvedValueOnce(completeStatus(requestId));
+      result.current.reconcileSaveDeploy(
+        currentOperations({ active: null, recent: [completeStatus(requestId)] })
+      );
     });
     await act(async () => {
-      response.resolve(failedStatus(requestId));
       await save;
+      response.resolve(failedStatus(requestId));
     });
 
     expect(operation).toEqual(completeStatus(requestId));
@@ -332,7 +337,10 @@ describe("useSaveDeploy config ownership", () => {
 
     await act(async () => {
       setSaveDeployOperation(completeStatus(requestId));
-      result.current.observeSaveDeploy(completeStatus(requestId));
+      statusRpc.mockResolvedValueOnce(completeStatus(requestId));
+      result.current.reconcileSaveDeploy(
+        currentOperations({ active: null, recent: [completeStatus(requestId)] })
+      );
       response.resolve(runningStatus(requestId));
       await save;
     });
@@ -364,7 +372,10 @@ describe("useSaveDeploy config ownership", () => {
     });
 
     await act(async () => {
-      result.current.observeSaveDeploy(completeStatus(requestId));
+      statusRpc.mockResolvedValueOnce(completeStatus(requestId));
+      result.current.reconcileSaveDeploy(
+        currentOperations({ active: null, recent: [completeStatus(requestId)] })
+      );
       await save;
     });
     expect(props.toast).toHaveBeenCalledWith("Config saved and deployed.", {
@@ -398,12 +409,15 @@ describe("useSaveDeploy config ownership", () => {
     async (mode) => {
       const response = deferred<MapConfigSaveDeployStatus>();
       saveRpc.mockReturnValue(response.promise);
-      const { result, props, rerender } = setup();
+      const { result, props } = setup();
       const save =
         mode === "as"
           ? result.current.handleSaveDialogConfirm({ name: "Saved copy" })
           : result.current.handleSaveToCurrent();
-      rerender({ ...props, documentGeneration: 2, canonicalConfig: { ...canonicalConfig } });
+      vi.mocked(props.getDocument).mockReturnValue({
+        documentGeneration: 2,
+        canonicalConfig: { ...canonicalConfig },
+      });
       const [{ requestId }] = submit.mock.calls[0]!;
       await act(async () => {
         response.resolve(completeStatus(requestId));
@@ -416,7 +430,7 @@ describe("useSaveDeploy config ownership", () => {
 
   it("matches retained A, not active C or the first receipt, after the response is lost", async () => {
     saveRpc.mockRejectedValue(new Error("connection lost"));
-    const { result, props, rerender } = setup();
+    const { result, props } = setup();
     const save = result.current.handleSaveToCurrent();
     await act(async () => {
       await Promise.resolve();
@@ -425,7 +439,10 @@ describe("useSaveDeploy config ownership", () => {
     expect(requestId).toMatch(/^studio-save-deploy-[0-9a-f-]{36}$/);
     const alternate = getRecipeArtifacts("standard").catalogConfigs[0]!;
     const edited = replaceCanonicalConfig(canonicalConfig, alternate.config)!;
-    rerender({ ...props, canonicalConfig: edited });
+    vi.mocked(props.getDocument).mockReturnValue({
+      documentGeneration: 1,
+      canonicalConfig: edited,
+    });
     const receipt = completeStatus(requestId);
     result.current.reconcileSaveDeploy(
       currentOperations({ active: runningStatus(requestId), recent: [] })
@@ -436,9 +453,9 @@ describe("useSaveDeploy config ownership", () => {
       recent: [completeStatus("other"), receipt],
     });
     await act(async () => {
+      statusRpc.mockResolvedValue(receipt);
       result.current.reconcileSaveDeploy(current);
       result.current.reconcileSaveDeploy(current);
-      result.current.observeSaveDeploy(receipt);
       await save;
     });
     expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
@@ -481,42 +498,55 @@ describe("useSaveDeploy config ownership", () => {
       result.current.reconcileSaveDeploy(latest);
     });
     expect(statusRpc.mock.calls).toEqual(
-      Array(3).fill([{ requestId, expected: { intent: "current", canonicalConfig } }])
+      Array(3).fill([{ requestId, expected: { origin, intent: "current", canonicalConfig } }])
     );
     expect(props.adoptSavedBaseline).toHaveBeenCalledOnce();
     expect(saveRpc).toHaveBeenCalledOnce();
   });
 
-  it.each(["missing", "instance", "boot", "no original identity"])(
-    "does not invent a result for %s",
-    async (reason) => {
-      vi.useFakeTimers();
-      saveRpc.mockRejectedValue(new Error("connection lost"));
-      const { result, props } = setup({}, reason !== "no original identity");
-      const save = result.current.handleSaveToCurrent();
-      const [{ requestId }] = submit.mock.calls[0]!;
-      const row = completeStatus(requestId);
-      result.current.reconcileSaveDeploy({
-        ...currentOperations({ active: null, recent: reason === "missing" ? [] : [row] }),
-        ...(reason === "instance" ? { serverInstanceId: "replacement" } : {}),
-        ...(reason === "boot" ? { serverStartedAt: "2026-06-01T01:00:00Z" } : {}),
-      });
-      if (reason !== "missing") result.current.observeSaveDeploy(row);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(300_000);
-        await save;
-      });
-      expect(saveRpc).toHaveBeenCalledTimes(1);
-      expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
-      expect(props.toast).toHaveBeenLastCalledWith(expect.stringContaining("status unknown"), {
-        variant: "info",
-      });
-      if (reason === "missing") {
-        result.current.observeSaveDeploy(row);
-        expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
-      }
+  it("refuses both forms of Save without a verified daemon, including after stream loss", async () => {
+    const { result, props } = setup({}, false);
+    await act(async () => result.current.handleSaveToCurrent());
+    result.current.reconcileSaveDeploy({ ...currentOperations(), serverStartedAt: "" });
+    await act(async () => result.current.handleSaveToCurrent());
+    result.current.reconcileSaveDeploy(currentOperations());
+    result.current.reconcileSaveDeploy(null);
+    await act(async () => result.current.handleSaveDialogConfirm({ name: "New copy" }));
+    expect(submit).not.toHaveBeenCalled();
+    expect(props.toast).toHaveBeenCalledTimes(3);
+    expect(props.toast).toHaveBeenCalledWith(expect.stringContaining("daemon"), {
+      variant: "info",
+    });
+  });
+
+  it.each(["missing", "instance", "boot"])("does not invent a result for %s", async (reason) => {
+    vi.useFakeTimers();
+    saveRpc.mockRejectedValue(new Error("connection lost"));
+    const { result, props } = setup();
+    const save = result.current.handleSaveToCurrent();
+    const [{ requestId }] = submit.mock.calls[0]!;
+    const row = completeStatus(requestId);
+    result.current.reconcileSaveDeploy({
+      ...currentOperations({ active: null, recent: reason === "missing" ? [] : [row] }),
+      ...(reason === "instance" ? { serverInstanceId: "replacement" } : {}),
+      ...(reason === "boot" ? { serverStartedAt: "2026-06-01T01:00:00Z" } : {}),
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300_000);
+      await save;
+    });
+    expect(saveRpc).toHaveBeenCalledTimes(1);
+    expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
+    expect(props.toast).toHaveBeenLastCalledWith(expect.stringContaining("status unknown"), {
+      variant: "info",
+    });
+    if (reason === "missing") {
+      statusRpc.mockResolvedValueOnce(row);
+      await act(async () => result.current.checkSaveStatus!());
+      expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
     }
-  );
+  });
 
   it.each(["queued", "deploying", "not observed"] as const)(
     "releases only the browser wait at timeout (%s) and applies a late receipt once",
@@ -544,7 +574,7 @@ describe("useSaveDeploy config ownership", () => {
       if (row)
         act(() => {
           result.current.ops.setSaveDeployOperation(row);
-          result.current.save.observeSaveDeploy(row);
+          result.current.save.reconcileSaveDeploy(currentOperations({ active: row, recent: [] }));
         });
       if (phase === "deploying") {
         await act(async () => reply.resolve(runningStatus(requestId, "queued")));
@@ -560,10 +590,11 @@ describe("useSaveDeploy config ownership", () => {
       expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
 
       const receipt = completeStatus(requestId);
-      act(() => {
-        result.current.ops.setSaveDeployOperation(receipt);
-        result.current.save.observeSaveDeploy(receipt);
-        result.current.save.observeSaveDeploy(receipt);
+      statusRpc.mockResolvedValue(receipt);
+      await act(async () => {
+        const snapshot = currentOperations({ active: null, recent: [receipt] });
+        result.current.save.reconcileSaveDeploy(snapshot);
+        result.current.save.reconcileSaveDeploy(snapshot);
       });
       expect(result.current.ops.saveDeployRunning).toBe(false);
       expect(props.adoptSavedBaseline).toHaveBeenCalledTimes(1);
@@ -582,6 +613,7 @@ describe("useSaveDeploy config ownership", () => {
         const save = useSaveDeploy({ ...props, ...ops });
         return { ops, save };
       });
+      result.current.save.reconcileSaveDeploy(currentOperations());
       let submitted: Promise<void> | undefined;
       act(() => {
         submitted = result.current.save.handleSaveToCurrent();
@@ -660,7 +692,10 @@ describe("useSaveDeploy config ownership", () => {
       expect(props.setSaveDeployOperation).not.toHaveBeenCalled();
       expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
       await act(async () => {
-        result.current.observeSaveDeploy(completeStatus(requestId));
+        statusRpc.mockResolvedValueOnce(completeStatus(requestId));
+        result.current.reconcileSaveDeploy(
+          currentOperations({ active: null, recent: [completeStatus(requestId)] })
+        );
         await submitted;
       });
       expect(props.adoptSavedBaseline).toHaveBeenCalledOnce();
@@ -670,7 +705,10 @@ describe("useSaveDeploy config ownership", () => {
 
   it("rejects invalid configs before save or deploy", async () => {
     const { result, props } = setup({
-      canonicalConfig: { ...canonicalConfig, config: {} },
+      getDocument: () => ({
+        documentGeneration: 1,
+        canonicalConfig: { ...canonicalConfig, config: {} },
+      }),
     });
 
     await act(async () => result.current.handleSaveToCurrent());

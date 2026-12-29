@@ -1,6 +1,6 @@
 import { safe } from "@orpc/client";
 import { type MapConfigEnvelope, serializeMapConfigEnvelope } from "@swooper/mapgen-config";
-import { orpcClient } from "../../lib/orpc";
+import { orpcClient, type StudioOperationsCurrent } from "../../lib/orpc";
 
 /** Converts a display label to the stable lowercase identifier accepted by save requests. */
 export function toConfigId(label: string): string {
@@ -14,12 +14,13 @@ export function toConfigId(label: string): string {
 
 export type SaveSubmission = {
   requestId: string;
+  origin: Pick<StudioOperationsCurrent, "serverInstanceId" | "serverStartedAt">;
   intent: Parameters<typeof orpcClient.saveDeploy.start>[0]["intent"];
   canonicalConfig: MapConfigEnvelope;
 };
 
-function payload({ intent, canonicalConfig }: SaveSubmission) {
-  return { intent, canonicalConfig: serializeMapConfigEnvelope(canonicalConfig) };
+function payload({ origin, intent, canonicalConfig }: SaveSubmission) {
+  return { origin, intent, canonicalConfig: serializeMapConfigEnvelope(canonicalConfig) };
 }
 
 /** Submits canonical config persistence and deploy intent through the Studio operation API. */

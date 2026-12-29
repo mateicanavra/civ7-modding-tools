@@ -11,9 +11,10 @@ test("a lost Save reply recovers the original receipt beside a newer writer, wit
     () => client.saveDeploy.status({ requestId: save.requestId }),
     (r) => r.status === "complete"
   );
+  const replacement = { serverInstanceId: "replacement", serverStartedAt: "later" };
   const newClient = boot({
     ...host,
-    identity: { serverInstanceId: "replacement", serverStartedAt: "later" },
+    identity: replacement,
   })();
   expect(await newClient.saveDeploy.start(save)).toEqual(original);
   await expect(newClient.saveDeploy.start({ ...save, intent: "create" })).rejects.toMatchObject({
@@ -26,7 +27,7 @@ test("a lost Save reply recovers the original receipt beside a newer writer, wit
     await resume.wait;
     return { deployed: true };
   };
-  await newClient.saveDeploy.start({ ...save, requestId: "newer" });
+  await newClient.saveDeploy.start({ ...save, origin: replacement, requestId: "newer" });
   await copying.wait;
   const view = await newClient.operations.current({});
   expect(view.serverInstanceId).toBe("replacement");
@@ -254,7 +255,8 @@ test("failed Save receipt persistence preserves confirmed effects locally and ca
     ...host,
     identity: { serverInstanceId: "new", serverStartedAt: "later" },
   })();
-  const recovered = await restarted.saveDeploy.status({ requestId: save.requestId });
+  const { requestId, ...expected } = save;
+  const recovered = await restarted.saveDeploy.status({ requestId, expected });
   expect(recovered).toEqual({
     requestId: save.requestId,
     status: "uncertain",
@@ -292,8 +294,8 @@ for (const scenario of ["different source", "legacy record without source"]) {
   test("Save and Run recovery refuses a " + scenario + " without erasing receipts", async () => {
     const { client, host, boot, disk, calls } = fixture();
     await client.saveDeploy.start(save);
-    const expected = { intent: save.intent, canonicalConfig: save.canonicalConfig };
-    const lookup = { requestId: save.requestId, expected };
+    const { requestId: saveId, ...expected } = save;
+    const lookup = { requestId: saveId, expected };
     await until(
       () => client.saveDeploy.status(lookup),
       (v) => v.status === "complete"
@@ -313,10 +315,11 @@ for (const scenario of ["different source", "legacy record without source"]) {
     const original = Array.from(disk.values());
     const target =
       scenario === "different source" ? { ...host.target, source: "repo-b" } : host.target;
+    const replacement = { serverInstanceId: "replacement", serverStartedAt: "later" };
     const peer = boot({
       ...host,
       target,
-      identity: { serverInstanceId: "replacement", serverStartedAt: "later" },
+      identity: replacement,
     })();
     await expect(peer.saveDeploy.status(lookup)).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(peer.saveDeploy.start(save)).rejects.toMatchObject({ code: "CONFLICT" });
@@ -334,7 +337,7 @@ for (const scenario of ["different source", "legacy record without source"]) {
     });
     expect(Array.from(disk.values())).toEqual(original);
     expect(calls.filter((c) => c === "write" || c === "launch")).toEqual(["write", "launch"]);
-    const fresh = { ...save, requestId: "new-save" };
+    const fresh = { ...save, origin: replacement, requestId: "new-save" };
     await peer.saveDeploy.start(fresh);
     const result = await until(
       () => peer.saveDeploy.status({ requestId: fresh.requestId }),

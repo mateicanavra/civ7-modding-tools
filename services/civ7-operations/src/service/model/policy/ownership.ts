@@ -26,6 +26,11 @@ export type Reservation = Pending & { readonly lease: TargetLease };
 export type MapReservation = Reservation & { readonly installation: InstallationLease };
 export type Admission = "ownership" | "dependency-unavailable" | "request-validation";
 
+type Origin = OperationsAdapters["identity"];
+export function sameOrigin(a: Origin, b: Origin) {
+  return a.serverInstanceId === b.serverInstanceId && a.serverStartedAt === b.serverStartedAt;
+}
+
 export class Ownership {
   private writer: Pending | undefined;
   private closed = false;
@@ -71,7 +76,11 @@ export class Ownership {
           snapshot.target.source === this.host.target.source))
     );
   }
-  async lookup(key: OperationKey, actor: string, expectedFingerprint?: string) {
+  async lookup(
+    key: OperationKey,
+    actor: string,
+    expected?: { origin: Origin; fingerprint: string }
+  ) {
     let snapshot = this.local(key);
     if (!snapshot) {
       const record = await this.host.records.read(key);
@@ -80,7 +89,10 @@ export class Ownership {
         this.local(key) ?? (record ? withoutLocalOwner(decode(record).snapshot) : undefined);
     }
     if (!snapshot || !this.matched(snapshot, actor)) return undefined;
-    if (expectedFingerprint !== undefined && snapshot.fingerprint !== expectedFingerprint)
+    if (
+      expected &&
+      (!sameOrigin(snapshot, expected.origin) || snapshot.fingerprint !== expected.fingerprint)
+    )
       return undefined;
     if (expired(snapshot, Date.now())) return "expired" as const;
     return snapshot;

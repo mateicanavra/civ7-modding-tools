@@ -51,7 +51,9 @@ async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerP
     assert.deepEqual(peer.calls, []);
 
     let blocked = false;
+    const { serverInstanceId, serverStartedAt } = await client.operations.current({});
     const save = {
+      origin: { serverInstanceId, serverStartedAt },
       requestId: randomUUID(),
       intent: "current" as const,
       canonicalConfig: serializeMapConfigEnvelope({

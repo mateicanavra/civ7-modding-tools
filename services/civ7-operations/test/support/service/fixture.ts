@@ -34,7 +34,12 @@ export const config = {
   latitudeBounds: { topLatitude: 80, bottomLatitude: -80 },
   config: { water: 0.42 },
 };
-export const save: SaveInput = { requestId: "save-1", intent: "current", canonicalConfig: config };
+export const save: SaveInput = {
+  requestId: "save-1",
+  origin: { serverInstanceId: "server", serverStartedAt: "boot" },
+  intent: "current",
+  canonicalConfig: config,
+};
 export const run: RunInput = {
   canonicalConfig: config,
   seed: "43",

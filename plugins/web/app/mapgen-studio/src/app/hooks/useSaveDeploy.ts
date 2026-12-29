@@ -23,7 +23,6 @@ import {
   type StudioDaemonIdentity,
   sameStudioDaemonIdentity,
 } from "../studioEventRecovery";
-import { useLatestRef } from "./useLatestRef";
 import type { StudioOperations } from "./useStudioOperations";
 import type { ToastFn } from "./useToast";
 
@@ -33,7 +32,6 @@ type Terminal = Extract<MapConfigSaveDeployStatus, { status: "complete" | "faile
 
 type PendingSave = {
   submission: SaveSubmission;
-  origin: StudioDaemonIdentity | null;
   lookup: number;
   onSaved(): void;
   stopWaiting(status?: Terminal): void;
@@ -41,14 +39,14 @@ type PendingSave = {
 };
 
 export type UseSaveDeployArgs = {
-  documentGeneration: number;
+  /** A store edit or import can precede the next React render. */
+  getDocument(): Pick<AuthoringState, "documentGeneration" | "canonicalConfig">;
   saveDeployOperation: StudioOperations["saveDeployOperation"];
   setPendingSaveId: StudioOperations["setPendingSaveId"];
   setSaveDeployOperation: StudioOperations["setSaveDeployOperation"];
   saveDeployRunning: StudioOperations["saveDeployRunning"];
   browserRunning: boolean;
   runInGameRunning: StudioOperations["runInGameRunning"];
-  canonicalConfig: MapConfigEnvelope;
   /**
    * Whole-envelope install for save-as-new identity adoption. When working
    * values changed during the save, the install receives those latest values;
@@ -69,7 +67,6 @@ export type UseSaveDeployResult = {
   /** Only the validated hello/current pair can establish the source of future events. */
   reconcileSaveDeploy(current: StudioOperationsCurrent | null): void;
   checkSaveStatus?: () => Promise<void>;
-  observeSaveDeploy(status: MapConfigSaveDeployStatus): void;
   saveDialogState: { open: boolean; name: string; description?: string };
   openSaveDialog: (seed?: { name?: string; description?: string }) => void;
   closeSaveDialog: () => void;
@@ -82,14 +79,13 @@ export type UseSaveDeployResult = {
 /** Tracks the editor's pending save. Only the daemon can admit or finish an operation. */
 export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
   const {
-    documentGeneration,
+    getDocument,
     saveDeployOperation,
     setPendingSaveId,
     setSaveDeployOperation,
     saveDeployRunning,
     browserRunning,
     runInGameRunning,
-    canonicalConfig,
     installCanonicalConfig,
     adoptSavedBaseline,
     toast,
@@ -102,8 +98,6 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
   const pendingRef = useRef<PendingSave | null>(null);
   const [needsStatus, setNeedsStatus] = useState(false);
   const daemonRef = useRef<StudioDaemonIdentity | null>(null);
-  const generationRef = useLatestRef(documentGeneration);
-  const canonicalConfigRef = useLatestRef(canonicalConfig);
 
   useEffect(
     () => () => {
@@ -158,20 +152,6 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
     [toast]
   );
 
-  const observeSaveDeploy = useCallback(
-    (status: MapConfigSaveDeployStatus) => {
-      const pending = pendingRef.current;
-      if (
-        pending &&
-        isSaveDeployTerminal(status) &&
-        sameStudioDaemonIdentity(pending.origin, daemonRef.current)
-      ) {
-        settle(pending, status);
-      }
-    },
-    [settle]
-  );
-
   const checkSaveStatus = useCallback(
     async (manual = true) => {
       const pending = pendingRef.current;
@@ -186,7 +166,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       };
       if (!daemon) return unknown();
       // The authenticated host scopes the lookup to the actor and installation.
-      // A replacement daemon's current snapshot alone cannot confirm this draft.
+      // A snapshot identifies its reader. The retained receipt must match its issuer.
       let status: MapConfigSaveDeployStatus;
       try {
         status = await readSaveStatus(pending.submission);
@@ -220,25 +200,22 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       const pending = pendingRef.current;
       if (!pending || !current) return;
       const { active, recent } = current.saveDeploy;
-      if (!sameStudioDaemonIdentity(pending.origin, daemonRef.current)) {
-        // The snapshot was just adopted for the Game bar. Do not display a
-        // different daemon's same-ID result until it matches the submission.
-        if ((active ?? recent[0])?.requestId === pending.submission.requestId) {
-          setSaveDeployOperation(null);
-        }
-        void checkSaveStatus(false);
+      const { requestId, origin } = pending.submission;
+      if (active?.requestId === requestId && sameStudioDaemonIdentity(origin, daemonRef.current))
         return;
-      }
-      if (active?.requestId === pending.submission.requestId) return;
-      const match = recent.find((row) => row.requestId === pending.submission.requestId);
-      if (match) observeSaveDeploy(match);
-      else void checkSaveStatus(false);
+      // Hide an unverified same-ID result, keeping another active operation visible.
+      if ((active ?? recent[0])?.requestId === requestId) setSaveDeployOperation(null);
+      void checkSaveStatus(false);
     },
-    [checkSaveStatus, observeSaveDeploy, setSaveDeployOperation]
+    [checkSaveStatus, setSaveDeployOperation]
   );
 
   const saveCanonicalConfig = useCallback(
-    async (intent: SaveSubmission["intent"], value: MapConfigEnvelope, onSaved: () => void) => {
+    async (
+      intent: SaveSubmission["intent"],
+      value: MapConfigEnvelope,
+      onSaved: (current: MapConfigEnvelope) => void
+    ) => {
       const unresolved = pendingRef.current;
       if (unresolved && !unresolved.waiting) {
         toast("Save status unknown. Check status before saving again.", { variant: "info" });
@@ -262,16 +239,22 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         return;
       }
 
+      const origin = daemonRef.current;
+      if (!origin?.serverInstanceId || !origin.serverStartedAt) {
+        toast("Waiting for the Studio daemon. No Save was sent.", { variant: "info" });
+        return;
+      }
+      const { documentGeneration } = getDocument();
       const requestId = `studio-save-deploy-${crypto.randomUUID()}`;
       // Register before dispatch: the stream can win the race with the HTTP reply.
       return new Promise<Terminal | undefined>((resolve) => {
         const pending: PendingSave = {
-          submission: { requestId, intent, canonicalConfig: value },
-          origin: daemonRef.current,
+          submission: { requestId, origin, intent, canonicalConfig: value },
           lookup: 0,
           waiting: true,
           onSaved: () => {
-            if (generationRef.current === documentGeneration) onSaved();
+            const current = getDocument();
+            if (current.documentGeneration === documentGeneration) onSaved(current.canonicalConfig);
           },
           stopWaiting: (status) => {
             clearTimeout(timeoutId);
@@ -298,11 +281,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         };
         void saveRepoBackedConfig(pending.submission).then((result) => {
           if (pendingRef.current !== pending) return;
-          if (
-            pending.origin !== daemonRef.current &&
-            !sameStudioDaemonIdentity(pending.origin, daemonRef.current)
-          )
-            return;
+          if (!sameStudioDaemonIdentity(origin, daemonRef.current)) return;
           if (!result.isSuccess) {
             const data = result.definedError?.data;
             if (
@@ -340,8 +319,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       browserRunning,
       runInGameRunning,
       saveDeployRunning,
-      generationRef,
-      documentGeneration,
+      getDocument,
       saveDeployOperation,
       setPendingSaveId,
       setSaveDeployOperation,
@@ -364,6 +342,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
 
   const handleSaveDialogConfirm = useCallback(
     async ({ name, description }: { name: string; description?: string }) => {
+      const { canonicalConfig } = getDocument();
       const next = createNamedCanonicalConfig({
         current: canonicalConfig,
         id: toConfigId(name),
@@ -379,8 +358,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         toast(saveDeployFailureMessage("config-exists"), { variant: "error" });
         return;
       }
-      const receipt = await saveCanonicalConfig("create", next, () => {
-        const current = canonicalConfigRef.current;
+      const receipt = await saveCanonicalConfig("create", next, (current) => {
         if (current === canonicalConfig) {
           installCanonicalConfig(next);
         } else {
@@ -400,33 +378,33 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       closeSaveDialog();
     },
     [
-      canonicalConfig,
+      getDocument,
       closeSaveDialog,
       saveCanonicalConfig,
       adoptSavedBaseline,
-      canonicalConfigRef,
       installCanonicalConfig,
       toast,
     ]
   );
 
   const handleSaveAsNew = useCallback(() => {
+    const { canonicalConfig } = getDocument();
     openSaveDialog({
       name: `Copy of ${canonicalConfig.name}`,
       description: canonicalConfig.description,
     });
-  }, [canonicalConfig.description, canonicalConfig.name, openSaveDialog]);
+  }, [getDocument, openSaveDialog]);
 
   const handleSaveToCurrent = useCallback(async () => {
+    const { canonicalConfig } = getDocument();
     await saveCanonicalConfig("current", canonicalConfig, () =>
       adoptSavedBaseline(canonicalConfig.config)
     );
-  }, [adoptSavedBaseline, canonicalConfig, saveCanonicalConfig]);
+  }, [adoptSavedBaseline, getDocument, saveCanonicalConfig]);
 
   return {
     reconcileSaveDeploy,
     checkSaveStatus: needsStatus ? () => checkSaveStatus() : undefined,
-    observeSaveDeploy,
     saveDialogState,
     openSaveDialog,
     closeSaveDialog,

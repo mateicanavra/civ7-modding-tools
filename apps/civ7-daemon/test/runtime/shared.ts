@@ -113,6 +113,7 @@ export async function sharedFixture(
     const fromBrowser = await client.operations.current({});
     const fromCli = await current();
     assert.equal(fromCli.serverInstanceId, fromBrowser.serverInstanceId);
+    assert.equal(fromCli.serverStartedAt, fromBrowser.serverStartedAt);
     assert.deepEqual(fromCli.saveDeploy.active, fromBrowser.saveDeploy.active);
     assert.equal(fromCli.saveDeploy.active?.requestId, requestId);
     assert.equal(fromCli.saveDeploy.active.phase, "deploying");
@@ -123,7 +124,7 @@ export async function sharedFixture(
     assert.equal(conflict.result.reason, "active-operation-conflict");
     assert.equal(attempts, 1);
     assert.equal(peer.connections(), 0);
-    return fromCli.serverInstanceId;
+    return { serverInstanceId: fromCli.serverInstanceId, serverStartedAt: fromCli.serverStartedAt };
   }
   async function verifyComplete(requestId: string) {
     const state = await current();

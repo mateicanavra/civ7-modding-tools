@@ -160,8 +160,9 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           await page.setViewportSize(1440, 1000);
           await page.goto("http://127.0.0.1:" + address.port);
           await bounded(recovered, "Studio did not receive its initial operation snapshot.");
-          const initial = JSON.parse(snapshots[0]!).json.serverInstanceId;
-          assert(initial);
+          const { serverInstanceId, serverStartedAt } = JSON.parse(snapshots[0]!).json;
+          assert(serverInstanceId && serverStartedAt);
+          const issuer = { serverInstanceId, serverStartedAt };
           const name = "River Trial";
           const original = await readyConfig(page);
           assert(original && original !== name, "Expected the original Config selection");
@@ -188,6 +189,7 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           assert.equal(writes, 1);
           const submission = JSON.parse(starts[0]!).json;
           assert.equal(submission.requestId, requestId);
+          assert.deepEqual(submission.origin, issuer);
           assert.equal(submission.intent, "create");
           assert.equal(submission.canonicalConfig.id, "river-trial");
           assert.equal(submission.canonicalConfig.name, name);
@@ -196,7 +198,7 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           assert.equal(await checkpoint("deploying", requestId), requestId);
           await bounded(lookupRequested, "Studio did not check the pending Save after reconnect.");
           const replacement = JSON.parse(snapshots.at(-1)!).json;
-          assert(replacement.serverInstanceId && replacement.serverInstanceId !== initial);
+          assert(replacement.serverInstanceId && replacement.serverInstanceId !== serverInstanceId);
           assert(
             replacement.saveDeploy.recent.some(
               (row: { requestId: string; status: string }) =>
@@ -225,7 +227,11 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
             [
               {
                 requestId,
-                expected: { intent: "create", canonicalConfig: submission.canonicalConfig },
+                expected: {
+                  intent: "create",
+                  canonicalConfig: submission.canonicalConfig,
+                  origin: issuer,
+                },
               },
             ]
           );

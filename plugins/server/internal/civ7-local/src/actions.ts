@@ -12,8 +12,15 @@ const seed = Type.Union([
   Type.String({ pattern: "^-?[0-9]{1,10}$" }),
 ]);
 
-// The editor can inspect a Save by ID. Adopting its revision requires the original draft.
+// The editor freezes the verified hello/current identity before sending the draft.
 const draft = {
+  origin: Type.Object(
+    {
+      serverInstanceId: Type.String({ minLength: 1 }),
+      serverStartedAt: Type.String({ minLength: 1 }),
+    },
+    closed
+  ),
   intent: Type.Enum(["create", "current"] as const),
   canonicalConfig: mapConfigEnvelopeSchema,
 };

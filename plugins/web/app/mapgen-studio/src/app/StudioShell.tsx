@@ -65,7 +65,6 @@ export function StudioShell(props: StudioShellProps) {
   const setCanonicalConfig = useAuthoringStore((s) => s.setCanonicalConfig);
   const installCanonicalConfig = useAuthoringStore((s) => s.installCanonicalConfig);
   const adoptSavedBaseline = useAuthoringStore((s) => s.adoptSavedBaseline);
-  const documentGeneration = useAuthoringStore((s) => s.documentGeneration);
   const baselineConfig = useAuthoringStore((s) => s.baselineConfig);
   const authoringRevision = useAuthoringStore((s) => s.authoringRevision);
 
@@ -277,14 +276,13 @@ export function StudioShell(props: StudioShellProps) {
     handleSaveAsNew,
     handleSaveToCurrent,
   } = useSaveDeploy({
-    documentGeneration,
+    getDocument: useAuthoringStore.getState,
     saveDeployOperation,
     setPendingSaveId,
     setSaveDeployOperation,
     saveDeployRunning,
     browserRunning,
     runInGameRunning,
-    canonicalConfig,
     installCanonicalConfig,
     adoptSavedBaseline,
     toast,

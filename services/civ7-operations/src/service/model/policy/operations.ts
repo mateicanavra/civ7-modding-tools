@@ -12,7 +12,7 @@ import type {
 } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
 import type { OperationsAdapters } from "../ports/index.js";
-import { type Admission, Ownership } from "./ownership.js";
+import { type Admission, Ownership, sameOrigin } from "./ownership.js";
 import { executeRun, type Run } from "./run.js";
 import { executeSave, type Save } from "./save.js";
 
@@ -39,10 +39,12 @@ export class Operations {
   }
   async startSave(actor: string, input: SaveInput): Promise<SaveReceipt | Admission> {
     const { requestId, intent } = input;
+    const origin = { ...input.origin };
     const canonicalConfig = snapshotMapConfigEnvelope(input.canonicalConfig);
     if (!canonicalConfig) return "request-validation";
     const initial: Save = {
-      ...this.metadata(actor, input),
+      // The issuer is already persisted alongside the original draft fingerprint.
+      ...this.metadata(actor, { requestId, intent, canonicalConfig }),
       kind: "save-deploy",
       receipt: { requestId, status: "running", phase: "queued", ok: true, recoveryActions: [] },
     };
@@ -55,6 +57,7 @@ export class Operations {
         if (
           prior === "expired" ||
           prior.kind !== initial.kind ||
+          !sameOrigin(prior, origin) ||
           prior.fingerprint !== initial.fingerprint
         )
           return "ownership";
@@ -65,6 +68,8 @@ export class Operations {
     };
     const prior = await recover();
     if (prior) return prior;
+    // A replacement may return the admitting daemon's receipt but cannot act on its behalf.
+    if (!sameOrigin(initial, origin)) return "ownership";
     if (typeof ticket === "string") return ticket;
     // An identical submission may have won between lookup and acquisition.
     // Reconcile once without trying to claim or execute the operation again.
@@ -127,13 +132,16 @@ export class Operations {
     return initial.receipt;
   }
   async saveStatus(actor: string, { requestId, expected }: SaveLookup) {
-    let fingerprint: string | undefined;
+    let submission;
     if (expected) {
       const canonicalConfig = snapshotMapConfigEnvelope(expected.canonicalConfig);
       if (!canonicalConfig) return undefined;
-      fingerprint = canonicalValueDigest({ requestId, intent: expected.intent, canonicalConfig });
+      submission = {
+        origin: { ...expected.origin },
+        fingerprint: canonicalValueDigest({ requestId, intent: expected.intent, canonicalConfig }),
+      };
     }
-    const record = await this.owner.lookup({ kind: "save-deploy", requestId }, actor, fingerprint);
+    const record = await this.owner.lookup({ kind: "save-deploy", requestId }, actor, submission);
     if (record === "expired") return record;
     return record?.kind === "save-deploy" ? record.receipt : undefined;
   }

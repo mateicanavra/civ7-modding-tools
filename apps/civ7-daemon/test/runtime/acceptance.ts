@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir } from "node:fs/promises";
+import { mkdir, readdir, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { createLocalClient } from "@civ7/local-api/client";
 import { serializeMapConfigEnvelope } from "@swooper/mapgen-config";
@@ -17,13 +17,22 @@ const canonicalConfig = serializeMapConfigEnvelope({
   ...standardMapConfigs[0],
   id: "studio-current",
 });
-const save = { requestId, canonicalConfig, intent: "current" as const };
 try {
+  const state = await client.operations.current({});
+  const origin = {
+    serverInstanceId: state.serverInstanceId,
+    serverStartedAt: state.serverStartedAt,
+  };
+  const save = { requestId, canonicalConfig, intent: "current" as const, origin };
   const guest = createLocalClient({ url: daemon.origin + "/rpc" });
   await assert.rejects(guest.saveDeploy.start(save), { code: "UNAUTHORIZED" });
   await assert.rejects(client.saveDeploy.start({ ...save, ...{ actor: "invented" } }), {
     code: "BAD_REQUEST",
   });
+  await assert.rejects(
+    client.saveDeploy.start({ ...save, origin: { ...origin, ...{ installation: "other" } } }),
+    { code: "BAD_REQUEST" }
+  );
   await assert.rejects(client.control.setupConfig({}), { code: "SERVICE_UNAVAILABLE" });
   await assert.rejects(client.authoring.recipeDag({ recipeId: "../injected" }), {
     code: "NOT_FOUND",
@@ -62,12 +71,12 @@ try {
     }
   );
   assert.deepEqual(await readdir(f.catalog), []);
-  const state = await client.operations.current({});
   const abort = new AbortController();
   const events = await client.studio.eventsWatch({}, { signal: abort.signal });
   const first = await events.next();
   assert(!first.done && first.value.type === "hello");
   assert.equal(first.value.serverInstanceId, state.serverInstanceId);
+  assert.equal(first.value.serverStartedAt, state.serverStartedAt);
   assert.equal(f.connections(), 0);
   const opening = await client.saveDeploy.start(save);
   assert.equal(opening.requestId, requestId);
@@ -91,8 +100,10 @@ try {
     await stop;
   }
 
-  const next = await startDaemon(fixed, f.produce);
-  const expected = { canonicalConfig, intent: save.intent };
+  const alias = join(fixed.repoRoot, "mods-alias");
+  await symlink(fixed.modsDirectory, alias, "dir");
+  const next = await startDaemon({ ...fixed, modsDirectory: alias }, f.produce);
+  const expected = { canonicalConfig, intent: save.intent, origin };
   try {
     const restored = f.connect(next.origin);
     const after = await restored.operations.current({});
@@ -107,6 +118,19 @@ try {
       { code: "NOT_FOUND" }
     );
     assert.deepEqual(await restored.saveDeploy.start(save), complete);
+    await assert.rejects(
+      restored.saveDeploy.status({
+        requestId,
+        expected: {
+          ...expected,
+          origin: {
+            serverInstanceId: after.serverInstanceId,
+            serverStartedAt: after.serverStartedAt,
+          },
+        },
+      }),
+      { code: "NOT_FOUND" }
+    );
     await f.verifyComplete(requestId);
   } finally {
     await next.stop();
@@ -127,9 +151,37 @@ try {
     await other.stop();
   }
   await verifyLocalTrace(fixed, f.connect, requestId);
+  // A different installation can have a genuine local receipt with the same ID and draft.
+  const modsDirectory = join(fixed.repoRoot, "other-mods");
+  await mkdir(modsDirectory);
+  const independent = await startDaemon(
+    { ...fixed, modsDirectory, coordinationRoot: join(fixed.repoRoot, "other-state") },
+    f.produce
+  );
+  try {
+    const local = f.connect(independent.origin);
+    const { serverInstanceId, serverStartedAt } = await local.operations.current({});
+    await assert.rejects(local.saveDeploy.start(save), { code: "CONFLICT" });
+    assert.deepEqual(await readdir(modsDirectory), []);
+    assert.equal(f.attempts(), 1);
+    const localDraft = { ...expected, origin: { serverInstanceId, serverStartedAt } };
+    await local.saveDeploy.start({ requestId, ...localDraft });
+    const lookup = { requestId, expected: localDraft };
+    const deadline = Date.now() + 5000;
+    while ((await local.saveDeploy.status(lookup)).status === "running") {
+      assert(Date.now() < deadline, "Second fixture Save did not settle");
+      await Bun.sleep(10);
+    }
+    assert.equal((await local.saveDeploy.status(lookup)).status, "complete");
+    await assert.rejects(local.saveDeploy.status({ requestId, expected }), { code: "NOT_FOUND" });
+    await assert.rejects(local.saveDeploy.start(save), { code: "CONFLICT" });
+    assert.equal(f.attempts(), 2);
+  } finally {
+    await independent.stop();
+  }
   assert.equal(f.connections(), 0);
   console.log(
-    "Shared Save verified: authenticated CLI and Local API client, exclusion through drain, restart, one install, source-scoped recovery and zero Tuner connections."
+    "Shared Save verified across restart and alias, one install per fixture, wrong issuer refused and zero Tuner connections."
   );
 } finally {
   await f.close();

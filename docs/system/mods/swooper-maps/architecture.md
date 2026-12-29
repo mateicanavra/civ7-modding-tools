@@ -40,6 +40,19 @@ virtual map entrypoint and writes the release to `dist/mod`.
 `nx run swooper-physics:gen:studio-map-catalog` projects the same selection
 into Studio's built-in catalog.
 
+Studio sends the verified daemon identity (`serverInstanceId` and
+`serverStartedAt`) as `origin` with the request ID, intent and canonical
+draft. Only that daemon can admit a new write. After a lost reply,
+`saveDeploy.status` checks the original identity in `expected.origin`
+against the stored receipt, together with the submitted intent and draft.
+The replacement daemon must also match the actor, game endpoint, source
+and installation. An alias resolving to the same Mods directory qualifies.
+A receipt issued elsewhere for the same request ID and draft cannot settle
+the Save. Keep the draft pending if the match fails and never replay it.
+The receipt confirms what was deployed then. Check the current installation
+independently before any later write. Recovery grants no right to restore
+over another writer.
+
 Studio Save writes a validated config to the daemon's source directory.
 It sends the ID and SHA-256 of the serialized bytes to Nx.
 `swooper-physics-mod:deploy:studio` depends on an uncached

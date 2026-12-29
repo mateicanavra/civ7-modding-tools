@@ -116,6 +116,8 @@ reloading. A missing receipt leaves the request unresolved. A historical
 receipt identifies that attempt only. Check again for the current decision.
 Studio never sends another start on its own.
 
+Studio waits for the daemon’s greeting and current operations to identify
+the same instance before it sends a Save. You can keep editing offline.
 Save & Deploy writes the current map ID. Save & Deploy As creates a new
 ID from the name. Names such as "My Map" and "My Map!" resolve to the
 same ID. If that ID belongs to the open draft, a shipped map or a saved
@@ -123,11 +125,14 @@ file, choose a different name. Studio keeps the draft and does not deploy
 a conflicting copy.
 
 Keep the editor open if Save loses its reply. Studio remembers the request
-ID, whether you chose to create or update, and the canonical draft you sent.
-On reconnect it reads active and recent operations. After a daemon restart,
-a matching ID in that list alone cannot establish which draft was saved.
-Studio asks the replacement daemon to match the original ID, intent and
-canonical draft against the receipt for the same source and installation.
+ID, the original daemon instance and start time, whether you chose to create
+or update, and the draft you sent. A matching ID in the active or recent
+list can belong to another submission. Studio checks the original details
+against the stored receipt before adopting a recovered result, even when
+the same daemon responds. A replacement daemon can confirm the original
+receipt for the same caller, game endpoint, source and installation.
+That receipt records what the original Save installed. Another writer may
+have changed the files since then.
 
 A confirmed Save can update the saved baseline without overwriting later
 edits, renaming an imported file or displacing another active operation.

@@ -56,14 +56,21 @@ it("renders a declared refusal without adding a daemon row or exposing transport
     const ops = useStudioOperations();
     const save = useSaveDeploy({
       ...ops,
-      documentGeneration: 1,
-      canonicalConfig: draft,
+      getDocument: () => ({ documentGeneration: 1, canonicalConfig: draft }),
       installCanonicalConfig: vi.fn(),
       adoptSavedBaseline: adopt,
       browserRunning: false,
       toast,
     });
     return { ops, save };
+  });
+  result.current.save.reconcileSaveDeploy({
+    serverInstanceId: "studio",
+    serverStartedAt: "2026-12-01T11:00:00Z",
+    observedAt: "2026-12-01T11:02:00Z",
+    ok: true,
+    runInGame: { active: null, recent: [] },
+    saveDeploy: { active: null, recent: [] },
   });
   await act(async () => {
     await result.current.save.handleSaveToCurrent();
@@ -80,7 +87,7 @@ it("renders a declared refusal without adding a daemon row or exposing transport
   unmount();
 });
 
-it.each(["retained", "restart"])(
+it.each(["retained", "restart", "same reader"])(
   "recovers the original Save through the RPC stream (%s)",
   async (scenario) => {
     let stream!: ReadableStreamDefaultController<Uint8Array>;
@@ -104,6 +111,7 @@ it.each(["retained", "restart"])(
       saveDeploy: { active: null, recent: [] },
     };
     const starts: string[] = [];
+    const startOrigins: unknown[] = [];
     const lookups: string[] = [];
     const expectedPayloads: unknown[] = [];
     let confirmed = false;
@@ -123,30 +131,34 @@ it.each(["retained", "restart"])(
         case "/rpc/operations/current":
           reads++;
           return Response.json({ json: current });
-        case "/rpc/saveDeploy/start":
-          starts.push((await req.json()).json.requestId);
+        case "/rpc/saveDeploy/start": {
+          const start = (await req.json()).json;
+          starts.push(start.requestId);
+          startOrigins.push(start.origin);
           throw new Error("private-wire-sentinel");
+        }
         case "/rpc/saveDeploy/status": {
           const input = (await req.json()).json;
           lookups.push(input.requestId);
           expectedPayloads.push(input.expected);
-          if (lookups.length === 1) {
+          if (scenario !== "retained" && lookups.length === 1) {
             return Response.json(
               { json: { code: "NOT_FOUND", defined: true, message: "No matching submission" } },
               { status: 404 }
             );
           }
           return Response.json({
-            json: confirmed
-              ? completeStatus(input.requestId)
-              : {
-                  requestId: input.requestId,
-                  ok: false,
-                  status: "uncertain",
-                  phase: "unknown",
-                  safeFailureCategory: "ownership",
-                  recoveryActions: ["retry-status"],
-                },
+            json:
+              confirmed || scenario === "retained"
+                ? completeStatus(input.requestId)
+                : {
+                    requestId: input.requestId,
+                    ok: false,
+                    status: "uncertain",
+                    phase: "unknown",
+                    safeFailureCategory: "ownership",
+                    recoveryActions: ["retry-status"],
+                  },
           });
         }
         default:
@@ -170,8 +182,7 @@ it.each(["retained", "restart"])(
       const editor = useAuthoringStore();
       const ops = useStudioOperations();
       const save = useSaveDeploy({
-        documentGeneration: editor.documentGeneration,
-        canonicalConfig: editor.canonicalConfig,
+        getDocument: useAuthoringStore.getState,
         installCanonicalConfig: editor.installCanonicalConfig,
         adoptSavedBaseline: adopt,
         saveDeployOperation: ops.saveDeployOperation,
@@ -193,12 +204,12 @@ it.each(["retained", "restart"])(
       return { ops, save, editor };
     });
     await waitFor(() => expect(reads).toBe(1));
-    if (scenario === "restart") vi.useFakeTimers();
+    if (scenario !== "retained") vi.useFakeTimers();
     let submitted: Promise<void> | undefined;
     await act(async () => {
       submitted = result.current.save.handleSaveToCurrent();
     });
-    if (scenario === "restart") await act(async () => vi.advanceTimersByTimeAsync(0));
+    if (scenario !== "retained") await act(async () => vi.advanceTimersByTimeAsync(0));
     else
       await waitFor(() =>
         expect(toast).toHaveBeenCalledWith(expect.stringContaining("status unknown"), {
@@ -211,10 +222,14 @@ it.each(["retained", "restart"])(
     expect(result.current.ops.saveDeployOperation).toBeNull();
     expect(result.current.ops.saveDeployRunning).toBe(true);
     act(() => result.current.editor.setCanonicalConfig(draft));
+    const issuer = {
+      serverInstanceId: origin.serverInstanceId,
+      serverStartedAt: origin.serverStartedAt,
+    };
     const receipt = completeStatus(requestId);
-    if (scenario === "restart") {
-      current.serverInstanceId = "replacement";
-      // A matching ID in a new daemon's snapshot does not establish ownership.
+    if (scenario !== "retained") {
+      if (scenario === "restart") current.serverInstanceId = "replacement";
+      // A snapshot identifies its reader, even if the retained row has another issuer.
       current.saveDeploy.recent = [receipt];
       await act(async () => {
         send({ ...hello, serverInstanceId: current.serverInstanceId });
@@ -239,11 +254,12 @@ it.each(["retained", "restart"])(
       });
       expect(lookups).toEqual([requestId, requestId, requestId]);
       expect(adopt).not.toHaveBeenCalled();
+      expect(startOrigins).toEqual([issuer]);
       confirmed = true;
       await act(async () => result.current.save.checkSaveStatus!());
       expect(lookups).toEqual(Array(4).fill(requestId));
       expect(expectedPayloads).toEqual(
-        Array(4).fill({ intent: "current", canonicalConfig: initial })
+        Array(4).fill({ origin: issuer, intent: "current", canonicalConfig: initial })
       );
       expect(result.current.save.checkSaveStatus).toBeUndefined();
       expect(result.current.ops.saveDeployOperation).toEqual(receipt);
@@ -282,6 +298,11 @@ it.each(["retained", "restart"])(
     expect(adopt).toHaveBeenCalledTimes(1);
     expect(starts).toEqual([requestId]);
     expect(reads).toBe(4);
+    expect(startOrigins).toEqual([issuer]);
+    expect(lookups).toEqual([requestId]);
+    expect(expectedPayloads).toEqual([
+      { origin: issuer, intent: "current", canonicalConfig: initial },
+    ]);
     expect(fromStorage).not.toHaveBeenCalled();
     expect(toStorage).toHaveBeenCalled();
     for (const [index, [key, value]] of toStorage.mock.calls.entries()) {
@@ -294,10 +315,82 @@ it.each(["retained", "restart"])(
       "/rpc/operations/current",
       "/rpc/saveDeploy/start",
       "/rpc/operations/current",
+      "/rpc/saveDeploy/status",
       "/rpc/operations/current",
       "/rpc/operations/current",
     ]);
     expect(JSON.stringify(toast.mock.calls)).not.toContain("private-wire-sentinel");
     unmount();
+  }
+);
+
+it.each(["edit", "import"])(
+  "protects a same-ID %s when Save As settles before the next render",
+  async (change) => {
+    const submitted = getRecipeDefaultCanonicalConfig("standard");
+    const next = replaceCanonicalConfig(
+      submitted,
+      getRecipeArtifacts("standard").catalogConfigs[0]!.config
+    )!;
+    expect(next.config).not.toEqual(submitted.config);
+    useAuthoringStore.getState().installCanonicalConfig(submitted);
+    const current: StudioOperationsCurrent = {
+      serverInstanceId: "studio",
+      serverStartedAt: "2026-12-01T11:00:00Z",
+      observedAt: "2026-12-01T11:02:00Z",
+      ok: true,
+      runInGame: { active: null, recent: [] },
+      saveDeploy: { active: null, recent: [] },
+    };
+    const toast = vi.fn();
+    fetchRpc.mockRejectedValueOnce(new Error("lost reply"));
+    const { result } = renderHook(() => {
+      const editor = useAuthoringStore();
+      const ops = useStudioOperations();
+      const save = useSaveDeploy({
+        ...ops,
+        getDocument: useAuthoringStore.getState,
+        installCanonicalConfig: editor.installCanonicalConfig,
+        adoptSavedBaseline: editor.adoptSavedBaseline,
+        browserRunning: false,
+        toast,
+      });
+      return { save, ops, editor };
+    });
+    let saving: Promise<void> | undefined;
+    await act(async () => {
+      result.current.save.reconcileSaveDeploy(current);
+      saving = result.current.save.handleSaveDialogConfirm({ name: "River Trial" });
+    });
+    await waitFor(() => expect(fetchRpc).toHaveBeenCalledOnce());
+    const requestId = result.current.ops.pendingSaveId;
+    if (!requestId) throw new Error("Missing pending Save");
+    const active = runningStatus("other");
+    const start = (await fetchRpc.mock.calls[0]![0].json()).json;
+    expect(start.intent).toBe("create");
+    expect(start.canonicalConfig.config).toEqual(submitted.config);
+    const { requestId: sentId, ...expected } = start;
+    expect(sentId).toBe(requestId);
+    fetchRpc.mockResolvedValueOnce(Response.json({ json: completeStatus(requestId) }));
+    await act(async () => {
+      if (change === "import") result.current.editor.installCanonicalConfig(next);
+      else result.current.editor.setCanonicalConfig(next);
+      result.current.ops.setSaveDeployOperation(active);
+      result.current.save.reconcileSaveDeploy({
+        ...current,
+        saveDeploy: { active, recent: [completeStatus(requestId)] },
+      });
+      await saving;
+    });
+    expect(result.current.ops.saveDeployOperation).toEqual(active);
+    expect(result.current.ops.pendingSaveId).toBeNull();
+    const { canonicalConfig, baselineConfig } = result.current.editor;
+    expect(canonicalConfig.id).toBe(change === "import" ? next.id : "river-trial");
+    expect(baselineConfig).toEqual(change === "import" ? next.config : submitted.config);
+    expect(canonicalConfig.config).toEqual(next.config);
+    expect(fetchRpc).toHaveBeenCalledTimes(2);
+    const lookup = fetchRpc.mock.calls[1]![0];
+    expect(new URL(lookup.url).pathname).toBe("/rpc/saveDeploy/status");
+    expect((await lookup.json()).json).toEqual({ requestId, expected });
   }
 );

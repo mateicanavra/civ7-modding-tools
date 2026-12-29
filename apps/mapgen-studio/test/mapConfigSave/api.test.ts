@@ -14,6 +14,7 @@ import { completeStatus } from "./fixtures";
 
 const saveDeployRpc = vi.mocked(orpcClient.saveDeploy.start);
 
+const origin = { serverInstanceId: "source", serverStartedAt: "2026-06-01T00:00:00Z" };
 const canonicalConfig: MapConfigEnvelope = {
   id: "studio-current",
   name: "Studio Current",
@@ -33,6 +34,7 @@ describe("saveRepoBackedConfig", () => {
     saveDeployRpc.mockRejectedValue(new Error("private wire details"));
     const result = await saveRepoBackedConfig({
       requestId: "a",
+      origin,
       intent: "current",
       canonicalConfig,
     });
@@ -56,6 +58,7 @@ describe("saveRepoBackedConfig", () => {
     );
     const result = await saveRepoBackedConfig({
       requestId: "a",
+      origin,
       intent: "current",
       canonicalConfig,
     });
@@ -76,12 +79,14 @@ describe("saveRepoBackedConfig", () => {
 
     const result = await saveRepoBackedConfig({
       requestId: "save-1",
+      origin,
       intent: "create",
       canonicalConfig,
     });
 
     expect(saveDeployRpc).toHaveBeenCalledWith({
       requestId: "save-1",
+      origin,
       intent: "create",
       canonicalConfig,
     });

@@ -10,6 +10,13 @@ export const Empty = Type.Object({}, closed);
 export const Lookup = Type.Object({ requestId: id }, closed);
 export const DiagnosticsLookup = Type.Object({ diagnosticsId: id }, closed);
 const savePayload = {
+  origin: Type.Object(
+    {
+      serverInstanceId: Type.String({ minLength: 1 }),
+      serverStartedAt: Type.String({ minLength: 1 }),
+    },
+    closed
+  ),
   intent: Type.Union([Type.Literal("create"), Type.Literal("current")]),
   canonicalConfig: mapConfigEnvelopeSchema,
 };
