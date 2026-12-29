@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { isMapConfigEnvelope } from "@civ7/mapgen-config";
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
 import { sharedFixture } from "./shared.js";
@@ -72,7 +73,12 @@ try {
     await assert.rejects(
       restored.saveDeploy.status({
         requestId,
-        expected: { intent: "current", canonicalConfig, origin: issuer },
+        expected: {
+          intent: "current",
+          canonicalConfig,
+          origin: issuer,
+          startingCopy: { digest: canonicalValueDigest(canonicalConfig), mustExist: true },
+        },
       }),
       { code: "NOT_FOUND" }
     );

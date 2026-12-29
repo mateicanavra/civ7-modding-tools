@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, stat, symlink, writeFile } from "node:fs/prom
 import { join } from "node:path";
 import { createLocalClient } from "@civ7/local-api/client";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
-import { SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
+import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
 import { verifyMapConfigs } from "./map-configs.js";
@@ -26,7 +26,8 @@ try {
     serverInstanceId: state.serverInstanceId,
     serverStartedAt: state.serverStartedAt,
   };
-  const save = { requestId, canonicalConfig, intent: "current" as const, origin };
+  const startingCopy = { digest: canonicalValueDigest(canonicalConfig), mustExist: false };
+  const save = { requestId, canonicalConfig, intent: "current" as const, origin, startingCopy };
   const guest = createLocalClient({ url: daemon.origin + "/rpc" });
   await assert.rejects(guest.saveDeploy.start(save), { code: "UNAUTHORIZED" });
   await assert.rejects(client.saveDeploy.start({ ...save, ...{ actor: "invented" } }), {
@@ -106,7 +107,7 @@ try {
   const alias = join(fixed.repoRoot, "mods-alias");
   await symlink(fixed.modsDirectory, alias, "dir");
   const next = await startDaemon({ ...fixed, modsDirectory: alias });
-  const expected = { canonicalConfig, intent: save.intent, origin };
+  const expected = { canonicalConfig, intent: save.intent, origin, startingCopy };
   try {
     const restored = f.connect(next.origin);
     const after = await restored.operations.current({});
@@ -123,7 +124,7 @@ try {
     await assert.rejects(
       restored.saveDeploy.status({
         requestId,
-        expected: { ...expected, intent: "create" },
+        expected: { origin, canonicalConfig, intent: "create" },
       }),
       { code: "NOT_FOUND" }
     );
@@ -218,6 +219,7 @@ try {
   const expected = {
     canonicalConfig,
     intent: "current" as const,
+    startingCopy: { digest: canonicalValueDigest(canonicalConfig), mustExist: false },
     origin: { serverInstanceId, serverStartedAt },
   };
   const id = randomUUID();

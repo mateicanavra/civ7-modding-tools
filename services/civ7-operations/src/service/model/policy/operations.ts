@@ -11,10 +11,22 @@ import type {
   SaveReceipt,
 } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
-import type { OperationsAdapters } from "../ports/index.js";
+import type { MapRealization, OperationsAdapters } from "../ports/index.js";
 import { type Admission, Ownership, sameOrigin } from "./ownership.js";
 import { executeRun, type Run } from "./run.js";
 import { executeSave, type Save } from "./save.js";
+
+// Freeze the exact write conditions before the first await. Start and recovery
+// must fingerprint the same submission, independently of the current file.
+function snapshotSave(
+  input: NonNullable<SaveLookup["expected"]>
+): Parameters<MapRealization["prepareSource"]>[0] | undefined {
+  const canonicalConfig = snapshotMapConfigEnvelope(input.canonicalConfig);
+  if (!canonicalConfig) return undefined;
+  return input.intent === "current"
+    ? { intent: input.intent, canonicalConfig, startingCopy: { ...input.startingCopy } }
+    : { intent: input.intent, canonicalConfig };
+}
 
 export class Operations {
   readonly owner: Ownership;
@@ -38,13 +50,13 @@ export class Operations {
     };
   }
   async startSave(actor: string, input: SaveInput): Promise<SaveReceipt | Admission> {
-    const { requestId, intent } = input;
+    const { requestId } = input;
     const origin = { ...input.origin };
-    const canonicalConfig = snapshotMapConfigEnvelope(input.canonicalConfig);
-    if (!canonicalConfig) return "request-validation";
+    const draft = snapshotSave(input);
+    if (!draft) return "request-validation";
     const initial: Save = {
       // The issuer is already persisted alongside the original draft fingerprint.
-      ...this.metadata(actor, { requestId, intent, canonicalConfig }),
+      ...this.metadata(actor, { requestId, ...draft }),
       kind: "save-deploy",
       receipt: { requestId, status: "running", phase: "queued", ok: true, recoveryActions: [] },
     };
@@ -78,7 +90,7 @@ export class Operations {
     if (typeof writer === "string") return (await recover()) ?? writer;
     // Admission has its own durable receipt. The writer's lifetime is independent
     // of the transport and is joined by the daemon's shutdown hook.
-    void executeSave(this.owner, writer, initial, { intent, canonicalConfig })
+    void executeSave(this.owner, writer, initial, draft)
       .catch(
         (): Save => ({
           ...initial,
@@ -134,11 +146,11 @@ export class Operations {
   async saveStatus(actor: string, { requestId, expected }: SaveLookup) {
     let submission;
     if (expected) {
-      const canonicalConfig = snapshotMapConfigEnvelope(expected.canonicalConfig);
-      if (!canonicalConfig) return undefined;
+      const draft = snapshotSave(expected);
+      if (!draft) return undefined;
       submission = {
         origin: { ...expected.origin },
-        fingerprint: canonicalValueDigest({ requestId, intent: expected.intent, canonicalConfig }),
+        fingerprint: canonicalValueDigest({ requestId, ...draft }),
       };
     }
     const record = await this.owner.lookup({ kind: "save-deploy", requestId }, actor, submission);

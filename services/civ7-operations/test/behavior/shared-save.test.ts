@@ -187,7 +187,11 @@ test("status proves the exact submitted Save after restart without admitting any
   for (const changed of [
     { ...expected, origin: { ...save.origin, serverStartedAt: "later" } },
     { ...expected, origin: { ...save.origin, serverInstanceId: "other" } },
-    { ...expected, intent: "create" as const },
+    {
+      origin: expected.origin,
+      canonicalConfig: expected.canonicalConfig,
+      intent: "create" as const,
+    },
     { ...expected, canonicalConfig: { ...expected.canonicalConfig, config: { water: 0.8 } } },
   ]) {
     await expect(peer.saveDeploy.status({ ...key, expected: changed })).rejects.toMatchObject({

@@ -17,7 +17,27 @@ test("a lost Save reply recovers the original receipt beside a newer writer, wit
     identity: replacement,
   })();
   expect(await newClient.saveDeploy.start(save)).toEqual(original);
-  await expect(newClient.saveDeploy.start({ ...save, intent: "create" })).rejects.toMatchObject({
+  const { requestId, ...expected } = save;
+  expect(await newClient.saveDeploy.status({ requestId, expected })).toEqual(original);
+  for (const startingCopy of [
+    { ...save.startingCopy, digest: "a".repeat(64) },
+    { ...save.startingCopy, mustExist: false },
+  ]) {
+    await expect(
+      newClient.saveDeploy.status({ requestId, expected: { ...expected, startingCopy } })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(newClient.saveDeploy.start({ ...save, startingCopy })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+  }
+  await expect(
+    newClient.saveDeploy.start({
+      requestId,
+      origin: save.origin,
+      canonicalConfig: save.canonicalConfig,
+      intent: "create",
+    })
+  ).rejects.toMatchObject({
     code: "CONFLICT",
   });
   const copying = barrier(),

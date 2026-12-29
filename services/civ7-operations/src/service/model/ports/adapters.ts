@@ -17,14 +17,16 @@ export type OperationKey = Readonly<{
 }>;
 type Revision = Readonly<{ configId: MapConfigId; sourceSha256: string }>;
 type PreparedSource = Revision & {
-  write(): Promise<"written" | "exists">;
+  write(): Promise<"written" | "exists" | "source-conflict">;
   rollback(): Promise<{ restored?: boolean; deleted?: boolean }>;
 };
 export interface MapRealization {
-  prepareSource(input: {
-    canonicalConfig: MapConfigEnvelope;
-    intent: "create" | "current";
-  }): Promise<PreparedSource>;
+  prepareSource(
+    input: { canonicalConfig: MapConfigEnvelope } & (
+      | { intent: "create" }
+      | { intent: "current"; startingCopy: Readonly<{ digest: string; mustExist: boolean }> }
+    )
+  ): Promise<PreparedSource>;
   deployStable(revision: Revision): Promise<{ deployed: true }>;
   writeManifest(
     input: StudioRunGenerationManifestInput,

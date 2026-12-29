@@ -1,5 +1,6 @@
 import { type Controller, createClient } from "@civ7/play/client";
 import {
+  canonicalValueDigest,
   prepareStudioRunManifestFile,
   STUDIO_RUN_MAP_ROW_ID,
   STUDIO_RUN_MAP_SCRIPT_PATH,
@@ -34,10 +35,11 @@ export const config = {
   latitudeBounds: { topLatitude: 80, bottomLatitude: -80 },
   config: { water: 0.42 },
 };
-export const save: SaveInput = {
+export const save: Extract<SaveInput, { intent: "current" }> = {
   requestId: "save-1",
   origin: { serverInstanceId: "server", serverStartedAt: "boot" },
   intent: "current",
+  startingCopy: { digest: canonicalValueDigest(config), mustExist: true },
   canonicalConfig: config,
 };
 export const run: RunInput = {

@@ -1,6 +1,6 @@
-import type { MapConfigEnvelope } from "@civ7/mapgen-config";
-import type { SaveInput, SaveReceipt } from "../dto/index.js";
+import type { SaveReceipt } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
+import type { MapRealization } from "../ports/index.js";
 import type { MapReservation, Ownership } from "./ownership.js";
 
 export type Save = Extract<Snapshot, { kind: "save-deploy" }>;
@@ -10,7 +10,7 @@ export async function executeSave(
   owner: Ownership,
   writer: MapReservation,
   initial: Save,
-  input: { intent: SaveInput["intent"]; canonicalConfig: MapConfigEnvelope }
+  input: Parameters<MapRealization["prepareSource"]>[0]
 ): Promise<Save> {
   const requestId = initial.receipt.requestId;
   const { realization } = writer.installation;
@@ -25,7 +25,9 @@ export async function executeSave(
       ...(saved === undefined ? {} : { saved }),
       ...(deployed === undefined ? {} : { deployed }),
       recoveryActions:
-        safeFailureCategory === "config-exists" ? ["edit-config"] : ["inspect-deploy-output"],
+        safeFailureCategory === "config-exists" || safeFailureCategory === "source-conflict"
+          ? ["edit-config"]
+          : ["inspect-deploy-output"],
     },
   });
   await owner.progress(writer, {
@@ -38,7 +40,9 @@ export async function executeSave(
   let writing = true;
   let deploying = false;
   try {
-    if ((await source.write()) === "exists") return failed("config-exists", false, false);
+    const outcome = await source.write();
+    if (outcome === "exists") return failed("config-exists", false, false);
+    if (outcome === "source-conflict") return failed(outcome, false, false);
     writing = false;
     await owner.progress(writer, {
       ...initial,

@@ -9,7 +9,7 @@ export type Invocation = Static<typeof Invocation>;
 export const Empty = Type.Object({}, closed);
 export const Lookup = Type.Object({ requestId: id }, closed);
 export const DiagnosticsLookup = Type.Object({ diagnosticsId: id }, closed);
-const savePayload = {
+const draft = {
   origin: Type.Object(
     {
       serverInstanceId: Type.String({ minLength: 1 }),
@@ -17,17 +17,32 @@ const savePayload = {
     },
     closed
   ),
-  intent: Type.Union([Type.Literal("create"), Type.Literal("current")]),
   canonicalConfig: mapConfigEnvelopeSchema,
 };
-export const SaveInput = Type.Object({ requestId: id, ...savePayload }, closed);
+const createDraft = { ...draft, intent: Type.Literal("create") };
+const currentDraft = {
+  ...draft,
+  intent: Type.Literal("current"),
+  startingCopy: Type.Object(
+    {
+      digest: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      mustExist: Type.Boolean(),
+    },
+    closed
+  ),
+};
+const expected = Type.Union([Type.Object(createDraft, closed), Type.Object(currentDraft, closed)]);
+export const SaveInput = Type.Union([
+  Type.Object({ requestId: id, ...createDraft }, closed),
+  Type.Object({ requestId: id, ...currentDraft }, closed),
+]);
 export type SaveInput = Static<typeof SaveInput>;
 // ID-only reads support display. Send the original submission before adopting
 // a recovered receipt as the baseline for an edited draft.
 export const SaveLookup = Type.Object(
   {
     requestId: id,
-    expected: Type.Optional(Type.Object(savePayload, closed)),
+    expected: Type.Optional(expected),
   },
   closed
 );
@@ -124,7 +139,7 @@ export const SaveReceipt = Type.Union([
       phase: Type.Literal("failed"),
       saved: Type.Optional(Type.Boolean()),
       deployed: Type.Optional(Type.Boolean()),
-      safeFailureCategory: saveCategory,
+      safeFailureCategory: Type.Union([saveCategory, Type.Literal("source-conflict")]),
     },
     closed
   ),

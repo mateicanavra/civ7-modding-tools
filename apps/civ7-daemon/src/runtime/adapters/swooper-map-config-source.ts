@@ -23,6 +23,7 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import {
   fileNameForConfigId,
   MAP_CONFIG_CATALOG_IDS,
@@ -148,13 +149,32 @@ export async function readMapConfigs(directory: string) {
   return { configs, incomplete };
 }
 
+type StartingCopy = Extract<
+  Parameters<MapRealization["prepareSource"]>[0],
+  { intent: "current" }
+>["startingCopy"];
+
+// Compare the editor's starting envelope with the very preimage protected
+// by publication and rollback. A fresh read at Save cannot supply that baseline.
+function matchesStartingCopy(fileName: string, before: Revision | null, copy: StartingCopy) {
+  if (!before) return copy.mustExist === false;
+  try {
+    const { canonicalConfig } = validateCanonicalMapConfig({ fileName, raw: parseSource(before) });
+    return canonicalValueDigest(canonicalConfig) === copy.digest;
+  } catch {
+    // An existing file that cannot be admitted is never an empty slot.
+    return false;
+  }
+}
+
 /** The daemon binds the directory once. Only Swooper-admitted config identities reach this port. */
 export function createSwooperMapConfigSource(directory: string) {
   return async (
     { configId, content }: SerializedSwooperMapConfig,
-    intent: "create" | "current"
+    condition: "create" | StartingCopy
   ) => {
-    const target = join(directory, fileNameForConfigId(configId));
+    const fileName = fileNameForConfigId(configId);
+    const target = join(directory, fileName);
     const bytes = Buffer.from(content);
 
     async function read() {
@@ -165,7 +185,8 @@ export function createSwooperMapConfigSource(directory: string) {
       });
     }
 
-    const before = intent === "current" ? await read() : null;
+    const before = condition === "create" ? null : await read();
+    const conflict = condition !== "create" && !matchesStartingCopy(fileName, before, condition);
     let written: Revision | undefined;
 
     // An editor may replace the file with the same bytes. Rollback belongs
@@ -214,7 +235,13 @@ export function createSwooperMapConfigSource(directory: string) {
     return {
       configId,
       sourceSha256: createHash("sha256").update(bytes).digest("hex"),
-      write: () => publish(bytes, before),
+      async write() {
+        if (conflict) return "source-conflict" as const;
+        const result = await publish(bytes, before);
+        return result === "exists" && condition !== "create"
+          ? ("source-conflict" as const)
+          : result;
+      },
       async rollback() {
         if (!written) return {};
         if (before) {

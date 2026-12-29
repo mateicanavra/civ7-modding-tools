@@ -18,7 +18,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
-import { STUDIO_CATALOG_DIRECTORY, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
+import {
+  canonicalValueDigest,
+  STUDIO_CATALOG_DIRECTORY,
+  SWOOPER_PHYSICS_MOD_ID,
+} from "@civ7/studio-run-workspace";
 import { serializeSwooperMapConfig } from "@swooper/swooper-physics/authoring";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { admitStandardMapConfig } from "@swooper/swooper-physics/standard/map-config";
@@ -33,6 +37,18 @@ vi.mock("node:fs", async (original) => {
   const fs = await original<typeof import("node:fs")>();
   return { ...fs, renameSync: vi.fn(fs.renameSync) };
 });
+
+function current(
+  canonicalConfig: (typeof standardMapConfigs)[number],
+  original = canonicalConfig,
+  mustExist = true
+) {
+  return {
+    canonicalConfig,
+    intent: "current" as const,
+    startingCopy: { digest: canonicalValueDigest(original), mustExist },
+  };
+}
 
 async function seedCatalog(directory: string) {
   for (const config of standardMapConfigs) {
@@ -114,7 +130,7 @@ describe("Save & Deploy", () => {
     const edit = JSON.parse(f.expected.bytes);
     edit.config["foundation-mantle"].mesh.computeMesh.config.plateCount = 29;
     const earth = admitStandardMapConfig(edit);
-    const source = await f.ports.prepareSource({ canonicalConfig: earth, intent: "current" });
+    const source = await f.ports.prepareSource(current(earth, standardMapConfigs[0]));
     expect(await source.write()).toBe("written");
     expect(await f.ports.deployStable(source)).toEqual({ deployed: true });
     expect(f.deployFiles).toHaveBeenCalledTimes(1);
@@ -267,23 +283,26 @@ describe("Save & Deploy", () => {
     "rolls back newly written %s bytes only",
     async (intent) => {
       const f = await saveFixture();
-      const source = await f.ports.prepareSource({ canonicalConfig: f.canonicalConfig, intent });
+      const source = await f.ports.prepareSource(
+        intent === "create"
+          ? { canonicalConfig: f.canonicalConfig, intent }
+          : current(f.canonicalConfig, f.canonicalConfig, false)
+      );
       expect(await source.write()).toBe("written");
       await writeFile(join(f.directory, "other"), "keep");
       expect(await source.rollback()).toEqual({ deleted: true });
       expect(await readdir(f.directory)).toEqual(["other"]);
     }
   );
-  it("restores non-UTF8 preimage and permissions", async () => {
+  it("restores original source formatting and permissions after an admitted edit", async () => {
     const f = await saveFixture();
-    const previous = Buffer.from([0xff, 0, 0x0d, 0x0a]);
+    const previous = Buffer.from(JSON.stringify(f.canonicalConfig) + "\r\n");
     await writeFile(f.target, previous);
     await chmod(f.target, 0o600);
-    const source = await f.ports.prepareSource({
-      canonicalConfig: f.canonicalConfig,
-      intent: "current",
-    });
-    await source.write();
+    const source = await f.ports.prepareSource(
+      current({ ...f.canonicalConfig, name: "Changed" }, f.canonicalConfig)
+    );
+    expect(await source.write()).toBe("written");
     expect(await source.rollback()).toEqual({ restored: true });
     expect(await readFile(f.target)).toEqual(previous);
     expect((await stat(f.target)).mode & 0o777).toBe(0o600);
@@ -323,9 +342,12 @@ describe("Save & Deploy", () => {
 
   it("leaves a competing edit alone when the source changes after preparation", async () => {
     const f = await saveFixture();
-    await writeFile(f.target, "original");
+    await writeFile(f.target, f.expected.bytes);
     const prepare = createSwooperMapConfigSource(f.directory);
-    const transaction = await prepare(serializeSwooperMapConfig(f.canonicalConfig), "current");
+    const transaction = await prepare(
+      serializeSwooperMapConfig(f.canonicalConfig),
+      current(f.canonicalConfig).startingCopy
+    );
     await writeFile(f.target, "concurrent");
     await expect(transaction.write()).rejects.toThrow("changed during Save & Deploy");
     await expect(transaction.rollback()).resolves.toEqual({});
@@ -336,9 +358,7 @@ describe("Save & Deploy", () => {
   it("does not create a missing catalog", async () => {
     const f = await saveFixture();
     await rm(f.directory, { recursive: true });
-    await expect(
-      f.ports.prepareSource({ canonicalConfig: f.canonicalConfig, intent: "current" })
-    ).rejects.toThrow();
+    await expect(f.ports.prepareSource(current(f.canonicalConfig))).rejects.toThrow();
     await expect(stat(f.directory)).rejects.toMatchObject({ code: "ENOENT" });
   });
   it.each(["file", "directory"])("never follows a redirected %s", async (kind) => {
@@ -353,9 +373,7 @@ describe("Save & Deploy", () => {
       await rm(f.directory, { recursive: true });
       await symlink(other, f.directory);
     }
-    await expect(
-      f.ports.prepareSource({ canonicalConfig: f.canonicalConfig, intent: "current" })
-    ).rejects.toThrow();
+    await expect(f.ports.prepareSource(current(f.canonicalConfig))).rejects.toThrow();
     expect(await readFile(outside, "utf8")).toBe("not the catalog");
   });
 });

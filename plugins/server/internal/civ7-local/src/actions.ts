@@ -21,9 +21,25 @@ const draft = {
     },
     closed
   ),
-  intent: Type.Enum(["create", "current"] as const),
   canonicalConfig: mapConfigEnvelopeSchema,
 };
+const createDraft = { ...draft, intent: Type.Literal("create") };
+const currentDraft = {
+  ...draft,
+  intent: Type.Literal("current"),
+  startingCopy: Type.Object(
+    {
+      digest: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      mustExist: Type.Boolean(),
+    },
+    closed
+  ),
+};
+const expected = Type.Union([Type.Object(createDraft, closed), Type.Object(currentDraft, closed)]);
+const saveInput = Type.Union([
+  Type.Object({ requestId: id, ...createDraft }, closed),
+  Type.Object({ requestId: id, ...currentDraft }, closed),
+]);
 const launch = Type.Object(
   {
     canonicalConfig: mapConfigEnvelopeSchema,
@@ -120,7 +136,7 @@ const saveReceipt = Type.Union([
       ok: Type.Literal(false),
       status: Type.Literal("failed"),
       phase: Type.Literal("failed"),
-      safeFailureCategory: saveFailure,
+      safeFailureCategory: Type.Union([saveFailure, Type.Literal("source-conflict")]),
     },
     closed
   ),
@@ -234,14 +250,14 @@ const current = Type.Object(
 const saveResult = standard(saveReceipt);
 const runResult = standard(runReceipt);
 export const saveDeploy = {
-  start: start.input(standard(Type.Object({ requestId: id, ...draft }, closed))).output(saveResult),
+  start: start.input(standard(saveInput)).output(saveResult),
   status: byId
     .input(
       standard(
         Type.Object(
           {
             requestId: id,
-            expected: Type.Optional(Type.Object(draft, closed)),
+            expected: Type.Optional(expected),
           },
           closed
         )

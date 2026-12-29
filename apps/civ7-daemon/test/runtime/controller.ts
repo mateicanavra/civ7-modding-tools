@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { createLocalClient } from "@civ7/local-api/client";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
@@ -54,14 +55,16 @@ async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerP
 
     let blocked = false;
     const { serverInstanceId, serverStartedAt } = await client.operations.current({});
+    const canonicalConfig = serializeMapConfigEnvelope({
+      ...standardMapConfigs[0],
+      id: "studio-current",
+    });
     const save = {
       origin: { serverInstanceId, serverStartedAt },
       requestId: randomUUID(),
       intent: "current" as const,
-      canonicalConfig: serializeMapConfigEnvelope({
-        ...standardMapConfigs[0],
-        id: "studio-current",
-      }),
+      canonicalConfig,
+      startingCopy: { digest: canonicalValueDigest(canonicalConfig), mustExist: false },
     };
     peer.beforeNextStartReply(async () => {
       assert.deepEqual(peer.calls.at(-1), ["active", true]);

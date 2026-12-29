@@ -109,10 +109,16 @@ export function createMapRealization({
   let request: RunHandoff | undefined;
 
   return {
-    async prepareSource({ canonicalConfig, intent }) {
-      const serialized = serializeSwooperMapConfig(canonicalConfig);
-      const source = await prepare(serialized, intent);
-      if (intent === "create" && MAP_CONFIG_CATALOG_IDS.some((id) => id === serialized.configId)) {
+    async prepareSource(input) {
+      const serialized = serializeSwooperMapConfig(input.canonicalConfig);
+      const source = await prepare(
+        serialized,
+        input.intent === "current" ? input.startingCopy : "create"
+      );
+      if (
+        input.intent === "create" &&
+        MAP_CONFIG_CATALOG_IDS.some((id) => id === serialized.configId)
+      ) {
         return { ...source, write: async () => "exists" as const };
       }
       return source;
