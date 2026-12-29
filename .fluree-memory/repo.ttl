@@ -29,6 +29,19 @@ mem:decision-01mb1pjm637qt3jg53rkg8et42 a mem:Decision ;
     mem:createdAt "2026-12-29T20:06:28.803085+00:00"^^xsd:dateTime ;
     mem:rationale "A restored draft may identify the original A although the user saved to B. A second tab may reference C or have submitted the same document under another name. Shared draft identity and latest operation are not receipts." .
 
+mem:fact-01mb1v387wpjzptwhrg9dzqxnv a mem:Fact ;
+    mem:content "On 43fe37077 the built editor recovered a dropped Save As reply separately from another tab's draft. Earthlike 28 stayed unchanged, River Trial 29 was written and installed once, Desert Mountains kept its edit from 24 to 30. A different installation returned NOT_FOUND; a replacement daemon serving the original store confirmed the receipt. This proves offline recovery with retained tab storage, not live loading or current installation." ;
+    mem:tag "operations" ;
+    mem:tag "recovery" ;
+    mem:tag "save" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "43fe37077" ;
+    mem:artifactRef "CIV-83" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md#interrupted-save-as-in-two-tabs" ;
+    mem:branch "agent-civ7-workflow-guide" ;
+    mem:createdAt "2026-12-29T21:25:27.932541+00:00"^^xsd:dateTime .
+
 mem:constraint-01mate5tfjmq4p0f5wmtgjv5ft a mem:Constraint ;
     mem:content "Reconcile the original request after a lost Save response, cancellation or reconnect. Never repeat an accepted mutation or discard edits made after submission." ;
     mem:tag "cli" ;

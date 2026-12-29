@@ -1333,13 +1333,29 @@ That rejected an unchanged source and could recreate a deleted one.
 | Static host | Editing, Pipeline and preview stay local | No RPC or game connection. |
 
 The browser stores one draft per origin, not a history or proof of the
-original project. The writer compares content, not revisions. In a
-separate interrupted Save As, reloading while the daemon was still
-deploying left the former map selected and marked saved. There was no
-automatic second write, but a later explicit Current changed the former
-map. **Open defect:** retain the submitted intent separately from the
-draft. Do not adopt an outcome or resubmit on reload. Prove recovery or
-a safe unknown result before allowing an ambiguous overwrite.
+original project. The writer compares content, not revisions. This
+doesn't identify [a Save interrupted by reload](#interrupted-save-as-in-two-tabs).
+
+### Interrupted Save As in two tabs
+
+At `43fe37077`, run the built editor with a loopback proxy, a real local
+daemon and a disposable copy of the catalog and Mods directory. Drop
+the Save As reply at the proxy and hold the deployment catalog read
+after the source write. Use two tabs at the same origin.
+
+| Action | Browser result | Independent evidence |
+| --- | --- | --- |
+| Edit Swooper Earthlike from 28 to 29 plates. Save As River Trial. | The submitting tab retains the original request. | One authenticated start. The writer targets River Trial only. |
+| In the other tab, open Desert Mountains and edit 24 to 30. Reload the first tab during installation. | Editing remains available. The first tab shows Desert Mountains and separately reports River Trial in progress. | The second tab has no pending request. Shared storage retains the 30-plate draft and 24-plate opening copy. |
+| Release installation, then reload again. | Previous Save reports River Trial saved and deployed. No Saved indicator on Desert Mountains. | Every lookup includes the exact submission. All original sources are byte-identical. Only River Trial was added. Its installed script matches the 29-plate source and built program. |
+| Restart on the same port with a different Mods directory. Reload and check status again. | Unknown, never Saved. | Both reads return 404. The other installation remains empty. |
+| Restart on the original installation. Reload again. | The new daemon confirms the original receipt. | Changing the submitted payload returns `NOT_FOUND`. One source write and one deployment catalog read across the entire trial. |
+| Keep the draft, reload and explicitly open Earthlike. | Save As only until Open. The other editor still shows 30. | No replay or new write. No Tuner connections. |
+
+The browser trial supplements the hook and component tests and
+`mapgen-studio:test:shared`, which checks recovery in a still-mounted
+editor. A receipt is historical. It does not attest to the present
+installation, a game launch or recovery after clearing tab storage.
 
 ### Hosted checkout and preview
 
@@ -1433,12 +1449,12 @@ it matched the previous product and guide trees exactly. Test the actual
 review points again after changes. A check of the combined tree is not
 a check of an earlier point.
 
-**Counterexample.** Withhold the reply to Save As from Swooper Earthlike
-to River Trial, reload during deployment, then let installation finish.
-The editor showed Saved against Earthlike without looking up the submitted
-request. It did not retry automatically. An explicit Current overwrote
-Earthlike from 28 to 29 plates. The [recovery test](migration-resumption.md#6v-separate-pending-save-as-from-the-draft)
-must distinguish River Trial's result from the editable draft.
+**Pre-fix counterexample.** At `a3f3fdc36`, reload during Save As from
+Swooper Earthlike to River Trial, then let installation finish. The
+editor showed Saved against Earthlike without checking the submitted
+request. An explicit Current overwrote Earthlike from 28 to 29 plates.
+There was no automatic retry. The [two-tab trial](#interrupted-save-as-in-two-tabs)
+checks the repair.
 
 ### Proving the graph can fail
 

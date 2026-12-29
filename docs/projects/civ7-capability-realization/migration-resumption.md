@@ -1,9 +1,9 @@
 # Civ 7 migration: restart goals
 
-**Next: [protect the source during Save As](#6v-separate-pending-save-as-from-the-draft).**
+**Next: [verify and deliver the offline workflow](#6i-review-the-offline-workflow-against-main).**
 [The baseline](workspace-qualification.md#game-ui-declarations-on-main) is on
-main. Land the [offline workflow](#6i-review-the-offline-workflow-against-main)
-only after the interrupted Save As case and integrated checks pass.
+main. The [two-tab trial](workspace-qualification.md#interrupted-save-as-in-two-tabs)
+passed on the first replacement branch.
 A local check is not a hosted result.
 The live Controller read passed and the director restored the original
 profile. [Selection passed on fixtures](workspace-qualification.md#selection-and-studio-at-e7658ac54).
@@ -50,9 +50,9 @@ evidence sections are pre-restack comparisons, not branches to recreate.
 Review the first change by responsibility. Start with the service and
 resource boundaries, then the writer and its callers, then the Studio
 experience. A commit that exposes Current without its guard or forgets
-the opening copy is not an acceptable stopping point. The first branch
-is not ready to land until [6v](#6v-separate-pending-save-as-from-the-draft)
-and [the integrated checks](#6i-review-the-offline-workflow-against-main) pass.
+the opening copy is not an acceptable stopping point. Check [the integrated
+result](#6i-review-the-offline-workflow-against-main) with [6v](#6v-separate-pending-save-as-from-the-draft)
+included.
 
 The two flattened comparison commits are not the delivery history.
 `5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.
@@ -674,17 +674,13 @@ not overwriting a project file.
 
 ### 6v. Separate pending Save As from the draft
 
-**Open.** Studio must retain the exact Save submission in the submitting
-tab before dispatch. Operations owns the admitted request and its status.
-After reload, verify the connection and read that submission's status only.
-Do not infer success from the latest operation, shared draft or map ID.
-
-Withhold the reply for Save As from A to B. Reload twice and edit C in a
-second tab. Show B's outcome separately, keep later edits and prove one
-write to B with no changes to A or C. A missing receipt or changed store
-must never look like success. Explicitly reopening a source can establish
-a new target. Keeping the draft instead permits Save As only, even after
-another reload. Leaving review never replays or cancels a write.
+**Verified locally at `43fe37077`.** Studio records the exact pending
+submission in the sending tab. Operations owns the write and the
+retained receipt. A reloaded editor reads that status without adopting
+it into the draft. The [two-tab trial](workspace-qualification.md#interrupted-save-as-in-two-tabs)
+verified one write, a changed installation, restart and explicit Open.
+Keeping the draft permits Save As only, including after another reload.
+Leaving review neither cancels nor repeats an operation.
 
 ### 7. Later: close one retained player workflow at a time
 

@@ -6,12 +6,12 @@ and [game UI declarations](workspace-qualification.md#game-ui-declarations-on-ma
 The Habitat replacement is local. It lets authors preview the shipped
 recipe, open a project source, save under the writer's guard and inspect the
 result from the CLI. [Reload](workspace-qualification.md#reopening-a-draft-after-reload)
-preserves the starting document, not a pending Save receipt.
+keeps the starting document separate from the [submitting tab's
+request](workspace-qualification.md#interrupted-save-as-in-two-tabs).
 
-Land the [offline scope](migration-resumption.md#6i-review-the-offline-workflow-against-main)
-after [interrupted Save As](migration-resumption.md#6v-separate-pending-save-as-from-the-draft)
-and integrated checks pass. Keep Run and setup sync disabled. Generation
-does not prove which map loaded. Hosting is not a migration prerequisite.
+Next, verify and deliver the [offline scope](migration-resumption.md#6i-review-the-offline-workflow-against-main).
+Keep Run and setup sync disabled. Generation does not prove which map
+loaded. Hosting is not a migration prerequisite.
 
 **Updated:** 2026-12-29
 **Owner:** Civ 7 migration director

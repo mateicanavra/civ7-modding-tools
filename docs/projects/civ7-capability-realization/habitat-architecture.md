@@ -22,7 +22,7 @@ separates tested revisions from planned behavior.
 | User action | Executing owners | Limit |
 | --- | --- | --- |
 | Preview a map | The Studio worker and CLI diagnostics use the headless adapter and the same authored Standard recipe. | A [static editor](workspace-qualification.md#studio-host-capabilities) needs neither a daemon nor a game. Matching outputs do not establish engine fidelity. |
-| Open, Save and inspect | The Local API routes Open to host reads and Save to Operations. The daemon supplies storage and installation. The CLI reads operation history. | [Reload](workspace-qualification.md#reopening-a-draft-after-reload) preserves the opening copy and draft. Recovery of a Save As in flight is not yet safe. |
+| Open, Save and inspect | The Local API routes Open to host reads and Save to Operations. The daemon supplies storage and installation. The CLI reads operation history. | [Reload](workspace-qualification.md#reopening-a-draft-after-reload) can recover the draft from another tab. The [submitting tab](habitat-migration-design.md#lost-save-reply) checks its original request separately. |
 | Read a running game | A host supplies Tuner. The Controller runs in Civ VII. Play interprets native facts for the caller. | The [installed read](workspace-qualification.md#river-trial-in-the-installed-game) proved a bounded observation, not which launch produced the world. [CLI coverage](habitat-migration-design.md#cli-comparison) is narrower than on main. |
 
 **Run in Game is unavailable.** Operations refuses before admitting a
@@ -465,23 +465,25 @@ a lost reply cannot prove that the write failed.
 
 ```mermaid
 flowchart LR
-    Send["Submit once"] --> Pending["Studio: submitting"]
-    Pending -->|Declared refusal| Refused["Keep draft"]
-    Pending -->|Lost reply| Unknown["Outcome unknown"]
+    Send["Record request in tab, then submit once"] --> Pending["Studio: submitting"]
+    Pending -->|Refused before write| Refused["Keep draft"]
+    Pending -->|Lost reply or reload| Unknown["Outcome unknown"]
     Pending -->|Receipt| Active["Daemon: queued or running"]
-    Unknown -->|Original operation found| Active
+    Unknown -->|Exact match still active| Active
     Unknown -->|Retained result| Result["Terminal receipt"]
     Pending -->|Fast completion| Result
     Active --> Result
-    Result -->|Write and copy confirmed| Saved["Update submitted baseline once"]
-    Result -->|Either unconfirmed| Refused
-    Saved -->|Cleanup failed| Warning["Show warning, keep new edits"]
+    Result -->|Reloaded tab| Review["Review submitted map separately"]
+    Result -->|Original document and both steps confirmed| Saved["Update baseline once, keep edits"]
+    Result -->|Either step unconfirmed| Refused
+    Review -->|Keep draft| Copy["Save As only"]
+    Review -->|Open project map| Open["Use the confirmed opening copy"]
     classDef local fill:#234f82,color:#fff,stroke:#83b8f4
     classDef owner fill:#19583f,color:#fff,stroke:#76cfac
     classDef caution fill:#754512,color:#fff,stroke:#efbb71
-    class Pending,Send,Saved local
+    class Pending,Send,Saved,Open local
     class Active,Result owner
-    class Unknown,Refused,Warning caution
+    class Unknown,Refused,Review,Copy caution
 ```
 
 Treat events as invalidations. Across a restart match the original request ID,
@@ -491,8 +493,8 @@ settles the original Save. Never replay a mutation, move a phase backwards,
 or discard newer edits. Timing out releases only the local wait; it cannot
 cancel the operation or erase an acknowledged queue entry.
 
-The service may offer a new Save only after an explicit refusal before the
-write. A confirmed write alone may have been rolled back. When both steps
+An explicit refusal before the write ends that attempt. A confirmed
+write alone may have been rolled back. When both steps
 are confirmed, a later cleanup failure changes the message, not the saved
 baseline. On orderly shutdown, stop admission, let an in-flight write or
 copy settle under the existing lease, then finish cleanup and release the

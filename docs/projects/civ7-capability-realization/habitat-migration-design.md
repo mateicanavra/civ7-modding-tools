@@ -854,7 +854,8 @@ and independent starting document. `stores/authoringStore.ts` keeps
 that pair through edits. `app/hooks/useSaveDeploy.ts` uses the original
 document for Current, never the edited draft as a substitute. The writer,
 not the UI, authorizes a replacement. Preserve local editing and export
-when provenance is lost. See [reload and pending Save As](workspace-qualification.md#reopening-a-draft-after-reload).
+when provenance is lost. `features/mapConfigSave/session.ts` keeps a
+separate record for the submitting tab. See [lost Save reply](#lost-save-reply).
 
 The proxy forwards same-origin POSTs to a loopback `/rpc` endpoint. It
 drops cookies and replaces browser authorization with the host's bearer
@@ -1305,12 +1306,23 @@ native rivers or elevations.
 
 ### Lost Save reply
 
-**Do not conflate a lost response with a reloaded tab.** The editor can
-query status while it has the exact submission. Restoring a draft and
-its opening document does not restore that submission. [Reload during
-Save As](migration-resumption.md#6v-separate-pending-save-as-from-the-draft)
-is an open case: do not infer a new target, retry or mark the old map
-saved from the draft alone.
+**A draft is not a receipt.** Studio keeps the opening copy and working
+values in shared browser storage. Before dispatch, it records the exact
+request in the submitting tab's session storage. If it cannot retain the
+request, it sends nothing. The record holds no host token or filesystem
+path. It grants no permission to write.
+
+While the original document stays open, a verified result may update its
+baseline. After reload the draft may belong to a different tab. Show the
+submitted map, request ID and historical outcome alongside the editable
+map. Never adopt a result into the restored draft. An unreadable record
+or an unmatched request cannot establish success. A closed tab or cleared
+storage may leave no request to query.
+
+**Keep draft for Save As** discards the local lookup, not the service
+operation. Keep Current unavailable across reloads, imports and failed
+attempts. Only opening a project copy or adopting a successful Save As
+establishes a new target. See the [two-tab trial](workspace-qualification.md#interrupted-save-as-in-two-tabs).
 
 **Bind the submission before the write.** Studio verifies the stream hello
 against `operations.current` and freezes `serverInstanceId` and
