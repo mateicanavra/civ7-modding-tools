@@ -1,4 +1,4 @@
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 /**

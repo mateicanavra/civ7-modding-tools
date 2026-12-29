@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import { biomeSymbolFromIndex } from "../../../../../../src/domain/ecology/index.js";
 import ecology from "../../../../../../src/domain/ecology/router.js";
 import { TEST_MAP_SIZE } from "../../../../../setup.js";

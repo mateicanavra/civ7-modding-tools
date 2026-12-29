@@ -1,4 +1,4 @@
-import type { JsonWireObject, MapConfigEnvelope } from "@swooper/mapgen-config";
+import type { JsonWireObject, MapConfigEnvelope } from "@civ7/mapgen-config";
 import { describe, expect, it } from "vitest";
 import {
   serializeRunInGameInputs,

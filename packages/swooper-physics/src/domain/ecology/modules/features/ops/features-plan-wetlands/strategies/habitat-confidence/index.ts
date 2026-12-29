@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import type { WetlandFeaturePlacement } from "../../../../model/atoms/index.js";
 import {
   choosePhysicalCandidate,

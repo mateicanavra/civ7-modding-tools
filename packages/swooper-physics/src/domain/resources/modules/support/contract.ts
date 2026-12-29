@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import AdjustResourceSupportContract from "./ops/adjust-resource-support/contract.js";
 

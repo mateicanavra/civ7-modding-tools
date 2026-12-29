@@ -1,4 +1,4 @@
-import { type CountMetric, measureMetricCount } from "@swooper/mapgen-metrics";
+import { type CountMetric, measureMetricCount } from "@civ7/mapgen-metrics";
 
 import type { StandardMapCapture } from "../../capture.js";
 

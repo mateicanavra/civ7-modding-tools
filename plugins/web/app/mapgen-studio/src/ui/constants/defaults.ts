@@ -5,7 +5,7 @@
 // Backend engineers: These can be overridden by server-provided defaults.
 // ============================================================================
 
-import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
+import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 
 // ============================================================================
 // Default World Settings

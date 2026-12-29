@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import ecology from "../../../../../../src/domain/ecology/router.js";
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../setup.js";
 
 // Deep-desert hazard: the sand channel emits abstract sand intent and co-places

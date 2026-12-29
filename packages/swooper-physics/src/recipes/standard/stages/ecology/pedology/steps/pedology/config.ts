@@ -3,7 +3,7 @@ import { artifacts as pedologyArtifacts } from "../../../../../../../domain/ecol
 import { artifacts as climateArtifacts } from "../../../../../../../domain/hydrology/modules/climate/artifacts/index.js";
 import { artifacts as hydrographyArtifacts } from "../../../../../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as morphologyErosionArtifacts } from "../../../../../../../domain/morphology/modules/erosion/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Defines soil and fertility classification from topography, substrate, and final climate.

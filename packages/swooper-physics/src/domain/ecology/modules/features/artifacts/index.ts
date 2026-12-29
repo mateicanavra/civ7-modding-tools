@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 
 import { artifact as featureSuitability } from "./feature-suitability.artifact.js";
 import { artifact as floodplainIntents } from "./floodplain-intents.artifact.js";

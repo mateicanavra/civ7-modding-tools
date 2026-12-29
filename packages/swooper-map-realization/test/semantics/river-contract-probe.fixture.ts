@@ -7,17 +7,17 @@ import { parseArgs } from "node:util";
 import { createMockAdapter } from "@civ7/adapter/testing";
 import { findCiv7StandardMapSizePreset } from "@civ7/map-policy";
 import { assessCiv7SignedIntSeed } from "@civ7/map-policy/setup";
-import {
-  applyGeneratedFilePlan,
-  type GeneratedFilePlan,
-} from "@civ7/plugin-files/generated-file-plan";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
-import { sha256Hex, stableStringify } from "@swooper/mapgen-core/trace";
+} from "@civ7/mapgen-core/testing";
+import { sha256Hex, stableStringify } from "@civ7/mapgen-core/trace";
+import {
+  applyGeneratedFilePlan,
+  type GeneratedFilePlan,
+} from "@civ7/plugin-files/generated-file-plan";
 import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
 import { STANDARD_STAGES } from "@swooper/swooper-physics/standard";
 import {

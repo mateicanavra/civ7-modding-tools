@@ -90,8 +90,8 @@ describe("observational coherence comparison", () => {
       const output = mkdtempSync(join(tmpdir(), "civ7-coherence-verification-"));
       try {
         const source = `import { mock } from "bun:test";
-          const engine = await import("@swooper/mapgen-metrics");
-          mock.module("@swooper/mapgen-metrics", () => ({ ...engine, evaluateMetricTargets: () => [{ status: ${JSON.stringify(failure === "integrity" ? "fail" : "pass")} }] }));
+          const engine = await import("@civ7/mapgen-metrics");
+          mock.module("@civ7/mapgen-metrics", () => ({ ...engine, evaluateMetricTargets: () => [{ status: ${JSON.stringify(failure === "integrity" ? "fail" : "pass")} }] }));
           let call = 0;
           mock.module(${JSON.stringify(resolve(packageRoot, "src/recipes/standard/metrics/capture.ts"))}, () => ({
             captureStandardMapScenario() {

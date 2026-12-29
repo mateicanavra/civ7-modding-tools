@@ -1,7 +1,7 @@
 import morphology from "../../../../../../../domain/morphology/index.js";
 import { artifacts as hydrographyArtifacts } from "../../../../../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as morphologyLandformsArtifacts } from "../../../../../../../domain/morphology/modules/landforms/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Publishes landmass identity from the resolved dry surface.

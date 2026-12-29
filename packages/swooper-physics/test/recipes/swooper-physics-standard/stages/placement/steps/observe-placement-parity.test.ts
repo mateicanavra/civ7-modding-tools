@@ -2,18 +2,18 @@ import { describe, expect, it } from "bun:test";
 
 import type { CurrentMapElevationSnapshot, RiverProjectionResult } from "@civ7/adapter";
 import { MockAdapter } from "@civ7/adapter/testing";
-import type { ArtifactValueOf } from "@swooper/mapgen-core/authoring";
+import type { ArtifactValueOf } from "@civ7/mapgen-core/authoring";
 import { Value } from "typebox/value";
 import { artifacts as hydrographyArtifacts } from "../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as morphologyErosionArtifacts } from "../../../../../../src/domain/morphology/modules/erosion/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
-import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
+import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 
 import { ObservePlacementParityStep } from "../../../../../../src/recipes/standard/stages/placement/steps/observe-placement-parity/step.js";
 import { createEmptyWaterFixture } from "../../morphology/features/fixtures/surface-water.js";

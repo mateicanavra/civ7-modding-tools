@@ -17,13 +17,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@civ7/mapgen-config": "workspace:*",
     "@civ7/play": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
     "@habitat-ai/sdk": "0.38.1",
     "@orpc/contract": "2.0.0-beta.54",
     "@orpc/effect": "2.0.0-beta.54",
     "@orpc/server": "2.0.0-beta.54",
-    "@swooper/mapgen-config": "workspace:*",
     "effect": "4.2.2",
     "typebox": "1.4.9"
   }

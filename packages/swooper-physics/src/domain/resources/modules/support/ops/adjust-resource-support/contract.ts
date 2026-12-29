@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { ResourceSymbolSchema } from "../../../../model/atoms/resource-family.schema.js";
 import {
   ResourcePlanPerTypeSchema,

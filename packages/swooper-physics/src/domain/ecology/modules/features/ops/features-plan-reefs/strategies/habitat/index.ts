@@ -1,5 +1,5 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { getHexRadiusIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { getHexRadiusIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import type {
   ReefFeatureIntentKey,
   ReefFeaturePlacement,

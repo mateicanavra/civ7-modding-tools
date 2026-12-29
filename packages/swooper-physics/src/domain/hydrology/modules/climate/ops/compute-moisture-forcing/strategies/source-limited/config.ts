@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Provisional model rates, not Earth-unit conversions or fitted climate coefficients. */
 export default defineStrategy({

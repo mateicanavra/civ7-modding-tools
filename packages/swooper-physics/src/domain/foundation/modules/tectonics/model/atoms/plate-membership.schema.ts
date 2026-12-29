@@ -1,4 +1,4 @@
-import { type Static, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Plate identifier for every mesh cell in one reconstructed tectonic era. */
 export const PlateMembershipSchema = TypedArraySchemas.i16({

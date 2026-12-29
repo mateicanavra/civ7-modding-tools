@@ -1,5 +1,5 @@
 import type { ClimateSamplingModel } from "../../../model/atoms/climate-phase.schema.js";
-import type { DeepReadonly } from "@swooper/mapgen-core/authoring";
+import type { DeepReadonly } from "@civ7/mapgen-core/authoring";
 import type { MoistureSample } from "../../../model/atoms/moisture-sample.schema.js";
 
 type Reduction = Readonly<{ width: number; height: number }> & (

@@ -4,7 +4,7 @@ import { artifacts as climateArtifacts } from "../../../../../../../domain/hydro
 import { artifacts as hydrographyArtifacts } from "../../../../../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as landformsArtifacts } from "../../../../../../../domain/morphology/modules/landforms/artifacts/index.js";
 import { artifacts as erosionArtifacts } from "../../../../../../../domain/morphology/modules/erosion/artifacts/index.js";
-import { defineStep, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** One completed physical computation publishes all mutually consistent water-network products. */
 export const config = defineStep({

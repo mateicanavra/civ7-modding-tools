@@ -1,4 +1,4 @@
-import { idx } from "@swooper/mapgen-core/lib/grid";
+import { idx } from "@civ7/mapgen-core/lib/grid";
 
 /**
  * Chooses a cardinal direction for the advisory upwind-barrier visualization.

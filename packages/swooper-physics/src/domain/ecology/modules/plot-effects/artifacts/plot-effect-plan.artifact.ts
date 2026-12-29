@@ -1,4 +1,4 @@
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 import { PlotEffectIntentKeySchema } from "../model/atoms/plot-effect-intent.schema.js";
 
 /**

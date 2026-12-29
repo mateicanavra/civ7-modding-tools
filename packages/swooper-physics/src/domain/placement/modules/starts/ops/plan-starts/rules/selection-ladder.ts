@@ -1,7 +1,7 @@
 import { dispersionTerm } from "@civ7/map-policy";
-import { clamp01 } from "@swooper/mapgen-core";
-import { hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
-import { fnv1a32Int32Values } from "@swooper/mapgen-core/lib/hash";
+import { clamp01 } from "@civ7/mapgen-core";
+import { hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
+import { fnv1a32Int32Values } from "@civ7/mapgen-core/lib/hash";
 
 import type { SeatIdentity } from "./seat-identity.js";
 

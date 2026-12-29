@@ -1,6 +1,6 @@
 import { CIV7_BROWSER_TABLES_V0 } from "@civ7/map-policy";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import { projectStandardElevation } from "../../../../elevation-projection.js";
 import {
   measureStandardElevationProjection,

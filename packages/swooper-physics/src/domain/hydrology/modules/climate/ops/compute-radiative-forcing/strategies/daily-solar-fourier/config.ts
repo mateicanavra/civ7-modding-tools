@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Circular-orbit daily solar geometry; quadrature resolution is numerical policy, not tuning. */
 export default defineStrategy({

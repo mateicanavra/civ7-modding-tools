@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { PipelineConfig } from "@swooper/mapgen-studio-ui/types";
+import type { PipelineConfig } from "@civ7/mapgen-studio-ui/types";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./_setup";

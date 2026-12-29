@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { artifacts as resourceSupportArtifacts } from "../../../../src/domain/resources/modules/support/artifacts/index.js";
 import resources from "../../../../src/domain/resources/router.js";
-import { getHexRadiusIndicesOddQ, hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { getHexRadiusIndicesOddQ, hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../setup.js";
 
 const { width, height } = TEST_MAP_SIZE.dimensions;

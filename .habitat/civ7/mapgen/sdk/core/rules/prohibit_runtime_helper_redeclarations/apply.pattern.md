@@ -20,7 +20,7 @@ or {
       $helper => .
     },
     $statements <: some $anchor where { $anchor <: import_statement() },
-    $anchor += `\nimport { clamp01 } from "@swooper/mapgen-core";`
+    $anchor += `\nimport { clamp01 } from "@civ7/mapgen-core";`
   },
   program($statements) as $program where {
     $filename <: r".*packages/[^/]+/src/(?:recipes/[^/]+/stages/(?:[^/]+/)+steps/[^/]+/.*|domain/.*/ops/.*/strategies/.*)\.ts$",
@@ -35,7 +35,7 @@ or {
       `clamp01($arg)` => `clampPct($arg, 0, 1, 0)`
     },
     $statements <: some $anchor where { $anchor <: import_statement() },
-    $anchor += `\nimport { clampPct } from "@swooper/mapgen-core";`
+    $anchor += `\nimport { clampPct } from "@civ7/mapgen-core";`
   }
 }
 ```
@@ -44,7 +44,7 @@ or {
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/hydrology/climate/steps/demo/step.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -55,8 +55,8 @@ export const demo = clamp01(0.5);
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/hydrology/climate/steps/demo/step.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { clamp01 } from "@swooper/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { clamp01 } from "@civ7/mapgen-core";
 
 
 export const demo = clamp01(0.5);
@@ -66,7 +66,7 @@ export const demo = clamp01(0.5);
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/hydrology/climate/steps/demo/helpers/range.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -77,8 +77,8 @@ export const demo = clamp01(0.5);
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/hydrology/climate/steps/demo/helpers/range.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { clamp01 } from "@swooper/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { clamp01 } from "@civ7/mapgen-core";
 
 
 export const demo = clamp01(0.5);
@@ -88,7 +88,7 @@ export const demo = clamp01(0.5);
 
 ```typescript
 // @filename: packages/example-mod/src/domain/morphology/modules/terrain/ops/demo/strategies/balanced/index.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
@@ -103,8 +103,8 @@ export const negativeInfinity = clamp01(-Infinity);
 
 ```typescript
 // @filename: packages/example-mod/src/domain/morphology/modules/terrain/ops/demo/strategies/balanced/index.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { clampPct } from "@swooper/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { clampPct } from "@civ7/mapgen-core";
 
 
 export const finite = clampPct(0.25, 0, 1, 0);
@@ -117,7 +117,7 @@ export const negativeInfinity = clampPct(-Infinity, 0, 1, 0);
 
 ```typescript
 // @filename: packages/example-mod/src/domain/morphology/modules/terrain/ops/demo/strategies/balanced/index.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0.5;
@@ -140,7 +140,7 @@ function clamp01(value: number): number {
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/morphology/features/steps/demo/config.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -151,7 +151,7 @@ export const demo = clamp01(0.5);
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/morphology/features/steps/demo/step.test.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -162,7 +162,7 @@ export const demo = clamp01(0.5);
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/morphology/features/steps/demo/__tests__/helper.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));

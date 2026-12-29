@@ -1,5 +1,5 @@
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { buildScalarFieldProjections } from "@swooper/mapgen-viz";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { buildScalarFieldProjections } from "@civ7/mapgen-viz";
 import { defineStandardVizCategoryMeta, defineStandardVizMeta } from "../../../../../viz.js";
 import {
   assertBiomeIndexVizCategoriesCoverSymbols,

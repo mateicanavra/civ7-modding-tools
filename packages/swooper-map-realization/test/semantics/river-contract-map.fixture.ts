@@ -1,4 +1,4 @@
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import type { Civ7Adapter } from "../../src/map-script/adapter.js";
 import type {
   WaterConnectivityAtlas,

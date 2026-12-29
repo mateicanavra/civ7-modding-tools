@@ -11,14 +11,14 @@ import {
 import { artifacts as morphologyErosionArtifacts } from "../../../../../../../src/domain/morphology/modules/erosion/artifacts/index.js";
 import { artifacts as morphologyShelfArtifacts } from "../../../../../../../src/domain/morphology/modules/shelf/artifacts/index.js";
 import { artifacts as morphologyCoastsArtifacts } from "../../../../../../../src/domain/morphology/modules/coasts/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
-import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
+import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { PlotRiversStep } from "../../../../../../../src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/step.js";
 import { TEST_MAP_LATITUDE_BOUNDS, TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../../setup.js";
 

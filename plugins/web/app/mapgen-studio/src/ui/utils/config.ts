@@ -4,7 +4,7 @@
 // Helper functions for working with pipeline configurations.
 // ============================================================================
 
-import type { ConfigPatch, PipelineConfig } from "@swooper/mapgen-studio-ui/types";
+import type { ConfigPatch, PipelineConfig } from "@civ7/mapgen-studio-ui/types";
 
 /**
  * Apply a config patch using shallow copies (efficient immutable update).

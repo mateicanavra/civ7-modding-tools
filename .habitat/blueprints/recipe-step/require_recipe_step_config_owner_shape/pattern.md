@@ -15,7 +15,7 @@ language js(typescript)
 or {
   program(statements=$body) where {
     or {
-      ! $body <: contains `import { $..., defineStep, $... } from "@swooper/mapgen-core/authoring/contracts"`,
+      ! $body <: contains `import { $..., defineStep, $... } from "@civ7/mapgen-core/authoring/contracts"`,
       ! $body <: contains `export const config = defineStep($args)`
     }
   },
@@ -53,22 +53,22 @@ or {
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/missing-config/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 const config = defineStep({ id: "missing-config" });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/wrong-id/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 export const config = defineStep({ id: "different-id" });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/named-contract/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 export const NamedContract = defineStep({ id: "named-contract" });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/reexported-type/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 export const config = defineStep({ id: "reexported-type" });
 export type { ExternalInput } from "./input.js";
@@ -78,7 +78,7 @@ export type { ExternalInput } from "./input.js";
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/climate/steps/simulate-weather/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 export interface WeatherStepInput {
   readonly seed: number;

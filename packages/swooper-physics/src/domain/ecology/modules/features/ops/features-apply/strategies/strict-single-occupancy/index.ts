@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import type { FeatureIntentKey } from "../../../../model/atoms/index.js";
 import Contract from "../../contract.js";
 import StrategyDefinition from "./config.js";

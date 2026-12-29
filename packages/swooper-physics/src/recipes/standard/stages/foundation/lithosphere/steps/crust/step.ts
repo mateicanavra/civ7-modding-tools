@@ -1,5 +1,5 @@
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { interleaveXY } from "@swooper/mapgen-viz";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { interleaveXY } from "@civ7/mapgen-viz";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 import { config } from "./config.js";
 

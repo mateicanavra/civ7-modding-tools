@@ -17,7 +17,7 @@
  *      map's terrain instead of collapsing onto the most abundant group.
  *
  * BOUNDARY (load-bearing, `kind:plan`): this op imports only
- * `@swooper/mapgen-core`. It MUST NOT import `@civ7/map-policy` or the engine.
+ * `@civ7/mapgen-core`. It MUST NOT import `@civ7/map-policy` or the engine.
  * Footprint geometry crosses the boundary as contract DATA
  * (`footprintOffsetsByParity`, computed in plan-natural-wonders); the op
  * resolves odd-R parity at each concrete anchor via that data.
@@ -35,9 +35,9 @@ import {
   isAnyRiverClass,
   RIVER_CLASS_MAJOR,
 } from "../../../../../../../hydrology/modules/hydrography/model/policy/river-class.js";
-import { clamp01 } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { getHexNeighborIndicesOddQ, hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
+import { clamp01 } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { getHexNeighborIndicesOddQ, hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
 import { NATURAL_WONDER_FALLBACK_LIMIT } from "../../../../model/atoms/natural-wonder-plan-intent.schema.js";
 import {
   type GroupSuitabilitySignals,

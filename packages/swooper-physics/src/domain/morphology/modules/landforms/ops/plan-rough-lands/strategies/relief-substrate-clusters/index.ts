@@ -1,8 +1,8 @@
-import { clampPct } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
-import { normalizeFractal } from "@swooper/mapgen-core/lib/noise";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { clampPct } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
+import { normalizeFractal } from "@civ7/mapgen-core/lib/noise";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import { computeLandNeighborRelief } from "../../../../model/policy/land-neighbor-relief.js";
 import { resolveDriverStrength } from "../../../../model/policy/driver-strength.js";
 import { encodeNormalizedToU8 } from "../../../../model/policy/normalized-byte.js";

@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { AtmosphericSampleSchema } from "../../model/atoms/atmospheric-sample.schema.js";
 import { ClimateSamplingModelSchema } from "../../model/atoms/climate-phase.schema.js";
 import phaseReduction from "./strategies/phase-reduction/config.js";

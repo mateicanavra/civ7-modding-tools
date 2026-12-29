@@ -1,5 +1,5 @@
+import type * as Diagnostics from "@civ7/mapgen-diagnostics";
 import { Errors } from "@oclif/core";
-import type * as Diagnostics from "@swooper/mapgen-diagnostics";
 import { Data } from "effect";
 
 export interface DiagnosticFiles {

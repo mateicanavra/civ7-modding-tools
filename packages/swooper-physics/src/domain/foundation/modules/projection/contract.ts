@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import ComputePlateTopologyContract from "./ops/compute-plate-topology/contract.js";
 import ComputePlatesTensorsContract from "./ops/compute-plates-tensors/contract.js";

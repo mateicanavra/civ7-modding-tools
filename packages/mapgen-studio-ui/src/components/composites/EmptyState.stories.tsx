@@ -1,5 +1,5 @@
+import { EmptyState, type EmptyStateProps } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EmptyState, type EmptyStateProps } from "@swooper/mapgen-studio-ui";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 

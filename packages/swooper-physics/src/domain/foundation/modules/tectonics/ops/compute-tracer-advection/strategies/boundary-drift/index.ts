@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeTracerAdvectionContract from "../../contract.js";
 import { computeTracerIndexByEra } from "../../rules/index.js";
 import BoundaryDriftDefinition from "./config.js";

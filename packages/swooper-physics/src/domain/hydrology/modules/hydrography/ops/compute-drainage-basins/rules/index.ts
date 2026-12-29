@@ -1,4 +1,4 @@
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 
 type Input = Readonly<{
   width: number;

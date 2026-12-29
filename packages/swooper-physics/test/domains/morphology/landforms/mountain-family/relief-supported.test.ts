@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import morphology from "../../../../../src/domain/morphology/router.js";
 import { computeLandNeighborRelief } from "../../../../../src/domain/morphology/modules/landforms/model/policy/land-neighbor-relief.js";
 

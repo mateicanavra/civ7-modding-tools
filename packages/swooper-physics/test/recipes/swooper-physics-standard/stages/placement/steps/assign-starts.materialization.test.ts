@@ -14,14 +14,14 @@ import { artifacts as placementRegionArtifacts } from "../../../../../../src/dom
 import { artifacts as placementStartArtifacts } from "../../../../../../src/domain/placement/modules/starts/artifacts/index.js";
 import placement from "../../../../../../src/domain/placement/router.js";
 import { artifacts as resourceSiteArtifacts } from "../../../../../../src/domain/resources/modules/sites/artifacts/index.js";
-import { createMapContext, type MapContext } from "@swooper/mapgen-core";
-import { readArtifact, type Static, type StepRuntimeOps } from "@swooper/mapgen-core/authoring";
+import { createMapContext, type MapContext } from "@civ7/mapgen-core";
+import { readArtifact, type Static, type StepRuntimeOps } from "@civ7/mapgen-core/authoring";
 import {
   buildStepTestDependencies,
   normalizeOperationSelectionForTest,
   publishTestArtifact,
   withStepExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 
 import standardRecipe from "../../../../../../src/recipes/standard/recipe.js";
 import { AssignStartsStep } from "../../../../../../src/recipes/standard/stages/placement/steps/assign-starts/step.js";

@@ -1,4 +1,4 @@
-import { type Static, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** Common basin flux ledger in rainfall-index times unit-tile area, separating supply, demand, and signed balance. */
 export const BasinFluxSchema = Type.Object(

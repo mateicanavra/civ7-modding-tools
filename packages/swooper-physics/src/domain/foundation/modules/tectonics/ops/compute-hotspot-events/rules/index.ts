@@ -1,5 +1,5 @@
-import { quantizeUnitVec2I8 } from "@swooper/mapgen-core/lib/grid";
-import { clampFinite, quantizeU8 } from "@swooper/mapgen-core/lib/math";
+import { quantizeUnitVec2I8 } from "@civ7/mapgen-core/lib/grid";
+import { clampFinite, quantizeU8 } from "@civ7/mapgen-core/lib/math";
 import { EVENT_TYPE, type TectonicEvent } from "../../../model/atoms/tectonic-event.schema.js";
 /**
  * Selects mantle upwelling cells and records them as plate-associated hotspot events.

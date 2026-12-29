@@ -4,7 +4,7 @@ import { artifacts as meshArtifacts } from "../../../../../../../domain/foundati
 import { artifacts as orogenyArtifacts } from "../../../../../../../domain/foundation/modules/orogeny/artifacts/index.js";
 import { artifacts as projectionArtifacts } from "../../../../../../../domain/foundation/modules/projection/artifacts/index.js";
 import { artifacts as tectonicsArtifacts } from "../../../../../../../domain/foundation/modules/tectonics/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Defines Foundation's mesh-to-tile projection boundary. It projects crust, plate, tectonic,

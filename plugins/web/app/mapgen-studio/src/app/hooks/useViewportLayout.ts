@@ -1,4 +1,4 @@
-import { LAYOUT } from "@swooper/mapgen-studio-ui";
+import { LAYOUT } from "@civ7/mapgen-studio-ui";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { prunePipelineExpandedStageIds } from "../../features/recipeDag/prunePipelineExpansion";
 import {

@@ -1,4 +1,4 @@
-import { clampInt } from "@swooper/mapgen-core/lib/math";
+import { clampInt } from "@civ7/mapgen-core/lib/math";
 
 /**
  * Marks exposed land within the configured radius of an explicitly admitted water source.

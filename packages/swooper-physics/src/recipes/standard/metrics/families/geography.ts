@@ -3,7 +3,7 @@ import {
   type CountMetric,
   countMetricMask,
   measureMetricCount,
-} from "@swooper/mapgen-metrics";
+} from "@civ7/mapgen-metrics";
 
 import type { StandardMapCapture } from "../capture.js";
 

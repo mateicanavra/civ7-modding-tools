@@ -1,5 +1,5 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 
 import ComputeLandmassesContract from "../../contract.js";
 import { computeCircularBounds } from "../../rules/index.js";

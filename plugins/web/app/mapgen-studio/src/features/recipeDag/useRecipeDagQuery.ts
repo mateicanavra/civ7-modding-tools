@@ -1,4 +1,4 @@
-import type { RecipeDagLoadStatus } from "@swooper/mapgen-studio-ui";
+import type { RecipeDagLoadStatus } from "@civ7/mapgen-studio-ui";
 import { useQuery } from "@tanstack/react-query";
 import { orpc, type orpcClient } from "../../lib/orpc";
 

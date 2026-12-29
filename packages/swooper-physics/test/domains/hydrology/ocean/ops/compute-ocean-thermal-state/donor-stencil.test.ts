@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import hydrologyDomain from "../../../../../../src/domain/hydrology/router.js";
 
 const { computeOceanThermalState } = hydrologyDomain.ocean.ops;

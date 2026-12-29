@@ -4,9 +4,9 @@ import type { OfficialDiscoveryGenerationResult } from "@civ7/adapter";
 import { MockAdapter } from "@civ7/adapter/testing";
 import { CIV7_BROWSER_TABLES_V0 } from "@civ7/map-policy";
 import { artifacts as placementStartArtifacts } from "../../../../../src/domain/placement/modules/starts/artifacts/index.js";
-import type { MapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
-import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
+import type { MapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
+import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
 import { Value } from "typebox/value";
 import {
   type StandardDiscoveryPlacementMeasurements,

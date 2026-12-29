@@ -1,4 +1,4 @@
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 
 /** Measures shore distance inside each certified wet body; -1 means no reachable physical shore. */
 export function computeCertifiedLakeShoreDistance(args: {

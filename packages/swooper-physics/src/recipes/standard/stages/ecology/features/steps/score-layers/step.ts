@@ -1,6 +1,6 @@
 import { WATER_CLASS_OCEAN } from "@civ7/map-policy";
-import { ctxStepSeed } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { ctxStepSeed } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 import { deriveResolvedCoastProjection } from "../../../../../water-surface-parity.js";
 import { config } from "./config.js";

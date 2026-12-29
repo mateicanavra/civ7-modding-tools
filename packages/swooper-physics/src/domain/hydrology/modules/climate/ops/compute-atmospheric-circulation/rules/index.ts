@@ -9,8 +9,8 @@ import {
   vec2Add,
   vec2LengthSquared,
   vec2Scale,
-} from "@swooper/mapgen-core/lib/grid";
-import { clamp01, lerp } from "@swooper/mapgen-core/lib/math";
+} from "@civ7/mapgen-core/lib/grid";
+import { clamp01, lerp } from "@civ7/mapgen-core/lib/math";
 
 /**
  * Per-sample perturbation ceiling relative to the analytic circulation backbone.

@@ -5,7 +5,7 @@ import {
   getCiv7StandardMapSizePreset,
 } from "@civ7/map-policy";
 import { assessCiv7SignedIntSeed } from "@civ7/map-policy/setup";
-import { createLabelRng } from "@swooper/mapgen-core";
+import { createLabelRng } from "@civ7/mapgen-core";
 
 const DEFAULT_TEST_MAP_SIZE_ID = "MAPSIZE_TINY" satisfies Civ7StandardMapSizeId;
 const DEFAULT_TEST_MAP_SEED = 1234;

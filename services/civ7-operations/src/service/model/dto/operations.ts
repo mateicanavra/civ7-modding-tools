@@ -1,5 +1,5 @@
+import { mapConfigEnvelopeSchema } from "@civ7/mapgen-config";
 import { runInGameWorldSettings, setupConfig } from "@civ7/studio-run-workspace/launch-envelope";
-import { mapConfigEnvelopeSchema } from "@swooper/mapgen-config";
 import { type Static, type TSchema, Type } from "typebox";
 
 const closed = { additionalProperties: false } as const;

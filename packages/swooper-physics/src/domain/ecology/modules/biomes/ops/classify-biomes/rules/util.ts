@@ -1,1 +1,1 @@
-export { clamp01 } from "@swooper/mapgen-core";
+export { clamp01 } from "@civ7/mapgen-core";

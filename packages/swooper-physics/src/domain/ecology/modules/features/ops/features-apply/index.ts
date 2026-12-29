@@ -1,4 +1,4 @@
-import { createOp } from "@swooper/mapgen-core/authoring";
+import { createOp } from "@civ7/mapgen-core/authoring";
 
 import FeaturesApplyContract from "./contract.js";
 import strategies from "./strategies/index.js";

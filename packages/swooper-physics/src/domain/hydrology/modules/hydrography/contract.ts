@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import ClassifyBasinRiverNetworkContract from "./ops/classify-basin-river-network/contract.js";
 import ComputeLocalRunoffContract from "./ops/compute-local-runoff/contract.js";

@@ -1,4 +1,4 @@
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import source from "./earth-huge.json";
 
 /** Pinned authored evidence, not completed-native observations or empirical Earth measurements. */

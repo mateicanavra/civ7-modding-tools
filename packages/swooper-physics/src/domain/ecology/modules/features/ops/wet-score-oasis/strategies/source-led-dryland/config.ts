@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Scores a local source/demand balance in climatic dryness, independent of whole-tile lushness. */
 export default defineStrategy({

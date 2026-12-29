@@ -3,7 +3,7 @@ import { biomeSymbolFromIndex } from "../../../../../../src/domain/ecology/index
 import ecology from "../../../../../../src/domain/ecology/router.js";
 import { admitStandardMapConfig } from "../../../../../../src/maps/configs/canonical.js";
 import swooperEarthlikeRaw from "../../../../../../src/maps/configs/swooper-earthlike.config.json";
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SIZE } from "../../../../../setup.js";
 
 describe("classifyBiomes operation", () => {

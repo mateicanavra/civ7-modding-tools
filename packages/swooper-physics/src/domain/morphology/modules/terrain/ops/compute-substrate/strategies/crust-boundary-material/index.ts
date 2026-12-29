@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 import ComputeSubstrateContract from "../../contract.js";
 import { erodibilityForTile, sedimentDepthForTile } from "../../rules/index.js";

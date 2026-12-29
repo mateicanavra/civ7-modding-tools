@@ -1,4 +1,4 @@
-import { formatRunInGamePhaseLabel, runInGamePrimaryActionLabel } from "@swooper/mapgen-studio-ui";
+import { formatRunInGamePhaseLabel, runInGamePrimaryActionLabel } from "@civ7/mapgen-studio-ui";
 import { describe, expect, it } from "vitest";
 import { type RunInGameOperationStatus, runDisplay } from "@/features/runInGame/status";
 import { uncertainRun } from "./fixtures";

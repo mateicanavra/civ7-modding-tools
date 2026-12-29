@@ -1,4 +1,4 @@
-import type { VizProjection } from "@swooper/mapgen-viz";
+import type { VizProjection } from "@civ7/mapgen-viz";
 import {
   definePlacementVizCategoryMeta,
   PLACEMENT_TILE_SPACE_ID,

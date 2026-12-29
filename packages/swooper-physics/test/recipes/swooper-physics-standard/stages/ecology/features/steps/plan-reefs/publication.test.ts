@@ -4,14 +4,14 @@ import { createMockAdapter } from "@civ7/adapter/testing";
 import { artifacts as featureArtifacts } from "../../../../../../../../src/domain/ecology/modules/features/artifacts/index.js";
 import ecology from "../../../../../../../../src/domain/ecology/router.js";
 import { artifacts as hydrographyArtifacts } from "../../../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { observeArtifact, readArtifact } from "@swooper/mapgen-core/authoring";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { observeArtifact, readArtifact } from "@civ7/mapgen-core/authoring";
 import {
   buildStepTestDependencies,
   normalizeOperationSelectionForTest,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { PlanReefsStep as planReefsStep } from "../../../../../../../../src/recipes/standard/stages/ecology/features/steps/plan-reefs/step.js";
 import {
   TEST_MAP_LATITUDE_BOUNDS,

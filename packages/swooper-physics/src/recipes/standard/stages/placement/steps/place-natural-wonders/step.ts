@@ -4,7 +4,7 @@ import {
   type ArtifactReadValueOf,
   createStep,
   type DeepReadonly,
-} from "@swooper/mapgen-core/authoring";
+} from "@civ7/mapgen-core/authoring";
 
 import {
   measureStandardNaturalWonderPlacement,

@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Defines how relative plate motion is quantized into boundary intensity and when a weak segment

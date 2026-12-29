@@ -1,12 +1,12 @@
 import { artifacts as climateArtifacts } from "../../../../../../../../domain/hydrology/modules/climate/artifacts/index.js";
 import { artifacts as cryosphereArtifacts } from "../../../../../../../../domain/hydrology/modules/cryosphere/artifacts/index.js";
-import type { ArtifactReadValueOf } from "@swooper/mapgen-core/authoring";
+import type { ArtifactReadValueOf } from "@civ7/mapgen-core/authoring";
 import {
   buildScalarFieldProjections,
   type VizDims,
   type VizProjection,
   type VizScalarSource,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import { defineStandardVizMeta } from "../../../../../../viz.js";
 
 const GROUP_CLIMATE = "Hydrology / Climate";

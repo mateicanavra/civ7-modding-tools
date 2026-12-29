@@ -1,7 +1,7 @@
 import {
   CIV7_BROWSER_TABLES_V0,
 } from "@civ7/map-policy";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { assertAcceptedLakeFootprint, deriveResolvedCoastProjection, restoreProjectedCoastTerrain } from "../../../../../water-surface-parity.js";
 import { projectAuthoredRiverNetwork } from "../../model/policy/authored-river-projection.js";
 import { config } from "./config.js";

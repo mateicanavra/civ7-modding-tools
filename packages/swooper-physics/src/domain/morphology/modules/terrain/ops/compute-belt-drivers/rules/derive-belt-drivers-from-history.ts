@@ -1,6 +1,6 @@
-import { collectMaskComponentsOddQ, forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
-import { quantizeU8 } from "@swooper/mapgen-core/lib/math";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { collectMaskComponentsOddQ, forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
+import { quantizeU8 } from "@civ7/mapgen-core/lib/math";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 
 type TectonicHistorySourceTiles = {
   readonly perEra: Readonly<

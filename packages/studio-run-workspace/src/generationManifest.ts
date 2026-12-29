@@ -1,4 +1,4 @@
-import { freezeSnapshot, isPortableJsonValue } from "@swooper/mapgen-config";
+import { freezeSnapshot, isPortableJsonValue } from "@civ7/mapgen-config";
 import { type Static, Type } from "typebox";
 import { Value } from "typebox/value";
 import { type RunCorrelation, runCorrelationForManifest } from "./correlation.js";

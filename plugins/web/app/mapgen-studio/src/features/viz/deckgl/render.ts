@@ -1,5 +1,3 @@
-import type { Layer } from "@deck.gl/core";
-import { LineLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type {
   VizBinaryLayout,
   VizBinaryRef,
@@ -8,12 +6,14 @@ import type {
   VizScalarFormat,
   VizScalarStats,
   VizSpaceId,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import {
   admitVizScalarSource,
   assertVizBinaryByteLength,
   computeVizScalarStats,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
+import type { Layer } from "@deck.gl/core";
+import { LineLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { Bounds, VizAssetResolver, VizLayerEntryV2, VizManifestV2 } from "../model";
 import {
   resolveVizPalettePresentation,

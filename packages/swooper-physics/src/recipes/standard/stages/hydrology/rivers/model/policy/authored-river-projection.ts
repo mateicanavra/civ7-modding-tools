@@ -1,5 +1,5 @@
 import type { RiverDirection } from "@civ7/adapter";
-import type { ArtifactReadValueOf } from "@swooper/mapgen-core/authoring";
+import type { ArtifactReadValueOf } from "@civ7/mapgen-core/authoring";
 import type { artifacts as hydrographyArtifacts } from "../../../../../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 import { riverDirectionToReceiver } from "../../../../../../../domain/hydrology/modules/hydrography/model/policy/river-direction.js";
 

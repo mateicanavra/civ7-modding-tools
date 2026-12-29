@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Exposes the minimum activity admitted when resolving the most recent active era. The default of

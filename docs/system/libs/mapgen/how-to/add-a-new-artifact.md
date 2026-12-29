@@ -38,7 +38,7 @@ import {
   defineArtifact,
   Type,
   TypedArraySchemas,
-} from "@swooper/mapgen-core/authoring/contracts";
+} from "@civ7/mapgen-core/authoring/contracts";
 
 /** Publishes unchanged material substrate after initial hillslope shaping. */
 export const artifact = defineArtifact({
@@ -82,7 +82,7 @@ In the adjacent `artifacts/index.ts`, import each sibling authority by a
 semantic key and export one direct catalog.
 
 ```ts
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as substrate } from "./substrate.artifact.js";
 
 /** Morphology artifact authorities keyed for contracts and consumers. */
@@ -100,7 +100,7 @@ Producer and consumer contracts select the same catalog value.
 import morphology from "../../../../../../../domain/morphology/index.js";
 import { artifacts as erosionArtifacts } from "../../../../../../../domain/morphology/modules/erosion/artifacts/index.js";
 import { artifacts as terrainArtifacts } from "../../../../../../../domain/morphology/modules/terrain/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 export const config = defineStep({
   id: "geomorphology",

@@ -1,4 +1,4 @@
-import { defineArtifact, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Final dry/wet shoreline, distinct from the initial geometry used by atmospheric forcing. */
 export const artifact = defineArtifact({

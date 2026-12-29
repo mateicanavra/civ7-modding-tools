@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
 import { CIV7_GAME_RANDOM_SEED_PARAMETER_DESCRIPTOR } from "@civ7/map-policy/setup";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
 import type { RunCorrelation } from "@civ7/studio-run-workspace";
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
 import {
   canonicalMapConfigContentDigest,
   canonicalMapConfigDigest,

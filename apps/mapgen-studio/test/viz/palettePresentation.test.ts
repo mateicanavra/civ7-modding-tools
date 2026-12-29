@@ -3,7 +3,7 @@ import type {
   VizLayerMeta,
   VizManifestV2,
   VizScalarField,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import { describe, expect, it } from "vitest";
 import { renderDeckLayers, renderDeckLayersForSelection } from "@/features/viz/deckgl/render";
 import {

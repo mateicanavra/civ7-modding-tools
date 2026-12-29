@@ -1,4 +1,4 @@
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 
 export const ELEVATION_PROBE = {
   id: "swooper-elevation-contract-v1",

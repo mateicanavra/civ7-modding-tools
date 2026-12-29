@@ -14,9 +14,9 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import { STUDIO_CATALOG_DIRECTORY, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
-import { serializeMapConfigEnvelope } from "@swooper/mapgen-config";
 import { serializeSwooperMapConfig } from "@swooper/swooper-physics/authoring";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { describe, expect, it, onTestFinished } from "vitest";

@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import type {
   AppHeaderSetupState,
   ExplorePanelProps,
@@ -9,7 +8,7 @@ import type {
   SelectOption,
   StudioShellLayoutProps,
   WorldSettings,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
 import {
   AppFooter,
   AppHeader,
@@ -18,7 +17,8 @@ import {
   RecipePanel,
   StageViewTabs,
   StudioShellLayout,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 
 /**

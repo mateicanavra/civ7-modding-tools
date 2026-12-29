@@ -2,12 +2,12 @@ import { describe, expect, it } from "bun:test";
 import { createMockAdapter } from "@civ7/adapter/testing";
 import { artifacts as plotEffectArtifacts } from "../../../../../../../../src/domain/ecology/modules/plot-effects/artifacts/index.js";
 import { PLOT_EFFECT_INTENT_KEYS } from "../../../../../../../../src/domain/ecology/modules/plot-effects/model/atoms/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import {
   CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS,
   PLOT_EFFECT_PROJECTION_POLICY,

@@ -1,5 +1,5 @@
-import { clamp01, normalizeRange } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { clamp01, normalizeRange } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import Contract from "../../contract.js";
 import { resolveSnowElevationRange } from "../../rules/index.js";
 import StrategyDefinition from "./config.js";

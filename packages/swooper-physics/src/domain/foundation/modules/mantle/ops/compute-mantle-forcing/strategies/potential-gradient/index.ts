@@ -1,5 +1,5 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { clamp01, wrapDeltaPeriodic } from "@swooper/mapgen-core/lib/math";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { clamp01, wrapDeltaPeriodic } from "@civ7/mapgen-core/lib/math";
 
 import ComputeMantleForcingContract from "../../contract.js";
 import PotentialGradientDefinition from "./config.js";

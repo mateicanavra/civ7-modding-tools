@@ -1,4 +1,4 @@
-import { clamp01, clampU8 } from "@swooper/mapgen-core/lib/math";
+import { clamp01, clampU8 } from "@civ7/mapgen-core/lib/math";
 
 /**
  * Encodes a normalized landform score for storage in artifact byte fields.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { admitMapSetup } from "@swooper/mapgen-core";
-import { validateSchemaValueForTest } from "@swooper/mapgen-core/testing";
+import { admitMapSetup } from "@civ7/mapgen-core";
+import { validateSchemaValueForTest } from "@civ7/mapgen-core/testing";
 
 import hydrologyClimateBaselineStage from "../../../../../../../../../src/recipes/standard/stages/hydrology/climate/baseline/index.js";
 import { admitStandardMapConfig } from "../../../../../../../../../src/maps/configs/canonical.js";

@@ -1,4 +1,4 @@
-import { clamp01 } from "@swooper/mapgen-core";
+import { clamp01 } from "@civ7/mapgen-core";
 import { rampUp01 } from "./feature-score-selection.js";
 
 /** Bounded annual source/demand support in a dry climate, not liquid-water permanence or patch vegetation. */

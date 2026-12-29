@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import balancedDefinition from "./strategies/balanced/config.js";
 import coastalShelfDefinition from "./strategies/coastal-shelf/config.js";
 import orogenyBoostedDefinition from "./strategies/orogeny-boosted/config.js";

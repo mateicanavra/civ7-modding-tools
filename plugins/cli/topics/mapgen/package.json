@@ -32,11 +32,11 @@
     "@civ7/adapter": "workspace:*",
     "@civ7/config": "workspace:*",
     "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mapgen-diagnostics": "workspace:*",
     "@civ7/plugin-files": "workspace:*",
     "@habitat-ai/sdk": "0.38.1",
     "@oclif/core": "5.1.18",
-    "@swooper/mapgen-core": "workspace:*",
-    "@swooper/mapgen-diagnostics": "workspace:*",
     "@swooper/swooper-physics": "workspace:*",
     "effect": "4.2.2",
     "tslib": "^2.8.1"

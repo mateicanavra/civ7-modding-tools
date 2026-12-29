@@ -1,4 +1,4 @@
-import { type MapConfigEnvelope, snapshotMapConfigEnvelope } from "@swooper/mapgen-config";
+import { type MapConfigEnvelope, snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
 import { findRecipeArtifacts, getRecipeArtifacts } from "../../recipes/catalog";
 
 /** Narrows external config input to record-shaped, non-array data before schema admission. */

@@ -1,4 +1,4 @@
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 import hydrology from "../../../../../../domain/hydrology/index.js";
 import { orderStandardStageSteps } from "../../../../contract-manifest.js";
 import { HYDROLOGY_DRYNESS_WETNESS_SCALE } from "../model/policy/climate-knob-policy.js";

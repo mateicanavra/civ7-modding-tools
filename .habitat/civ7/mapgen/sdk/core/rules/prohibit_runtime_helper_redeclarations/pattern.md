@@ -3,7 +3,7 @@ level: error
 ---
 # Prohibit Runtime Helper Redeclarations
 
-Runtime layers use shared helpers from `@swooper/mapgen-core`.
+Runtime layers use shared helpers from `@civ7/mapgen-core`.
 
 ```grit
 language js(typescript)
@@ -92,7 +92,7 @@ function rollPercent(value: number) {
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/ecology/biomes/steps/project-biomes/step.ts
-import { clamp01 } from "@swooper/mapgen-core";
+import { clamp01 } from "@civ7/mapgen-core";
 
 export const value = clamp01(1);
 

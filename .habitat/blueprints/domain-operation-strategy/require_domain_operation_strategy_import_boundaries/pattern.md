@@ -32,11 +32,11 @@ predicate disallowed_strategy_implementation_aggregate_dependency($source) {
 }
 
 predicate disallowed_strategy_config_dependency($source) {
-  ! $source <: r"^[\"']?(?:@civ7/map-policy|@swooper/mapgen-core/authoring/contracts|@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/model/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js|(?:\.\./){4,}model/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js)[\"']?$"
+  ! $source <: r"^[\"']?(?:@civ7/map-policy|@civ7/mapgen-core/authoring/contracts|@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/model/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js|(?:\.\./){4,}model/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js)[\"']?$"
 }
 
 predicate disallowed_strategy_implementation_dependency($source) {
-  ! $source <: r"^[\"']?(?:@civ7/map-policy|@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/(?:model|modules/[a-z0-9]+(?:-[a-z0-9]+)*/model)/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js|@swooper/mapgen-core(?:/authoring(?:/contracts)?|/lib(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*)?|\./config\.js|\.\./\.\./contract\.js|\.\./\.\./rules/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){4,}(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*/)?(?:model|modules/[a-z0-9]+(?:-[a-z0-9]+)*/model))/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js)[\"']?$"
+  ! $source <: r"^[\"']?(?:@civ7/map-policy|@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/(?:model|modules/[a-z0-9]+(?:-[a-z0-9]+)*/model)/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js|@civ7/mapgen-core(?:/authoring(?:/contracts)?|/lib(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*)?|\./config\.js|\.\./\.\./contract\.js|\.\./\.\./rules/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*)\.js|(?:\.\./){4,}(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*/)?(?:model|modules/[a-z0-9]+(?:-[a-z0-9]+)*/model))/(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*(?:index|[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*)\.js)[\"']?$"
 }
 
 or {
@@ -75,7 +75,7 @@ or {
 
 ```typescript
 // @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import { recipe } from "../../../../../../recipes/standard/recipe.js";
 import OperationContract from "../../contract.js";
 import strategyDefinition from "./config.js";
@@ -88,7 +88,7 @@ import { adapter } from "@civ7/adapter";
 export default adapter;
 
 // @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
-import { executePlan } from "@swooper/mapgen-core/compiler/normalize";
+import { executePlan } from "@civ7/mapgen-core/compiler/normalize";
 
 export default executePlan;
 
@@ -156,9 +156,9 @@ export { recipeStrategy } from "../../../../../../recipes/standard/strategy.js";
 
 ```typescript
 // @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
-import { clamp01 } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { clamp01 } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 import { GLOBAL_RELIEF_CAP } from "@civ7/map-policy";
 import { RIVER_CLASS } from "@mapgen/domain/hydrology/model/policy/river-class.js";
 import { LAKE_POLICY } from "@mapgen/domain/hydrology/modules/hydrography/model/policy/lakes.js";
@@ -190,7 +190,7 @@ export default createStrategy(OperationContract, strategyDefinition, {
 });
 
 // @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/config.ts
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 import { TileClassSchema } from "../../../../model/atoms/tile-class.schema.js";
 import { MOUNTAIN_POLICY } from "../../../../model/policy/mountain-policy.js";
 

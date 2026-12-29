@@ -1,5 +1,5 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import * as files from "@swooper/mapgen-diagnostics";
+import * as files from "@civ7/mapgen-diagnostics";
 
 const diagnostics = {
   ...files,

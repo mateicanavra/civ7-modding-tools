@@ -5,7 +5,7 @@ import {
   metricShare,
   type NumericMetricSummary,
   summarizeNumericMetrics,
-} from "@swooper/mapgen-metrics";
+} from "@civ7/mapgen-metrics";
 import type { NonEmptyTuple } from "type-fest";
 
 /**

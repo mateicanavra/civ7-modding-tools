@@ -1,5 +1,5 @@
+import { LeftDock, type LeftDockProps } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { LeftDock, type LeftDockProps } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 
 /**

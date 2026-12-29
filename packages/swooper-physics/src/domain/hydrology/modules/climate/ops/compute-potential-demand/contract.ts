@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { PotentialDemandParametersSchema } from "../../model/atoms/potential-demand.schema.js";
 import temperatureHumidityDefinition from "./strategies/temperature-humidity/config.js";
 

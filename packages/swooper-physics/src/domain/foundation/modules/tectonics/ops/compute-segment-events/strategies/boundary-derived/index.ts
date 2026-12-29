@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeSegmentEventsContract from "../../contract.js";
 import { buildBoundaryEventsFromSegments } from "../../rules/index.js";
 import BoundaryDerivedDefinition from "./config.js";

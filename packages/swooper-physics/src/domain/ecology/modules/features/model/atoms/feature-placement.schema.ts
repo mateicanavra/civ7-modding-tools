@@ -1,4 +1,4 @@
-import { type Static, type TSchema, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, type TSchema, Type } from "@civ7/mapgen-core/authoring/schema";
 
 const VEGETATION_FEATURE_INTENT_KEYS = [
   "forest",

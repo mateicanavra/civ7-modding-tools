@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
-import { hexDistanceOddQPeriodicX, oddqToCube } from "@swooper/mapgen-core/lib/grid";
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { hexDistanceOddQPeriodicX, oddqToCube } from "@civ7/mapgen-core/lib/grid";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import ecology from "../../../../../../src/domain/ecology/router.js";
 import { TEST_MAP_SEED } from "../../../../../setup.js";
 

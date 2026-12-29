@@ -1,4 +1,4 @@
-import type { CountMetric, MetricTarget, NumericMetricSummary } from "@swooper/mapgen-metrics";
+import type { CountMetric, MetricTarget, NumericMetricSummary } from "@civ7/mapgen-metrics";
 
 import type { StandardReliefCoherenceMetrics } from "../families/relief-coherence.js";
 import type { StandardMapMetricCohort, StandardMapProductSample } from "../sample.js";

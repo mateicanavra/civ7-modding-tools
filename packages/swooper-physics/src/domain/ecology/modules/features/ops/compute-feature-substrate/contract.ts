@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import hydromorphicDefinition from "./strategies/hydromorphic/config.js";
 
 /** Derives shared river, coastal, lowland, and hydromorphic masks so feature planners consume one physical substrate authority. Every implementation shares this admitted input and output boundary. */

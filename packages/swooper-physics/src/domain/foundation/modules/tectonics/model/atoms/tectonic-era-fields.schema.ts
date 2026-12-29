@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Mesh-wide deformation, volcanism, fracture, and provenance signals for one tectonic era. */
 export const TectonicEraFieldsSchema = Type.Object(

@@ -1,4 +1,4 @@
-# @swooper/mapgen-studio-ui
+# @civ7/mapgen-studio-ui
 
 MapGen Studio's UI component library: the 46 design-synced components as a real
 package — compiled `dist/index.js`, a strict generated `.d.ts` tree
@@ -116,11 +116,11 @@ better in the DS project.
 
 | Import | What it is |
 |---|---|
-| `@swooper/mapgen-studio-ui` | components + lib (`cn`, `useResolvedTheme`, `LAYOUT`, statusLabels, `useConfigCollapse`) |
-| `@swooper/mapgen-studio-ui/types` | types-only condition (`import type` enforced — no runtime target) |
-| `@swooper/mapgen-studio-ui/theme.css` | the ONE dark-default theme source (`:root, .dark` + `.light`), for Tailwind pipelines |
-| `@swooper/mapgen-studio-ui/styles.css` | compiled flat stylesheet (theme + package utilities) |
-| `@swooper/mapgen-studio-ui/fonts.css` + `/fonts/*` | @font-face seam, dist-relative urls |
+| `@civ7/mapgen-studio-ui` | components + lib (`cn`, `useResolvedTheme`, `LAYOUT`, statusLabels, `useConfigCollapse`) |
+| `@civ7/mapgen-studio-ui/types` | types-only condition (`import type` enforced — no runtime target) |
+| `@civ7/mapgen-studio-ui/theme.css` | the ONE dark-default theme source (`:root, .dark` + `.light`), for Tailwind pipelines |
+| `@civ7/mapgen-studio-ui/styles.css` | compiled flat stylesheet (theme + package utilities) |
+| `@civ7/mapgen-studio-ui/fonts.css` + `/fonts/*` | @font-face seam, dist-relative urls |
 
 Theme selection is explicit: put `.dark` or `.light` on a root element
 (the app does it pre-paint on `<html>`). A class-less document renders dark —

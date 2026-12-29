@@ -21,7 +21,7 @@ language js(typescript)
 or {
   program(statements=$body) where {
     or {
-      ! $body <: contains `import { $..., createStage, $... } from "@swooper/mapgen-core/authoring"`,
+      ! $body <: contains `import { $..., createStage, $... } from "@civ7/mapgen-core/authoring"`,
       ! $body <: contains or {
         `export default createStage({ $..., id: "$id", $..., steps: $steps, $... } as const)`,
         `export default createStage({ $..., id: "$id", $..., steps: $steps, $... })`
@@ -100,18 +100,18 @@ or {
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/weather/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 
 export const WeatherStage = createStage({ id: "atmosphere-weather", steps: {} });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/surface/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 
 const shadow = createStage({ id: "shadow", steps: {} });
 export default createStage({ id: "terrain-surface", steps: { shadow } });
 
 // @filename: packages/alternate-mod/src/recipes/alternate-recipe/stages/output/render/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 import { OutputPublicConfig } from "./public.config.js";
 
 export default createStage({
@@ -121,18 +121,18 @@ export default createStage({
 });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/nonliteral/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 
 const STAGE_ID = "terrain-nonliteral";
 export default createStage({ id: STAGE_ID, steps: {} });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/aliased-constructor/index.ts
-import { createStage as declareStage } from "@swooper/mapgen-core/authoring";
+import { createStage as declareStage } from "@civ7/mapgen-core/authoring";
 
 export default declareStage({ id: "terrain-aliased-constructor", steps: {} });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/local-public/index.ts
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 
 const TerrainPublicConfig = Type.Object({});
 export default createStage({
@@ -143,7 +143,7 @@ export default createStage({
 });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/empty-public-compiler/index.ts
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 
 export default createStage({
   id: "terrain-empty-public-compiler",
@@ -153,7 +153,7 @@ export default createStage({
 });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/identity-public-compiler/index.ts
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 
 export default createStage({
   id: "terrain-identity-public-compiler",
@@ -163,7 +163,7 @@ export default createStage({
 });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/aliased-identity-public-compiler/index.ts
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 
 export default createStage({
   id: "terrain-aliased-identity-public-compiler",
@@ -173,7 +173,7 @@ export default createStage({
 });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/spread-public-compiler/index.ts
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 
 export default createStage({
   id: "terrain-spread-public-compiler",
@@ -183,7 +183,7 @@ export default createStage({
 });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/compiler-without-boundary/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 
 export default createStage({
   id: "terrain-compiler-without-boundary",
@@ -192,7 +192,7 @@ export default createStage({
 });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/geology/tectonics/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 
 declare const geology: {
   ops: { simulateTectonics: { strategies: { balanced: unknown } } };
@@ -205,7 +205,7 @@ export default createStage({
 });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/geology/runtime-authority/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 
 export async function loadStageState() {}
 export function* iterateStageState() {}
@@ -213,7 +213,7 @@ export class StageRuntimeAuthority {}
 export default createStage({ id: "geology-runtime-authority", steps: {} });
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/geology/reexported-type/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 
 export type { ExternalStageEvidence } from "./evidence.js";
 export default createStage({ id: "geology-reexported-type", steps: {} });
@@ -223,7 +223,7 @@ export default createStage({ id: "geology-reexported-type", steps: {} });
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/weather/index.ts
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 import { SimulateWeatherStep } from "./steps/simulate-weather/step.js";
 
 const stageLabel = "Weather";

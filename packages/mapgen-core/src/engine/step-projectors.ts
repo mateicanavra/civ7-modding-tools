@@ -1,5 +1,5 @@
-import type { MetricProjection } from "@swooper/mapgen-metrics";
-import type { VizProjection } from "@swooper/mapgen-viz";
+import type { MetricProjection } from "@civ7/mapgen-metrics";
+import type { VizProjection } from "@civ7/mapgen-viz";
 
 /**
  * Invocation-local evidence available after the step's providers have been admitted.

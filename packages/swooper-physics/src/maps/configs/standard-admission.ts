@@ -1,4 +1,4 @@
-import type { MapConfigEnvelope } from "@swooper/mapgen-config";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import type { TSchema } from "typebox";
 import { Value } from "typebox/value";
 

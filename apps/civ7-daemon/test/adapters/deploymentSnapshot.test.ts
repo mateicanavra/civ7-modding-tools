@@ -15,6 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import {
@@ -25,7 +26,6 @@ import {
   STUDIO_RUN_MOD_ID,
 } from "@civ7/studio-run-workspace";
 import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createMapRealization } from "../../src/runtime/adapters/map-realization.js";

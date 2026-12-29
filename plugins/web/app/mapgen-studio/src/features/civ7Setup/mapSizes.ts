@@ -4,7 +4,7 @@ import {
   type Civ7StandardMapSizePreset,
   getCiv7StandardMapSizePreset,
 } from "@civ7/map-policy";
-import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
+import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 
 /** Smallest player roster exposed by the Studio's world-settings control. */
 export const CIV7_STUDIO_MIN_PLAYER_COUNT = 2;

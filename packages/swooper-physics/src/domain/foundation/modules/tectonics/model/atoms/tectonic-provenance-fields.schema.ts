@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Per-cell origin and most-recent-boundary evidence reconstructed from tracers. */
 export const TectonicProvenanceFieldsSchema = Type.Object(

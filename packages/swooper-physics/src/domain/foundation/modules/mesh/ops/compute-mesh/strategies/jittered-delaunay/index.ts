@@ -1,5 +1,5 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { buildDelaunayMesh } from "@swooper/mapgen-core/lib/mesh";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { buildDelaunayMesh } from "@civ7/mapgen-core/lib/mesh";
 
 import ComputeMeshContract from "../../contract.js";
 import JitteredDelaunayDefinition from "./config.js";

@@ -1,5 +1,5 @@
 import { balancedHemisphereMeridian, hemisphereSlotForColumn } from "@civ7/map-policy";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ProjectLandmassRegionsContract from "../../contract.js";
 import BalancedHemisphereDefinition from "./config.js";
 

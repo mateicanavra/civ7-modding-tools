@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type TraceEvent, TraceEventSchema, type TraceJsonObject } from "@swooper/mapgen-core";
-import { admitPathVizManifest, type PathVizManifest } from "@swooper/mapgen-viz";
+import { type TraceEvent, TraceEventSchema, type TraceJsonObject } from "@civ7/mapgen-core";
+import { admitPathVizManifest, type PathVizManifest } from "@civ7/mapgen-viz";
 import { Value } from "typebox/value";
 
-export type { PathVizGridLayer, PathVizManifest } from "@swooper/mapgen-viz";
+export type { PathVizGridLayer, PathVizManifest } from "@civ7/mapgen-viz";
 
 /** Step event whose diagnostic payload is a JSON-style data record. */
 export type TraceDataRecordEvent = Extract<TraceEvent, { kind: "step.event" }> &

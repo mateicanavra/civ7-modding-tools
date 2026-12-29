@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { FEATURE_PLACEMENT_KEYS, getCiv7StandardMapSizePreset } from "@civ7/map-policy";
-import { evaluateMetricTargets } from "@swooper/mapgen-metrics";
+import { evaluateMetricTargets } from "@civ7/mapgen-metrics";
 import { admitStandardMapConfig, canonicalMapConfigDigest } from "../../../../src/maps/configs/canonical.js";
 import swooperEarthlikeRaw from "../../../../src/maps/configs/swooper-earthlike.config.json";
 import { captureStandardMapScenario } from "../../../../src/recipes/standard/metrics/capture.js";

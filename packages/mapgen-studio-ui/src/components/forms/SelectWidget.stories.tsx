@@ -1,5 +1,5 @@
+import { FieldBaselineContext, SelectWidget } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FieldBaselineContext, SelectWidget } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 import { widgetProps } from "../../storybook/mockWidgetProps.js";
 

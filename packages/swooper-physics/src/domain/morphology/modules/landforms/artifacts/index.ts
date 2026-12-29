@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as landmasses } from "./landmasses.artifact.js";
 import { artifact as mountains } from "./mountains.artifact.js";
 import { artifact as initialTopography } from "./topography-initial.artifact.js";

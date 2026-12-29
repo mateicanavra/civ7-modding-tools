@@ -1,4 +1,4 @@
-import { deriveRecipeConfigSchema } from "@swooper/mapgen-core/authoring";
+import { deriveRecipeConfigSchema } from "@civ7/mapgen-core/authoring";
 import { Value } from "typebox/value";
 import { STANDARD_STAGES, type StandardRecipeConfig } from "./recipe.js";
 

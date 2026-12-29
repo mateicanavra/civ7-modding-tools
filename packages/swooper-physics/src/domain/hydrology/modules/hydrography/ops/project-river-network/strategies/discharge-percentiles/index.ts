@@ -1,6 +1,6 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import {
   RIVER_CLASS_MAJOR,
   RIVER_CLASS_MINOR,

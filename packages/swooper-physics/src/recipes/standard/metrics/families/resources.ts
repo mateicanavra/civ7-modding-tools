@@ -1,6 +1,6 @@
 import { requireResourceRuntimeId } from "@civ7/map-policy";
-import { hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
-import { type CountMetric, measureMetricCount } from "@swooper/mapgen-metrics";
+import { hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
+import { type CountMetric, measureMetricCount } from "@civ7/mapgen-metrics";
 
 import type { StandardMapCapture, StandardResourceExclusionReason } from "../capture.js";
 

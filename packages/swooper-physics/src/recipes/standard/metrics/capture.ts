@@ -21,8 +21,8 @@ import { artifacts as placementStartArtifacts } from "../../../domain/placement/
 import { artifacts as resourceDemandArtifacts } from "../../../domain/resources/modules/demand/artifacts/index.js";
 import { artifacts as resourceSiteArtifacts } from "../../../domain/resources/modules/sites/artifacts/index.js";
 import { artifacts as resourceSupportArtifacts } from "../../../domain/resources/modules/support/artifacts/index.js";
-import { createMapContext, type MapContext } from "@swooper/mapgen-core";
-import type { VizProjection } from "@swooper/mapgen-viz";
+import { createMapContext, type MapContext } from "@civ7/mapgen-core";
+import type { VizProjection } from "@civ7/mapgen-viz";
 import {
   type ArtifactReadValueOf,
   assertFloat32Array,
@@ -32,7 +32,7 @@ import {
   assertUint8Array,
   assertUint16Array,
   readArtifact,
-} from "@swooper/mapgen-core/authoring";
+} from "@civ7/mapgen-core/authoring";
 import { Value } from "typebox/value";
 import {
   STANDARD_ELEVATION_POST_WRITE_METRIC_KEY,

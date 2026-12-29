@@ -1,4 +1,4 @@
-import type { ArtifactValueOf } from "@swooper/mapgen-core/authoring";
+import type { ArtifactValueOf } from "@civ7/mapgen-core/authoring";
 import { artifacts } from "../../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
 import { closedLakeProjectionFixture } from "../../../../fixtures/closed-lake-projection.js";
 

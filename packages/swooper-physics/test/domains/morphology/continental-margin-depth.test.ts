@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import morphology from "../../../src/domain/morphology/router.js";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 
 const { computeCoastalAdjacency, computeDistanceToCoast, computeSculptContinentalMargin } =
   morphology.coasts.ops;

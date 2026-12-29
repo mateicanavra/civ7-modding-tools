@@ -3,14 +3,14 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { createMockAdapter } from "@civ7/adapter/testing";
 import { requireResourceRuntimeId } from "@civ7/map-policy";
 import { artifacts as resourceSupportArtifacts } from "../../../../../../src/domain/resources/modules/support/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import type { ArtifactValueOf } from "@swooper/mapgen-core/authoring";
-import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import type { ArtifactValueOf } from "@civ7/mapgen-core/authoring";
+import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 
 import { PlaceResourcesStep } from "../../../../../../src/recipes/standard/stages/placement/steps/place-resources/step.js";
 import { TEST_MAP_LATITUDE_BOUNDS, TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../setup.js";

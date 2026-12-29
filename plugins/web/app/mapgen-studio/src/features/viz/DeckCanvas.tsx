@@ -1,7 +1,7 @@
+import { useResolvedTheme } from "@civ7/mapgen-studio-ui";
 import type { Layer } from "@deck.gl/core";
 import { Deck, OrthographicView, type OrthographicViewState } from "@deck.gl/core";
 import { LineLayer } from "@deck.gl/layers";
-import { useResolvedTheme } from "@swooper/mapgen-studio-ui";
 import type { MutableRefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { type Bounds, DEFAULT_VIEW_STATE, type VizLayerEntryV2 } from "./model";

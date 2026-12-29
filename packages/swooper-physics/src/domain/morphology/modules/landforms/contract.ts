@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 import ComputeIslandTopographyContract from "./ops/compute-island-topography/contract.js";
 import ComputeLandmassesContract from "./ops/compute-landmasses/contract.js";
 import PlanFoothillsContract from "./ops/plan-foothills/contract.js";

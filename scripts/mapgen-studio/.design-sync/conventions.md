@@ -77,7 +77,7 @@ const { Button, Input } = window.MapGenStudio;
 This is a **product design system**: it deliberately carries MapGen Studio's
 app-level composites and panels alongside the generic primitives — that is the
 point, not a mistake. It is a **library, not a workspace**. The single source
-of truth is the repo package `@swooper/mapgen-studio-ui`; everything in the
+of truth is the repo package `@civ7/mapgen-studio-ui`; everything in the
 design-system project is a regenerated build artifact of it, except
 `explorations/` and `scraps/`.
 

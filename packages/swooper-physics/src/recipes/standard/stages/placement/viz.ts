@@ -4,7 +4,7 @@ import type {
   VizLayerMeta,
   VizRgbaColor,
   VizValueSpec,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import {
   defineStandardVizCategoryMeta,
   defineStandardVizMeta,

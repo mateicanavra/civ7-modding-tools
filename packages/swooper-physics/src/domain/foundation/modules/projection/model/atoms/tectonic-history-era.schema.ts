@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** One reconstructed era's tectonic fields projected into map-tile space. */
 export const ProjectedTectonicHistoryEraSchema = Type.Object(

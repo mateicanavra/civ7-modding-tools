@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 import ComputeShelfMaskContract from "./ops/compute-shelf-mask/contract.js";
 
 /** Shelf branch contract for classifying connected shallow-water habitat around land. */

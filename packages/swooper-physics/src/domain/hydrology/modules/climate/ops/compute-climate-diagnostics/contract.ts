@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import terrainWindIndicesDefinition from "./strategies/terrain-wind-indices/config.js";
 
 /** Derives advisory rain-shadow, continentality, and convergence indices from climate evidence. */

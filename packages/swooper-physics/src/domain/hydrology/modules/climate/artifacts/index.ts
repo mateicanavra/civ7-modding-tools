@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 
 import { artifact as baselineClimateField } from "./baseline-climate-field.artifact.js";
 import { artifact as climateField } from "./climate-field.artifact.js";

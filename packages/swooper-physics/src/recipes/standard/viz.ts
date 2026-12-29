@@ -5,7 +5,7 @@ import {
   type VizLayerMeta,
   type VizResolvedPalette,
   type VizRgbaColor,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 
 type StandardVizMetaOverrides = Omit<Partial<VizLayerMeta>, "palette" | "categories">;
 

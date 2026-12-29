@@ -4,7 +4,7 @@ import {
   OFFICIAL_RESOURCE_BY_TYPE,
   resolveResourceRuntimeIds,
 } from "@civ7/map-policy";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import type {
   AdmittedResourceDemandCandidate,
   AgeDeferredResourceDemandCandidate,

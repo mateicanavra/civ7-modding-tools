@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
 /**
  * Adapted from `.design-sync/previews/Select.tsx`. Select is a Radix listbox

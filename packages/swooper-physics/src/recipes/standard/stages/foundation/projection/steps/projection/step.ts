@@ -1,4 +1,4 @@
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import {
   buildVectorFieldProjections,
   type VizDims,
@@ -6,7 +6,7 @@ import {
   type VizLayerMeta,
   type VizScalarSource,
   type VizVariantKey,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import {
   defineStandardVizCategoryMeta,
   defineStandardVizMeta,

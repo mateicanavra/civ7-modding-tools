@@ -1,5 +1,5 @@
-import { isMapConfigId, type MapConfigEnvelope, type MapConfigId, mapConfigIdSchema, snapshotMapConfigEnvelope } from "@swooper/mapgen-config";
-import { sha256Hex, stableStringify } from "@swooper/mapgen-core";
+import { isMapConfigId, type MapConfigEnvelope, type MapConfigId, mapConfigIdSchema, snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
+import { sha256Hex, stableStringify } from "@civ7/mapgen-core";
 import { type TObject, type TSchema, Type } from "typebox";
 import { Value } from "typebox/value";
 import { STANDARD_RECIPE_CONFIG_SCHEMA } from "../../recipes/standard/artifacts.js";

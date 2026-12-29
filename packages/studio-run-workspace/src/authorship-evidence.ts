@@ -1,5 +1,5 @@
 import { Civ7SignedIntSeedSchema } from "@civ7/map-policy/setup";
-import { type DeepReadonly, freezeSnapshot, isPortableJsonValue } from "@swooper/mapgen-config";
+import { type DeepReadonly, freezeSnapshot, isPortableJsonValue } from "@civ7/mapgen-config";
 import { type Static, Type } from "typebox";
 import { Value } from "typebox/value";
 import {

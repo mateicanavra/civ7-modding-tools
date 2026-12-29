@@ -1,4 +1,4 @@
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { projectStandardElevation } from "../../../../elevation-projection.js";
 import { assertAcceptedLakeFootprint, deriveResolvedCoastProjection, restoreProjectedCoastTerrain } from "../../../../water-surface-parity.js";
 import { config } from "./config.js";

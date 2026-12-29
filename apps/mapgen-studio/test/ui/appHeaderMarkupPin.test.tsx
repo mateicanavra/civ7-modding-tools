@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AppHeader, TooltipProvider } from "@swooper/mapgen-studio-ui";
+import { AppHeader, TooltipProvider } from "@civ7/mapgen-studio-ui";
 import { fireEvent, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

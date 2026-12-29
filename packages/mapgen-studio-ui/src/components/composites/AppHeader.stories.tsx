@@ -1,6 +1,6 @@
+import type { AppHeaderSetupState } from "@civ7/mapgen-studio-ui";
+import { AppHeader } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { AppHeaderSetupState } from "@swooper/mapgen-studio-ui";
-import { AppHeader } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 
 /**

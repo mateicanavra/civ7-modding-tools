@@ -4,12 +4,12 @@ import type {
   Civ7MapOptionDescriptor,
   Civ7PlayerOptionDescriptor,
 } from "@civ7/map-policy/setup";
-import { createMapContext } from "@swooper/mapgen-core";
+import { createMapContext } from "@civ7/mapgen-core";
 import {
   basePhysicalInitialSetupDefinition,
   type RecipeInitialSetupInputOf,
-} from "@swooper/mapgen-core/authoring";
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
+} from "@civ7/mapgen-core/authoring";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import type {
   MapDefinition,
   MapLatitudeBounds,

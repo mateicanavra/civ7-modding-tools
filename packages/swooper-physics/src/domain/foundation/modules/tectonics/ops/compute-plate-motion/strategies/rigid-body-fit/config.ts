@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Defines angular-velocity bounds, optional one-pass forcing smoothing, and residual-diagnostic

@@ -17,14 +17,14 @@
   },
   "dependencies": {
     "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-config": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
     "@civ7/operations": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
     "@habitat-ai/sdk": "0.38.1",
     "@orpc/client": "2.0.0-beta.54",
     "@orpc/contract": "2.0.0-beta.54",
     "@orpc/server": "2.0.0-beta.54",
-    "@swooper/mapgen-config": "workspace:*",
-    "@swooper/mapgen-core": "workspace:*",
     "typebox": "1.4.9"
   }
 }

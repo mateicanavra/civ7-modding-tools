@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { requireResourceRuntimeId } from "@civ7/map-policy";
 import { resolveEarthlikeResourceExpectations } from "../../../../../../src/domain/resources/index.js";
-import { evaluateMetricTargets } from "@swooper/mapgen-metrics";
+import { evaluateMetricTargets } from "@civ7/mapgen-metrics";
 import type { StandardMapCapture } from "../../../../../../src/recipes/standard/metrics/capture.js";
 import { measureStandardResourcePlacement } from "../../../../../../src/recipes/standard/metrics/families/placement/resource-placement.js";
 import { measureStandardResources } from "../../../../../../src/recipes/standard/metrics/families/resources.js";

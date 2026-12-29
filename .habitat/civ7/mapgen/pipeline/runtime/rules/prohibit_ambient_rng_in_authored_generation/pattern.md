@@ -28,7 +28,7 @@ or {
   },
   import_statement(source=$source) where {
     is_authored_map_source($filename),
-    $source <: r"^[\"']?@swooper/mapgen-core/lib/rng[\"']?$"
+    $source <: r"^[\"']?@civ7/mapgen-core/lib/rng[\"']?$"
   }
 }
 ```

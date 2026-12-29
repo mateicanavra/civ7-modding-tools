@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeTectonicProvenanceContract from "../../contract.js";
 import { computeTectonicProvenance } from "../../rules/index.js";
 import AdvectedLineageDefinition from "./config.js";

@@ -1,7 +1,7 @@
 /** Exact finite forcing rows from refusal receipts, enclosed by explicit
  * zero-forcing finite barriers and a prescribed fixed-head outlet. */
-import type { OperationInput, Static } from "@swooper/mapgen-core/authoring";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import type { OperationInput, Static } from "@civ7/mapgen-core/authoring";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import hydrologyOpsPublic from "../../../../../../../src/domain/hydrology/router.js";
 
 const { computeBasinNetwork: contract, computeDrainageBasins: geometry } = hydrologyOpsPublic.hydrography.ops;

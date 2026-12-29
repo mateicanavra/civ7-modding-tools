@@ -1,4 +1,4 @@
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 import { PlateTopologyNodeSchema } from "../model/atoms/plate-topology-node.schema.js";
 
 /**

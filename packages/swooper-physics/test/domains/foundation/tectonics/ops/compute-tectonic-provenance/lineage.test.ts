@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { EVENT_TYPE } from "../../../../../../src/domain/foundation/modules/tectonics/model/atoms/index.js";
 import foundation from "../../../../../../src/domain/foundation/router.js";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 
 const { computeTectonicProvenance } = foundation.tectonics.ops;
 const SYNTHETIC_CELL_COUNT = 2;

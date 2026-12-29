@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import morphology from "../../../../../../src/domain/morphology/router.js";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import { TEST_MAP_SIZE } from "../../../../../setup.js";
 
 const { planRoughLands } = morphology.landforms.ops;

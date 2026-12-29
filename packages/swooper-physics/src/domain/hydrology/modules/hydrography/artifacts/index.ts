@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 
 import { artifact as hydrography } from "./hydrography.artifact.js";
 import { artifact as lakePlan } from "./lake-plan.artifact.js";

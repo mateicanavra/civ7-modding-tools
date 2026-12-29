@@ -6,15 +6,15 @@ import ecology from "../../../../../../../../src/domain/ecology/router.js";
 import { artifacts as climateArtifacts } from "../../../../../../../../src/domain/hydrology/modules/climate/artifacts/index.js";
 import { artifacts as cryosphereArtifacts } from "../../../../../../../../src/domain/hydrology/modules/cryosphere/artifacts/index.js";
 import { artifacts as hydrographyArtifacts } from "../../../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
 import {
   buildStepTestDependencies,
   normalizeOperationSelectionForTest,
   publishTestArtifact,
   runAdmittedOperationForTest,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { BiomesStep as biomesStep } from "../../../../../../../../src/recipes/standard/stages/ecology/biomes/steps/biomes/step.js";
 import { createEmptyWaterFixture } from "../../../../morphology/features/fixtures/surface-water.js";
 import {

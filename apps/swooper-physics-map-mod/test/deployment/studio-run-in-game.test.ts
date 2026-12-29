@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import { validateRunInGameSetupConfig } from "@civ7/studio-run-workspace/launch-envelope";
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
 import {
   admitStudioRunInGameLiveMutationArgs,
   buildStudioRunInGameLiveStartInput,

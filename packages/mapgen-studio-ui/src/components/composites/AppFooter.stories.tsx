@@ -1,6 +1,6 @@
+import type { MapSize, SelectOption, WorldSettings } from "@civ7/mapgen-studio-ui";
+import { AppFooter } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { MapSize, SelectOption, WorldSettings } from "@swooper/mapgen-studio-ui";
-import { AppFooter } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 
 /**

@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import warmOceanBankDefinition from "./strategies/warm-ocean-bank/config.js";
 
 /** Scores warm offshore ocean banks within authored depth and coast-distance windows for atoll habitat. Every implementation shares this admitted input and output boundary. */

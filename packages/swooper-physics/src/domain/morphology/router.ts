@@ -1,4 +1,4 @@
-import { createDomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainRouter } from "@civ7/mapgen-core/authoring";
 
 import contract from "./contract.js";
 import coasts from "./modules/coasts/router.js";

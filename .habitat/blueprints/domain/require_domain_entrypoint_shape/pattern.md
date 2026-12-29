@@ -42,7 +42,7 @@ or {
 
 ```typescript
 // @filename: packages/example-mod/src/domain/weather/index.ts
-import { defineDomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomain } from "@civ7/mapgen-core/authoring/contracts";
 import thermal from "./modules/thermal/contract.js";
 
 const domain = defineDomain("weather", { thermal });

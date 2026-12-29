@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Admits external exits explicitly; a closed map never acquires a synthetic ocean connection. */
 export default defineStrategy({

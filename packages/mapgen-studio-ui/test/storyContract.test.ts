@@ -46,7 +46,7 @@ const parseImports = (source: string): Array<{ spec: string; typeOnly: boolean }
 };
 
 describe("story import contract (the public API is the story contract)", () => {
-  const EXACT = new Set(["@swooper/mapgen-studio-ui", "react", "lucide-react", "@rjsf/utils"]);
+  const EXACT = new Set(["@civ7/mapgen-studio-ui", "react", "lucide-react", "@rjsf/utils"]);
   const PREFIXES = ["storybook", "@storybook/"];
 
   it("every story value-import comes from the package name or sanctioned tooling", () => {

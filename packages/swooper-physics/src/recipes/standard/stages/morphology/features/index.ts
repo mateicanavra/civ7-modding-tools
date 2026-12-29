@@ -1,4 +1,4 @@
-import { createStage, type Static, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, type Static, Type } from "@civ7/mapgen-core/authoring";
 import { orderStandardStageSteps } from "../../../contract-manifest.js";
 import { MountainsStep } from "./steps/mountains/step.js";
 import { LandmassesStep } from "./steps/landmasses/step.js";

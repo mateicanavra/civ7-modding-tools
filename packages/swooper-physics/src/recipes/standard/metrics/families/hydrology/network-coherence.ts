@@ -1,4 +1,4 @@
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import type { StandardMapCapture } from "../../capture.js";
 import { BASIN_INTERNAL_RECEIVER, BASIN_TERMINAL } from "../../../../../domain/hydrology/modules/hydrography/model/atoms/basin-network.schema.js";
 import { measureWetTransitions } from "./wet-transitions.js";

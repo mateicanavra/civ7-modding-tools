@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
-import { validateSchemaValueForTest } from "@swooper/mapgen-core/testing";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
+import { validateSchemaValueForTest } from "@civ7/mapgen-core/testing";
 
 import hydrologyOpsPublic from "../../../../../../src/domain/hydrology/router.js";
 

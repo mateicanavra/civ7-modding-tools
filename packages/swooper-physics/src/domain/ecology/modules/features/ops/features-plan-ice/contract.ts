@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { IceFeaturePlacementSchema } from "../../model/atoms/index.js";
 import scoreThresholdDefinition from "./strategies/score-threshold/config.js";
 

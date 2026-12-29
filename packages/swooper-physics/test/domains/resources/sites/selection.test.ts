@@ -6,8 +6,8 @@ import {
 } from "../../../../src/domain/resources/index.js";
 
 import resources from "../../../../src/domain/resources/router.js";
-import { hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../setup.js";
 
 type SelectInput = Parameters<typeof resources.sites.ops.selectResourceSites.run>[0];

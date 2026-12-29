@@ -27,7 +27,7 @@ function browserBoundary(target: "editor" | "preview"): Plugin {
     generateBundle(_, bundle) {
       // Config discovery can run before MapGen Core has emitted its authoring entry.
       const authoring = normalizePath(
-        fileURLToPath(import.meta.resolve("@swooper/mapgen-core/authoring"))
+        fileURLToPath(import.meta.resolve("@civ7/mapgen-core/authoring"))
       );
       for (const chunk of Object.values(bundle)) {
         if (
@@ -69,7 +69,7 @@ function browserBoundary(target: "editor" | "preview"): Plugin {
       }
       if (
         target === "preview" &&
-        /^(?:@orpc\/|@civ7\/(?:studio-|local-api)|@swooper\/mapgen-studio-ui(?:$|\/))/.test(id)
+        /^(?:@orpc\/|@civ7\/(?:studio-|local-api)|@civ7\/mapgen-studio-ui(?:$|\/))/.test(id)
       ) {
         this.error(`Studio preview cannot import ${id} from ${importer}`);
       }
@@ -105,7 +105,7 @@ export default defineConfig(async ({ command }) => ({
       ...(command === "serve"
         ? [
             {
-              find: "@swooper/mapgen-viz",
+              find: "@civ7/mapgen-viz",
               replacement: fileURLToPath(
                 new URL("../../../packages/mapgen-viz/src/index.ts", import.meta.url)
               ),
@@ -119,7 +119,7 @@ export default defineConfig(async ({ command }) => ({
             // through the exports map (a string key rewrites them under
             // src/index.ts and 500s the dev stylesheet).
             {
-              find: /^@swooper\/mapgen-studio-ui$/,
+              find: /^@civ7\/mapgen-studio-ui$/,
               replacement: fileURLToPath(
                 new URL("../../../packages/mapgen-studio-ui/src/index.ts", import.meta.url)
               ),

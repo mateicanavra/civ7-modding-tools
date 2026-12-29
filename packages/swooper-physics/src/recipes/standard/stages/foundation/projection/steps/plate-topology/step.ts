@@ -1,5 +1,5 @@
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { defineVizMeta } from "@swooper/mapgen-viz";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { defineVizMeta } from "@civ7/mapgen-viz";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 import { pointsFromTileCentroids, segmentsFromTileTopologyNeighbors } from "../../../viz.js";
 import { config } from "./config.js";

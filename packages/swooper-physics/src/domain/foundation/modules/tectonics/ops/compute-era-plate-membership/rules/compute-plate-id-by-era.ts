@@ -1,5 +1,5 @@
-import { wrapDeltaPeriodic } from "@swooper/mapgen-core/lib/math";
-import { findNearestMeshCell, meanMeshEdgeLength } from "@swooper/mapgen-core/lib/mesh";
+import { wrapDeltaPeriodic } from "@civ7/mapgen-core/lib/math";
+import { findNearestMeshCell, meanMeshEdgeLength } from "@civ7/mapgen-core/lib/mesh";
 import type { Plate } from "../../../../lithosphere/model/atoms/plate.schema.js";
 
 type EraPlateMembershipMesh = {

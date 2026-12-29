@@ -3,7 +3,7 @@ import {
   BOUNDED_JSON_LOG_MAX_LINE_LENGTH,
   decodeBoundedJsonLogSeries,
   encodeBoundedJsonLogLines,
-} from "@swooper/mapgen-core/lib/log";
+} from "@civ7/mapgen-core/lib/log";
 
 import {
   admitStandardMapConfig,

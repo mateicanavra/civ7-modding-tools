@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Cumulative, recency, and plate-motion fields projected into map-tile space. */
 export const ProjectedTectonicHistoryRollupsSchema = Type.Object(

@@ -3,7 +3,7 @@ import {
   isMajorRiverClass,
   isMinorRiverClass,
 } from "../../../../../domain/hydrology/modules/hydrography/model/policy/river-class.js";
-import { type CountMetric, measureMetricCount } from "@swooper/mapgen-metrics";
+import { type CountMetric, measureMetricCount } from "@civ7/mapgen-metrics";
 
 import type { StandardMapCapture } from "../../capture.js";
 import { BASIN_TERMINAL } from "../../../../../domain/hydrology/modules/hydrography/model/atoms/basin-network.schema.js";

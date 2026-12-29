@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeGeomorphicCycleContract from "../../contract.js";
 import { evolveHillslopeSurface } from "../../rules/hillslope-diffusion.js";
 import StrategyDefinition from "./config.js";

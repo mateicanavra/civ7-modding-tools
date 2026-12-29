@@ -1,4 +1,4 @@
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import { ISLAND_FORMATION_CLASS } from "../../../model/policy/island-formation.js";
 
 type LabelRng = (range: number, label: string) => number;

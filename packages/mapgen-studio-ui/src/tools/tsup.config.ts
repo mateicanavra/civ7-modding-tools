@@ -1,7 +1,7 @@
 import { defineConfig } from "tsup";
 
 /**
- * `@swooper/mapgen-studio-ui` build — JS half.
+ * `@civ7/mapgen-studio-ui` build — JS half.
  *
  * tsup bundles `src/index.ts` → `dist/index.js` (ESM, browser, workspace and
  * npm deps auto-external). Declarations do NOT come from tsup: the `build`

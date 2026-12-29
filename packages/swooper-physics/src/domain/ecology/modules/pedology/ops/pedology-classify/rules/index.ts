@@ -1,5 +1,5 @@
-import { clamp01 } from "@swooper/mapgen-core";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { clamp01 } from "@civ7/mapgen-core";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 
 type PedologyInput = {
   readonly width: number;

@@ -1,4 +1,4 @@
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 import { orderStandardStageSteps } from "../../../contract-manifest.js";
 import { ComputeShelfStep } from "./steps/compute-shelf/step.js";
 

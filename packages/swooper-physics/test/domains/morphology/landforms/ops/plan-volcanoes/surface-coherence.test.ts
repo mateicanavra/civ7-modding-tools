@@ -2,9 +2,9 @@ import { describe, expect, it } from "bun:test";
 
 import { VOLCANO_INTENT_KIND } from "../../../../../../src/domain/morphology/modules/landforms/model/atoms/volcano-intent.schema.js";
 import morphology from "../../../../../../src/domain/morphology/router.js";
-import { hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import { deriveTestOperationSeed, TEST_MAP_SIZE } from "../../../../../setup.js";
 
 const { planVolcanoes } = morphology.landforms.ops;

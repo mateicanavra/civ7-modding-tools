@@ -1,5 +1,5 @@
-import { ctxRandom, ctxRandomLabel } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { ctxRandom, ctxRandomLabel } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import {
   measureStandardSeasonalRainfallCodec,
   STANDARD_SEASONAL_RAINFALL_CODEC_METRIC_KEY,

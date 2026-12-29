@@ -7,14 +7,14 @@ import { artifacts as hydrographyArtifacts } from "../../../../../../src/domain/
 import { createEmptyWaterFixture } from "../../morphology/features/fixtures/surface-water.js";
 import { artifacts as placementRegionArtifacts } from "../../../../../../src/domain/placement/modules/regions/artifacts/index.js";
 import placement from "../../../../../../src/domain/placement/router.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { readArtifact, type StepRuntimeOps } from "@swooper/mapgen-core/authoring";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { readArtifact, type StepRuntimeOps } from "@civ7/mapgen-core/authoring";
 import {
   buildStepTestDependencies,
   normalizeOperationSelectionForTest,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 
 import { PlotLandmassRegionsStep } from "../../../../../../src/recipes/standard/stages/placement/steps/plot-landmass-regions/step.js";
 import { TEST_MAP_LATITUDE_BOUNDS, TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../setup.js";

@@ -18,7 +18,7 @@ import {
   RESOURCE_HABITAT_SIGNALS,
 } from "../../../../../src/domain/resources/index.js";
 import resources from "../../../../../src/domain/resources/router.js";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../setup.js";
 
 type ResolveInput = Parameters<typeof resources.demand.ops.resolveResourceDemands.run>[0];

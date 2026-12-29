@@ -1,13 +1,13 @@
 import {
   forEachHexNeighborOddQWithDirection,
   getHexNeighborDirectionVectorsOddQ,
-} from "@swooper/mapgen-core/lib/grid";
+} from "@civ7/mapgen-core/lib/grid";
 import {
   type CountMetric,
   type NumericMetricSummary,
   measureMetricCount,
   summarizeNumericMetrics,
-} from "@swooper/mapgen-metrics";
+} from "@civ7/mapgen-metrics";
 
 import type { StandardMapCapture } from "../capture.js";
 

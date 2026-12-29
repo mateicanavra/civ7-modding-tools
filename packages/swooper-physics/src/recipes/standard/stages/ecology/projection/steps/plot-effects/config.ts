@@ -1,5 +1,5 @@
 import { artifacts as plotEffectArtifacts } from "../../../../../../../domain/ecology/modules/plot-effects/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Plot-effect projection contract.

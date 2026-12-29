@@ -1,8 +1,8 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { quantizeUnitVec2I8 } from "@swooper/mapgen-core/lib/grid";
-import { clamp01, quantizeU8, wrapDeltaPeriodic } from "@swooper/mapgen-core/lib/math";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { quantizeUnitVec2I8 } from "@civ7/mapgen-core/lib/grid";
+import { clamp01, quantizeU8, wrapDeltaPeriodic } from "@civ7/mapgen-core/lib/math";
 
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import ComputeTectonicSegmentsContract from "../../contract.js";
 import RelativeMotionRegimesDefinition from "./config.js";
 

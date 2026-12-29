@@ -3,9 +3,9 @@ import { MORPHOLOGY_SEA_LEVEL_TARGET_WATER_PERCENT_DELTA } from "../../../../../
 // SINGLE SOURCE OF TRUTH for the absolute-elevation quantization scale: the same constant
 // base topography quantizes with, imported so the margin sculpt derives its profile on the
 // exact engine scale rather than mirroring it as a config field.
-import { ctxRandom, ctxRandomLabel } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { clampFinite } from "@swooper/mapgen-core/lib/math";
+import { ctxRandom, ctxRandomLabel } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { clampFinite } from "@civ7/mapgen-core/lib/math";
 import {
   defineStandardVizCategoryMeta,
   defineStandardVizMeta,

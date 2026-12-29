@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { runInNewContext } from "node:vm";
 
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
 import { expectCiv7MapScriptCompatibility } from "./civ7-map-script-compatibility.fixture.js";
 import {
   buildElevationProbeInput,

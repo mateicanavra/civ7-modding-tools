@@ -1,5 +1,5 @@
-import { hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
-import type { VizProjection } from "@swooper/mapgen-viz";
+import { hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
+import type { VizProjection } from "@civ7/mapgen-viz";
 import {
   buildPlacementPointBuffers,
   definePlacementVizCategoryMeta,

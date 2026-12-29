@@ -53,6 +53,7 @@
     "@civ7/cli-mapgen": "workspace:*",
     "@civ7/controller-link": "workspace:*",
     "@civ7/local-api": "workspace:*",
+    "@civ7/mapgen-diagnostics": "workspace:*",
     "@civ7/play": "workspace:*",
     "@civ7/plugin-git": "workspace:*",
     "@civ7/plugin-mods": "workspace:*",
@@ -61,7 +62,6 @@
     "@habitat-ai/sdk": "0.38.1",
     "@oclif/core": "5.1.18",
     "@oclif/plugin-help": "7.0.13",
-    "@swooper/mapgen-diagnostics": "workspace:*",
     "effect": "4.2.2"
   }
 }

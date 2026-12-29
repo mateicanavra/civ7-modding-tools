@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import temperateHydromorphicDefinition from "./strategies/temperate-hydromorphic/config.js";
 
 /** Scores temperate saturated land from hydromorphic substrate, water, fertility, aridity, and temperature. Every implementation shares this admitted input and output boundary. */

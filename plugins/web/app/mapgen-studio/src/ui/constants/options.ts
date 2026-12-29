@@ -5,7 +5,7 @@
 // These are default options that can be overridden via props.
 // ============================================================================
 
-import type { MapSize, SelectOption } from "@swooper/mapgen-studio-ui/types";
+import type { MapSize, SelectOption } from "@civ7/mapgen-studio-ui/types";
 import { CIV7_STUDIO_MAP_SIZE_PRESETS } from "../../features/civ7Setup/mapSizes";
 
 interface MapSizeOption extends SelectOption<MapSize> {

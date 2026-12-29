@@ -1,7 +1,7 @@
 import type { NaturalWonderCatalogEntry } from "@civ7/map-policy";
 import type { NaturalWonderPlanIntent } from "../../../../../domain/placement/modules/wonders/model/atoms/natural-wonder-plan-intent.schema.js";
-import { stableStringify } from "@swooper/mapgen-core";
-import { fnv1a32BytesHex, fnv1a32StringHex } from "@swooper/mapgen-core/lib/hash";
+import { stableStringify } from "@civ7/mapgen-core";
+import { fnv1a32BytesHex, fnv1a32StringHex } from "@civ7/mapgen-core/lib/hash";
 import type { ReadonlyDeep } from "type-fest";
 import { type Static, Type } from "typebox";
 

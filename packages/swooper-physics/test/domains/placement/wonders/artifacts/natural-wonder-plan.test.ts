@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { artifacts as placementWonderArtifacts } from "../../../../../src/domain/placement/modules/wonders/artifacts/index.js";
-import type { ArtifactValueOf } from "@swooper/mapgen-core/authoring";
+import type { ArtifactValueOf } from "@civ7/mapgen-core/authoring";
 
 import { TEST_MAP_SIZE } from "../../../../setup.js";
 

@@ -1,13 +1,13 @@
 import { artifacts as climateArtifacts } from "../../../../../../../../domain/hydrology/modules/climate/artifacts/index.js";
-import type { ArtifactReadValueOf } from "@swooper/mapgen-core/authoring";
-import { estimateCurlZOddQ, estimateDivergenceOddQ } from "@swooper/mapgen-core/lib/grid";
+import type { ArtifactReadValueOf } from "@civ7/mapgen-core/authoring";
+import { estimateCurlZOddQ, estimateDivergenceOddQ } from "@civ7/mapgen-core/lib/grid";
 import {
   buildScalarFieldProjections,
   buildVectorFieldProjections,
   type VizDims,
   type VizProjection,
   type VizScalarSource,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import { defineStandardVizMeta } from "../../../../../../viz.js";
 
 const GROUP_SEASONALITY = "Hydrology / Seasonality";

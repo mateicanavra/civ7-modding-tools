@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import ComputeAtmosphericCirculationContract from "./ops/compute-atmospheric-circulation/contract.js";
 import ComputeAtmosphericAggregateContract from "./ops/compute-atmospheric-aggregate/contract.js";

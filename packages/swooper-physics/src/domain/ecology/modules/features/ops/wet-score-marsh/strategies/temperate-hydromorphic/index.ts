@@ -1,5 +1,5 @@
-import { clamp01 } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { clamp01 } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 import {
   rampDown01,

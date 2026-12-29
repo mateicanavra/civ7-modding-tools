@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { ClimatePhaseFrameSchema, ClimateSamplingModelSchema } from "../../model/atoms/climate-phase.schema.js";
 import periodicCycle from "./strategies/periodic-cycle/config.js";
 

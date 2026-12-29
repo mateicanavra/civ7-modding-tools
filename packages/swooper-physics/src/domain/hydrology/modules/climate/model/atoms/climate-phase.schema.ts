@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Numerical sampling semantics, independent of which phases are observed. */
 export const ClimateSamplingModelSchema = Type.Literal("periodic-cycle");

@@ -5,14 +5,14 @@ import { MockAdapter } from "@civ7/adapter/testing";
 import { CIV7_BROWSER_TABLES_V0 } from "@civ7/map-policy";
 import { artifacts as hydrographyArtifacts } from "../../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as morphologyLandformsArtifacts } from "../../../../../../../src/domain/morphology/modules/landforms/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
-import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
+import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { LakesStep } from "../../../../../../../src/recipes/standard/stages/hydrology/projection/steps/lakes/step.js";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../../setup.js";
 

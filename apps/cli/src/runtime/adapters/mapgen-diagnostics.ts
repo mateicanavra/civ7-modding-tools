@@ -4,7 +4,7 @@ import {
   diffPathVizRuns,
   readPathVizManifest,
   readTraceEvents,
-} from "@swooper/mapgen-diagnostics";
+} from "@civ7/mapgen-diagnostics";
 
 export const diagnostics = {
   createDiagnosticDumpAdapters,

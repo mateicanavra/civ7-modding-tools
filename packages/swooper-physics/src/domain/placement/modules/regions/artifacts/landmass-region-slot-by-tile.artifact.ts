@@ -1,4 +1,4 @@
-import { defineArtifact, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Registers gameplay region slots derived from Morphology landmasses before placement. */
 export const artifact = defineArtifact({

@@ -1,12 +1,12 @@
 import { applyPlateActivityOrogenyGain } from "../../../../../../../domain/foundation/modules/tectonics/model/policy/plate-activity.js";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { wrapDeltaPeriodic } from "@swooper/mapgen-core/lib/math";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { wrapDeltaPeriodic } from "@civ7/mapgen-core/lib/math";
 import {
   interleaveXY,
   type VizProjection,
   type VizScalarSource,
   type VizVariantKey,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import {
   defineStandardVizCategoryMeta,
   defineStandardVizMeta,

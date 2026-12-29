@@ -6,7 +6,7 @@ import {
   type VizManifestV2,
   type VizScalarFormat,
   type VizSpaceId,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 
 type RiverLakeInspectorLane =
   | "hydrology"

@@ -1,4 +1,4 @@
-import type { ArtifactReadValueOf } from "@swooper/mapgen-core/authoring";
+import type { ArtifactReadValueOf } from "@civ7/mapgen-core/authoring";
 import { artifacts } from "../../../../../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 

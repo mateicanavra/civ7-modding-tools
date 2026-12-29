@@ -33,7 +33,7 @@ or {
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample/stages/water/rivers/steps/plot-rivers/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring";
+import { defineStep } from "@civ7/mapgen-core/authoring";
 
 export const config = defineStep({
   id: "plot-rivers",
@@ -46,7 +46,7 @@ export const config = defineStep({
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample/stages/water/rivers/steps/plot-rivers/config.ts
-import { defineStep } from "@swooper/mapgen-core/authoring";
+import { defineStep } from "@civ7/mapgen-core/authoring";
 import { artifacts } from "@mapgen/domain/hydrology/modules/hydrography/artifacts/index.js";
 import { STANDARD_COMPLETIONS } from "../../../../../completions.js";
 

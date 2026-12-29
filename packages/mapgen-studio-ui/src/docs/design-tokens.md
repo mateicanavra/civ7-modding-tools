@@ -82,7 +82,7 @@ The selector-scoped residue cannot be cleared from this project: the
 classifier runs app-side over regenerated artifacts (`_adherence.oxlintrc.json`
 is regenerated output, not a configurable input — hand-edits to it do not
 survive the next self-check), and the stylesheets here are build artifacts of
-`@swooper/mapgen-studio-ui` — **never hand-edit `_ds_bundle.css`,
+`@civ7/mapgen-studio-ui` — **never hand-edit `_ds_bundle.css`,
 `styles.css`, or anything under `components/`**; edits are overwritten by the
 next sync. The upstream fix request is tracked in the repo
 (`openspec/changes/archive/2026-07-08-studio-ui-token-noise-disposition/workstream/upstream-feedback.md`;

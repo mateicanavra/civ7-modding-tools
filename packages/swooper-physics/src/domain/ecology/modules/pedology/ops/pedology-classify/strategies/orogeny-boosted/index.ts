@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import PedologyClassifyContract from "../../contract.js";
 import { classifyPedology } from "../../rules/index.js";
 import StrategyDefinition from "./config.js";

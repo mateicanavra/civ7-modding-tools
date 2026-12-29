@@ -1,6 +1,6 @@
 import { ISLAND_FORMATION_CLASS } from "../../../../../../../domain/morphology/modules/landforms/model/policy/island-formation.js";
-import { deriveStepSeed } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { deriveStepSeed } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { defineStandardVizCategoryMeta, STANDARD_VIZ_COLORS } from "../../../../../viz.js";
 import { config } from "./config.js";
 

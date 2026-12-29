@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import foundation from "../../../../../../src/domain/foundation/router.js";
-import { normalizeOperationSelectionForTest, TestCompileError } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest, TestCompileError } from "@civ7/mapgen-core/testing";
 
 const { computeEraPlateMembership } = foundation.tectonics.ops;
 

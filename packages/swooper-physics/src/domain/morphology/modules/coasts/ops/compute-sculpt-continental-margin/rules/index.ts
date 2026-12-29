@@ -1,5 +1,5 @@
-import { clamp, clamp01 } from "@swooper/mapgen-core/lib/math";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { clamp, clamp01 } from "@civ7/mapgen-core/lib/math";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 
 /** Shared convergent-boundary code used to classify narrow active continental margins. */
 const BOUNDARY_CONVERGENT = BOUNDARY_TYPE.convergent;

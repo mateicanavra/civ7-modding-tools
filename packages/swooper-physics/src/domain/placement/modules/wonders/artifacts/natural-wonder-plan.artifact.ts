@@ -1,4 +1,4 @@
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 import { NaturalWonderPlanIntentSchema } from "../model/atoms/natural-wonder-plan-intent.schema.js";
 
 /** Registers the bounded, scored natural-wonder intent consumed by Civ7 materialization. */

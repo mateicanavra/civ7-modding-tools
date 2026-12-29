@@ -9,7 +9,7 @@ import {
   resolveResourceRegionMinimumRequirement,
 } from "../../../../../src/domain/resources/index.js";
 import { artifacts as resourceDemandArtifacts } from "../../../../../src/domain/resources/modules/demand/artifacts/index.js";
-import type { Static } from "@swooper/mapgen-core/authoring/contracts";
+import type { Static } from "@civ7/mapgen-core/authoring/contracts";
 import { TEST_MAP_SIZE } from "../../../../setup.js";
 
 type ResourceDemandPlanPayload = Static<

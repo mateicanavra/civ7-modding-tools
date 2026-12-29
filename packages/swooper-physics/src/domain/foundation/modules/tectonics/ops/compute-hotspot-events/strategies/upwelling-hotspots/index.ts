@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeHotspotEventsContract from "../../contract.js";
 import { buildHotspotEvents } from "../../rules/index.js";
 import UpwellingHotspotsDefinition from "./config.js";

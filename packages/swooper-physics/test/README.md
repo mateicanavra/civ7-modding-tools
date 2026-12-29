@@ -39,7 +39,7 @@ owns it rather than in this mod's test tree.
 - `scripts` owns behavior of the private analysis commands under `src/tools`.
 - `build` owns behavior observable only in built artifacts.
 
-`@swooper/mapgen-metrics` owns pure count, summary, component, and target
+`@civ7/mapgen-metrics` owns pure count, summary, component, and target
 evaluation contracts. The Standard recipe owns its scenario capture, map product
 sample and cohort shapes, measurements, and concrete product targets under
 `src/recipes/standard/metrics`; tests assert those shared targets rather than
@@ -96,7 +96,7 @@ cardinality before strategy code runs. Artifact modules admit published values
 before they enter the pipeline. Tests call those production surfaces and add
 only the semantic oracle owned by the domain, stage, or recipe.
 
-Runtime-neutral helpers come from `@swooper/mapgen-core/testing`: operation
+Runtime-neutral helpers come from `@civ7/mapgen-core/testing`: operation
 input admission, artifact publication, declared step dependencies, and one-step
 lifecycle execution. Swooper's canonical whole-recipe fixture remains local
 because it owns Civ7 setup, the Standard runtime, and the shipped config.

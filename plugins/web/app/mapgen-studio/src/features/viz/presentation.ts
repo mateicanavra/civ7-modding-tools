@@ -12,7 +12,7 @@ import type {
   VizValueDomain,
   VizValueSpec,
   VizValueTransform,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 
 /** Mutable renderer color tuple with byte-valued red, green, blue, and alpha channels. */
 export type RgbaColor = [number, number, number, number];

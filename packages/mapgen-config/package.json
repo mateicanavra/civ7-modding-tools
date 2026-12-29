@@ -1,5 +1,5 @@
 {
-  "name": "@swooper/mapgen-config",
+  "name": "@civ7/mapgen-config",
   "version": "0.1.0",
   "private": true,
   "description": "Portable map configuration snapshots and JSON admission",

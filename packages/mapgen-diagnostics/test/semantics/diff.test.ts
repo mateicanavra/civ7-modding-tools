@@ -7,7 +7,7 @@ import {
   createVizLayerKey,
   type PathVizManifest,
   type VizScalarFormat,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import { diffComparableLayerPair, diffPathVizRuns, pairComparableLayers } from "../../src/index.js";
 
 const STEP = { stepId: "test.step", stageId: "foundation", stepIndex: 0 } as const;

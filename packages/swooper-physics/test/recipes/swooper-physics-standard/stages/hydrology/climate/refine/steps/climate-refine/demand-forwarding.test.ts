@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { createMockAdapter } from "@civ7/adapter/testing";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { artifacts as climateArtifacts } from "../../../../../../../../../src/domain/hydrology/modules/climate/artifacts/index.js";
 import { artifacts as hydrographyArtifacts } from "../../../../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
 import hydrology from "../../../../../../../../../src/domain/hydrology/router.js";

@@ -1,4 +1,4 @@
-import type { MetricExpectation, MetricTarget } from "@swooper/mapgen-metrics";
+import type { MetricExpectation, MetricTarget } from "@civ7/mapgen-metrics";
 import type { NonEmptyTuple } from "type-fest";
 
 import type { MAP_CONFIG_CATALOG_IDS } from "../../../../maps/catalog/membership.js";

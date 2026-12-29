@@ -1,4 +1,4 @@
-import type { GameConsoleProps } from "@swooper/mapgen-studio-ui";
+import type { GameConsoleProps } from "@civ7/mapgen-studio-ui";
 import type { StudioOutputs } from "../../lib/orpc";
 
 export type MapConfigSaveDeployStatus = StudioOutputs["saveDeploy"]["start"];

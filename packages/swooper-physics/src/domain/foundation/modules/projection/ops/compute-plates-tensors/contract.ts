@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { PlateSchema } from "../../../lithosphere/model/atoms/plate.schema.js";
 import { ProjectedTectonicHistoryEraSchema } from "../../model/atoms/tectonic-history-era.schema.js";
 import { ProjectedTectonicHistoryRollupsSchema } from "../../model/atoms/tectonic-history-rollups.schema.js";

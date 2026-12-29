@@ -1,4 +1,4 @@
-import { type Static, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Origin mesh-cell index carried by every advected tracer in one tectonic era. */
 export const TracerIndexSchema = TypedArraySchemas.u32({

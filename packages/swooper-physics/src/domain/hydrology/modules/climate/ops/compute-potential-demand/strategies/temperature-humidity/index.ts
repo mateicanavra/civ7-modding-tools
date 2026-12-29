@@ -1,5 +1,5 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 import ComputePotentialDemandContract from "../../contract.js";
 import { lerp01 } from "../../rules/index.js";
 import TemperatureHumidityDefinition from "./config.js";

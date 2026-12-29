@@ -10,8 +10,8 @@ import { artifacts as placementStartArtifacts } from "../../../src/domain/placem
 import { artifacts as resourceDemandArtifacts } from "../../../src/domain/resources/modules/demand/artifacts/index.js";
 import { artifacts as resourceSiteArtifacts } from "../../../src/domain/resources/modules/sites/artifacts/index.js";
 import { artifacts as resourceSupportArtifacts } from "../../../src/domain/resources/modules/support/artifacts/index.js";
-import { deriveStepSeed } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
+import { deriveStepSeed } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
 import { Value } from "typebox/value";
 import { projectSwooperMapConfigCatalog } from "../../../src/authoring/index.js";
 

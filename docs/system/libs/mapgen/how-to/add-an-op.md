@@ -96,7 +96,7 @@ definitions use the same typed-array walker with their mandatory admitted-dimens
 Representative owner-local operation contract:
 
 ```ts
-import { defineOp, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type } from "@civ7/mapgen-core/authoring/contracts";
 import eventDistanceDecayDefinition from "./strategies/event-distance-decay/config.js";
 
 export default defineOp({
@@ -129,7 +129,7 @@ implementations as a default tuple from `strategies/index.ts`.
 Representative operation root:
 
 ```ts
-import { createOp } from "@swooper/mapgen-core/authoring";
+import { createOp } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import strategies from "./strategies/index.js";
 
@@ -150,7 +150,7 @@ export default createOp(contract, {
 Representative module contract:
 
 ```ts
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 import computeEraTectonicFields from "./ops/compute-era-tectonic-fields/contract.js";
 
 const tectonics = defineDomainSubdomain({
@@ -166,7 +166,7 @@ export default tectonics;
 Representative module router:
 
 ```ts
-import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import computeEraTectonicFields from "./ops/compute-era-tectonic-fields/index.js";
 

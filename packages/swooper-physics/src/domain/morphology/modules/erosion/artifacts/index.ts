@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as substrate } from "./substrate.artifact.js";
 import { artifact as erodedTopography } from "./topography-eroded.artifact.js";
 import { artifact as topography } from "./topography.artifact.js";

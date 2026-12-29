@@ -27,9 +27,9 @@ Use the explicit export map of the package.
 Examples (public surfaces):
 
 ```ts
-import type { StepFacetSinks } from "@swooper/mapgen-core";
-import { createRecipe } from "@swooper/mapgen-core/authoring";
-import { validateStrict } from "@swooper/mapgen-core/compiler/normalize";
+import type { StepFacetSinks } from "@civ7/mapgen-core";
+import { createRecipe } from "@civ7/mapgen-core/authoring";
+import { validateStrict } from "@civ7/mapgen-core/compiler/normalize";
 ```
 
 Recipe modules own plan compilation and execution. Mutable executor registries and the low-level
@@ -84,8 +84,8 @@ outside the monorepo.
 
 Do not import:
 
-- `@swooper/mapgen-core/src/...`
-- `@swooper/mapgen-core/dist/...`
+- `@civ7/mapgen-core/src/...`
+- `@civ7/mapgen-core/dist/...`
 - relative paths that traverse package boundaries (e.g., `../../packages/mapgen-core/src/...`)
 
 ### 3) Recipe deep imports into domain internals

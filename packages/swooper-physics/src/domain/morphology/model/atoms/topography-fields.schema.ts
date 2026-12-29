@@ -1,4 +1,4 @@
-import { Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Per-tile signed relief in the normalized elevation datum shared by Morphology vintages. */
 export const ElevationFieldSchema = TypedArraySchemas.i16({

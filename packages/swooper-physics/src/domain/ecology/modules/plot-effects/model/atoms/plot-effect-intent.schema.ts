@@ -1,4 +1,4 @@
-import { Type } from "@swooper/mapgen-core/authoring/schema";
+import { Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** Canonical Ecology intent vocabulary shared by planning artifacts and projection. */
 export const PLOT_EFFECT_INTENT_KEYS = [

@@ -1,5 +1,5 @@
 {
-  "$comment": "Authored design tokens for @swooper/mapgen-studio-ui as name -> kind, verified against built dist/styles.css by test/designTokens.test.ts. Scopes are derived from kind (see KIND_SCOPES in the test) so a dark-only color token is unrepresentable. Adding a token to src/styles/theme.css requires adding it here; the test fails on any stray. Authority: openspec/changes/studio-ui-token-noise-disposition.",
+  "$comment": "Authored design tokens for @civ7/mapgen-studio-ui as name -> kind, verified against built dist/styles.css by test/designTokens.test.ts. Scopes are derived from kind (see KIND_SCOPES in the test) so a dark-only color token is unrepresentable. Adding a token to src/styles/theme.css requires adding it here; the test fails on any stray. Authority: openspec/changes/studio-ui-token-noise-disposition.",
   "tokens": {
     "--accent": "color",
     "--accent-foreground": "color",

@@ -35,12 +35,12 @@ import {
   type InitialSetupValueOf,
   MapSetupSchema,
   Type,
-} from "@swooper/mapgen-core/authoring/contracts";
+} from "@civ7/mapgen-core/authoring/contracts";
 import type {
   RecipeInitialSetupDefinitionOf,
   RecipeInitialSetupInputOf,
   RecipeModule,
-} from "@swooper/mapgen-core/authoring";
+} from "@civ7/mapgen-core/authoring";
 
 /** Recipe surface accepted by one authored Civ7 map declaration. */
 export type MapRecipeDefinition = Readonly<{

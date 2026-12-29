@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import sourceLedDrylandDefinition from "./strategies/source-led-dryland/config.js";
 
 /** Scores admitted local surface-water opportunity in dry climatic context; native desert compatibility is planned separately. */

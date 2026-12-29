@@ -1,4 +1,4 @@
-import { clampFinite } from "@swooper/mapgen-core/lib/math";
+import { clampFinite } from "@civ7/mapgen-core/lib/math";
 
 const OROGENY_ACTIVITY_GAIN_MIN = 0;
 const OROGENY_ACTIVITY_GAIN_MAX = 10;

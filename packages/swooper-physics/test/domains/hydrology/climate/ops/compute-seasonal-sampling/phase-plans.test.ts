@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import hydrology from "../../../../../../src/domain/hydrology/router.js";
 
 const op = hydrology.climate.ops.computeSeasonalSampling;

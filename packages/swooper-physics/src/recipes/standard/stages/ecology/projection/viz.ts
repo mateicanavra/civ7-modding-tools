@@ -1,5 +1,5 @@
 import { BIOME_SYMBOL_ORDER, type BiomeSymbol } from "../../../../../domain/ecology/index.js";
-import type { VizLayerCategory } from "@swooper/mapgen-viz";
+import type { VizLayerCategory } from "@civ7/mapgen-viz";
 
 import { BIOME_INDEX_VIZ_CATEGORIES } from "../../ecology/biomes/viz.js";
 import type { resolveEngineBiomeIds } from "../model/policy/biome-projection.js";

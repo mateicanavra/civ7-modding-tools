@@ -17,7 +17,7 @@ evaluation, and the contract a recipe follows to declare executable studies. It
 does not own a recipe's product thresholds, configurations, seed cohorts, or
 domain policy.
 
-`@swooper/mapgen-metrics` is the environment-neutral engine. It supplies
+`@civ7/mapgen-metrics` is the environment-neutral engine. It supplies
 count-with-population evidence, numeric and component summaries, JSON-safe
 comparators, and `MetricTarget` evaluation. A recipe owns capture, measurement,
 targets, scenarios, studies, and report projection beside that recipe.

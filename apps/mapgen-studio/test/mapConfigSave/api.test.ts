@@ -1,5 +1,5 @@
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import { createORPCErrorFromJson } from "@orpc/client";
-import type { MapConfigEnvelope } from "@swooper/mapgen-config";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/orpc", () => ({

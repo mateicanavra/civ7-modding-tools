@@ -5,7 +5,7 @@ import ecology from "../../../../../../src/domain/ecology/router.js";
 import { deriveFeatureOccupancy } from "../../../../../../src/recipes/standard/stages/ecology/features/model/policy/derive-feature-occupancy.js";
 import { deriveWetlandTerrainBiomeCompatibilityMasks } from "../../../../../../src/recipes/standard/stages/ecology/model/policy/wetland-terrain-biome-compatibility.js";
 
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../setup.js";
 
 function broadWetlandHabitatFields(size: number) {

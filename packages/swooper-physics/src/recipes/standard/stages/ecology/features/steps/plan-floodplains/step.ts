@@ -1,5 +1,5 @@
-import { ctxStepSeed } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { ctxStepSeed } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 import { deriveFeatureOccupancy } from "../../model/policy/derive-feature-occupancy.js";
 import { config } from "./config.js";

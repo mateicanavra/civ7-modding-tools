@@ -1,4 +1,4 @@
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 
 /**
  * Resolves the tectonic regime used by mountain and foothill scoring.

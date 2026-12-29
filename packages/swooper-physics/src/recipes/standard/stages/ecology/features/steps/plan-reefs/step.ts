@@ -1,5 +1,5 @@
-import { ctxStepSeed } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { ctxStepSeed } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import {
   assertFeatureIntentCandidatesAvailable,
   deriveFeatureOccupancy,

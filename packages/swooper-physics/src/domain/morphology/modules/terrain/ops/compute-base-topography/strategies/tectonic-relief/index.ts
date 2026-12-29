@@ -1,6 +1,6 @@
-import { deriveStepSeed } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { deriveStepSeed } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 
 import ComputeBaseTopographyContract from "../../contract.js";
 import {

@@ -17,7 +17,7 @@ import {
   HYDROLOGY_MOUTH_UNRESOLVED,
 } from "../../../../../domain/hydrology/modules/hydrography/model/policy/river-network-classification.js";
 import { BASIN_INTERNAL_RECEIVER, BASIN_TERMINAL } from "../../../../../domain/hydrology/modules/hydrography/model/atoms/basin-network.schema.js";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import { type Static, Type } from "typebox";
 
 /** Closed payload emitted by the Standard recipe's river-network metrics facet. */

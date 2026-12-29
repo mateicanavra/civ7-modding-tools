@@ -1,7 +1,7 @@
 import { MORPHOLOGY_EROSION_RATE_MULTIPLIER } from "../../../../../../../domain/morphology/modules/erosion/model/policy/erosion-knob-policy.js";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { clampFinite } from "@swooper/mapgen-core/lib/math";
-import { buildScalarFieldProjections } from "@swooper/mapgen-viz";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { clampFinite } from "@civ7/mapgen-core/lib/math";
+import { buildScalarFieldProjections } from "@civ7/mapgen-viz";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 import type { MorphologyErosionKnob } from "../../index.js";
 import { config } from "./config.js";

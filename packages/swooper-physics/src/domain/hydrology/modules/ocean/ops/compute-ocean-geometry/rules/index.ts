@@ -1,5 +1,5 @@
-import { clampInt } from "@swooper/mapgen-core";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { clampInt } from "@civ7/mapgen-core";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 
 type OceanGeometryOptions = Readonly<{
   maxCoastDistance: number;

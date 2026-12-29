@@ -4,12 +4,12 @@ import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
+import { sha256Hex, stableStringify } from "@civ7/mapgen-core/trace";
 import {
   applyGeneratedFilePlan,
   inspectGeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
-import { sha256Hex, stableStringify } from "@swooper/mapgen-core/trace";
 import { transformSync } from "esbuild";
 import { expectCiv7MapScriptCompatibility } from "./civ7-map-script-compatibility.fixture.js";
 import {

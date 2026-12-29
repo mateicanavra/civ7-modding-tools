@@ -1,4 +1,4 @@
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 
 /** Synthetic zero-supply closed water for native projection tests, not solver evidence. */
 export function closedLakeProjectionFixture(width: number, height: number, lakeMask: Uint8Array) {

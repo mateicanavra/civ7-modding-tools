@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import { STUDIO_RUN_MAP_SCRIPT_PATH } from "@civ7/studio-run-workspace";
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
 import { describe, expect, it } from "vitest";
 import { snapshotRunMod } from "../../src/runtime/adapters/maps/fileEvidence.js";
 import { parseSwooperMapgenLogEvidence } from "../../src/runtime/adapters/maps/swooperLogEvidence.js";

@@ -3,7 +3,7 @@ import {
   normalizeOperationSelectionForTest,
   runAdmittedOperationForTest,
   validateSchemaValueForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import hydrologyContract from "../../../../../../src/domain/hydrology/index.js";
 import hydrology from "../../../../../../src/domain/hydrology/router.js";
 

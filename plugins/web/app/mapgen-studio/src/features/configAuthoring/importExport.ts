@@ -1,4 +1,4 @@
-import { type MapConfigEnvelope, serializeMapConfigEnvelope } from "@swooper/mapgen-config";
+import { type MapConfigEnvelope, serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { admitCanonicalConfig } from "./canonicalConfig";
 
 export type MapConfigParseResult =

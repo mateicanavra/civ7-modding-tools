@@ -1,4 +1,4 @@
-import type { MetricTarget } from "@swooper/mapgen-metrics";
+import type { MetricTarget } from "@civ7/mapgen-metrics";
 import type { NonEmptyTuple } from "type-fest";
 
 import type { StandardMapMetricCohort, StandardMapProductSample } from "../sample.js";

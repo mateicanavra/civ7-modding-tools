@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 import { ResourceRegionMinimumRequirementSchema } from "../../../../model/atoms/region-minimum-requirement.schema.js";
 import {
   ResourceFamilySchema,

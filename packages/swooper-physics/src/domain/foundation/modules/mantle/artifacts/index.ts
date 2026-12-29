@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as mantleForcing } from "./mantle-forcing.artifact.js";
 import { artifact as mantlePotential } from "./mantle-potential.artifact.js";
 

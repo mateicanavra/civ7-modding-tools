@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import type { Static } from "@swooper/mapgen-core/authoring";
+import type { Static } from "@civ7/mapgen-core/authoring";
 import {
   normalizeOperationSelectionForTest,
   runAdmittedOperationForTest,
   validateSchemaValueForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import morphology from "../../../../../../src/domain/morphology/router.js";
 
 const operation = morphology.erosion.ops.computeGeomorphicCycle;

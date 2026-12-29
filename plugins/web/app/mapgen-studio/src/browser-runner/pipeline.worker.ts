@@ -5,7 +5,7 @@ import {
   type StepFacetFailure,
   type TraceEvent,
   type TraceSink,
-} from "@swooper/mapgen-core";
+} from "@civ7/mapgen-core";
 import { admitPipelineConfig } from "./pipelineConfig";
 import type { BrowserRunEvent, BrowserRunRequest } from "./protocol";
 import { getRuntimeRecipe } from "./recipeRuntime";

@@ -4,12 +4,12 @@ import { readFile, stat } from "node:fs/promises";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assessCiv7SignedIntSeed } from "@civ7/map-policy/setup";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
 import {
   type RunInGameSavedSetupConfigRef,
   type RunInGameSetupOptionValue,
   validateRunInGameSetupConfig,
 } from "@civ7/studio-run-workspace/launch-envelope";
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
 import { catalogStagingDirectory } from "../../src/runtime/file-plan.js";
 
 export type LiveVerificationArgs = {

@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputePlatesTensorsContract from "../../contract.js";
 import { projectPlatesFromModel } from "../../rules/project-plates.js";
 import FoundationModelProjectionDefinition from "./config.js";

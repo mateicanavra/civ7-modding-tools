@@ -10,8 +10,8 @@ function observerFixture(mode: "success" | "observer" | "async" | "capture" | "m
     import { mock } from "bun:test";
     const mode = ${JSON.stringify(mode)};
     const calls = [], events = [], observations = [];
-    const engine = await import("@swooper/mapgen-metrics");
-    mock.module("@swooper/mapgen-metrics", () => ({ ...engine,
+    const engine = await import("@civ7/mapgen-metrics");
+    mock.module("@civ7/mapgen-metrics", () => ({ ...engine,
       evaluateMetricTargets(input, targets) {
         const samples = Array.isArray(input) ? input : [input];
         return targets.map(target => ({ targetId: target.id, status: "pass",

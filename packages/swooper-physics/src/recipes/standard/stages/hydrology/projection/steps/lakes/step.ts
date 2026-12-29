@@ -1,5 +1,5 @@
-import { createStep } from "@swooper/mapgen-core/authoring";
-import type { VizProjection } from "@swooper/mapgen-viz";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import type { VizProjection } from "@civ7/mapgen-viz";
 import { measureStandardLakeProjection } from "../../../../../metrics/families/hydrology/lake-projection.js";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 import { landMaskFromWaterMask } from "../../../../../water-surface-parity.js";

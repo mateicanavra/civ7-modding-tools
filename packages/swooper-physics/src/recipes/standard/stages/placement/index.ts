@@ -1,5 +1,5 @@
-import { createStage } from "@swooper/mapgen-core/authoring";
-import { Type } from "@swooper/mapgen-core/authoring/contracts";
+import { createStage } from "@civ7/mapgen-core/authoring";
+import { Type } from "@civ7/mapgen-core/authoring/contracts";
 import { orderStandardStageSteps } from "../../contract-manifest.js";
 import { AdjustResourcesStep } from "./steps/adjust-resources/step.js";
 import { AssignAdvancedStartsStep } from "./steps/assign-advanced-starts/step.js";

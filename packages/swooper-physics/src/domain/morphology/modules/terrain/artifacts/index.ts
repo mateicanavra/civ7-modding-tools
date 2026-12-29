@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as beltDrivers } from "./belt-drivers.artifact.js";
 import { artifact as baseSubstrate } from "./substrate-base.artifact.js";
 import { artifact as baseTopography } from "./topography-base.artifact.js";

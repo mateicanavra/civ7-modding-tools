@@ -1,10 +1,10 @@
-import type { FieldTemplateProps, RJSFSchema } from "@rjsf/utils";
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   BrowserConfigFieldTemplate,
   type BrowserConfigFormContext,
   Input,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
+import type { FieldTemplateProps, RJSFSchema } from "@rjsf/utils";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 
 /**

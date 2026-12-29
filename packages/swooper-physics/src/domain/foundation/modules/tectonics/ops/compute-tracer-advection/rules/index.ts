@@ -1,5 +1,5 @@
-import { quantizeUnitVec2I8 } from "@swooper/mapgen-core/lib/grid";
-import { selectMeshNeighborByVectorProjection } from "@swooper/mapgen-core/lib/mesh";
+import { quantizeUnitVec2I8 } from "@civ7/mapgen-core/lib/grid";
+import { selectMeshNeighborByVectorProjection } from "@civ7/mapgen-core/lib/mesh";
 import { ADVECTION_STEPS_PER_ERA } from "./constants.js";
 
 type TracerMesh = {

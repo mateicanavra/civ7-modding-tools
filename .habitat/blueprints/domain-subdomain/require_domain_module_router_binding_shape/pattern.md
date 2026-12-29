@@ -13,7 +13,7 @@ language js(typescript)
 
 or {
   program(statements=$body) where {
-    ! $body <: contains `import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring"`
+    ! $body <: contains `import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring"`
   },
   program(statements=$body) where {
     ! $body <: contains `import contract from "./contract.js"`
@@ -36,7 +36,7 @@ or {
   program(statements=$body) where {
     $body <: some $statement where {
       ! $statement <: or {
-        `import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring"`,
+        `import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring"`,
         `import contract from "./contract.js"`,
         `import $operation from $source` where {
           $source <: r"^[\"']\./ops/[a-z0-9]+(?:-[a-z0-9]+)*/index\.js[\"']$"
@@ -53,7 +53,7 @@ or {
 
 ```typescript
 // @filename: packages/example-mod/src/domain/geology/modules/tectonics/router.ts
-import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import computeMotion from "./ops/compute-motion/index.js";
 
@@ -66,7 +66,7 @@ export { computeMotion };
 
 ```typescript
 // @filename: packages/example-mod/src/domain/geology/modules/tectonics/router.ts
-import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import computeMotion from "./ops/compute-motion/index.js";
 

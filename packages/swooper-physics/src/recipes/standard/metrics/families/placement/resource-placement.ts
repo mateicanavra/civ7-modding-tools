@@ -1,4 +1,4 @@
-import { fnv1a32StringHex } from "@swooper/mapgen-core/lib/hash";
+import { fnv1a32StringHex } from "@civ7/mapgen-core/lib/hash";
 import type { ReadonlyDeep } from "type-fest";
 import { type Static, Type } from "typebox";
 

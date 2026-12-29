@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { createMapContext } from "@swooper/mapgen-core";
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
+import { createMapContext } from "@civ7/mapgen-core";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
 import { createStandardHeadlessAdapter } from "../../../src/recipes/standard/headless.js";
 import standardRecipe from "../../../src/recipes/standard/recipe.js";
 import { createStandardRecipeTestInitialSetup, standardMapConfig } from "./fixtures/standard-recipe.js";

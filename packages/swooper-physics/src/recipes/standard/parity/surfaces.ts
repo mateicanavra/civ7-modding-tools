@@ -1,4 +1,4 @@
-import { compareExactNumericGrids } from "@swooper/mapgen-diagnostics";
+import { compareExactNumericGrids } from "@civ7/mapgen-diagnostics";
 import {
   STANDARD_PARITY_SURFACE_KEYS,
   type StandardFinalSurfaceCapture,

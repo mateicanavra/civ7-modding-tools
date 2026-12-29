@@ -3,7 +3,7 @@ import { artifacts as lithosphereArtifacts } from "../../../../../../../domain/f
 import { artifacts as mantleArtifacts } from "../../../../../../../domain/foundation/modules/mantle/artifacts/index.js";
 import { artifacts as meshArtifacts } from "../../../../../../../domain/foundation/modules/mesh/artifacts/index.js";
 import { artifacts as tectonicsArtifacts } from "../../../../../../../domain/foundation/modules/tectonics/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Defines current plate motion and the ordered tectonic-history computation over

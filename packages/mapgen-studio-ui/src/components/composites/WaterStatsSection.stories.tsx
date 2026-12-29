@@ -1,10 +1,6 @@
+import type { WaterStatsLayerRef, WaterStatsRow, WaterStatsSummary } from "@civ7/mapgen-studio-ui";
+import { WaterStatsSection } from "@civ7/mapgen-studio-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type {
-  WaterStatsLayerRef,
-  WaterStatsRow,
-  WaterStatsSummary,
-} from "@swooper/mapgen-studio-ui";
-import { WaterStatsSection } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 
 /**

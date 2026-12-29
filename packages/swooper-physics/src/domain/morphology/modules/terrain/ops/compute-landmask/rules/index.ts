@@ -1,4 +1,4 @@
-import { clampInt16, roundHalfAwayFromZero } from "@swooper/mapgen-core/lib/math";
+import { clampInt16, roundHalfAwayFromZero } from "@civ7/mapgen-core/lib/math";
 
 /**
  * Reconciles the computed land mask with elevation and bathymetry at one sea-level datum.

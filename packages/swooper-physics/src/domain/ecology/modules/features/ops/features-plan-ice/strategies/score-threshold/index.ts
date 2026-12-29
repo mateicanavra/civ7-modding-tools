@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import type { IceFeaturePlacement } from "../../../../model/atoms/index.js";
 import { confidenceFromScore01 } from "../../../../model/policy/feature-score-selection.js";
 import PlanIceContract from "../../contract.js";

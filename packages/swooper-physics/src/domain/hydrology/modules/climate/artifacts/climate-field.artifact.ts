@@ -1,4 +1,4 @@
-import { defineArtifact, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Publishes copied baseline atmospheric precipitation, wetness and native codec without local

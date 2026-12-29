@@ -1,4 +1,4 @@
-import { clamp01 } from "@swooper/mapgen-core";
+import { clamp01 } from "@civ7/mapgen-core";
 
 /**
  * Computes normalized energy, water, stress, biomass, and fertility fields.

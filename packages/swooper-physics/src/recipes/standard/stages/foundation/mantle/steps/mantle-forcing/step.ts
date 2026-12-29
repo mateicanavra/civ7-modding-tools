@@ -1,5 +1,5 @@
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { buildSampledVectorSegments, interleaveXY } from "@swooper/mapgen-viz";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { buildSampledVectorSegments, interleaveXY } from "@civ7/mapgen-viz";
 import {
   defineStandardVizCategoryMeta,
   defineStandardVizMeta,

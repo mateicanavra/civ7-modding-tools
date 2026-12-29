@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { I8_VECTOR_MAX_ABS } from "@swooper/mapgen-core/lib/grid";
+import { I8_VECTOR_MAX_ABS } from "@civ7/mapgen-core/lib/grid";
 
 import hydrologyOpsPublic from "../../../../../../src/domain/hydrology/router.js";
 import {

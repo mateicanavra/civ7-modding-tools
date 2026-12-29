@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { createLocalClient } from "@civ7/local-api/client";
-import { serializeMapConfigEnvelope } from "@swooper/mapgen-config";
+import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
 import { sharedFixture } from "./shared.js";

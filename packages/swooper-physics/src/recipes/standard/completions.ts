@@ -1,4 +1,4 @@
-import type { CompletionId } from "@swooper/mapgen-core/authoring/contracts";
+import type { CompletionId } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Causal edges for Standard engine-state prerequisites that no exact artifact expresses. */
 export const STANDARD_COMPLETIONS = {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { BIOME_SYMBOL_TO_INDEX } from "../../../../../../src/domain/ecology/index.js";
 import ecology from "../../../../../../src/domain/ecology/router.js";
 
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../setup.js";
 
 function broadHabitatFields(size: number) {

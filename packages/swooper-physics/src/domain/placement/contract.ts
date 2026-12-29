@@ -1,4 +1,4 @@
-import { defineDomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import regions from "./modules/regions/contract.js";
 import starts from "./modules/starts/contract.js";

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "bun:test";
-import type { StepFacetSinks } from "@swooper/mapgen-core";
-import type { VizProjection } from "@swooper/mapgen-viz";
+import type { StepFacetSinks } from "@civ7/mapgen-core";
+import type { VizProjection } from "@civ7/mapgen-viz";
 
 import { PLACEMENT_VIZ_GROUP } from "../../../../src/recipes/standard/stages/placement/viz.js";
 import { runStandardRecipeTestMap } from "../fixtures/standard-recipe.js";

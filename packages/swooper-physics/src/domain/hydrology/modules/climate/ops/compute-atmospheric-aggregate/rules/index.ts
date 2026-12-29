@@ -1,5 +1,5 @@
-import { I8_VECTOR_MAX_ABS } from "@swooper/mapgen-core/lib/grid";
-import type { DeepReadonly } from "@swooper/mapgen-core/authoring";
+import { I8_VECTOR_MAX_ABS } from "@civ7/mapgen-core/lib/grid";
+import type { DeepReadonly } from "@civ7/mapgen-core/authoring";
 import type { AtmosphericSample } from "../../../model/atoms/atmospheric-sample.schema.js";
 import type { ClimateSamplingModel } from "../../../model/atoms/climate-phase.schema.js";
 

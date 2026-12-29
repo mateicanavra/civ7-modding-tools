@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
 // Both from the package barrel: the story exercises the SAME public contract
 // synced designs use — `toast` must ride the barrel (LEDGER adjudication 8) so
 // this story would catch it falling off, which importing "sonner" cannot.
-import { Toaster, toast } from "@swooper/mapgen-studio-ui";
+import { Toaster, toast } from "@civ7/mapgen-studio-ui";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
 
 /**

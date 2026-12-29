@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import ApplyAlbedoFeedbackContract from "./ops/apply-albedo-feedback/contract.js";
 import ComputeCryosphereStateContract from "./ops/compute-cryosphere-state/contract.js";

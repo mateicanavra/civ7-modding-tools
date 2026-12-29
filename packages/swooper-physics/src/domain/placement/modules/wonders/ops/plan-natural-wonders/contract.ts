@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import type { NonEmptyTuple } from "type-fest";
 import { NaturalWonderPlanIntentSchema } from "../../model/atoms/natural-wonder-plan-intent.schema.js";
 import suitabilityDiversityDefinition from "./strategies/suitability-diversity/config.js";

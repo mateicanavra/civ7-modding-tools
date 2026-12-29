@@ -1,6 +1,6 @@
-import { clamp01, createLabelRng } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { PerlinNoise } from "@swooper/mapgen-core/lib/noise";
+import { clamp01, createLabelRng } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { PerlinNoise } from "@civ7/mapgen-core/lib/noise";
 
 import { ISLAND_FORMATION_CLASS } from "../../../../model/policy/island-formation.js";
 import ComputeIslandTopographyContract from "../../contract.js";

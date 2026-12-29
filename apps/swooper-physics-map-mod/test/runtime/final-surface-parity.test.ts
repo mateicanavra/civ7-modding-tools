@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { PublishJsonEvidenceOptions } from "@civ7/mapgen-diagnostics";
 import {
   STUDIO_RUN_MAP_ROW_ID,
   STUDIO_RUN_MAP_SCRIPT_PATH,
@@ -9,7 +10,6 @@ import {
   type StudioRunGenerationManifest,
   type StudioRunGenerationManifestReference,
 } from "@civ7/studio-run-workspace";
-import type { PublishJsonEvidenceOptions } from "@swooper/mapgen-diagnostics";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import standardRecipe, {
   createStandardInitialSetupInput,

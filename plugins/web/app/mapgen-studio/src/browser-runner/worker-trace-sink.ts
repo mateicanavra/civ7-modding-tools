@@ -1,4 +1,4 @@
-import type { TraceEvent, TraceSink } from "@swooper/mapgen-core";
+import type { TraceEvent, TraceSink } from "@civ7/mapgen-core";
 import type { BrowserRunEvent } from "./protocol";
 
 /**

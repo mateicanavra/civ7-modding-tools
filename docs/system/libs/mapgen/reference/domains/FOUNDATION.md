@@ -364,7 +364,7 @@ Plate adjacency + centroid/area derived from the tile-space `foundation.plates.i
 - `packages/swooper-physics/src/domain/foundation/modules/projection/artifacts/plate-topology.artifact.ts` (`artifact.schema`)
 - `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/contract.ts` (`ComputePlateTopologyContract`)
 - `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/strategies/wrapped-hex-adjacency/index.ts` (wrapped-hex-adjacency implementation)
-- `packages/mapgen-core/src/lib/plates/topology.ts` (`buildPlateTopology`) (see `@swooper/mapgen-core/lib/plates` re-export)
+- `packages/mapgen-core/src/lib/plates/topology.ts` (`buildPlateTopology`) (see `@civ7/mapgen-core/lib/plates` re-export)
 
 ## Operations
 

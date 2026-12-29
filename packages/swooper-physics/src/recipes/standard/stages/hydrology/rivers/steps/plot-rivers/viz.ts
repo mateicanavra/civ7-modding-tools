@@ -1,4 +1,4 @@
-import type { VizDims, VizProjection, VizScalarSource } from "@swooper/mapgen-viz";
+import type { VizDims, VizProjection, VizScalarSource } from "@civ7/mapgen-viz";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 
 const GROUP_MAP_RIVERS = "Map / Rivers (Engine)";

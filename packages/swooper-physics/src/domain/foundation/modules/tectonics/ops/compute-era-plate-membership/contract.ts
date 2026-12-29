@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { PlateSchema } from "../../../lithosphere/model/atoms/plate.schema.js";
 import { PlateMembershipSchema } from "../../model/atoms/plate-membership.schema.js";
 import backwardDriftDefinition from "./strategies/backward-drift/config.js";

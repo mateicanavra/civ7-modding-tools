@@ -1,4 +1,4 @@
-import { defineArtifact, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Registers the baseline atmosphere-wide wind vectors consumed across Hydrology climate steps.

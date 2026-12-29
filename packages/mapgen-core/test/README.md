@@ -43,7 +43,7 @@ validation.
 
 ## Generic Testing Surface
 
-`@swooper/mapgen-core/testing` exposes only mechanics that Core can derive from
+`@civ7/mapgen-core/testing` exposes only mechanics that Core can derive from
 its public authoring model:
 
 - operation configuration normalization followed by the real operation entry,

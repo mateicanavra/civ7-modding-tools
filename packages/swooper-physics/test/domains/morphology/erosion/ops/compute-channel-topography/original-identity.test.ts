@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { Static } from "@swooper/mapgen-core/authoring";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import type { Static } from "@civ7/mapgen-core/authoring";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import morphology from "../../../../../../src/domain/morphology/router.js";
 import hydrology from "../../../../../../src/domain/hydrology/router.js";
 

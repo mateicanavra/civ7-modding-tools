@@ -48,7 +48,7 @@ of arbitrary operation folders.
 Representative operation contract surface:
 
 ```ts
-import { defineOp, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type } from "@civ7/mapgen-core/authoring/contracts";
 import plateDrivenDefinition from "./strategies/plate-driven/config.js";
 
 export default defineOp({
@@ -64,7 +64,7 @@ Representative direct module composition:
 
 ```ts
 // modules/shape/contract.ts
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 import shapeRelief from "./ops/shape-relief/contract.js";
 
 export default defineDomainSubdomain({
@@ -75,7 +75,7 @@ export default defineDomainSubdomain({
 
 ```ts
 // modules/shape/router.ts
-import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import shapeRelief from "./ops/shape-relief/index.js";
 
@@ -190,7 +190,7 @@ its stage public schema and compile mapping rather than by raw operation envelop
 Representative implementation composition:
 
 ```ts
-import { createOp } from "@swooper/mapgen-core/authoring";
+import { createOp } from "@civ7/mapgen-core/authoring";
 import ComputePlateTopologyContract from "./contract.js";
 import strategies from "./strategies/index.js";
 

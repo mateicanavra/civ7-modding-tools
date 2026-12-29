@@ -1,4 +1,4 @@
-import { Toaster, TooltipProvider } from "@swooper/mapgen-studio-ui";
+import { Toaster, TooltipProvider } from "@civ7/mapgen-studio-ui";
 import { useEffect } from "react";
 import { useThemePreference } from "../ui/hooks";
 

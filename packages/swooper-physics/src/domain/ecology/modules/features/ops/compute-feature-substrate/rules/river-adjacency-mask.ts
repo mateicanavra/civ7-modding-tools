@@ -1,4 +1,4 @@
-import { clampInt } from "@swooper/mapgen-core/lib/math";
+import { clampInt } from "@civ7/mapgen-core/lib/math";
 
 /**
  * Marks tiles that are within the configured radius of any river class.

@@ -1,4 +1,4 @@
-import { type Static, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** Stable numeric identities carried by reconstructed tectonic event records. */
 export const EVENT_TYPE = {

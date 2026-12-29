@@ -1,4 +1,4 @@
-import { type Static, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** Daily-mean TOA flux / solar constant; Q_k = cos_k - i sin_k, with phase in turns. */
 export const SolarHarmonicsSchema = Type.Object(

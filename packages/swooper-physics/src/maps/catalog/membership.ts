@@ -1,4 +1,4 @@
-import { isMapConfigId, type MapConfigId } from "@swooper/mapgen-config";
+import { isMapConfigId, type MapConfigId } from "@civ7/mapgen-config";
 
 /** Ordered identities of the map configurations shipped in the durable Swooper catalog. */
 export const MAP_CONFIG_CATALOG_IDS = [

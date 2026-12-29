@@ -1,4 +1,4 @@
-import { type MapConfigEnvelope, snapshotPortableJsonValue } from "@swooper/mapgen-config";
+import { type MapConfigEnvelope, snapshotPortableJsonValue } from "@civ7/mapgen-config";
 import { Errors, type XSchema } from "typebox/schema";
 
 export type PipelineConfig = MapConfigEnvelope["config"];

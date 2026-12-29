@@ -38,8 +38,8 @@
   },
   "dependencies": {
     "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-config": "workspace:*",
     "@noble/hashes": "2.5.0",
-    "@swooper/mapgen-config": "workspace:*",
     "typebox": "catalog:"
   },
   "devDependencies": {

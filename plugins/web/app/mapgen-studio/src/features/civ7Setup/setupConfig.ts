@@ -6,6 +6,7 @@ import {
   type Civ7GameOptions,
   type Civ7PlayerOptions,
 } from "@civ7/map-policy/setup";
+import { freezeSnapshot } from "@civ7/mapgen-config";
 import {
   type RunInGamePlayerSetupConfig,
   type RunInGameSavedSetupConfigRef,
@@ -13,7 +14,6 @@ import {
   type RunInGameSetupOptionValue,
   validateRunInGameSetupConfig,
 } from "@civ7/studio-run-workspace/launch-envelope";
-import { freezeSnapshot } from "@swooper/mapgen-config";
 import type { Civ7SavedSetupConfiguration, Civ7SetupParameter, Civ7SetupSnapshot } from "./api";
 import { CIV7_STUDIO_MIN_PLAYER_COUNT, getCiv7MapSizePlayerCapacity } from "./mapSizes";
 import { parseCiv7StudioSeed } from "./seedPolicy";

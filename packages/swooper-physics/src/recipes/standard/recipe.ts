@@ -9,7 +9,7 @@ import {
   collectOperations,
   createRecipe,
   type RecipePublicConfigOf,
-} from "@swooper/mapgen-core/authoring";
+} from "@civ7/mapgen-core/authoring";
 import { orderStandardStages } from "./contract-manifest.js";
 import { STANDARD_INITIAL_SETUP } from "./initial-setup.js";
 import ecologyBiomes from "./stages/ecology/biomes/index.js";

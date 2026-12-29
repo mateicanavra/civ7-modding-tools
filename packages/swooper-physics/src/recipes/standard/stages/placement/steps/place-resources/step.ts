@@ -1,6 +1,6 @@
 import type { ResourcePlacementOutcome } from "@civ7/adapter";
 import { requireResourceRuntimeId } from "@civ7/map-policy";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 
 import {
   measureStandardResourcePlacement,

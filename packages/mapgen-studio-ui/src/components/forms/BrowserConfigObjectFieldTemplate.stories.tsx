@@ -1,9 +1,9 @@
-import type { ObjectFieldTemplateProps, RJSFSchema } from "@rjsf/utils";
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   type BrowserConfigFormContext,
   BrowserConfigObjectFieldTemplate,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
+import type { ObjectFieldTemplateProps, RJSFSchema } from "@rjsf/utils";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import {
   alwaysExpandedCollapse,

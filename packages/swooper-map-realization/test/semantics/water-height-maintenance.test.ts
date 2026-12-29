@@ -6,14 +6,14 @@ import {
   type Civ7StandardMapSizeId,
   getCiv7StandardMapSizePreset,
 } from "@civ7/map-policy";
-import { createMapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
+import { createMapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
 import {
   BOUNDED_JSON_LOG_MAX_LINE_LENGTH,
   decodeBoundedJsonLogSeries,
-} from "@swooper/mapgen-core/lib/log";
-import { publishTestArtifact, withMapContextExecutionForTest } from "@swooper/mapgen-core/testing";
-import { sha256Hex, stableStringify } from "@swooper/mapgen-core/trace";
+} from "@civ7/mapgen-core/lib/log";
+import { publishTestArtifact, withMapContextExecutionForTest } from "@civ7/mapgen-core/testing";
+import { sha256Hex, stableStringify } from "@civ7/mapgen-core/trace";
 import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
 import standardRecipe, {
   createUnavailableStandardInitialOptionEvidence,

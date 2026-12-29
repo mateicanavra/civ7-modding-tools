@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import ComputeMantleForcingContract from "./ops/compute-mantle-forcing/contract.js";
 import ComputeMantlePotentialContract from "./ops/compute-mantle-potential/contract.js";

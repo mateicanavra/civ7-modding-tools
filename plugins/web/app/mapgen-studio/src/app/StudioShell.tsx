@@ -10,8 +10,8 @@ import {
   RecipePanel,
   RightDock,
   StageViewTabs,
-} from "@swooper/mapgen-studio-ui";
-import type { GenerationStatus } from "@swooper/mapgen-studio-ui/types";
+} from "@civ7/mapgen-studio-ui";
+import type { GenerationStatus } from "@civ7/mapgen-studio-ui/types";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useBrowserRunner } from "../features/browserRunner/useBrowserRunner";
 import { getCiv7PlayerCountOptions } from "../features/civ7Setup/mapSizes";

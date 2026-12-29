@@ -1,4 +1,4 @@
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import hydrology from "../../../../../src/domain/hydrology/router.js";
 import { responseCalendar, responseMonthlyBasis, weightedMonthlyMean } from "./response-harmonics.js";
 import { equinoxCalendarBasis, productionReplayPhases as phases, recoverProductionHarmonics } from "./production-harmonics.js";

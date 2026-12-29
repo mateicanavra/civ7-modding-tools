@@ -1,5 +1,5 @@
 import { artifacts as placementStartArtifacts } from "../../../../../../domain/placement/modules/starts/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 import { STANDARD_COMPLETIONS } from "../../../../completions.js";
 
 /**

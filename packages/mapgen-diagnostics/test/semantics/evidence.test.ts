@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createVizLayerKey } from "@swooper/mapgen-viz";
+import { createVizLayerKey } from "@civ7/mapgen-viz";
 import {
   hammingU8,
   inventoryPathVizLayers,

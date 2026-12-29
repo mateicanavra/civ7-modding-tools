@@ -1,4 +1,4 @@
-import type { DataTypeOption, StageOption, StepOption } from "@swooper/mapgen-studio-ui/types";
+import type { DataTypeOption, StageOption, StepOption } from "@civ7/mapgen-studio-ui/types";
 import { useEffect } from "react";
 import { shouldIgnoreGlobalShortcutsInEditableTarget } from "../../shared/shortcuts/shortcutPolicy";
 import { useLatestRef } from "./useLatestRef";

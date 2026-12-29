@@ -39,19 +39,19 @@ import {
   CIV7_MAP_OPTION_DESCRIPTORS,
   CIV7_PLAYER_OPTION_DESCRIPTORS,
 } from "@civ7/map-policy/setup";
-import { admitMapSetup, type MapContext } from "@swooper/mapgen-core";
+import { admitMapSetup, type MapContext } from "@civ7/mapgen-core";
 import {
   basePhysicalInitialSetupDefinition,
   createRecipe,
   defineInitialSetup,
   type RecipeModule,
   Type,
-} from "@swooper/mapgen-core/authoring";
+} from "@civ7/mapgen-core/authoring";
 import {
   BOUNDED_JSON_LOG_MAX_LINE_LENGTH,
   decodeBoundedJsonLogSeries,
-} from "@swooper/mapgen-core/lib/log";
-import { withMapContextExecutionForTest } from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/lib/log";
+import { withMapContextExecutionForTest } from "@civ7/mapgen-core/testing";
 
 const { createMap } = await import("../../src/map-script/entrypoint.js");
 

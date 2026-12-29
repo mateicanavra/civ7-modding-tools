@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import { BIOME_SYMBOL_TO_INDEX } from "../../../../../../model/atoms/index.js";
 import type {
   VegetationFeatureIntentKey,

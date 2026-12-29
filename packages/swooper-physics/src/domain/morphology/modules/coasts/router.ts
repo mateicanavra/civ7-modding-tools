@@ -1,4 +1,4 @@
-import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import computeCoastalAdjacency from "./ops/compute-coastal-adjacency/index.js";
 import computeDistanceToCoast from "./ops/compute-distance-to-coast/index.js";

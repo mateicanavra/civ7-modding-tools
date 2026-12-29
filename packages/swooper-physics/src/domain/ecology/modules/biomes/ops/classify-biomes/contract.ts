@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import biophysicalDefinition from "./strategies/biophysical/config.js";
 
 /** Classifies admitted climate, soil, and permafrost fields into local biome, vegetation, and treeline truth. Every implementation shares this admitted input and output boundary. */

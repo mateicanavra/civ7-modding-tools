@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as baseCoastline } from "./base-coastline.artifact.js";
 import { artifact as resolvedCoastline } from "./resolved-coastline.artifact.js";
 

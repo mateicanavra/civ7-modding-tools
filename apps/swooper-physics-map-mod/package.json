@@ -20,8 +20,8 @@
   "devDependencies": {
     "@civ7/adapter": "workspace:*",
     "@civ7/map-policy": "workspace:*",
-    "@swooper/mapgen-core": "workspace:*",
-    "@swooper/mapgen-diagnostics": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mapgen-diagnostics": "workspace:*",
     "esbuild": "^0.27.2",
     "saxes": "^6.0.0"
   }

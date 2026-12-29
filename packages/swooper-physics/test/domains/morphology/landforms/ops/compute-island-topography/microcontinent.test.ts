@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { ISLAND_FORMATION_CLASS } from "../../../../../../src/domain/morphology/modules/landforms/model/policy/island-formation.js";
 import morphology from "../../../../../../src/domain/morphology/router.js";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import {
   createIslandTopographyInput,
   createIslandTopographySelection,

@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import connectedBasinsDefinition from "./strategies/connected-basins/config.js";
 
 /** Resolves ocean basins, coast distance, and coast orientation from admitted water geometry. */

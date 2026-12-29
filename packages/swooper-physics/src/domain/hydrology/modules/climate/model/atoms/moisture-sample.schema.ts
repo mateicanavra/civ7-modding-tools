@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Coeval float precipitation and independently reduced normalized surface wetness. */
 export const MoistureSampleSchema = Type.Object({

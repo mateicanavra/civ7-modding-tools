@@ -3,11 +3,11 @@ import {
   type Civ7StandardMapSizeId,
   getCiv7StandardMapSizePreset,
 } from "@civ7/map-policy";
-import type { MapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
-import { sha256Hex, stableStringify } from "@swooper/mapgen-core/trace";
+import type { MapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
+import { sha256Hex, stableStringify } from "@civ7/mapgen-core/trace";
 import standardRecipe, {
   projectStandardInitialSetup,
   STANDARD_STAGES,

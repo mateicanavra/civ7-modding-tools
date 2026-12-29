@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import hydrologyOpsPublic from "../../../../../../src/domain/hydrology/router.js";
-import { estimateDivergenceOddQ } from "@swooper/mapgen-core/lib/grid";
+import { estimateDivergenceOddQ } from "@civ7/mapgen-core/lib/grid";
 import { TEST_MAP_SIZE } from "../../../../../setup.js";
 
 const { computeOceanGeometry, computeOceanSurfaceCurrents } = hydrologyOpsPublic.ocean.ops;

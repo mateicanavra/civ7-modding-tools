@@ -1,6 +1,6 @@
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 import { safe } from "@orpc/client";
-import type { MapConfigEnvelope } from "@swooper/mapgen-config";
-import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
 import { type MutableRefObject, useCallback, useMemo, useRef } from "react";
 import { getCiv7MapSizePreset } from "../../features/civ7Setup/mapSizes";
 import {

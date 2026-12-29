@@ -1,4 +1,4 @@
-import { clamp01 } from "@swooper/mapgen-core";
+import { clamp01 } from "@civ7/mapgen-core";
 
 type PlotEffectsInput = {
   readonly width: number;

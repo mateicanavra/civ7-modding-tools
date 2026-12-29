@@ -1,4 +1,4 @@
-import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
+import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 
 /** Browser generation history records the admitted authoring values, never a config digest. */
 export type BrowserRunSnapshot = Readonly<{

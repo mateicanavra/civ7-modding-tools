@@ -2,13 +2,13 @@ import type { EngineAdapter } from "@civ7/adapter";
 import { artifacts as hydrographyArtifacts } from "../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as placementWonderArtifacts } from "../../../domain/placement/modules/wonders/artifacts/index.js";
 import { artifacts as resourceSupportArtifacts } from "../../../domain/resources/modules/support/artifacts/index.js";
-import { createMapContext } from "@swooper/mapgen-core";
+import { createMapContext } from "@civ7/mapgen-core";
 import {
   type Artifact,
   type ArtifactReadValueOf,
   observeArtifact,
-} from "@swooper/mapgen-core/authoring";
-import { fnv1a32StringHex } from "@swooper/mapgen-core/lib/hash";
+} from "@civ7/mapgen-core/authoring";
+import { fnv1a32StringHex } from "@civ7/mapgen-core/lib/hash";
 import { Value } from "typebox/value";
 import { createStandardHeadlessAdapter } from "../headless.js";
 import type { StandardInitialSetup } from "../initial-setup.js";

@@ -5,7 +5,7 @@ import {
   createMapContext,
   type MapSetup,
   type StepFacetSinks,
-} from "@swooper/mapgen-core";
+} from "@civ7/mapgen-core";
 import {
   createOp,
   createRecipe,
@@ -16,7 +16,7 @@ import {
   defineStep,
   defineStrategy,
   deriveRecipeConfigSchema,
-} from "@swooper/mapgen-core/authoring";
+} from "@civ7/mapgen-core/authoring";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 

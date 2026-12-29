@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import hydrologyOpsPublic from "../../../../../../src/domain/hydrology/router.js";
-import { forEachHexNeighborOddQWithDirection } from "@swooper/mapgen-core/lib/grid";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { forEachHexNeighborOddQWithDirection } from "@civ7/mapgen-core/lib/grid";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SIZE } from "../../../../../setup.js";
 
 const { computeOceanThermalState } = hydrologyOpsPublic.ocean.ops;

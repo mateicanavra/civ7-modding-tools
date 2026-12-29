@@ -1,4 +1,4 @@
-import type { VizGridLayerEntryV2, VizPathRef } from "@swooper/mapgen-viz";
+import type { VizGridLayerEntryV2, VizPathRef } from "@civ7/mapgen-viz";
 import { describe, expect, it } from "vitest";
 import type { BrowserRunEvent, BrowserVizLayerUpsertEvent } from "@/browser-runner/protocol";
 import { createWorkerVizFacetSink } from "@/browser-runner/worker-viz-facet-sink";

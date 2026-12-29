@@ -14,7 +14,7 @@
   "lane": "enforced",
   "forbids": "domain or module model atoms outside their canonical schema-authoring dependency, re-export, and non-authority shape",
   "why": "Model atoms are small reusable schema primitives, cohesive subentities, derived types, and stable identities, not complete artifact payloads, operation envelopes, artifact validators, policy resolvers, or stage authoring surfaces. Exact acquisition selects only root-domain and direct-module atoms, while source authority prevents runtime contracts or validation from being smuggled into the kind.",
-  "remediate": "Keep only genuinely composable schema parts at the nearest owning model/atoms directory, import schema authoring only from @swooper/mapgen-core/authoring/schema, and keep relative dependencies inside sibling atoms. Return complete artifact payload schemas to their artifact files, keep complete operation input/output envelopes inline in leaf contract.ts, and move artifact admission, semantic policy, and stage configuration to their respective owners.",
+  "remediate": "Keep only genuinely composable schema parts at the nearest owning model/atoms directory, import schema authoring only from @civ7/mapgen-core/authoring/schema, and keep relative dependencies inside sibling atoms. Return complete artifact payload schemas to their artifact files, keep complete operation input/output envelopes inline in leaf contract.ts, and move artifact admission, semantic policy, and stage configuration to their respective owners.",
   "message": "Domain model atoms must remain plain composable vocabulary without artifact, operation, recipe, or stage authority.",
   "pathCoverage": [
     {

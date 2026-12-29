@@ -1,4 +1,4 @@
-import { buildRecipeDag, type RecipeDag } from "@swooper/mapgen-core/authoring/recipe-dag";
+import { buildRecipeDag, type RecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
 import { swooperStudioRecipeDagSources } from "@swooper/swooper-physics/standard/dag";
 
 /** Identifies a recipe lookup failure without conflating it with DAG construction defects. */

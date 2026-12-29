@@ -6,7 +6,7 @@ import type {
   StageOption,
   StepOption,
   VariantOption,
-} from "@swooper/mapgen-studio-ui/types";
+} from "@civ7/mapgen-studio-ui/types";
 import { useCallback, useEffect, useMemo } from "react";
 import {
   findVariantIdForEra,

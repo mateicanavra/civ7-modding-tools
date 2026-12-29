@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { normalizeOperationSelectionForTest, runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest, runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import hydrology from "../../../../../../src/domain/hydrology/router.js";
 
 const { computeRadiativeForcing: operation } = hydrology.climate.ops;

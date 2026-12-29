@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import foundation from "../../../../../../src/domain/foundation/router.js";
-import { OperationInputAdmissionError } from "@swooper/mapgen-core/authoring";
+import { OperationInputAdmissionError } from "@civ7/mapgen-core/authoring";
 
 const { computePlateTopology } = foundation.projection.ops;
 

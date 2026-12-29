@@ -14,9 +14,9 @@ for the truth-vs-projection stage split and the vocabulary.
 
 | Import path | What it gives | Used in |
 |---|---|---|
-| `@swooper/mapgen-core/authoring/schema` | `Type`, `TypedArraySchemas` — schema construction without runtime authoring dependencies | schema declarations in domain models, ops, steps, and artifacts |
-| `@swooper/mapgen-core/authoring/contracts` | `defineOp`, `defineStrategy`, `defineStep`, `defineArtifact`, `defineArtifactCatalog`, `defineDomain`, `defineDomainSubdomain` — contracts, strategy definitions, artifact admission, and aggregate assembly | op and domain-module `contract.ts`, domain `contract.ts`, strategy and recipe-step `config.ts`, `*.artifact.ts`, artifact catalogs |
-| `@swooper/mapgen-core/authoring` | `createOp`, `createStrategy`, `createStep`, `createStage`, `createRecipe`, `createDomainSubdomainRouter`, `createDomainRouter`, `collectOperations` — attach executable implementations and compose canonical operation routers | operation implementation `index.ts`, module and domain `router.ts`, recipe-step `step.ts`, strategy, stage, and recipe files |
+| `@civ7/mapgen-core/authoring/schema` | `Type`, `TypedArraySchemas` — schema construction without runtime authoring dependencies | schema declarations in domain models, ops, steps, and artifacts |
+| `@civ7/mapgen-core/authoring/contracts` | `defineOp`, `defineStrategy`, `defineStep`, `defineArtifact`, `defineArtifactCatalog`, `defineDomain`, `defineDomainSubdomain` — contracts, strategy definitions, artifact admission, and aggregate assembly | op and domain-module `contract.ts`, domain `contract.ts`, strategy and recipe-step `config.ts`, `*.artifact.ts`, artifact catalogs |
+| `@civ7/mapgen-core/authoring` | `createOp`, `createStrategy`, `createStep`, `createStage`, `createRecipe`, `createDomainSubdomainRouter`, `createDomainRouter`, `collectOperations` — attach executable implementations and compose canonical operation routers | operation implementation `index.ts`, module and domain `router.ts`, recipe-step `step.ts`, strategy, stage, and recipe files |
 
 `@mapgen/domain/<domain>` is the contract-only domain root. Recipe wiring imports
 the executable domain from `@mapgen/domain/<domain>/router`. Artifacts and model
@@ -54,7 +54,7 @@ authority. The generic id `default` is refused because it erases behavioral iden
 and authored config, but never repeats the operation input or output.
 ```ts
 // src/domain/<domain>/modules/<module>/ops/<op-name>/strategies/measured-response/config.ts
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 export default defineStrategy({
   id: "measured-response",
@@ -76,7 +76,7 @@ export default defineStrategy({
 definitions implemented by this operation.
 ```ts
 // src/domain/<domain>/modules/<module>/ops/<op-name>/contract.ts
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import measuredResponseDefinition from "./strategies/measured-response/config.js";
 
 const MyOpContract = defineOp({
@@ -98,7 +98,7 @@ export default MyOpContract;
 operation contract + leaf definition pair around the implementation.
 ```ts
 // src/domain/<domain>/modules/<module>/ops/<op-name>/strategies/measured-response/index.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import MyOpContract from "../../contract.js";
 import StrategyDefinition from "./config.js";
 
@@ -124,7 +124,7 @@ export default [measuredResponse] as const;
 and identity symmetry at construction.
 ```ts
 // src/domain/<domain>/modules/<module>/ops/<op-name>/index.ts
-import { createOp } from "@swooper/mapgen-core/authoring";
+import { createOp } from "@civ7/mapgen-core/authoring";
 import MyOpContract from "./contract.js";
 import strategies from "./strategies/index.js";
 
@@ -135,7 +135,7 @@ export default createOp(MyOpContract, { strategies });
 declarative contract and executable router:**
 ```ts
 // src/domain/<domain>/modules/<module>/contract.ts
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 import MyOpContract from "./ops/my-op-name/contract.js";
 
 const moduleContract = defineDomainSubdomain({
@@ -146,7 +146,7 @@ const moduleContract = defineDomainSubdomain({
 export default moduleContract;
 
 // src/domain/<domain>/modules/<module>/router.ts
-import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import myOpName from "./ops/my-op-name/index.js";
 
@@ -183,7 +183,7 @@ not another `compute-precipitation` strategy.
 
 **Step A — define the leaf** in `strategies/my-variant/config.ts`.
 ```ts
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 export default defineStrategy({
   id: "my-variant",
@@ -207,7 +207,7 @@ strategies: [measuredResponseDefinition, myVariantDefinition],
 
 **Step C — implement the leaf** in `strategies/my-variant/index.ts`.
 ```ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import MyOpContract from "../../contract.js";
 import StrategyDefinition from "./config.js";
 
@@ -281,7 +281,7 @@ artifacts from the exact producing module catalog.
 import someDomain from "@mapgen/domain/<domain>";
 import { artifacts as myModuleArtifacts } from "@mapgen/domain/<domain>/modules/<module>/artifacts/index.js";
 import { artifacts as otherModuleArtifacts } from "@mapgen/domain/<other-domain>/modules/<other-module>/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Contract and compiled configuration boundary for the example recipe step. */
 export const config = defineStep({
@@ -307,7 +307,7 @@ an exact artifact dependency already selects.
 auto-typed op envelope; artifacts are read/published via `deps.artifacts.<name>`.
 ```ts
 // steps/<step-name>/step.ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 /** Executes the example step against its declared operations and artifacts. */
@@ -357,7 +357,7 @@ surface into internal step configuration; `public` without `compile` is refused.
 
 ```ts
 // src/recipes/standard/stages/<semantic-stage-path>/index.ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 import { orderStandardStageSteps } from "../../contract-manifest.js";
 import { MyStep } from "./steps/<step-name>/step.js";
 
@@ -385,7 +385,7 @@ const stages = orderStandardStages({ /* ...existing..., */ "my-stage-id": myStag
 
 // 3. recipe.ts — if the stage introduces a NEW domain, add its executable router to collectOperations:
 import myDomain from "@mapgen/domain/<my-domain>/router";
-import { collectOperations, createRecipe } from "@swooper/mapgen-core/authoring";
+import { collectOperations, createRecipe } from "@civ7/mapgen-core/authoring";
 
 const operations = collectOperations(foundationDomain, morphologyDomain, myDomain);
 
@@ -433,7 +433,7 @@ import {
   defineArtifact,
   Type,
   TypedArraySchemas,
-} from "@swooper/mapgen-core/authoring/contracts";
+} from "@civ7/mapgen-core/authoring/contracts";
 
 /** Registers the write-once surface classification consumed by downstream map stages. */
 export const artifact = defineArtifact({
@@ -470,7 +470,7 @@ export const artifact = defineArtifact({
 
 **`modules/<module>/artifacts/index.ts` — the module's only artifact catalog:**
 ```ts
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as surfaceMask } from "./surface-mask.artifact.js";
 
 /** Immutable surface evidence owned by this semantic module. */

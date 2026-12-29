@@ -1,4 +1,4 @@
-import { Type } from "@swooper/mapgen-core/authoring/schema";
+import { Type } from "@civ7/mapgen-core/authoring/schema";
 
 import { ResourceSymbolSchema } from "./resource-family.schema.js";
 

@@ -1,5 +1,5 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 
 import Contract from "../../contract.js";
 import StrategyDefinition from "./config.js";

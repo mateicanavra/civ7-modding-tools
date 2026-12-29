@@ -1,4 +1,4 @@
-import { clampFinite } from "@swooper/mapgen-core/lib/math";
+import { clampFinite } from "@civ7/mapgen-core/lib/math";
 
 type SubstrateMaterialConfig = Readonly<{
   continentalBaseErodibility: number;

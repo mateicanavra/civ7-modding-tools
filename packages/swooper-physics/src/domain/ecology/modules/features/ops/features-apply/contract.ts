@@ -1,4 +1,4 @@
-import { defineOp, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type } from "@civ7/mapgen-core/authoring/contracts";
 import {
   FeaturePlacementSchema,
   FloodplainFeaturePlacementSchema,

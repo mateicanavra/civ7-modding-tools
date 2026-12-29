@@ -1,5 +1,5 @@
-import type { OperationInput } from "@swooper/mapgen-core/authoring";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import type { OperationInput } from "@civ7/mapgen-core/authoring";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import {
   BASIN_INTERNAL_RECEIVER,
   BASIN_TERMINAL,

@@ -14,14 +14,14 @@ import morphology from "../../../../../../../src/domain/morphology/router.js";
 import { artifacts as morphologyErosionArtifacts } from "../../../../../../../src/domain/morphology/modules/erosion/artifacts/index.js";
 import { artifacts as morphologyCoastsArtifacts } from "../../../../../../../src/domain/morphology/modules/coasts/artifacts/index.js";
 import { artifacts as morphologyShelfArtifacts } from "../../../../../../../src/domain/morphology/modules/shelf/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   runAdmittedOperationForTest,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { PlotCoastsStep } from "../../../../../../../src/recipes/standard/stages/morphology/projection/steps/plot-coasts/step.js";
 import { PlotContinentsStep } from "../../../../../../../src/recipes/standard/stages/morphology/projection/steps/plot-continents/step.js";
 import { TEST_MAP_LATITUDE_BOUNDS, TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../../setup.js";

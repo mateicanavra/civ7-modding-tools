@@ -1,6 +1,6 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
-import { clampInt16 } from "@swooper/mapgen-core/lib/math";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
+import { clampInt16 } from "@civ7/mapgen-core/lib/math";
 
 import ComputeShelfMaskContract from "../../contract.js";
 import StrategyDefinition from "./config.js";

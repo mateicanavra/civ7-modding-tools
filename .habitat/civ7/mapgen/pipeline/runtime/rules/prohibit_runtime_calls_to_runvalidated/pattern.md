@@ -70,7 +70,7 @@ runOperation(operation);
 runValidatedLater(operation);
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/ecology/biomes/steps/import-only/step.ts
-import { runValidated } from "@swooper/mapgen-core/authoring/validation";
+import { runValidated } from "@civ7/mapgen-core/authoring/validation";
 
 export const validator = runValidated;
 

@@ -1,4 +1,4 @@
-import { type Static, type TSchema, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, type TSchema, Type } from "@civ7/mapgen-core/authoring/schema";
 import { BasinFluxSchema, BasinLevelIntervalSchema } from "./basin-water-budget.schema.js";
 
 const cell = () => Type.Integer({ minimum: 0 });

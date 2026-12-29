@@ -12,23 +12,23 @@ language js(typescript)
 or {
   `import $imports from $source` where {
     $filename <: r".*packages/civ7-map-policy/src/.*\.ts$",
-    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@swooper/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
+    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@civ7/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
   },
   `import $source` where {
     $filename <: r".*packages/civ7-map-policy/src/.*\.ts$",
-    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@swooper/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
+    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@civ7/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
   },
   `export { $exports } from $source` where {
     $filename <: r".*packages/civ7-map-policy/src/.*\.ts$",
-    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@swooper/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
+    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@civ7/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
   },
   `export * from $source` where {
     $filename <: r".*packages/civ7-map-policy/src/.*\.ts$",
-    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@swooper/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
+    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@civ7/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
   },
   `import($source)` where {
     $filename <: r".*packages/civ7-map-policy/src/.*\.ts$",
-    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@swooper/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
+    $source <: r".*(?:@civ7/adapter(?:/|[\"'])|@civ7/mapgen-core(?:/|[\"'])|@swooper/swooper-physics(?:/|[\"'])|mapgen-studio(?:/|[\"'])|/base-standard/).*"
   }
 }
 ```
@@ -40,7 +40,7 @@ or {
 import { adapter } from "@civ7/adapter/civ7";
 
 // @filename: packages/civ7-map-policy/src/demo.ts
-import type { Recipe } from "@swooper/mapgen-core";
+import type { Recipe } from "@civ7/mapgen-core";
 
 // @filename: packages/civ7-map-policy/src/demo.ts
 import "@swooper/swooper-physics/standard";
@@ -52,7 +52,7 @@ export { studio } from "mapgen-studio/server";
 export * from "/base-standard/maps/map-globals.js";
 
 // @filename: packages/civ7-map-policy/src/demo.ts
-await import("@swooper/mapgen-core/authoring");
+await import("@civ7/mapgen-core/authoring");
 ```
 
 ## Ignores fixture
@@ -68,5 +68,5 @@ import type { PolicyGrid } from "./policy-grid.js";
 import { adapter } from "@civ7/adapter/civ7";
 
 // @filename: packages/civ7-map-policy/src/demo.ts
-const source = "@swooper/mapgen-core";
+const source = "@civ7/mapgen-core";
 ```

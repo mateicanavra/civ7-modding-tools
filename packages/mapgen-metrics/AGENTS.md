@@ -1,6 +1,6 @@
 # Map Product Metrics - Agent Router
 
-`@swooper/mapgen-metrics` is the environment-neutral engine for describing a
+`@civ7/mapgen-metrics` is the environment-neutral engine for describing a
 measured map product and evaluating named product targets against it.
 
 The package owns reusable numeric and component measurements plus closed

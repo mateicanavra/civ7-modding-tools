@@ -3,7 +3,7 @@ import { artifacts as climateArtifacts } from "../../../../../../../../domain/hy
 import { PotentialDemandParametersSchema } from "../../../../../../../../domain/hydrology/modules/climate/model/atoms/potential-demand.schema.js";
 import { artifacts as morphologyLandformsArtifacts } from "../../../../../../../../domain/morphology/modules/landforms/artifacts/index.js";
 import { artifacts as morphologyShelfArtifacts } from "../../../../../../../../domain/morphology/modules/shelf/artifacts/index.js";
-import { defineStep, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Hydrology baseline climate step (mechanism-driven).

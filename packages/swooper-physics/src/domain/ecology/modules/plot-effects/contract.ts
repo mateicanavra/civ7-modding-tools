@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import PlanPlotEffectsContract from "./ops/plan-plot-effects/contract.js";
 import PlotEffectsScoreBurnedContract from "./ops/plot-effects-score-burned/contract.js";

@@ -1,7 +1,7 @@
-import { getHexNeighborIndicesOddQ, idx } from "@swooper/mapgen-core/lib/grid";
-import { fnv1a32Int32Values } from "@swooper/mapgen-core/lib/hash";
-import { clamp01, lerp } from "@swooper/mapgen-core/lib/math";
-import { PerlinNoise } from "@swooper/mapgen-core/lib/noise";
+import { getHexNeighborIndicesOddQ, idx } from "@civ7/mapgen-core/lib/grid";
+import { fnv1a32Int32Values } from "@civ7/mapgen-core/lib/hash";
+import { clamp01, lerp } from "@civ7/mapgen-core/lib/math";
+import { PerlinNoise } from "@civ7/mapgen-core/lib/noise";
 
 const EQUATORIAL_TROUGH_HPA = 8;
 const SUBTROPICAL_RIDGE_HPA = 12;

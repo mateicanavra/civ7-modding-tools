@@ -1,5 +1,5 @@
-import { buildRecipeDag } from "@swooper/mapgen-core/authoring/recipe-dag";
-import { parseArtifactPresentation } from "@swooper/mapgen-studio-ui";
+import { buildRecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
+import { parseArtifactPresentation } from "@civ7/mapgen-studio-ui";
 import { swooperStudioRecipeDagSources } from "@swooper/swooper-physics/standard/dag";
 import { describe, expect, it } from "vitest";
 import { getRecipeDagId, STUDIO_RECIPE_ARTIFACTS } from "@/recipes/catalog";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import type { StepFacetSinks } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
-import type { VizLayerMeta, VizProjection } from "@swooper/mapgen-viz";
+import type { StepFacetSinks } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
+import type { VizLayerMeta, VizProjection } from "@civ7/mapgen-viz";
 import { artifacts as climateArtifacts } from "../../../../src/domain/hydrology/modules/climate/artifacts/index.js";
 
 import { runStandardRecipeTestMap } from "../fixtures/standard-recipe.js";

@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Durable deformation fields retained for one reconstructed tectonic era. */
 export const TectonicHistoryEraSchema = Type.Object(

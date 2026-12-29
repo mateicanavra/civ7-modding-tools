@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeThermalStateContract from "../../contract.js";
 import { computePeriodicThermalResponse } from "../../rules/periodic-response.js";
 import definition from "./config.js";

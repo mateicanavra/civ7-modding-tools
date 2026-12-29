@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as currentTectonics } from "./current-tectonics.artifact.js";
 import { artifact as plateMotion } from "./plate-motion.artifact.js";
 import { artifact as tectonicHistory } from "./tectonic-history.artifact.js";

@@ -1,4 +1,4 @@
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 
 /**
  * Returns true when `values[i]` is a strict local maximum over its hex neighbors.

@@ -8,13 +8,13 @@ import {
   RIVER_CLASS_MAJOR,
   RIVER_CLASS_NONE,
 } from "../../../../../../../hydrology/modules/hydrography/model/policy/river-class.js";
-import { clamp01 } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { clamp01 } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import {
   getHexNeighborIndicesOddQ,
   getHexRadiusIndicesOddQ,
   hexDistanceOddQPeriodicX,
-} from "@swooper/mapgen-core/lib/grid";
+} from "@civ7/mapgen-core/lib/grid";
 import PlanStartsContract from "../../contract.js";
 import {
   climateComfortAt,

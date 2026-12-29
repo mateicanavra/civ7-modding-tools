@@ -685,7 +685,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "a256e7920c01523e49ffcf4c6d021a5894a2ca4e62e15ca41ae0262b882a0481"
       },
-      "overlay": "8a8185c47849e0214c2d83cdc39a176215588feadbfd279c7eab82a442e2df10"
+      "overlay": "d2f417e234b4af0752d3408f3d3396dfc975e5e223301a190a9ffe1e2edc648c"
     },
     {
       "owner": "civ7-map-policy-tools",
@@ -763,7 +763,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "1152f77f96c110c235e78ee76dd66fbd580afa9995ad85bce53df5e102e3bf8b"
       },
-      "overlay": "0d43982209255db94192ed95dd2cfb9afbd58c0b72f9eff3755358ff87724aa2"
+      "overlay": "f6147d9db23e8c25644c810b9d6ca77318d10c4d300c388e517b77aaeb971e0e"
     },
     {
       "owner": "civ7-workspace",
@@ -1037,7 +1037,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "9b5862bfdf1bc11dbe18d69d0dc99410702e99d5020861345984277a2c0a5065"
       },
-      "overlay": "e9cf546a802411b8fad09b21209d067a68c374b26f0f61a11bdd065b96064e82"
+      "overlay": "391531fa1147fad3ead14724939257ce51f3ab8f0d33591325902d031a2d22ea"
     },
     {
       "owner": "swooper-physics-mod",

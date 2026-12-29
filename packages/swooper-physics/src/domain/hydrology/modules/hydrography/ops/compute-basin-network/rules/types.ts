@@ -1,4 +1,4 @@
-import type { OperationInput } from "@swooper/mapgen-core/authoring";
+import type { OperationInput } from "@civ7/mapgen-core/authoring";
 import type {
   RawReceiverSchema,
   DrainagePlateauIdSchema,

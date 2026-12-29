@@ -4,17 +4,17 @@ import { createMockAdapter } from "@civ7/adapter/testing";
 import { artifacts as featureArtifacts } from "../../../../../../../../src/domain/ecology/modules/features/artifacts/index.js";
 import ecology from "../../../../../../../../src/domain/ecology/router.js";
 import { artifacts as hydrographyArtifacts } from "../../../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
 import {
   BOUNDED_JSON_LOG_MAX_LINE_LENGTH,
   decodeBoundedJsonLogSeries,
-} from "@swooper/mapgen-core/lib/log";
+} from "@civ7/mapgen-core/lib/log";
 import {
   buildStepTestDependencies,
   normalizeOperationSelectionForTest,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { FeaturesApplyStep as featuresApplyStep } from "../../../../../../../../src/recipes/standard/stages/ecology/projection/steps/features-apply/step.js";
 import {
   TEST_MAP_LATITUDE_BOUNDS,

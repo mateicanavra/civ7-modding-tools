@@ -1,4 +1,4 @@
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import { EVENT_TYPE, type TectonicEvent } from "../../../model/atoms/tectonic-event.schema.js";
 
 type BoundarySegments = {

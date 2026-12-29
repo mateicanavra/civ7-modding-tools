@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { metricShare } from "@swooper/mapgen-metrics";
+import { metricShare } from "@civ7/mapgen-metrics";
 
 import {
   measureStandardWindStructure,

@@ -1,6 +1,6 @@
+import { inventoryPathVizLayers } from "@civ7/mapgen-diagnostics";
 import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
 import { Args, Flags, ux } from "@oclif/core";
-import { inventoryPathVizLayers } from "@swooper/mapgen-diagnostics";
 import { Effect } from "effect";
 import { type DiagnosticFiles, diagnosticFailure } from "../../../diagnostics.js";
 

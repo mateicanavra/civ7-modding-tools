@@ -1,5 +1,5 @@
 import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
-import { sha256Hex, stableStringify } from "@swooper/mapgen-core/trace";
+import { sha256Hex, stableStringify } from "@civ7/mapgen-core/trace";
 import {
   RIVER_DIRECTIONS,
   RIVER_PROBE,

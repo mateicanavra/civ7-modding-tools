@@ -1,13 +1,13 @@
 import { createMockAdapter } from "@civ7/adapter/testing";
 import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
-import { createMapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
+import { createMapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   validateSchemaValueForTest,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { artifacts as climateArtifacts } from "../../../../../src/domain/hydrology/modules/climate/artifacts/index.js";
 import hydrology from "../../../../../src/domain/hydrology/router.js";
 import { artifacts as morphologyLandformsArtifacts } from "../../../../../src/domain/morphology/modules/landforms/artifacts/index.js";

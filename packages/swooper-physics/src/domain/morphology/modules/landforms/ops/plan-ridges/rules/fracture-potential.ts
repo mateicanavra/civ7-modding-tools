@@ -1,4 +1,4 @@
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 import type { FracturePotentialPolicy } from "../../../model/policy/mountain-scoring-policy.js";
 
 /**

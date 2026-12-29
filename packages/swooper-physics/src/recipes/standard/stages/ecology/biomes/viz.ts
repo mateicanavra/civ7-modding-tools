@@ -1,5 +1,5 @@
 import { BIOME_SYMBOL_ORDER } from "../../../../../domain/ecology/index.js";
-import type { VizLayerCategory } from "@swooper/mapgen-viz";
+import type { VizLayerCategory } from "@civ7/mapgen-viz";
 
 /**
  * Stage-owned biome visualization categories shared by the biome truth stage

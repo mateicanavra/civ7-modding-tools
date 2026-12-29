@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { VolcanoIntentSchema } from "../../model/atoms/volcano-intent.schema.js";
 import strategyDefinition from "./strategies/plate-hotspot-ranking/config.js";
 

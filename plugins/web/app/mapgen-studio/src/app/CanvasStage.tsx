@@ -1,5 +1,5 @@
+import { EmptyState } from "@civ7/mapgen-studio-ui";
 import type { Layer } from "@deck.gl/core";
-import { EmptyState } from "@swooper/mapgen-studio-ui";
 import type { MutableRefObject } from "react";
 import { DeckCanvas, type DeckCanvasApi } from "../features/viz/DeckCanvas";
 import type { Bounds, VizLayerEntryV2 } from "../features/viz/model";

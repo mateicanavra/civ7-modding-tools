@@ -1,4 +1,4 @@
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 import { orderStandardStageSteps } from "../../../contract-manifest.js";
 import { MantleForcingStep } from "./steps/mantle-forcing/step.js";
 import { MantlePotentialStep } from "./steps/mantle-potential/step.js";

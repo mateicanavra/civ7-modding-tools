@@ -6,14 +6,14 @@ import {
 } from "@civ7/adapter/testing";
 import { CIV7_BROWSER_TABLES_V0 } from "@civ7/map-policy";
 import { artifacts as placementWonderArtifacts } from "../../../../../../src/domain/placement/modules/wonders/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { type ArtifactValueOf } from "@swooper/mapgen-core/authoring";
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { type ArtifactValueOf } from "@civ7/mapgen-core/authoring";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import type { StandardNaturalWonderPlacementMeasurements } from "../../../../../../src/recipes/standard/metrics/families/placement/natural-wonder-placement.js";
 import { PlaceNaturalWondersStep } from "../../../../../../src/recipes/standard/stages/placement/steps/place-natural-wonders/step.js";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../setup.js";

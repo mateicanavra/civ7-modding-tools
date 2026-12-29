@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { getEngineFeatureLegality } from "@civ7/map-policy";
-import { OperationInputAdmissionError } from "@swooper/mapgen-core/authoring";
+import { OperationInputAdmissionError } from "@civ7/mapgen-core/authoring";
 import { biomeSymbolFromIndex } from "../../../src/domain/ecology/index.js";
 import ecology from "../../../src/domain/ecology/router.js";
 import hydrology from "../../../src/domain/hydrology/router.js";

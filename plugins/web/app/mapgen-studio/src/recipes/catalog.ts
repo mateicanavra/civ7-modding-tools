@@ -1,4 +1,4 @@
-import { type MapConfigEnvelope, snapshotMapConfigEnvelope } from "@swooper/mapgen-config";
+import { type MapConfigEnvelope, snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
 import type { XSchema } from "typebox/schema";
 
 export type StudioRecipeId = string;

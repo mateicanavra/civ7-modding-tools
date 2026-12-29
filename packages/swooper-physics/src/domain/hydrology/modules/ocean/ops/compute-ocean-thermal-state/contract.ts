@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import latitudeCurrentAdvectionDefinition from "./strategies/latitude-current-advection/config.js";
 
 /** Derives sea-surface temperature and sea ice from admitted latitude, shelf, and current fields. */

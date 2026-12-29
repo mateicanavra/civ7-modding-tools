@@ -10,12 +10,12 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import type { JsonWireObject } from "@civ7/mapgen-config";
 import {
   createRunArtifactId,
   parseStudioRunGenerationManifest,
   type StudioRunGenerationManifestInput,
 } from "@civ7/studio-run-workspace";
-import type { JsonWireObject } from "@swooper/mapgen-config";
 import { describe, expect, test } from "vitest";
 import {
   readStudioRunGenerationManifest,

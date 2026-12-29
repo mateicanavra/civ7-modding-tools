@@ -1,10 +1,10 @@
-import { clampInt, idx } from "@swooper/mapgen-core";
+import { clampInt, idx } from "@civ7/mapgen-core";
 import {
   estimateDivergenceOddQ,
   forEachHexNeighborOddQWithDirection,
   getHexNeighborDirectionVectorsOddQ,
-} from "@swooper/mapgen-core/lib/grid";
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+} from "@civ7/mapgen-core/lib/grid";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 
 type Vec2 = Readonly<{ x: number; y: number }>;
 

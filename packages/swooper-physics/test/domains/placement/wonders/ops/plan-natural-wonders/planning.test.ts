@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { NATURAL_WONDER_FALLBACK_LIMIT } from "../../../../../../src/domain/placement/modules/wonders/model/atoms/natural-wonder-plan-intent.schema.js";
 import placementDomain from "../../../../../../src/domain/placement/router.js";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import type { NonEmptyTuple } from "type-fest";
 import { TEST_MAP_SIZE } from "../../../../../setup.js";
 import hydrology from "../../../../../../src/domain/hydrology/router.js";

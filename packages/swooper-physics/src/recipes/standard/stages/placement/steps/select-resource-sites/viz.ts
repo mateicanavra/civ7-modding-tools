@@ -1,4 +1,4 @@
-import type { VizLayerCategory, VizProjection, VizScalarSource } from "@swooper/mapgen-viz";
+import type { VizLayerCategory, VizProjection, VizScalarSource } from "@civ7/mapgen-viz";
 import {
   buildPlacementPointBuffers,
   definePlacementVizCategoryMeta,

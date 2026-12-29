@@ -4,10 +4,10 @@ import {
   Civ7PlayerSetupsSchema,
   Civ7SignedIntSeedSchema,
 } from "@civ7/map-policy/setup";
+import type { RecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
 import { savedSetupConfigRef } from "@civ7/studio-run-workspace/launch-envelope";
 import { standard } from "@habitat-ai/sdk/service/schema";
 import { eventIterator, oc, type } from "@orpc/contract";
-import type { RecipeDag } from "@swooper/mapgen-core/authoring/recipe-dag";
 import { Refine, type Static, Type } from "typebox";
 
 const setupObservedScalarSchema = Type.Union([

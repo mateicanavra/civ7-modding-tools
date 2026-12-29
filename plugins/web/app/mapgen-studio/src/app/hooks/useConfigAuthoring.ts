@@ -1,5 +1,5 @@
-import type { MapConfigEnvelope } from "@swooper/mapgen-config";
-import type { PipelineConfig, SelectOption } from "@swooper/mapgen-studio-ui/types";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import type { PipelineConfig, SelectOption } from "@civ7/mapgen-studio-ui/types";
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef } from "react";
 import {
   admitCanonicalConfig,

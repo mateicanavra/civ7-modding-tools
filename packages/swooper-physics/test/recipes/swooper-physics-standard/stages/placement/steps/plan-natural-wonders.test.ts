@@ -10,14 +10,14 @@ import { artifacts as hydrographyArtifacts } from "../../../../../../src/domain/
 import { artifacts as morphologyErosionArtifacts } from "../../../../../../src/domain/morphology/modules/erosion/artifacts/index.js";
 import { artifacts as placementWonderArtifacts } from "../../../../../../src/domain/placement/modules/wonders/artifacts/index.js";
 import placement from "../../../../../../src/domain/placement/router.js";
-import { createMapContext, type MapContext } from "@swooper/mapgen-core";
-import { readArtifact, type StepRuntimeOps } from "@swooper/mapgen-core/authoring";
+import { createMapContext, type MapContext } from "@civ7/mapgen-core";
+import { readArtifact, type StepRuntimeOps } from "@civ7/mapgen-core/authoring";
 import {
   buildStepTestDependencies,
   normalizeOperationSelectionForTest,
   publishTestArtifact,
   withStepExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 
 import { STANDARD_NATURAL_WONDER_PLAN_INPUT_METRIC_KEY } from "../../../../../../src/recipes/standard/metrics/families/placement/natural-wonder-plan-input.js";
 import standardRecipe from "../../../../../../src/recipes/standard/recipe.js";

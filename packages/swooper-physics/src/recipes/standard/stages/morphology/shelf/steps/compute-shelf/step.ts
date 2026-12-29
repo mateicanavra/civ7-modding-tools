@@ -1,6 +1,6 @@
 import { MORPHOLOGY_SHELF_WIDTH_MULTIPLIER } from "../../../../../../../domain/morphology/modules/shelf/model/policy/shelf-knob-policy.js";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { clampFinite } from "@swooper/mapgen-core/lib/math";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { clampFinite } from "@civ7/mapgen-core/lib/math";
 import {
   defineStandardVizCategoryMeta,
   defineStandardVizMeta,

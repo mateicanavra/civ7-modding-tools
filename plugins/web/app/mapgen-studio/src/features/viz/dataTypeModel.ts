@@ -1,4 +1,4 @@
-import type { VizLayerEntryV2, VizLayerVisibility, VizSpaceId } from "@swooper/mapgen-viz";
+import type { VizLayerEntryV2, VizLayerVisibility, VizSpaceId } from "@civ7/mapgen-viz";
 
 type DataTypeId = string;
 type RenderModeId = string;

@@ -1,6 +1,6 @@
 import foundation from "../../../../../../../domain/foundation/index.js";
 import { artifacts as meshArtifacts } from "../../../../../../../domain/foundation/modules/mesh/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Defines the Foundation mesh bootstrap with no artifact prerequisites. Every later Foundation

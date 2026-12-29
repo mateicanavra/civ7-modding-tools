@@ -7,8 +7,8 @@ import {
 } from "../../../../src/domain/resources/index.js";
 import resources from "../../../../src/domain/resources/router.js";
 
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SIZE } from "../../../setup.js";
 
 describe("derive-habitat-fields operation contract", () => {

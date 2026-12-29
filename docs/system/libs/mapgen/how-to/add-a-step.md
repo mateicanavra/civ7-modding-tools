@@ -62,7 +62,7 @@ Representative example (artifact + ops wiring; excerpt; see full file in anchors
 import morphology from "../../../../../../../domain/morphology/index.js";
 import { artifacts as morphologyErosionArtifacts } from "../../../../../../../domain/morphology/modules/erosion/artifacts/index.js";
 import { artifacts as morphologyTerrainArtifacts } from "../../../../../../../domain/morphology/modules/terrain/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Contract and compiled configuration boundary for geomorphic evolution. */
 export const config = defineStep({
@@ -100,7 +100,7 @@ Notes:
 Representative example (artifact and completion dependencies; excerpt; see full file in anchors):
 
 ```ts
-import { defineStep } from "@swooper/mapgen-core/authoring";
+import { defineStep } from "@civ7/mapgen-core/authoring";
 import { artifacts as hydrologyHydrographyArtifacts } from "../../../../../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 
 import { STANDARD_COMPLETIONS } from "../../../../../completions.js";
@@ -149,7 +149,7 @@ or helper cabinet.
 Representative example (excerpt; see full file in anchors):
 
 ```ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { defineStandardVizMeta } from "../../../../viz.js";
 import { config } from "./config.js";
 
@@ -223,7 +223,7 @@ export const standardStageContractManifest = [
 Representative example (stage wiring; excerpt; see full file in anchors):
 
 ```ts
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 import { orderStandardStageSteps } from "../../contract-manifest.js";
 import { GeomorphologyStep } from "./steps/geomorphology/step.js";
 

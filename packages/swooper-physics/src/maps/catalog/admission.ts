@@ -1,4 +1,4 @@
-import type { MapConfigId } from "@swooper/mapgen-config";
+import type { MapConfigId } from "@civ7/mapgen-config";
 import type { TSchema } from "typebox";
 import { fileNameForConfigId, type ValidatedMapConfig, validateCanonicalMapConfig } from "../configs/canonical.js";
 

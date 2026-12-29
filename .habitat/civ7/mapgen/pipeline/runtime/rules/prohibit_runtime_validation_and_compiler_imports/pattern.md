@@ -21,19 +21,19 @@ or {
     not { $filename <: r".*\.(?:test|spec)\.ts$" },
     not { $filename <: r".*/(?:__tests__|tests?)/.*\.ts$" }
   },
-  `import $imports from "@swooper/mapgen-core/compiler/normalize"` where {
+  `import $imports from "@civ7/mapgen-core/compiler/normalize"` where {
     $filename <: r".*packages/[^/]+/src/recipes/[^/]+/stages/(?:[^/]+/)+steps/[^/]+/.*\.ts$",
     not { $filename <: r".*/config\.ts$" },
     not { $filename <: r".*\.(?:test|spec)\.ts$" },
     not { $filename <: r".*/(?:__tests__|tests?)/.*\.ts$" }
   },
-  `import $imports from "@swooper/mapgen-core/authoring/validation"` where {
+  `import $imports from "@civ7/mapgen-core/authoring/validation"` where {
     $filename <: r".*packages/[^/]+/src/recipes/[^/]+/stages/(?:[^/]+/)+steps/[^/]+/.*\.ts$",
     not { $filename <: r".*/config\.ts$" },
     not { $filename <: r".*\.(?:test|spec)\.ts$" },
     not { $filename <: r".*/(?:__tests__|tests?)/.*\.ts$" }
   },
-  `import $imports from "@swooper/mapgen-core/authoring/op/validation-surface"` where {
+  `import $imports from "@civ7/mapgen-core/authoring/op/validation-surface"` where {
     $filename <: r".*packages/[^/]+/src/recipes/[^/]+/stages/(?:[^/]+/)+steps/[^/]+/.*\.ts$",
     not { $filename <: r".*/config\.ts$" },
     not { $filename <: r".*\.(?:test|spec)\.ts$" },
@@ -45,13 +45,13 @@ or {
   `import $imports from "@sinclair/typebox/compiler"` where {
     $filename <: r".*packages/[^/]+/src/domain/.*/ops/.*/strategies/.*\.ts$"
   },
-  `import $imports from "@swooper/mapgen-core/compiler/normalize"` where {
+  `import $imports from "@civ7/mapgen-core/compiler/normalize"` where {
     $filename <: r".*packages/[^/]+/src/domain/.*/ops/.*/strategies/.*\.ts$"
   },
-  `import $imports from "@swooper/mapgen-core/authoring/validation"` where {
+  `import $imports from "@civ7/mapgen-core/authoring/validation"` where {
     $filename <: r".*packages/[^/]+/src/domain/.*/ops/.*/strategies/.*\.ts$"
   },
-  `import $imports from "@swooper/mapgen-core/authoring/op/validation-surface"` where {
+  `import $imports from "@civ7/mapgen-core/authoring/op/validation-surface"` where {
     $filename <: r".*packages/[^/]+/src/domain/.*/ops/.*/strategies/.*\.ts$"
   }
 }
@@ -76,17 +76,17 @@ import { TypeCompiler as RuntimeTypeCompiler } from "@sinclair/typebox/compiler"
 export const runtimeTypeCompiler = RuntimeTypeCompiler;
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/ecology/biomes/steps/normalize-value/step.ts
-import { normalizeStrict } from "@swooper/mapgen-core/compiler/normalize";
+import { normalizeStrict } from "@civ7/mapgen-core/compiler/normalize";
 
 export const normalize = normalizeStrict;
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/ecology/biomes/steps/validate-value/step.ts
-import { runValidated } from "@swooper/mapgen-core/authoring/validation";
+import { runValidated } from "@civ7/mapgen-core/authoring/validation";
 
 export const validation = runValidated;
 
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/ecology/biomes/steps/validation-surface/step.ts
-import { validationSurface } from "@swooper/mapgen-core/authoring/op/validation-surface";
+import { validationSurface } from "@civ7/mapgen-core/authoring/op/validation-surface";
 
 export const surface = validationSurface;
 
@@ -114,7 +114,7 @@ export const otherValue = OtherValue;
 
 ```typescript
 // @filename: packages/example-mod/src/recipes/sample-recipe/stages/ecology/biomes/steps/project-biomes/step.ts
-import { clamp01 } from "@swooper/mapgen-core";
+import { clamp01 } from "@civ7/mapgen-core";
 
 export const value = clamp01(1);
 

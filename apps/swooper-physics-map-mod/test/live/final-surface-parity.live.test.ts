@@ -3,15 +3,15 @@
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import {
+  type PublishJsonEvidenceOptions,
+  type PublishJsonEvidenceResult,
+  publishJsonEvidence,
+} from "@civ7/mapgen-diagnostics";
+import {
   type RunCorrelation,
   runCorrelationForManifest,
   type StudioRunGenerationManifest,
 } from "@civ7/studio-run-workspace";
-import {
-  type PublishJsonEvidenceOptions,
-  type PublishJsonEvidenceResult,
-  publishJsonEvidence,
-} from "@swooper/mapgen-diagnostics";
 import {
   buildStandardParityReport,
   resolveStandardParityReplayInput,

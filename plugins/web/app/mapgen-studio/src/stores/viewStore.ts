@@ -1,4 +1,4 @@
-import type { StageView } from "@swooper/mapgen-studio-ui";
+import type { StageView } from "@civ7/mapgen-studio-ui";
 import { create } from "zustand";
 
 /**
@@ -26,7 +26,7 @@ function resolve<T>(updater: Updater<T>, prev: T): T {
 type EraMode = "auto" | "fixed";
 
 // `StageView` is component-owned (StageViewTabs re-homed it to
-// @swooper/mapgen-studio-ui); the store imports it back and re-exports so
+// @civ7/mapgen-studio-ui); the store imports it back and re-exports so
 // existing app import sites keep working.
 export type { StageView };
 

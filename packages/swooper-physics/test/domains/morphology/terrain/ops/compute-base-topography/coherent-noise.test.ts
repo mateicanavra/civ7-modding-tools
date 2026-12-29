@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { deriveStepSeed } from "@swooper/mapgen-core";
+import { deriveStepSeed } from "@civ7/mapgen-core";
 import {
   forEachHexNeighborOddQ,
   HEX_WIDTH,
   projectOddqToHexSpace,
-} from "@swooper/mapgen-core/lib/grid";
-import { PerlinNoise } from "@swooper/mapgen-core/lib/noise";
+} from "@civ7/mapgen-core/lib/grid";
+import { PerlinNoise } from "@civ7/mapgen-core/lib/noise";
 
 import { DEFAULT_ELEVATION_SCALE } from "../../../../../../src/domain/morphology/model/policy/elevation-scale.js";
 import morphology from "../../../../../../src/domain/morphology/router.js";

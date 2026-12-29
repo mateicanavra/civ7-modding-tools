@@ -1,4 +1,4 @@
-import type { Bounds, VizLayerEntryV2, VizManifestV2 } from "@swooper/mapgen-viz";
+import type { Bounds, VizLayerEntryV2, VizManifestV2 } from "@civ7/mapgen-viz";
 
 export type { Bounds, VizLayerEntryV2, VizManifestV2 };
 

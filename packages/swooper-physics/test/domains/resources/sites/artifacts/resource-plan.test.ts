@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { artifacts as resourceSiteArtifacts } from "../../../../../src/domain/resources/modules/sites/artifacts/index.js";
-import type { ArtifactValueOf } from "@swooper/mapgen-core/authoring/contracts";
+import type { ArtifactValueOf } from "@civ7/mapgen-core/authoring/contracts";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../setup.js";
 
 type ResourcePlan = ArtifactValueOf<typeof resourceSiteArtifacts.resourcePlan>;

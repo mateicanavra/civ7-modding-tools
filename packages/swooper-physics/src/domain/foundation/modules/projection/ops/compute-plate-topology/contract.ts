@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { PlateTopologyNodeSchema } from "../../model/atoms/plate-topology-node.schema.js";
 import wrappedHexAdjacencyDefinition from "./strategies/wrapped-hex-adjacency/config.js";
 

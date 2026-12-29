@@ -1,4 +1,4 @@
-import { collectMaskComponentsOddQ } from "@swooper/mapgen-core/lib/grid";
+import { collectMaskComponentsOddQ } from "@civ7/mapgen-core/lib/grid";
 
 /** Prescribes final initial water connected to a clipped-Y exterior at the existing sea datum. */
 export function declareExternalWater(params: {

@@ -1,4 +1,4 @@
-import type { VizProjection } from "@swooper/mapgen-viz";
+import type { VizProjection } from "@civ7/mapgen-viz";
 import { defineStandardVizMeta, STANDARD_VIZ_COLORS } from "../../../../viz.js";
 import {
   definePlacementVizCategoryMeta,

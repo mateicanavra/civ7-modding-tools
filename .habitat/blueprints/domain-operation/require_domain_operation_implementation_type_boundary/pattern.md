@@ -99,14 +99,14 @@ export function projectRelief(queue: ReliefWorkQueue): Float32Array {
 }
 
 // @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/index.ts
-import { createOp } from "@swooper/mapgen-core/authoring";
+import { createOp } from "@civ7/mapgen-core/authoring";
 import Contract from "./contract.js";
 import strategies from "./strategies/index.js";
 
 export default createOp(Contract, { strategies });
 
 // @filename: packages/example-mod/src/domain/world/modules/terrain/ops/shape-relief/strategies/plate-driven/index.ts
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import OperationContract from "../../contract.js";
 import definition from "./config.js";
 

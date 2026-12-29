@@ -1,12 +1,12 @@
-import { runInGameWorldSettings, setupConfig } from "@civ7/studio-run-workspace/launch-envelope";
 import {
   freezeSnapshot,
   type MapConfigEnvelope,
   serializeMapConfigEnvelope,
   snapshotMapConfigEnvelope,
-} from "@swooper/mapgen-config";
-import type { RunInGameRelation } from "@swooper/mapgen-studio-ui";
-import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
+} from "@civ7/mapgen-config";
+import type { RunInGameRelation } from "@civ7/mapgen-studio-ui";
+import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
+import { runInGameWorldSettings, setupConfig } from "@civ7/studio-run-workspace/launch-envelope";
 import { Value } from "typebox/value";
 import type { Civ7StudioSetupConfig } from "../civ7Setup/setupConfig";
 import type { RunInGameOperationStatus } from "./status";

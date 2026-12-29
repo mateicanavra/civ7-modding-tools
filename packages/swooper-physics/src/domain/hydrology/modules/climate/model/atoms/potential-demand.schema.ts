@@ -1,4 +1,4 @@
-import { type Static, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** Shared empirical demand calibration, authored at baseline and carried into refinement. */
 export const PotentialDemandParametersSchema = Type.Object(

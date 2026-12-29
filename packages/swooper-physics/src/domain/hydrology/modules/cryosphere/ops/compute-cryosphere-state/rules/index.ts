@@ -1,4 +1,4 @@
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 
 /**
  * Rounds and saturates a fractional cover or albedo value into its artifact byte representation.

@@ -10,7 +10,7 @@ import { artifacts as morphologyCoastsArtifacts } from "../../../../../../domain
 import { artifacts as morphologyTerrainArtifacts } from "../../../../../../domain/morphology/modules/terrain/artifacts/index.js";
 import resources from "../../../../../../domain/resources/index.js";
 import { artifacts as resourceDemandArtifacts } from "../../../../../../domain/resources/modules/demand/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 import { STANDARD_COMPLETIONS } from "../../../../completions.js";
 import { STANDARD_INITIAL_SETUP } from "../../../../initial-setup.js";
 

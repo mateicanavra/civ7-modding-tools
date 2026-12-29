@@ -1,15 +1,15 @@
 import { describe, expect, it } from "bun:test";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
 import { MockAdapter } from "@civ7/adapter/testing";
 import { Value } from "typebox/value";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   validateSchemaValueForTest,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import hydrology from "../../../../../../../../src/domain/hydrology/router.js";
 import morphology from "../../../../../../../../src/domain/morphology/router.js";
 import stage from "../../../../../../../../src/recipes/standard/stages/hydrology/hydrography/index.js";

@@ -1,5 +1,5 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { buildPlateTopology } from "@swooper/mapgen-core/lib/plates";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { buildPlateTopology } from "@civ7/mapgen-core/lib/plates";
 
 import ComputePlateTopologyContract from "../../contract.js";
 import WrappedHexAdjacencyDefinition from "./config.js";

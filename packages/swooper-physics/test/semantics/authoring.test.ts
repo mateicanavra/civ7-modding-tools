@@ -53,7 +53,7 @@ describe("Swooper definition authoring targets", () => {
     const declaration = catalogPlan.files.find(
       (file) => file.relativePath === "dist/recipes/standard-map-configs.d.ts"
     );
-    expect(declaration?.content).toContain('from "@swooper/mapgen-config"');
+    expect(declaration?.content).toContain('from "@civ7/mapgen-config"');
     expect(declaration?.content).not.toContain("@civ7/studio");
   });
 

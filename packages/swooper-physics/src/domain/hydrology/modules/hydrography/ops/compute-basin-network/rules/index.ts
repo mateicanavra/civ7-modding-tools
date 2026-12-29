@@ -1,4 +1,4 @@
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import { requireValid, type NetworkInput } from "./types.js";
 import { validateExternalWaterBoundary, validateNetworkInput } from "./validate.js";
 import { solvePools } from "./solve.js";

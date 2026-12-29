@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import ecology from "../../../../../../src/domain/ecology/router.js";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SIZE } from "../../../../../setup.js";
 
 const { classifyPedology } = ecology.pedology.ops;

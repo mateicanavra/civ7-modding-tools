@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { artifacts as resourceSupportArtifacts } from "../../../../../src/domain/resources/modules/support/artifacts/index.js";
-import type { Static } from "@swooper/mapgen-core/authoring/contracts";
+import type { Static } from "@civ7/mapgen-core/authoring/contracts";
 
 type ResourcePlanAdjusted = Static<
   (typeof resourceSupportArtifacts)["resourcePlanAdjusted"]["schema"]

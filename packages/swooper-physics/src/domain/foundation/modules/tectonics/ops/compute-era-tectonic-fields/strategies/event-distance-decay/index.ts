@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeEraTectonicFieldsContract from "../../contract.js";
 import { buildEraFields, deriveEmissionParams } from "../../rules/index.js";
 import EventDistanceDecayDefinition from "./config.js";

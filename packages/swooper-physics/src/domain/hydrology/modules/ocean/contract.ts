@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import ComputeOceanGeometryContract from "./ops/compute-ocean-geometry/contract.js";
 import ComputeOceanSurfaceCurrentsContract from "./ops/compute-ocean-surface-currents/contract.js";

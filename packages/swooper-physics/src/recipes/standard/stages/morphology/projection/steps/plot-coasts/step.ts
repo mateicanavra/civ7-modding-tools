@@ -4,7 +4,7 @@ import {
   WATER_CLASS_COAST,
   WATER_CLASS_LAND,
 } from "@civ7/map-policy";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import {
   defineStandardVizCategoryMeta,
   defineStandardVizMeta,

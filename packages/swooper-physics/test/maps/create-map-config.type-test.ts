@@ -1,6 +1,6 @@
 import foundationDomain from "../../src/domain/foundation/index.js";
 import type { MapDefinition } from "@swooper/swooper-physics/standard";
-import type { Static } from "@swooper/mapgen-core/authoring";
+import type { Static } from "@civ7/mapgen-core/authoring";
 import type { ExtendsStrict, IsEqual, IsStringLiteral } from "type-fest";
 import { buildStandardRecipeDefaultConfig } from "../../src/recipes/standard/artifacts.js";
 import {

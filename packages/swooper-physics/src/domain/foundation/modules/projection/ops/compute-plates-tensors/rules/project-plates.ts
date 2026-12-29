@@ -1,10 +1,10 @@
-import { forEachHexNeighborOddQ, projectOddqToHexSpace } from "@swooper/mapgen-core/lib/grid";
+import { forEachHexNeighborOddQ, projectOddqToHexSpace } from "@civ7/mapgen-core/lib/grid";
 import {
   quantizeI8Symmetric,
   quantizeU8,
   wrapAbsDeltaPeriodic,
-} from "@swooper/mapgen-core/lib/math";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+} from "@civ7/mapgen-core/lib/math";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import type { Plate } from "../../../../lithosphere/model/atoms/plate.schema.js";
 
 type ProjectionMesh = {

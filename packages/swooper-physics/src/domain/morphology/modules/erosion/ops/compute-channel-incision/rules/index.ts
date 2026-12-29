@@ -1,4 +1,4 @@
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import { DEFAULT_ELEVATION_SCALE } from "../../../../../model/policy/elevation-scale.js";
 
 type ChannelIncisionParams = Readonly<{

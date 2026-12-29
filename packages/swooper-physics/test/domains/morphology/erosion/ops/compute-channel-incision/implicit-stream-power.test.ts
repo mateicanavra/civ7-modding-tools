@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import morphology from "../../../../../../src/domain/morphology/router.js";
 import hydrology from "../../../../../../src/domain/hydrology/router.js";
-import type { Static } from "@swooper/mapgen-core/authoring";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import type { Static } from "@civ7/mapgen-core/authoring";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 
 const { computeChannelIncision: operation } = morphology.erosion.ops;
 type Input = Parameters<typeof operation.run>[0];

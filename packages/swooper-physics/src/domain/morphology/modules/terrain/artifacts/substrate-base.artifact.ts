@@ -1,4 +1,4 @@
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 import { ErodibilityFieldSchema, SedimentDepthFieldSchema } from "../../../model/atoms/index.js";
 
 /** Registers the base substrate consumed only by geomorphology. */

@@ -1,5 +1,5 @@
 import { BIOME_SYMBOL_TO_INDEX, biomeSymbolFromIndex } from "../../../../domain/ecology/index.js";
-import { type CountMetric, measureMetricCount } from "@swooper/mapgen-metrics";
+import { type CountMetric, measureMetricCount } from "@civ7/mapgen-metrics";
 
 import type { StandardFeatureRuntime, StandardMapCapture } from "../capture.js";
 import { isStandardFeatureHabitatMismatch } from "../policy/feature-habitat.js";

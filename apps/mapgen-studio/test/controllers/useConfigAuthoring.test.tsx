@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { MapConfigEnvelope } from "@swooper/mapgen-config";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import { act, renderHook } from "@testing-library/react";
 import type { ChangeEvent } from "react";
 import { describe, expect, it, vi } from "vitest";

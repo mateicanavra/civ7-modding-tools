@@ -22,7 +22,7 @@
     // DESIGN.md §1 "one tsconfig paths self-entry"). Runtime resolution is the
     // Storybook exact-match alias (dev) / the exports map (everywhere else).
     "paths": {
-      "@swooper/mapgen-studio-ui": ["./src/index.ts"]
+      "@civ7/mapgen-studio-ui": ["./src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],

@@ -1,5 +1,5 @@
 import { CIV7_BROWSER_TABLES_V0, deriveCiv7CoastProjection, WATER_CLASS_COAST, WATER_CLASS_OCEAN } from "@civ7/map-policy";
-import type { MapContext } from "@swooper/mapgen-core";
+import type { MapContext } from "@civ7/mapgen-core";
 
 const DEFAULT_MAX_WATER_DRIFT_SHARE = 0.05;
 const DEFAULT_SAMPLE_LIMIT = 16;

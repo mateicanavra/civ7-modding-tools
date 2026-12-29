@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Terrain and wind neighborhoods derive bounded explanatory climate indices. */
 export default defineStrategy({

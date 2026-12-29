@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import hydrology from "../../../../../src/domain/hydrology/router.js";
 import { riverDirectionToReceiver } from "../../../../../src/domain/hydrology/modules/hydrography/model/policy/river-direction.js";
 import { runEarthCoastBaseline } from "../../fixtures/earth/climate.js";

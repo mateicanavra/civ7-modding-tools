@@ -3,15 +3,15 @@ import { createHeadlessAdapter } from "@civ7/adapter";
 import { DEFAULT_OUTPUT_BASE_DIR } from "@civ7/config";
 import { type Civ7StandardMapSizePreset, findCiv7StandardMapSizePreset } from "@civ7/map-policy";
 import { CIV7_SIGNED_INT_SEED_MAX, CIV7_SIGNED_INT_SEED_MIN } from "@civ7/map-policy/setup";
-import { findProjectRoot } from "@civ7/plugin-files";
-import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
-import { Flags, ux } from "@oclif/core";
 import {
   createLabelRng,
   createMapContext,
   type TraceEvent,
   type TraceSink,
-} from "@swooper/mapgen-core";
+} from "@civ7/mapgen-core";
+import { findProjectRoot } from "@civ7/plugin-files";
+import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
+import { Flags, ux } from "@oclif/core";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import standardRecipe, {
   createStandardInitialSetupInput,

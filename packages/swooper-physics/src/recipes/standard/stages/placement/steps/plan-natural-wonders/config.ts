@@ -5,7 +5,7 @@ import { artifacts as hydrographyArtifacts } from "../../../../../../domain/hydr
 import { artifacts as morphologyErosionArtifacts } from "../../../../../../domain/morphology/modules/erosion/artifacts/index.js";
 import placement from "../../../../../../domain/placement/index.js";
 import { artifacts as placementWonderArtifacts } from "../../../../../../domain/placement/modules/wonders/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 import { STANDARD_COMPLETIONS } from "../../../../completions.js";
 import { STANDARD_INITIAL_SETUP } from "../../../../initial-setup.js";
 

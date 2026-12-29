@@ -5,7 +5,7 @@ import {
   type TectonicEvent,
 } from "../../../../../../src/domain/foundation/modules/tectonics/model/atoms/index.js";
 import foundation from "../../../../../../src/domain/foundation/router.js";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 
 const { computeEraTectonicFields } = foundation.tectonics.ops;
 

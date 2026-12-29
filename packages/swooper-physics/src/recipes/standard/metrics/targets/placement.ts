@@ -1,4 +1,4 @@
-import type { CountMetric, MetricTarget } from "@swooper/mapgen-metrics";
+import type { CountMetric, MetricTarget } from "@civ7/mapgen-metrics";
 
 import type { StandardMapMetricCohort } from "../sample.js";
 import { equalTo } from "./support.js";

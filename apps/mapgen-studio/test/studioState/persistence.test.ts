@@ -1,4 +1,4 @@
-import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
+import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 import { describe, expect, it } from "vitest";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import {

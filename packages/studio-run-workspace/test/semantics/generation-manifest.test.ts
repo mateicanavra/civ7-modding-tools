@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { JsonWireObject } from "@swooper/mapgen-config";
+import type { JsonWireObject } from "@civ7/mapgen-config";
 import { describe, expect, test } from "vitest";
 import {
   buildStudioRunGenerationManifest,

@@ -1,4 +1,4 @@
-import { TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Per-tile material resistance consumed by Morphology erosion and incision. */
 export const ErodibilityFieldSchema = TypedArraySchemas.f32({

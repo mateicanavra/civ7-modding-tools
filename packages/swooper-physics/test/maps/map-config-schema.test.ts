@@ -1,4 +1,4 @@
-import { buildRecipeDag, collectOperations, deriveRecipeConfigSchema } from "@swooper/mapgen-core/authoring";
+import { buildRecipeDag, collectOperations, deriveRecipeConfigSchema } from "@civ7/mapgen-core/authoring";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
 import { projectSwooperMapConfigCatalog, serializeSwooperMapConfig } from "../../src/authoring/index";

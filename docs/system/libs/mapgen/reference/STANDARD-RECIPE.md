@@ -45,7 +45,7 @@ The standard recipe is **content-owned** (not SDK-owned):
 - Recipe implementation lives in the reusable Standard content package:
   `packages/swooper-physics/**`. Civ7 file generation and deployment live
   separately under `apps/swooper-physics-map-mod/**`.
-- The core SDK (`@swooper/mapgen-core`) provides the authoring/runtime mechanism.
+- The core SDK (`@civ7/mapgen-core`) provides the authoring/runtime mechanism.
 
 ## Contract (what is guaranteed)
 

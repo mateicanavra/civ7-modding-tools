@@ -1,4 +1,4 @@
-import type { MapConfigEnvelope } from "@swooper/mapgen-config";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   admitCanonicalConfig,

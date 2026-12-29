@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 import Contract from "../../contract.js";
 import { scoreSagebrushSteppeSuitability } from "../../rules/index.js";

@@ -1,4 +1,4 @@
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import {
   VOLCANO_INTENT_KIND,
   type VolcanoIntentKind,

@@ -2,8 +2,8 @@ import { type BigIntStats, constants } from "node:fs";
 import { lstat, open } from "node:fs/promises";
 import { dirname, isAbsolute } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
 import type { OperationsAdapters } from "@civ7/operations/client";
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
 import { classifyCiv7MapgenLogFailure } from "./logFailure.js";
 import { parseSwooperMapgenLogEvidence } from "./swooperLogEvidence.js";
 

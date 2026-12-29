@@ -1,4 +1,4 @@
-import { type Static, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** Unresolved terminal support objective after the bounded adjustment pass. */
 export const ResourceSupportShortfallSchema = Type.Object(

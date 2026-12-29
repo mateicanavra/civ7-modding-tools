@@ -4,7 +4,7 @@ import {
   OFFICIAL_RESOURCE_TYPE_ORDER,
   resolveResourceRuntimeIds,
 } from "@civ7/map-policy";
-import { defineArtifact, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifact, Type } from "@civ7/mapgen-core/authoring/contracts";
 import {
   AdmittedResourceDemandCandidateSchema,
   ExcludedResourceDemandCandidatesSchema,

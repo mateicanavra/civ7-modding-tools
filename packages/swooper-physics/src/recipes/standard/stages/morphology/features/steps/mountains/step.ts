@@ -3,10 +3,10 @@ import {
   MORPHOLOGY_OROGENY_MOUNTAIN_THRESHOLD_DELTA,
   MORPHOLOGY_OROGENY_TECTONIC_INTENSITY_MULTIPLIER,
 } from "../../../../../../../domain/morphology/modules/landforms/model/policy/landform-knob-policy.js";
-import { deriveStepSeed } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { clampFinite } from "@swooper/mapgen-core/lib/math";
-import { PerlinNoise } from "@swooper/mapgen-core/lib/noise";
+import { deriveStepSeed } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { clampFinite } from "@civ7/mapgen-core/lib/math";
+import { PerlinNoise } from "@civ7/mapgen-core/lib/noise";
 import {
   defineStandardVizCategoryMeta,
   defineStandardVizMeta,

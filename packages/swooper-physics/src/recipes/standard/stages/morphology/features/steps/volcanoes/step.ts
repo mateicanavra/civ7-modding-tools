@@ -3,9 +3,9 @@ import {
   MORPHOLOGY_VOLCANISM_CONVERGENT_MULTIPLIER_MULTIPLIER,
   MORPHOLOGY_VOLCANISM_HOTSPOT_WEIGHT_MULTIPLIER,
 } from "../../../../../../../domain/morphology/modules/landforms/model/policy/landform-knob-policy.js";
-import { deriveStepSeed, xyFromIndex } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { clampFinite } from "@swooper/mapgen-core/lib/math";
+import { deriveStepSeed, xyFromIndex } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { clampFinite } from "@civ7/mapgen-core/lib/math";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 import type { MorphologyVolcanismKnob } from "../../index.js";
 import { config } from "./config.js";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import ecology from "../../../../../../src/domain/ecology/router.js";
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../../../setup.js";
 
 // Deep-cold hazard: the snow channel emits abstract snow tier intent and co-places

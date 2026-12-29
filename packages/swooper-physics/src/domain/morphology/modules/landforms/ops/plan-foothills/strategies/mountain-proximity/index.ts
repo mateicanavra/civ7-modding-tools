@@ -1,6 +1,6 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { normalizeFractal } from "@swooper/mapgen-core/lib/noise";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { normalizeFractal } from "@civ7/mapgen-core/lib/noise";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import { computeLandNeighborRelief } from "../../../../model/policy/land-neighbor-relief.js";
 import { resolveBoundaryStrength } from "../../../../model/policy/boundary-strength.js";
 import { resolveDriverStrength } from "../../../../model/policy/driver-strength.js";

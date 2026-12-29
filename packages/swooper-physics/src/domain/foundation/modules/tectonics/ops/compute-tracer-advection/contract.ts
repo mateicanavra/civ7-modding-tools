@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { TracerIndexSchema } from "../../model/atoms/tracer-index.schema.js";
 import boundaryDriftDefinition from "./strategies/boundary-drift/config.js";
 

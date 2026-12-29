@@ -1,9 +1,9 @@
-import { stableStringify } from "@swooper/mapgen-core";
+import { stableStringify } from "@civ7/mapgen-core";
 import {
   BOUNDED_JSON_LOG_PROTOCOL,
   BOUNDED_JSON_LOG_VERSION,
   decodeBoundedJsonLogSeries,
-} from "@swooper/mapgen-core/lib/log";
+} from "@civ7/mapgen-core/lib/log";
 import type { SwooperLogEvidence } from "./evidenceTypes.js";
 
 type WonderPlan = NonNullable<SwooperLogEvidence["naturalWonderPlan"]>;

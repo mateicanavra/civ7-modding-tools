@@ -1,9 +1,9 @@
-import type { ArrayFieldTemplateProps, RJSFSchema } from "@rjsf/utils";
-import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   BrowserConfigArrayFieldTemplate,
   type BrowserConfigFormContext,
-} from "@swooper/mapgen-studio-ui";
+} from "@civ7/mapgen-studio-ui";
+import type { ArrayFieldTemplateProps, RJSFSchema } from "@rjsf/utils";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Fragment, type ReactNode } from "react";
 import { alwaysExpandedCollapse, mockFieldContent, noop } from "../../storybook/mockWidgetProps.js";
 

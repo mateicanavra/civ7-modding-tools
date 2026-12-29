@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Coeval pressure, winds and currents from one weather member or reduced phase. */
 export const AtmosphericSampleSchema = Type.Object({

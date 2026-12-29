@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { RawReceiverSchema, DrainagePlateauIdSchema, DrainageLeafIdSchema, BasinNodesSchema, BasinRootsSchema, BasinSaddlesSchema, BasinCatchmentCellsSchema, ExternalCatchmentCellsSchema, BasinHypsometrySchema, BasinNonstationaryResponseSchema } from "../../model/atoms/index.js";
 import { BasinPoolSchema, BasinWetBodySchema, BasinHydraulicComponentSchema, BasinPortSchema, BasinInternalTransferSchema, BasinTerminalSchema, MarineDischargeExitSchema, BoundaryDischargeExitSchema, WaterConservationSchema } from "../../model/atoms/basin-network.schema.js";
 import stationarySillSpill from "./strategies/stationary-sill-spill/config.js";

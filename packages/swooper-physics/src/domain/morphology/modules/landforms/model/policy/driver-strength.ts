@@ -1,4 +1,4 @@
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 
 /**
  * Converts an encoded belt driver into the shaped unit strength shared by landform planners.

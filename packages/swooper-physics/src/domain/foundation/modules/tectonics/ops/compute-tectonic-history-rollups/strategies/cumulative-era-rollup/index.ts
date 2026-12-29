@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeTectonicHistoryRollupsContract from "../../contract.js";
 import { buildTectonicHistoryRollups } from "../../rules/index.js";
 import CumulativeEraRollupDefinition from "./config.js";

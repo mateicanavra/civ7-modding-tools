@@ -11,7 +11,7 @@ import {
   type MapConfigEnvelope,
   mapConfigEnvelopeSchema,
   snapshotMapConfigEnvelope,
-} from "@swooper/mapgen-config";
+} from "@civ7/mapgen-config";
 import { type Static, Type } from "typebox";
 import { Value } from "typebox/value";
 

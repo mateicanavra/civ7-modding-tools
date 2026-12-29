@@ -12,7 +12,7 @@ list. A completed preview reports local simulation results only.
 ## UI components and Storybook
 
 The studio's presentational surface is
-**`@swooper/mapgen-studio-ui`** (`packages/mapgen-studio-ui`) — a real workspace
+**`@civ7/mapgen-studio-ui`** (`packages/mapgen-studio-ui`) — a real workspace
 package with a compiled dist, generated `.d.ts`, and a compiled stylesheet. The
 app imports it like any dependency; its theme/fonts seams feed this app's
 Tailwind compile (`plugins/web/app/mapgen-studio/src/index.css`).

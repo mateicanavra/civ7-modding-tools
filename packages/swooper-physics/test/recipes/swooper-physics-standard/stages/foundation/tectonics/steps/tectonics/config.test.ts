@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { admitMapSetup } from "@swooper/mapgen-core";
-import { validateSchemaValueForTest } from "@swooper/mapgen-core/testing";
+import { admitMapSetup } from "@civ7/mapgen-core";
+import { validateSchemaValueForTest } from "@civ7/mapgen-core/testing";
 import { Value } from "typebox/value";
 
 import foundationTectonicsStage from "../../../../../../../../src/recipes/standard/stages/foundation/tectonics/index.js";

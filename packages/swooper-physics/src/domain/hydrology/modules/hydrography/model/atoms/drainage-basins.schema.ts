@@ -1,4 +1,4 @@
-import { Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 const SpillSchema = Type.Object(
   {

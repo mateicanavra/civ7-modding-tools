@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { decodeBoundedJsonLogSeries } from "@swooper/mapgen-core/lib/log";
-import { sha256Hex, stableStringify } from "@swooper/mapgen-core/trace";
+import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
+import { sha256Hex, stableStringify } from "@civ7/mapgen-core/trace";
 import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
 import {
   canonicalMapConfigContentDigest,

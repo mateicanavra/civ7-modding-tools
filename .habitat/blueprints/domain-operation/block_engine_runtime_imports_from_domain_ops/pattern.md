@@ -10,7 +10,7 @@ language js(typescript)
 
 import_statement(source=$source) as $import where {
   $filename <: r".*packages/[^/]+/src/domain/[^/]+/modules/[^/]+/ops/.*\.ts$",
-  $source <: r".*(?:@swooper/mapgen-core/engine|@mapgen/engine)[\"']?$",
+  $source <: r".*(?:@civ7/mapgen-core/engine|@mapgen/engine)[\"']?$",
   ! $import <: includes "import type",
   ! $import <: includes "import { type",
   ! $import <: includes "import {type"
@@ -21,7 +21,7 @@ import_statement(source=$source) as $import where {
 
 ```typescript
 // @filename: packages/swooper-physics/src/domain/world/modules/biosphere/ops/estimate-habitat/index.ts
-import { EngineRuntime } from "@swooper/mapgen-core/engine";
+import { EngineRuntime } from "@civ7/mapgen-core/engine";
 
 export const runtime = EngineRuntime;
 
@@ -31,7 +31,7 @@ import EngineRuntime from "@mapgen/engine";
 export const defaultRuntime = EngineRuntime;
 
 // @filename: packages/swooper-physics/src/domain/world/modules/terrain/ops/shape-relief/index.ts
-import * as engine from "@swooper/mapgen-core/engine";
+import * as engine from "@civ7/mapgen-core/engine";
 
 export const namespaceRuntime = engine;
 
@@ -39,7 +39,7 @@ export const namespaceRuntime = engine;
 import "@mapgen/engine";
 
 // @filename: packages/swooper-physics/src/domain/world/modules/settlement/ops/rank-sites/index.ts
-import { EngineRuntime, type EngineShape } from "@swooper/mapgen-core/engine";
+import { EngineRuntime, type EngineShape } from "@civ7/mapgen-core/engine";
 
 export const mixedRuntime = EngineRuntime;
 export type MixedShape = EngineShape;
@@ -49,7 +49,7 @@ export type MixedShape = EngineShape;
 
 ```typescript
 // @filename: packages/swooper-physics/src/domain/world/modules/biosphere/ops/estimate-habitat/index.ts
-import type { EngineShape } from "@swooper/mapgen-core/engine";
+import type { EngineShape } from "@civ7/mapgen-core/engine";
 
 export type Shape = EngineShape;
 
@@ -59,31 +59,31 @@ import { type EngineShape } from "@mapgen/engine";
 export type InlineShape = EngineShape;
 
 // @filename: packages/swooper-physics/src/domain/world/modules/biosphere/ops/estimate-habitat/index.ts
-import { EngineRuntime } from "@swooper/mapgen-core/engine-extra";
+import { EngineRuntime } from "@civ7/mapgen-core/engine-extra";
 
 export const lookalike = EngineRuntime;
 
 // @filename: packages/swooper-physics/src/domain/world/model/policy/habitat.ts
-import { EngineRuntime } from "@swooper/mapgen-core/engine";
+import { EngineRuntime } from "@civ7/mapgen-core/engine";
 
 export const nonOpRuntime = EngineRuntime;
 
 // @filename: packages/other-mod/src/domain/world/modules/biosphere/ops/estimate-habitat/index.ts
-import { EngineRuntime } from "@swooper/mapgen-core/engine";
+import { EngineRuntime } from "@civ7/mapgen-core/engine";
 
 export const otherModRuntime = EngineRuntime;
 
 // @filename: packages/swooper-physics/src/domain/world/modules/biosphere/ops/estimate-habitat/index.tsx
-import { EngineRuntime } from "@swooper/mapgen-core/engine";
+import { EngineRuntime } from "@civ7/mapgen-core/engine";
 
 export const tsxRuntime = EngineRuntime;
 
 // @filename: packages/swooper-physics/src/domain/world/modules/biosphere/ops/estimate-habitat/index.ts
-export { EngineRuntime } from "@swooper/mapgen-core/engine";
+export { EngineRuntime } from "@civ7/mapgen-core/engine";
 
 // @filename: packages/swooper-physics/src/domain/world/modules/biosphere/ops/estimate-habitat/index.ts
-const source = "@swooper/mapgen-core/engine";
+const source = "@civ7/mapgen-core/engine";
 
 // @filename: packages/swooper-physics/src/domain/world/modules/biosphere/ops/estimate-habitat/index.ts
-await import("@swooper/mapgen-core/engine");
+await import("@civ7/mapgen-core/engine");
 ```

@@ -2,7 +2,7 @@ import {
   bracketHexNeighborDirectionsOddQ,
   forEachHexNeighborOddQWithDirection,
   I8_VECTOR_MAX_ABS,
-} from "@swooper/mapgen-core/lib/grid";
+} from "@civ7/mapgen-core/lib/grid";
 
 type Upcurrent = Readonly<{ i0: number; w0: number; i1: number; w1: number }>;
 

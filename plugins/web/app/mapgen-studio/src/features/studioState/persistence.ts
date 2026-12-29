@@ -1,11 +1,11 @@
-import { setupConfig as setupConfigSchema } from "@civ7/studio-run-workspace/launch-envelope";
 import {
   freezeSnapshot,
   type MapConfigEnvelope,
   serializeMapConfigEnvelope,
   snapshotMapConfigEnvelope,
-} from "@swooper/mapgen-config";
-import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
+} from "@civ7/mapgen-config";
+import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
+import { setupConfig as setupConfigSchema } from "@civ7/studio-run-workspace/launch-envelope";
 import { Value } from "typebox/value";
 import { findRecipeArtifacts } from "../../recipes/catalog";
 import { CIV7_STUDIO_MIN_PLAYER_COUNT, normalizeCiv7WorldSettings } from "../civ7Setup/mapSizes";

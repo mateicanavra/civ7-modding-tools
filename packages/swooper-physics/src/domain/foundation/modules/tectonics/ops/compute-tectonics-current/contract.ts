@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import newestEraCompositeDefinition from "./strategies/newest-era-composite/config.js";
 
 /** Contract for projecting the newest era and cumulative uplift into canonical current tectonic state. */

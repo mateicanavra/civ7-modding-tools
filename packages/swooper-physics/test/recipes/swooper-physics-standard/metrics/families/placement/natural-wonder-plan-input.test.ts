@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { Value } from "typebox/value";
-import { fnv1a32BytesHex } from "@swooper/mapgen-core/lib/hash";
+import { fnv1a32BytesHex } from "@civ7/mapgen-core/lib/hash";
 import {
   measureStandardNaturalWonderPlanInput,
   StandardNaturalWonderPlanInputMeasurementsSchema,

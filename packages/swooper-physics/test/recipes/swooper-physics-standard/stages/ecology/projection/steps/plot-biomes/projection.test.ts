@@ -5,12 +5,12 @@ import { BIOME_SYMBOL_TO_INDEX } from "../../../../../../../../src/domain/ecolog
 import { artifacts as biomeArtifacts } from "../../../../../../../../src/domain/ecology/modules/biomes/artifacts/index.js";
 import { artifacts as climateArtifacts } from "../../../../../../../../src/domain/hydrology/modules/climate/artifacts/index.js";
 import { artifacts as hydrographyArtifacts } from "../../../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
-import { admitMapSetup, createMapContext } from "@swooper/mapgen-core";
+import { admitMapSetup, createMapContext } from "@civ7/mapgen-core";
 import {
   buildStepTestDependencies,
   publishTestArtifact,
   withMapContextExecutionForTest,
-} from "@swooper/mapgen-core/testing";
+} from "@civ7/mapgen-core/testing";
 import { resolveEngineBiomeIds } from "../../../../../../../../src/recipes/standard/stages/ecology/model/policy/biome-projection.js";
 import { PlotBiomesStep as plotBiomesStep } from "../../../../../../../../src/recipes/standard/stages/ecology/projection/steps/plot-biomes/step.js";
 import {

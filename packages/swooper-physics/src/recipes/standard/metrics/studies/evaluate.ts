@@ -2,7 +2,7 @@ import {
   evaluateMetricTargets,
   type MetricTarget,
   type MetricTargetEvaluation,
-} from "@swooper/mapgen-metrics";
+} from "@civ7/mapgen-metrics";
 import type { NonEmptyTuple } from "type-fest";
 
 import { captureStandardMapScenario, type StandardMapCapture } from "../capture.js";

@@ -2,8 +2,8 @@ import {
   bracketHexNeighborDirectionsOddQ,
   forEachHexNeighborOddQWithDirection,
   getHexNeighborDirectionVectorsOddQ,
-} from "@swooper/mapgen-core/lib/grid";
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+} from "@civ7/mapgen-core/lib/grid";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 
 const REFERENCE_WIDTH = 84;
 const MINIMUM_PASSES = 64;

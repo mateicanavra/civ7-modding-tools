@@ -1,5 +1,5 @@
+import { type MapConfigEnvelope, serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { safe } from "@orpc/client";
-import { type MapConfigEnvelope, serializeMapConfigEnvelope } from "@swooper/mapgen-config";
 import { orpcClient, type StudioOperationsCurrent } from "../../lib/orpc";
 
 /** Converts a display label to the stable lowercase identifier accepted by save requests. */

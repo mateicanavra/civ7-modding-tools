@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeBasinWaterBudgetContract from "../../contract.js";
 import { computeBasinWaterBudget } from "../../rules/index.js";
 import ElevationCohortsDefinition from "./config.js";

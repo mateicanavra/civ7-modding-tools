@@ -1,4 +1,4 @@
-import { clamp } from "@swooper/mapgen-core/lib/math";
+import { clamp } from "@civ7/mapgen-core/lib/math";
 import type { MorphologyMountainRangesKnob } from "../../index.js";
 
 /**

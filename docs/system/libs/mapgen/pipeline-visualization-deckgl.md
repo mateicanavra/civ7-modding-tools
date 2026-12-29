@@ -115,7 +115,7 @@ pipeline code. Studio consumes serialized outputs, not recipe palette names or d
 ### 1) Portable projections (step-facing surface)
 
 `VizProjection` is the closed environment-neutral union for grids, field groups, points, and
-segments. `@swooper/mapgen-viz` owns projection contracts, validation, materialization, shared
+segments. `@civ7/mapgen-viz` owns projection contracts, validation, materialization, shared
 geometry, and reusable pure scalar/vector projection helpers.
 
 The Standard recipe owns semantic style selection in `recipes/standard/viz.ts`. Its style names
@@ -139,8 +139,8 @@ visualization layers.
 
 ### 3) Manifest contract: `VizManifestV2`
 
-The replay manifest schema is `VizManifestV2` from `@swooper/mapgen-viz` (`packages/mapgen-viz/src/index.ts`).
-`@swooper/mapgen-diagnostics` readers admit only `manifest.json` with `version: 2`; Studio builds
+The replay manifest schema is `VizManifestV2` from `@civ7/mapgen-viz` (`packages/mapgen-viz/src/index.ts`).
+`@civ7/mapgen-diagnostics` readers admit only `manifest.json` with `version: 2`; Studio builds
 the same manifest shape from live worker events rather than loading path-backed dumps.
 
 ---
@@ -177,7 +177,7 @@ evidence.
 
 MapGen Studio renders `viz.layer.upsert` events as they stream from the worker. Path-backed dump
 capture, admission, binary reads, inventory, and neutral comparison belong to
-`@swooper/mapgen-diagnostics`; Swooper's commands own Standard replay and product reporting.
+`@civ7/mapgen-diagnostics`; Swooper's commands own Standard replay and product reporting.
 
 ### Deck.gl Layer Mapping
 
@@ -265,7 +265,7 @@ Replay and comparison:
 - Produce a dump folder using the package-owned node/dev dump harness from a Swooper runner.
 - Confirm `<outputsRoot>/<runId>/manifest.json` exists and contains `layers[]`.
 - Run a Swooper list, analyze, trace, or diff command and confirm it admits the v2 manifest through
-  `@swooper/mapgen-diagnostics`.
+  `@civ7/mapgen-diagnostics`.
 
 ---
 

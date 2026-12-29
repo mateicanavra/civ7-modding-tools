@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
-import { getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import { expectCiv7MapScriptCompatibility } from "./civ7-map-script-compatibility.fixture.js";
 import { RIVER_PROBE } from "./river-contract-map.fixture.js";
 import { buildRiverProbePlan, riverProbeMapScript } from "./river-contract-probe.fixture.js";

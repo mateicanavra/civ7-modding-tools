@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Fixed-shape annual water/energy balance; demand calibration belongs to baseline climate. */
 export default defineStrategy({

@@ -5,7 +5,7 @@ import {
   RIVER_CLASS_MAJOR,
   RIVER_CLASS_MINOR,
 } from "../../../../../../src/domain/hydrology/modules/hydrography/model/policy/river-class.js";
-import { normalizeOperationSelectionForTest } from "@swooper/mapgen-core/testing";
+import { normalizeOperationSelectionForTest } from "@civ7/mapgen-core/testing";
 import { TEST_MAP_SIZE } from "../../../../../setup.js";
 
 describe("ecology feature substrate", () => {

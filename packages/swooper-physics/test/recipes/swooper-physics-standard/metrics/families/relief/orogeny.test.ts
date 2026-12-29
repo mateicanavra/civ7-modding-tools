@@ -3,7 +3,7 @@ import {
   evaluateMetricTargets,
   measureMetricCount,
   summarizeMetricComponents,
-} from "@swooper/mapgen-metrics";
+} from "@civ7/mapgen-metrics";
 
 import type { StandardMapProductSample } from "../../../../../../src/recipes/standard/metrics/sample.js";
 import { EARTHLIKE_OROGENY_TARGET } from "../../../../../../src/recipes/standard/metrics/targets/relief.js";

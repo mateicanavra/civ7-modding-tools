@@ -1,4 +1,4 @@
-import { metricShare, type MetricTarget } from "@swooper/mapgen-metrics";
+import { metricShare, type MetricTarget } from "@civ7/mapgen-metrics";
 
 import type { StandardMapMetricCohort } from "../sample.js";
 import { atLeast, atMost, equalTo, summarizeCohort } from "./support.js";

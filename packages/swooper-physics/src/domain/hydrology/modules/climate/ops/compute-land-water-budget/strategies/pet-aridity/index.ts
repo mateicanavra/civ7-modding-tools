@@ -1,5 +1,5 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 import ComputeLandWaterBudgetContract from "../../contract.js";
 import PetAridityDefinition from "./config.js";
 import { computeLocalSurfaceWaterOpportunity } from "../../rules/local-surface-water-opportunity.js";

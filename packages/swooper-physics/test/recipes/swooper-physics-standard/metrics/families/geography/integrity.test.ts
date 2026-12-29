@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { evaluateMetricTargets } from "@swooper/mapgen-metrics";
+import { evaluateMetricTargets } from "@civ7/mapgen-metrics";
 import type { StandardMapCapture } from "../../../../../../src/recipes/standard/metrics/capture.js";
 import { measureStandardMapCapture } from "../../../../../../src/recipes/standard/metrics/sample.js";
 import { measureStandardGeography } from "../../../../../../src/recipes/standard/metrics/families/geography.js";

@@ -1,5 +1,5 @@
-import { defineArtifact, type Static, Type } from "@swooper/mapgen-core/authoring/contracts";
-import { getHexRadiusIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
+import { defineArtifact, type Static, Type } from "@civ7/mapgen-core/authoring/contracts";
+import { getHexRadiusIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 import {
   type AdjustedResourceIntent,
   AdjustedResourceIntentSchema,

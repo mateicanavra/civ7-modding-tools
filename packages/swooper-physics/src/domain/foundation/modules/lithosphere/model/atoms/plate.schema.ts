@@ -1,4 +1,4 @@
-import { type Static, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** One stable plate identity and its seed position in Foundation mesh space. */
 export const PlateSchema = Type.Object(

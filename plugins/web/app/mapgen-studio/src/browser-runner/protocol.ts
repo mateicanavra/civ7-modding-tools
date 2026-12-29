@@ -1,5 +1,5 @@
 import type { HeadlessExecutionEvidence } from "@civ7/adapter";
-import type { VizInlineRef, VizLayerEntryV2 } from "@swooper/mapgen-viz";
+import type { VizInlineRef, VizLayerEntryV2 } from "@civ7/mapgen-viz";
 
 /** Portable setup values authored in Studio and projected by the selected recipe runtime. */
 export type BrowserRunSetupOptionValue = string | number | boolean | readonly string[];

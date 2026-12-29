@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import foundation from "../../../../../../src/domain/foundation/router.js";
-import { HEX_WIDTH } from "@swooper/mapgen-core/lib/grid";
+import { HEX_WIDTH } from "@civ7/mapgen-core/lib/grid";
 
 const { computePlatesTensors } = foundation.projection.ops;
 

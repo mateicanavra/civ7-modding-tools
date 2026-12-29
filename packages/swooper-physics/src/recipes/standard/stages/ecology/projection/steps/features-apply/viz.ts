@@ -4,7 +4,7 @@ import type {
   VizLayerCategory,
   VizProjection,
   VizScalarSource,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import { defineStandardVizCategoryMeta, defineStandardVizMeta } from "../../../../../viz.js";
 
 /**

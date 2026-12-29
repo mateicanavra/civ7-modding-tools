@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import annualWaterYieldDefinition from "./strategies/annual-water-yield/config.js";
 
 /** Partitions annual dry-ground precipitation by water and energy availability before routing. */

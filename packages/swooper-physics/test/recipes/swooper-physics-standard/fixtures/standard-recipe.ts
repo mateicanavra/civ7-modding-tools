@@ -11,8 +11,8 @@ import {
   type Civ7StandardMapSizePreset,
   getCiv7StandardMapSizePreset,
 } from "@civ7/map-policy";
-import { createMapContext, type MapContext } from "@swooper/mapgen-core";
-import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
+import { createMapContext, type MapContext } from "@civ7/mapgen-core";
+import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
 
 import {
   admitStandardMapConfig,

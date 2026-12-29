@@ -1,4 +1,4 @@
-import type { MapConfigEnvelope } from "@swooper/mapgen-config";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import type { SaveInput, SaveReceipt } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
 import type { MapReservation, Ownership } from "./ownership.js";

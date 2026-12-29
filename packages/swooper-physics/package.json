@@ -49,16 +49,16 @@
   "dependencies": {
     "@civ7/adapter": "workspace:*",
     "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-config": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mapgen-metrics": "workspace:*",
+    "@civ7/mapgen-viz": "workspace:*",
     "@civ7/plugin-files": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
-    "@swooper/mapgen-config": "workspace:*",
-    "@swooper/mapgen-core": "workspace:*",
-    "@swooper/mapgen-metrics": "workspace:*",
-    "@swooper/mapgen-viz": "workspace:*",
     "typebox": "catalog:"
   },
   "devDependencies": {
-    "@swooper/mapgen-diagnostics": "workspace:*",
+    "@civ7/mapgen-diagnostics": "workspace:*",
     "json-schema-to-typescript": "^15.0.4",
     "type-fest": "^5.7.0"
   }

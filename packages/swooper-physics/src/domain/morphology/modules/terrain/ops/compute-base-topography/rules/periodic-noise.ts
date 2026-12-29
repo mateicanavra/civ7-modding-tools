@@ -1,6 +1,6 @@
-import { HEX_WIDTH, projectOddqToHexSpace } from "@swooper/mapgen-core/lib/grid";
-import { clamp } from "@swooper/mapgen-core/lib/math";
-import { PerlinNoise } from "@swooper/mapgen-core/lib/noise";
+import { HEX_WIDTH, projectOddqToHexSpace } from "@civ7/mapgen-core/lib/grid";
+import { clamp } from "@civ7/mapgen-core/lib/math";
+import { PerlinNoise } from "@civ7/mapgen-core/lib/noise";
 
 /**
  * Creates a stateless relief sampler in [-0.5, 0.5] at odd-row hex tile coordinates.

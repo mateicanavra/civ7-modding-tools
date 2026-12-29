@@ -1,4 +1,4 @@
-import { clampInt16 } from "@swooper/mapgen-core/lib/math";
+import { clampInt16 } from "@civ7/mapgen-core/lib/math";
 
 /**
  * Applies admitted island formation to fresh coherent topography fields.

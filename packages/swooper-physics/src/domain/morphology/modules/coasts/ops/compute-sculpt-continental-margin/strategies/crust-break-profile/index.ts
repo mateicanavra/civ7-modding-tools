@@ -1,6 +1,6 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
-import { clamp01, clampInt16 } from "@swooper/mapgen-core/lib/math";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
+import { clamp01, clampInt16 } from "@civ7/mapgen-core/lib/math";
 
 import ComputeSculptContinentalMarginContract from "../../contract.js";
 import {

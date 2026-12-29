@@ -1,4 +1,4 @@
-import { formatMapConfigSaveDeployPhaseLabel } from "@swooper/mapgen-studio-ui";
+import { formatMapConfigSaveDeployPhaseLabel } from "@civ7/mapgen-studio-ui";
 import { describe, expect, it } from "vitest";
 import {
   isSaveDeployTerminal,

@@ -1,4 +1,4 @@
-import type { RecipeDagStageInput } from "@swooper/mapgen-core/authoring/recipe-dag";
+import type { RecipeDagStageInput } from "@civ7/mapgen-core/authoring/recipe-dag";
 
 import { standardStageContractManifest } from "../standard/contract-manifest.js";
 

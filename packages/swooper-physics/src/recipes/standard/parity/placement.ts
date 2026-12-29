@@ -1,6 +1,6 @@
 import { CIV7_BROWSER_TABLES_V0 } from "@civ7/map-policy";
-import { stableStringify } from "@swooper/mapgen-core";
-import { hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
+import { stableStringify } from "@civ7/mapgen-core";
+import { hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
 import type { StandardCoordinateDigest, StandardNaturalWonderPlanEvidence, StandardNaturalWonderPlanRow } from "./placement-exact-log.js";
 import type {
   StandardExactParityCapture,

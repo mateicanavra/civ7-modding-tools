@@ -1,4 +1,4 @@
-import { createStage } from "@swooper/mapgen-core/authoring";
+import { createStage } from "@civ7/mapgen-core/authoring";
 import { orderStandardStageSteps } from "../../../contract-manifest.js";
 import { PlateTopologyStep } from "./steps/plate-topology/step.js";
 import { ProjectionStep } from "./steps/projection/step.js";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { TraceEvent } from "@swooper/mapgen-core";
+import type { TraceEvent } from "@civ7/mapgen-core";
 import { runStandardRecipeTestMap } from "../fixtures/standard-recipe.js";
 
 type KindEvent = { kind: string };

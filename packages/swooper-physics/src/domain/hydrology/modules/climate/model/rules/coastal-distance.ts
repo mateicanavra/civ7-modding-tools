@@ -1,4 +1,4 @@
-import { idx } from "@swooper/mapgen-core/lib/grid";
+import { idx } from "@civ7/mapgen-core/lib/grid";
 
 /**
  * Computes raster-step distance from every tile to its nearest water source.

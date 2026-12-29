@@ -1,5 +1,5 @@
 import type { HeadlessExecutionEvidence } from "@civ7/adapter";
-import type { VizInlineRef, VizLayerEntryV2 } from "@swooper/mapgen-viz";
+import type { VizInlineRef, VizLayerEntryV2 } from "@civ7/mapgen-viz";
 
 export type VizEvent =
   | { type: "run.started"; runId: string; planFingerprint: string }

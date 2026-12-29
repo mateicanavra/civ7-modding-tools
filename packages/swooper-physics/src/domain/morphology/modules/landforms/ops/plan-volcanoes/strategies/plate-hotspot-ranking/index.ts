@@ -1,5 +1,5 @@
-import { createLabelRng } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createLabelRng } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 import type { VolcanoIntent } from "../../../../model/atoms/volcano-intent.schema.js";
 import PlanVolcanoesContract from "../../contract.js";

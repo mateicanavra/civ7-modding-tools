@@ -10,7 +10,7 @@ import { artifacts as placementRegionArtifacts } from "../../../../../../domain/
 import { artifacts as placementStartArtifacts } from "../../../../../../domain/placement/modules/starts/artifacts/index.js";
 import { ResourceSupportSettingsSchema } from "../../../../../../domain/resources/modules/support/model/atoms/resource-support-evidence.schema.js";
 import { artifacts as resourceSiteArtifacts } from "../../../../../../domain/resources/modules/sites/artifacts/index.js";
-import { defineStep, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep, Type } from "@civ7/mapgen-core/authoring/contracts";
 import { STANDARD_INITIAL_SETUP } from "../../../../initial-setup.js";
 
 /**

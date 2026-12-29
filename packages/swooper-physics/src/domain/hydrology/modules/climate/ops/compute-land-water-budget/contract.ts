@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { BasinWetBodySchema } from "../../../hydrography/model/atoms/basin-network.schema.js";
 import petAridityDefinition from "./strategies/pet-aridity/config.js";
 

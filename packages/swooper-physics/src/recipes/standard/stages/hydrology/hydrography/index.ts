@@ -1,4 +1,4 @@
-import { createStage, Type } from "@swooper/mapgen-core/authoring";
+import { createStage, Type } from "@civ7/mapgen-core/authoring";
 import morphology from "../../../../../domain/morphology/index.js";
 import { orderStandardStageSteps } from "../../../contract-manifest.js";
 import {

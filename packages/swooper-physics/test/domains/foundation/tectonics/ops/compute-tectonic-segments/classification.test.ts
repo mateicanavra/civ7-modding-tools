@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import foundation from "../../../../../../src/domain/foundation/router.js";
-import { OperationInputAdmissionError } from "@swooper/mapgen-core/authoring";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { OperationInputAdmissionError } from "@civ7/mapgen-core/authoring";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 
 const { computeTectonicSegments } = foundation.tectonics.ops;
 

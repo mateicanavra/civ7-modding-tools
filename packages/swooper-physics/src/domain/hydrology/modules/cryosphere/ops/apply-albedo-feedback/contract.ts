@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import boundedSnowIceDefinition from "./strategies/bounded-snow-ice/config.js";
 
 /** Applies bounded snow-and-ice albedo feedback to an admitted surface-temperature field. */

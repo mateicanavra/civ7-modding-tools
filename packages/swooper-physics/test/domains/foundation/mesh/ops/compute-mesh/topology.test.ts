@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { createLabelRng, rollUnit } from "@swooper/mapgen-core/lib/rng";
+import { createLabelRng, rollUnit } from "@civ7/mapgen-core/lib/rng";
 import foundation from "../../../../../../src/domain/foundation/router.js";
 import { deriveTestOperationSeed, TEST_MAP_SIZE } from "../../../../../setup.js";
 

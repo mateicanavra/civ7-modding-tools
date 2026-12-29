@@ -1,4 +1,4 @@
-import type { MapConfigId } from "@swooper/mapgen-config";
+import type { MapConfigId } from "@civ7/mapgen-config";
 import { admitMapConfigCatalogConfig } from "../maps/catalog/admission.js";
 import { admitMapConfigCatalogIds, MAP_CONFIG_CATALOG_IDS } from "../maps/catalog/membership.js";
 import { admitStandardMapConfig, type ValidatedMapConfig } from "../maps/configs/canonical.js";

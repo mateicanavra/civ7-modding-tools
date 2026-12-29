@@ -1,4 +1,4 @@
-import { type Static, Type } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** One projected plate's tile-space area, centroid, and adjacency. */
 export const PlateTopologyNodeSchema = Type.Object(

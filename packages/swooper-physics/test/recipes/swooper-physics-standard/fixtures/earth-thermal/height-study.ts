@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 import hydrology from "../../../../../src/domain/hydrology/router.js";
 import { equinoxCalendarBasis, productionReplayPhases, recoverProductionHarmonics } from "./production-harmonics.js";
 import { responseCalendar, weightedMonthlyMean } from "./response-harmonics.js";

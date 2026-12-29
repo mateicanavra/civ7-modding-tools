@@ -1,6 +1,6 @@
 import { createMockAdapter } from "@civ7/adapter/testing";
-import { createMapContext } from "@swooper/mapgen-core";
-import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
+import { createMapContext } from "@civ7/mapgen-core";
+import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { describe, expect, it } from "vitest";
 import type { BrowserRunEvent } from "@/browser-runner/protocol";

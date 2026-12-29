@@ -3,7 +3,7 @@ import {
   type Civ7StandardMapSizePreset,
   getCiv7StandardMapSizePreset,
 } from "@civ7/map-policy";
-import { stableStringify } from "@swooper/mapgen-core";
+import { stableStringify } from "@civ7/mapgen-core";
 
 import {
   admitStandardMapConfig,

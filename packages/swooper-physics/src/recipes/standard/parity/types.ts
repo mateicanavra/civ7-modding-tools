@@ -1,10 +1,10 @@
 import type { HeadlessExecutionEvidence } from "@civ7/adapter";
 import type { StandardCoordinateDigest, StandardNaturalWonderPlanEvidence } from "./placement-exact-log.js";
 import type { Civ7StandardMapSizeId } from "@civ7/map-policy";
-import type { DeepReadonly } from "@swooper/mapgen-config";
+import type { DeepReadonly } from "@civ7/mapgen-config";
 import type { RunInGameExactAuthorshipEvidence } from "@civ7/studio-run-workspace/authorship-evidence";
 import { artifacts as resourceSupportArtifacts } from "../../../domain/resources/modules/support/artifacts/index.js";
-import type { ArtifactReadValueOf } from "@swooper/mapgen-core/authoring";
+import type { ArtifactReadValueOf } from "@civ7/mapgen-core/authoring";
 import type { STANDARD_INITIAL_SETUP, StandardInitialSetup } from "../initial-setup.js";
 import type { StandardFeatureProjectionMeasurements } from "../metrics/families/ecology-projection.js";
 import type { StandardLakeProjectionMeasurements } from "../metrics/families/hydrology/lake-projection.js";

@@ -12,8 +12,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { createTraceSessionForTest } from "@swooper/mapgen-core/testing";
-import { admitPathVizManifest, createVizLayerKey, type PathVizManifest } from "@swooper/mapgen-viz";
+import { createTraceSessionForTest } from "@civ7/mapgen-core/testing";
+import { admitPathVizManifest, createVizLayerKey, type PathVizManifest } from "@civ7/mapgen-viz";
 import { createDiagnosticDumpAdapters } from "../../src/index.js";
 
 function readManifest(outputRoot: string, runId: string): PathVizManifest {

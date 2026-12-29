@@ -60,7 +60,7 @@ stage-local artifact catalogs as compatibility surfaces.
 import { artifacts as hydrologyHydrographyArtifacts } from "../../../../../../../domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as morphologyLandformsArtifacts } from "../../../../../../../domain/morphology/modules/landforms/artifacts/index.js";
 import { artifacts as morphologyShelfArtifacts } from "../../../../../../../domain/morphology/modules/shelf/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 import { STANDARD_COMPLETIONS } from "../../../../../completions.js";
 
@@ -128,7 +128,7 @@ occurrence; `MapContext` never exposes the raw adapter.
 Representative example (createStep boundary; excerpt; see full file in anchors):
 
 ```ts
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 
 /** Projects admitted river evidence into Civ7 and captures engine readback. */

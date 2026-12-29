@@ -1,7 +1,7 @@
 import type {
   RecipeDagStageInput,
   RecipeDagStepContractInput,
-} from "@swooper/mapgen-core/authoring/recipe-dag";
+} from "@civ7/mapgen-core/authoring/recipe-dag";
 
 import { config as biomesConfig } from "./stages/ecology/biomes/steps/biomes/config.js";
 import { config as planFloodplainsConfig } from "./stages/ecology/features/steps/plan-floodplains/config.js";

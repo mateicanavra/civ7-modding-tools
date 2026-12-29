@@ -1,7 +1,7 @@
 import {
   collectMaskComponentsOddQ,
   getHexRadiusIndicesOddQ,
-} from "@swooper/mapgen-core/lib/grid";
+} from "@civ7/mapgen-core/lib/grid";
 
 /**
  * Labels optimistic first-age transit and individually useful land envelopes.

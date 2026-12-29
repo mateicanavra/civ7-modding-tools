@@ -1,6 +1,6 @@
 import { FEATURE_PLACEMENT_KEYS, type FeatureKey } from "@civ7/map-policy";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import { measureStandardFeatureProjection } from "../../../../../metrics/families/ecology-projection.js";
 import { landMaskFromWaterMask } from "../../../../../water-surface-parity.js";
 import { resolveFeatureKeyForIntent } from "../../../model/policy/feature-projection.js";

@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeTectonicsCurrentContract from "../../contract.js";
 import { buildTectonicsCurrent } from "../../rules/index.js";
 import NewestEraCompositeDefinition from "./config.js";

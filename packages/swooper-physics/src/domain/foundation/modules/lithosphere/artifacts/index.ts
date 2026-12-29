@@ -1,4 +1,4 @@
-import { defineArtifactCatalog } from "@swooper/mapgen-core/authoring/contracts";
+import { defineArtifactCatalog } from "@civ7/mapgen-core/authoring/contracts";
 import { artifact as initialCrust } from "./initial-crust.artifact.js";
 import { artifact as plateGraph } from "./plate-graph.artifact.js";
 

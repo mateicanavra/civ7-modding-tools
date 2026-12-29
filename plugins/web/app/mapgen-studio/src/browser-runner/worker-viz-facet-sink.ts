@@ -1,4 +1,4 @@
-import type { StepFacetSinks } from "@swooper/mapgen-core";
+import type { StepFacetSinks } from "@civ7/mapgen-core";
 import {
   assertUniqueVizLayerKeys,
   materializeVizProjection,
@@ -7,7 +7,7 @@ import {
   type VizLayerEmissionV2,
   type VizLayerEntryV2,
   type VizProjection,
-} from "@swooper/mapgen-viz";
+} from "@civ7/mapgen-viz";
 import type { WorkerEventPost } from "./worker-trace-sink";
 
 function collectTransferablesFromBinaryRef(ref: VizInlineRef, into: Transferable[]): void {

@@ -1,4 +1,4 @@
-import { clampInt16, roundHalfAwayFromZero } from "@swooper/mapgen-core/lib/math";
+import { clampInt16, roundHalfAwayFromZero } from "@civ7/mapgen-core/lib/math";
 
 /** Publishes the existing geomorphic land-water identity and integer exposure products. */
 export function publishGeomorphicTopography(params: {

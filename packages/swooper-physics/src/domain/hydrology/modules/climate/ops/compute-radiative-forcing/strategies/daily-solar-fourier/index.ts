@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeRadiativeForcingContract from "../../contract.js";
 import { computeSolarHarmonics } from "../../rules/daily-solar.js";
 import definition from "./config.js";

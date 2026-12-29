@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { TectonicEraFieldsSchema } from "../../model/atoms/tectonic-era-fields.schema.js";
 import { TectonicEventSchema } from "../../model/atoms/tectonic-event.schema.js";
 import eventDistanceDecayDefinition from "./strategies/event-distance-decay/config.js";

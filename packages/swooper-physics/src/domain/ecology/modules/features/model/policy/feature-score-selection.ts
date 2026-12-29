@@ -1,4 +1,4 @@
-import { clamp01, normalizeRange } from "@swooper/mapgen-core/lib/math";
+import { clamp01, normalizeRange } from "@civ7/mapgen-core/lib/math";
 
 /** Normalizes a scalar into an increasing zero-to-one ramp over the authored interval. */
 export function rampUp01(value: number, start: number, end: number): number {

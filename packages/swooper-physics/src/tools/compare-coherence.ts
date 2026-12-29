@@ -3,7 +3,7 @@ import { closeSync, openSync, writeSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { format, parseArgs } from "node:util";
-import { evaluateMetricTargets } from "@swooper/mapgen-metrics";
+import { evaluateMetricTargets } from "@civ7/mapgen-metrics";
 import { admitStandardMapConfig, canonicalMapConfigDigest, type StandardMapConfigEnvelope } from "../maps/configs/canonical.js";
 import { captureStandardMapScenario, type StandardMapCapture } from "../recipes/standard/metrics/capture.js";
 import { measureStandardMapCapture } from "../recipes/standard/metrics/sample.js";

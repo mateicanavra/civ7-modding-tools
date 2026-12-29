@@ -1,6 +1,6 @@
+import { snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
 import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { snapshotLaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
-import { snapshotMapConfigEnvelope } from "@swooper/mapgen-config";
 import type {
   Current,
   Diagnostics,

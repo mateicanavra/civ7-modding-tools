@@ -1,5 +1,5 @@
-import type { MapConfigEnvelope } from "@swooper/mapgen-config";
-import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 import { create } from "zustand";
 import { type PersistStorage, persist, type StorageValue } from "zustand/middleware";
 import { normalizeCiv7WorldSettings } from "../features/civ7Setup/mapSizes";

@@ -1,4 +1,4 @@
-import { type Static, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/schema";
+import { type Static, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/schema";
 
 /** Closed static terrain/biome compatibility grids supplied by the recipe, not native feasibility. */
 export const WetlandTerrainBiomeCompatibilityMasksSchema = Type.Object(

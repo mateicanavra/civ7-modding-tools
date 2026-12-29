@@ -1,5 +1,5 @@
-import { quantizeU8 } from "@swooper/mapgen-core/lib/math";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { quantizeU8 } from "@civ7/mapgen-core/lib/math";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import { EVENT_TYPE } from "../../../model/atoms/tectonic-event.schema.js";
 import type { TectonicProvenanceFields } from "../../../model/atoms/tectonic-provenance-fields.schema.js";
 import {

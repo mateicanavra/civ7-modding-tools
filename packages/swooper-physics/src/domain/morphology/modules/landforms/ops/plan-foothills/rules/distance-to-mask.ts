@@ -1,4 +1,4 @@
-import { forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
+import { forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
 
 /**
  * Computes a discrete hex-grid distance-to-mask field up to `maxDistance` steps.

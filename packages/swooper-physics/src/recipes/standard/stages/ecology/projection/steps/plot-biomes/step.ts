@@ -1,6 +1,6 @@
 import * as ecology from "../../../../../../../domain/ecology/index.js";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { clampU8 } from "@swooper/mapgen-core/lib/math";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { clampU8 } from "@civ7/mapgen-core/lib/math";
 import { measureStandardBiomeProjection } from "../../../../../metrics/families/ecology-projection.js";
 import {
   defineStandardVizCategoryMeta,

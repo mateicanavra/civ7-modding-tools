@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import coldHydromorphicDefinition from "./strategies/cold-hydromorphic/config.js";
 
 /** Scores cold hydromorphic land from atmospheric moisture, freeze, and temperature. Every implementation shares this admitted input and output boundary. */

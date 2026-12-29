@@ -1,4 +1,4 @@
-import { quantizeU8 } from "@swooper/mapgen-core/lib/math";
+import { quantizeU8 } from "@civ7/mapgen-core/lib/math";
 import type { TectonicHistoryEra } from "../../../model/atoms/tectonic-history-era.schema.js";
 
 type TectonicEraInput = {

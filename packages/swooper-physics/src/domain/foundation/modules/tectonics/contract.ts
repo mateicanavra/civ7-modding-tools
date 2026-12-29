@@ -1,4 +1,4 @@
-import { defineDomainSubdomain } from "@swooper/mapgen-core/authoring/contracts";
+import { defineDomainSubdomain } from "@civ7/mapgen-core/authoring/contracts";
 
 import ComputeEraPlateMembershipContract from "./ops/compute-era-plate-membership/contract.js";
 import ComputeEraTectonicFieldsContract from "./ops/compute-era-tectonic-fields/contract.js";

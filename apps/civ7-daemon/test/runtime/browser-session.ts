@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
-import { isMapConfigEnvelope } from "@swooper/mapgen-config";
+import { isMapConfigEnvelope } from "@civ7/mapgen-config";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
 import { sharedFixture } from "./shared.js";

@@ -1,4 +1,4 @@
-import { collectMaskComponentsOddQ } from "@swooper/mapgen-core/lib/grid";
+import { collectMaskComponentsOddQ } from "@civ7/mapgen-core/lib/grid";
 import {
   type ComponentMetricSummary,
   type CountMetric,
@@ -7,7 +7,7 @@ import {
   measureMetricCount,
   summarizeMetricComponents,
   summarizeNumericMetrics,
-} from "@swooper/mapgen-metrics";
+} from "@civ7/mapgen-metrics";
 
 import type { StandardMapCapture } from "../capture.js";
 import {

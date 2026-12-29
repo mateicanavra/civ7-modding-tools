@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { createMockAdapter } from "@civ7/adapter/testing";
 import { artifacts as morphologyErosionArtifacts } from "../../../src/domain/morphology/modules/erosion/artifacts/index.js";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
 import { runStandardRecipeTestMap } from "./fixtures/standard-recipe.js";
 
 describe("standard recipe RNG authority", () => {

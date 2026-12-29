@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { evaluateMetricTargets } from "@swooper/mapgen-metrics";
+import { evaluateMetricTargets } from "@civ7/mapgen-metrics";
 
 import { EARTHLIKE_CLIMATE_STRUCTURE_TARGET } from "../../../../../../src/recipes/standard/metrics/targets/hydrology.js";
 import { EARTHLIKE_CLIMATE_BIOME_STRUCTURE_TARGET } from "../../../../../../src/recipes/standard/metrics/targets/ecology.js";

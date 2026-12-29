@@ -1,8 +1,8 @@
 import type { ResourceCatalogEntry } from "@civ7/adapter";
 import { artifacts as placementWonderArtifacts } from "../../../domain/placement/modules/wonders/artifacts/index.js";
-import type { ArtifactValueOf, DeepReadonly } from "@swooper/mapgen-core/authoring";
-import { fnv1a32StringHex } from "@swooper/mapgen-core/lib/hash";
-import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
+import type { ArtifactValueOf, DeepReadonly } from "@civ7/mapgen-core/authoring";
+import { fnv1a32StringHex } from "@civ7/mapgen-core/lib/hash";
+import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import {
   type StandardNaturalWonderPlacementOutcome,
   summarizeNaturalWonderPlacementOutcomes,

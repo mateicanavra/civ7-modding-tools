@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
 import morphology from "../../../../../../src/domain/morphology/router.js";
-import { collectMaskComponentsOddQ, forEachHexNeighborOddQ } from "@swooper/mapgen-core/lib/grid";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+import { collectMaskComponentsOddQ, forEachHexNeighborOddQ } from "@civ7/mapgen-core/lib/grid";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 
 const { planRidges } = morphology.landforms.ops;
 

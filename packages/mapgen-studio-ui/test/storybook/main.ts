@@ -46,7 +46,7 @@ const config: StorybookConfig = {
     const selfAlias = {
       // Exact match only — subpath imports (`./types` is types-only and never
       // resolved at runtime) must not be rewritten under src/index.ts.
-      find: /^@swooper\/mapgen-studio-ui$/,
+      find: /^@civ7\/mapgen-studio-ui$/,
       replacement: fileURLToPath(new URL("../../src/index.ts", import.meta.url)),
     };
     const existingAlias = viteConfig.resolve.alias;

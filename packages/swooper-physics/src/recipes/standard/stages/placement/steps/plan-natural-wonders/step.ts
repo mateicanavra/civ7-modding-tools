@@ -4,7 +4,7 @@ import {
   NATURAL_WONDER_CATALOG,
   NO_FEATURE_TYPE,
 } from "@civ7/map-policy";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import type { IsEqual } from "type-fest";
 import {
   measureStandardNaturalWonderPlanInput,

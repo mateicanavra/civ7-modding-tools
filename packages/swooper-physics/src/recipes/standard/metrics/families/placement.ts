@@ -2,13 +2,13 @@ import {
   getHexNeighborIndicesOddQ,
   getHexRadiusIndicesOddQ,
   hexDistanceOddQPeriodicX,
-} from "@swooper/mapgen-core/lib/grid";
+} from "@civ7/mapgen-core/lib/grid";
 import {
   type CountMetric,
   measureMetricCount,
   type NumericMetricSummary,
   summarizeNumericMetrics,
-} from "@swooper/mapgen-metrics";
+} from "@civ7/mapgen-metrics";
 import type { NonEmptyTuple } from "type-fest";
 
 import type { StandardMapCapture } from "../capture.js";

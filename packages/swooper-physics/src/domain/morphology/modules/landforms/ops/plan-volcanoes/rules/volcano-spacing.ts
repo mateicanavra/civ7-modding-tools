@@ -1,4 +1,4 @@
-import { hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
+import { hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
 
 /**
  * Reports whether a candidate preserves the authored wrapped-hex spacing from every placement.

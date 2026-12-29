@@ -47,7 +47,7 @@ civ7 mapgen diagnostics dump --map-size MAPSIZE_STANDARD --map-seed 1337 --game-
 Notes:
 - Canonical deploy-equivalent builds use Nx from repo root (see `nx run mapgen-studio:dev` / `nx run mapgen-studio:build`).
 - The `mapgen` CLI topic owns argument admission and presentation; Swooper and
-  `@swooper/mapgen-diagnostics` retain recipe and evidence behavior.
+  `@civ7/mapgen-diagnostics` retain recipe and evidence behavior.
 - `--map-size` accepts an official Civ7 map-size id and defaults to
   `MAPSIZE_STANDARD`; `--map-seed`, `--game-seed`, and the ordered `--players`
   list are required. For a negative signed seed, use `--map-seed=-1337` or
@@ -83,7 +83,7 @@ both the trace sink and visualization facet sink and reports facet failures on s
 
 ## Workflow: inspect a dump
 
-Use the Swooper commands, backed by `@swooper/mapgen-diagnostics`, against the run directory:
+Use the Swooper commands, backed by `@civ7/mapgen-diagnostics`, against the run directory:
 
 ```bash
 civ7 mapgen diagnostics list <runDir> --prefix hydrology.

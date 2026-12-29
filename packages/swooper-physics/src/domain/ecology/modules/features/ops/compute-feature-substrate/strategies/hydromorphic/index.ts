@@ -1,5 +1,5 @@
 import { isAnyRiverClass } from "../../../../../../../hydrology/modules/hydrography/model/policy/river-class.js";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 
 import Contract from "../../contract.js";
 import {

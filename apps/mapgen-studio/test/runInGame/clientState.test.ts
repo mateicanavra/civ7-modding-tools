@@ -1,4 +1,4 @@
-import { serializeMapConfigEnvelope } from "@swooper/mapgen-config";
+import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { describe, expect, it } from "vitest";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import {

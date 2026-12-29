@@ -1,7 +1,7 @@
 /* ============================================================================
    MapGen Studio — app stylesheet (Tailwind v4, CSS-first).
 
-   The design system moved to @swooper/mapgen-studio-ui (B2): the package's
+   The design system moved to @civ7/mapgen-studio-ui (B2): the package's
    theme.css is the ONE owner of the token palette + globals (dark-default
    `:root, .dark` + `.light` re-skin — the app sets an explicit theme class on
    <html> pre-paint in index.html and post-hydration in StudioProviders), and
@@ -24,8 +24,8 @@
 @import "tailwindcss" source(none);
 @source "./";
 @import "tw-animate-css";
-@import "@swooper/mapgen-studio-ui/theme.css";
-@import "@swooper/mapgen-studio-ui/fonts.css";
+@import "@civ7/mapgen-studio-ui/theme.css";
+@import "@civ7/mapgen-studio-ui/fonts.css";
 
 @source "../../../../../packages/mapgen-studio-ui/src";
 @source not "../../../../../packages/mapgen-studio-ui/src/**/*.stories.{tsx,ts}";

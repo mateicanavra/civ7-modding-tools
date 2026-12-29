@@ -1,5 +1,5 @@
 {
-  "pkg": "@swooper/mapgen-studio-ui",
+  "pkg": "@civ7/mapgen-studio-ui",
   "globalName": "MapGenStudio",
   "projectId": "531d158d-a7f6-41cb-87a4-f0f8a5e521b0",
   "shape": "storybook",

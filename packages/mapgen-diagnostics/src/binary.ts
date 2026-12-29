@@ -1,6 +1,6 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
-import { assertVizBinaryByteLength, type VizScalarFormat } from "@swooper/mapgen-viz";
+import { assertVizBinaryByteLength, type VizScalarFormat } from "@civ7/mapgen-viz";
 import type { PathVizGridLayer, PathVizManifest } from "./evidence.js";
 
 /** Stable manifest inventory row printed by layer-listing and cross-run diagnostic commands. */

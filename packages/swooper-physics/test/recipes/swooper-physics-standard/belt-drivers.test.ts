@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { buildRecipeDag } from "@swooper/mapgen-core/authoring";
+import { buildRecipeDag } from "@civ7/mapgen-core/authoring";
 import { artifacts as projection } from "../../../src/domain/foundation/modules/projection/artifacts/index.js";
 import { artifacts as terrain } from "../../../src/domain/morphology/modules/terrain/artifacts/index.js";
 import { standardStageContractManifest } from "../../../src/recipes/standard/contract-manifest.js";

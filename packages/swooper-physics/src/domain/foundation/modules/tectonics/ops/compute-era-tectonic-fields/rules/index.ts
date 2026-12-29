@@ -1,10 +1,10 @@
-import { quantizeI8Symmetric, quantizeU8, wrapDeltaPeriodic } from "@swooper/mapgen-core/lib/math";
+import { quantizeI8Symmetric, quantizeU8, wrapDeltaPeriodic } from "@civ7/mapgen-core/lib/math";
 import {
   type CsrPointMesh2D,
   meanMeshEdgeLength,
   selectMeshNeighborByVectorProjection,
-} from "@swooper/mapgen-core/lib/mesh";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
+} from "@civ7/mapgen-core/lib/mesh";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
 import type { TectonicEraFields } from "../../../model/atoms/tectonic-era-fields.schema.js";
 import { EVENT_TYPE, type TectonicEvent } from "../../../model/atoms/tectonic-event.schema.js";
 

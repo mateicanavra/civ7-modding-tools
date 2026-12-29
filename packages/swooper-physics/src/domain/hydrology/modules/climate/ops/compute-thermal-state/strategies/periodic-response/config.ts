@@ -1,4 +1,4 @@
-import { defineStrategy, Type } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStrategy, Type } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Frozen inland empirical response, with explicit annual offset and existing model-relief/bounds controls. */
 export default defineStrategy({

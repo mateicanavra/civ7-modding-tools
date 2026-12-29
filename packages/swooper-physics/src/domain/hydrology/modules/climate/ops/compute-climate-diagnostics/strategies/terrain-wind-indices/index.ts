@@ -1,6 +1,6 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { estimateDivergenceOddQ } from "@swooper/mapgen-core/lib/grid";
-import { clamp01 } from "@swooper/mapgen-core/lib/math";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { estimateDivergenceOddQ } from "@civ7/mapgen-core/lib/grid";
+import { clamp01 } from "@civ7/mapgen-core/lib/math";
 
 import { computeDistanceToWater } from "../../../../model/rules/coastal-distance.js";
 import { upwindBarrierDistance } from "../../../../model/rules/wind-sampling.js";

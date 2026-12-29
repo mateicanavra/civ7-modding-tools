@@ -12,7 +12,7 @@ language js(typescript)
 
 or {
   program(statements=$body) where {
-    ! $body <: contains `import { createDomainRouter } from "@swooper/mapgen-core/authoring"`
+    ! $body <: contains `import { createDomainRouter } from "@civ7/mapgen-core/authoring"`
   },
   program(statements=$body) where {
     ! $body <: contains `import contract from "./contract.js"`
@@ -35,7 +35,7 @@ or {
   program(statements=$body) where {
     $body <: some $statement where {
       ! $statement <: or {
-        `import { createDomainRouter } from "@swooper/mapgen-core/authoring"`,
+        `import { createDomainRouter } from "@civ7/mapgen-core/authoring"`,
         `import contract from "./contract.js"`,
         `import $module from $source` where {
           $source <: r"^[\"']\./modules/[a-z0-9]+(?:-[a-z0-9]+)*/router\.js[\"']$"
@@ -52,7 +52,7 @@ or {
 
 ```typescript
 // @filename: packages/example-mod/src/domain/geology/router.ts
-import { createDomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import tectonics from "./modules/tectonics/router.js";
 
@@ -61,7 +61,7 @@ export default geology;
 export { tectonics };
 
 // @filename: packages/example-mod/src/domain/weather/router.ts
-import { createDomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import climate from "./climate/router.js";
 
@@ -73,7 +73,7 @@ export default weather;
 
 ```typescript
 // @filename: packages/example-mod/src/domain/geology/router.ts
-import { createDomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import tectonics from "./modules/tectonics/router.js";
 

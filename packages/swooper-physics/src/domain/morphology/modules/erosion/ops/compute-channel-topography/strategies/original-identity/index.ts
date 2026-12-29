@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import ComputeChannelTopographyContract from "../../contract.js";
 import { sealChannelTopography } from "../../rules/index.js";
 import StrategyDefinition from "./config.js";

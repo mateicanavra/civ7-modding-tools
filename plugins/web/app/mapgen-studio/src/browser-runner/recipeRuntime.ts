@@ -5,7 +5,7 @@ import type {
   Civ7MapOptionDescriptor,
   Civ7PlayerOptionDescriptor,
 } from "@civ7/map-policy/setup";
-import type { RecipeModule } from "@swooper/mapgen-core/authoring";
+import type { RecipeModule } from "@civ7/mapgen-core/authoring";
 import standardRecipe, {
   type Civ7SetupOptionEvidence,
   type Civ7SetupOptionEvidenceForDescriptors,

@@ -1,7 +1,7 @@
 import type { OfficialResourceType } from "@civ7/map-policy";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { hexDistanceOddQPeriodicX } from "@swooper/mapgen-core/lib/grid";
-import { fnv1a32String } from "@swooper/mapgen-core/lib/hash";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { hexDistanceOddQPeriodicX } from "@civ7/mapgen-core/lib/grid";
+import { fnv1a32String } from "@civ7/mapgen-core/lib/hash";
 import type { ResourceRegionMinimumRequirement } from "../../../../../../model/atoms/region-minimum-requirement.schema.js";
 import {
   admitsQualifyingLandmassDensityChange,

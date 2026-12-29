@@ -1,4 +1,4 @@
-import { clamp01 } from "@swooper/mapgen-core";
+import { clamp01 } from "@civ7/mapgen-core";
 import type { BiomeSymbol } from "../../../../../model/atoms/index.js";
 
 /**

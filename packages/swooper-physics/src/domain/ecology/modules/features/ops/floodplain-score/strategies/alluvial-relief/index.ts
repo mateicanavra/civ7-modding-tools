@@ -1,7 +1,7 @@
-import { clamp01 } from "@swooper/mapgen-core";
-import { createStrategy } from "@swooper/mapgen-core/authoring";
-import { forEachHexNeighborOddQ, getHexNeighborIndicesOddQ } from "@swooper/mapgen-core/lib/grid";
-import { PerlinNoise } from "@swooper/mapgen-core/lib/noise";
+import { clamp01 } from "@civ7/mapgen-core";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
+import { forEachHexNeighborOddQ, getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
+import { PerlinNoise } from "@civ7/mapgen-core/lib/noise";
 import { BIOME_SYMBOL_TO_INDEX } from "../../../../../../model/atoms/index.js";
 
 import Contract from "../../contract.js";

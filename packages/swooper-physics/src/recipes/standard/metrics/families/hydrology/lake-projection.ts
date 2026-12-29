@@ -1,5 +1,5 @@
-import { collectMaskComponentsOddQ } from "@swooper/mapgen-core/lib/grid";
-import { summarizeMetricComponents } from "@swooper/mapgen-metrics";
+import { collectMaskComponentsOddQ } from "@civ7/mapgen-core/lib/grid";
+import { summarizeMetricComponents } from "@civ7/mapgen-metrics";
 import { type Static, Type } from "typebox";
 
 const ComponentSummarySchema = Type.Object(

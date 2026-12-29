@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { evaluateMetricTargets } from "@swooper/mapgen-metrics";
+import { evaluateMetricTargets } from "@civ7/mapgen-metrics";
 
 import { measureStandardReliefCoherence } from "../../../../../../src/recipes/standard/metrics/families/relief-coherence.js";
 import {

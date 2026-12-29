@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { createMockAdapter } from "@civ7/adapter/testing";
-import { admitMapSetup, createMapContext, deriveStepSeed } from "@swooper/mapgen-core";
-import { readArtifact } from "@swooper/mapgen-core/authoring";
-import { BOUNDARY_TYPE } from "@swooper/mapgen-core/lib/plates";
-import { buildStepTestDependencies, publishTestArtifact, withMapContextExecutionForTest } from "@swooper/mapgen-core/testing";
+import { admitMapSetup, createMapContext, deriveStepSeed } from "@civ7/mapgen-core";
+import { readArtifact } from "@civ7/mapgen-core/authoring";
+import { BOUNDARY_TYPE } from "@civ7/mapgen-core/lib/plates";
+import { buildStepTestDependencies, publishTestArtifact, withMapContextExecutionForTest } from "@civ7/mapgen-core/testing";
 import { artifacts as foundationArtifacts } from "../../../../../../src/domain/foundation/modules/projection/artifacts/index.js";
 import { artifacts as hydrographyArtifacts } from "../../../../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
 import { artifacts as coastsArtifacts } from "../../../../../../src/domain/morphology/modules/coasts/artifacts/index.js";

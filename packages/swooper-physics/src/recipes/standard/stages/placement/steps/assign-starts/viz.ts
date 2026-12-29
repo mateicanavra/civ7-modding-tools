@@ -1,7 +1,7 @@
 import placement from "../../../../../../domain/placement/index.js";
 import { artifacts as placementStartArtifacts } from "../../../../../../domain/placement/modules/starts/artifacts/index.js";
-import type { ArtifactReadValueOf, DeepReadonly, Static } from "@swooper/mapgen-core/authoring";
-import type { VizProjection, VizRgbaColor } from "@swooper/mapgen-viz";
+import type { ArtifactReadValueOf, DeepReadonly, Static } from "@civ7/mapgen-core/authoring";
+import type { VizProjection, VizRgbaColor } from "@civ7/mapgen-viz";
 import {
   buildPlacementPointBuffers,
   definePlacementVizCategoryMeta,

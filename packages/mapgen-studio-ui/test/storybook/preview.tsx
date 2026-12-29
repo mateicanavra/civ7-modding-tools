@@ -13,8 +13,8 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "../../src/styles/index.css";
 
+import { TooltipProvider } from "@civ7/mapgen-studio-ui";
 import type { Decorator, Preview } from "@storybook/react-vite";
-import { TooltipProvider } from "@swooper/mapgen-studio-ui";
 import type { ReactNode } from "react";
 
 /**

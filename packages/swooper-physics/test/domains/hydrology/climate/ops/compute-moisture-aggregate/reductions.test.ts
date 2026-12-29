@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { OperationInputAdmissionError } from "@swooper/mapgen-core/authoring";
+import { OperationInputAdmissionError } from "@civ7/mapgen-core/authoring";
 import hydrology from "../../../../../../src/domain/hydrology/router.js";
 
 const op = hydrology.climate.ops.computeMoistureAggregate;

@@ -2,7 +2,7 @@ import {
   isMapConfigEnvelope,
   serializeMapConfigEnvelope,
   snapshotMapConfigEnvelope,
-} from "@swooper/mapgen-config";
+} from "@civ7/mapgen-config";
 import { describe, expect, it } from "vitest";
 import {
   createDefaultCiv7StudioSetupConfig,

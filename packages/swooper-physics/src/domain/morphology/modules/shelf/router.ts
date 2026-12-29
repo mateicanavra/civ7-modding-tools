@@ -1,4 +1,4 @@
-import { createDomainSubdomainRouter } from "@swooper/mapgen-core/authoring";
+import { createDomainSubdomainRouter } from "@civ7/mapgen-core/authoring";
 import contract from "./contract.js";
 import computeShelfMask from "./ops/compute-shelf-mask/index.js";
 

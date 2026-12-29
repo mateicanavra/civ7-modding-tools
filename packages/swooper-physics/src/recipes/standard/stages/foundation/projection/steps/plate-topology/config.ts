@@ -1,6 +1,6 @@
 import foundation from "../../../../../../../domain/foundation/index.js";
 import { artifacts as projectionArtifacts } from "../../../../../../../domain/foundation/modules/projection/artifacts/index.js";
-import { defineStep } from "@swooper/mapgen-core/authoring/contracts";
+import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /**
  * Defines the projection-adjacent summary from tile-space plate IDs into whole-plate

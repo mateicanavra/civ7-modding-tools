@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { runAdmittedOperationForTest } from "@swooper/mapgen-core/testing";
+import { runAdmittedOperationForTest } from "@civ7/mapgen-core/testing";
 
 import hydrology from "../../../../../../src/domain/hydrology/router.js";
 

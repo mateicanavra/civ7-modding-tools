@@ -1,4 +1,4 @@
-import type { AppHeaderSetupState } from "@swooper/mapgen-studio-ui";
+import type { AppHeaderSetupState } from "@civ7/mapgen-studio-ui";
 import { useCallback, useMemo } from "react";
 
 import {

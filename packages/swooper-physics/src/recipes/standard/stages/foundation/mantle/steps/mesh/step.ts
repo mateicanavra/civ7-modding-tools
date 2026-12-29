@@ -1,6 +1,6 @@
-import { ctxRandom, ctxRandomLabel } from "@swooper/mapgen-core";
-import { createStep } from "@swooper/mapgen-core/authoring";
-import { buildNeighborSegments, defineVizMeta, interleaveXY } from "@swooper/mapgen-viz";
+import { ctxRandom, ctxRandomLabel } from "@civ7/mapgen-core";
+import { createStep } from "@civ7/mapgen-core/authoring";
+import { buildNeighborSegments, defineVizMeta, interleaveXY } from "@civ7/mapgen-viz";
 import { defineStandardVizMeta } from "../../../../../viz.js";
 import { config } from "./config.js";
 

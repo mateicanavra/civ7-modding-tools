@@ -1,4 +1,4 @@
-import { defineOp, Type, TypedArraySchemas } from "@swooper/mapgen-core/authoring/contracts";
+import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
 import { SolarHarmonicsSchema } from "../../model/atoms/solar-harmonics.schema.js";
 import periodicResponseDefinition from "./strategies/periodic-response/config.js";
 

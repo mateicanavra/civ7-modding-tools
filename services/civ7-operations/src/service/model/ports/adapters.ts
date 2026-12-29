@@ -1,3 +1,4 @@
+import type { MapConfigEnvelope, MapConfigId } from "@civ7/mapgen-config";
 import type {
   RunCorrelation,
   StudioRunGenerationManifestInput,
@@ -6,7 +7,6 @@ import type {
 import type { RunInGameExactAuthorshipEvidence } from "@civ7/studio-run-workspace/authorship-evidence";
 import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
 import type { RunInGameMaterializationStatus } from "@civ7/studio-run-workspace/materialization-evidence";
-import type { MapConfigEnvelope, MapConfigId } from "@swooper/mapgen-config";
 
 // The daemon selects these opaque identities. Source scopes map recovery only.
 // Switching source never grants another writer on the same installation or game.

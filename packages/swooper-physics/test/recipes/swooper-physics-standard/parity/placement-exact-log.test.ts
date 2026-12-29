@@ -4,12 +4,12 @@ import {
   requireResourceRuntimeId,
   resolveResourceRuntimeIds,
 } from "@civ7/map-policy";
-import { fnv1a32StringHex } from "@swooper/mapgen-core/lib/hash";
+import { fnv1a32StringHex } from "@civ7/mapgen-core/lib/hash";
 import {
   BOUNDED_JSON_LOG_MAX_LINE_LENGTH,
   decodeBoundedJsonLogSeries,
   encodeBoundedJsonLogLines,
-} from "@swooper/mapgen-core/lib/log";
+} from "@civ7/mapgen-core/lib/log";
 import { measureStandardResourcePlacement } from "../../../../src/recipes/standard/metrics/families/placement/resource-placement.js";
 import {
   emitStandardNaturalWonderPlacementExactLog,

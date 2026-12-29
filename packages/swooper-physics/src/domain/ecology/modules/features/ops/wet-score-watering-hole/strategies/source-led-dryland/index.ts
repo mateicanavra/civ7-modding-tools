@@ -1,4 +1,4 @@
-import { createStrategy } from "@swooper/mapgen-core/authoring";
+import { createStrategy } from "@civ7/mapgen-core/authoring";
 import { scoreDrylandWaterpoint } from "../../../../model/policy/dryland-waterpoint-score.js";
 import Contract from "../../contract.js";
 import StrategyDefinition from "./config.js";

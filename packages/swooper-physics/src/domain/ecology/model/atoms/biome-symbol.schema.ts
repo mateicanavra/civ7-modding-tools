@@ -1,4 +1,4 @@
-import { Type } from "@swooper/mapgen-core/authoring/schema";
+import { Type } from "@civ7/mapgen-core/authoring/schema";
 
 /** Stable ordinal order used by biome-index artifacts and visual projections. */
 export const BIOME_SYMBOL_ORDER = [

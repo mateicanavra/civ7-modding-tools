@@ -1,6 +1,6 @@
 import type { PlotEffectKey } from "@civ7/map-policy";
 import type { PlotEffectIntentKey } from "../../../../../../../domain/ecology/modules/plot-effects/model/atoms/index.js";
-import { createStep } from "@swooper/mapgen-core/authoring";
+import { createStep } from "@civ7/mapgen-core/authoring";
 import { defineStandardVizCategoryMeta } from "../../../../../viz.js";
 import { PLOT_EFFECT_PROJECTION_POLICY } from "../../model/policy/plot-effect-projection.js";
 import { config } from "./config.js";

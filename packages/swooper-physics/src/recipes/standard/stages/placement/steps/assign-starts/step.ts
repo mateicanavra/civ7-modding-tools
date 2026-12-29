@@ -1,13 +1,13 @@
 import { collectNaturalWonderPlotIndices, WATER_CLASS_COAST } from "@civ7/map-policy";
 import placement from "../../../../../../domain/placement/index.js";
 import { artifacts as placementStartArtifacts } from "../../../../../../domain/placement/modules/starts/artifacts/index.js";
-import type { MapContext } from "@swooper/mapgen-core";
+import type { MapContext } from "@civ7/mapgen-core";
 import {
   type ArtifactValueOf,
   createStep,
   type DeepReadonly,
   type Static,
-} from "@swooper/mapgen-core/authoring";
+} from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 import { projectStartAssignmentViz } from "./viz.js";
 import { deriveResolvedCoastProjection } from "../../../../water-surface-parity.js";
