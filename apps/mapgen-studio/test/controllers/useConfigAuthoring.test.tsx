@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { act, renderHook } from "@testing-library/react";
 import type { ChangeEvent } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./_setup";
 import { type UseConfigAuthoringArgs, useConfigAuthoring } from "@/app/hooks/useConfigAuthoring";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import { getRecipeArtifacts } from "@/recipes/catalog";
+import { useAuthoringStore } from "@/stores/authoringStore";
 
 const defaultConfig = getRecipeDefaultCanonicalConfig("standard");
 
@@ -24,14 +26,166 @@ function setup(canonicalConfig: MapConfigEnvelope = defaultConfig) {
   return { ...view, args };
 }
 
-function importEvent(text: string): ChangeEvent<HTMLInputElement> {
+function importEvent(text: string | Promise<string> | null): ChangeEvent<HTMLInputElement> {
   return {
     target: {
-      files: [{ text: async () => text }],
+      files: text === null ? [] : [{ text: async () => text }],
       value: "selected.config.json",
     },
   } as unknown as ChangeEvent<HTMLInputElement>;
 }
+
+function heldFile() {
+  let resolve!: (text: string) => void;
+  let reject!: (error: Error) => void;
+  const event = importEvent(
+    new Promise<string>((yes, no) => {
+      resolve = yes;
+      reject = no;
+    })
+  );
+  return { event, resolve, reject };
+}
+
+describe("import into the live draft", () => {
+  const initial = useAuthoringStore.getState();
+  const a = JSON.stringify({ ...defaultConfig, name: "Earlier file" });
+  const b = { ...defaultConfig, name: "Later file" };
+
+  afterEach(() => {
+    useAuthoringStore.setState(initial, true);
+  });
+
+  function editor() {
+    const toast = vi.fn();
+    const hook = renderHook(() => useConfigAuthoring({ ...useAuthoringStore(), toast }));
+    return { ...hook, toast };
+  }
+
+  it.each(["edit", "seed", "same-ID project", "Save As"])(
+    "keeps a newer %s and its Save target before the next render",
+    async (change) => {
+      const { result, toast } = editor();
+      const file = heldFile();
+      const done = result.current.importFile(file.event);
+      await act(async () => {
+        if (change === "edit") {
+          result.current.setPipelineConfig(
+            getRecipeArtifacts("standard").catalogConfigs[0]!.config
+          );
+        } else if (change === "seed") {
+          initial.setSeed("5030");
+        } else if (change === "same-ID project") {
+          initial.installCanonicalConfig(initial.canonicalConfig, initial.canonicalConfig);
+        } else {
+          const saved = { ...defaultConfig, id: "copy", name: "Copy" };
+          const edited = getRecipeArtifacts("standard").catalogConfigs[0]!;
+          initial.installCanonicalConfig({ ...saved, config: edited.config }, saved);
+        }
+        const changed = useAuthoringStore.getState();
+        expect(changed).not.toBe(initial);
+        file.resolve(a);
+        await done;
+        expect(useAuthoringStore.getState()).toBe(changed);
+      });
+      expect(toast).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("draft"), {
+        variant: "info",
+      });
+    }
+  );
+
+  it.each(["pending", "valid", "invalid", "unreadable"])(
+    "discards an older file even when a newer selection is %s",
+    async (state) => {
+      const { result, toast } = editor();
+      const first = heldFile();
+      const second = heldFile();
+      const older = result.current.importFile(first.event);
+      const newer = result.current.importFile(second.event);
+      await act(async () => {
+        if (state === "unreadable") second.reject(new Error("private details"));
+        if (state === "invalid") second.resolve("{");
+        if (state === "valid") second.resolve(JSON.stringify(b));
+        if (state !== "pending") await newer;
+        const before = useAuthoringStore.getState();
+        const messages = toast.mock.calls.length;
+        first.resolve(a);
+        await older;
+        expect(useAuthoringStore.getState()).toBe(before);
+        expect(toast).toHaveBeenCalledTimes(messages);
+        if (state === "pending") {
+          second.resolve(JSON.stringify(b));
+          await newer;
+        }
+      });
+      expect(useAuthoringStore.getState().canonicalConfig).toEqual(
+        state === "valid" || state === "pending" ? b : initial.canonicalConfig
+      );
+    }
+  );
+
+  it("reports only the current read failure and allows retry after clearing the input", async () => {
+    const { result, toast } = editor();
+    const file = heldFile();
+    const older = result.current.importFile(file.event);
+    expect(file.event.target.value).toBe("");
+    const latest = result.current.importFile(
+      importEvent(Promise.reject(new Error("private path")))
+    );
+    await latest;
+    file.reject(new Error("superseded"));
+    await older;
+    expect(useAuthoringStore.getState()).toBe(initial);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      "Could not read the config file. Check that it is accessible and try again.",
+      { variant: "error" }
+    );
+    await act(() => result.current.importFile(importEvent(JSON.stringify(b))));
+    expect(useAuthoringStore.getState().canonicalConfig).toEqual(b);
+  });
+
+  it("ignores cancellation and installs the selected file once with its own baseline", async () => {
+    initial.setSeed("5029");
+    initial.setGameSeed("5030");
+    initial.installCanonicalConfig(defaultConfig, defaultConfig);
+    const before = useAuthoringStore.getState();
+    const { result, toast } = editor();
+    const file = heldFile();
+    const done = result.current.importFile(file.event);
+    await result.current.importFile(importEvent(null));
+    expect(useAuthoringStore.getState()).toBe(before);
+    await act(async () => {
+      file.resolve(JSON.stringify(b));
+      await done;
+    });
+    const after = useAuthoringStore.getState();
+    expect(after).toMatchObject({
+      canonicalConfig: b,
+      baselineConfig: b.config,
+      startingCopy: { digest: canonicalValueDigest(b), mustExist: false },
+      documentGeneration: before.documentGeneration + 1,
+      authoringRevision: before.authoringRevision + 1,
+      seed: "5029",
+      gameSeed: "5030",
+    });
+    expect(after.setupConfig).toBe(before.setupConfig);
+    expect(after.worldSettings).toBe(before.worldSettings);
+    expect(Object.isFrozen(after.canonicalConfig)).toBe(true);
+    expect(toast).toHaveBeenCalledExactlyOnceWith("Config imported", { variant: "success" });
+  });
+
+  it.each(["resolve", "reject"])("drops a read after unmount (%s)", async (outcome) => {
+    const { result, unmount, toast } = editor();
+    const file = heldFile();
+    const done = result.current.importFile(file.event);
+    unmount();
+    if (outcome === "resolve") file.resolve(a);
+    else file.reject(new Error("private details"));
+    await done;
+    expect(useAuthoringStore.getState()).toBe(initial);
+    expect(toast).not.toHaveBeenCalled();
+  });
+});
 
 function selectBundled(result: ReturnType<typeof setup>["result"], id: string) {
   act(() => result.current.mapPicker.onOpenChange(true));

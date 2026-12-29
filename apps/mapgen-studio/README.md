@@ -23,6 +23,13 @@ to see newer files. Opening a copy writes nothing. Studio remembers the
 version you opened, including the name and description. If an earlier
 Save timed out, use **Check status** for that request before saving again.
 
+**Import…** replaces the draft with a complete config file and keeps your
+seeds and setup. If you select another file while the first is loading,
+only the latest selection can open. Cancelling the file picker leaves a
+pending import alone. If you edit the draft, change a seed or open another
+map during the read, Studio keeps your newer work. Select the file again
+if you still want to replace the draft.
+
 ## UI components and Storybook
 
 The studio's presentational surface is
