@@ -376,6 +376,12 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
     ]);
     expect(JSON.stringify(toast.mock.calls)).not.toContain("private-wire-sentinel");
     unmount();
+    await useAuthoringStore.persist.rehydrate();
+    expect(useAuthoringStore.getState()).toMatchObject({
+      canonicalConfig: draft,
+      baselineConfig: initial.config,
+      startingCopy: { digest: canonicalValueDigest(initial), mustExist: true },
+    });
   }
 );
 
@@ -405,6 +411,86 @@ function renderSaveEditor() {
   result.current.save.reconcileSaveDeploy(current);
   return { result, current, toast };
 }
+
+it.each([false, true])(
+  "compares Current after reload with the opened project (edited %s)",
+  async (edit) => {
+    const opened = getRecipeArtifacts("standard").catalogConfigs.find(
+      (map) => map.id === "swooper-earthlike"
+    )!;
+    const draft = edit
+      ? replaceCanonicalConfig(opened, getRecipeDefaultCanonicalConfig("standard").config)!
+      : opened;
+    if (edit) expect(draft.config).not.toEqual(opened.config);
+    useAuthoringStore.getState().installCanonicalConfig(opened, opened);
+    if (edit) useAuthoringStore.getState().setCanonicalConfig(draft);
+    await useAuthoringStore.persist.rehydrate();
+    const { result } = renderSaveEditor();
+    fetchRpc.mockImplementationOnce(async (req) =>
+      Response.json({ json: completeStatus((await req.clone().json()).json.requestId) })
+    );
+    await act(async () => result.current.save.handleSaveToCurrent());
+    expect(fetchRpc).toHaveBeenCalledOnce();
+    const request = fetchRpc.mock.calls[0]![0];
+    expect(new URL(request.url).pathname).toBe("/rpc/saveDeploy/start");
+    const { canonicalConfig, startingCopy, intent } = (await request.json()).json;
+    expect(intent).toBe("current");
+    expect(canonicalConfig).toEqual(draft);
+    expect(startingCopy).toEqual({ digest: canonicalValueDigest(opened), mustExist: true });
+  }
+);
+
+it.each(["v5", "missing", "another map", "invalid config", "invalid metadata", "unknown recipe"])(
+  "keeps edits and Save As but refuses Current with %s opening evidence",
+  async (problem) => {
+    const opened = getRecipeDefaultCanonicalConfig("standard");
+    const draft = { ...opened, description: "My edits" };
+    const editor = useAuthoringStore.getState();
+    editor.installCanonicalConfig(opened, opened);
+    editor.setCanonicalConfig(draft);
+    const snapshot = JSON.parse(window.localStorage.getItem(STUDIO_AUTHORING_STATE_KEY)!);
+    const storage = window.localStorage;
+    if (problem === "v5") {
+      delete snapshot.projectCopy;
+      snapshot.schemaVersion = 5;
+      storage.removeItem(STUDIO_AUTHORING_STATE_KEY);
+      storage.setItem("mapgen-studio.authoring-state.v5", JSON.stringify(snapshot));
+    } else {
+      if (problem === "missing") delete snapshot.projectCopy;
+      if (problem === "another map") snapshot.projectCopy.id = "another-map";
+      if (problem === "invalid config") snapshot.projectCopy.config = {};
+      if (problem === "invalid metadata") snapshot.projectCopy.name = null;
+      if (problem === "unknown recipe") snapshot.projectCopy.recipe = "unknown";
+      storage.setItem(STUDIO_AUTHORING_STATE_KEY, JSON.stringify(snapshot));
+    }
+    await useAuthoringStore.persist.rehydrate();
+    expect(useAuthoringStore.getState().canonicalConfig).toEqual(draft);
+    const edited = { ...draft, description: "Further edits" };
+    editor.setCanonicalConfig(edited);
+    await useAuthoringStore.persist.rehydrate();
+    const { result, toast } = renderSaveEditor();
+    await act(async () => result.current.save.handleSaveToCurrent());
+    expect(fetchRpc).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("Save & Deploy As"), {
+      variant: "error",
+    });
+    expect(result.current.editor.canonicalConfig).toEqual(edited);
+    expect(result.current.editor.startingCopy).toBeNull();
+    fetchRpc.mockImplementationOnce(async (req) =>
+      Response.json({ json: completeStatus((await req.clone().json()).json.requestId) })
+    );
+    await act(async () => result.current.save.handleSaveDialogConfirm({ name: "New copy" }));
+    expect(fetchRpc).toHaveBeenCalledOnce();
+    const created = (await fetchRpc.mock.calls[0]![0].json()).json;
+    expect(created.intent).toBe("create");
+    expect(created).not.toHaveProperty("startingCopy");
+    expect(created.canonicalConfig.config).toEqual(edited.config);
+    expect(result.current.editor.startingCopy).toEqual({
+      digest: canonicalValueDigest(created.canonicalConfig),
+      mustExist: true,
+    });
+  }
+);
 
 it("keeps a stale draft editable and lets the author save a new copy after a conflict", async () => {
   const opened = getRecipeDefaultCanonicalConfig("standard");
@@ -544,5 +630,15 @@ it.each(["edit", "import", "edit before deployment failure"])(
     const lookup = fetchRpc.mock.calls[1]![0];
     expect(new URL(lookup.url).pathname).toBe("/rpc/saveDeploy/status");
     expect((await lookup.json()).json).toEqual({ requestId, expected });
+    if (change === "edit") {
+      await act(async () => {
+        await useAuthoringStore.persist.rehydrate();
+      });
+      expect(result.current.editor).toMatchObject({
+        canonicalConfig,
+        baselineConfig: submitted.config,
+        startingCopy: { digest: canonicalValueDigest(start.canonicalConfig), mustExist: true },
+      });
+    }
   }
 );

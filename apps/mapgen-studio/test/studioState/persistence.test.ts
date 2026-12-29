@@ -43,6 +43,7 @@ describe("Studio authoring-state persistence", () => {
         seed: "-987654321",
         gameSeed: "-123456789",
         setupConfig,
+        projectCopy: "standalone",
         canonicalConfig,
       },
       storage
@@ -54,18 +55,20 @@ describe("Studio authoring-state persistence", () => {
     expect(Object.keys(parsed).sort()).toEqual([
       "canonicalConfig",
       "gameSeed",
+      "projectCopy",
       "savedAt",
       "schemaVersion",
       "seed",
       "setupConfig",
       "worldSettings",
     ]);
-    expect(parsed.schemaVersion).toBe(5);
+    expect(parsed.schemaVersion).toBe(6);
     expect(parsed.canonicalConfig).toEqual(canonicalConfig);
 
     const hydrated = loadStudioAuthoringState(storage);
     expect(hydrated).toMatchObject({
-      schemaVersion: 5,
+      schemaVersion: 6,
+      projectCopy: "standalone",
       seed: "-987654321",
       gameSeed: "-123456789",
       worldSettings,
@@ -92,6 +95,7 @@ describe("Studio authoring-state persistence", () => {
           seed: "123",
           gameSeed: "456",
           setupConfig,
+          projectCopy: "standalone",
           canonicalConfig,
         },
         storage
@@ -124,7 +128,8 @@ describe("Studio authoring-state persistence", () => {
     );
 
     expect(loadStudioAuthoringState(storage)).toMatchObject({
-      schemaVersion: 5,
+      schemaVersion: 6,
+      projectCopy: "unverified",
       seed: "987654321",
       gameSeed: "987654321",
       worldSettings,
@@ -140,7 +145,8 @@ describe("Studio authoring-state persistence", () => {
     expect(storage.getItem("mapgen-studio.authoring-state.v3")).toBeNull();
 
     expect(loadStudioAuthoringState(storage)).toMatchObject({
-      schemaVersion: 5,
+      schemaVersion: 6,
+      projectCopy: "unverified",
       seed: "987654321",
       gameSeed: "987654321",
     });
@@ -163,7 +169,8 @@ describe("Studio authoring-state persistence", () => {
     );
 
     expect(loadStudioAuthoringState(storage)).toMatchObject({
-      schemaVersion: 5,
+      schemaVersion: 6,
+      projectCopy: "unverified",
       seed: "123",
       gameSeed: "456",
       setupConfig: {
@@ -189,7 +196,9 @@ describe("Studio authoring-state persistence", () => {
     );
     expect(loadStudioAuthoringState(storage)).not.toBeNull();
 
+    storage.setItem("mapgen-studio.authoring-state.v5", "old");
     retireStudioAuthoringState(storage);
+    expect(storage.getItem("mapgen-studio.authoring-state.v5")).toBeNull();
 
     expect(storage.getItem(STUDIO_AUTHORING_STATE_KEY)).toBeNull();
     expect(storage.getItem("mapgen-studio.authoring-state.v3")).toBeNull();
@@ -234,7 +243,7 @@ describe("Studio authoring-state persistence", () => {
     expect(
       parseStudioAuthoringState(
         JSON.stringify({
-          schemaVersion: 5,
+          schemaVersion: 6,
           savedAt: "2026-06-01T00:00:00.000Z",
           worldSettings,
           seed: "123",
@@ -250,7 +259,7 @@ describe("Studio authoring-state persistence", () => {
   it("rejects malformed and open setup state instead of normalizing it", () => {
     const persisted = (candidate: unknown) =>
       JSON.stringify({
-        schemaVersion: 5,
+        schemaVersion: 6,
         savedAt: "2026-06-01T00:00:00.000Z",
         worldSettings,
         seed: "123",
@@ -268,7 +277,7 @@ describe("Studio authoring-state persistence", () => {
   it("rejects invalid persisted map and game seed strings", () => {
     const persisted = (seed: string, gameSeed: string) =>
       JSON.stringify({
-        schemaVersion: 5,
+        schemaVersion: 6,
         savedAt: "2026-06-01T00:00:00.000Z",
         worldSettings,
         seed,
@@ -283,7 +292,14 @@ describe("Studio authoring-state persistence", () => {
 
   it("refuses invalid configs without overwriting the last valid snapshot", () => {
     const storage = memoryStorage();
-    const valid = { worldSettings, seed: "123", gameSeed: "456", setupConfig, canonicalConfig };
+    const valid = {
+      worldSettings,
+      seed: "123",
+      gameSeed: "456",
+      setupConfig,
+      canonicalConfig,
+      projectCopy: "standalone" as const,
+    };
     saveStudioAuthoringState(valid, storage);
     const before = storage.getItem(STUDIO_AUTHORING_STATE_KEY);
 
@@ -298,39 +314,43 @@ describe("Studio authoring-state persistence", () => {
     expect(storage.getItem(STUDIO_AUTHORING_STATE_KEY)).toBe(before);
   });
 
-  it("recovers retired recipe values for export without changing or overwriting their physics", () => {
-    const storage = memoryStorage();
-    const retired = {
-      ...canonicalConfig,
-      config: {
-        ...canonicalConfig.config,
-        hydrography: { water: { model: "legacy-sink-mask" } },
-      },
-    };
-    const raw = JSON.stringify({
-      schemaVersion: 5,
-      savedAt: "2026-09-30T00:00:00.000Z",
-      worldSettings,
-      seed: "1018",
-      gameSeed: "42",
-      setupConfig,
-      canonicalConfig: retired,
-    });
-    storage.setItem(STUDIO_AUTHORING_STATE_KEY, raw);
+  it.each([5, 6])(
+    "recovers retired v%i recipe values for export without changing their physics",
+    (schemaVersion) => {
+      const key = `mapgen-studio.authoring-state.v${schemaVersion}`;
+      const storage = memoryStorage();
+      const retired = {
+        ...canonicalConfig,
+        config: {
+          ...canonicalConfig.config,
+          hydrography: { water: { model: "legacy-sink-mask" } },
+        },
+      };
+      const raw = JSON.stringify({
+        schemaVersion,
+        savedAt: "2026-09-30T00:00:00.000Z",
+        worldSettings,
+        seed: "1018",
+        gameSeed: "42",
+        setupConfig,
+        canonicalConfig: retired,
+      });
+      storage.setItem(key, raw);
 
-    const recovered = loadStudioAuthoringState(storage);
-    expect(recovered?.canonicalConfig).toEqual(retired);
-    expect(Object.isFrozen(recovered?.canonicalConfig.config)).toBe(true);
-    expect(storage.getItem(STUDIO_AUTHORING_STATE_KEY)).toBe(raw);
-    if (recovered === null) throw new Error("Retired config recovery failed");
-    saveStudioAuthoringState({ ...recovered, gameSeed: "7" }, storage);
-    expect(storage.getItem(STUDIO_AUTHORING_STATE_KEY)).toBe(raw);
-  });
+      const recovered = loadStudioAuthoringState(storage);
+      expect(recovered?.canonicalConfig).toEqual(retired);
+      expect(Object.isFrozen(recovered?.canonicalConfig.config)).toBe(true);
+      expect(storage.getItem(key)).toBe(raw);
+      if (recovered === null) throw new Error("Retired config recovery failed");
+      saveStudioAuthoringState({ ...recovered, gameSeed: "7" }, storage);
+      expect(storage.getItem(key)).toBe(raw);
+    }
+  );
 
   it("does not recover unregistered recipes or malformed config envelopes", () => {
     const persisted = (candidate: unknown) =>
       JSON.stringify({
-        schemaVersion: 5,
+        schemaVersion: 6,
         savedAt: "2026-09-30T00:00:00.000Z",
         worldSettings,
         seed: "123",
@@ -369,7 +389,14 @@ describe("Studio authoring-state persistence", () => {
 
   it("refuses invalid seeds without overwriting the last valid snapshot", () => {
     const storage = memoryStorage();
-    const valid = { worldSettings, seed: "123", gameSeed: "456", setupConfig, canonicalConfig };
+    const valid = {
+      worldSettings,
+      seed: "123",
+      gameSeed: "456",
+      setupConfig,
+      canonicalConfig,
+      projectCopy: "standalone" as const,
+    };
     saveStudioAuthoringState(valid, storage);
     const before = storage.getItem(STUDIO_AUTHORING_STATE_KEY);
 

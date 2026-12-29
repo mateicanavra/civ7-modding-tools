@@ -14,6 +14,7 @@ const fetchRpc = vi.hoisted(() => {
 });
 
 import { useConfigAuthoring } from "@/app/hooks/useConfigAuthoring";
+import { saveStudioAuthoringState } from "@/features/studioState/persistence";
 import { getRecipeArtifacts } from "@/recipes/catalog";
 import { useAuthoringStore } from "@/stores/authoringStore";
 
@@ -110,6 +111,9 @@ it("opens only the confirmed source, then the same-ID bundled map without anothe
   press(`Open map: ${local.name}`);
   press(`${bundled.name} (${bundled.id})`);
   press("Replace draft");
+  await act(async () => {
+    await useAuthoringStore.persist.rehydrate();
+  });
   expect(useAuthoringStore.getState().canonicalConfig).toEqual(bundled);
   expect(useAuthoringStore.getState().startingCopy).toEqual({
     digest: canonicalValueDigest(bundled),
@@ -118,9 +122,27 @@ it("opens only the confirmed source, then the same-ID bundled map without anothe
   expect(fetchRpc).toHaveBeenCalledOnce();
 });
 
-it("restores the working copy without inheriting the project's existence requirement", async () => {
+it("keeps an open editor independent and reloads the last complete same-ID pair", async () => {
   initial.installCanonicalConfig(local, local);
-  const edited = { ...local, description: "Edited before reload" };
+  const first = { ...local, description: "First draft" };
+  initial.setCanonicalConfig(first);
+  const second = { ...bundled, description: "Second draft" };
+  saveStudioAuthoringState({ ...initial, canonicalConfig: second, projectCopy: bundled });
+  expect(useAuthoringStore.getState()).toMatchObject({
+    canonicalConfig: first,
+    startingCopy: { digest: canonicalValueDigest(local), mustExist: true },
+  });
+  await useAuthoringStore.persist.rehydrate();
+  expect(useAuthoringStore.getState()).toMatchObject({
+    canonicalConfig: second,
+    baselineConfig: bundled.config,
+    startingCopy: { digest: canonicalValueDigest(bundled), mustExist: true },
+  });
+});
+
+it("restores edits against the complete project copy despite a bundled map with the same ID", async () => {
+  initial.installCanonicalConfig(local, local);
+  const edited = { ...local, description: "Edited before reload", config: bundled.config };
   initial.setCanonicalConfig(edited);
   expect(useAuthoringStore.getState().startingCopy).toEqual({
     digest: canonicalValueDigest(local),
@@ -129,8 +151,8 @@ it("restores the working copy without inheriting the project's existence require
   await useAuthoringStore.persist.rehydrate();
   expect(useAuthoringStore.getState()).toMatchObject({
     canonicalConfig: edited,
-    baselineConfig: edited.config,
-    startingCopy: { digest: canonicalValueDigest(edited), mustExist: false },
+    baselineConfig: local.config,
+    startingCopy: { digest: canonicalValueDigest(local), mustExist: true },
   });
 });
 

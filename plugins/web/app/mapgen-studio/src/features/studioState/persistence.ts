@@ -17,19 +17,22 @@ import {
 } from "../civ7Setup/setupConfig";
 import { admitCanonicalConfig } from "../configAuthoring/canonicalConfig";
 
-/** Current browser-storage key for the closed v5 Studio authoring snapshot. */
-export const STUDIO_AUTHORING_STATE_KEY = "mapgen-studio.authoring-state.v5";
+/** One origin-wide snapshot pairs the working draft with its own project copy. */
+export const STUDIO_AUTHORING_STATE_KEY = "mapgen-studio.authoring-state.v6";
+const LEGACY_V5_STUDIO_AUTHORING_STATE_KEY = "mapgen-studio.authoring-state.v5";
 const LEGACY_V4_STUDIO_AUTHORING_STATE_KEY = "mapgen-studio.authoring-state.v4";
 const LEGACY_V3_STUDIO_AUTHORING_STATE_KEY = "mapgen-studio.authoring-state.v3";
 
 export type StudioAuthoringStateSnapshot = Readonly<{
-  schemaVersion: 5;
+  schemaVersion: 6;
   savedAt: string;
   worldSettings: WorldSettings;
   seed: string;
   gameSeed: string;
   setupConfig: Civ7StudioSetupConfig;
   canonicalConfig: MapConfigEnvelope;
+  /** Only an explicitly standalone draft can create a missing file with Current. */
+  projectCopy: MapConfigEnvelope | "standalone" | "unverified";
 }>;
 
 type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -90,7 +93,7 @@ function parseStudioAuthoringData(
   seed: string,
   gameSeed: string,
   recoverRecipeConfig = false
-): StudioAuthoringData | null {
+): Omit<StudioAuthoringData, "projectCopy"> | null {
   const worldSettings = parseWorldSettings(parsed.worldSettings);
   const canonicalConfig = recoverRecipeConfig
     ? snapshotMapConfigEnvelope(parsed.canonicalConfig)
@@ -112,9 +115,19 @@ function parseStudioAuthoringData(
   };
 }
 
-/** Recovers current saved values without silently replacing a retired recipe config. */
+function recoverProjectCopy(
+  value: unknown,
+  draft: MapConfigEnvelope
+): StudioAuthoringData["projectCopy"] {
+  if (value === "standalone") return value;
+  const copy = admitCanonicalConfig(value);
+  return copy && copy.id === draft.id && copy.recipe === draft.recipe ? copy : "unverified";
+}
+
+/** Recover a damaged opening copy as an editable draft without permitting Current. */
 export function parseStudioAuthoringState(
-  value: string | null
+  value: string | null,
+  version: 5 | 6 = 6
 ): StudioAuthoringStateSnapshot | null {
   if (value === null) return null;
   try {
@@ -129,8 +142,9 @@ export function parseStudioAuthoringState(
         "gameSeed",
         "setupConfig",
         "canonicalConfig",
+        ...(version === 6 && Object.hasOwn(parsed, "projectCopy") ? ["projectCopy"] : []),
       ]) ||
-      parsed.schemaVersion !== 5 ||
+      parsed.schemaVersion !== version ||
       typeof parsed.savedAt !== "string"
     ) {
       return null;
@@ -142,9 +156,11 @@ export function parseStudioAuthoringState(
     const data = parseStudioAuthoringData(parsed, seed, gameSeed, true);
     if (data === null) return null;
     return {
-      schemaVersion: 5,
+      schemaVersion: 6,
       savedAt: parsed.savedAt,
       ...data,
+      projectCopy:
+        version === 5 ? "unverified" : recoverProjectCopy(parsed.projectCopy, data.canonicalConfig),
     };
   } catch {
     return null;
@@ -154,7 +170,7 @@ export function parseStudioAuthoringState(
 function parseLegacyStudioAuthoringState(
   value: string | null,
   version: 3 | 4
-): StudioAuthoringData | null {
+): Omit<StudioAuthoringData, "projectCopy"> | null {
   if (value === null) return null;
   try {
     const parsed: unknown = JSON.parse(value);
@@ -199,11 +215,14 @@ export function loadStudioAuthoringState(
   try {
     const current = storage.getItem(STUDIO_AUTHORING_STATE_KEY);
     if (current !== null) return parseStudioAuthoringState(current);
+    // Read v5 in place until the next edit, including retired values kept for export.
+    const previous = storage.getItem(LEGACY_V5_STUDIO_AUTHORING_STATE_KEY);
+    if (previous !== null) return parseStudioAuthoringState(previous, 5);
     const legacy =
       parseLegacyStudioAuthoringState(storage.getItem(LEGACY_V4_STUDIO_AUTHORING_STATE_KEY), 4) ??
       parseLegacyStudioAuthoringState(storage.getItem(LEGACY_V3_STUDIO_AUTHORING_STATE_KEY), 3);
     if (legacy === null) return null;
-    saveStudioAuthoringState(legacy, storage);
+    saveStudioAuthoringState({ ...legacy, projectCopy: "unverified" }, storage);
     const migrated = parseStudioAuthoringState(storage.getItem(STUDIO_AUTHORING_STATE_KEY));
     if (migrated !== null) {
       storage.removeItem(LEGACY_V4_STUDIO_AUTHORING_STATE_KEY);
@@ -222,6 +241,7 @@ export function retireStudioAuthoringState(
   if (storage === null) return;
   try {
     storage.removeItem(STUDIO_AUTHORING_STATE_KEY);
+    storage.removeItem(LEGACY_V5_STUDIO_AUTHORING_STATE_KEY);
     storage.removeItem(LEGACY_V4_STUDIO_AUTHORING_STATE_KEY);
     storage.removeItem(LEGACY_V3_STUDIO_AUTHORING_STATE_KEY);
   } catch {
@@ -244,13 +264,17 @@ export function saveStudioAuthoringState(
     storage.setItem(
       STUDIO_AUTHORING_STATE_KEY,
       JSON.stringify({
-        schemaVersion: 5,
+        schemaVersion: 6,
         savedAt: new Date().toISOString(),
         worldSettings: normalizeCiv7WorldSettings(args.worldSettings),
         seed,
         gameSeed,
         setupConfig: normalizeStudioSetupConfig(args.setupConfig),
         canonicalConfig: serializeMapConfigEnvelope(canonicalConfig),
+        projectCopy:
+          typeof args.projectCopy === "string"
+            ? args.projectCopy
+            : serializeMapConfigEnvelope(args.projectCopy),
       })
     );
   } catch {

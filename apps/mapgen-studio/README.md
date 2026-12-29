@@ -172,9 +172,19 @@ the same instance before it sends a Save. You can keep editing offline.
 
 **Save & Deploy** uses the current map ID. An existing project map must
 still match the copy you opened or last saved, including its metadata.
-If you opened a project map or confirmed a Save in this editor, deleting
-that source also blocks replacement. A bundled, imported or restored
-draft can create a missing file but cannot replace a different version.
+If you opened a project map or confirmed a Save, deleting that source
+also blocks replacement, even after a reload. New drafts, bundled maps
+and imported files can create a missing file. Export includes only the
+working map, so importing it starts a new draft.
+
+Studio keeps the draft and its starting copy together in browser storage.
+Open tabs keep their own edits. Reloading restores the last draft stored
+by any tab at this address. Save checks the currently connected project.
+The browser copy cannot identify which project you originally opened.
+
+If Studio restores an older draft or cannot verify its starting copy,
+you can still edit, preview and export it. Use **Save & Deploy As** to
+keep your edits in a new map, or reopen the project map to start over.
 
 If another author saves first, Studio keeps your edits. Use **Save &
 Deploy As** to keep both versions before reopening the other author's

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./_setup";
 import { type UseConfigAuthoringArgs, useConfigAuthoring } from "@/app/hooks/useConfigAuthoring";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
+import { serializeMapConfigFile } from "@/features/configAuthoring/importExport";
 import { getRecipeArtifacts } from "@/recipes/catalog";
 import { useAuthoringStore } from "@/stores/authoringStore";
 
@@ -142,6 +143,22 @@ describe("import into the live draft", () => {
     );
     await act(() => result.current.importFile(importEvent(JSON.stringify(b))));
     expect(useAuthoringStore.getState().canonicalConfig).toEqual(b);
+  });
+
+  it("exports only the working map and reopens it as a standalone draft across reload", async () => {
+    initial.installCanonicalConfig(defaultConfig, defaultConfig);
+    initial.setCanonicalConfig(b);
+    const file = serializeMapConfigFile(useAuthoringStore.getState().canonicalConfig);
+    expect(JSON.parse(file.json)).toEqual(b);
+    const { result } = editor();
+    await act(() => result.current.importFile(importEvent(file.json)));
+    await act(async () => {
+      await useAuthoringStore.persist.rehydrate();
+    });
+    expect(useAuthoringStore.getState()).toMatchObject({
+      canonicalConfig: b,
+      startingCopy: { digest: canonicalValueDigest(b), mustExist: false },
+    });
   });
 
   it("ignores cancellation and installs the selected file once with its own baseline", async () => {

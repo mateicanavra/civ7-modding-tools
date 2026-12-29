@@ -15,6 +15,7 @@ import {
   loadStudioAuthoringState,
   retireStudioAuthoringState,
   STUDIO_AUTHORING_STATE_KEY,
+  type StudioAuthoringStateSnapshot,
   saveStudioAuthoringState,
 } from "../features/studioState/persistence";
 import { DEFAULT_STUDIO_RECIPE_ID } from "../recipes/catalog";
@@ -31,24 +32,14 @@ type AuthoringData = {
   gameSeed: string;
   setupConfig: Civ7StudioSetupConfig;
   canonicalConfig: MapConfigEnvelope;
+  projectCopy: StudioAuthoringStateSnapshot["projectCopy"];
 };
 
 export type AuthoringState = AuthoringData & {
-  /**
-   * The loaded config's values — a snapshot of `canonicalConfig.config` taken
-   * at every whole-envelope INSTALL (recipe select, config select, import)
-   * or SAVE ADOPTION, and untouched by working edits. It is the baseline all
-   * working-change UI keys on (RecipePanel drift/rollback). Not persisted:
-   * on boot it starts at the persisted working values — working-change
-   * tracking restarts each session. (Deliberate: an identity-based catalog
-   * re-derivation was tried and reverted — after a save-to-current it
-   * resolved the id back to PRE-save values, so "Discard Changes" would have
-   * silently destroyed saved work. Carrying drift across reloads needs the
-   * baseline in the versioned authoring snapshot, not a boot-time guess.)
-   */
+  /** Project edits compare and roll back to the opened or last confirmed copy, even after reload. */
   baselineConfig: MapConfigEnvelope["config"];
-  /** Current compares the complete opening envelope. Reload starts from the restored draft. */
-  startingCopy: StartingCopy;
+  /** Only a known origin supplies a comparison for a fresh Save to Current. */
+  startingCopy: StartingCopy | null;
   /** A whole-document load, including a same-ID import, replaces the Save target. */
   documentGeneration: number;
   authoringRevision: number;
@@ -78,10 +69,15 @@ export type AuthoringState = AuthoringData & {
   adoptSavedBaseline: (saved: MapConfigEnvelope) => void;
 };
 
-function baseline(copy: MapConfigEnvelope, mustExist: boolean) {
+function baseline(draft: MapConfigEnvelope, projectCopy: AuthoringData["projectCopy"]) {
+  const copy = typeof projectCopy === "string" ? draft : projectCopy;
   return {
+    projectCopy,
     baselineConfig: copy.config,
-    startingCopy: { digest: canonicalValueDigest(copy), mustExist },
+    startingCopy:
+      projectCopy === "unverified"
+        ? null
+        : { digest: canonicalValueDigest(copy), mustExist: projectCopy !== "standalone" },
   };
 }
 
@@ -96,6 +92,7 @@ function buildInitialAuthoringData(): AuthoringData {
     gameSeed: "123",
     setupConfig: createDefaultCiv7StudioSetupConfig(),
     canonicalConfig: getRecipeDefaultCanonicalConfig(DEFAULT_STUDIO_RECIPE_ID),
+    projectCopy: "standalone",
   };
 }
 
@@ -111,7 +108,7 @@ const authoringPersistStorage: PersistStorage<AuthoringData> = {
             gameSeed: snapshot.gameSeed,
             setupConfig: snapshot.setupConfig,
             canonicalConfig: snapshot.canonicalConfig,
-            ...baseline(snapshot.canonicalConfig, false),
+            ...baseline(snapshot.canonicalConfig, snapshot.projectCopy),
           },
         };
   },
@@ -126,7 +123,7 @@ export const useAuthoringStore = create<AuthoringState>()(
       const initial = buildInitialAuthoringData();
       return {
         ...initial,
-        ...baseline(initial.canonicalConfig, false),
+        ...baseline(initial.canonicalConfig, initial.projectCopy),
         documentGeneration: 0,
         authoringRevision: 0,
         setWorldSettings: (next) =>
@@ -159,11 +156,11 @@ export const useAuthoringStore = create<AuthoringState>()(
         installCanonicalConfig: (next, projectCopy) =>
           set((state) => ({
             canonicalConfig: next,
-            ...baseline(projectCopy ?? next, projectCopy !== undefined),
+            ...baseline(next, projectCopy ?? "standalone"),
             documentGeneration: state.documentGeneration + 1,
             authoringRevision: state.authoringRevision + 1,
           })),
-        adoptSavedBaseline: (saved) => set(baseline(saved, true)),
+        adoptSavedBaseline: (saved) => set(baseline(saved, saved)),
       };
     },
     {
@@ -175,6 +172,7 @@ export const useAuthoringStore = create<AuthoringState>()(
         gameSeed: state.gameSeed,
         setupConfig: state.setupConfig,
         canonicalConfig: state.canonicalConfig,
+        projectCopy: state.projectCopy,
       }),
     }
   )

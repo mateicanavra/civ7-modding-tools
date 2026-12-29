@@ -254,12 +254,25 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         return;
       }
       const { documentGeneration, startingCopy } = getDocument();
+      const target =
+        intent === "create"
+          ? ({ intent } as const)
+          : startingCopy && ({ intent, startingCopy } as const);
+      if (!target) {
+        toast(
+          "Studio could not verify the starting copy. Use Save & Deploy As or reopen the project map.",
+          {
+            variant: "error",
+          }
+        );
+        return;
+      }
       const requestId = `studio-save-deploy-${crypto.randomUUID()}`;
       const submission: SaveSubmission = {
         requestId,
         origin,
         canonicalConfig: value,
-        ...(intent === "current" ? { intent, startingCopy } : { intent }),
+        ...target,
       };
       // Register before dispatch: the stream can win the race with the HTTP reply.
       return new Promise<Terminal | undefined>((resolve) => {
