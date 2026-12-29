@@ -5,6 +5,10 @@ Expose the managed service through `@civ7/play/client`. Keep its router private.
 The app supplies the authenticated invocation and projects an already-ready Controller
 capability. Do not accept authority or target identity from an operation input.
 
+Use `makePlayReader` for independent CLI reads and `makePlay` for the daemon's
+autoplay dependency. Neither managed client may request an end turn. Keep each
+selection private and pass the same leaves to the seal and native factory.
+
 Only Civ 7 Operations may receive an autoplay mutation capability. Cross-client admission
 and operation records belong there, not here. Never open a connection, install a mod,
 retry an uncertain operation or substitute a later game instance for the selected one.

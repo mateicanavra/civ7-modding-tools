@@ -2,6 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as operationsClient from "@civ7/operations/client";
+import { makePlayReader } from "@civ7/play/client";
+import { civ7Tuner } from "@civ7/tuner/runtime";
 import { type AppDefinition, defineApp, defineEntrypoint } from "@habitat-ai/sdk/app";
 import {
   defineServerInternalPlugin,
@@ -64,7 +66,9 @@ function derive(app: AppDefinition) {
 function checkAuthority({ api, writers, serviceUses }: ReturnType<typeof derive>) {
   if (writers.length !== 1) throw new Error("Expected one Operations writer");
   // A direct use can share the very same binding as the writer's dependency.
-  if (serviceUses.some((use) => use.serviceId === "civ7-play")) {
+  if (
+    serviceUses.some((use) => use.serviceId === "civ7-play" || use.serviceId === "civ7-play.reader")
+  ) {
     throw new Error("A plugin can bypass Operations and call Play directly");
   }
   const uses = serviceUses.filter((use) => use.pluginOwnerId === api.pluginOwnerId);
@@ -89,6 +93,16 @@ it("detects a direct Play use even when it shares the writer's binding", async (
     localName: "bypass",
     bindingId: graph.play.bindingId,
   });
+  expect(() => checkAuthority(graph)).toThrow("bypass Operations");
+});
+
+it("detects a daemon plugin selecting the independent CLI reader", async () => {
+  const { variant, operations } = await challenge();
+  const reader = makePlayReader(civ7Tuner, () => {
+    throw new Error("Derivation must not project a Controller");
+  });
+  const graph = variant({ operations: useService(operations), reader: useService(reader) });
+  expect(graph.serviceUses.some((use) => use.serviceId === reader.serviceId)).toBe(true);
   expect(() => checkAuthority(graph)).toThrow("bypass Operations");
 });
 
