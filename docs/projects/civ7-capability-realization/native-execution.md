@@ -40,6 +40,16 @@ daemon's Run observation adapter absent (`observation: null` in
 `apps/civ7-daemon/src/runtime/composition.ts`) until the test below can
 reject that substitution. Offline Save does not need this adapter.
 
+**What a fresh scripting log proves.** The daemon's
+[Run reader](../../../apps/civ7-daemon/src/runtime/adapters/maps/fresh-log-files.ts)
+checks one observation window. The log may initially be absent in an
+existing directory if the file's creation time shows it appeared after
+the baseline. Once seen, the file must keep its identity and every
+sampled byte. A gap, a failure marker or extra generation fragments
+invalidate the evidence. A single ordered pair supports generation
+through the last sample only. It cannot exclude a later Restart or
+identify the currently loaded game.
+
 **Qualification, not live evidence.** In an authorized disposable game,
 look for a native identifier or single-use handoff spanning all three
 events. Stop if absent. With the same settings and installed script,
