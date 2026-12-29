@@ -19,9 +19,9 @@ Two maps can share a name, and a bundled map can differ from its project copy.
 
 **Replace draft** opens the displayed copy and discards unsaved map edits.
 Setup and seeds stay the same. Cancel to keep editing. Open the list again
-to see newer files. Opening a copy writes nothing and does not link it to a
-file. A later **Save & Deploy** targets the current map ID. If an earlier Save
-timed out, use **Check status** for that request before saving again.
+to see newer files. Opening a copy writes nothing. Studio remembers the
+version you opened, including the name and description. If an earlier
+Save timed out, use **Check status** for that request before saving again.
 
 ## UI components and Storybook
 
@@ -140,17 +140,36 @@ reloading. A missing receipt leaves the request unresolved. A historical
 receipt identifies that attempt only. Check again for the current decision.
 Studio never sends another start on its own.
 
+### Save a map
+
 Studio waits for the daemon’s greeting and current operations to identify
 the same instance before it sends a Save. You can keep editing offline.
-Save & Deploy writes the current map ID. Save & Deploy As creates a new
-ID from the name. Names such as "My Map" and "My Map!" resolve to the
-same ID. If that ID belongs to the open draft, a shipped map or a saved
-file, choose a different name. Studio keeps the draft and does not deploy
-a conflicting copy.
+
+**Save & Deploy** uses the current map ID. An existing project map must
+still match the copy you opened or last saved, including its metadata.
+If you opened a project map or confirmed a Save in this editor, deleting
+that source also blocks replacement. A bundled, imported or restored
+draft can create a missing file but cannot replace a different version.
+
+If another author saves first, Studio keeps your edits. Use **Save &
+Deploy As** to keep both versions before reopening the other author's
+map. Choose a distinct name. "My Map" and "My Map!" produce the same
+ID. The new ID must differ from the open draft, shipped maps and saved
+files.
+
+Each deployment replaces the installed catalog with the current project
+copies of the shipped maps plus the selected map if it is not one of
+them. Saving a second custom map leaves the first in **Open project maps**,
+not in that installation. To install the first again, reopen it and choose
+**Save & Deploy**. You do not need to change it first. Installation does
+not tell you which map a running game loaded.
+
+### Recover a Save
 
 Keep the editor open if Save loses its reply. Studio remembers the request
 ID, the original daemon instance and start time, whether you chose to create
-or update, and the draft you sent. A matching ID in the active or recent
+or update, the draft you sent and, for an update, the version you
+started from. A matching ID in the active or recent
 list can belong to another submission. Studio checks the original details
 against the stored receipt before adopting a recovered result, even when
 the same daemon responds. A replacement daemon can confirm the original
