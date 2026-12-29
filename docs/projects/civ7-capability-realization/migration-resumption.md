@@ -41,6 +41,8 @@ check](#6o-deliver-the-requested-dump) on `agent-civ7-dump-completion` at
 at `fecc3fe8e` preserves the same editor files and service calls.
 [Studio import](#6q-protect-a-newer-draft) on `agent-civ7-import-draft`
 at `e57b43972` is the editor in the passive preview. It runs without a daemon.
+[Play](#6r-limit-managed-play-callers) on `agent-civ7-play-views` at
+`e5973a84e` integrates that editor with separate managed callers.
 
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
@@ -110,6 +112,8 @@ flowchart LR
   Grids --> Dump["6o. Report missing dump evidence"]
   Dump --> Pins["6p. Qualify service v9 with its callers"]
   Pins --> Import["6q. Protect a newer draft"]
+  Pins --> Views["6r. Limit Play by caller"]
+  Import -->|"Verify together"| Views
   Local --> Scope["Decide on the live feature gaps"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
   Checkout --> Inputs["Verify hosted configuration"]
@@ -125,7 +129,7 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import proof
+  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import,Views proof
   class Scope,Inputs,Review control
   class T,J,G live
 ```
@@ -611,6 +615,13 @@ in the built editor. A late response can no longer replace a later
 selection, an edit or another document. A failed read is local to the
 browser. It does not restart Save, look up a file on the host or change
 which version a Save can replace.
+
+### 6r. Limit managed Play callers
+
+Play, CLI and Map Operations [checked both managed clients](workspace-qualification.md#managed-play-callers).
+The CLI can read a player's map without taking an autoplay capability.
+Operations alone receives autoplay. Neither binding can request a turn.
+No new command or game permission follows from this separation.
 
 ### 7. Later: close one retained player workflow at a time
 

@@ -31,7 +31,7 @@ exists on the candidate but the integrated result is unproven.
 | Domain | Shipping owner | Integrated owner (see revisions below) |
 | --- | --- | --- |
 | Controller | `packages/civ7-direct-control` | `services/civ7-controller` and `apps/civ7-controller-mod/src/build.ts`. Synthetic realms cannot establish actual loader activation or asynchronous completion. |
-| Play | `services/civ7-control` and direct calls | `services/civ7-play` owns intent and preview. The daemon supplies the shared Controller. Turn send still refuses; preview is not permission. |
+| Play | `services/civ7-control` and direct calls | `services/civ7-play` owns intent and previews. The CLI gets eight reads. Operations gets five autoplay calls. Neither can send a turn. |
 | Operations | `packages/studio-server` and independent CLI paths | `apps/civ7-daemon/src/runtime/composition.ts` composes one authority; `plugins/server/internal/civ7-local/src/api.ts` exposes it. Observation is null, so Run must refuse before writes. |
 | Studio | `apps/mapgen-studio` React source, Studio server and contract packages | `apps/mapgen-studio/mapgen-studio.app.ts` selects `plugins/web/app/mapgen-studio`. Browser editing and the preview worker stay separate from local authority. |
 | CLI | oclif host and five topic plugins | `apps/cli/civ7.app.ts` composes five topics. The selected surface has 47 legacy commands plus operation inspection (61 identities), not all 96 original commands. |
@@ -114,18 +114,20 @@ flowchart TB
     subgraph Host["Civ 7 daemon"]
         API["Civ 7 Local API"]
         API --> Ops["Civ 7 Operations"]
-        Play["Play"]
+        Play["Play: five autoplay calls"]
         API --> Reads["Host and game reads"]
         Ops --> Files["Deployment and records"]
         Ops -.->|"Run: requires launch attribution"| Link["Typed game calls"]
-        Ops -->|"Player decision"| Play
+        Ops -->|"Shared admission"| Play
         Play --> Link
         Reads --> Link
         Link --> Tuner["Tuner socket provider"]
     end
     Studio -->|"Internal RPC"| API
     CLI -->|"Shared target or request"| API
-    Local -->|"Independent live read only"| Read["CLI Tuner provider"]
+    Local -->|"Player query"| Reader["Play: eight reads"]
+    Reader --> Read["CLI Tuner provider"]
+    Local -->|"Other independent reads"| Read
     subgraph Civ["Civilization VII"]
         Entry["Versioned global entry"] --> Client["Controller client"]
         Client --> Native["Private router and native calls"]
@@ -135,12 +137,13 @@ flowchart TB
     classDef caller fill:#155942,color:#fff,stroke:#57c999
     classDef owner fill:#234f82,color:#fff,stroke:#83b8f4
     classDef game fill:#663d85,color:#fff,stroke:#cda0ef
-    class Studio,Worker,CLI,Local,Read caller
+    class Studio,Worker,CLI,Local,Reader,Read caller
     class API,Ops,Play,Reads,Files,Link,Tuner owner
     class Entry,Client,Native game
 ```
 
-Arrows show calls, not imports. Only live operations need the game. The
+Arrows show calls, not imports. Both [Play selections](habitat-migration-design.md#service-and-caller-contracts)
+use one implementation. Only live operations need the game. The
 CLI may select the same provider for independent reads in its own process;
 it does not borrow the daemon's socket. The daemon
 can start headless. Do not add a second Studio server, a network hop for

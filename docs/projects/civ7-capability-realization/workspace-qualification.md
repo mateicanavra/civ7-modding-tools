@@ -1230,6 +1230,43 @@ the worker. The other three were the main script, its source map and
 the HTML pointing at it. Only the browser hook changed among 1,489
 mapped sources. All 78 files served without source maps matched.
 
+### Managed Play callers
+
+At `e5973a84e`, `services/civ7-play/test/mechanics/client/managed.test.ts`
+starts a Habitat app with working senders. The test checks the callable
+paths and their types. With valid player evidence the reader cannot start
+autoplay, and the Operations dependency cannot query a grid. Neither can
+request a turn. With permission removed even a selected grid read is
+refused. Distinct grid and visibility calls reach their intended handlers.
+
+Five changes each broke the runtime test: returning a full client from
+either factory, giving the reader Start, giving Operations a grid read
+or swapping the two map calls. Habitat detects the swapped routes but
+accepts a correctly constructed extra grant. The [caller list](habitat-migration-design.md#service-and-caller-contracts)
+belongs in the service test. The daemon's composition test checks the
+registered graph, not the credentials of an actual request.
+
+The Play change retained the Studio build from `e57b43972` and the CLI
+manifest from `fecc3fe8e`. CLI city and unit results still read an optional
+number. A type-only consumer with `exactOptionalPropertyTypes` must omit
+a missing `type` instead of constructing it with explicit `undefined`.
+This does not change the wire format.
+
+A nested clone's `.git/` directory failed the resource receipt check.
+For that layout only, `git submodule absorbgitdirs -- .civ7/outputs/resources`
+restored the normal submodule layout without changing `9cca6c652`. The
+same check then confirmed 995 projected modules. The rebuilt browser
+and Storybook passed. The shared fixture confirmed one named Save across
+restart, one simulated Start and a CLI Stop. No live game was involved.
+
+The hook ran 383 tasks and local CI ran 390, both uncached. All 47
+owner reports covered the expected 160 policy applications. Of 1,375
+built files compared with `fecc3fe8e`, 1,352 matched byte for byte.
+The rest were the three Studio import outputs, 15 declaration outputs,
+the Play client and its map, the CLI client selection and two Dacia
+XML files. The XML differed only in generated IDs; the references
+still resolved to their original rows.
+
 ### Hosted checkout and preview
 
 **Observed 2026-12-29, not an instruction to activate anything.** The

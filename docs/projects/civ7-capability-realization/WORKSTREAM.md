@@ -6,7 +6,9 @@ at `967de8b72`, [grid comparisons](migration-resumption.md#6n-check-the-selected
 at `23d42bb7c`, and [dump delivery](migration-resumption.md#6o-deliver-the-requested-dump)
 at `cea1509ae`. The [0.40.0 service upgrade](migration-resumption.md#6p-qualify-the-service-upgrade)
 at `fecc3fe8e` preserves that workflow. [Studio import](migration-resumption.md#6q-protect-a-newer-draft)
-at `e57b43972` protects newer edits. Local only. Main stays at `ac8b3dde4`. Review the
+at `e57b43972` protects newer edits. [Managed Play clients](migration-resumption.md#6r-limit-managed-play-callers)
+at `e5973a84e` separate independent map reads from shared autoplay.
+Local only. Main stays at `ac8b3dde4`. Review the
 [remaining CLI gaps](habitat-migration-design.md#cli-comparison) and
 [hosted configuration](workspace-qualification.md#hosted-checkout-and-preview)
 before submission. Run in Game remains unavailable.

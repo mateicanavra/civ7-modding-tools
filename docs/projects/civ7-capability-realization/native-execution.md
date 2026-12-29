@@ -372,19 +372,19 @@ the number of commands or supported signatures.
 
 ## Controller: discriminate three boundaries
 
-At `c92b856a9`, the CLI and daemon use Habitat 0.38.0 for
-[host composition](habitat-architecture.md#runtime-where-code-executes)
-with [service v8](habitat-migration-design.md#service-and-caller-contracts).
+The CLI and daemon first used [service v8](habitat-migration-design.md#service-and-caller-contracts)
+at `c92b856a9`. The local proposal at `e5973a84e` uses Habitat 0.40.0
+and service v9 for [host composition](habitat-architecture.md#runtime-where-code-executes).
 
 1. **Local invocation.** Only the mod's realm entry constructs the
    Controller client. `Civ7ControllerV1` validates the request and awaits
    that client inside the document. Keep one entry over the public
    contract and issue each native action once.
-2. **Host composition.** The CLI and daemon call `makePlay(resource, projection)`.
-   Play declares `resourceDep`. Each host projects the ready Tuner executor
-   into typed calls through `packages/civ7-controller-link`. The CLI uses
-   `createController` for reads. The daemon uses `createSharedController`
-   and supplies Play to Civ 7 Operations for contested actions.
+2. **Host composition.** Both Play bindings declare `resourceDep` and
+   project the ready Tuner executor through `packages/civ7-controller-link`.
+   The CLI uses `makePlayReader` with `createController` for independent
+   reads. Only the daemon supplies `makePlay` with `createSharedController`
+   to Operations for autoplay. Neither binding grants `turn.request`.
 3. **Engine completion.** The App UI console serializes the return value
    immediately. On Civ VII 1.5.1 the shell returned the direct string but
    `{}` for a fulfilled Promise, a deferred one and a handled rejection.

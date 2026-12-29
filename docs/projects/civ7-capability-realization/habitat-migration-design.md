@@ -183,9 +183,10 @@ Keep the router private. Do not invent a shared client factory.
 
 Controller's `createClient({ deps })` takes ready dependencies in the game.
 Play and Operations also expose sealed definitions from `src/client.ts`.
-The host passes the same `makePlay` result into `makeCiv7Operations`.
-The CLI topic or server plugin consumes a managed binding, not a second
-instance. A test of this path must exercise the real composed graph.
+Pass only the managed view needed by each host. The CLI topic receives
+the reader. The daemon passes its autoplay binding to `makeCiv7Operations`;
+the Local API uses Operations, never Play directly. A test of this path
+must exercise the composed graph, not just the public TypeScript types.
 
 1. **Game.** Start with Controller `instance/ping`, returning protocol,
    realm, boot and lifecycle evidence correlated to this request. Verify
@@ -633,7 +634,7 @@ launcher's current directory or overridden home.
 
 **Shared action proof.** The Local API owns its caller contract and calls Civ 7 Operations.
 It does not reserve a slot and call Play separately. Civ 7 Operations calls
-the public Play client and holds exclusion through the last possible
+the autoplay selection and holds exclusion through the last possible
 effect, including cancellation cleanup. A terminal UI state or lost
 connection cannot release the target. Block a second writer rather than
 queue it for later execution. Keep uncertain dispatch evidence across
@@ -1008,6 +1009,21 @@ Play and Operations each declare `@orpc/client` directly for exported
 types. Direct-only Controller does not. Changing which operations a
 caller can use needs its own proof; the upgrade at `fecc3fe8e` did not
 restrict any caller.
+
+**Two selections, one private Play router.** At `e5973a84e`,
+`services/civ7-play/src/client.ts` passes the same selection to the
+sealed contract and the native router client for each use. The direct
+`createClient` still has the complete surface. Do not narrow a type
+over a full runtime client or duplicate the procedures.
+
+| Caller | Construction | Actual selection |
+| --- | --- | --- |
+| CLI game topic | `apps/cli/src/runtime/adapters/play.ts` supplies `makePlayReader` to `plugins/cli/topics/game/src/services.ts` via `useService`. | `attention.priorities`, `city.ready`, `map.grid`, `map.visibility`, `notifications.current`, `planning.previewPath`, `turn.check`, `unit.ready` |
+| Operations | `apps/civ7-daemon/src/runtime/composition.ts` supplies `makePlay` to `services/civ7-operations/src/client.ts` via `serviceDep`. | `autoplay.status`, `autoplay.checkSettings`, `autoplay.configure`, `autoplay.start`, `autoplay.stop` |
+
+Neither selection includes `turn.request`. An allowed method still checks
+the invocation. A command to start autoplay must reach the same shared
+Operations instance as Studio. See [managed caller tests](workspace-qualification.md#managed-play-callers).
 
 | Change in Play | Required result |
 | --- | --- |
