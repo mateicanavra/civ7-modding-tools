@@ -55,7 +55,7 @@ only as an explicit diagnostic escape hatch.
 ```text
 packages/
   civ7-tuner-protocol/
-  civ7-api/
+  civ7-game-api/
 
 resources/
   civ7-live-connector/providers/civ7-tuner/
@@ -104,7 +104,7 @@ may re-enter independently when its falsifier is satisfied.
 
 ```text
 packages/
-  civ7-api/
+  civ7-game-api/
     src/
       catalog/
       provenance/
@@ -173,7 +173,7 @@ and workflow layers appear only where actors and lifetimes earn them.
 
 | Container | Authority | Producers | Consumers | Refusal |
 | --- | --- | --- | --- | --- |
-| `packages/civ7-api` | Generated state-scoped official API declarations and provenance | Exact official source/binary or controlled inventory-capture pipeline | Controller, qualified realizations, adapters, investigators | No handwritten wildcard, current-live claim, or cross-realm omnibus API |
+| `packages/civ7-game-api` | Generated state-scoped official API declarations and provenance | Exact official source/binary or controlled inventory-capture pipeline | Controller, qualified realizations, adapters, investigators | No handwritten wildcard, current-live claim, or cross-realm omnibus API |
 | `packages/civ7-adapter` | Portable MapGen engine contract, static metadata, and mock | MapGen maintainers | MapGen SDK and previews | No concrete Civ7 globals or loader behavior |
 | `packages/civ7-mod-install` | Pure path grammar, supplied-tree validation, replacement plan, digest and receipt data | Generic mod tooling | Qualified app adapters | No filesystem discovery or mutation |
 | `packages/mapgen-*`, `sdk` | Portable authoring and deterministic execution | MapGen platform | Swooper and other map products | No Civ7 host effects |
@@ -219,7 +219,7 @@ and workflow layers appear only where actors and lifetimes earn them.
 
 ```text
 official source revision
-  -> generated civ7-api
+  -> generated civ7-game-api
   -> controller TypeScript service
   -> controller mod definition
   -> controller mod app bundle/install

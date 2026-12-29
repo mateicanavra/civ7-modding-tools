@@ -1,4 +1,4 @@
-import "../../src/app-ui-game.js";
+import "@civ7/game-api/app-ui/game";
 
 type GameTag = HTMLElementTagNameMap["screen-benchmark"];
 

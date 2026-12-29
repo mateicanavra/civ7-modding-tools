@@ -1,11 +1,11 @@
 schemaVersion = 1
-id = "civ7-api"
-ownerProject = "civ7-api"
+id = "civ7-game-api"
+ownerProject = "civ7-game-api"
 blueprint = "package"
 blueprintVersion = 1
 
 [roots]
-project = "packages/civ7-api"
+project = "packages/civ7-game-api"
 
 [selections]
 contract = [

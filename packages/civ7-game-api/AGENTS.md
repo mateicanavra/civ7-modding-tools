@@ -1,12 +1,13 @@
-# Generated Civ7 API Authority
+# Generated Civ7 Game API
 
 ## Scope
 
-- Applies to `packages/civ7-api`.
+- Applies to `packages/civ7-game-api`.
 
 ## Role
 
-- This package is the generated, static projection of admitted official Civ7 evidence.
+- `@civ7/game-api` provides generated official script declarations, a catalog and provenance
+  for map scripts, shell UI and game UI. It does not establish runtime availability.
 - `apps/civ7-api-materializer` is the only writer of `src/`.
 - Public realm entries remain separate. Importing one realm must not activate another.
 - Diagnostics, unresolved edges, and source-authored `any` are evidence. Do not hide or

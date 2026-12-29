@@ -107,7 +107,7 @@
       // Habitat compiles this declaration-only public contract independently.
       "entry": ["test/contract/*.typecheck.ts"]
     },
-    "packages/civ7-api": {
+    "packages/civ7-game-api": {
       // Habitat selects these independently compiled realm and public-surface contracts.
       "entry": ["test/contract/*.typecheck.ts"],
       // Generated declarations are exact protected vendor evidence. Projection currentness

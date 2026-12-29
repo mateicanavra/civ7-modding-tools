@@ -64,7 +64,7 @@ const FEATURE_POLICIES = CIV7_BROWSER_TABLES_V0.featurePolicies as Record<
   FeaturePolicy | undefined
 >;
 
-// Civ7 resolves these absolute module ids in its V8 loader. @civ7/api maps the
+// Civ7 resolves these absolute module ids in its V8 loader. @civ7/game-api maps the
 // same ids to generated official declarations for authoring.
 import "/base-standard/maps/map-globals.js";
 import { assignAdvancedStartRegions as civ7AssignAdvancedStartRegions } from "/base-standard/maps/assign-advanced-start-region.js";

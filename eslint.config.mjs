@@ -267,7 +267,7 @@ export default [
     rules: boundaries("^/core/ui/context-manager/context-manager\\.js$"),
   },
   {
-    files: ["packages/civ7-api/src/generated/**/*.d.ts"],
+    files: ["packages/civ7-game-api/src/generated/**/*.d.ts"],
     rules: boundaries("/core/**", "^solid-js$", "^solid-js/jsx-runtime$"),
   },
 ];

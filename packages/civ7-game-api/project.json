@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "name": "civ7-api",
+  "name": "civ7-game-api",
   "tags": ["kind:library", "role:official-api", "runtime:civ7-v8"],
   "targets": {
     "check:contract": {
@@ -9,7 +9,7 @@
       "inputs": ["default", "typescriptRuntime"],
       "outputs": [],
       "options": {
-        "cwd": "packages/civ7-api",
+        "cwd": "packages/civ7-game-api",
         "parallel": false,
         "commands": [
           "tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext test/contract/public-surface.typecheck.ts",

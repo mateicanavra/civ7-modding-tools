@@ -30,10 +30,10 @@ Two enforcement planes — do not conflate them:
 | `role:civ7-operations` | Admission, cancellation, operation records and reconciliation over supplied clients | `services/civ7-operations/AGENTS.md` |
 | `role:controller-binding` | Host link over an app-supplied transport | `packages/civ7-controller-link/src/index.ts` |
 | `role:controller-wire` | Shared closed data and codec for the Controller and its callers | `packages/civ7-controller-wire/AGENTS.md` |
-| `role:official-api` | Generated official declarations and catalog | `packages/civ7-api/AGENTS.md` |
+| `role:official-api` | Generated official declarations and catalog | `packages/civ7-game-api/AGENTS.md` |
 | `role:local-api` | Local API server projection and caller client | `plugins/server/internal/civ7-local/src/api.ts` |
 | `role:web-plugin` | Browser and worker code, not server composition | `plugins/web/app/mapgen-studio/src/index.ts` |
-| `kind:library` | Pure leaf libraries: config, generated policy/API facts, metrics/viz contracts and evaluators; no domain orchestration, broadly importable | `config`, `civ7-api`, `civ7-map-policy`, `mapgen-metrics`, `mapgen-viz` package docs |
+| `kind:library` | Pure leaf libraries: config, generated policy/API facts, metrics/viz contracts and evaluators; no domain orchestration, broadly importable | `config`, `civ7-game-api`, `civ7-map-policy`, `mapgen-metrics`, `mapgen-viz` package docs |
 | `kind:plugin` | Reusable CLI/SDK helper libraries, leaf-local | `packages/plugin-files`, `packages/plugin-git`, `packages/plugin-mods`; `apps/cli/AGENTS.md` |
 | `kind:cli-topic-plugin` | Independently buildable oclif topic surfaces registered by the CLI shell; own command adapters and behavior tests but no binary, startup hooks, or reusable capabilities | `plugins/cli/topics/*`; ADR-017; Habitat `cli-topic-plugin` blueprint |
 | `kind:package-tool` | Package-owned, non-runtime build, generation, and currentness programs; callable through Nx targets but not imported by product source | private sibling package, e.g. `packages/civ7-map-policy-tools/project.json`; root `AGENTS.md` task ownership |
@@ -105,7 +105,7 @@ projects in the Civ7 graph.
 | civ7-playground | `apps/playground` | `kind:app` |
 | mapgen-studio | `apps/mapgen-studio` | `kind:app` |
 | civ7-api-materializer | `apps/civ7-api-materializer` | `kind:app` |
-| civ7-api | `packages/civ7-api` | `kind:library`, `role:official-api`, `runtime:civ7-v8` |
+| civ7-game-api | `packages/civ7-game-api` | `kind:library`, `role:official-api`, `runtime:civ7-v8` |
 | civ7-sdk | `packages/sdk` | `kind:sdk` |
 | mapgen-core | `packages/mapgen-core` | `kind:engine` |
 | mapgen-diagnostics | `packages/mapgen-diagnostics` | `kind:mapgen-tool` |

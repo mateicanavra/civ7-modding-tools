@@ -37,7 +37,7 @@ The dispositions are:
 | Data extraction/publication commands | Carry | Explicit source extraction and published revision receipts |
 | `.civ7/outputs/resources` | Carry | Static official evidence corpus, not managed runtime resource |
 | `packages/civ7-map-policy` generator/output | Carry and strengthen | Generated map policy with exact source provenance |
-| `packages/civ7-types` | Retire | Replaced by generated state-scoped `civ7-api` evidence and owner-private usage-constrained ports; no ambient replacement |
+| `packages/civ7-types` | Retire | Replaced by generated state-scoped `civ7-game-api` evidence and owner-private usage-constrained ports; no ambient replacement |
 | Catch-all ambient module declarations | Retire | Unknown APIs are refused or marked observed/unproven, never `any` authority |
 | Direct-control regex catalog | Retire | Partial traversal-order inspection is not official API authority |
 
@@ -116,7 +116,7 @@ qualified destination or a retirement receipt:
 | --- | --- |
 | Tuner protocol, session, state discovery, epoch and release | `resources/civ7-tuner/providers/local-socket` |
 | Raw JavaScript | Qualified app diagnostic adapter |
-| Official API discovery/types | Generated `packages/civ7-api`, not direct-control |
+| Official API discovery/types | Generated `packages/civ7-game-api`, not direct-control |
 | Mature native operations | In-engine `services/civ7-controller` |
 | Actor policy and reconciliation | `services/civ7-play` |
 | Map run coordination | `services/mapgen-runs` |

@@ -4,7 +4,7 @@ import { ESLint } from "eslint";
 import { describe, expect, test } from "vitest";
 
 const repoRoot = resolve(fileURLToPath(new URL(".", import.meta.url)), "../../../..");
-const api = "packages/civ7-api";
+const api = "packages/civ7-game-api";
 const wire = "packages/civ7-controller-wire";
 const controller = "services/civ7-controller";
 const eslint = new ESLint({

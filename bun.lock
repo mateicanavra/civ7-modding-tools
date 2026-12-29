@@ -41,9 +41,9 @@
       "name": "@civ7/controller-mod",
       "version": "0.1.0",
       "dependencies": {
-        "@civ7/api": "workspace:*",
         "@civ7/controller": "workspace:*",
         "@civ7/controller-wire": "workspace:*",
+        "@civ7/game-api": "workspace:*",
         "@civ7/mod-format": "workspace:*",
         "@orpc/server": "2.0.0-beta.54",
         "esbuild": "0.28.1",
@@ -175,7 +175,7 @@
         "uri-js": "4.4.1",
       },
       "devDependencies": {
-        "@civ7/api": "workspace:*",
+        "@civ7/game-api": "workspace:*",
         "@civ7/local-api": "workspace:*",
         "@swooper/mapgen-diagnostics": "workspace:*",
         "saxes": "^6.0.0",
@@ -186,13 +186,6 @@
       "version": "0.1.0",
       "dependencies": {
         "@civ7/map-policy": "workspace:*",
-      },
-    },
-    "packages/civ7-api": {
-      "name": "@civ7/api",
-      "version": "0.1.0",
-      "dependencies": {
-        "solid-js": "1.9.5",
       },
     },
     "packages/civ7-controller-link": {
@@ -208,6 +201,13 @@
       "version": "0.1.0",
       "dependencies": {
         "typebox": "1.4.9",
+      },
+    },
+    "packages/civ7-game-api": {
+      "name": "@civ7/game-api",
+      "version": "0.1.0",
+      "dependencies": {
+        "solid-js": "1.9.5",
       },
     },
     "packages/civ7-map-policy": {
@@ -558,8 +558,8 @@
       "name": "@civ7/controller",
       "version": "0.1.0",
       "dependencies": {
-        "@civ7/api": "workspace:*",
         "@civ7/controller-wire": "workspace:*",
+        "@civ7/game-api": "workspace:*",
         "@habitat-ai/sdk": "0.38.0",
         "@orpc/contract": "2.0.0-beta.54",
         "@orpc/server": "2.0.0-beta.54",
@@ -952,8 +952,6 @@
 
     "@civ7/adapter": ["@civ7/adapter@workspace:packages/civ7-adapter"],
 
-    "@civ7/api": ["@civ7/api@workspace:packages/civ7-api"],
-
     "@civ7/api-materializer": ["@civ7/api-materializer@workspace:apps/civ7-api-materializer"],
 
     "@civ7/cli-data": ["@civ7/cli-data@workspace:plugins/cli/topics/data"],
@@ -979,6 +977,8 @@
     "@civ7/daemon": ["@civ7/daemon@workspace:apps/civ7-daemon"],
 
     "@civ7/docs": ["@civ7/docs@workspace:apps/docs-authoring"],
+
+    "@civ7/game-api": ["@civ7/game-api@workspace:packages/civ7-game-api"],
 
     "@civ7/local-api": ["@civ7/local-api@workspace:plugins/server/internal/civ7-local"],
 

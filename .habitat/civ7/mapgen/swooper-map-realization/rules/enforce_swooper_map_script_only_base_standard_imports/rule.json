@@ -13,7 +13,7 @@
   "ownerProject": "swooper-physics-mod",
   "lane": "enforced",
   "forbids": "runtime /base-standard/ imports outside a map release's map-script runtime",
-  "why": "Official map modules exist only inside Civ7's embedded runtime. Generated @civ7/api declarations are static evidence; the Swooper mod application is the sole current runtime importer.",
+  "why": "Official map modules exist only inside Civ7's embedded runtime. Generated @civ7/game-api declarations are static evidence; the Swooper mod application is the sole current runtime importer.",
   "remediate": "Move reusable contracts out of the embedded runtime and place necessary /base-standard/ calls inside the release app's src/runtime/map-script directory.",
   "message": "Only the map release's map-script runtime may import /base-standard/ at runtime.",
   "pathCoverage": [

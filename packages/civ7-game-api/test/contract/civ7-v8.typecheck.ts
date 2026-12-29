@@ -1,5 +1,5 @@
-import type { catalog } from "../../src/catalog.js";
-import type { provenance } from "../../src/provenance.js";
+import type { catalog } from "@civ7/game-api/catalog";
+import type { provenance } from "@civ7/game-api/provenance";
 
 type Catalog = typeof catalog;
 type Provenance = typeof provenance;

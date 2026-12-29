@@ -1,5 +1,5 @@
 {
-  "extends": ["../../tsconfig.base.json", "@civ7/api/app-ui-game-resolution"],
+  "extends": ["../../tsconfig.base.json", "@civ7/game-api/app-ui-game-resolution"],
   "compilerOptions": { "types": ["node"], "allowImportingTsExtensions": true },
   "include": ["src", "test"]
 }

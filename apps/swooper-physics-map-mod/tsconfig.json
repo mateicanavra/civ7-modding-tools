@@ -1,5 +1,5 @@
 {
-  "extends": ["../../tsconfig.base.json", "@civ7/api/map-resolution"],
+  "extends": ["../../tsconfig.base.json", "@civ7/game-api/map-resolution"],
   "compilerOptions": {
     "outDir": "./dist/types",
     "rootDir": "../..",

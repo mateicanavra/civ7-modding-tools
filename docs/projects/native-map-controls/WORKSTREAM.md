@@ -598,7 +598,7 @@ plan bounds this change without claiming Firaxis distribution-algorithm parity.
 | Gameplay projection and recipe order | Existing Swooper map-elevation/map-rivers steps and named policy | Core, Studio, native adapter |
 | Portable capabilities and deterministic mock | `packages/civ7-adapter` | Engine globals |
 | Native setters, finalization, observations | Realization app `src/runtime/map-script` | Portable definition or shared adapter package |
-| Official declarations and provenance | API materializer -> generated `packages/civ7-api` | Handwritten declaration patches |
+| Official declarations and provenance | API materializer -> generated `packages/civ7-game-api` | Handwritten declaration patches |
 | Official static policy/defaults | `packages/civ7-map-policy` generator | Physics operations or UI |
 | Measurements/targets/studies | Existing Standard metric bank | A second diagnostic authority |
 

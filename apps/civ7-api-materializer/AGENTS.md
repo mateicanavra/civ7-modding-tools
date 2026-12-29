@@ -12,5 +12,5 @@ snapshot only after complete validation.
 - Do not author Civ7 API declarations here by hand. Projection code may only
   emit facts derived from the admitted snapshot or a separately identified
   runtime capture.
-- `packages/civ7-api` is the generated authority; this app is never imported by
+- `packages/civ7-game-api` is the generated authority; this app is never imported by
   in-engine code.

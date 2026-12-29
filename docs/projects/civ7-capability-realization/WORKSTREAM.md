@@ -227,7 +227,7 @@ rather than hidden behind wildcard `any`.
 selection, exact staged `Base`/`DLC` acquisition, source/install identity,
 snapshot comparison, deterministic projection, and physical replacement. It is
 an `app@1` realization, not a scripts drawer, CLI-topic owner, or reusable
-package invented without a second consumer. `packages/civ7-api` owns only the
+package invented without a second consumer. `packages/civ7-game-api` owns only the
 emitted static authority.
 
 **Seal:** exact source revision, deterministic generation, provenance and

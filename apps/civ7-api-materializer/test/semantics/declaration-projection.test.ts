@@ -394,7 +394,7 @@ describe("declaration emission", () => {
   });
 
   test("resolves the pinned Solid declarations from a real realm program", () => {
-    const entry = join(repoRoot, "packages/civ7-api/src/app-ui-shell.d.ts");
+    const entry = join(repoRoot, "packages/civ7-game-api/src/app-ui-shell.d.ts");
     const program = ts.createProgram({
       rootNames: [entry],
       options: {

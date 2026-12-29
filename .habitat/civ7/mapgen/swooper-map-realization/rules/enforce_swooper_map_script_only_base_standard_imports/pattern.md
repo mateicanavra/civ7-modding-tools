@@ -4,7 +4,7 @@ level: error
 # Restrict base-standard imports to map scripts
 
 Only the game loads `/base-standard/` modules. Keep these imports inside
-the map-script runtime of a map release. Generated `@civ7/api` declarations
+the map-script runtime of a map release. Generated `@civ7/game-api` declarations
 record the game surface but do not run it. Habitat excludes generated
 sources before running Grit. Grit receives absolute paths. A matching map
 runtime nested inside another source or test tree is not a release app.
@@ -61,7 +61,7 @@ import type { GameplayMap } from "/base-standard/maps/map-globals.js";
 // @filename: packages/example/src/runtime.d.ts
 import { GameplayMap } from "/base-standard/maps/map-globals.js";
 
-// @filename: packages/civ7-api/src/catalog.ts
+// @filename: packages/civ7-game-api/src/catalog.ts
 import { GameplayMap } from "/base-standard/maps/map-globals.js";
 
 // @filename: packages/example/src/source-prefix.ts

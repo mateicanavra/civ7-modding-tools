@@ -452,7 +452,7 @@ runtime modules from any public or private subpath.
 - **WHEN** a package imports builders, nodes, constants, files, or `Mod` from
   `@mateicanavra/civ7-sdk`
 - **THEN** that import does not transitively load `@civ7/adapter`,
-  `@civ7/api`, or a Swooper map runtime
+  `@civ7/game-api`, or a Swooper map runtime
 - **AND** it does not require Civ7 `/base-standard/...` modules to resolve
 
 #### Scenario: A map definition is realized in Civ7

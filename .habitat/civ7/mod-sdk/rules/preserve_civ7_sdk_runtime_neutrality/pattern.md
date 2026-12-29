@@ -54,7 +54,7 @@ export * from "./mapgen";
 import { MockAdapter } from "@civ7/adapter";
 
 // @filename: packages/sdk/src/runtime/api.ts
-export type { catalog } from "@civ7/api";
+export type { catalog } from "@civ7/game-api";
 
 // @filename: packages/sdk/src/runtime/types.ts
 import "@civ7/types";

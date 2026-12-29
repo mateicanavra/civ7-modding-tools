@@ -19,7 +19,7 @@ source. The durable splits are:
 
 | Package | Durable ownership |
 | --- | --- |
-| `packages/civ7-api` | Generated, state-scoped official Civ7 API declarations and provenance |
+| `packages/civ7-game-api` | Generated, state-scoped official Civ7 API declarations and provenance |
 | `packages/civ7-adapter` | Portable engine-adapter contract, static capability vocabulary, and deterministic mock only; ambient engine implementation belongs to a qualified realization |
 | `packages/civ7-map-policy` | Pure official-source-derived setup, placement, legality, and map facts |
 | `packages/civ7-mod-install` | Pure rendered-tree admission, comparison, digest, replacement planning, and receipt construction over caller-supplied observations |

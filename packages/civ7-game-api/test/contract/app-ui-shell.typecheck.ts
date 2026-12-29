@@ -1,4 +1,4 @@
-import "../../src/app-ui-shell.js";
+import "@civ7/game-api/app-ui/shell";
 
 type ShellTag = HTMLElementTagNameMap["fxs-button"];
 // @ts-expect-error The shell realm must not activate a game-only element.

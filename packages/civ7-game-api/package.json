@@ -1,8 +1,8 @@
 {
-  "name": "@civ7/api",
+  "name": "@civ7/game-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Generated, provenance-bearing TypeScript authority for the official Civilization VII API corpus",
+  "description": "Generated official Civilization VII script declarations, catalog and provenance for map scripts, shell UI and game UI",
   "license": "UNLICENSED",
   "type": "module",
   "exports": {

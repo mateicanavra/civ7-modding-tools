@@ -10,7 +10,7 @@
     }
   },
   "dependencies": {
-    "@civ7/api": "workspace:*",
+    "@civ7/game-api": "workspace:*",
     "@civ7/controller-wire": "workspace:*",
     "@habitat-ai/sdk": "0.38.0",
     "@orpc/contract": "2.0.0-beta.54",

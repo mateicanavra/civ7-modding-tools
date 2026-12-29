@@ -50,7 +50,7 @@ construction refusals; Civ7 neither copies nor substitutes shared Habitat law.
 
 ```text
 packages/
-  civ7-api/                    generated official API authority
+  civ7-game-api/               generated official script declarations and provenance
   civ7-map-policy/             generated map policy
   mapgen-*/ sdk/               portable authoring and execution substrate
   swooper-physics/             portable Swooper product definition
@@ -120,7 +120,7 @@ resource only if an independently managed lifecycle appears.
 
 ```text
 official Civ7 corpus
-  -> generated civ7-api
+  -> generated civ7-game-api
   -> controller contract and TypeScript implementation
   -> controller mod definition
   -> controller mod app

@@ -22,7 +22,7 @@
       "target": "verify:mapgen-docs"
     },
     {
-      "project": "civ7-api",
+      "project": "civ7-game-api",
       "target": "check:contract"
     },
     {
@@ -536,18 +536,6 @@
       "overlay": "e6b0e080e5ab8bc540a62581304df8244bc30387b9a30f0d8f51cd806f3f9ea1"
     },
     {
-      "owner": "civ7-api",
-      "root": "packages/civ7-api",
-      "instance": {
-        "id": "civ7-api",
-        "blueprint": "package",
-        "version": 1,
-        "source": "@habitat-ai/sdk",
-        "sha256": "1006bdc71c6e327178d0586d7ac3c8e1a1f9238dbda2cf100e7bf9806c393474"
-      },
-      "overlay": "7412543de1fdbd13f336f09f61058a29108f691895316e96e4a85fb69bf5ab4e"
-    },
-    {
       "owner": "civ7-api-materializer",
       "root": "apps/civ7-api-materializer",
       "instance": {
@@ -557,7 +545,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "69b81e5262b0dcc7e7bef8c9b3ce0756ffc6b745a6f1cc1d95d17ae0ab2d87f4"
       },
-      "overlay": "b1aef17827f794c048975f6c8e7f368bed4cda37d2b5f052d22125f122c6c36d"
+      "overlay": "361f023574403da5fd34165f57d83e8dae5c872419066cdbfeb44af506dbfa26"
     },
     {
       "owner": "civ7-cli",
@@ -647,6 +635,18 @@
         "sha256": "29e02d1d239c4b2043b407fc60c03bf90aeedf46b2c4767525119c9af3baddda"
       },
       "overlay": "2d4873f3e2bf4c4a2a6964e9c94342098251138898ed0d18437e1331e2263a30"
+    },
+    {
+      "owner": "civ7-game-api",
+      "root": "packages/civ7-game-api",
+      "instance": {
+        "id": "civ7-game-api",
+        "blueprint": "package",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "69b5d00de2a20bba84281dab87ae2e31134c694d8ff0ffff8c855c76427cc311"
+      },
+      "overlay": "aac70caa31b1f19c776bf6a72d84ec12551b06070a7f6f374c57a1c1fe4fdec6"
     },
     {
       "owner": "civ7-local-api",
@@ -747,7 +747,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "1152f77f96c110c235e78ee76dd66fbd580afa9995ad85bce53df5e102e3bf8b"
       },
-      "overlay": "19f8dd7c157b4c5459d220a4e3993927a0b77bdd01179a0024bde3e5139c1d39"
+      "overlay": "0d43982209255db94192ed95dd2cfb9afbd58c0b72f9eff3755358ff87724aa2"
     },
     {
       "owner": "civ7-workspace",
@@ -1021,7 +1021,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "103a52d802e7af6069688799d01eac5a0594734e4f10bacecada2916fea636f2"
       },
-      "overlay": "9f645866086d7ab68343293093e91f085ee8b28eb25f3701373470e77cdcf955"
+      "overlay": "a98bef129deaafbf625a8dec502c354e9ee5a6c34b8a11d4feb8ba2ddcff86dc"
     },
     {
       "owner": "web-mapgen-studio",

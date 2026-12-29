@@ -11,7 +11,7 @@ version-pinned Solid declaration surface proven by the installed Civ7 corpus.
 language js(typescript)
 
 predicate require_civ7_v8_runtime_import_admission_is_source() {
-  $filename <: r".*packages/civ7-api/src/.*\.ts$"
+  $filename <: r".*packages/civ7-game-api/src/.*\.ts$"
 }
 
 function require_civ7_v8_runtime_import_admission_status($filename, $source) js {
@@ -56,39 +56,39 @@ or {
 ## Matches fixture
 
 ```typescript
-// @filename: packages/civ7-api/src/node.ts
+// @filename: packages/civ7-game-api/src/node.ts
 import "node:fs";
 
-// @filename: packages/civ7-api/src/bun.ts
+// @filename: packages/civ7-game-api/src/bun.ts
 import "bun:sqlite";
 
-// @filename: packages/civ7-api/src/npm.ts
+// @filename: packages/civ7-game-api/src/npm.ts
 import "typebox";
 
-// @filename: packages/civ7-api/src/host.ts
+// @filename: packages/civ7-game-api/src/host.ts
 import "../test/host.js";
 
-// @filename: packages/civ7-api/src/reexport.ts
+// @filename: packages/civ7-game-api/src/reexport.ts
 export * from "@civ7/map-policy";
 
-// @filename: packages/civ7-api/src/dynamic.ts
+// @filename: packages/civ7-game-api/src/dynamic.ts
 void import("node:fs");
 
-// @filename: packages/civ7-api/src/generated/modules/wrong.d.ts
+// @filename: packages/civ7-game-api/src/generated/modules/wrong.d.ts
 import type { Value } from "typebox";
 ```
 
 ## Ignores fixture
 
 ```typescript
-// @filename: packages/civ7-api/src/index.ts
+// @filename: packages/civ7-game-api/src/index.ts
 export { catalog } from "./catalog.js";
 
-// @filename: packages/civ7-api/src/generated/modules/core.d.ts
+// @filename: packages/civ7-game-api/src/generated/modules/core.d.ts
 import type { JSX } from "solid-js";
 import type { Input } from "/core/ui/input/input-support.js";
 
-// @filename: packages/civ7-api/src/generated/modules/base.d.ts
+// @filename: packages/civ7-game-api/src/generated/modules/base.d.ts
 export type { MapLike } from "/base-standard/maps/map-globals.js";
 
 // @filename: packages/other/src/node.ts

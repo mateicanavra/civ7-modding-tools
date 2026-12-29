@@ -637,7 +637,7 @@ export function defaultMaterializeOptions(
 ): MaterializeOptions {
   return {
     destinationRoot: resolve(repoRoot, ".civ7/outputs/resources"),
-    apiDestinationRoot: resolve(repoRoot, "packages/civ7-api/src"),
+    apiDestinationRoot: resolve(repoRoot, "packages/civ7-game-api/src"),
     steamManifestPath: resolve(process.env.CIV7_STEAM_MANIFEST ?? DEFAULT_STEAM_MANIFEST),
     checkOnly,
   };

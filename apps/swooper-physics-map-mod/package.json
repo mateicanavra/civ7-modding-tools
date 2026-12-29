@@ -25,7 +25,7 @@
     "uri-js": "4.4.1"
   },
   "devDependencies": {
-    "@civ7/api": "workspace:*",
+    "@civ7/game-api": "workspace:*",
     "@civ7/local-api": "workspace:*",
     "@swooper/mapgen-diagnostics": "workspace:*",
     "saxes": "^6.0.0"
