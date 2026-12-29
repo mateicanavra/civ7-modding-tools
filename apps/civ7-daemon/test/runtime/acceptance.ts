@@ -7,12 +7,14 @@ import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
+import { verifyStartingCopy } from "./current-save.js";
 import { verifyMapConfigs } from "./map-configs.js";
-import { sharedFixture } from "./shared.js";
+import { settledSave, sharedFixture } from "./shared.js";
 import { expectBusy } from "./sibling.js";
 import { verifyLocalTrace } from "./telemetry.js";
 
 await verifyMapConfigs();
+await verifyStartingCopy();
 const f = await sharedFixture();
 const { client, daemon } = f;
 const requestId = randomUUID();
@@ -193,20 +195,6 @@ try {
   );
 } finally {
   await f.close();
-}
-
-async function settledSave(
-  api: typeof client,
-  lookup: Parameters<typeof client.saveDeploy.status>[0]
-) {
-  const deadline = Date.now() + 5000;
-  let receipt = await api.saveDeploy.status(lookup);
-  while (receipt.status === "running") {
-    assert(Date.now() < deadline, "Save did not settle");
-    await Bun.sleep(10);
-    receipt = await api.saveDeploy.status(lookup);
-  }
-  return receipt;
 }
 
 const stale = await sharedFixture();

@@ -5,7 +5,7 @@ import { copyFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promis
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createLocalClient } from "@civ7/local-api/client";
+import { type Civ7LocalClient, createLocalClient } from "@civ7/local-api/client";
 import { SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import { fileNameForConfigId, MAP_CONFIG_CATALOG_IDS } from "@swooper/swooper-physics/authoring";
 import { validateCanonicalMapConfig } from "@swooper/swooper-physics/standard/map-config";
@@ -31,25 +31,33 @@ export async function offlinePeer() {
   return { port: address.port, connections: () => connections, close: () => peer.close() };
 }
 
-/** The browser session owns its simulated Controller across the offline and live phases. */
-export async function sharedFixture(
+export async function settledSave(
+  api: Civ7LocalClient,
+  lookup: Parameters<Civ7LocalClient["saveDeploy"]["status"]>[0]
+) {
+  const deadline = Date.now() + 5000;
+  let receipt = await api.saveDeploy.status(lookup);
+  while (receipt.status === "running") {
+    assert(Date.now() < deadline, "Save did not settle");
+    await Bun.sleep(10);
+    receipt = await api.saveDeploy.status(lookup);
+  }
+  return receipt;
+}
+
+export async function saveWorkspace(
   token = randomUUID().toString(),
-  controller?: { port: number; connections(): number; close(): void },
-  configId: "studio-current" | "river-trial" = "studio-current"
+  controller?: { port: number; connections(): number; close(): void }
 ) {
   await mkdir(join(sourceRoot, ".scratch"), { recursive: true });
   const root = await realpath(await mkdtemp(join(sourceRoot, ".scratch", "shared-save-")));
   const modsDirectory = join(root, "Mods");
   const catalog = join(root, "packages/swooper-physics/src/maps/configs");
-  const source = join(catalog, `${configId}.config.json`);
   await mkdir(catalog, { recursive: true });
   const members = MAP_CONFIG_CATALOG_IDS.map(fileNameForConfigId).sort();
   for (const name of members)
     await copyFile(join(sources.mapConfigDirectory(sourceRoot), name), join(catalog, name));
   await mkdir(modsDirectory);
-  const held = Promise.withResolvers<void>();
-  const release = Promise.withResolvers<void>();
-  let attempts = 0;
   const peer = controller ?? (await offlinePeer());
   const config = {
     repoRoot: root,
@@ -59,6 +67,43 @@ export async function sharedFixture(
     token,
     tunerPort: peer.port,
   };
+  function connect(origin: string) {
+    return createLocalClient({
+      url: origin + "/rpc",
+      headers: { authorization: "Bearer " + token },
+    });
+  }
+  async function verifyInstalled(configId: string, mods = modsDirectory) {
+    const source = join(catalog, fileNameForConfigId(configId));
+    const { canonicalConfig } = validateCanonicalMapConfig({
+      fileName: fileNameForConfigId(configId),
+      raw: JSON.parse(await readFile(source, "utf8")),
+    });
+    const installed = join(mods, SWOOPER_PHYSICS_MOD_ID, "maps", configId + ".js");
+    const program = join(sourceRoot, "packages/swooper-map-realization/dist/program.json");
+    const { programSha256 } = JSON.parse(await readFile(program, "utf8"));
+    checkProgram(await readFile(installed, "utf8"), canonicalConfig, programSha256);
+  }
+  async function cleanup() {
+    if (!controller) peer.close();
+    await rm(root, { recursive: true, force: true });
+  }
+  return { catalog, config, members, peer, connect, cleanup, verifyInstalled };
+}
+
+/** The browser session owns its simulated Controller across the offline and live phases. */
+export async function sharedFixture(
+  token = randomUUID().toString(),
+  controller?: { port: number; connections(): number; close(): void },
+  configId: "studio-current" | "river-trial" = "studio-current"
+) {
+  const workspace = await saveWorkspace(token, controller);
+  const { catalog, config, members, peer, connect } = workspace;
+  const { modsDirectory } = config;
+  const source = join(catalog, fileNameForConfigId(configId));
+  const held = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  let attempts = 0;
   // Hold a real catalog read after admission. The daemon uses its production
   // renderer and installer, including across restart and a second binding.
   const read = sources.readDeploymentCatalog;
@@ -79,31 +124,15 @@ export async function sharedFixture(
       return result;
     }
   );
-  async function verifyInstalled(mods: string) {
-    const { canonicalConfig } = validateCanonicalMapConfig({
-      fileName: fileNameForConfigId(configId),
-      raw: JSON.parse(await readFile(source, "utf8")),
-    });
-    const installed = join(mods, SWOOPER_PHYSICS_MOD_ID, "maps", configId + ".js");
-    const program = join(sourceRoot, "packages/swooper-map-realization/dist/program.json");
-    const { programSha256 } = JSON.parse(await readFile(program, "utf8"));
-    checkProgram(await readFile(installed, "utf8"), canonicalConfig, programSha256);
-  }
+  const verifyInstalled = (mods: string) => workspace.verifyInstalled(configId, mods);
   async function cleanup() {
     pending.mockRestore();
-    if (!controller) peer.close();
-    await rm(root, { recursive: true, force: true });
+    await workspace.cleanup();
   }
   const daemon = await startDaemon(config).catch(async (error) => {
     await cleanup();
     throw error;
   });
-  function connect(origin: string) {
-    return createLocalClient({
-      url: origin + "/rpc",
-      headers: { authorization: "Bearer " + token },
-    });
-  }
   const client = connect(daemon.origin);
   const cli = (args: string[], code: number) => invokeCli(config, daemon.origin, args, code);
   type Current = Awaited<ReturnType<typeof client.operations.current>>;

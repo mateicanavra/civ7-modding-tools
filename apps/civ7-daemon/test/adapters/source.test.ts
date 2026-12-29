@@ -294,6 +294,86 @@ describe("Save & Deploy", () => {
       expect(await readdir(f.directory)).toEqual(["other"]);
     }
   );
+  it.each([true, false])(
+    "rejects metadata-only drift even when submitted content equals disk (mustExist=%s)",
+    async (mustExist) => {
+      const f = await saveFixture();
+      const changed = { ...f.canonicalConfig, description: "Another author's description" };
+      const bytes = serializeSwooperMapConfig(changed).content;
+      await writeFile(f.target, bytes);
+      const prior = await stat(f.target);
+      const source = await f.ports.prepareSource(current(changed, f.canonicalConfig, mustExist));
+      expect(await source.write()).toBe("source-conflict");
+      expect(await source.rollback()).toEqual({});
+      expect((await stat(f.target)).ino).toBe(prior.ino);
+      expect(await readFile(f.target, "utf8")).toEqual(bytes);
+    }
+  );
+
+  it("allows a bundled edit when the project matches the entire starting copy", async () => {
+    const f = await saveFixture("swooper-earthlike");
+    const { name, ...rest } = f.canonicalConfig;
+    await writeFile(f.target, JSON.stringify({ ...rest, name }));
+    const next = { ...f.canonicalConfig, name: "My Earthlike" };
+    const source = await f.ports.prepareSource(current(next, f.canonicalConfig, false));
+    expect(await source.write()).toBe("written");
+    expect(await readFile(f.target, "utf8")).toEqual(serializeSwooperMapConfig(next).content);
+  });
+
+  it("does not recreate a deleted project map or a deleted confirmed publication", async () => {
+    const f = await saveFixture();
+    const first = await f.ports.prepareSource(current(f.canonicalConfig, f.canonicalConfig, false));
+    expect(await first.write()).toBe("written");
+    await rm(f.target);
+    const next = await f.ports.prepareSource(
+      current({ ...f.canonicalConfig, name: "Next" }, f.canonicalConfig)
+    );
+    expect(await next.write()).toBe("source-conflict");
+    expect(await next.rollback()).toEqual({});
+    expect(await readdir(f.directory)).toEqual([]);
+  });
+
+  it("keeps a competing first publication when the previously absent name becomes occupied", async () => {
+    const f = await saveFixture();
+    const source = await f.ports.prepareSource(
+      current(f.canonicalConfig, f.canonicalConfig, false)
+    );
+    await writeFile(f.target, "competing");
+    expect(await source.write()).toBe("source-conflict");
+    expect(await source.rollback()).toEqual({});
+    expect(await readFile(f.target, "utf8")).toBe("competing");
+  });
+
+  it.each(["non-UTF8", "malformed", "different ID", "invalid map"])(
+    "never treats %s as an absent or matching source",
+    async (kind) => {
+      const f = await saveFixture();
+      const other =
+        kind === "different ID"
+          ? { ...f.canonicalConfig, id: "different" }
+          : { ...f.canonicalConfig, recipe: "unknown" };
+      const bytes =
+        kind === "non-UTF8"
+          ? Buffer.from([0xff, 0, 0x0d, 0x0a])
+          : Buffer.from(kind === "malformed" ? "{" : JSON.stringify(other));
+      await writeFile(f.target, bytes);
+      const source = await f.ports.prepareSource(current(f.canonicalConfig, other, false));
+      expect(await source.write()).toBe("source-conflict");
+      expect(await source.rollback()).toEqual({});
+      expect(await readFile(f.target)).toEqual(bytes);
+    }
+  );
+
+  it("rejects a shared inode even when the bytes match the opening copy", async () => {
+    const f = await saveFixture();
+    await writeFile(f.target, f.expected.bytes);
+    await link(f.target, join(f.root, "other"));
+    await expect(
+      f.ports.prepareSource(current(f.canonicalConfig, f.canonicalConfig, false))
+    ).rejects.toThrow("regular map source");
+    expect(await readFile(f.target, "utf8")).toBe(f.expected.bytes);
+  });
+
   it("restores original source formatting and permissions after an admitted edit", async () => {
     const f = await saveFixture();
     const previous = Buffer.from(JSON.stringify(f.canonicalConfig) + "\r\n");
