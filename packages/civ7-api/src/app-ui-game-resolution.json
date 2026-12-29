@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "/core/ui/context-manager/context-manager.js": [
+        "./generated/modules/Base__modules__core__ui__context-manager__context-manager.d.ts"
+      ],
+      "/core/ui/input/input-support.js": [
+        "./generated/modules/Base__modules__core__ui__input__input-support.d.ts"
+      ]
+    }
+  }
+}

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import type { DeclarationEmission } from "../../src/declaration-emit.js";
 import type { ModuleCatalog } from "../../src/module-catalog.js";
-import type { MapScriptModuleResolution } from "../../src/module-resolution.js";
+import type { ModuleResolution } from "../../src/module-resolution.js";
 import {
   assertOfficialProjectionProfile,
   buildDeclarationProjectionReceipt,
@@ -116,7 +116,7 @@ const realms: RealmProjection = {
   map: emptyClosure("map"),
 };
 
-const mapScriptResolution: MapScriptModuleResolution = {
+const mapScriptResolution: ModuleResolution = {
   rootIds: ["/base-standard/maps/example.js"],
   modules: [
     {
@@ -134,6 +134,17 @@ const mapScriptResolution: MapScriptModuleResolution = {
     },
   },
 };
+
+const gameId = "/core/ui/example.js";
+const gamePath = "./generated/modules/Base__modules__core__ui__example.d.ts";
+const moduleResolution = {
+  mapScript: mapScriptResolution,
+  appUiGame: {
+    rootIds: [gameId],
+    modules: [{ virtualId: gameId, declarationPath: gamePath }],
+    config: { compilerOptions: { paths: { [gameId]: [gamePath] } } },
+  },
+} as const;
 
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
@@ -158,13 +169,19 @@ describe("declaration projection receipt", () => {
       catalog,
       declarations,
       realms,
-      mapScriptResolution
+      moduleResolution
     );
-    expect(pretty.schemaVersion).toBe(5);
+    expect(pretty.schemaVersion).toBe(6);
     expect(pretty.modules.compiledImportBarrelCount).toBe(0);
     expect(pretty.emission.runtimeStylesheetImports).toEqual(declarations.runtimeStylesheetImports);
     expect(pretty.realms.nonScriptMaps).toEqual(realms.nonScriptMaps);
     expect(pretty.sourceSnapshot.sourceReceiptSha256).toBe(sha256(prettyText));
+    expect(pretty.moduleResolution.appUiGame).toEqual({
+      path: "app-ui-game-resolution.json",
+      rootIds: [gameId],
+      moduleIds: [gameId],
+      sha256: sha256(`${JSON.stringify(moduleResolution.appUiGame.config, null, 2)}\n`),
+    });
     expect(pretty.moduleResolution.mapScript).toEqual({
       path: "map-resolution.json",
       rootIds: mapScriptResolution.rootIds,
@@ -179,7 +196,7 @@ describe("declaration projection receipt", () => {
       catalog,
       declarations,
       realms,
-      mapScriptResolution
+      moduleResolution
     );
     expect(compact.sourceSnapshot.sha256).toBe(pretty.sourceSnapshot.sha256);
     expect(compact.sourceSnapshot.sourceReceiptSha256).toBe(sha256(compactText));
@@ -192,7 +209,7 @@ describe("declaration projection receipt", () => {
       catalog,
       declarations,
       { ...realms, nonScriptMaps: [] },
-      mapScriptResolution
+      moduleResolution
     );
     expect(withoutAsset.realms.sha256).not.toBe(compact.realms.sha256);
   });

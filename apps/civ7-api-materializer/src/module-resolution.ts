@@ -1,4 +1,5 @@
 import type { DeclarationEmission } from "./declaration-emit.js";
+import type { RealmClosure } from "./realms.js";
 import { compareUtf8 } from "./source-maps.js";
 
 /** Exact official support modules admitted to the authored map-script surface. */
@@ -17,14 +18,17 @@ export const CIV7_MAP_SCRIPT_MODULE_ROOT_IDS = [
 
 export const CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE = "map-resolution.json" as const;
 
-interface MapScriptResolutionModule {
+export const CIV7_GAME_UI_MODULE_RESOLUTION_FILE = "app-ui-game-resolution.json" as const;
+const GAME_UI_ROOT_IDS = ["/core/ui/context-manager/context-manager.js"] as const;
+
+interface ResolutionModule {
   readonly virtualId: string;
   readonly declarationPath: `./generated/modules/${string}`;
 }
 
-export interface MapScriptModuleResolution {
+export interface ModuleResolution {
   readonly rootIds: readonly string[];
-  readonly modules: readonly MapScriptResolutionModule[];
+  readonly modules: readonly ResolutionModule[];
   readonly config: {
     readonly compilerOptions: {
       readonly paths: Readonly<Record<string, readonly [string]>>;
@@ -33,7 +37,7 @@ export interface MapScriptModuleResolution {
 }
 
 /** Serializes the exact generated TypeScript resolution face. */
-export function renderMapScriptModuleResolution(resolution: MapScriptModuleResolution): string {
+export function renderModuleResolution(resolution: ModuleResolution): string {
   return `${JSON.stringify(resolution.config, null, 2)}\n`;
 }
 
@@ -43,26 +47,51 @@ export function renderMapScriptModuleResolution(resolution: MapScriptModuleResol
  */
 export function projectMapScriptModuleResolution(
   declarations: Pick<DeclarationEmission, "shards">
-): MapScriptModuleResolution {
+): ModuleResolution {
+  return projectModuleResolution(declarations, CIV7_MAP_SCRIPT_MODULE_ROOT_IDS);
+}
+
+/** Resolve only selected game UI declarations. Shell membership alone never admits a module. */
+export function projectGameUiModuleResolution(
+  declarations: Pick<DeclarationEmission, "shards">,
+  game: Pick<RealmClosure, "realm" | "moduleIds">
+): ModuleResolution {
+  if (game.realm !== "game") throw new Error("Game UI resolution requires the game realm");
+  return projectModuleResolution(declarations, GAME_UI_ROOT_IDS, new Set(game.moduleIds));
+}
+
+function projectModuleResolution(
+  declarations: Pick<DeclarationEmission, "shards">,
+  rootIds: readonly string[],
+  gameModules?: ReadonlySet<string>
+): ModuleResolution {
   const shardByVirtualId = new Map(
     declarations.shards.map((shard) => [shard.virtualId, shard] as const)
   );
   if (shardByVirtualId.size !== declarations.shards.length) {
-    throw new Error("Map-script module resolution received duplicate declaration virtual ids");
+    throw new Error("Module resolution received duplicate declaration virtual ids");
   }
 
   const selected = new Set<string>();
-  const pending: string[] = [...CIV7_MAP_SCRIPT_MODULE_ROOT_IDS];
+  const pending = [...rootIds];
   while (pending.length > 0) {
     const virtualId = pending.shift();
     if (virtualId === undefined || selected.has(virtualId)) continue;
     const shard = shardByVirtualId.get(virtualId);
     if (shard === undefined) {
-      throw new Error(`Map-script module resolution root or dependency has no shard: ${virtualId}`);
+      throw new Error(`Module resolution root or dependency has no shard: ${virtualId}`);
     }
-    if (shard.globalAugmentationCount !== 0) {
+    if (gameModules && !gameModules.has(virtualId)) {
       throw new Error(
-        `Map-script module resolution refuses global augmentation in ${virtualId}: ${shard.globalAugmentationCount}`
+        `Module resolution refuses a declaration outside the game realm: ${virtualId}`
+      );
+    }
+    // Only the game UI input module augments WindowEventMap and HTMLElementEventMap.
+    // Keep the existing map projection free of any global augmentation.
+    const expectedGlobals = gameModules && virtualId === "/core/ui/input/input-support.js" ? 1 : 0;
+    if (shard.globalAugmentationCount !== expectedGlobals) {
+      throw new Error(
+        `Module resolution refuses global augmentation in ${virtualId}: ${shard.globalAugmentationCount}`
       );
     }
 
@@ -70,13 +99,13 @@ export function projectMapScriptModuleResolution(
     for (const edge of shard.edges) {
       if (edge.fromVirtualId !== virtualId) {
         throw new Error(
-          `Map-script declaration edge has the wrong source: ${virtualId} contains ${edge.fromVirtualId}`
+          `Declaration edge has the wrong source: ${virtualId} contains ${edge.fromVirtualId}`
         );
       }
       if (edge.status === "external") continue;
       if (edge.status !== "declaration" || edge.targetVirtualId === undefined) {
         throw new Error(
-          `Map-script module resolution refuses ${edge.status} edge: ${virtualId} -> ${edge.rewrittenSpecifier}`
+          `Module resolution refuses ${edge.status} edge: ${virtualId} -> ${edge.rewrittenSpecifier}`
         );
       }
       pending.push(edge.targetVirtualId);
@@ -86,7 +115,7 @@ export function projectMapScriptModuleResolution(
   const modules = [...selected].sort(compareUtf8).map((virtualId) => {
     const shard = shardByVirtualId.get(virtualId);
     if (shard === undefined) {
-      throw new Error(`Map-script module resolution lost selected shard: ${virtualId}`);
+      throw new Error(`Module resolution lost selected shard: ${virtualId}`);
     }
     return {
       virtualId,
@@ -97,7 +126,7 @@ export function projectMapScriptModuleResolution(
   for (const module of modules) paths[module.virtualId] = [module.declarationPath];
 
   return {
-    rootIds: CIV7_MAP_SCRIPT_MODULE_ROOT_IDS,
+    rootIds,
     modules,
     config: { compilerOptions: { paths } },
   };
