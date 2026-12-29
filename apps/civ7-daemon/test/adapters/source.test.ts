@@ -50,6 +50,9 @@ async function saveFixture(id = `test-${randomUUID()}`, drift?: Drift) {
     workspaceRoot: join(root, "workspace"),
     installation,
     env: {
+      NX_DAEMON: "true",
+      NX_NO_CLOUD: "false",
+      NX_CLOUD_ACCESS_TOKEN: "private",
       NX_WORKSPACE_ROOT_PATH: "foreign",
       SWOOPER_STUDIO_RUN_ID: "foreign",
       SWOOPER_INCLUDE_STUDIO_CURRENT: "1",
@@ -126,6 +129,8 @@ describe("authored map configuration", () => {
           "--outputStyle=static",
         ],
         env: {
+          NX_DAEMON: "false",
+          NX_NO_CLOUD: "true",
           SWOOPER_STUDIO_DEPLOY_CONFIG_ID: write.configId,
           SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256: sourceSha256,
           PATH: "preserved",

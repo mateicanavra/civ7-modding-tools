@@ -37,9 +37,12 @@ export function producerEnvironment(env: NodeJS.ProcessEnv) {
     "BUN_INSTALL",
     "BUN_INSTALL_CACHE_DIR",
   ];
-  return Object.fromEntries(
-    keys.flatMap((key) => (env[key] === undefined ? [] : [[key, env[key]]]))
-  );
+  return {
+    ...Object.fromEntries(keys.flatMap((key) => (env[key] === undefined ? [] : [[key, env[key]]]))),
+    // These local builds must finish with the request and never connect to Nx Cloud.
+    NX_DAEMON: "false",
+    NX_NO_CLOUD: "true",
+  };
 }
 
 /** Bind the deploy target to the exact saved bytes, not just a mutable configuration ID. */

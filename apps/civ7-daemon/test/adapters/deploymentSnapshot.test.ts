@@ -105,7 +105,7 @@ describe("Run in Game deployment snapshot", () => {
     expect(f.run).toHaveBeenCalledWith({
       cwd: f.root,
       args: ["nx", "run", "swooper-physics-mod:gen:run-manifest", "--", f.path],
-      env: {},
+      env: { NX_DAEMON: "false", NX_NO_CLOUD: "true" },
       signal: f.signal,
     });
     const installed = await f.ports.deployTemporary(tree, f.signal);
@@ -145,7 +145,11 @@ async function generationFixture(
     repoRoot: root,
     workspaceRoot,
     installation: { ...installation, deploy },
-    env: { SWOOPER_STUDIO_DEPLOY_CONFIG_ID: "foreign", NX_WORKSPACE_ROOT_PATH: "outside" },
+    env: {
+      SWOOPER_STUDIO_DEPLOY_CONFIG_ID: "foreign",
+      NX_WORKSPACE_ROOT_PATH: "outside",
+      NX_CLOUD_ACCESS_TOKEN: "private",
+    },
     run,
   });
   const signal = new AbortController().signal;
