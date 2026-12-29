@@ -5,12 +5,11 @@
 // Presentational only — the numbers come from the riverLakeInspector summary
 // (manifest-derived counts). This is a STATS surface, not a proof ledger:
 // claim/acceptance bookkeeping lives in the semantic module and the project
-// docs, never in product chrome. What earns a row here is information — how
-// the run compares to its baseline (plan vs engine counts, mismatches) plus
+// docs, never in product chrome. Each row shows preview tile counts and
 // jump-to-layer chips for the underlying evidence.
 // ============================================================================
 
-import { Droplets } from "lucide-react";
+import { Droplets, TriangleAlert } from "lucide-react";
 import { useId } from "react";
 import { Badge } from "../ui/badge.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
@@ -30,6 +29,8 @@ import { DisclosureHeader } from "./DisclosureHeader.js";
 export interface WaterStatsLayerRef {
   /** Concrete layer key (jump target identity). */
   layerKey: string;
+  /** Matches the count prefix when several layers have the same type. */
+  layerNumber?: number;
   /** Semantic data-type key (drives the chip's short label heuristics). */
   dataTypeKey: string;
   /** Human label (chip accessible name). */
@@ -72,14 +73,13 @@ export interface WaterStatsSectionProps<TRef extends WaterStatsLayerRef = WaterS
 // manifest bookkeeping, not run information — only semantic counts render.
 const INVENTORY_COUNT_KEYS = new Set(["layers", "default", "debug"]);
 
-/**
- * Baseline-matching emphasis: counts that MEASURE divergence from the plan
- * (mismatches, rejections) are the signal this section exists for — nonzero
- * means the run diverged from its baseline and warrants a look.
- */
-const isDivergenceCount = (key: string): boolean => /mismatch|reject|drift/i.test(key);
+const isWarning = ([key, value]: [string, number]): boolean =>
+  value > 0 && /mismatch|reject|drift/i.test(key);
 
 const formatLayerButtonLabel = (ref: WaterStatsLayerRef): string => {
+  if (ref.dataTypeKey.includes("flowPermanenceProxy")) return "permanence";
+  if (ref.dataTypeKey.includes("streamOrderProxy")) return "stream order";
+  if (ref.dataTypeKey.includes("upstreamArea")) return "upstream area";
   if (ref.dataTypeKey.includes("projectedRiverMask")) return "projected";
   if (ref.dataTypeKey.includes("plannedMinorRiverMask")) return "minor";
   if (ref.dataTypeKey.includes("plannedMajorRiverMask")) return "major";
@@ -89,10 +89,14 @@ const formatLayerButtonLabel = (ref: WaterStatsLayerRef): string => {
   if (ref.dataTypeKey.includes("riverMismatchMask")) return "mismatch";
   if (ref.dataTypeKey.includes("lakePlan")) return "lake plan";
   if (ref.dataTypeKey.includes("plannedLakeMask")) return "planned";
-  if (ref.dataTypeKey.includes("engineLakeMask")) return "engine";
+  if (ref.dataTypeKey.includes("engineLakeMask")) return "preview";
   if (ref.dataTypeKey.includes("rejectedLakeMask")) return "rejected";
+  if (ref.dataTypeKey === "ecology.features.floodplainIntentMask") return "plan";
+  if (ref.dataTypeKey === "map.ecology.features.floodplainIntentMask") return "apply input";
+  if (ref.dataTypeKey.includes("floodplainAppliedMask")) return "applied";
+  if (ref.dataTypeKey.includes("floodplainRejectedMask")) return "fp rejected";
   if (ref.dataTypeKey.includes("featureType")) return "features";
-  if (ref.dataTypeKey.includes("rejectionMask")) return "rejects";
+  if (ref.dataTypeKey.includes("rejectionMask")) return "all rejects";
   const parts = ref.dataTypeKey.split(".");
   return parts[parts.length - 1] ?? ref.dataTypeKey;
 };
@@ -101,13 +105,9 @@ const formatLayerButtonLabel = (ref: WaterStatsLayerRef): string => {
 // Component
 // ============================================================================
 /**
- * Water stats: one compact line per hydrology/lake/floodplain data family,
- * showing the run's semantic counts (rivers planned, engine readbacks, lakes
- * intent vs engine, floodplains applied/rejected) with divergence counts
- * (mismatch/rejected) emphasized when nonzero — that is the at-a-glance
- * "does this run match its baseline?" signal. Each line carries jump chips
- * to the evidence layers (module-owned data colors). Rows with no counts and
- * no layers (closure bookkeeping the manifest cannot inform) do not render.
+ * Show each family's counts and layer jumps as the preview streams in.
+ * A layer can appear in multiple rows and masks can overlap on the same
+ * tile. Only the concrete layers can be counted across rows.
  */
 export function WaterStatsSection<TRef extends WaterStatsLayerRef>({
   summary,
@@ -134,14 +134,8 @@ export function WaterStatsSection<TRef extends WaterStatsLayerRef>({
   const textMuted = "text-muted-foreground/70";
   const borderSubtle = "border-border-subtle";
 
-  const divergenceTotal = rows.reduce(
-    (total, row) =>
-      total +
-      row.counts.reduce((sum, [key, value]) => (isDivergenceCount(key) ? sum + value : sum), 0),
-    0
-  );
-  const collapsedSummary =
-    divergenceTotal > 0 ? `${divergenceTotal} mismatched` : "matches baseline";
+  const layerCount = new Set(rows.flatMap((row) => row.layerRefs.map((ref) => ref.layerKey))).size;
+  const hasWarning = rows.some((row) => row.counts.some(isWarning));
 
   return (
     <>
@@ -158,13 +152,17 @@ export function WaterStatsSection<TRef extends WaterStatsLayerRef>({
             </span>
           }
           summary={
-            <span
-              className={`text-label truncate ${divergenceTotal > 0 ? "text-warning" : textMuted}`}
-            >
-              {collapsedSummary}
+            <span className={`text-label truncate ${textMuted}`}>
+              {layerCount} {layerCount === 1 ? "layer" : "layers"}
             </span>
           }
-          trailing={<span className={`text-label ${textMuted}`}>{rows.length}</span>}
+          trailing={
+            expanded ? (
+              <span className={`text-label ${textMuted}`}>Preview tiles</span>
+            ) : hasWarning ? (
+              <TriangleAlert className="size-3.5 text-warning" aria-label="Water warnings" />
+            ) : null
+          }
         />
       </div>
       {expanded ? (
@@ -178,16 +176,14 @@ export function WaterStatsSection<TRef extends WaterStatsLayerRef>({
               className={`px-3 py-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-b last:border-b-0 ${borderSubtle}`}
             >
               <span className={`text-data min-w-[88px] ${textSecondary}`}>{row.label}</span>
-              {row.counts.map(([key, value]) => {
-                const diverged = isDivergenceCount(key) && value > 0;
-                return (
-                  <Badge key={key} variant={diverged ? "warning" : "neutral"}>
-                    {key} {value}
-                  </Badge>
-                );
-              })}
-              {row.layerRefs.slice(0, 4).map((ref) => {
-                const refTitle = `${ref.label} · ${ref.presentation.categoryLabel}`;
+              {row.counts.map(([key, value]) => (
+                <Badge key={key} variant={isWarning([key, value]) ? "warning" : "neutral"}>
+                  {key} {value}
+                </Badge>
+              ))}
+              {row.layerRefs.map((ref) => {
+                const prefix = ref.layerNumber ? `#${ref.layerNumber} ` : "";
+                const refTitle = `${prefix}${ref.label} · ${ref.presentation.categoryLabel}`;
                 return (
                   <Tooltip key={ref.layerKey}>
                     <TooltipTrigger asChild>
@@ -206,7 +202,10 @@ export function WaterStatsSection<TRef extends WaterStatsLayerRef>({
                             className="h-1.5 w-1.5 shrink-0 rounded-full"
                             style={{ background: ref.presentation.palette.activeColor }}
                           />
-                          <span className="truncate">{formatLayerButtonLabel(ref)}</span>
+                          <span className="truncate">
+                            {prefix}
+                            {formatLayerButtonLabel(ref)}
+                          </span>
                         </button>
                       </Badge>
                     </TooltipTrigger>

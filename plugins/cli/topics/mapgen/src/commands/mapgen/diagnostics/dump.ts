@@ -149,6 +149,7 @@ export default function dump(files: DiagnosticFiles) {
           });
 
           if (!runId) ux.error("Standard dump execution emitted no run.start evidence.");
+          outputs.assertNoFailures(runId);
           ux.stdout(
             JSON.stringify({
               runId,

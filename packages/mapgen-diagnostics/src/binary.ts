@@ -2,6 +2,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { assertVizBinaryByteLength, type VizScalarFormat } from "@civ7/mapgen-viz";
 import type { PathVizGridLayer, PathVizManifest } from "./evidence.js";
+import { assertGridBinaryPath } from "./internal/binary-path.js";
 
 /** Stable manifest inventory row printed by layer-listing and cross-run diagnostic commands. */
 export type LayerInventoryRow = Readonly<{
@@ -96,6 +97,7 @@ function readGridBinary(
     },
     `Grid layer "${grid.layerKey}"`
   );
+  assertGridBinaryPath(grid.field.data.path, grid.layerKey, bytes);
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   return { grid, buffer: copy.buffer };

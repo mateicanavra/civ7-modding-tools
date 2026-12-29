@@ -55,6 +55,10 @@ typed VizProjection
 - `admitPathVizManifest` is the single runtime admission boundary for untrusted path-backed v2
   manifests. Viz owns the closed TypeBox schema and exact stage/step execution relation; the
   diagnostics package owns filesystem reads and supplies the parsed JSON value.
+- When reading a scalar grid, diagnostics verifies both the slot and the payload
+  against the dump writer’s exact `data/slot-<slot>__sha256-<payload>.bin` path.
+  Both digests use 64 lowercase hexadecimal digits. Other portable paths remain
+  valid. Listing layers reads only the manifest and does not verify file contents.
 - Materialization does not render, persist, emit trace events, or synthesize evidence; it serializes
   the projection it receives. Explicitly selected projection helpers may derive visualization-only
   evidence such as vector magnitude from completed semantic sources before materialization.
@@ -67,6 +71,12 @@ typed VizProjection
   projector/sink pair at most once. Without both halves, no projection or execution identity is
   computed. The observation is discarded after projection and never becomes artifact or pipeline
   state. These facets observe completed evidence; they never change generation behavior.
+- When a caller requests a filesystem dump, call `outputs.assertNoFailures(runId)` on the
+  adapters from `createDiagnosticDumpAdapters` after generation succeeds and before reporting
+  success. The check requires a persisted `run.start` followed by a successful `run.finish`.
+  A failed trace write, visualization projection or visualization write disqualifies that run
+  even if later writes succeed. A run can legitimately produce zero layers. This check uses
+  the adapter’s observations during execution and does not reopen the files.
 - Recipe algorithms cannot access a visualization sink. Imperative `context.viz` calls and trace
   event envelopes are not visualization authoring surfaces.
 

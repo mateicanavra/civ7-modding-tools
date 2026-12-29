@@ -364,15 +364,17 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   `@container`; the signal chip's seed suffix rides a `@max-3xl:hidden` span
   so the chip collapses to `Turn N` before the bar wraps. Full
   `Turn N · Seed S` stays in the tooltip/accessible name.
-- **Water stats section (ExplorePanel).** The river/lake/floodplain data
-  renders as a STATS section between Step and Layers — one compact line per
-  data family carrying its semantic counts (plan vs engine, e.g. `lake
-  intent 32 · engine lakes 31`) plus layer-jump chips with module-owned
-  data-color dots. Divergence counts (mismatch/rejected) wear the warning
-  tint when nonzero; the collapsed header reads `matches baseline` or `N
-  mismatched`. PROOF VOCABULARY IS BANNED FROM PRODUCT CHROME: no claim
-  words, no lane eyebrows, no acceptance/rendered bookkeeping rows — claim
-  semantics stay in the `riverLakeInspector` module and project docs.
+- **Water stats section (ExplorePanel).** Between Step and Layers, the
+  collapsed header counts distinct layer keys in the water rows. Show a
+  warning icon for any positive mismatch, rejection or drift count. A
+  preview has no selected baseline. Expanded rows show preview tile counts
+  per mask and layer jumps with module-owned data-color dots. When several
+  layers share a type, number their counts and jumps alike. Tint positive
+  warning counts individually because masks can overlap. River mismatch
+  compares the plan with terrain only. Keep floodplain plan and apply input
+  counts and jumps separate, even when the masks agree. All feature rejects
+  include floodplain rejects. Keep claim and acceptance bookkeeping in
+  `riverLakeInspector` and project docs.
 - **Saved-config precedence shows "Custom".** Selection applies the saved
   config file EXACTLY (full replace); ANY divergence flips the selector
   value itself to a warning-tinted `Custom` entry with a `Re-apply`

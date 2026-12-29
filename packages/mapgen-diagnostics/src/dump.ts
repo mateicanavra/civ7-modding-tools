@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   closeSync,
   constants,
@@ -10,7 +9,6 @@ import {
 } from "node:fs";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type {
-  StepFacetFailure,
   StepFacetSinkContext,
   StepFacetSinks,
   TraceEvent,
@@ -20,12 +18,12 @@ import {
   assertUniqueVizLayerKeys,
   materializeVizProjection,
   type VizBinaryMaterializer,
-  type VizBinarySlot,
   type VizLayerEntryV2,
   type VizManifestV2,
   type VizPathRef,
 } from "@civ7/mapgen-viz";
 import { writeFileAtomically } from "./internal/atomic-file.js";
+import { binaryPath } from "./internal/binary-path.js";
 import { publishJsonEvidence } from "./publication.js";
 
 function writeBinaryAtomic(path: string, view: ArrayBufferView): void {
@@ -114,6 +112,8 @@ function appendTraceEvent(path: string, event: TraceEvent): void {
 
 type DumpRunState = {
   manifest: VizManifestV2<VizPathRef>;
+  started: boolean;
+  finished: boolean;
   stageByStepId: Map<string, string>;
   indexedStepById: Map<string, DumpStepIdentity>;
   stepIdByIndex: Map<number, string>;
@@ -151,6 +151,8 @@ function planDumpRunState(
   }
 
   const state: DumpRunState = {
+    started: false,
+    finished: false,
     manifest: {
       version: 2,
       runId,
@@ -267,7 +269,8 @@ function appendLayers(
 
 function createTraceDumpSinkWithState(
   admitPaths: (runId: string) => DumpPaths,
-  stateByRun: Map<string, DumpRunState>
+  stateByRun: Map<string, DumpRunState>,
+  onFailure: (runId: string) => void
 ): TraceSink {
   const emit = (event: TraceEvent): undefined => {
     try {
@@ -285,26 +288,16 @@ function createTraceDumpSinkWithState(
       appendTraceEvent(paths.tracePath, event);
       if (runPlan.isNew) publishManifest(paths.runDir, state.manifest);
       if (traceAdmission) commitTraceStepAdmission(state, traceAdmission);
+      if (event.kind === "run.start") state.started = true;
+      if (event.kind === "run.finish") state.finished = state.started && event.success;
       commitDumpRunState(stateByRun, event.runId, runPlan);
     } catch {
-      // Trace persistence is diagnostic evidence and must never alter generation flow.
+      onFailure(event.runId);
     }
     return undefined;
   };
 
   return { emit };
-}
-
-function binaryPath(slot: VizBinarySlot, bytes: Uint8Array): string {
-  // Bound the filename while retaining full slot identity and atomic-write suffix headroom.
-  const identity = JSON.stringify([
-    slot.layerKey,
-    slot.kind,
-    slot.kind === "grid-field-values" ? slot.fieldKey : null,
-  ]);
-  const identityDigest = createHash("sha256").update(identity).digest("hex");
-  const digest = createHash("sha256").update(bytes).digest("hex");
-  return `data/slot-${identityDigest}__sha256-${digest}.bin`;
 }
 
 type StagedVizBinary = Readonly<{ path: string; bytes: Uint8Array }>;
@@ -313,7 +306,7 @@ function createStagedPathMaterializer(
   stagedBinaries: StagedVizBinary[]
 ): VizBinaryMaterializer<VizPathRef> {
   return (slot) => {
-    const path = binaryPath(slot, slot.bytes);
+    const path = binaryPath(slot);
     stagedBinaries.push({ path, bytes: slot.bytes });
     return { kind: "path", path };
   };
@@ -350,13 +343,7 @@ function createFilesystemVizFacetSink(
   };
 }
 
-function reportFilesystemFacetFailure(failure: StepFacetFailure): undefined {
-  const { context, facet, operation } = failure;
-  console.error(
-    `[mapgen:facet] run=${context.runId} step=${context.stepId}#${context.stepIndex} ${facet}.${operation} failed`
-  );
-  return undefined;
-}
+type DumpFailure = "trace" | "viz.project" | "viz.emit";
 
 /** Filesystem root below which each admitted diagnostic run receives its own directory. */
 export type DiagnosticDumpOptions = Readonly<{ outputRoot: string }>;
@@ -365,13 +352,15 @@ export type DiagnosticDumpOptions = Readonly<{ outputRoot: string }>;
 export type DiagnosticDumpAdapters = Readonly<{
   traceSink: TraceSink;
   facetSinks: StepFacetSinks;
+  /** After execution, require persisted run boundaries and no observed dump failures. */
+  assertNoFailures: (runId: string) => void;
 }>;
 
 /**
  * Creates the coupled filesystem outputs for one diagnostic execution surface.
  * Trace progress and execution-owned visualization facets share one path-backed manifest state.
- * Contradictory identities and layer collisions are refused before writes; the optional facet
- * failure reporter remains diagnostic-only and cannot change generation flow.
+ * Call assertNoFailures after successful generation when the caller requires a dump.
+ * Optional evidence failures never interrupt generation.
  */
 export function createDiagnosticDumpAdapters(
   options: DiagnosticDumpOptions
@@ -379,11 +368,34 @@ export function createDiagnosticDumpAdapters(
   const { outputRoot } = options;
   const stateByRun = new Map<string, DumpRunState>();
   const admitPaths = createDumpPathAdmission(outputRoot);
+  // The first write can fail before a run has any committed manifest state.
+  const failuresByRun = new Map<string, Set<DumpFailure>>();
+  const recordFailure = (runId: string, failure: DumpFailure): void => {
+    const failures = failuresByRun.get(runId) ?? new Set<DumpFailure>();
+    if (failures.has(failure)) return;
+    failures.add(failure);
+    failuresByRun.set(runId, failures);
+    if (failure !== "trace") console.error(`[mapgen:facet] ${failure} failed`);
+  };
   return {
-    traceSink: createTraceDumpSinkWithState(admitPaths, stateByRun),
+    traceSink: createTraceDumpSinkWithState(admitPaths, stateByRun, (runId) =>
+      recordFailure(runId, "trace")
+    ),
     facetSinks: {
       viz: createFilesystemVizFacetSink(admitPaths, stateByRun),
-      onError: reportFilesystemFacetFailure,
+      onError: ({ context, facet, operation }) => {
+        if (facet === "viz") recordFailure(context.runId, `viz.${operation}`);
+        return undefined;
+      },
+    },
+    assertNoFailures: (runId) => {
+      const failures = failuresByRun.get(runId);
+      if (failures) throw new Error(`Diagnostic dump incomplete (${[...failures].join(", ")}).`);
+      const state = stateByRun.get(runId);
+      if (!state?.started) throw new Error("Diagnostic dump incomplete (missing run.start).");
+      if (!state.finished) {
+        throw new Error("Diagnostic dump incomplete (missing successful run.finish).");
+      }
     },
   };
 }

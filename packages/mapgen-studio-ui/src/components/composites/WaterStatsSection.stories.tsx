@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 /**
  * WaterStatsSection is the hydrology/lake/floodplain stats surface inside the
- * ExplorePanel dock: a disclosure header ("WATER STATS" · row count) over one
+ * ExplorePanel dock: a disclosure header ("WATER STATS" · layer count) over one
  * compact line per data family — semantic count chips plus jump-to-layer chips
  * (module-owned data colors). Divergence counts (mismatch/rejected) are
  * emphasized in warning when nonzero. The expanded row's chips carry shadcn
@@ -58,36 +58,31 @@ const makeRow = (
 
 const summary: WaterStatsSummary = {
   rows: [
-    makeRow(
-      "projection-plan",
-      "Navigable river plan",
-      { layers: 3, projected: 184, minor: 142, major: 42 },
-      [
-        makeRef(
-          "map.rivers.projectedRiverMask@9",
-          "map.rivers.projectedRiverMask",
-          "Projected navigable rivers",
-          "Projection plan",
-          "#0f766e"
-        ),
-        makeRef(
-          "map.rivers.plannedMajorRiverMask@9",
-          "map.rivers.plannedMajorRiverMask",
-          "Planned major rivers",
-          "Projection plan",
-          "#0f766e"
-        ),
-      ]
-    ),
+    makeRow("projection-plan", "Navigable river plan", { layers: 2, projected: 184, major: 42 }, [
+      makeRef(
+        "map.rivers.projectedRiverMask@9",
+        "map.rivers.projectedRiverMask",
+        "Projected navigable rivers",
+        "Projection plan",
+        "#0f766e"
+      ),
+      makeRef(
+        "map.rivers.plannedMajorRiverMask@9",
+        "map.rivers.plannedMajorRiverMask",
+        "Planned major rivers",
+        "Projection plan",
+        "#0f766e"
+      ),
+    ]),
     makeRow(
       "terrain-readback",
-      "Engine terrain readback",
+      "Preview river terrain",
       { layers: 2, terrain: 171, mismatch: 13 },
       [
         makeRef(
           "map.rivers.engineRiverMask@14",
           "map.rivers.engineRiverMask",
-          "Engine river terrain",
+          "Preview navigable river terrain",
           "Terrain readback",
           "#0891b2"
         ),
@@ -102,8 +97,8 @@ const summary: WaterStatsSummary = {
     ),
     makeRow(
       "lake-plan-readback",
-      "Lake plan/readback",
-      { layers: 3, "planned lakes": 28, "engine lakes": 26, "rejected lakes": 2 },
+      "Lake tiles",
+      { layers: 3, "planned lakes": 28, "preview lakes": 26, "rejected lakes": 2 },
       [
         makeRef(
           "map.hydrology.lakes.plannedLakeMask@11",
@@ -113,11 +108,39 @@ const summary: WaterStatsSummary = {
           "#4f46e5"
         ),
         makeRef(
+          "map.hydrology.lakes.engineLakeMask@11",
+          "map.hydrology.lakes.engineLakeMask",
+          "Preview lake mask",
+          "Lake plan/readback",
+          "#4f46e5"
+        ),
+        makeRef(
           "map.hydrology.lakes.rejectedLakeMask@11",
           "map.hydrology.lakes.rejectedLakeMask",
           "Rejected lakes",
           "Mismatch/debug",
           "#dc2626"
+        ),
+      ]
+    ),
+    makeRow(
+      "floodplain-intent",
+      "Floodplain intent",
+      { layers: 2, plan: 103, "apply input": 103 },
+      [
+        makeRef(
+          "ecology.features.floodplainIntentMask@21",
+          "ecology.features.floodplainIntentMask",
+          "Plan Floodplains",
+          "Floodplain intent",
+          "#65a30d"
+        ),
+        makeRef(
+          "map.ecology.features.floodplainIntentMask@22",
+          "map.ecology.features.floodplainIntentMask",
+          "Features Apply input",
+          "Floodplain intent",
+          "#65a30d"
         ),
       ]
     ),
@@ -133,6 +156,13 @@ const summary: WaterStatsSummary = {
           "Floodplain apply",
           "#16a34a"
         ),
+        makeRef(
+          "map.ecology.features.floodplainRejectedMask@22",
+          "map.ecology.features.floodplainRejectedMask",
+          "Floodplain rejected mask",
+          "Mismatch/debug",
+          "#dc2626"
+        ),
       ]
     ),
   ],
@@ -144,7 +174,7 @@ function Dock({ children }: { children: ReactNode }) {
   return (
     <div
       className="bg-card text-foreground border border-border"
-      style={{ width: 320, borderRadius: 8, overflow: "hidden" }}
+      style={{ width: 260, borderRadius: 8, overflow: "hidden" }}
     >
       {children}
     </div>

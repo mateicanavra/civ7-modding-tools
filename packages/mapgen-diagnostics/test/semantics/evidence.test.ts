@@ -1,13 +1,16 @@
 import { describe, expect, it } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createVizLayerKey } from "@civ7/mapgen-viz";
 import {
+  createDiagnosticDumpAdapters,
   hammingU8,
   inventoryPathVizLayers,
   MissingGridLayerError,
   pickLatestGridLayer,
+  readF32Grid,
   readI16Grid,
   readPathVizManifest,
   readTraceEvents,
@@ -234,6 +237,69 @@ describe("serialized diagnostic evidence", () => {
       rmSync(outsideDirectory, { recursive: true, force: true });
     }
   });
+
+  for (const { field, read } of [
+    { field: { format: "u8", values: new Uint8Array([1, 2]) }, read: readU8Grid },
+    { field: { format: "i16", values: new Int16Array([1, 2]) }, read: readI16Grid },
+    { field: { format: "f32", values: new Float32Array([1, 2]) }, read: readF32Grid },
+  ] as const) {
+    it(`verifies dump slot and payload independently when reading ${field.format} grids`, () => {
+      withRunDirectory((outputRoot) => {
+        const { facetSinks } = createDiagnosticDumpAdapters({ outputRoot });
+        const projection = {
+          kind: "grid",
+          spaceId: "tile.hexOddQ",
+          dims: { width: 2, height: 1 },
+          field,
+        } as const;
+        facetSinks.viz?.(
+          [
+            { ...projection, dataTypeKey: "test.first" },
+            { ...projection, dataTypeKey: "test.second" },
+          ],
+          {
+            runId: "run",
+            planFingerprint: "plan",
+            stepId: "test.step",
+            stageId: "test",
+            stepIndex: 0,
+          }
+        );
+        const dir = join(outputRoot, "run");
+        const saved = readPathVizManifest(dir);
+        const first = pickLatestGridLayer(saved, { dataTypeKey: "test.first" });
+        const second = pickLatestGridLayer(saved, { dataTypeKey: "test.second" });
+        const slot = createHash("sha256")
+          .update(JSON.stringify([first.layerKey, "grid-values", null]))
+          .digest("hex");
+        const digest = createHash("sha256").update(field.values).digest("hex");
+        expect(first.field.data.path).toBe(`data/slot-${slot}__sha256-${digest}.bin`);
+        expect([...read(dir, first).values]).toEqual([1, 2]);
+        expect([...read(dir, second).values]).toEqual([1, 2]);
+
+        // Identical contents isolate a slot mismatch from a payload mismatch.
+        const swapped = { ...first, field: { ...first.field, data: second.field.data } };
+        expect(() => read(dir, swapped)).toThrow("mismatched binary slot");
+
+        const path = join(dir, first.field.data.path);
+        const changed = field.values.slice();
+        changed[0] = 3;
+        writeFileSync(path, changed);
+        expect(inventoryPathVizLayers(readPathVizManifest(dir))).toHaveLength(2);
+        expect(() => read(dir, first)).toThrow("mismatched payload digest");
+        writeFileSync(path, field.values);
+        expect([...read(dir, first).values]).toEqual([1, 2]);
+
+        for (const manual of ["changed.bin", "data/slot-example__sha256-deadbeef.bin"]) {
+          writeFileSync(join(dir, manual), changed);
+          const data = { ...first.field.data, path: manual };
+          expect([...read(dir, { ...first, field: { ...first.field, data } }).values]).toEqual([
+            3, 2,
+          ]);
+        }
+      });
+    });
+  }
 
   it("refuses truncated or padded grid bytes before typed decoding", () => {
     for (const fixture of [

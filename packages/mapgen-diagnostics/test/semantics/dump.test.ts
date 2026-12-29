@@ -6,6 +6,8 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
+  rmdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -14,7 +16,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createTraceSessionForTest } from "@civ7/mapgen-core/testing";
 import { admitPathVizManifest, createVizLayerKey, type PathVizManifest } from "@civ7/mapgen-viz";
-import { createDiagnosticDumpAdapters } from "../../src/index.js";
+import { createDiagnosticDumpAdapters, readTraceEvents } from "../../src/index.js";
 
 function readManifest(outputRoot: string, runId: string): PathVizManifest {
   return admitPathVizManifest(
@@ -23,6 +25,68 @@ function readManifest(outputRoot: string, runId: string): PathVizManifest {
 }
 
 describe("diagnostic dump adapters", () => {
+  it("requires both persisted run boundaries and accepts a healthy run without layers", () => {
+    const outputRoot = mkdtempSync(join(tmpdir(), "dump-boundaries-"));
+    try {
+      const outputs = createDiagnosticDumpAdapters({ outputRoot });
+      const trace = (runId: string) =>
+        createTraceSessionForTest({
+          runId,
+          planFingerprint: "plan",
+          config: {},
+          sink: outputs.traceSink,
+        });
+
+      trace("no-start").emitRunFinish({ success: true });
+      expect(() => outputs.assertNoFailures("no-start")).toThrow("missing run.start");
+      const incomplete = trace("incomplete");
+      incomplete.emitRunStart();
+      expect(() => outputs.assertNoFailures("incomplete")).toThrow("missing successful run.finish");
+      incomplete.emitRunFinish({ success: false });
+      expect(() => outputs.assertNoFailures("incomplete")).toThrow("missing successful run.finish");
+
+      const healthy = trace("healthy");
+      healthy.emitRunStart();
+      healthy.emitRunFinish({ success: true });
+      expect(() => outputs.assertNoFailures("healthy")).not.toThrow();
+      expect(readManifest(outputRoot, "healthy").layers).toEqual([]);
+    } finally {
+      rmSync(outputRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("remembers a lost trace row even when the start and finish both persisted", () => {
+    const outputRoot = mkdtempSync(join(tmpdir(), "dump-late-trace-"));
+    try {
+      const outputs = createDiagnosticDumpAdapters({ outputRoot });
+      const runId = "late-trace";
+      const session = createTraceSessionForTest({
+        runId,
+        planFingerprint: "plan",
+        config: {},
+        sink: outputs.traceSink,
+      });
+      session.emitRunStart();
+      const runDir = join(outputRoot, runId);
+      const tracePath = join(runDir, "trace.jsonl");
+      const saved = join(runDir, "saved");
+      renameSync(tracePath, saved);
+      mkdirSync(tracePath);
+      session.emitStepStart({ stepId: "test.step", stageId: "foundation", stepIndex: 0 });
+      rmdirSync(tracePath);
+      renameSync(saved, tracePath);
+      session.emitRunFinish({ success: true });
+
+      expect(readTraceEvents(runDir).map((event) => event.kind)).toEqual([
+        "run.start",
+        "run.finish",
+      ]);
+      expect(() => outputs.assertNoFailures(runId)).toThrow("Diagnostic dump incomplete (trace).");
+    } finally {
+      rmSync(outputRoot, { recursive: true, force: true });
+    }
+  });
+
   it("silently refuses trace run identities outside the admitted output root", () => {
     const workspaceRoot = mkdtempSync(join(tmpdir(), "swooper-viz-trace-containment-"));
     const outputRoot = join(workspaceRoot, "output");
@@ -113,6 +177,7 @@ describe("diagnostic dump adapters", () => {
 
       expect(readFileSync(outsideTrace, "utf8")).toBe("outside evidence\n");
       expect(existsSync(join(runDirectory, "manifest.json"))).toBeFalse();
+      expect(() => outputs.assertNoFailures(runId)).toThrow("Diagnostic dump incomplete (trace).");
     } finally {
       rmSync(workspaceRoot, { recursive: true, force: true });
     }
@@ -493,32 +558,60 @@ describe("diagnostic dump adapters", () => {
     }
   });
 
-  it("reports facet failures once without exposing private error details", () => {
+  it("retains each failed viz operation once through later writes and isolates healthy runs", () => {
     const outputRoot = mkdtempSync(join(tmpdir(), "swooper-viz-failure-"));
     const diagnostics = spyOn(console, "error").mockImplementation(() => {});
     try {
       const outputs = createDiagnosticDumpAdapters({ outputRoot });
       const context = {
-        runId: "failure-run",
         planFingerprint: "failure-plan",
         stepId: "test.failure",
         stageId: "foundation",
         stepIndex: 0,
       } as const;
 
-      outputs.facetSinks.onError?.({
-        facet: "viz",
-        operation: "project",
-        context,
-        error: new Error("private projector detail"),
-      });
-      outputs.facetSinks.onError?.({
-        facet: "viz",
-        operation: "emit",
-        context,
-        error: new Error("private sink detail"),
-      });
+      for (const operation of ["project", "emit", "healthy"] as const) {
+        const runId = operation;
+        const session = createTraceSessionForTest({
+          runId,
+          planFingerprint: context.planFingerprint,
+          config: {},
+          sink: outputs.traceSink,
+        });
+        session.emitRunStart();
+        if (operation !== "healthy") {
+          for (let i = 0; i < 3; i++) {
+            outputs.facetSinks.onError?.({
+              facet: "viz",
+              operation,
+              context: { ...context, runId },
+              error: new Error("private projector detail"),
+            });
+          }
+        }
+        outputs.facetSinks.viz?.(
+          [
+            {
+              kind: "grid",
+              dataTypeKey: "test.grid",
+              spaceId: "tile.hexOddQ",
+              dims: { width: 1, height: 1 },
+              field: { format: "u8", values: new Uint8Array([1]) },
+            },
+          ],
+          { ...context, runId, stepId: "test.later", stepIndex: 1 }
+        );
+        session.emitRunFinish({ success: true });
+        expect(readManifest(outputRoot, runId).layers).toHaveLength(1);
+      }
 
+      expect(() => outputs.assertNoFailures("healthy")).not.toThrow();
+      expect(() => outputs.assertNoFailures("project")).toThrow(
+        "Diagnostic dump incomplete (viz.project)."
+      );
+      expect(() => outputs.assertNoFailures("emit")).toThrow(
+        "Diagnostic dump incomplete (viz.emit)."
+      );
       expect(diagnostics).toHaveBeenCalledTimes(2);
       const messages = diagnostics.mock.calls.map(([message]) => String(message));
       expect(messages).toEqual([
