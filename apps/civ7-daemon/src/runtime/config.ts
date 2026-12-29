@@ -37,7 +37,8 @@ export function daemonConfig(repoRoot: string, env: NodeJS.ProcessEnv): DaemonCo
   ) {
     throw new Error("Only a loopback Tuner is supported.");
   }
-  const tunerPort = env.CIV7_TUNER_PORT ?? "4318";
+  const defaultTunerPort = 4318;
+  const tunerPort = env.CIV7_TUNER_PORT ?? String(defaultTunerPort);
   if (
     !/^\d+$/.test(tunerPort) ||
     Number(tunerPort) < 1 ||
@@ -48,10 +49,9 @@ export function daemonConfig(repoRoot: string, env: NodeJS.ProcessEnv): DaemonCo
   }
   const tracePort = env.CIV7_OTLP_TRACE_PORT;
   const trace = tracePort && /^\d+$/.test(tracePort) ? Number(tracePort) : 0;
+  const reserved = [port, defaultTunerPort, Number(tunerPort)];
   return {
-    ...(trace > 0 && trace <= 65535 && trace !== port && trace !== Number(tunerPort)
-      ? { tracePort: trace }
-      : {}),
+    ...(trace > 0 && trace <= 65535 && !reserved.includes(trace) ? { tracePort: trace } : {}),
     repoRoot: absolute(repoRoot, "Source root"),
     // A different launcher HOME must not hide the previous daemon's receipts.
     coordinationRoot: join(absolute(userInfo().homedir, "Account home"), ".local", "state", "civ7"),

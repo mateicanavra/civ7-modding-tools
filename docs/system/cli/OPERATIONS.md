@@ -323,14 +323,17 @@ Tracing is off by default. Set `CIV7_OTLP_TRACE_PORT` only on the daemon
 process to select a trusted local OTLP HTTP collector. Start the daemon
 with `nx run civ7-daemon:start` and use the same Local API token in the
 CLI. The destination is fixed to `http://127.0.0.1:<port>/v1/traces`.
-Invalid ports and ports shared with Tuner or the Local API disable tracing.
+Invalid ports, the Local API port (`5174`) and the configured Tuner port
+disable tracing. The default Tuner port (`4318`) stays reserved even when
+you set `CIV7_TUNER_PORT` to another port.
 
 Run `civ7 game operations current --json`. In HyperDX Traces, filter by
 `ServiceName:"civ7-daemon"` and match `service.instance.id` to the returned
 `serverInstanceId`. Find `server.operation` and its descendant
 `service.operation` with `rpc.method=operations.current` in one trace.
 The instance changes when the daemon restarts. Unset the variable and
-restart the daemon to stop export.
+restart the daemon to stop export. If the collector rejects a batch, the
+read can still succeed. A missing trace does not justify retrying an operation.
 
 The daemon selects traces only. It exports timing, technical status,
 process identity and approved method names. Keep arguments, credentials,

@@ -19,6 +19,7 @@ export async function verifyLocalTrace(
   requestId: string
 ) {
   const batches: Batch[] = [];
+  let receiverStatus = 200;
   const receiver = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -26,55 +27,83 @@ export async function verifyLocalTrace(
       if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/traces")
         return new Response(null, { status: 404 });
       batches.push(JSON.parse(await request.text()));
-      return Response.json({});
+      return Response.json({}, { status: receiverStatus });
     },
   });
   try {
-    const settings = (port?: string) =>
+    const settings = (port?: string, tunerPort = config.tunerPort) =>
       daemonConfig(config.repoRoot, {
         CIV7_LOCAL_API_TOKEN: config.token,
-        CIV7_TUNER_PORT: String(config.tunerPort),
+        CIV7_TUNER_PORT: String(tunerPort),
         CIV7_OTLP_TRACE_PORT: port,
       });
     for (const invalid of [undefined, "0", "65536", "5174", String(config.tunerPort), "1@host"])
       assert.equal(settings(invalid).tracePort, undefined);
+    for (const reserved of ["4318", "04318", "4319"])
+      assert.equal(settings(reserved, 4319).tracePort, undefined);
+    assert.equal(settings("4320", 4319).tracePort, 4320);
 
     const { tracePort } = settings(String(receiver.port));
     assert.equal(tracePort, receiver.port);
-    const daemon = await startDaemon({ ...config, tracePort });
-    const state = await connect(daemon.origin).operations.current({}).finally(daemon.stop);
-    assert(state.saveDeploy.recent.some((save) => save.requestId === requestId));
-    const groups = batches.flatMap((batch) => batch.resourceSpans);
-    for (const group of groups) {
-      assert.deepEqual(
-        Object.fromEntries(
-          group.resource.attributes.map(({ key, value }) => [key, value.stringValue])
-        ),
-        {
-          "service.name": "civ7-daemon",
-          "service.instance.id": state.serverInstanceId,
-          "habitat.process.role": "server",
-        }
-      );
+    // Flush to the same receiver under both outcomes, then start a disabled lease.
+    const instances = new Set<string>();
+    for (const status of [200, 400]) {
+      receiverStatus = status;
+      const start = batches.length;
+      const daemon = await startDaemon({ ...config, tracePort });
+      const state = await connect(daemon.origin)
+        .operations.current({})
+        .finally(() => stopWithDeadline(daemon.stop));
+      instances.add(state.serverInstanceId);
+      const received = batches.slice(start);
+      assert(state.saveDeploy.recent.some((save) => save.requestId === requestId));
+      const groups = received.flatMap((batch) => batch.resourceSpans);
+      for (const group of groups) {
+        assert.deepEqual(
+          Object.fromEntries(
+            group.resource.attributes.map(({ key, value }) => [key, value.stringValue])
+          ),
+          {
+            "service.name": "civ7-daemon",
+            "service.instance.id": state.serverInstanceId,
+            "habitat.process.role": "server",
+          }
+        );
+      }
+      const spans = groups.flatMap((group) => group.scopeSpans.flatMap((scope) => scope.spans));
+      const server = spans.find((span) => span.name === "server.operation");
+      const service = spans.find((span) => span.name === "service.operation");
+      assert(server && service && server.traceId && server.traceId === service.traceId);
+      for (const span of [server, service])
+        assert.deepEqual(span.attributes, [
+          { key: "rpc.method", value: { stringValue: "operations.current" } },
+        ]);
+      const exported = JSON.stringify(received);
+      for (const secret of [config.token, config.repoRoot, requestId])
+        assert(!exported.includes(secret));
     }
-    const spans = groups.flatMap((group) => group.scopeSpans.flatMap((scope) => scope.spans));
-    const server = spans.find((span) => span.name === "server.operation");
-    const service = spans.find((span) => span.name === "service.operation");
-    assert(server && service && server.traceId && server.traceId === service.traceId);
-    for (const span of [server, service])
-      assert.deepEqual(span.attributes, [
-        { key: "rpc.method", value: { stringValue: "operations.current" } },
-      ]);
-    const exported = JSON.stringify(batches);
-    for (const secret of [config.token, config.repoRoot, requestId])
-      assert(!exported.includes(secret));
+    assert.equal(instances.size, 2);
 
     const count = batches.length;
     const next = await startDaemon(config);
     const after = await connect(next.origin).operations.current({}).finally(next.stop);
-    assert.notEqual(after.serverInstanceId, state.serverInstanceId);
+    assert(!instances.has(after.serverInstanceId));
+    assert(after.saveDeploy.recent.some((save) => save.requestId === requestId));
     assert.equal(batches.length, count);
   } finally {
     await receiver.stop(true);
+  }
+}
+
+async function stopWithDeadline(stop: () => Promise<void>) {
+  const deadline = Promise.withResolvers<never>();
+  const timer = setTimeout(
+    () => deadline.reject(new Error("Daemon did not stop while flushing traces")),
+    10000
+  );
+  try {
+    await Promise.race([stop(), deadline.promise]);
+  } finally {
+    clearTimeout(timer);
   }
 }
