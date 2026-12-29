@@ -13,6 +13,14 @@ function sameFile(a: BigIntStats, b: BigIntStats) {
   return a.dev === b.dev && a.ino === b.ino && a.birthtimeNs === b.birthtimeNs;
 }
 
+function stillAppending(before: BigIntStats, after: BigIntStats) {
+  return (
+    sameFile(before, after) &&
+    after.nlink === 1n &&
+    (after.size > before.size || (after.size === before.size && after.ctimeNs === before.ctimeNs))
+  );
+}
+
 async function snapshot(path: string, directory: BigIntStats) {
   const leaf = await lstat(path, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return null;
@@ -25,16 +33,26 @@ async function snapshot(path: string, directory: BigIntStats) {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = await file.stat({ bigint: true });
-    if (!sameFile(leaf, stat)) throw new Error("Scripting log replaced during open.");
+    if (!stillAppending(leaf, stat))
+      throw new Error("Scripting log replaced or truncated during open.");
     const bytes = await file.readFile();
     const after = await lstat(path, { bigint: true });
     if (
-      !sameFile(stat, after) ||
-      after.nlink !== 1n ||
-      BigInt(bytes.length) !== after.size ||
-      stat.ctimeNs !== after.ctimeNs
+      !stillAppending(stat, after) ||
+      BigInt(bytes.length) < stat.size ||
+      BigInt(bytes.length) > after.size
     )
       throw new Error("Scripting log changed during capture.");
+    // Include any append already visible at the post-read stat. Bound this sample
+    // there so a busy writer cannot keep extending the read indefinitely.
+    if (after.size > BigInt(bytes.length)) {
+      const tail = Buffer.alloc(Number(after.size) - bytes.length);
+      const { bytesRead } = await file.read(tail, 0, tail.length, bytes.length);
+      const end = await lstat(path, { bigint: true });
+      if (bytesRead !== tail.length || !stillAppending(after, end))
+        throw new Error("Scripting log changed during append.");
+      return { stat, bytes: Buffer.concat([bytes, tail]) };
+    }
     return { stat, bytes };
   } finally {
     await file.close();
@@ -57,8 +75,6 @@ function singleGeneration(text: string) {
     }
   }
   function complete(parts: string[], marker: string) {
-    // A legacy single-line payload still has to pass the shared parser below.
-    if (parts.length === 1 && parts[0]?.split(marker)[1]?.trimStart().startsWith("{")) return true;
     const series = decodeBoundedJsonLogSeries(parts, marker);
     return series.length === 1 && series[0]?.partCount === parts.length;
   }

@@ -45,8 +45,10 @@ reject that substitution. Offline Save does not need this adapter.
 checks one observation window. The log may initially be absent in an
 existing directory if the file's creation time shows it appeared after
 the baseline. Once seen, the file must keep its identity and every
-sampled byte. A gap, a failure marker or extra generation fragments
-invalidate the evidence. A single ordered pair supports generation
+sampled byte. The reader includes appends visible at the post-read size check.
+Both lifecycle markers must use bounded JSON, even for one part. A gap,
+a failure marker or extra generation fragments invalidate the evidence.
+A single ordered pair supports generation
 through the last sample only. It cannot exclude a later Restart or
 identify the currently loaded game.
 
