@@ -40,9 +40,12 @@ check](#6o-deliver-the-requested-dump) on `agent-civ7-dump-completion` at
 [Habitat 0.40.0](#6p-qualify-the-service-upgrade) on `agent-civ7-platform-400`
 at `fecc3fe8e` preserves the same editor files and service calls.
 [Studio import](#6q-protect-a-newer-draft) on `agent-civ7-import-draft`
-at `e57b43972` is the editor in the passive preview. It runs without a daemon.
+at `e57b43972` protects newer drafts during slow local file reads.
 [Play](#6r-limit-managed-play-callers) on `agent-civ7-play-views` at
 `e5973a84e` integrates that editor with separate managed callers.
+[Studio hosting](#6s-distinguish-the-host-from-the-daemon) on
+`agent-civ7-setup-recovery` at `9bf8be917` distinguishes a static page
+from a missing daemon on a host with shared operations.
 
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
@@ -622,6 +625,14 @@ Play, CLI and Map Operations [checked both managed clients](workspace-qualificat
 The CLI can read a player's map without taking an autoplay capability.
 Operations alone receives autoplay. Neither binding can request a turn.
 No new command or game permission follows from this separation.
+
+### 6s. Distinguish the host from the daemon
+
+Studio owns [both modes of the same editor](workspace-qualification.md#studio-host-capabilities).
+Keep file import, bundled maps, editing and preview independent of the
+daemon. On a shared host, test late startup with a known saved map.
+Recover the missing choices on the same page without a live subscription,
+a second Save or a draft reset.
 
 ### 7. Later: close one retained player workflow at a time
 

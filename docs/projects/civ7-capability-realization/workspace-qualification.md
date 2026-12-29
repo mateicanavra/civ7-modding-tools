@@ -1267,6 +1267,33 @@ the Play client and its map, the CLI client selection and two Dacia
 XML files. The XML differed only in generated IDs; the references
 still resolved to their original rows.
 
+### Studio host capabilities
+
+Serve the same editor twice, once as files and once through the
+configured Vite proxy. Use a disposable profile, a known saved
+configuration and an isolated project. Do not connect to the game.
+
+| Case | Evidence at `9bf8be917` |
+| --- | --- |
+| Static | No browser RPCs on startup, local file import or reload. The newer draft and density survived reload. The earlier editor at `e57b43972` made eight failed requests while idle. |
+| Healthy proxy | The saved configuration appeared on the first read. One event subscription, one current operation read and one read of each setup list. |
+| Late daemon | Return 503 twice for each list and the event stream. Then allow the real daemon through. The same page recovered the saved configuration and catalog once each. No Tuner connections. At `21e5ee370` the stream recovered but the lists did not. |
+
+The deliberate missing-route request from the test harness is not a
+page request. A working subscription is not proof of a usable editor;
+check that the expected saved configuration is selectable. Neither
+result establishes that a game is connected.
+
+At `9bf8be917`, the first uncached check hit the five-second limit
+in the prior-install test (`deploymentSnapshot.test.ts`). It passed
+three times in isolation with the original limit. With two Nx workers
+instead of three, all 383 hook tasks and 390 local CI tasks ran
+uncached on the same revision. The browser and shared tests passed,
+including recovery of one named Save after daemon restart with the
+page still open. This is not proof that a pending submission survives
+a page reload. All 134 required tasks and 160 policy evaluations
+remained in scope.
+
 ### Hosted checkout and preview
 
 **Observed 2026-12-29, not an instruction to activate anything.** The

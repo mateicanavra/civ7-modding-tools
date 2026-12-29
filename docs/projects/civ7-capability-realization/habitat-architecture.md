@@ -123,7 +123,7 @@ flowchart TB
         Reads --> Link
         Link --> Tuner["Tuner socket provider"]
     end
-    Studio -->|"Internal RPC"| API
+    Studio -->|"Shared host only: same-origin RPC"| API
     CLI -->|"Shared target or request"| API
     Local -->|"Player query"| Reader["Play: eight reads"]
     Reader --> Read["CLI Tuner provider"]
@@ -170,7 +170,7 @@ flowchart LR
     D -->|"Start or cancel"| P["Dedicated preview worker"]
     P -->|"Progress and transferred layers"| D
     P --> R["Standard recipe and headless adapter"]
-    D -->|"Save or Run"| C["Typed oRPC client"]
+    D -->|"Shared host: Save or project reads"| C
     C -->|"/rpc"| A["Civ 7 Local API"]
     A --> S["Civ 7 Operations"]
     S --> F["Configured file and game resources"]
@@ -181,7 +181,10 @@ flowchart LR
 ```
 
 The React application lives in `plugins/web/app/mapgen-studio`, not in
-the Studio entry point. The entry chooses hosts and mounts. The web plugin
+the Studio entry point. The entry chooses hosts and mounts. The same web
+build works as static files or behind a [same-origin proxy](workspace-qualification.md#studio-host-capabilities).
+Only the proxy host advertises shared operations. A temporarily unavailable
+daemon is not a reason to switch a shared session to static mode. The web plugin
 owns route and view state, storage recovery, query integration and the worker
 lifetime. A worker needs a separate TypeScript program and browser proof,
 not an independent deployment. Reconsider if a second product must select,

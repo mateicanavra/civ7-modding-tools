@@ -822,9 +822,23 @@ router and daemon token out of the browser.
 
 | Mode | What the host serves |
 | --- | --- |
-| Local development | `mapgen-studio:dev` starts Vite alone. `src/vite.config.ts` serves the editor and configures `src/proxy.ts`. Offline generation works independently. Start `civ7-daemon:start` separately for shared operations. |
+| Local development | `mapgen-studio:dev` starts Vite. Without `CIV7_LOCAL_API_TOKEN`, it serves the offline editor. With the host token set, `src/vite.config.ts` installs `studioHost` from `src/proxy.ts`. Start `civ7-daemon:start` separately for shared operations. |
 | Served preview with shared operations | `mapgen-studio:test:shared` serves the built editor through Vite preview. `test/acceptance/studio-save.ts` explicitly supplies the same proxy for Save recovery and autoplay with the CLI. |
 | Static distribution | `src/railway.json` configures Caddy to serve `dist` for editing and offline preview only. `src/Caddyfile` excludes API, RPC, `/healthz` and missing assets from the HTML navigation fallback. |
+
+The host advertises a route, not a healthy daemon. The serve-only
+`studioHost` plugin adds both the proxy and a `civ7-studio-rpc` marker
+for `/rpc`. Neither the marker nor a credential is in the static build.
+The marker only selects UI features. It grants no permission.
+
+Without the marker, `StudioShell` keeps local files, bundled maps and
+worker preview. It does not subscribe to events, fetch project data,
+offer a project Save or try to connect to a game. With the marker, a
+temporary failure remains recoverable. Once the hello and
+`operations.current` identify the same daemon, `useSetupDataQueries`
+retries only failed, idle reads. A replacement instance invalidates
+both setup lists, including outstanding reads, not the draft. See the
+[host checks](workspace-qualification.md#studio-host-capabilities).
 
 The proxy forwards same-origin POSTs to a loopback `/rpc` endpoint. It
 drops cookies and replaces browser authorization with the host's bearer

@@ -8,6 +8,9 @@ at `cea1509ae`. The [0.40.0 service upgrade](migration-resumption.md#6p-qualify-
 at `fecc3fe8e` preserves that workflow. [Studio import](migration-resumption.md#6q-protect-a-newer-draft)
 at `e57b43972` protects newer edits. [Managed Play clients](migration-resumption.md#6r-limit-managed-play-callers)
 at `e5973a84e` separate independent map reads from shared autoplay.
+[Studio hosting](migration-resumption.md#6s-distinguish-the-host-from-the-daemon)
+at `9bf8be917` keeps static editing local and recovers project choices
+when an attached daemon starts late.
 Local only. Main stays at `ac8b3dde4`. Review the
 [remaining CLI gaps](habitat-migration-design.md#cli-comparison) and
 [hosted configuration](workspace-qualification.md#hosted-checkout-and-preview)
