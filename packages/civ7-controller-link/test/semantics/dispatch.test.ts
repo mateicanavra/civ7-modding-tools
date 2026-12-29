@@ -28,6 +28,47 @@ function delivery(output: string[], connectionEpoch = 3, name = "App UI") {
   return Effect.succeed({ output, connectionEpoch, state: { name } });
 }
 
+type Execution = Parameters<Connection["execute"]>[0];
+type Ticket = { token: string; operation: string; requestId: string; realm: string; boot: string };
+type Response = { output: string; epoch?: number; boot?: string };
+
+// Evaluate the host commands as Tuner does, without awaiting a Promise.
+function peer(
+  respond: (request: Record<string, unknown>, execution: Execution) => Response,
+  collect?: (
+    ticket: Ticket,
+    ready: string,
+    execution: Execution
+  ) => ReturnType<Connection["execute"]>
+): Connection {
+  let ticket: Ticket;
+  let ready: string;
+  return {
+    execute(execution) {
+      const controller = {
+        begin({ token, request }: { token: string; request: Omit<Ticket, "boot" | "token"> }) {
+          const response = respond(JSON.parse(JSON.stringify(request)), execution);
+          ticket = {
+            token,
+            operation: request.operation,
+            realm: request.realm,
+            requestId: request.requestId,
+            boot: response.boot ?? target.boot,
+          };
+          ready = `{"ticket":${JSON.stringify(ticket)},"status":"ready","reply":${response.output}}`;
+          return delivery([JSON.stringify(ticket)], response.epoch);
+        },
+        take(raw: unknown) {
+          assert.equal(execution.expectedConnectionEpoch, target.epoch);
+          assert.deepEqual(JSON.parse(JSON.stringify(raw)), ticket);
+          return collect ? collect(ticket, ready, execution) : delivery([ready]);
+        },
+      };
+      return runInNewContext(execution.command, { Civ7ControllerV1: controller });
+    },
+  };
+}
+
 test("only the shared binding exposes mutations", () => {
   const connection: Connection = { execute: () => assert.fail("unexpected transport call") };
   const independent = createController(connection);
@@ -64,13 +105,10 @@ test("grid reads pin the viewer and rectangle and reject incomplete or forged re
     });
   let output = encode([hidden]);
   let epoch: number = target.epoch;
-  const controller = createController({
-    execute: ({ command, expectedConnectionEpoch }) => {
+  const controller = createController(
+    peer((submitted, { expectedConnectionEpoch }) => {
       assert.equal(expectedConnectionEpoch, target.epoch);
-      const prefix = "globalThis.Civ7ControllerV1(";
-      const suffix = ").then(JSON.stringify)";
-      assert(command.startsWith(prefix) && command.endsWith(suffix));
-      assert.deepEqual(JSON.parse(command.slice(prefix.length, -suffix.length)), {
+      assert.deepEqual(submitted, {
         version: 1,
         realm: "game",
         requestId: call.requestId,
@@ -78,9 +116,9 @@ test("grid reads pin the viewer and rectangle and reject incomplete or forged re
         operation,
         input,
       });
-      return delivery([output], epoch);
-    },
-  });
+      return { output, epoch };
+    })
+  );
   const supplied = structuredClone(input);
   const read = controller.game.mapGrid({ ...call, ...supplied });
   supplied.bounds.x++;
@@ -113,8 +151,8 @@ test("visibility snapshots the original bounds and rejects a different connectio
   let epoch: number = target.epoch;
   let boot: string = target.boot;
   let reads = 0;
-  const controller = createController({
-    execute: ({ command, expectedConnectionEpoch }) => {
+  const controller = createController(
+    peer((submitted, { expectedConnectionEpoch }) => {
       reads++;
       assert.equal(expectedConnectionEpoch, target.epoch);
       const request = {
@@ -125,17 +163,15 @@ test("visibility snapshots the original bounds and rejects a different connectio
         operation: "game.mapVisibility",
         input: { expectedPlayerId: 2, bounds },
       };
-      const prefix = "globalThis.Civ7ControllerV1(";
-      const suffix = ").then(JSON.stringify)";
-      assert(command.startsWith(prefix) && command.endsWith(suffix));
-      assert.deepEqual(JSON.parse(command.slice(prefix.length, -suffix.length)), request);
+      assert.deepEqual(submitted, request);
       const result = boot === target.boot ? value : { kind: "replaced" };
-      return delivery(
-        [JSON.stringify({ ...reply, operation: request.operation, boot, result })],
-        epoch
-      );
-    },
-  });
+      return {
+        output: JSON.stringify({ ...reply, operation: request.operation, boot, result }),
+        epoch,
+        boot,
+      };
+    })
+  );
   const read = controller.game.mapVisibility(input);
   input.bounds.x = 0;
   assert.deepEqual(await Effect.runPromise(read), { status: "matched", ...call, value });
@@ -164,8 +200,8 @@ test("independent path reads pin the exact unit, destination and connection", as
   };
   const result = { kind: "observed", evidence };
   let epoch: number = target.epoch;
-  const controller = createController({
-    execute: ({ command, expectedConnectionEpoch }) => {
+  const controller = createController(
+    peer((submitted, { expectedConnectionEpoch }) => {
       assert.equal(expectedConnectionEpoch, target.epoch);
       const operation = "game.unitPath";
       const request = {
@@ -176,13 +212,10 @@ test("independent path reads pin the exact unit, destination and connection", as
         operation,
         input,
       };
-      const prefix = "globalThis.Civ7ControllerV1(";
-      const suffix = ").then(JSON.stringify)";
-      assert(command.startsWith(prefix) && command.endsWith(suffix));
-      assert.deepEqual(JSON.parse(command.slice(prefix.length, -suffix.length)), request);
-      return delivery([JSON.stringify({ ...reply, operation, result })], epoch);
-    },
-  });
+      assert.deepEqual(submitted, request);
+      return { output: JSON.stringify({ ...reply, operation, result }), epoch };
+    })
+  );
   const supplied = structuredClone(input);
   const read = controller.game.unitPath({ ...call, ...supplied });
   supplied.unitId.id++;
@@ -194,29 +227,27 @@ test("independent path reads pin the exact unit, destination and connection", as
 
 test("shared discovery and write preserve identity across the realm", async () => {
   const calls: Parameters<Connection["execute"]>[0][] = [];
+  const connection = peer((value) => {
+    if (value.operation === "instance.ping") {
+      assert.equal(value.discover, true);
+      return {
+        output: JSON.stringify({
+          ...reply,
+          operation: value.operation,
+          requestId: value.requestId,
+          result: { kind: "observed", gameActive: true },
+        }),
+      };
+    }
+    assert.equal(value.expectedBoot, target.boot);
+    assert.deepEqual(value.input, { expected });
+    return { output: JSON.stringify(reply) };
+  });
   const c = createSharedController({
-    execute: (request) =>
-      Effect.promise(async () => {
-        calls.push(request);
-        const answer: string = await runInNewContext(request.command, {
-          Civ7ControllerV1: async (raw: unknown) => {
-            const value = JSON.parse(JSON.stringify(raw));
-            if (value.operation === "instance.ping") {
-              assert.equal(value.discover, true);
-              return {
-                ...reply,
-                operation: value.operation,
-                requestId: value.requestId,
-                result: { kind: "observed", gameActive: true },
-              };
-            }
-            assert.equal(value.expectedBoot, target.boot);
-            assert.deepEqual(value.input, { expected });
-            return reply;
-          },
-        });
-        return { output: [answer], connectionEpoch: target.epoch, state: { name: "App UI" } };
-      }),
+    execute(request) {
+      calls.push(request);
+      return connection.execute(request);
+    },
   });
   const pingId = 'p");throw Error("not data")//';
   const ping = await Effect.runPromise(c.instance.ping({ requestId: pingId }));
@@ -232,6 +263,8 @@ test("shared discovery and write preserve identity across the realm", async () =
     calls.map((x) => [x.state.role, x.expectedConnectionEpoch]),
     [
       ["app-ui", undefined],
+      ["app-ui", 3],
+      ["app-ui", 3],
       ["app-ui", 3],
     ]
   );
@@ -268,6 +301,7 @@ test("after a possible write, no reply, ambiguity and unfulfilled promises are n
     delivery([]),
     delivery([payload, payload]),
     delivery(["[object Promise]"]),
+    delivery(["{}"]),
     delivery([payload], 4),
     delivery([payload], 3, "Tuner"),
     delivery([JSON.stringify({ ...reply, requestId: "other" })]),
@@ -289,10 +323,12 @@ test("after a possible write, no reply, ambiguity and unfulfilled promises are n
 });
 
 test("a verified refusal from another boot does not retarget a write", async () => {
-  const c = createSharedController({
-    execute: () =>
-      delivery([JSON.stringify({ ...reply, boot: "next", result: { kind: "replaced" } })]),
-  });
+  const c = createSharedController(
+    peer(() => ({
+      boot: "next",
+      output: JSON.stringify({ ...reply, boot: "next", result: { kind: "replaced" } }),
+    }))
+  );
   assert.deepEqual(await Effect.runPromise(c.game.turnSend({ ...call, expected })), {
     status: "refused",
   });
@@ -304,17 +340,14 @@ test("a deferred write uses the admitted connection, document and evidence", asy
     target: { ...target, epoch: 3, boot: "first" },
     expected: { ...expected },
   };
-  const controller = createSharedController({
-    execute: ({ command, expectedConnectionEpoch }) => {
+  const controller = createSharedController(
+    peer((input, { expectedConnectionEpoch }) => {
       assert.equal(expectedConnectionEpoch, 3);
-      const input = JSON.parse(
-        command.slice("globalThis.Civ7ControllerV1(".length, -").then(JSON.stringify)".length)
-      );
       assert.equal(input.expectedBoot, "first");
-      assert.equal(input.input.expected.turn, 41);
-      return delivery([JSON.stringify(reply)]);
-    },
-  });
+      assert.deepEqual(input.input, { expected });
+      return { output: JSON.stringify(reply) };
+    })
+  );
   const send = controller.game.turnSend(mutable);
   mutable.target.epoch = 4;
   mutable.target.boot = "next";
@@ -341,4 +374,95 @@ test("the caller cannot replace the admitted evidence during command serializati
     { status: "refused" }
   );
   assert.equal(sends, 0);
+});
+
+test("only correlated pending permits collection again and never resubmits", async () => {
+  for (const settles of [true, false]) {
+    let submits = 0;
+    let takes = 0;
+    const c = createSharedController(
+      peer(
+        () => {
+          submits++;
+          return { output: JSON.stringify(reply) };
+        },
+        (ticket, ready) => {
+          takes++;
+          return delivery([
+            settles && takes === 2 ? ready : JSON.stringify({ ticket, status: "pending" }),
+          ]);
+        }
+      )
+    );
+    const result = await Effect.runPromise(c.game.turnSend({ ...call, expected }));
+    assert.equal(result.status, settles ? "matched" : "indeterminate");
+    assert.equal(submits, 1);
+    assert.equal(takes, settles ? 2 : 7);
+  }
+});
+
+test("failed collection leaves the original send uncertain, even when take was never sent", async () => {
+  const faults: NonNullable<Parameters<typeof peer>[1]>[] = [
+    () => Effect.fail({ dispatchStatus: "not-dispatched" }),
+    () => Effect.never,
+    () => delivery(["{}"]),
+    () => delivery(['{"status":"missing"}']),
+    () => delivery(['{"status":"expired"}']),
+    (_, ready) => delivery([ready], 4),
+    (_, ready) => delivery([ready], 3, "Tuner"),
+    (_, ready) =>
+      Effect.succeed({
+        connectionEpoch: 3,
+        state: { name: "App UI", id: "other" },
+        output: [ready],
+      }),
+    (_, ready) => delivery([ready, ready]),
+    (ticket) =>
+      delivery([
+        JSON.stringify({ ticket: { ...ticket, token: crypto.randomUUID() }, status: "pending" }),
+      ]),
+    (ticket) =>
+      delivery([JSON.stringify({ ticket: { ...ticket, boot: "new" }, status: "ready", reply })]),
+    (ticket) =>
+      delivery([
+        JSON.stringify({ ticket, status: "ready", reply: { ...reply, requestId: "other" } }),
+      ]),
+    (ticket) =>
+      delivery([
+        JSON.stringify({
+          ticket,
+          status: "ready",
+          reply: { ...reply, result: { ...sent, applied: [] } },
+        }),
+      ]),
+    (ticket) =>
+      delivery([
+        JSON.stringify({
+          ticket,
+          status: "ready",
+          reply: { ...reply, boot: "next", result: { kind: "replaced" } },
+        }),
+      ]),
+  ];
+  for (const fault of faults) {
+    let submits = 0;
+    let takes = 0;
+    const c = createSharedController(
+      peer(
+        () => {
+          submits++;
+          return { output: JSON.stringify(reply) };
+        },
+        (...args) => {
+          takes++;
+          return fault(...args);
+        }
+      )
+    );
+    assert.deepEqual(await Effect.runPromise(c.game.turnSend({ ...call, expected })), {
+      status: "indeterminate",
+    });
+    assert.equal(submits, 1);
+    assert.equal(takes, 1);
+  }
 });

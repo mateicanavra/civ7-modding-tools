@@ -5,10 +5,12 @@ import {
   type GameRequest,
   type PingReply,
   type PingRequest,
+  parseCompletion,
   parseGameReply,
-  parseGameRequest,
   parseReply,
-  parseRequest,
+  parseSubmission,
+  parseTicket,
+  type Ticket,
   type TurnEvidence,
 } from "@civ7/controller-wire";
 import { Effect } from "effect";
@@ -27,7 +29,7 @@ type Execution = Readonly<{
 }>;
 type ExecutionResult = Readonly<{
   connectionEpoch: number;
-  state: { name: string };
+  state: { name: string; id?: string };
   output: readonly string[];
 }>;
 
@@ -42,13 +44,43 @@ const refused = { status: "refused" } as const;
 const unavailable = { status: "unavailable" } as const;
 const indeterminate = { status: "indeterminate" } as const;
 
-function encode(input: PingRequest | GameRequest) {
-  const encoded = JSON.stringify(input);
-  const data: unknown = JSON.parse(encoded);
-  if (input.operation === "instance.ping") parseRequest(data);
-  else parseGameRequest(data);
-  // Only a closed, validated envelope reaches this fixed realm entry point.
-  return `globalThis.Civ7ControllerV1(${encoded}).then(JSON.stringify)`;
+function prepare(request: PingRequest | GameRequest) {
+  const token = crypto.randomUUID();
+  const encoded = JSON.stringify({ token, request });
+  parseSubmission(JSON.parse(encoded));
+  return { token, command: `globalThis.Civ7ControllerV1.begin(${encoded})` };
+}
+
+function collect(
+  connection: Connection,
+  ticket: Ticket,
+  epoch: number,
+  stateId: string | undefined
+) {
+  return Effect.gen(function* () {
+    const command = `globalThis.Civ7ControllerV1.take(${JSON.stringify(ticket)})`;
+    // Most calls have settled by the next App UI frame. Only an explicit,
+    // correlated pending response permits another read of this same slot.
+    for (const delay of [0, 16, 32, 64, 128, 256, 512]) {
+      if (delay) yield* Effect.sleep(delay);
+      const response = yield* connection.execute({
+        command,
+        state: { role: "app-ui" },
+        expectedConnectionEpoch: epoch,
+      });
+      if (
+        response.connectionEpoch !== epoch ||
+        response.state.name !== "App UI" ||
+        response.state.id !== stateId ||
+        response.output.length !== 1
+      )
+        return;
+      const completion = yield* Effect.try(() =>
+        parseCompletion(ticket, JSON.parse(response.output[0]))
+      );
+      if (completion.status === "ready") return completion.reply;
+    }
+  }).pipe(Effect.timeout(2000));
 }
 
 function exchange<T>(
@@ -64,11 +96,11 @@ function exchange<T>(
     ) {
       return refused;
     }
-    const prepared = yield* Effect.result(Effect.try(() => encode(request)));
+    const prepared = yield* Effect.result(Effect.try(() => prepare(request)));
     if (prepared._tag === "Failure") return refused;
     const delivery = yield* Effect.result(
       connection.execute({
-        command: prepared.success,
+        command: prepared.success.command,
         state: { role: "app-ui" },
         ...(target ? { expectedConnectionEpoch: target.epoch } : {}),
       })
@@ -85,8 +117,17 @@ function exchange<T>(
       output.length !== 1
     )
       return indeterminate;
-    const reply = yield* Effect.result(Effect.try(() => decode(JSON.parse(output[0]))));
-    if (reply._tag === "Failure") return indeterminate;
+    const ticket = yield* Effect.result(
+      Effect.try(() => parseTicket(JSON.parse(output[0]), prepared.success.token, request))
+    );
+    if (ticket._tag === "Failure") return indeterminate;
+    // Once submitted, even an unsent collection command leaves the original
+    // outcome unknown. Never feed that failure through admission handling.
+    const result = yield* Effect.result(collect(connection, ticket.success, epoch, state.id));
+    if (result._tag === "Failure" || result.success === undefined) return indeterminate;
+    const reply = yield* Effect.result(Effect.try(() => decode(result.success)));
+    if (reply._tag === "Failure" || reply.success.boot !== ticket.success.boot)
+      return indeterminate;
     const { boot, value } = reply.success;
     // A validated replacement reply is a refusal, not permission to target the new boot.
     if (target && boot !== target.boot) return refused;

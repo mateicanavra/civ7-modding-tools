@@ -9,6 +9,7 @@ import { serializeMapConfigEnvelope } from "@swooper/mapgen-config";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
+import { qualifyReplacedStart } from "./interrupted-start.js";
 import { qualifyLostStart } from "./lost-start.js";
 
 async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerPeer>>) {
@@ -214,7 +215,7 @@ async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerP
     peer.setGameActive(false);
     await expectUnavailable(1);
     peer.setGameActive(true);
-    peer.truncateNextPingReply();
+    peer.malformNextPingReply();
     await expectUnavailable(2);
 
     // Only the document changes. The same turn and socket cannot authorize the old target.
@@ -260,6 +261,7 @@ async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerP
 const root = await mkdtemp(join(tmpdir(), "civ7-daemon-controller-"));
 try {
   await qualifyLostStart(join(await realpath(root), "lost-start"));
+  await qualifyReplacedStart(join(await realpath(root), "replaced-start"));
   const peer = await controllerPeer();
   try {
     await qualify(await realpath(root), peer);

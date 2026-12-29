@@ -1,3 +1,4 @@
+import { withCompletion } from "./completion.js";
 import { createRealmEntry, type ReadDocument } from "./entry.js";
 
 type DocumentState = NonNullable<ReturnType<ReadDocument>>;
@@ -33,8 +34,9 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
     if (origin.document === document && origin.realm === realm) return;
   }
   const boot = [realm, Date.now().toString(36), Math.random().toString(36).slice(2)].join("-");
+  const current = (): boolean => host.document === document && host.Civ7ControllerV1 === enter;
   const enter: Entry = createRealmEntry(() => {
-    if (host.document !== document || host.Civ7ControllerV1 !== enter) return;
+    if (!current()) return;
     if (realm === "shell") return { realm, boot };
     return {
       realm,
@@ -69,6 +71,7 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       },
     };
   });
+  withCompletion(enter, realm, boot, current);
   Object.defineProperty(enter, installed, { value: { document, realm } });
   Object.defineProperty(host, "Civ7ControllerV1", { value: enter, configurable: true });
 }

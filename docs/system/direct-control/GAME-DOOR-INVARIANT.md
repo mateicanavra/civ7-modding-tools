@@ -33,6 +33,22 @@ and no-repeat reconciliation belong to Play; run correlation and terminal
 operation outcomes belong to MapGen-runs. The host binding carries an unchanged
 typed procedure envelope; it never generates a mature operation body.
 
+### Completion over Tuner
+
+App UI serializes a returned Promise as `{}` before it settles. The host calls
+`Civ7ControllerV1.begin` once with a fresh token and the typed request. The
+synchronous ticket binds the token to the request ID, realm, operation and
+document boot. Only `take` on that same App UI connection epoch may collect the
+reply. Only a matching `pending` permits another collection attempt, up to seven
+reads within two seconds. The document holds at most 128 tickets for five
+seconds each and releases each reply on first consumption.
+
+The host validates the completed reply against the original request and ticket.
+A verified replacement refusal prevents retargeting. If collection fails after
+submission, even before a `take` reaches the socket, the operation remains
+indeterminate. The binding never resubmits it. Deploy matching host and mod
+versions and load the mod in a fresh document.
+
 Raw JavaScript uses a separate, explicit app-owned diagnostic adapter. Window
 capture is likewise generic diagnostic or app evidence and never enters this
 controller-client dependency chain as unnamed controller or Play authority.

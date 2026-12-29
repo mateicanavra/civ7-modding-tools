@@ -4,7 +4,11 @@ import { test } from "node:test";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 import { TextEncoder as TypeBoxEncoder } from "../../src/typebox-encoder.ts";
 
-type Enter = (request: unknown) => Promise<unknown>;
+type Enter = {
+  (request: unknown): Promise<unknown>;
+  begin(raw: unknown): string;
+  take(raw: unknown): string;
+};
 const ping = {
   operation: "instance.ping",
   requestId: "discovery",
@@ -1365,4 +1369,121 @@ test("notifications preserve an out-of-window blocker, limits and unknowns", asy
   Reflect.deleteProperty(notifications, "findEndTurnBlocking");
   assert.equal((await f.ask("notificationsObserve", query)).reason, "unavailable");
   assert.deepEqual(f.calls, []);
+});
+
+const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test("synchronous Tuner reads collect one completed activation only in its own document", async () => {
+  const f = setup();
+  const enter = await f.load("game");
+  const { boot } = JSON.parse(JSON.stringify(await enter(ping)));
+  const request = {
+    operation: "game.autoplayStart",
+    version: 1,
+    requestId: "start",
+    realm: "game",
+    expectedBoot: boot,
+    input: {
+      expected: {
+        turn: 41,
+        playerId: 0,
+        isActive: false,
+        turns: 20,
+        isPaused: false,
+        isPausedOrPending: false,
+        observeAsPlayer: 0,
+        returnAsPlayer: 0,
+      },
+      options: { turns: 1, pause: false },
+    },
+  };
+  const submission = { token: crypto.randomUUID(), request };
+  const ticket = JSON.parse(enter.begin(submission));
+  assert.deepEqual(ticket, {
+    token: submission.token,
+    requestId: "start",
+    operation: request.operation,
+    realm: "game",
+    boot,
+  });
+  assert.throws(() => enter.begin(submission));
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { ticket, status: "pending" });
+  await settle();
+  for (const change of [
+    { token: crypto.randomUUID() },
+    { requestId: "x" },
+    { realm: "shell" },
+    { boot: "other" },
+    { operation: "game.turnSend" },
+    { extra: true },
+  ]) {
+    assert.deepEqual(JSON.parse(enter.take({ ...ticket, ...change })), { status: "missing" });
+  }
+  const ready = JSON.parse(enter.take(ticket));
+  assert.deepEqual(ready.ticket, ticket);
+  assert.equal(ready.status, "ready");
+  assert.equal(ready.reply.result.kind, "dispatched");
+  assert.equal(ready.reply.boot, boot);
+  assert.equal(ready.reply.requestId, "start");
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "missing" });
+  assert.throws(() => enter.begin(submission));
+  assert.deepEqual(f.calls, [
+    ["turns", 1],
+    ["pause", false],
+    ["active", true],
+  ]);
+});
+
+test("a replaced document can neither publish nor retrieve the original completion", async () => {
+  const f = setup();
+  const enter = await f.load("shell");
+  const submission = { token: crypto.randomUUID(), request: { ...ping, realm: "shell" } };
+  const ticket = JSON.parse(enter.begin(submission));
+  f.sandbox.document = {};
+  const next = await f.load("shell");
+  await settle();
+  assert.throws(() => enter.begin({ ...submission, token: crypto.randomUUID() }));
+  for (const owner of [enter, next])
+    assert.deepEqual(JSON.parse(owner.take(ticket)), { status: "missing" });
+  const current = JSON.parse(next.begin({ ...submission, token: crypto.randomUUID() }));
+  assert.notEqual(current.boot, ticket.boot);
+  await settle();
+  const result = JSON.parse(next.take(current));
+  assert.deepEqual(result.reply.result, { kind: "shell" });
+  assert.equal(result.reply.boot, current.boot);
+});
+
+test("expired replies cannot surface late and abandoned slots are bounded without timers", async () => {
+  const f = setup();
+  const enter = await f.load("shell");
+  let now = 0;
+  f.sandbox.Date = { now: () => now };
+  const submit = () =>
+    JSON.parse(enter.begin({ token: crypto.randomUUID(), request: { ...ping, realm: "shell" } }));
+  const ticket = submit();
+  for (let i = 1; i < 128; i++) submit();
+  assert.throws(submit);
+  now += 5000;
+  await settle();
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "expired" });
+  const fresh = submit();
+  await settle();
+  assert.equal(JSON.parse(enter.take(fresh)).status, "ready");
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "missing" });
+});
+
+test("a scheduled sweep discards an abandoned reply without another submission", async () => {
+  const f = setup();
+  const enter = await f.load("game");
+  const expire: (() => void)[] = [];
+  f.sandbox.setTimeout = (callback: () => void, ms: number) => {
+    assert.equal(ms, 5000);
+    expire.push(callback);
+  };
+  const ticket = JSON.parse(enter.begin({ token: crypto.randomUUID(), request: ping }));
+  await settle();
+  assert.equal(f.reads(), 1);
+  assert.equal(expire.length, 1);
+  expire[0]();
+  assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "missing" });
 });

@@ -1,3 +1,10 @@
+export {
+  matchesTicket,
+  parseCompletion,
+  parseSubmission,
+  parseTicket,
+  type Ticket,
+} from "./completion.js";
 export { type GameReply, type GameRequest, parseGameReply, parseGameRequest } from "./game.js";
 export {
   CityEvidence,

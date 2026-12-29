@@ -31,7 +31,6 @@ const panel = {
   sendUnreadyTurn: () => nativeActions++,
 };
 const context = createContext({
-  TextEncoder,
   document: {
     querySelector: () => ({
       maybeComponent: panel,
@@ -92,6 +91,8 @@ async function loadGame() {
   });
   await script.evaluate();
   assert.equal(typeof context.Civ7ControllerV1, "function");
+  assert.equal(typeof context.Civ7ControllerV1.begin, "function");
+  assert.equal(typeof context.Civ7ControllerV1.take, "function");
 }
 await loadGame();
 
@@ -104,6 +105,7 @@ let replaceBefore:
   | "game.unitPath"
   | undefined;
 let discoveredBoot: string | undefined;
+let gridCollection: "pending" | "replace" | undefined;
 let alterGridReply: ((serialized: string) => string) | undefined;
 const sockets = new Set<Socket>();
 let connections = 0;
@@ -118,7 +120,89 @@ const server = createServer((socket) => {
   });
 });
 
+// App UI returns strings immediately and serializes a Promise as {} without awaiting it.
+function tunerOutput(value: unknown): string {
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
+async function replaceDocument() {
+  context.document = { ...context.document };
+  await loadGame();
+}
+
+function controllerPeer() {
+  // Tickets belong to this socket. Parse only the two closed calls, never evaluate received JS.
+  const begin = "CMD:65535:globalThis.Civ7ControllerV1.begin(";
+  const take = "CMD:65535:globalThis.Civ7ControllerV1.take(";
+  const tickets = new Map<string, { ticket: unknown; replaced: boolean }>();
+  return async (message: string) => {
+    assert(message.endsWith(")"));
+    if (message.startsWith(begin)) {
+      const input = JSON.parse(message.slice(begin.length, -1));
+      const { token, request } = input;
+      const { operation, requestId, realm } = request;
+      operations.push(operation);
+      const mapRead =
+        operation === "game.mapVisibility" ||
+        operation === "game.mapGrid" ||
+        operation === "game.unitPath";
+      if (mapRead) readRequestId = requestId;
+      assert.equal(realm, "game");
+      if (mapRead || operation === "game.turnObserve") {
+        assert.ok(discoveredBoot);
+        assert.equal(request.expectedBoot, discoveredBoot);
+      }
+      const replaced = replaceBefore === operation;
+      if (replaced) {
+        replaceBefore = undefined;
+        await replaceDocument();
+      }
+      const output = tunerOutput(context.Civ7ControllerV1.begin(input));
+      const ticket = JSON.parse(output);
+      assert.ok(ticket.boot);
+      assert.deepEqual(ticket, { token, requestId, realm, operation, boot: ticket.boot });
+      assert(!tickets.has(token));
+      tickets.set(token, { ticket, replaced });
+      return output;
+    }
+
+    assert(message.startsWith(take));
+    const ticket = JSON.parse(message.slice(take.length, -1));
+    const submitted = tickets.get(ticket.token);
+    assert.ok(submitted, "collection must follow submission on this socket");
+    assert.deepEqual(submitted.ticket, ticket);
+    const grid = ticket.operation === "game.mapGrid";
+    if (grid && gridCollection === "pending") {
+      // Hold the real reply for one poll, even if the VM has already finished the operation.
+      gridCollection = undefined;
+      return JSON.stringify({ ticket, status: "pending" });
+    }
+    const displaced = grid && gridCollection === "replace";
+    if (displaced) {
+      gridCollection = undefined;
+      await replaceDocument();
+    }
+    const output = tunerOutput(context.Civ7ControllerV1.take(ticket));
+    const collected = JSON.parse(output);
+    if (displaced) assert.deepEqual(collected, { status: "missing" });
+    if (collected.status === "pending") return output;
+    tickets.delete(ticket.token);
+    if (displaced) return output;
+    assert.equal(collected.status, "ready");
+    assert.deepEqual(collected.ticket, ticket);
+    const { reply } = collected;
+    assert.equal(reply.boot, ticket.boot);
+    if (ticket.operation === "instance.ping") discoveredBoot = reply.boot;
+    if (submitted.replaced) {
+      assert.notEqual(reply.boot, discoveredBoot);
+      assert.equal(reply.result.kind, "replaced");
+    }
+    return grid && alterGridReply ? alterGridReply(output) : output;
+  };
+}
+
 async function serve(socket: Socket) {
+  const command = controllerPeer();
   let pending = Buffer.alloc(0);
   for await (const chunk of socket) {
     pending = Buffer.concat([pending, chunk]);
@@ -130,41 +214,7 @@ async function serve(socket: Socket) {
       pending = pending.subarray(end);
       const parts: string[] = [];
       if (message === "LSQ:") parts.push("65535", "App UI", "1", "Tuner");
-      else {
-        // Accept data only. Never evaluate arbitrary incoming Tuner commands.
-        const prefix = "CMD:65535:globalThis.Civ7ControllerV1(";
-        const suffix = ").then(JSON.stringify)";
-        assert(message.startsWith(prefix) && message.endsWith(suffix));
-        const request = JSON.parse(message.slice(prefix.length, -suffix.length));
-        operations.push(request.operation);
-        const mapRead =
-          request.operation === "game.mapVisibility" ||
-          request.operation === "game.mapGrid" ||
-          request.operation === "game.unitPath";
-        if (mapRead) readRequestId = request.requestId;
-        assert.equal(request.realm, "game");
-        if (mapRead || request.operation === "game.turnObserve") {
-          assert.ok(discoveredBoot);
-          assert.equal(request.expectedBoot, discoveredBoot);
-        }
-        const replace = replaceBefore === request.operation;
-        if (replace) {
-          // Replace only the App UI document. Keep the socket, player and turn fixed.
-          replaceBefore = undefined;
-          context.document = { ...context.document };
-          await loadGame();
-        }
-        const result = await context.Civ7ControllerV1(request);
-        if (request.operation === "instance.ping") discoveredBoot = result.boot;
-        if (replace) {
-          assert.notEqual(result.boot, request.expectedBoot);
-          assert.equal(result.result.kind, "replaced");
-        }
-        const reply = JSON.stringify(result);
-        parts.push(
-          request.operation === "game.mapGrid" && alterGridReply ? alterGridReply(reply) : reply
-        );
-      }
+      else parts.push(await command(message));
       const payload = Buffer.from(parts.join("\0") + "\0");
       const frame = Buffer.alloc(payload.length + 8);
       frame.writeUInt32LE(payload.length, 0);
@@ -340,7 +390,11 @@ async function checkGrid() {
   assert.deepEqual(samples, []);
   assert.deepEqual(details, []);
 
+  // Poll the ticket again, never the original request. readGrid checks one grid operation
+  // and one connection. The terrain/biome counters below also catch duplicate execution.
+  gridCollection = "pending";
   const one = await readGrid(cell, 0);
+  assert.equal(gridCollection, undefined);
   assert.notEqual(one.target.boot, oldBoot);
   assert.ok(samples.length > 0);
   for (const sample of samples) assert.deepEqual(sample, [viewer, 1, 5]);
@@ -359,6 +413,15 @@ async function checkGrid() {
   ]);
   assert.deepEqual((await readGrid("3,5,1,1", 0)).plots, [hidden]);
   assert.deepEqual(details, []);
+
+  // A new App UI document on the same connection cannot supply the old reply.
+  gridCollection = "replace";
+  await readGrid(cell, 1);
+  assert.equal(gridCollection, undefined);
+  assert.deepEqual(details.splice(0), [
+    ["terrain", 1, 5],
+    ["biome", 1, 5],
+  ]);
 
   // Identical counts, different legal detail coordinates. VISIBLE is zero.
   const row = "1,5,3,1";
@@ -395,6 +458,8 @@ async function checkGrid() {
 
   // Corrupt an otherwise valid reply after the emitted Controller has produced it.
   for (const fault of [
+    "immediate Promise serialization",
+    "wrong ticket",
     "wrong boot",
     "wrong viewer",
     "missing plot",
@@ -403,18 +468,25 @@ async function checkGrid() {
   ]) {
     let injected = false;
     alterGridReply = (serialized) => {
-      const reply = JSON.parse(serialized);
+      const collected = JSON.parse(serialized);
+      const { reply } = collected;
       const plots = reply.result.evidence.plots;
       assert.equal(plots.length, 3);
       assert.equal(plots[0].visibility, "hidden");
       injected = true;
+      if (fault === "immediate Promise serialization") {
+        const immediate = tunerOutput(Promise.resolve(serialized));
+        assert.equal(immediate, "{}");
+        return immediate;
+      }
       if (fault === "cut JSON") return serialized.slice(0, -1);
-      if (fault === "wrong boot") reply.boot = oldBoot;
+      if (fault === "wrong ticket") collected.ticket.token = crypto.randomUUID();
+      else if (fault === "wrong boot") reply.boot = oldBoot;
       else if (fault === "wrong viewer")
         Object.assign(reply.result.evidence, { playerId: 1, observerId: 1 });
       else if (fault === "missing plot") plots.pop();
       else plots[0].terrainType = terrainType;
-      return JSON.stringify(reply);
+      return JSON.stringify(collected);
     };
     await readGrid(row, 1);
     assert.ok(injected, fault);
@@ -448,7 +520,11 @@ async function checkGrid() {
   );
 }
 
-async function checkSession() {
+const prioritiesArgs = ["game", "play", "priorities", "--json"];
+const statusArgs = ["game", "status", "--json"];
+const turn = ["game", "play", "end-turn", "--json"];
+
+async function checkDiscovery() {
   await invoke(["--help"]);
   await invoke(["--version"]);
   await invoke(["game", "exec"], false);
@@ -470,7 +546,6 @@ async function checkSession() {
   );
   assert.equal(noToken.result.status, "not-dispatched");
   assert.equal(noToken.ok, false);
-  const turn = ["game", "play", "end-turn", "--json"];
   const refused = JSON.parse(await invoke([...turn, "--send"], false));
   assert.equal(refused.ok, false);
   assert.equal(refused.result.status, "not-dispatched");
@@ -529,8 +604,6 @@ async function checkSession() {
   assert.equal(missingTurn.health.evidence, undefined);
   context.Game.turn = 41;
 
-  const statusArgs = ["game", "status", "--json"];
-  const prioritiesArgs = ["game", "play", "priorities", "--json"];
   gameContext.localPlayerID = -1;
   const unassigned = JSON.parse(await invoke(statusArgs));
   assert.equal(unassigned.ok, true);
@@ -561,8 +634,9 @@ async function checkSession() {
   assert.equal(noPlayer.view.reason, "No active local player.");
   assert.deepEqual(operations, ["instance.ping", "game.turnObserve"]);
   assert.equal(nativeActions, 0);
+}
 
-  gameContext.localPlayerID = 0;
+async function checkSession() {
   const status = JSON.parse(await invoke(statusArgs));
   assert.equal(status.ok, true);
   assert.equal(status.status.observed, true);
@@ -797,8 +871,9 @@ async function checkSession() {
 try {
   const scenario = process.argv[2];
   if (scenario === "grid") await checkGrid();
+  else if (scenario === "discovery") await checkDiscovery();
   else if (scenario === "session") await checkSession();
-  else assert.fail("Expected a grid or session fixture");
+  else assert.fail("Expected a grid, discovery or session fixture");
   assert.equal(nativeActions, 0);
 } finally {
   for (const socket of sockets) socket.destroy();

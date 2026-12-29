@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseGameReply, parseGameRequest, parseReply, parseRequest } from "@civ7/controller-wire";
+import {
+  parseCompletion,
+  parseGameReply,
+  parseGameRequest,
+  parseReply,
+  parseRequest,
+  parseSubmission,
+  parseTicket,
+} from "@civ7/controller-wire";
 
 const header = { version: 1, realm: "game", requestId: "r" };
 const ping = { ...header, operation: "instance.ping" };
@@ -366,4 +374,41 @@ test("the reply must identify the requested own component", () => {
   }
   assert.throws(() => parseGameRequest({ ...request, input: { unitId, radius: 6 } }));
   assert.throws(() => parseGameRequest({ ...request, input: { unitId, target: "B" } }));
+});
+
+test("only a closed, correlated ticket can carry a pending or ready completion", () => {
+  const token = crypto.randomUUID();
+  const request = parseSubmission({ token, request: write }).request;
+  const ticket = parseTicket(
+    { token, realm: "game", operation: write.operation, requestId: "r", boot: "A" },
+    token,
+    request
+  );
+  for (const bad of [
+    { token: "", request: write },
+    { token, request: write, extra: 1 },
+    { token, request: { ...write, expectedBoot: undefined } },
+  ])
+    assert.throws(() => parseSubmission(bad));
+  for (const change of [
+    { token: crypto.randomUUID() },
+    { realm: "shell" },
+    { operation: "instance.ping" },
+    { requestId: "other" },
+    { boot: "" },
+    { extra: 1 },
+  ])
+    assert.throws(() => parseTicket({ ...ticket, ...change }, token, request));
+  const pending = { ticket, status: "pending" };
+  const ready = { ticket, status: "ready", reply };
+  assert.deepEqual(parseCompletion(ticket, pending), pending);
+  assert.deepEqual(parseCompletion(ticket, ready), ready);
+  for (const raw of [
+    {},
+    { ...pending, reply },
+    { ticket, status: "ready" },
+    { ...ready, extra: 1 },
+    { ...ready, ticket: { ...ticket, boot: "B" } },
+  ])
+    assert.throws(() => parseCompletion(ticket, raw));
 });

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type TestContext, test } from "vitest";
 
-function runFixture(scenario: "grid" | "session", { onTestFinished }: TestContext) {
+function runFixture(scenario: "grid" | "discovery" | "session", { onTestFinished }: TestContext) {
   const home = mkdtempSync(join(tmpdir(), "civ7-managed-loopback-"));
   onTestFinished(() => rmSync(home, { recursive: true, force: true, maxRetries: 3 }));
   const fixture = fileURLToPath(new URL("./support/controller-session.ts", import.meta.url));
@@ -24,7 +24,13 @@ function runFixture(scenario: "grid" | "session", { onTestFinished }: TestContex
 }
 
 test(
-  "managed CLI reaches emitted Controller for reads and refuses sends without a connection",
+  "managed CLI discovers the active Controller and refuses sends without a connection",
+  (ctx) => runFixture("discovery", ctx),
+  95000
+);
+
+test(
+  "linked CLI reads current units, previews visible paths and streams city decisions",
   (ctx) => runFixture("session", ctx),
   95000
 );

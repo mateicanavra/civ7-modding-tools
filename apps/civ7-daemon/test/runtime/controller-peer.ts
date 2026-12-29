@@ -50,7 +50,6 @@ export async function controllerPeer() {
   let gameActive = true;
   async function boot() {
     const context = createContext({
-      TextEncoder,
       Autoplay: autoplay,
       Game: game,
       GameContext: gameContext,
@@ -77,7 +76,10 @@ export async function controllerPeer() {
     });
     await script.evaluate();
     assert.equal(typeof context.Civ7ControllerV1, "function");
-    return context.Civ7ControllerV1 as (request: unknown) => Promise<unknown>;
+    const entry = context.Civ7ControllerV1;
+    assert.equal(typeof entry.begin, "function");
+    assert.equal(typeof entry.take, "function");
+    return entry as { begin(input: unknown): unknown; take(ticket: unknown): unknown };
   }
 
   let enter = await boot();
@@ -85,40 +87,77 @@ export async function controllerPeer() {
   const sockets = new Set<Socket>();
   let connections = 0;
   let reboot = false;
-  let truncatePing = false;
+  let malformedPing = false;
   let loseReply = false;
+  let beforeStartCollection: (() => Promise<void>) | undefined;
   let beforeStartReply: (() => Promise<void>) | undefined;
   let failure: unknown;
-  async function answer(message: string) {
+  async function answer(message: string, tickets: Map<string, unknown>) {
     if (message === "LSQ:") return ["65535", "App UI", "1", "Tuner"].join("\0");
-    // Decode only JSON data from the fixed ingress. Never evaluate incoming commands.
-    const prefix = "CMD:65535:globalThis.Civ7ControllerV1(";
-    const suffix = ").then(JSON.stringify)";
-    assert(message.startsWith(prefix) && message.endsWith(suffix));
-    const request = JSON.parse(message.slice(prefix.length, -suffix.length));
-    operations.push(request.operation);
-    if (reboot && request.operation === "game.autoplayStart") {
-      reboot = false;
-      enter = await boot();
+    // App UI serializes immediately. Never await a Controller Promise or evaluate incoming code.
+    const begin = "CMD:65535:globalThis.Civ7ControllerV1.begin(";
+    const take = "CMD:65535:globalThis.Civ7ControllerV1.take(";
+    assert(message.endsWith(")"));
+    if (message.startsWith(begin)) {
+      const input = JSON.parse(message.slice(begin.length, -1));
+      const { operation, realm, requestId } = input.request;
+      operations.push(operation);
+      if (reboot && operation === "game.autoplayStart") {
+        reboot = false;
+        enter = await boot();
+      }
+      const raw = enter.begin(input);
+      assert(typeof raw === "string");
+      const ticket = JSON.parse(raw);
+      assert.deepEqual(ticket, {
+        token: input.token,
+        operation,
+        realm,
+        requestId,
+        boot: ticket.boot,
+      });
+      assert(ticket.boot && ticket.token && !tickets.has(ticket.token));
+      tickets.set(ticket.token, ticket);
+      return raw;
     }
-    const reply = await enter(request);
-    if (truncatePing && request.operation === "instance.ping") {
-      truncatePing = false;
-      // Corrupt the JSON only. Keep the Tuner frame and connection intact.
-      return JSON.stringify(reply).slice(0, -1);
+    assert(message.startsWith(take));
+    const ticket = JSON.parse(message.slice(take.length, -1));
+    assert.deepEqual(tickets.get(ticket.token), ticket);
+    const replace =
+      ticket.operation === "game.autoplayStart" && autoplay.isActive && beforeStartCollection;
+    if (replace) {
+      beforeStartCollection = undefined;
+      await replace();
     }
-    if (beforeStartReply && request.operation === "game.autoplayStart") {
+    const raw = enter.take(ticket);
+    assert(typeof raw === "string");
+    const result = JSON.parse(raw);
+    if (replace) assert.deepEqual(result, { status: "missing" });
+    if (result.status === "pending") {
+      assert.deepEqual(result.ticket, ticket);
+      return raw;
+    }
+    tickets.delete(ticket.token);
+    if (result.status !== "ready") return raw;
+    assert.deepEqual(result.ticket, ticket);
+    if (malformedPing && ticket.operation === "instance.ping") {
+      malformedPing = false;
+      // Corrupt just the nested reply. Keep the collection ticket and Tuner frame intact.
+      return JSON.stringify({ ...result, reply: {} });
+    }
+    if (beforeStartReply && ticket.operation === "game.autoplayStart") {
       const check = beforeStartReply;
       beforeStartReply = undefined;
       await check();
     }
-    if (loseReply && request.operation === "game.autoplayStop") {
+    if (loseReply && ticket.operation === "game.autoplayStop") {
       loseReply = false;
       return null;
     }
-    return JSON.stringify(reply);
+    return raw;
   }
   async function serve(socket: Socket) {
+    const tickets = new Map<string, unknown>();
     let pending = Buffer.alloc(0);
     for await (const chunk of socket) {
       pending = Buffer.concat([pending, chunk]);
@@ -128,7 +167,7 @@ export async function controllerPeer() {
         const listener = pending.readUInt32LE(4);
         const message = pending.subarray(8, end - 1).toString();
         pending = pending.subarray(end);
-        const reply = await answer(message);
+        const reply = await answer(message, tickets);
         if (reply === null) {
           socket.destroy();
           return;
@@ -162,8 +201,8 @@ export async function controllerPeer() {
     setGameActive(active: boolean) {
       gameActive = active;
     },
-    truncateNextPingReply() {
-      truncatePing = true;
+    malformNextPingReply() {
+      malformedPing = true;
     },
     async replaceDocument() {
       enter = await boot();
@@ -174,6 +213,9 @@ export async function controllerPeer() {
     },
     rebootBeforeStart() {
       reboot = true;
+    },
+    beforeNextStartCollection(check: () => Promise<void>) {
+      beforeStartCollection = check;
     },
     beforeNextStartReply(check: () => Promise<void>) {
       beforeStartReply = check;

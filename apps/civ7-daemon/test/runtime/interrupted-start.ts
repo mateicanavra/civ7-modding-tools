@@ -38,6 +38,50 @@ function connect(origin: string, token: string) {
   }).autoplay;
 }
 
+// The old document activated autoplay. The new document has no reply for its ticket.
+export async function qualifyReplacedStart(root: string) {
+  await mkdir(join(root, "Mods"), { recursive: true });
+  const peer = await controllerPeer();
+  const config = fixture(root, randomUUID(), peer.port);
+  const input = { requestId: randomUUID(), turns: 1 };
+  try {
+    let replaced = false;
+    peer.beforeNextStartCollection(async () => {
+      assert.deepEqual(peer.calls.at(-1), ["active", true]);
+      await peer.replaceDocument();
+      replaced = true;
+    });
+    const first = await startDaemon(config);
+    const result = await connect(first.origin, config.token).start(input).finally(first.stop);
+    await peer.assertReleased();
+    assert(replaced);
+    assert.equal(peer.connections(), 1);
+    assert.equal(result.requestId, input.requestId);
+    assert.equal(result.status, "uncertain");
+    assert.equal(result.reason, "dispatch-unknown");
+    assert.equal(result.dispatch, "indeterminate");
+    assert.equal(result.noRepeat, true);
+    assert.equal(result.next, "reconcile");
+    assert.equal(peer.operations.filter((op) => op === "game.autoplayStart").length, 1);
+    assert.equal(peer.calls.filter(([field]) => field === "active").length, 1);
+
+    const connections = peer.connections();
+    const restored = await startDaemon(config);
+    try {
+      const client = connect(restored.origin, config.token);
+      const lookup = await client.startReceipt({ requestId: input.requestId });
+      assert.deepEqual(lookup.receipt, result);
+      assert.deepEqual(await client.start(input), result);
+      assert.equal(peer.connections(), connections);
+    } finally {
+      await restored.stop();
+    }
+    await peer.assertReleased();
+  } finally {
+    peer.close();
+  }
+}
+
 // The parent owns both the simulated game and the reply barrier. Only the writer dies.
 async function interrupt(config: ReturnType<typeof fixture>, peer: Peer, a: Start) {
   const listening = Promise.withResolvers<string>();
