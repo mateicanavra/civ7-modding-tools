@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { selectSwooperDeployConfigIds } from "../../src/authoring/index.js";
 import {
   admitMapConfigCatalogIds,
   MAP_CONFIG_CATALOG_IDS,
@@ -19,6 +20,14 @@ describe("Swooper catalog membership", () => {
   });
 
   it("keeps transient Studio current out of durable catalog membership", () => {
+    const ids = ["second", "first"];
+    expect(selectSwooperDeployConfigIds(ids, "second")).toEqual(ids);
+    expect(selectSwooperDeployConfigIds(ids, "studio-current")).toEqual([
+      "second", "first", "studio-current",
+    ]);
+    expect(ids).toEqual(["second", "first"]);
+    expect(() => selectSwooperDeployConfigIds(["first", "first"], "first")).toThrow(/duplicates/);
+    expect(() => selectSwooperDeployConfigIds(ids, "../outside")).toThrow(/membership/);
     expect(MAP_CONFIG_CATALOG_IDS).not.toContain("studio-current");
   });
 

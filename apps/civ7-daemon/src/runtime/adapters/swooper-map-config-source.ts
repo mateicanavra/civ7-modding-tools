@@ -1,5 +1,14 @@
 import { createHash } from "node:crypto";
-import { constants } from "node:fs";
+import {
+  type BigIntStats,
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readSync,
+  realpathSync,
+} from "node:fs";
 import {
   chmod,
   link,
@@ -7,7 +16,6 @@ import {
   mkdtemp,
   open,
   readdir,
-  readFile,
   realpath,
   rename,
   rm,
@@ -17,9 +25,14 @@ import { join } from "node:path";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import {
   fileNameForConfigId,
+  MAP_CONFIG_CATALOG_IDS,
+  projectSwooperMapConfigCatalog,
   type SerializedSwooperMapConfig,
+  selectSwooperDeployConfigIds,
 } from "@swooper/swooper-physics/authoring";
 import { validateCanonicalMapConfig } from "@swooper/swooper-physics/standard/map-config";
+
+import type { MapRealization } from "./target-ownership.js";
 
 type Revision = { bytes: Buffer; dev: bigint; ino: bigint };
 
@@ -34,21 +47,82 @@ async function checkDirectory(directory: string) {
   }
 }
 
+const readFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+
+function checkRegular(info: BigIntStats, expected?: Pick<Revision, "dev" | "ino">) {
+  if (!info.isFile() || info.nlink !== 1n) throw new Error("Expected a regular map source.");
+  if (expected && (info.dev !== expected.dev || info.ino !== expected.ino))
+    throw new Error("Map source changed during Save & Deploy.");
+}
+
 /** Open the observed regular file without following a replacement link or blocking on a pipe. */
-async function readSource(path: string): Promise<unknown> {
+async function readSource(path: string) {
   const before = await lstat(path, { bigint: true });
-  if (!before.isFile() || before.nlink !== 1n) throw new Error("Expected a regular map source.");
-  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  checkRegular(before);
+  if ((await realpath(path)) !== path) throw new Error("Map source must not redirect.");
+  const file = await open(path, readFlags);
   try {
     const actual = await file.stat({ bigint: true });
-    if (!actual.isFile() || actual.dev !== before.dev || actual.ino !== before.ino) {
-      throw new Error("Map source changed while opening.");
-    }
-    const bytes = await file.readFile();
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    checkRegular(actual, before);
+    return {
+      bytes: await file.readFile(),
+      mode: Number(actual.mode & 0o777n),
+      dev: actual.dev,
+      ino: actual.ino,
+    };
   } finally {
     await file.close();
   }
+}
+
+function parseSource({ bytes }: Revision): unknown {
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}
+
+// The installer cannot yield between staging and moving the previous install.
+// Bound the last read to the admitted bytes plus one byte to detect growth.
+function assertCurrent(path: string, expected: Revision) {
+  checkRegular(lstatSync(path, { bigint: true }), expected);
+  if (realpathSync.native(path) !== path) throw new Error("Map source must not redirect.");
+  const fd = openSync(path, readFlags);
+  try {
+    checkRegular(fstatSync(fd, { bigint: true }), expected);
+    const bytes = Buffer.alloc(expected.bytes.length + 1);
+    const size = readSync(fd, bytes);
+    if (!bytes.subarray(0, size).equals(expected.bytes))
+      throw new Error("Map source changed during Save & Deploy.");
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** Save needs every release member plus the saved map, all from this checkout. */
+export async function readDeploymentCatalog(
+  directory: string,
+  revision: Parameters<MapRealization["deployStable"]>[0]
+) {
+  await checkDirectory(directory);
+  const catalogConfigIds = selectSwooperDeployConfigIds(MAP_CONFIG_CATALOG_IDS, revision.configId);
+  const sources = new Map<string, Revision>();
+  const configsById = new Map<string, unknown>();
+  for (const id of catalogConfigIds) {
+    const path = join(directory, fileNameForConfigId(id));
+    const source = await readSource(path);
+    if (
+      id === revision.configId &&
+      createHash("sha256").update(source.bytes).digest("hex") !== revision.sourceSha256
+    )
+      throw new Error("Saved map source no longer matches the requested revision.");
+    sources.set(path, source);
+    configsById.set(id, parseSource(source));
+  }
+  const configs = projectSwooperMapConfigCatalog({ catalogConfigIds, configsById });
+  return {
+    configs,
+    assertFresh(): undefined {
+      for (const [path, source] of sources) assertCurrent(path, source);
+    },
+  };
 }
 
 /** Admit every candidate by its filename and content. Never substitute bundled maps. */
@@ -61,7 +135,7 @@ export async function readMapConfigs(directory: string) {
     try {
       const { canonicalConfig } = validateCanonicalMapConfig({
         fileName: name,
-        raw: await readSource(join(directory, name)),
+        raw: parseSource(await readSource(join(directory, name))),
       });
       configs.push(serializeMapConfigEnvelope(canonicalConfig));
     } catch {
@@ -85,18 +159,10 @@ export function createSwooperMapConfigSource(directory: string) {
 
     async function read() {
       await checkDirectory(directory);
-      const info = await lstat(target, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
+      return readSource(target).catch((error: NodeJS.ErrnoException) => {
         if (error.code === "ENOENT") return null;
         throw error;
       });
-      if (!info) return null;
-      if (!info.isFile()) throw new Error("Expected a regular map configuration file");
-      return {
-        bytes: await readFile(target),
-        mode: Number(info.mode & 0o777n),
-        dev: info.dev,
-        ino: info.ino,
-      };
     }
 
     const before = intent === "current" ? await read() : null;

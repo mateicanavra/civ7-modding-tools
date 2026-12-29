@@ -1,6 +1,8 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import * as fs from "node:fs";
 import {
   chmod,
+  link,
   mkdir,
   mkdtemp,
   readdir,
@@ -19,17 +21,29 @@ import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import { STUDIO_CATALOG_DIRECTORY, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import { serializeSwooperMapConfig } from "@swooper/swooper-physics/authoring";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { admitStandardMapConfig } from "@swooper/swooper-physics/standard/map-config";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createMapRealization } from "../../src/runtime/adapters/map-realization.js";
-import type { ProducerInvocation } from "../../src/runtime/adapters/maps/producer.js";
 import { createSwooperMapConfigSource } from "../../src/runtime/adapters/swooper-map-config-source.js";
+import { checkProgram } from "../runtime/installed-script.js";
 
 const catalog = "packages/swooper-physics/src/maps/configs";
 
-type Drift =
-  "edited during build" | "wrong revision" | "wrong ID" | "changed" | "extra" | "linked inventory";
+vi.mock("node:fs", async (original) => {
+  const fs = await original<typeof import("node:fs")>();
+  return { ...fs, renameSync: vi.fn(fs.renameSync) };
+});
 
-async function saveFixture(id = `test-${randomUUID()}`, drift?: Drift) {
+async function seedCatalog(directory: string) {
+  for (const config of standardMapConfigs) {
+    await writeFile(
+      join(directory, config.id + ".config.json"),
+      serializeSwooperMapConfig(config).content
+    );
+  }
+}
+
+async function saveFixture(id = `test-${randomUUID()}`) {
   const root = await realpath(await mkdtemp(join(tmpdir(), "studio-save-")));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
   const directory = join(root, catalog);
@@ -37,147 +51,214 @@ async function saveFixture(id = `test-${randomUUID()}`, drift?: Drift) {
   const canonicalConfig = serializeMapConfigEnvelope({ ...standardMapConfigs[0], id });
   const filename = `${id}.config.json`;
   const target = join(directory, filename);
-
-  const calls: ProducerInvocation[] = [];
   const modsDirectory = join(root, "Mods");
-  const installation = tryAcquireInstallation(modsDirectory);
-  if (!installation) throw new Error("Missing fixture installation.");
-  onTestFinished(installation.release);
   const installed = join(modsDirectory, SWOOPER_PHYSICS_MOD_ID);
   const bytes = serializeSwooperMapConfig(canonicalConfig).content;
-  const ports = createMapRealization({
-    repoRoot: root,
-    workspaceRoot: join(root, "workspace"),
-    installation,
-    env: {
-      NX_DAEMON: "true",
-      NX_NO_CLOUD: "false",
-      NX_CLOUD_ACCESS_TOKEN: "private",
-      NX_WORKSPACE_ROOT_PATH: "foreign",
-      SWOOPER_STUDIO_RUN_ID: "foreign",
-      SWOOPER_INCLUDE_STUDIO_CURRENT: "1",
-      SWOOPER_STUDIO_DEPLOY_MODS_DIR: "other",
-      SWOOPER_STUDIO_DEPLOY_CONFIG_ID: "old",
-      SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256: "old",
-      PATH: "preserved",
-    },
-    async run(input) {
-      calls.push(input);
-      if (drift === "edited during build") await writeFile(target, "concurrent");
-      expect(tryAcquireInstallation(modsDirectory)).toBeUndefined();
-      const stage = join(root, "apps/swooper-physics-map-mod", STUDIO_CATALOG_DIRECTORY);
-      await mkdir(join(stage, "maps"), { recursive: true });
-      const path = `maps/${id}.js`;
-      await writeFile(join(stage, path), drift === "changed" ? "changed" : "built");
-      if (drift === "extra") await writeFile(join(stage, "extra.modinfo"), "stale");
-      const inventory = JSON.stringify({
-        mode: "studio",
-        saved: {
-          configId: drift === "wrong ID" ? "other" : id,
-          sourceSha256:
-            drift === "wrong revision"
-              ? "0".repeat(64)
-              : createHash("sha256").update(bytes).digest("hex"),
-        },
-        files: [{ path, sha256: createHash("sha256").update("built").digest("hex") }],
-      });
-      if (drift === "linked inventory") {
-        await writeFile(join(root, "outside.json"), inventory);
-        await symlink(join(root, "outside.json"), stage + ".json");
-      } else await writeFile(stage + ".json", inventory);
-    },
-  });
+
+  function acquire() {
+    const installation = tryAcquireInstallation(modsDirectory);
+    if (!installation) throw new Error("Missing fixture installation.");
+    onTestFinished(installation.release);
+    const deployFiles = vi.fn(installation.deployFiles);
+    const ports = createMapRealization({
+      repoRoot: root,
+      workspaceRoot: join(root, "workspace"),
+      installation: { ...installation, deployFiles },
+    });
+    return { installation, deployFiles, ports };
+  }
+
   return {
     root,
     directory,
+    filename,
     target,
     canonicalConfig,
-    filename,
-    ports,
     modsDirectory,
     installed,
-    calls,
     expected: { bytes },
+    acquire,
+    ...acquire(),
   };
 }
-describe("authored map configuration", () => {
-  it("stages only the saved revision and installs under the held claim, without run overrides", async () => {
-    const f = await saveFixture();
-    const write = await f.ports.prepareSource({
-      canonicalConfig: f.canonicalConfig,
-      intent: "current",
-    });
-    expect(await write.write()).toBe("written");
-    const bytes = await readFile(f.target);
-    const sourceSha256 = createHash("sha256").update(bytes).digest("hex");
-    expect(write.sourceSha256).toBe(sourceSha256);
-    await expect(f.ports.deployStable({ ...write, sourceSha256: "0".repeat(64) })).rejects.toThrow(
-      "revision"
+
+async function previousInstall() {
+  const f = await saveFixture("river-trial");
+  await seedCatalog(f.directory);
+  await mkdir(f.installed);
+  const previous = join(f.installed, "previous");
+  await writeFile(previous, "original");
+  const source = await f.ports.prepareSource({
+    canonicalConfig: f.canonicalConfig,
+    intent: "create",
+  });
+  expect(await source.write()).toBe("written");
+  async function verifyPrevious() {
+    expect(await readdir(f.installed)).toEqual(["previous"]);
+    expect(await readFile(previous, "utf8")).toBe("original");
+  }
+  return {
+    ...f,
+    source,
+    verifyPrevious,
+    sibling: join(f.directory, "sundered-archipelago.config.json"),
+  };
+}
+
+describe("Save & Deploy", () => {
+  it("uses the current checkout with an absent then stale app, preserving release order and later sibling edits", async () => {
+    const f = await saveFixture("swooper-earthlike");
+    await seedCatalog(f.directory);
+    const unrelated = join(f.directory, "unrelated.config.json");
+    await writeFile(unrelated, "not a release member");
+    const edit = JSON.parse(f.expected.bytes);
+    edit.config["foundation-mantle"].mesh.computeMesh.config.plateCount = 29;
+    const earth = admitStandardMapConfig(edit);
+    const source = await f.ports.prepareSource({ canonicalConfig: earth, intent: "current" });
+    expect(await source.write()).toBe("written");
+    expect(await f.ports.deployStable(source)).toEqual({ deployed: true });
+    expect(f.deployFiles).toHaveBeenCalledTimes(1);
+    expect(tryAcquireInstallation(f.modsDirectory)).toBeUndefined();
+    const maps = join(f.installed, "maps");
+    const program = new URL(
+      "../../../../packages/swooper-map-realization/dist/program.json",
+      import.meta.url
     );
-    expect(f.calls).toEqual([]);
-    await expect(f.ports.deployStable(write)).resolves.toEqual({ deployed: true });
-    expect(await readFile(join(f.installed, "maps", `${write.configId}.js`), "utf8")).toBe("built");
-    expect(tryAcquireInstallation(f.modsDirectory)).toBeUndefined();
-    expect(f.calls).toEqual([
-      {
-        cwd: f.root,
-        args: [
-          "run",
-          "nx",
-          "run",
-          "swooper-physics-mod:build:studio-deploy",
-          "--outputStyle=static",
-        ],
-        env: {
-          NX_DAEMON: "false",
-          NX_NO_CLOUD: "true",
-          SWOOPER_STUDIO_DEPLOY_CONFIG_ID: write.configId,
-          SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256: sourceSha256,
-          PATH: "preserved",
-        },
-      },
-    ]);
+    const { programSha256 } = JSON.parse(await readFile(program, "utf8"));
+    const script = (id: string) => readFile(join(maps, id + ".js"), "utf8");
+    const release = standardMapConfigs.map((config) => config.id + ".js");
+    expect((await readdir(maps)).sort()).toEqual([...release].sort());
+    checkProgram(await script(earth.id), earth, programSha256);
+    await expect(stat(join(f.root, "apps"))).rejects.toMatchObject({ code: "ENOENT" });
+    f.installation.release();
+
+    const app = join(f.root, "apps/swooper-physics-map-mod", STUDIO_CATALOG_DIRECTORY);
+    await mkdir(app, { recursive: true });
+    await writeFile(app + ".json", "obsolete inventory");
+    await writeFile(join(app, "old.js"), "obsolete script");
+    const sibling = admitStandardMapConfig({ ...standardMapConfigs[2], name: "Later archipelago" });
+    await writeFile(
+      join(f.directory, sibling.id + ".config.json"),
+      serializeSwooperMapConfig(sibling).content
+    );
+    const next = f.acquire();
+    edit.config["foundation-mantle"].mesh.computeMesh.config.plateCount = 30;
+    const river = admitStandardMapConfig({ ...edit, id: "river-trial", name: "River Trial" });
+    const created = await next.ports.prepareSource({ canonicalConfig: river, intent: "create" });
+    expect(await created.write()).toBe("written");
+    expect(await next.ports.deployStable(created)).toEqual({ deployed: true });
+    expect(next.deployFiles).toHaveBeenCalledTimes(1);
+    const paths = next.deployFiles.mock.calls[0][0].files.map((file) => file.relativePath);
+    expect(paths.filter((path) => path.startsWith("maps/"))).toEqual(
+      [...release, river.id + ".js"].map((name) => "maps/" + name)
+    );
+    expect((await readdir(maps)).sort()).toEqual([...release, river.id + ".js"].sort());
+    for (const config of [earth, admitStandardMapConfig(standardMapConfigs[1]), sibling, river])
+      checkProgram(await script(config.id), config, programSha256);
+    expect(await readFile(app + ".json", "utf8")).toBe("obsolete inventory");
+    expect(await readFile(join(app, "old.js"), "utf8")).toBe("obsolete script");
   });
-  it("preserves the previous install and a competing source edit made during build", async () => {
-    const f = await saveFixture("fixture", "edited during build");
-    await mkdir(f.installed);
-    const previous = join(f.installed, "previous");
-    await writeFile(previous, "original");
-    const source = await f.ports.prepareSource({
-      canonicalConfig: f.canonicalConfig,
-      intent: "current",
-    });
-    expect(await source.write()).toBe("written");
-    await expect(f.ports.deployStable(source)).rejects.toThrow("requested revision");
-    expect(f.calls).toHaveLength(1);
-    expect(await readdir(f.installed)).toEqual(["previous"]);
-    expect(await readFile(previous, "utf8")).toBe("original");
-    await expect(source.rollback()).rejects.toThrow("changed during Save & Deploy");
-    expect(await readFile(f.target, "utf8")).toBe("concurrent");
+
+  it("refuses a different saved revision before installation", async () => {
+    const f = await previousInstall();
+    await expect(
+      f.ports.deployStable({ ...f.source, sourceSha256: "0".repeat(64) })
+    ).rejects.toThrow("requested revision");
+    expect(f.deployFiles).not.toHaveBeenCalled();
+    await f.verifyPrevious();
+    expect(await f.source.rollback()).toEqual({ deleted: true });
   });
+
   it.each([
-    ["wrong revision", /requested deployment/],
-    ["wrong ID", /requested deployment/],
-    ["changed", /expected files/],
-    ["extra", /expected files/],
-    ["linked inventory", /regular catalog inventory/],
-  ] as const)("preserves the prior install on catalog drift: %s", async (drift, reason) => {
-    const f = await saveFixture("fixture", drift);
-    await mkdir(f.installed);
-    const previous = join(f.installed, "previous");
-    await writeFile(previous, "original");
-    const source = await f.ports.prepareSource({
-      canonicalConfig: f.canonicalConfig,
-      intent: "current",
-    });
-    expect(await source.write()).toBe("written");
-    await expect(f.ports.deployStable(source)).rejects.toThrow(reason);
-    expect(f.calls).toHaveLength(1);
-    expect(await readdir(f.installed)).toEqual(["previous"]);
-    expect(await readFile(previous, "utf8")).toBe("original");
-    expect(await source.rollback()).toEqual({ deleted: true });
-    expect(tryAcquireInstallation(f.modsDirectory)).toBeUndefined();
+    "missing",
+    "malformed",
+    "wrong ID",
+    "invalid recipe",
+    "directory",
+    "symlink",
+    "hardlink",
+    "redirected catalog",
+  ])("refuses a %s release source without substituting a shipped version", async (kind) => {
+    const f = await previousInstall();
+    const other = join(f.root, "other");
+    await rename(f.sibling, other);
+    if (kind === "malformed") await writeFile(f.sibling, "{");
+    if (kind === "wrong ID") await writeFile(f.sibling, f.expected.bytes);
+    if (kind === "invalid recipe") {
+      const bad = JSON.parse(await readFile(other, "utf8"));
+      bad.config["foundation-mantle"].mesh.computeMesh.config.plateCount = "invalid";
+      await writeFile(f.sibling, JSON.stringify(bad));
+    }
+    if (kind === "directory") await mkdir(f.sibling);
+    if (kind === "symlink") await symlink(other, f.sibling);
+    if (kind === "hardlink") await link(other, f.sibling);
+    if (kind === "redirected catalog") {
+      await rename(other, f.sibling);
+      await rename(f.directory, other);
+      await symlink(other, f.directory);
+    }
+    await expect(f.ports.deployStable(f.source)).rejects.toThrow();
+    expect(f.deployFiles).not.toHaveBeenCalled();
+    await f.verifyPrevious();
+    if (kind === "redirected catalog")
+      await expect(f.source.rollback()).rejects.toThrow("redirect");
+    else expect(await f.source.rollback()).toEqual({ deleted: true });
   });
+
+  it.each(["selected", "sibling", "identical replacement", "redirect"])(
+    "supplies a synchronous freshness assertion covering the %s",
+    async (kind) => {
+      const f = await previousInstall();
+      f.deployFiles.mockImplementation((input) => {
+        if (!("assertFresh" in input) || typeof input.assertFresh !== "function")
+          throw new Error("Missing freshness assertion");
+        const { assertFresh } = input;
+        expect(assertFresh()).toBeUndefined();
+        const path = kind === "selected" ? f.target : f.sibling;
+        if (kind === "identical replacement" || kind === "redirect") {
+          const other = join(f.root, "other");
+          fs.renameSync(path, other);
+          if (kind === "redirect") fs.symlinkSync(other, path);
+          else fs.copyFileSync(other, path);
+        } else fs.writeFileSync(path, "concurrent");
+        assertFresh();
+        throw new Error("Accepted stale source");
+      });
+      await expect(f.ports.deployStable(f.source)).rejects.toThrow(
+        /changed during Save|regular map source/
+      );
+      await f.verifyPrevious();
+      if (kind === "selected") {
+        await expect(f.source.rollback()).rejects.toThrow("changed during Save");
+        expect(await readFile(f.target, "utf8")).toBe("concurrent");
+      } else expect(await f.source.rollback()).toEqual({ deleted: true });
+    }
+  );
+
+  it("cannot deploy on a released claim or displace its successor", async () => {
+    const f = await previousInstall();
+    f.installation.release();
+    const next = f.acquire();
+    await expect(f.ports.deployStable(f.source)).rejects.toThrow("released");
+    expect(f.deployFiles).not.toHaveBeenCalled();
+    next.installation.assertOwned();
+    await f.verifyPrevious();
+  });
+
+  it("restores the previous install and allows guarded source compensation on failed promotion", async () => {
+    const f = await previousInstall();
+    const actual = await vi.importActual<typeof import("node:fs")>("node:fs");
+    vi.mocked(fs.renameSync)
+      .mockImplementationOnce(actual.renameSync)
+      .mockImplementationOnce(() => {
+        throw new Error("promotion failed");
+      });
+    await expect(f.ports.deployStable(f.source)).rejects.toThrow("promotion failed");
+    await f.verifyPrevious();
+    expect(await f.source.rollback()).toEqual({ deleted: true });
+    f.installation.assertOwned();
+  });
+
   it.each(["create", "current"] as const)(
     "rolls back newly written %s bytes only",
     async (intent) => {

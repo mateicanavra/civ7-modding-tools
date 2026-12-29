@@ -41,16 +41,21 @@ export function projectSwooperMapConfigCatalog({
   );
 }
 
+/** Preserve release order and include the selected map exactly once for this deployment. */
+export function selectSwooperDeployConfigIds(catalogConfigIds: unknown, configId: MapConfigId) {
+  const ids = admitMapConfigCatalogIds(catalogConfigIds);
+  return ids.includes(configId) ? ids : admitMapConfigCatalogIds([...ids, configId]);
+}
+
 /** Overlay one fresh save for this deployment only. Never mutate shipped membership. */
 export function projectSwooperDeployCatalog(
   catalogConfigIds: unknown,
   saved: Readonly<{ configId: MapConfigId; value: unknown }>
 ): readonly ValidatedMapConfig[] {
-  const ids = admitMapConfigCatalogIds(catalogConfigIds);
   const configsById = new Map<MapConfigId, unknown>(Object.entries(shippedConfigSources));
   configsById.set(saved.configId, saved.value);
   return projectSwooperMapConfigCatalog({
-    catalogConfigIds: ids.includes(saved.configId) ? ids : [...ids, saved.configId],
+    catalogConfigIds: selectSwooperDeployConfigIds(catalogConfigIds, saved.configId),
     configsById,
   });
 }

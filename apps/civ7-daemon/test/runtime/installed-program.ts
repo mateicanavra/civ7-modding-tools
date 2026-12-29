@@ -257,7 +257,7 @@ async function qualify(root: string, catalog?: string) {
     assert(installation);
     const signal = new AbortController().signal;
     try {
-      const ports = createMapRealization({ repoRoot: root, workspaceRoot, installation, env: {} });
+      const ports = createMapRealization({ repoRoot: root, workspaceRoot, installation });
       const reference = await ports.writeManifest(input, signal);
       assert.deepEqual(reference.correlation, correlation);
       assert.equal(reference.path, join(workspaceRoot, requestId, "generation-manifest.json"));

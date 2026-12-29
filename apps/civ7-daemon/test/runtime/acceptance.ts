@@ -72,7 +72,7 @@ try {
       return true;
     }
   );
-  assert.deepEqual(await readdir(f.catalog), []);
+  assert.deepEqual((await readdir(f.catalog)).sort(), f.members);
   const abort = new AbortController();
   const events = await client.studio.eventsWatch({}, { signal: abort.signal });
   const first = await events.next();
@@ -104,7 +104,7 @@ try {
 
   const alias = join(fixed.repoRoot, "mods-alias");
   await symlink(fixed.modsDirectory, alias, "dir");
-  const next = await startDaemon({ ...fixed, modsDirectory: alias }, f.produce);
+  const next = await startDaemon({ ...fixed, modsDirectory: alias });
   const expected = { canonicalConfig, intent: save.intent, origin };
   try {
     const restored = f.connect(next.origin);
@@ -113,7 +113,10 @@ try {
     const complete = await restored.saveDeploy.status({ requestId, expected });
     assert.equal(complete.status, "complete");
     assert.deepEqual(await restored.authoring.mapConfigs({}), {
-      configs: [canonicalConfig],
+      configs: [
+        ...standardMapConfigs.map((config) => serializeMapConfigEnvelope(config)),
+        canonicalConfig,
+      ].sort((a, b) => a.id.localeCompare(b.id, "en")),
       incomplete: false,
     });
     await assert.rejects(
@@ -144,7 +147,7 @@ try {
 
   const repoRoot = join(fixed.repoRoot, "different-source");
   await mkdir(repoRoot);
-  const other = await startDaemon({ ...fixed, repoRoot }, f.produce);
+  const other = await startDaemon({ ...fixed, repoRoot });
   try {
     const changed = f.connect(other.origin);
     await assert.rejects(changed.saveDeploy.status({ requestId, expected }), { code: "NOT_FOUND" });
@@ -160,10 +163,11 @@ try {
   // A different installation can have a genuine local receipt with the same ID and draft.
   const modsDirectory = join(fixed.repoRoot, "other-mods");
   await mkdir(modsDirectory);
-  const independent = await startDaemon(
-    { ...fixed, modsDirectory, coordinationRoot: join(fixed.repoRoot, "other-state") },
-    f.produce
-  );
+  const independent = await startDaemon({
+    ...fixed,
+    modsDirectory,
+    coordinationRoot: join(fixed.repoRoot, "other-state"),
+  });
   try {
     const local = f.connect(independent.origin);
     const { serverInstanceId, serverStartedAt } = await local.operations.current({});
@@ -182,6 +186,7 @@ try {
     await assert.rejects(local.saveDeploy.status({ requestId, expected }), { code: "NOT_FOUND" });
     await assert.rejects(local.saveDeploy.start(save), { code: "CONFLICT" });
     assert.equal(f.attempts(), 2);
+    await f.verifyInstalled(modsDirectory);
   } finally {
     await independent.stop();
   }

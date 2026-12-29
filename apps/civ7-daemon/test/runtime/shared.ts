@@ -1,15 +1,18 @@
+import { spyOn } from "bun:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createLocalClient } from "@civ7/local-api/client";
-import { STUDIO_CATALOG_DIRECTORY, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
+import { SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
+import { fileNameForConfigId, MAP_CONFIG_CATALOG_IDS } from "@swooper/swooper-physics/authoring";
+import { validateCanonicalMapConfig } from "@swooper/swooper-physics/standard/map-config";
 import { startDaemon } from "../../server.js";
-import type { ProducerInvocation } from "../../src/runtime/adapters/maps/producer.js";
-
+import * as sources from "../../src/runtime/adapters/swooper-map-config-source.js";
 import { invokeCli } from "./cli.js";
+import { checkProgram } from "./installed-script.js";
 
 const sourceRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
@@ -40,6 +43,9 @@ export async function sharedFixture(
   const catalog = join(root, "packages/swooper-physics/src/maps/configs");
   const source = join(catalog, `${configId}.config.json`);
   await mkdir(catalog, { recursive: true });
+  const members = MAP_CONFIG_CATALOG_IDS.map(fileNameForConfigId).sort();
+  for (const name of members)
+    await copyFile(join(sources.mapConfigDirectory(sourceRoot), name), join(catalog, name));
   await mkdir(modsDirectory);
   const held = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
@@ -53,36 +59,42 @@ export async function sharedFixture(
     token,
     tunerPort: peer.port,
   };
-  const installed = join(modsDirectory, SWOOPER_PHYSICS_MOD_ID, "fixture.xml");
-  async function produce(invocation: ProducerInvocation) {
-    attempts++;
-    assert.equal(invocation.cwd, root);
-    assert(invocation.args.includes("swooper-physics-mod:build:studio-deploy"));
-    assert.equal(invocation.env.CIV7_LOCAL_API_TOKEN, undefined);
-    assert.equal(invocation.env.SWOOPER_STUDIO_DEPLOY_MODS_DIR, undefined);
-    assert.equal(invocation.env.SWOOPER_STUDIO_DEPLOY_CONFIG_ID, configId);
-    const bytes = await readFile(source);
-    const sourceSha256 = createHash("sha256").update(bytes).digest("hex");
-    assert.equal(sourceSha256, invocation.env.SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256);
-    held.resolve();
-    await release.promise;
-    const tree = join(root, "apps/swooper-physics-map-mod", STUDIO_CATALOG_DIRECTORY);
-    await mkdir(tree, { recursive: true });
-    await writeFile(join(tree, "fixture.xml"), bytes);
-    await writeFile(
-      tree + ".json",
-      JSON.stringify({
-        mode: "studio",
-        saved: { configId, sourceSha256 },
-        files: [{ path: "fixture.xml", sha256: sourceSha256 }],
-      })
-    );
+  // Hold a real catalog read after admission. The daemon uses its production
+  // renderer and installer, including across restart and a second binding.
+  const read = sources.readDeploymentCatalog;
+  const pending = spyOn(sources, "readDeploymentCatalog").mockImplementation(
+    async (directory, revision) => {
+      attempts++;
+      assert.equal(directory, catalog);
+      assert.equal(revision.configId, configId);
+      const result = await read(directory, revision);
+      assert.equal(
+        createHash("sha256")
+          .update(await readFile(source))
+          .digest("hex"),
+        revision.sourceSha256
+      );
+      held.resolve();
+      await release.promise;
+      return result;
+    }
+  );
+  async function verifyInstalled(mods: string) {
+    const { canonicalConfig } = validateCanonicalMapConfig({
+      fileName: fileNameForConfigId(configId),
+      raw: JSON.parse(await readFile(source, "utf8")),
+    });
+    const installed = join(mods, SWOOPER_PHYSICS_MOD_ID, "maps", configId + ".js");
+    const program = join(sourceRoot, "packages/swooper-map-realization/dist/program.json");
+    const { programSha256 } = JSON.parse(await readFile(program, "utf8"));
+    checkProgram(await readFile(installed, "utf8"), canonicalConfig, programSha256);
   }
   async function cleanup() {
+    pending.mockRestore();
     if (!controller) peer.close();
     await rm(root, { recursive: true, force: true });
   }
-  const daemon = await startDaemon(config, produce).catch(async (error) => {
+  const daemon = await startDaemon(config).catch(async (error) => {
     await cleanup();
     throw error;
   });
@@ -102,7 +114,7 @@ export async function sharedFixture(
   }
   async function verifyHeld(requestId: string) {
     const deadline = setTimeout(
-      () => held.reject(new Error("Save never reached the fixture builder.")),
+      () => held.reject(new Error("Save never reached the catalog read.")),
       5000
     );
     try {
@@ -133,7 +145,7 @@ export async function sharedFixture(
     assert.equal(receipt?.status, "complete");
     assert.equal(receipt.saved, true);
     assert.equal(receipt.deployed, true);
-    assert.deepEqual(await readFile(installed), await readFile(source));
+    await verifyInstalled(modsDirectory);
     assert.equal(peer.connections(), 0);
     assert.equal(attempts, 1);
   }
@@ -142,7 +154,8 @@ export async function sharedFixture(
     client,
     connect,
     daemon,
-    produce,
+    members,
+    verifyInstalled,
     catalog,
     source,
     held: held.promise,

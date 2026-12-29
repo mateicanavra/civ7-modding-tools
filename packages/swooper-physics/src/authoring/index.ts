@@ -1,6 +1,7 @@
 export {
   projectSwooperDeployCatalog,
   projectSwooperMapConfigCatalog,
+  selectSwooperDeployConfigIds,
   serializeSwooperMapConfig,
   type SerializedSwooperMapConfig,
 } from "./config.js";

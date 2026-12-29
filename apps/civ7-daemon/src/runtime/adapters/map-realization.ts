@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { lstat, mkdir, readFile, realpath, rm } from "node:fs/promises";
-import { isAbsolute, join, relative } from "node:path";
+import { mkdir, rm } from "node:fs/promises";
+import { isAbsolute, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
   applyGeneratedFilePlan,
@@ -8,36 +8,38 @@ import {
 } from "@civ7/plugin-files/generated-file-plan";
 import type { Installation } from "@civ7/plugin-mods";
 import {
-  catalogInstallPlan,
   type RunCorrelation,
   runCorrelationForManifest,
-  STUDIO_CATALOG_DIRECTORY,
   STUDIO_RUN_MAP_ROW_ID,
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
+  SWOOPER_PHYSICS_MOD_ID,
 } from "@civ7/studio-run-workspace";
-import { buildSwooperRunGeneratedModFilePlan } from "@swooper/map-realization";
 import {
-  fileNameForConfigId,
+  buildSwooperCatalogModFilePlan,
+  buildSwooperRunGeneratedModFilePlan,
+} from "@swooper/map-realization";
+import {
   MAP_CONFIG_CATALOG_IDS,
   serializeSwooperMapConfig,
 } from "@swooper/swooper-physics/authoring";
 import { snapshotRunMod } from "./maps/fileEvidence.js";
-import { producerEnvironment, runProducer, stageCatalog } from "./maps/producer.js";
 import {
   bindRunDirectory,
   studioRunWorkspacePaths,
   writeStudioRunGenerationManifest,
 } from "./studio-run-files.js";
-import { createSwooperMapConfigSource, mapConfigDirectory } from "./swooper-map-config-source.js";
+import {
+  createSwooperMapConfigSource,
+  mapConfigDirectory,
+  readDeploymentCatalog,
+} from "./swooper-map-config-source.js";
 import type { MapRealization } from "./target-ownership.js";
 
 type Options = Readonly<{
   repoRoot: string;
   workspaceRoot: string;
   installation: Installation;
-  env: NodeJS.ProcessEnv;
-  run?: typeof runProducer;
 }>;
 
 type Generated = Awaited<ReturnType<MapRealization["generate"]>>;
@@ -91,19 +93,16 @@ async function verifiedTree(
   return { ...tree, script: tree.script };
 }
 
-/** Bind the producer and all paths once. No request can select its repository or installation. */
+/** Bind the installation and all paths once. No request can select its repository or installation. */
 export function createMapRealization({
   repoRoot,
   workspaceRoot,
   installation,
-  env,
-  run = runProducer,
 }: Options): MapRealization {
   if (![repoRoot, workspaceRoot].every(isAbsolute))
     throw new Error("Expected absolute map realization paths.");
   const catalog = mapConfigDirectory(repoRoot);
   const prepare = createSwooperMapConfigSource(catalog);
-  const environment = producerEnvironment(env);
 
   // One installation lease serves one request. Reserve it before writing and
   // consume each original object before yielding, even when the next step fails.
@@ -119,27 +118,11 @@ export function createMapRealization({
       return source;
     },
     async deployStable(revision) {
-      const input = join(catalog, fileNameForConfigId(revision.configId));
-      async function assertSavedRevision() {
-        if (
-          (await realpath(catalog)) !== catalog ||
-          !(await lstat(input)).isFile() ||
-          createHash("sha256")
-            .update(await readFile(input))
-            .digest("hex") !== revision.sourceSha256
-        ) {
-          throw new Error("Saved map source no longer matches the requested revision.");
-        }
-      }
-      await assertSavedRevision();
-      await run(stageCatalog(repoRoot, environment, revision));
-      const inputDir = join(repoRoot, "apps/swooper-physics-map-mod", STUDIO_CATALOG_DIRECTORY);
-      const file = inputDir + ".json";
-      if (!(await lstat(file)).isFile() || (await realpath(file)) !== file)
-        throw new Error("Expected a regular catalog inventory in this checkout.");
-      const plan = catalogInstallPlan(JSON.parse(await readFile(file, "utf8")), revision);
-      await assertSavedRevision();
-      installation.deploy({ inputDir, ...plan });
+      installation.assertOwned();
+      const { configs, assertFresh } = await readDeploymentCatalog(catalog, revision);
+      const { files } = buildSwooperCatalogModFilePlan({ configs });
+      const input = { modId: SWOOPER_PHYSICS_MOD_ID, files, assertFresh };
+      installation.deployFiles(input);
       return { deployed: true };
     },
     async writeManifest(manifestInput, signal) {

@@ -30,7 +30,6 @@ import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createMapRealization } from "../../src/runtime/adapters/map-realization.js";
 import { createFreshLogReader } from "../../src/runtime/adapters/maps/fresh-log-files.js";
-import type { ProducerInvocation } from "../../src/runtime/adapters/maps/producer.js";
 import { studioRunWorkspacePaths } from "../../src/runtime/adapters/studio-run-files.js";
 
 vi.mock("@civ7/plugin-files/generated-file-plan", { spy: true });
@@ -61,7 +60,7 @@ describe("Run in Game deployment snapshot", () => {
     await expect(
       f.ports.writeManifest({ requestId: "other-run", launchEnvelope: f.launchEnvelope }, f.signal)
     ).rejects.toThrow("already requested");
-    expect(f.run).not.toHaveBeenCalled();
+    expect(f.deployFiles).not.toHaveBeenCalled();
   });
   it.each(["wrong body", "redirected row", "partial", "extra", "manifest", "cancel"])(
     "refuses drift before the first output snapshot: %s",
@@ -225,7 +224,7 @@ describe("Run in Game deployment snapshot", () => {
   it("installs only the request tree and retains its receipt after cleanup", async () => {
     const f = await generationFixture();
     const tree = await f.generateMod();
-    expect(f.run).not.toHaveBeenCalled();
+    expect(f.deployFiles).not.toHaveBeenCalled();
     expect(tree.generatedModFileCount).toBe(4);
     const installed = await f.ports.deployTemporary(tree, f.signal);
     expect(installed).toMatchObject({
@@ -415,21 +414,15 @@ async function installationFixture() {
   await mkdir(resolve(installed, ".."), { recursive: true });
   await writeFile(installed, "previous");
   const workspaceRoot = join(root, "workspace");
-  const run = vi.fn<(call: ProducerInvocation) => Promise<void>>();
   const installation = tryAcquireInstallation(modsDir);
   if (!installation) throw new Error("Missing fixture installation.");
   onTestFinished(installation.release);
   const deploy = vi.fn(installation.deploy);
+  const deployFiles = vi.fn(installation.deployFiles);
   const ports = createMapRealization({
     repoRoot: root,
     workspaceRoot,
-    installation: { ...installation, deploy },
-    env: {
-      SWOOPER_STUDIO_DEPLOY_CONFIG_ID: "foreign",
-      NX_WORKSPACE_ROOT_PATH: "outside",
-      NX_CLOUD_ACCESS_TOKEN: "private",
-    },
-    run,
+    installation: { ...installation, deploy, deployFiles },
   });
   const abort = new AbortController();
   const { signal } = abort;
@@ -443,7 +436,7 @@ async function installationFixture() {
     ports,
     installation,
     deploy,
-    run,
+    deployFiles,
     abort,
     signal,
     requestId,

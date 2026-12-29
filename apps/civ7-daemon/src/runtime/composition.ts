@@ -8,14 +8,13 @@ import { civ7Tuner } from "@civ7/tuner/runtime";
 import { daemonApp } from "../../civ7-daemon.app.js";
 import { createHostReads } from "./adapters/host-reads.js";
 import { createMapRealization } from "./adapters/map-realization.js";
-import type { runProducer } from "./adapters/maps/producer.js";
 import { assertNoPriorOperations, createOperationRecords } from "./adapters/operation-records.js";
 import { createTargetOwnership, selectInstallation } from "./adapters/target-ownership.js";
 import type { DaemonConfig } from "./config.js";
 import { observations } from "./observations.js";
 
 /** The local principal is authenticated here. The service alone admits operations. */
-export async function composeDaemon(config: DaemonConfig, produce?: typeof runProducer) {
+export async function composeDaemon(config: DaemonConfig) {
   const repoRoot = await realpath(config.repoRoot);
   const mods = selectInstallation(config.modsDirectory);
   const workspaceRoot = join(repoRoot, ".mapgen-studio", "run-in-game");
@@ -59,8 +58,6 @@ export async function composeDaemon(config: DaemonConfig, produce?: typeof runPr
         repoRoot,
         workspaceRoot,
         installation,
-        env: process.env,
-        run: produce,
       })
     ),
     records: createOperationRecords(join(config.coordinationRoot, "operations")),

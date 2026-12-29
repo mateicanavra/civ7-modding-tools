@@ -42,18 +42,21 @@ try {
     const issuer = await fixture.verifyHeld(requestId);
     const { origin } = fixture.daemon;
     const config = { ...fixture.config, port: Number(new URL(origin).port) };
-    // Shutdown ends the original event stream before the held producer can
+    // Shutdown ends the original event stream before the held catalog read can
     // finish. The mounted editor must recover from a different daemon.
     const shutdown = fixture.daemon.stop();
     fixture.release();
     await shutdown;
-    replacement = await startDaemon(config, fixture.produce);
+    replacement = await startDaemon(config);
     assert.equal(replacement.origin, origin);
     const restored = fixture.connect(replacement.origin);
     const state = await restored.operations.current({});
     assert.notEqual(state.serverInstanceId, issuer.serverInstanceId);
     assert.equal(state.saveDeploy.active, null);
-    assert.deepEqual(await readdir(fixture.catalog), ["river-trial.config.json"]);
+    assert.deepEqual(
+      (await readdir(fixture.catalog)).sort(),
+      [...fixture.members, "river-trial.config.json"].sort()
+    );
     const canonicalConfig: unknown = JSON.parse(await readFile(fixture.source, "utf8"));
     assert(isMapConfigEnvelope(canonicalConfig));
     assert.equal(canonicalConfig.id, "river-trial");

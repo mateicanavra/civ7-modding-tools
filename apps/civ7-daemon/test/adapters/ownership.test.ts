@@ -95,7 +95,6 @@ function owner(root: string, directory?: string) {
       repoRoot: root,
       workspaceRoot: join(root, "workspace"),
       installation,
-      env: {},
     })
   );
   const selected = mods ? target(mods.path) : { game: "game-a" };
