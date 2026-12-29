@@ -6,7 +6,7 @@
   // while no current project selects it directly during an atomic vendor migration.
   "ignoreIssues": {
     "package.json": ["catalog"],
-    // Habitat service v7 requires both names. Without root middleware, service is impl.
+    // Without root middleware, service and impl export the same builder.
     "services/*/src/service/impl.ts": ["duplicates"]
   },
   "workspaces": {
@@ -50,6 +50,9 @@
     "apps/civ7-daemon": {
       // Studio's browser acceptance launches this isolated host as a subprocess.
       "entry": ["test/runtime/browser-session.ts"]
+    },
+    "services/civ7-controller": {
+      "entry": ["test/mechanics/contract/*.typecheck.ts"]
     },
     "packages/civ7-controller-link": {
       "entry": ["test/contract/*.typecheck.ts"]

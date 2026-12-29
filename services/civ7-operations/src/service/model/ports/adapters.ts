@@ -10,13 +10,13 @@ import type { MapConfigEnvelope, MapConfigId } from "@swooper/mapgen-config";
 
 // The daemon selects these opaque identities. Source scopes map recovery only.
 // Switching source never grants another writer on the same installation or game.
-export type Target = Readonly<{ game: string; installation?: string; source?: string }>;
+type Target = Readonly<{ game: string; installation?: string; source?: string }>;
 export type OperationKey = Readonly<{
   kind: "run-in-game" | "save-deploy" | "autoplay" | "mod-deploy";
   requestId: string;
 }>;
-export type Revision = Readonly<{ configId: MapConfigId; sourceSha256: string }>;
-export type PreparedSource = Revision & {
+type Revision = Readonly<{ configId: MapConfigId; sourceSha256: string }>;
+type PreparedSource = Revision & {
   write(): Promise<"written" | "exists">;
   rollback(): Promise<{ restored?: boolean; deleted?: boolean }>;
 };
@@ -49,7 +49,7 @@ export type InstalledRun = Readonly<{
   deployedModDigest: string;
   materialization: RunInGameMaterializationStatus;
 }>;
-export type SetupRequest = Readonly<{ launchEnvelope: LaunchEnvelope; installation: InstalledRun }>;
+type SetupRequest = Readonly<{ launchEnvelope: LaunchEnvelope; installation: InstalledRun }>;
 
 // The daemon owns the game writer through drain. The service serializes operations.
 // Delivery excludes competing installers. Installation and release share that claim.
@@ -64,12 +64,12 @@ export type TargetLease = {
   readonly tryBindInstallation: (() => InstallationLease | null) | null;
   release(): Promise<void>;
 };
-export interface TargetOwnership {
+type TargetOwnership = {
   tryAcquire(
     target: Target,
     key: OperationKey
   ): Promise<{ acquired: false; owner?: OperationKey } | TargetLease>;
-}
+};
 
 // The host stores opaque service JSON. Key filenames must safely encode both fields.
 // Each write supplies a fresh revision token, even on reuse of a removed key.
@@ -78,14 +78,14 @@ export type StoredOperation = Readonly<{
   revision: string;
   content: string;
 }>;
-export interface OperationRecords {
+type OperationRecords = {
   // Only absence returns null. Reject unreadable or malformed storage, including on list.
   read(key: OperationKey): Promise<StoredOperation | null>;
   list(): Promise<readonly StoredOperation[]>;
   // Atomic across writers. Null requires absence. False means conflict only.
   write(record: StoredOperation, expectedRevision: string | null): Promise<boolean>;
   remove(key: OperationKey, expectedRevision: string): Promise<boolean>;
-}
+};
 
 type Complete = Extract<RunInGameExactAuthorshipEvidence, { status: "complete" }>;
 export interface RunObservation {

@@ -1,4 +1,4 @@
-import { type Client, createClient, type CreateClientOptions } from "@civ7/controller/client";
+import { type Client, type CreateClientOptions, createClient } from "@civ7/controller/client";
 
 const options = {
   deps: { instance: () => ({ realm: "shell", boot: "A" }) },
@@ -12,11 +12,14 @@ createClient({ deps: { instance: options.deps.instance() } });
 createClient({ ...options, scope: {} });
 // @ts-expect-error The caller supplies no configuration.
 createClient({ ...options, config: {} });
-// @ts-expect-error The aggregate contract is private.
-export type { Contract } from "@civ7/controller/client";
-// @ts-expect-error Only the options type describes the required dependency.
-export type { Deps } from "@civ7/controller/client";
-// @ts-expect-error Empty context fields stay internal.
-export type { Scope } from "@civ7/controller/client";
-// @ts-expect-error Empty context fields stay internal.
-export type { Config } from "@civ7/controller/client";
+
+export type {
+  // @ts-expect-error Empty context fields stay internal.
+  Config,
+  // @ts-expect-error The aggregate contract is private.
+  Contract,
+  // @ts-expect-error Only the options type describes the required dependency.
+  Deps,
+  // @ts-expect-error Empty context fields stay internal.
+  Scope,
+} from "@civ7/controller/client";

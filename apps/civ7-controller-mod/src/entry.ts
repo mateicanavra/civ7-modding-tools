@@ -1,4 +1,4 @@
-import { createClient, type CreateClientOptions } from "@civ7/controller/client";
+import { type CreateClientOptions, createClient } from "@civ7/controller/client";
 import {
   type GameReply,
   type PingReply,
