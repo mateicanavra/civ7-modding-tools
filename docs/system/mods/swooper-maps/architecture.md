@@ -13,16 +13,21 @@ Canonical MapGen docs:
 
 ## Overview
 
-Swooper Maps has two repository owners with one stable runtime identity. The
-reusable `@swooper/swooper-physics` definition owns domains, the Standard
-recipe, authored configs/catalog, metrics, visualization authorship, and
-product diagnostics. The `@swooper/swooper-physics-mod` application owns Civ7
-entry generation, mod files, bundling, deployment, and live proof for its own
-production realization. The application depends on the definition, and the
-definition never imports either application. Today Run in Game invokes
-`swooper-physics-mod:gen:run-manifest` for a separate, request-local mod.
-It does not replace the installed catalog. Moving this build to the
-daemon's own adapter is a migration target, not current behavior.
+`@swooper/swooper-physics` owns the Standard recipe, its domains, authored
+maps, metrics, visualizations and diagnostics. A preview runs the recipe
+with the headless adapter. It does not build or install a mod.
+
+`@swooper/map-realization` builds one private program for the game and
+returns file plans. The two callers supply different inputs:
+
+| Caller | Input | Output and owner |
+| --- | --- | --- |
+| Release application | Selected, admitted catalog | Stable `mod-swooper-maps`. The app stages it. Standalone deployment or the daemon during Save installs it. |
+| Civ 7 daemon | Reread, admitted draft manifest | Temporary `mod-swooper-studio-run`. The daemon verifies and installs it beside the stable map mod. It never calls the release application for this plan. |
+
+Each script supplies one data value to the same game program. The catalog
+uses the game's seed. A draft carries its requested calculation seed and
+correlation. Neither host executes the game program. See [ADR-019](../../ADR.md#adr-019-concrete-civ7-map-adaptation-belongs-to-the-mod-realization).
 
 Canonical JSON map configs plus recipe selection let shipped variants share
 one product definition while keeping each selectable world's identity and full
@@ -35,8 +40,8 @@ bounds, and the full flat standard-recipe config payload.
 The shipped catalog explicitly selects its JSON imports in
 `src/maps/configs/shipped.ts` and orders them by `MAP_CONFIG_CATALOG_IDS`.
 Putting an extra file in the directory does not publish it.
-`nx run swooper-physics-mod:build` validates this selection, bundles each
-virtual map entrypoint and writes the release to `dist/mod`.
+`nx run swooper-physics-mod:build` validates this selection, renders the
+catalog plan and writes the release to `dist/mod`.
 `nx run swooper-physics:gen:studio-map-catalog` projects the same selection
 into Studio's built-in catalog.
 
@@ -72,8 +77,8 @@ and tree together. Neither inventory ships in the mod.
 saved revision use Studio Save & Deploy. Both install as `mod-swooper-maps`.
 The installer requires the requested mode, the saved revision for Studio
 and an exact staged copy before it replaces the prior installation.
-This verifies the build, not game activation. Run in Game uses a separate
-temporary mod, `mod-swooper-studio-run`.
+This verifies the installed files, not game activation. A temporary
+installation by itself cannot enable Run in Game.
 
 Do not hand-author shipped map wrappers or shipped `.config.ts` files. Generated
 TypeScript entrypoints and a tracked deployment tree are intentionally absent:
@@ -149,8 +154,10 @@ without claiming per-tile reconciliation that Civ7 does not expose.
 - Definition owner: `packages/swooper-physics/`
 - Map config authority: `packages/swooper-physics/src/maps/configs/*.config.json`
 - Recipes and domains: `packages/swooper-physics/src/{recipes,domain}/*`
-- Civ7 realization owner: `apps/swooper-physics-map-mod/`
-- Map realization compiler: `apps/swooper-physics-map-mod/src/runtime/map-script/*`
+- Catalog staging and deployment: `apps/swooper-physics-map-mod/`
+- Game entry, setup and adapter: `packages/swooper-map-realization/src/map-script/`
+- File plans: `packages/swooper-map-realization/src/index.ts`
+- Draft installation: `apps/civ7-daemon/src/runtime/adapters/map-realization.ts`
 - Generated Civ7 mod tree: `apps/swooper-physics-map-mod/dist/mod/*`
 
 ## Legacy TypeScript Architecture (M6)
@@ -201,17 +208,13 @@ runStandardRecipe({ recipe: standardRecipe, init, overrides: {} });
 
 ## Operational Note
 
-The portable definition and the Civ7 realization have separate proof. A
-headless or browser run proves deterministic MapGen behavior only; it does not
-prove loader acceptance or live Civ7 behavior. Live iteration flows through a
-qualified app: the app acquires the selected Tuner provider, binds the public
-controller client through a narrow typed-envelope transport, and supplies the
-MapGen-runs service with that client plus the public Swooper definition and its
-exact host adapters. The binding never regenerates a mature controller
-operation body. FireTuner and raw Tuner commands remain explicit app-owned
-diagnostic evidence, never a second product control path. A live claim closes
-only when materialization, installation, loader, and bounded engine observation
-all name the same run correlation.
+Civ 7 Operations owns admission, cancellation, evidence and recovery. A
+Controller read can establish which script the shell selected. It cannot
+establish which launch loaded a map. A second start can produce the same
+terrain, and Restart can reuse the first game's identifiers. Keep Run
+unavailable unless the admitted start, its generation and the current load
+can be verified together. Do not retry a launch to recover a lost reply.
+See the [Run outcome](../../../projects/civ7-capability-realization/OUTCOME-MODEL.md#map-run-operation).
 
 ## Legacy JS Architecture (Archived)
 

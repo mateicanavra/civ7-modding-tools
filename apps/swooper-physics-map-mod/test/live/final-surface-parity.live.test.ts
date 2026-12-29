@@ -20,11 +20,11 @@ import {
   type StandardParityReport,
   type StandardParityReportState,
 } from "@swooper/swooper-physics/standard/parity";
-import { readStudioRunGenerationManifest } from "../../src/runtime/run-manifest";
 import {
   projectStandardLiveParityCapture,
   type StandardLiveObservation,
 } from "../runtime/live-observation.fixture.js";
+import { readStudioRunGenerationManifest } from "../runtime/run-manifest.fixture.js";
 
 type ParsedOptions = {
   requestId?: string;

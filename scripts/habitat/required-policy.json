@@ -520,6 +520,22 @@
     {
       "project": "mapgen-studio",
       "target": "check:tools"
+    },
+    {
+      "project": "swooper-map-realization",
+      "target": "check:contract"
+    },
+    {
+      "project": "swooper-map-realization",
+      "target": "check:test"
+    },
+    {
+      "project": "swooper-map-realization",
+      "target": "test"
+    },
+    {
+      "project": "civ7-daemon",
+      "target": "test:installed-program"
     }
   ],
   "owners": [
@@ -752,7 +768,7 @@
     {
       "owner": "civ7-workspace",
       "root": ".",
-      "overlay": "31c9a02507a0bf789d00b5252da35bf429a488b11d691b99e2195b03f0541fab"
+      "overlay": "b64209adf30bc53dd42172085d5efe20e904d85e3b9f558d8be97745acbd2e0e"
     },
     {
       "owner": "cli-data",
@@ -1000,6 +1016,18 @@
       }
     },
     {
+      "owner": "swooper-map-realization",
+      "root": "packages/swooper-map-realization",
+      "instance": {
+        "id": "swooper-map-realization",
+        "blueprint": "package",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "674f82a17351f69078817d4c53ccad216038cd316bd736ef799d4d7473e1fbfa"
+      },
+      "overlay": "ba9f6163fda4d352cfa55c72b518fbbd7d470b7acd8bbcdbf8d5d93e69a4843c"
+    },
+    {
       "owner": "swooper-physics",
       "root": "packages/swooper-physics",
       "instance": {
@@ -1009,7 +1037,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "9b5862bfdf1bc11dbe18d69d0dc99410702e99d5020861345984277a2c0a5065"
       },
-      "overlay": "a5ed2d17a4239d86d2a980efb29691ef0e044a752af6573f41945d14569f7632"
+      "overlay": "e9cf546a802411b8fad09b21209d067a68c374b26f0f61a11bdd065b96064e82"
     },
     {
       "owner": "swooper-physics-mod",
@@ -1020,8 +1048,7 @@
         "version": 1,
         "source": "@habitat-ai/sdk",
         "sha256": "103a52d802e7af6069688799d01eac5a0594734e4f10bacecada2916fea636f2"
-      },
-      "overlay": "a98bef129deaafbf625a8dec502c354e9ee5a6c34b8a11d4feb8ba2ddcff86dc"
+      }
     },
     {
       "owner": "web-mapgen-studio",

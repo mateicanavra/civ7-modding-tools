@@ -1,13 +1,14 @@
 import { describe, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  applyGeneratedFilePlan,
+  type GeneratedFilePlan,
   inspectGeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
-import { STUDIO_RUN_MAP_SCRIPT_PATH } from "@civ7/studio-run-workspace";
+import { catalogInstallPlan } from "@civ7/studio-run-workspace";
+import { buildSwooperCatalogModFilePlan } from "@swooper/map-realization";
 import {
   projectSwooperDeployCatalog,
   projectSwooperMapConfigCatalog,
@@ -26,16 +27,8 @@ import {
   validateCanonicalMapConfig,
 } from "@swooper/swooper-physics/standard/map-config";
 import { SaxesParser } from "saxes";
-import { loadSwooperStudioDeployConfigRegistry } from "../../src/build";
-import {
-  buildSwooperCatalogModFilePlan,
-  buildSwooperRunGeneratedModFilePlan,
-  catalogStagingDirectory,
-  renderSwooperCatalogMapSource,
-  renderSwooperRunMapSource,
-  savedMapRevision,
-} from "../../src/runtime/file-plan";
-import { TEST_MAP_SEED } from "../setup.js";
+import { loadSwooperStudioDeployConfigRegistry, stageCatalog } from "../../src/build";
+import { catalogStagingDirectory, savedMapRevision } from "../../src/runtime/file-plan";
 
 type Registration = [scope: string, action: string, path: string];
 
@@ -72,16 +65,11 @@ function readManifest(xml: string) {
 const recipeSchema = STANDARD_RECIPE_CONFIG_SCHEMA;
 const fixtureRecipeConfig = STANDARD_RECIPE_CONFIG;
 
-function buildCurrentPlans(configs = projectSwooperMapConfigCatalog()) {
+function buildCurrentPlans() {
+  const configs = projectSwooperMapConfigCatalog();
   return {
     configs,
-    modPlan: buildSwooperCatalogModFilePlan({
-      configs,
-      mapScripts: configs.map((config) => ({
-        configId: config.canonicalConfig.id,
-        content: `// bundled ${config.canonicalConfig.id}\n`,
-      })),
-    }),
+    modPlan: buildSwooperCatalogModFilePlan({ configs }),
   };
 }
 
@@ -92,15 +80,27 @@ function textContent(file: { content: string | Uint8Array }) {
   return file.content;
 }
 
-function plannedFile<
-  const TFiles extends readonly Readonly<{
-    relativePath: string;
-    content: string | Uint8Array;
-  }>[],
->(plan: Readonly<{ files: TFiles }>, relativePath: string): TFiles[number] {
+function plannedFile(plan: GeneratedFilePlan, relativePath: string) {
   const file = plan.files.find((entry) => entry.relativePath === relativePath);
   if (!file) throw new Error(`Missing planned file ${relativePath}`);
   return file;
+}
+
+// Only the first line is supplied data. The common program also knows how to handle Run.
+function expectCatalogInput(plan: GeneratedFilePlan, { canonicalConfig }: ValidatedMapConfig) {
+  const path = `maps/${canonicalConfig.id}.js`;
+  const script = textContent(plannedFile(plan, path));
+  const line = script.slice(0, script.indexOf("\n"));
+  const match = /^const __swooperMapInput = JSON\.parse\((.+)\);$/.exec(line);
+  if (!match) throw new Error(`Missing catalog input in ${path}`);
+  const encoded: unknown = JSON.parse(match[1]);
+  if (typeof encoded !== "string") throw new Error(`Invalid catalog input in ${path}`);
+  expect(JSON.parse(encoded), path).toEqual({
+    kind: "catalog",
+    config: canonicalConfig,
+    configHash: canonicalMapConfigContentDigest(canonicalConfig),
+    envelopeHash: canonicalMapConfigDigest(canonicalConfig),
+  });
 }
 
 function buildFixtureConfig(id = "fixture-map"): ValidatedMapConfig {
@@ -154,7 +154,11 @@ describe("Swooper map artifact file plan", () => {
       expect(paths.has(`maps/${config.canonicalConfig.id}.js`)).toBe(true);
     }
     const manifest = textContent(plannedFile(modPlan, `${SWOOPER_MAPS_MOD_DEFINITION.id}.modinfo`));
-    expect(readManifest(manifest).registrations).toEqual([
+    const stable = readManifest(manifest);
+    expect(stable.id).toBe("swooper-maps");
+    expect(stable.title).toBe("LOC_MODULE_SWOOPER_MAPS_NAME");
+    expect(stable.dependencies).toEqual(SWOOPER_MAPS_MOD_DEFINITION.dependencies);
+    expect(stable.registrations).toEqual([
       ["game", "UpdateText", "text/en_us/MapText.xml"],
       ["game", "UpdateDatabase", "data/biome-hazards.xml"],
       ...configs.map<Registration>(({ canonicalConfig }) => [
@@ -176,13 +180,8 @@ describe("Swooper map artifact file plan", () => {
   });
 
   it("feeds every schema-materialized catalog envelope directly into its generated artifact", () => {
-    const { configs } = buildCurrentPlans();
-
-    for (const config of configs) {
-      expect(renderSwooperCatalogMapSource(config), config.canonicalConfig.id).toContain(
-        JSON.stringify(config.canonicalConfig, null, 2)
-      );
-    }
+    const { configs, modPlan } = buildCurrentPlans();
+    for (const config of configs) expectCatalogInput(modPlan, config);
   });
 
   it("hashes every portable canonical-envelope field", () => {
@@ -219,11 +218,7 @@ describe("Swooper map artifact file plan", () => {
 
   it("renders exact file-plan content for a schema-valid fixture config", () => {
     const fixtureConfig = buildFixtureConfig();
-    const bundledMapScript = "// bundled fixture map\n";
-    const plan = buildSwooperCatalogModFilePlan({
-      configs: [fixtureConfig],
-      mapScripts: [{ configId: fixtureConfig.canonicalConfig.id, content: bundledMapScript }],
-    });
+    const plan = buildSwooperCatalogModFilePlan({ configs: [fixtureConfig] });
 
     expect(plan.files.map((file) => file.relativePath)).toEqual([
       "maps/fixture-map.js",
@@ -234,21 +229,7 @@ describe("Swooper map artifact file plan", () => {
       "text/en_us/ModuleText.xml",
     ]);
 
-    expect(textContent(plannedFile(plan, "maps/fixture-map.js"))).toBe(bundledMapScript);
-    const generatedMapText = renderSwooperCatalogMapSource(fixtureConfig);
-    expect(generatedMapText).toContain(
-      `configHash: ${JSON.stringify(canonicalMapConfigContentDigest(fixtureConfig.canonicalConfig))}`
-    );
-    expect(generatedMapText).toContain(
-      `envelopeHash: ${JSON.stringify(canonicalMapConfigDigest(fixtureConfig.canonicalConfig))}`
-    );
-    expect(generatedMapText).toContain(JSON.stringify(fixtureConfig.canonicalConfig, null, 2));
-    expect(generatedMapText).not.toContain("admitStandardMapConfig");
-    expect(generatedMapText).toContain("initialSetup: {");
-    expect(generatedMapText).toContain(
-      "requestedMapOptions: STANDARD_INITIAL_MAP_OPTION_DESCRIPTORS"
-    );
-    expect(generatedMapText).toContain("project: projectStandardInitialSetup");
+    expectCatalogInput(plan, fixtureConfig);
 
     expect(
       textContent(plannedFile(plan, "config/config.xml"))
@@ -296,43 +277,16 @@ describe("Swooper map artifact file plan", () => {
     expect(moduleText).toContain(`<Text>${SWOOPER_MAPS_MOD_DEFINITION.description}</Text>`);
   });
 
-  it("requires one exact bundled script identity for every admitted catalog config", () => {
-    const fixtureConfig = buildFixtureConfig();
-    const foreignConfig = buildFixtureConfig("foreign-map");
-    const fixtureScript = {
-      configId: fixtureConfig.canonicalConfig.id,
-      content: "// bundled fixture map\n",
-    } as const;
-
-    expect(() =>
-      buildSwooperCatalogModFilePlan({ configs: [fixtureConfig], mapScripts: [] })
-    ).toThrow("Missing bundled map script for config: fixture-map");
-    expect(() =>
-      buildSwooperCatalogModFilePlan({
-        configs: [fixtureConfig],
-        mapScripts: [fixtureScript, fixtureScript],
-      })
-    ).toThrow("Duplicate bundled map script for config: fixture-map");
-    expect(() =>
-      buildSwooperCatalogModFilePlan({
-        configs: [fixtureConfig],
-        mapScripts: [
-          fixtureScript,
-          {
-            configId: foreignConfig.canonicalConfig.id,
-            content: "// bundled foreign map\n",
-          },
-        ],
-      })
-    ).toThrow("Bundled map script has no admitted catalog config: foreign-map");
+  it("rejects two catalog entries that would ship the same script path", () => {
+    const fixture = buildFixtureConfig();
+    expect(() => buildSwooperCatalogModFilePlan({ configs: [fixture, fixture] })).toThrow(
+      "Duplicate catalog map: fixture-map"
+    );
   });
 
   it("projects every custom hazard definition into matching localization and gameplay rows", () => {
     const fixture = buildFixtureConfig();
-    const plan = buildSwooperCatalogModFilePlan({
-      configs: [fixture],
-      mapScripts: [{ configId: fixture.canonicalConfig.id, content: "// bundled\n" }],
-    });
+    const plan = buildSwooperCatalogModFilePlan({ configs: [fixture] });
     const mapText = textContent(plannedFile(plan, "text/en_us/MapText.xml"));
     const hazardData = textContent(plannedFile(plan, "data/biome-hazards.xml"));
 
@@ -357,107 +311,15 @@ describe("Swooper map artifact file plan", () => {
 `);
   });
 
-  it("embeds catalog-only config identity in every generated map entry", () => {
-    const { configs } = buildCurrentPlans();
-
-    for (const config of configs) {
-      const text = renderSwooperCatalogMapSource(config);
-      expect(text).toContain("configHash:");
-      expect(text).toContain("envelopeHash:");
-      expect(text).not.toContain("runCorrelation");
-      expect(text).not.toContain("requestId:");
-      expect(text).not.toContain("launchEnvelopeDigest");
-      expect(text).not.toContain("generationManifestDigest");
-    }
-  });
-
-  it("keeps transient Studio identity out of every shipped catalog artifact", () => {
-    const { configs, modPlan } = buildCurrentPlans();
-
+  it("keeps transient Studio identity out of catalog metadata", () => {
+    const { modPlan } = buildCurrentPlans();
     for (const file of modPlan.files) {
+      if (file.relativePath.startsWith("maps/")) continue;
       const content = textContent(file);
       expect(content, file.relativePath).not.toContain("studio-current");
       expect(content, file.relativePath).not.toContain("STUDIO_CURRENT");
       expect(content, file.relativePath).not.toContain("launchEnvelopeDigest");
       expect(content, file.relativePath).not.toContain("generationManifestDigest");
-    }
-    for (const config of configs) {
-      const source = renderSwooperCatalogMapSource(config);
-      expect(source).not.toContain("studio-current");
-      expect(source).not.toContain("launchEnvelopeDigest");
-      expect(source).not.toContain("generationManifestDigest");
-    }
-  });
-
-  it("renders generated run mod action groups under the run mod namespace", () => {
-    const fixtureConfig = buildFixtureConfig();
-    const correlation = {
-      requestId: "studio-run-in-game-action-groups",
-      runArtifactId: "run-action-groups",
-      canonicalConfigDigest: canonicalMapConfigDigest(fixtureConfig.canonicalConfig),
-      launchEnvelopeDigest: "launch-envelope-digest",
-      generationManifestDigest: "b".repeat(64),
-    } as const;
-    const input = {
-      config: fixtureConfig.canonicalConfig,
-      seed: TEST_MAP_SEED,
-      correlation,
-    } as const;
-    const bundledMapScript = "// bundled Studio run map\n";
-    const plan = buildSwooperRunGeneratedModFilePlan(input, bundledMapScript);
-
-    const modInfo = textContent(plannedFile(plan, "mod-swooper-studio-run.modinfo"));
-    const configXml = textContent(plannedFile(plan, "config/config.xml"));
-    const mapScript = textContent(plannedFile(plan, STUDIO_RUN_MAP_SCRIPT_PATH));
-    const mapText = textContent(plannedFile(plan, "text/en_us/MapText.xml"));
-    const mapSource = renderSwooperRunMapSource(input);
-    expect(plan.files.map((file) => file.relativePath).sort()).toEqual([
-      "config/config.xml",
-      STUDIO_RUN_MAP_SCRIPT_PATH,
-      "mod-swooper-studio-run.modinfo",
-      "text/en_us/MapText.xml",
-    ]);
-    expect(plan.exclusiveSets).toEqual([{ relativeDir: ".source/maps", fileExtension: ".ts" }]);
-    expect(mapScript).toBe(
-      `// Civ7 run manifest: ${correlation.generationManifestDigest}\n${bundledMapScript}`
-    );
-    const run = readManifest(modInfo);
-    const { modPlan } = buildCurrentPlans();
-    const stable = readManifest(textContent(plannedFile(modPlan, "swooper-maps.modinfo")));
-    expect(stable.id).toBe("swooper-maps");
-    expect(stable.title).toBe("LOC_MODULE_SWOOPER_MAPS_NAME");
-    expect(run.id).toBe("mod-swooper-studio-run");
-    expect(run.dependencies).toEqual([{ id: stable.id, title: stable.title }]);
-    expect(run.registrations).toEqual([
-      ["game", "UpdateText", "text/en_us/MapText.xml"],
-      ["game", "ImportFiles", STUDIO_RUN_MAP_SCRIPT_PATH],
-      ["shell", "UpdateDatabase", "config/config.xml"],
-      ["shell", "UpdateText", "text/en_us/MapText.xml"],
-    ]);
-    expect(modInfo).toContain('<Criteria id="always-mod-swooper-studio-run">');
-    expect(modInfo).toContain(
-      '<ActionGroup id="game-mod-swooper-studio-run" scope="game" criteria="always-mod-swooper-studio-run">'
-    );
-    expect(modInfo).toContain(
-      '<ActionGroup id="shell-mod-swooper-studio-run" scope="shell" criteria="always-mod-swooper-studio-run">'
-    );
-    expect(modInfo).not.toContain('id="game-swooper-maps"');
-    expect(modInfo).not.toContain('id="shell-swooper-maps"');
-    expect(configXml).toContain('File="{mod-swooper-studio-run}/maps/studio-run.js"');
-    expect(configXml).toContain('Name="LOC_MAP_MAP_STUDIO_RUN_NAME"');
-    expect(mapSource).toContain(JSON.stringify(fixtureConfig.canonicalConfig, null, 2));
-    expect(mapSource).not.toContain("admitStandardMapConfig");
-    expect(mapSource).not.toContain("@civ7/studio-contract");
-    expect(mapSource).not.toContain("@civ7/studio-server");
-    expect(mapSource).toContain("initialSetup: {");
-    expect(mapSource).toContain("requestedGameOptions: STANDARD_INITIAL_GAME_OPTION_DESCRIPTORS");
-    expect(mapSource).toContain(
-      "requestedPlayerOptions: STANDARD_INITIAL_PLAYER_OPTION_DESCRIPTORS"
-    );
-    expect(mapSource).toContain("project: projectStandardInitialSetup");
-    expect(mapSource).toContain(JSON.stringify(correlation, null, 2));
-    for (const { customHazard } of CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS) {
-      expect(mapText).not.toContain(customHazard.localizationTag);
     }
   });
 
@@ -477,13 +339,27 @@ describe("Swooper map artifact file plan", () => {
     const studio = { outputRoot: join(root, catalogStagingDirectory(true)) };
     const { configs, modPlan } = buildCurrentPlans();
     try {
-      await applyGeneratedFilePlan(modPlan, release);
+      await stageCatalog(root, modPlan, false, null);
       for (const id of ["first-save", "second-save"]) {
-        const saved = buildCurrentPlans([...configs, buildFixtureConfig(id)]).modPlan;
-        await applyGeneratedFilePlan(saved, studio);
+        const config = buildFixtureConfig(id);
+        const revision = {
+          configId: id,
+          sourceSha256: createHash("sha256")
+            .update(JSON.stringify(config.canonicalConfig))
+            .digest("hex"),
+        };
+        const saved = buildSwooperCatalogModFilePlan({ configs: [...configs, config] });
+        await stageCatalog(root, saved, true, revision);
         expect(await inspectGeneratedFilePlan(modPlan, release)).toEqual({ kind: "current" });
-        await applyGeneratedFilePlan(modPlan, release);
+        await stageCatalog(root, modPlan, false, null);
         expect(await inspectGeneratedFilePlan(saved, studio)).toEqual({ kind: "current" });
+        const inventory = JSON.parse(await readFile(`${studio.outputRoot}.json`, "utf8"));
+        expect(catalogInstallPlan(inventory, revision).expectedFiles).toEqual(
+          saved.files.map(({ relativePath, content }) => ({
+            path: relativePath,
+            sha256: createHash("sha256").update(content).digest("hex"),
+          }))
+        );
       }
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -520,9 +396,7 @@ describe("Swooper map artifact file plan", () => {
           );
           const selected = configs.find(({ canonicalConfig }) => canonicalConfig.id === id)!;
           expect(selected.canonicalConfig).toEqual(value);
-          expect(renderSwooperCatalogMapSource(selected)).toContain(
-            canonicalMapConfigDigest(value)
-          );
+          expectCatalogInput(buildSwooperCatalogModFilePlan({ configs }), selected);
         }
         const other = JSON.stringify(buildFixtureConfig("different-id").canonicalConfig);
         await writeFile(target, other);

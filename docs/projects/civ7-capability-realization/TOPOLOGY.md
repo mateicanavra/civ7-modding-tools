@@ -118,6 +118,10 @@ packages/
   swooper-physics/
     src/mod-definition.ts
     src/{domain,recipes,authoring,maps}/
+  swooper-map-realization/
+    src/index.ts                # catalog and temporary file plans
+    src/map-script/             # only Civ VII executes this program
+    src/tools/                  # compile during the package build
 
 resources/
   civ7-tuner/
@@ -128,7 +132,7 @@ resources/
     providers/macos-screencapturekit/
 
 services/                       # each has src/client.ts and src/service/
-  civ7-controller/src/service/modules/{instance,game}/
+  civ7-controller/src/service/modules/{instance,shell,game}/
   civ7-play/src/service/modules/{attention,autoplay,city,map,notifications,planning,turn,unit}/
   civ7-operations/src/service/modules/{operations,save-deploy,run-in-game,autoplay}/
 
@@ -144,7 +148,6 @@ apps/
     test/runtime/realm.test.ts
   swooper-physics-map-mod/
     src/{build,deploy}.ts
-    src/runtime/map-script/
   cli/
     src/runtime/adapters/
   mapgen-studio/                 # web entry and browser proofs
@@ -167,6 +170,7 @@ and workflow layers appear only where actors and lifetimes earn them.
 | `packages/civ7-mod-install` | Pure path grammar, supplied-tree validation, replacement plan, digest and receipt data | Generic mod tooling | Qualified app adapters | No filesystem discovery or mutation |
 | `packages/mapgen-*` | Portable authoring and deterministic execution | MapGen platform | Swooper and other map products | No Civ7 host effects |
 | `packages/swooper-physics` | Product domains, Standard recipe, catalog and authored evidence | Swooper authors | Map release, Studio and CLI diagnostics | No installation or concrete engine globals |
+| `packages/swooper-map-realization` | Private game program and complete file plans | Admitted Swooper definitions and request data | Swooper release app and Civ 7 daemon only | No paths supplied by callers, installation, app imports or compiler at request time |
 
 ### Resource Cards
 
@@ -198,9 +202,9 @@ and workflow layers appear only where actors and lifetimes earn them.
 | --- | --- | --- | --- |
 | Civ7 API materializer | Installed-root selection, exact staged evidence snapshot, provenance receipt, deterministic API projection and replacement | Identified Civ7 installation + pinned resource submodule + generated API destination | No public API authority, handwritten declarations, CLI presentation or reusable support owner without a second consumer |
 | Controller mod app | Select shell and game UIScripts, bundle realm-local ingress and register one client per document | Controller service and official-source wire values | No gameplay policy, Tuner or proof of activation merely from building |
-| Swooper mod app | Civ7 map-script realization, bundle, install and live proof | Swooper definition + MapGen + realization-local adapter | No portable product ownership |
+| Swooper mod app | Stable catalog staging, standalone installation and live proof | Swooper definition and catalog plan | No authored decisions or request-local generation |
 | CLI app | oclif process, topic registration, provider selection, client binding, disposal | Tuner and Play for independent reads, Local API for shared work | No command implementation in app root |
-| Civ 7 daemon | Provider selection, service composition, Local API mount and disposal | Operations with Play and the daemon's `OperationsAdapters` port | No operation semantics or direct Play binding for the Local API |
+| Civ 7 daemon | Provider selection, service composition, Local API mount, draft installation and disposal | Operations, Play and the temporary plan | No operation semantics or direct Play binding for the Local API |
 | Studio entry | Web composition and asset delivery | Studio web plugin | No second daemon or registry |
 
 ## Runtime Flows

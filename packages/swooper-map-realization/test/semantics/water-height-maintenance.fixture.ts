@@ -14,7 +14,7 @@ import standardRecipe, {
 } from "@swooper/swooper-physics/standard";
 import { Type } from "typebox";
 import { Check } from "typebox/value";
-import type { Civ7Adapter } from "../../src/runtime/map-script/adapter.js";
+import type { Civ7Adapter } from "../../src/map-script/adapter.js";
 import {
   RIVER_AUTHORED_FINALIZATION_VARIANTS,
   RIVER_AUTHORED_WRITE_ORDER_VARIANT,

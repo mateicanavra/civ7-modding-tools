@@ -89,16 +89,21 @@
         "test/recipes/swooper-physics-standard/fixtures/earth-thermal/response-capture.ts"
       ]
     },
-    "apps/swooper-physics-map-mod": {
-      // Nx already exposes the app entrypoints. Knip needs the uncached live proof and
-      // cannot observe the compiler's dynamic resolution of uri-js into an esbuild module.
+    "packages/swooper-map-realization": {
+      // The compiler resolves the bootstrap and uri-js during the build. Probe builders
+      // reference the diagnostic registrations in generated game source.
       "entry": [
-        "test/live/*.live.test.ts",
-        // Diagnostic builders import these registrations through generated native source strings.
-        "test/runtime/elevation-contract-map.fixture.ts",
-        "test/runtime/river-contract-map.fixture.ts"
+        "src/index.ts",
+        "src/map-script/program.ts",
+        "test/contract/public-surface.typecheck.ts",
+        "test/controls/implementation.mjs",
+        "test/semantics/elevation-contract-map.fixture.ts",
+        "test/semantics/river-contract-map.fixture.ts"
       ],
       "ignoreDependencies": ["uri-js"]
+    },
+    "apps/swooper-physics-map-mod": {
+      "entry": ["test/live/*.live.test.ts"]
     },
     "resources/civ7-tuner": {
       "entry": ["test/**/*.typecheck.ts"]

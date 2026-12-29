@@ -11,23 +11,19 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@civ7/adapter": "workspace:*",
-    "@civ7/map-policy": "workspace:*",
-    "@civ7/mod-format": "workspace:*",
     "@civ7/plugin-files": "workspace:*",
     "@civ7/plugin-mods": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
-    "@swooper/mapgen-config": "workspace:*",
-    "@swooper/mapgen-core": "workspace:*",
-    "@swooper/swooper-physics": "workspace:*",
-    "esbuild": "^0.27.2",
-    "typebox": "catalog:",
-    "uri-js": "4.4.1"
+    "@swooper/map-realization": "workspace:*",
+    "@swooper/swooper-physics": "workspace:*"
   },
   "devDependencies": {
-    "@civ7/game-api": "workspace:*",
+    "@civ7/adapter": "workspace:*",
     "@civ7/local-api": "workspace:*",
+    "@civ7/map-policy": "workspace:*",
+    "@swooper/mapgen-core": "workspace:*",
     "@swooper/mapgen-diagnostics": "workspace:*",
+    "esbuild": "^0.27.2",
     "saxes": "^6.0.0"
   }
 }

@@ -19,7 +19,6 @@ import {
   admitStandardMapConfig,
   canonicalRecipeConfig,
 } from "@swooper/swooper-physics/standard/map-config";
-import { readStudioRunGenerationManifest } from "../../src/runtime/run-manifest";
 import {
   executeFinalSurfaceParityCommand,
   extractFinalSurfaceParityEvidence,
@@ -31,7 +30,10 @@ import {
 } from "../live/final-surface-parity.live.test.js";
 import { TEST_GAME_SEED, TEST_MAP_SEED, TEST_MAP_SIZE } from "../setup.js";
 import type { StandardLiveObservation } from "./live-observation.fixture.js";
-import { writeRunManifestFixture } from "./run-manifest.fixture";
+import {
+  readStudioRunGenerationManifest,
+  writeRunManifestFixture,
+} from "./run-manifest.fixture.js";
 
 const REQUEST_ID = "run-final-surface-parity";
 const DIAGNOSTICS_ID = "diagnostics-final-surface-parity";

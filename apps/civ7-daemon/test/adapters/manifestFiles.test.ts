@@ -1,4 +1,13 @@
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -39,7 +48,7 @@ describe("Studio Run manifest storage", () => {
   });
 
   test("binds identical evidence to distinct roots without choosing a process default", async () => {
-    const root = await mkdtemp(join(tmpdir(), "studio-run-roots-"));
+    const root = await mkdtemp(join(await realpath(tmpdir()), "studio-run-roots-"));
     try {
       const input = manifestInput();
       const write = (workspaceRoot: string) =>
@@ -56,7 +65,7 @@ describe("Studio Run manifest storage", () => {
   });
 
   test("does not write a manifest for a canceled request", async () => {
-    const workspaceRoot = await mkdtemp(join(tmpdir(), "studio-run-aborted-"));
+    const workspaceRoot = await mkdtemp(join(await realpath(tmpdir()), "studio-run-aborted-"));
     try {
       const input = manifestInput();
       const signal = AbortSignal.abort(new Error("run canceled"));
@@ -73,7 +82,9 @@ describe("Studio Run manifest storage", () => {
   });
 
   test("writes exactly one manifest under the request workspace", async () => {
-    const workspaceRoot = await mkdtemp(join(tmpdir(), "studio-run-generation-manifest-"));
+    const workspaceRoot = await mkdtemp(
+      join(await realpath(tmpdir()), "studio-run-generation-manifest-")
+    );
     try {
       const requestId = "studio-run-in-game-write";
       const written = await writeStudioRunGenerationManifest({
@@ -108,7 +119,9 @@ describe("Studio Run manifest storage", () => {
   });
 
   test("reads and writes manifests only in their own request directory", async () => {
-    const workspaceRoot = await mkdtemp(join(tmpdir(), "studio-run-manifest-path-"));
+    const workspaceRoot = await mkdtemp(
+      join(await realpath(tmpdir()), "studio-run-manifest-path-")
+    );
     try {
       const written = await writeStudioRunGenerationManifest({
         manifestInput: manifestInput({ requestId: "first" }),
@@ -117,7 +130,7 @@ describe("Studio Run manifest storage", () => {
       const other = studioRunWorkspacePaths("second", { workspaceRoot });
       const copy = await readFile(written.path);
       await mkdir(other.requestRoot);
-      await writeFile(other.generationManifestPath, copy);
+      await writeFile(other.generationManifestPath, copy, { mode: 0o600 });
       await expect(readStudioRunGenerationManifest(other.generationManifestPath)).rejects.toThrow(
         "request workspace"
       );
@@ -145,8 +158,41 @@ describe("Studio Run manifest storage", () => {
     }
   });
 
+  test("rejects a linked manifest even with byte-identical content", async () => {
+    const workspaceRoot = await mkdtemp(join(await realpath(tmpdir()), "studio-run-link-"));
+    try {
+      const written = await writeStudioRunGenerationManifest({
+        manifestInput: manifestInput(),
+        workspaceRoot,
+      });
+      await rename(written.path, written.path + ".old");
+      await symlink(written.path + ".old", written.path);
+      await expect(written.read()).rejects.toThrow("request workspace");
+    } finally {
+      await rm(workspaceRoot, { recursive: true, force: true });
+    }
+  });
+
+  test("does not create the workspace through a linked ancestor", async () => {
+    const root = await mkdtemp(join(await realpath(tmpdir()), "studio-run-ancestor-"));
+    try {
+      await symlink(root, join(root, "alias"), "dir");
+      await expect(
+        writeStudioRunGenerationManifest({
+          manifestInput: manifestInput(),
+          workspaceRoot: join(root, "alias", "nested", "workspace"),
+        })
+      ).rejects.toThrow("workspace directory");
+      await expect(readFile(join(root, "nested"))).rejects.toMatchObject({ code: "ENOENT" });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("gives sequential same-content requests fresh manifest identity", async () => {
-    const workspaceRoot = await mkdtemp(join(tmpdir(), "studio-run-manifest-freshness-"));
+    const workspaceRoot = await mkdtemp(
+      join(await realpath(tmpdir()), "studio-run-manifest-freshness-")
+    );
     try {
       const firstWritten = await writeStudioRunGenerationManifest({
         manifestInput: manifestInput({ requestId: "studio-run-first", resources: "balanced" }),
@@ -176,7 +222,9 @@ describe("Studio Run manifest storage", () => {
   });
 
   test("finalizes snapshot bytes and digest before filesystem awaits", async () => {
-    const workspaceRoot = await mkdtemp(join(tmpdir(), "studio-run-manifest-snapshot-"));
+    const workspaceRoot = await mkdtemp(
+      join(await realpath(tmpdir()), "studio-run-manifest-snapshot-")
+    );
     try {
       const mutableConfig = { nested: { label: "before" } };
       const input = manifestInput({

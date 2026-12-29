@@ -10,11 +10,12 @@ const textEncoderBannerMarker = "Swooper map-script TextEncoder compatibility";
  * it is not a general lint pass over generated output.
  */
 export async function expectCiv7MapScriptCompatibility(
-  source: string,
-  label: string
+  script: string,
+  label: string,
+  source = script
 ): Promise<void> {
   const parsed = await build({
-    stdin: { contents: source, loader: "js", sourcefile: label },
+    stdin: { contents: script, loader: "js", sourcefile: label },
     bundle: true,
     external: ["*"],
     format: "esm",
@@ -26,9 +27,12 @@ export async function expectCiv7MapScriptCompatibility(
   const imports = Object.values(parsed.metafile.outputs).flatMap((output) => output.imports);
 
   expect(
-    imports.filter((entry) => !entry.path.startsWith("/base-standard/")),
+    imports.filter(
+      (entry) => entry.kind !== "import-statement" || !entry.path.startsWith("/base-standard/")
+    ),
     `${label} contains an import Civ7's map loader cannot resolve`
   ).toEqual([]);
+  // Authored data can contain text that resembles code. Only scan executable bytes.
   expect(
     source.match(/\\[pP]\{/g) ?? [],
     `${label} contains a Unicode-property regular expression Civ7 cannot parse`

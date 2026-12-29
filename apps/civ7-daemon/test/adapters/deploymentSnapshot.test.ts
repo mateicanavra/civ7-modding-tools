@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { cpSync, renameSync, writeFileSync } from "node:fs";
 import {
   appendFile,
   type FileHandle,
@@ -6,6 +6,7 @@ import {
   mkdtemp,
   open,
   readFile,
+  realpath,
   rename,
   rm,
   symlink,
@@ -14,46 +15,141 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import {
   buildStudioRunGenerationManifest,
   buildStudioRunGenerationManifestPayload,
+  prepareStudioRunManifestFile,
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
 } from "@civ7/studio-run-workspace";
 import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
 import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
+import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createMapRealization } from "../../src/runtime/adapters/map-realization.js";
 import { createFreshLogReader } from "../../src/runtime/adapters/maps/fresh-log-files.js";
 import type { ProducerInvocation } from "../../src/runtime/adapters/maps/producer.js";
-import {
-  readStudioRunGenerationManifest,
-  studioRunWorkspacePaths,
-} from "../../src/runtime/adapters/studio-run-files.js";
+import { studioRunWorkspacePaths } from "../../src/runtime/adapters/studio-run-files.js";
+
+vi.mock(import("@civ7/plugin-files/generated-file-plan"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, applyGeneratedFilePlan: vi.fn(actual.applyGeneratedFilePlan) };
+});
 
 describe("Run in Game deployment snapshot", () => {
+  it("reserves a single manifest before the first write yields", async () => {
+    const { ports, signal, launchEnvelope, requestId, workspaceRoot } = await installationFixture();
+    const first = ports.writeManifest({ requestId, launchEnvelope }, signal);
+    const second = () => ports.writeManifest({ requestId: "other-run", launchEnvelope }, signal);
+    await expect(second()).rejects.toThrow("already requested");
+    const reference = await first;
+    expect(reference.correlation.requestId).toBe(requestId);
+    await expect(second()).rejects.toThrow("already requested");
+    await expect(readFile(join(workspaceRoot, "other-run"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
   it("refuses changed input before invoking the generator", async () => {
-    const f = await generationFixture("none");
+    const f = await generationFixture();
+    await expect(f.ports.generate({ ...f.generationManifest }, f.signal)).rejects.toThrow(
+      "Unknown or consumed"
+    );
     await writeFile(f.path, JSON.stringify(f.other));
     await expect(f.generateMod()).rejects.toThrow("changed");
+    await writeFile(f.path, f.original);
+    await expect(f.generateMod()).rejects.toThrow("consumed");
+    await expect(
+      f.ports.writeManifest({ requestId: "other-run", launchEnvelope: f.launchEnvelope }, f.signal)
+    ).rejects.toThrow("already requested");
     expect(f.run).not.toHaveBeenCalled();
   });
-  it.each(["swapped", "left swapped", "missing", "truncated"] as const)(
-    "rejects generation drift: %s",
+  it.each(["wrong body", "redirected row", "partial", "extra", "manifest", "cancel"])(
+    "refuses drift before the first output snapshot: %s",
     async (drift) => {
-      const f = await generationFixture(drift);
+      const f = await generationFixture();
+      const actual = await vi.importActual<typeof import("@civ7/plugin-files/generated-file-plan")>(
+        "@civ7/plugin-files/generated-file-plan"
+      );
+      vi.mocked(applyGeneratedFilePlan).mockImplementationOnce(async (plan, options) => {
+        await actual.applyGeneratedFilePlan(plan, options);
+        const script = join(options.outputRoot, STUDIO_RUN_MAP_SCRIPT_PATH);
+        const xml = join(options.outputRoot, "config/config.xml");
+        if (drift === "wrong body") {
+          const lines = (await readFile(script, "utf8")).split("\n", 2);
+          await writeFile(script, lines.join("\n") + "\nexport default {};\n");
+        } else if (drift === "redirected row") {
+          const source = await readFile(xml, "utf8");
+          await writeFile(xml, source.replace(STUDIO_RUN_MAP_SCRIPT_PATH, "maps/wrong.js"));
+        } else if (drift === "partial") await rm(xml);
+        else if (drift === "extra") await writeFile(join(options.outputRoot, "extra"), "extra");
+        else if (drift === "manifest") await appendFile(f.path, " ");
+        else f.abort.abort();
+      });
       await expect(f.generateMod()).rejects.toThrow();
-      expect(f.run).toHaveBeenCalledOnce();
       await expect(
-        readFile(join(f.path, "..", "generated-mod", "config", "config.xml"))
+        readFile(join(f.generatedModRoot, STUDIO_RUN_MAP_SCRIPT_PATH))
       ).rejects.toMatchObject({ code: "ENOENT" });
       expect(f.deploy).not.toHaveBeenCalled();
       expect(await readFile(f.installed, "utf8")).toBe("previous");
     }
   );
+
+  it("refuses an existing linked output root without writing or removing its target", async () => {
+    const f = await generationFixture();
+    const outside = join(f.root, "outside");
+    await mkdir(outside);
+    await writeFile(join(outside, "keep"), "original");
+    await symlink(outside, f.generatedModRoot, "dir");
+    await expect(f.generateMod()).rejects.toMatchObject({ code: "EEXIST" });
+    expect(await readFile(join(outside, "keep"), "utf8")).toBe("original");
+    await expect(readFile(join(outside, STUDIO_RUN_MAP_SCRIPT_PATH))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("refuses a byte-identical replacement of the owned output directory", async () => {
+    const f = await generationFixture();
+    const generated = await f.generateMod();
+    const before = f.generatedModRoot + ".old";
+    await rename(f.generatedModRoot, before);
+    cpSync(before, f.generatedModRoot, { recursive: true });
+    await expect(f.ports.deployTemporary(generated, f.signal)).rejects.toThrow("replaced");
+    await expect(generated.cleanup()).rejects.toThrow("replaced");
+    expect(f.deploy).not.toHaveBeenCalled();
+    expect(await readFile(f.installed, "utf8")).toBe("previous");
+  });
+
+  it("does not promote after the original installation claim is released", async () => {
+    const f = await generationFixture();
+    const generated = await f.generateMod();
+    f.installation.release();
+    await expect(f.ports.deployTemporary(generated, f.signal)).rejects.toThrow("released");
+    expect(f.deploy).not.toHaveBeenCalled();
+    expect(await readFile(f.installed, "utf8")).toBe("previous");
+    await generated.cleanup();
+  });
+
+  it("withholds success when Mods is replaced with an identical copy during readback", async () => {
+    const f = await generationFixture();
+    const generated = await f.generateMod();
+    const promoted = vi.fn(() => {
+      renameSync(f.modsDir, f.modsDir + ".old");
+      cpSync(f.modsDir + ".old", f.modsDir, { recursive: true });
+    });
+    await expect(f.ports.deployTemporary(generated, f.signal, promoted)).rejects.toThrow(
+      "Mods directory changed"
+    );
+    expect(promoted).toHaveBeenCalledOnce();
+    expect(f.deploy).toHaveBeenCalledOnce();
+    expect(await readFile(f.installed, "utf8")).toContain(f.requestId);
+    await generated.cleanup();
+  });
+
   it("requires a captured baseline and fresh correlated completion after dispatch", async () => {
-    const f = await generationFixture("none");
+    const f = await generationFixture();
     const generated = await f.generateMod();
     const installation = await f.ports.deployTemporary(generated, f.signal);
     const path = join(f.root, "scripting.log");
@@ -85,20 +181,27 @@ describe("Run in Game deployment snapshot", () => {
     expect(await legacy()).toBeNull();
   });
   it("refuses to deploy or delete changed generated bytes", async () => {
-    const f = await generationFixture("none");
+    const f = await generationFixture();
     const tree = await f.generateMod();
     await expect(
       f.ports.deployTemporary({ ...tree, generatedModDigest: "0".repeat(64) }, f.signal)
     ).rejects.toThrow("changed");
-    await writeFile(join(tree.generatedModRoot, "config/config.xml"), "different");
-    await expect(f.ports.deployTemporary(tree, f.signal)).rejects.toThrow("changed");
+    const xml = join(tree.generatedModRoot, "config/config.xml");
+    const original = await readFile(xml);
+    await writeFile(xml, "different");
+    await expect(f.ports.deployTemporary(tree, f.signal)).rejects.toThrow(
+      "changed from the admitted plan"
+    );
+    await writeFile(xml, original);
+    await expect(f.ports.deployTemporary(tree, f.signal)).rejects.toThrow("already consumed");
+    await writeFile(xml, "different");
     await expect(tree.cleanup()).rejects.toThrow("replaced");
     expect(f.deploy).not.toHaveBeenCalled();
     expect(await readFile(f.installed, "utf8")).toBe("previous");
   });
   it("keeps the prior install if staged bytes change between admission and copy", async () => {
     const { generateMod, signal, ports, installed, deploy, installation } =
-      await generationFixture("none");
+      await generationFixture();
     const generatedMod = await generateMod();
     deploy.mockImplementationOnce((options) => {
       writeFileSync(join(options.inputDir, "config", "config.xml"), "changed before copy");
@@ -109,32 +212,30 @@ describe("Run in Game deployment snapshot", () => {
   });
 
   it("does not confirm an installation that changed after promotion", async () => {
-    const { generateMod, signal, ports, deploy, installation } = await generationFixture("none");
+    const { generateMod, signal, ports, deploy, installation } = await generationFixture();
     const generatedMod = await generateMod();
     deploy.mockImplementationOnce((options) => {
       const installed = installation.deploy(options);
       writeFileSync(join(installed.targetDir, "config", "config.xml"), "different installed file");
       return installed;
     });
-    await expect(ports.deployTemporary(generatedMod, signal)).rejects.toThrow("Installed run");
+    await expect(ports.deployTemporary(generatedMod, signal)).rejects.toThrow(
+      "changed from the admitted plan"
+    );
     expect(deploy).toHaveBeenCalledOnce();
   });
 
   it("installs only the request tree and retains its receipt after cleanup", async () => {
-    const f = await generationFixture("none");
+    const f = await generationFixture();
     const tree = await f.generateMod();
-    expect(f.run).toHaveBeenCalledWith({
-      cwd: f.root,
-      args: ["nx", "run", "swooper-physics-mod:gen:run-manifest", "--", f.path],
-      env: { NX_DAEMON: "false", NX_NO_CLOUD: "true" },
-      signal: f.signal,
-    });
+    expect(f.run).not.toHaveBeenCalled();
+    expect(tree.generatedModFileCount).toBe(4);
     const installed = await f.ports.deployTemporary(tree, f.signal);
     expect(installed).toMatchObject({
       correlation: f.generationManifest.correlation,
       deployedModId: "mod-swooper-studio-run",
       deployedModDigest: tree.generatedModDigest,
-      materialization: { generatedModFileCount: 2, generatedModDigest: tree.generatedModDigest },
+      materialization: { generatedModFileCount: 4, generatedModDigest: tree.generatedModDigest },
     });
     expect(installed.materialization.localModScript?.sha256).toBe(
       installed.materialization.deployedModScript?.sha256
@@ -150,14 +251,23 @@ describe("Run in Game deployment snapshot", () => {
 
 describe("Run scripting log continuity", () => {
   async function fixture() {
-    const f = await generationFixture("none");
-    const installation = await f.ports.deployTemporary(await f.generateMod(), f.signal);
-    const request = { installation, launchEnvelope: f.launchEnvelope };
-    const path = join(f.root, "scripting.log");
+    // These cases exercise the log cursor only. The deployment case above uses the real tree.
+    const root = await mkdtemp(join(tmpdir(), "run-log-"));
+    onTestFinished(() => rm(root, { recursive: true, force: true }));
+    const launchEnvelope = preparedRequest();
+    const { reference } = prepareStudioRunManifestFile({ requestId: "log-cursor", launchEnvelope });
+    const installation = {
+      correlation: reference.correlation,
+      deployedModId: STUDIO_RUN_MOD_ID,
+      deployedModDigest: "log-fixture",
+      materialization: {},
+    };
+    const request = { installation, launchEnvelope };
+    const path = join(root, "scripting.log");
     const prepare = (timeout = 0) => createFreshLogReader(path, timeout)(request);
     const payload = {
       ...installation.correlation,
-      seed: f.launchEnvelope.seed,
+      seed: launchEnvelope.seed,
       dimensions: { width: 84, height: 54 },
       recipePlan: "x".repeat(1800),
     };
@@ -300,10 +410,8 @@ describe("Run scripting log continuity", () => {
   });
 });
 
-async function generationFixture(
-  drift: "none" | "swapped" | "left swapped" | "missing" | "truncated"
-) {
-  const root = await mkdtemp(join(tmpdir(), "studio-run-deploy-snapshot-"));
+async function installationFixture() {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "studio-run-deploy-snapshot-")));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
   const modsDir = join(root, "Mods");
   const installed = join(modsDir, STUDIO_RUN_MOD_ID, STUDIO_RUN_MAP_SCRIPT_PATH);
@@ -326,11 +434,31 @@ async function generationFixture(
     },
     run,
   });
-  const signal = new AbortController().signal;
+  const abort = new AbortController();
+  const { signal } = abort;
   const requestId = "run-deploy-snapshot";
   const launchEnvelope = preparedRequest();
+  return {
+    root,
+    workspaceRoot,
+    modsDir,
+    installed,
+    ports,
+    installation,
+    deploy,
+    run,
+    abort,
+    signal,
+    requestId,
+    launchEnvelope,
+  };
+}
+
+async function generationFixture() {
+  const fixture = await installationFixture();
+  const { ports, signal, requestId, launchEnvelope, workspaceRoot } = fixture;
   const generationManifest = await ports.writeManifest({ requestId, launchEnvelope }, signal);
-  const { path, correlation } = generationManifest;
+  const { path } = generationManifest;
   const { generatedModRoot } = studioRunWorkspacePaths(requestId, { workspaceRoot });
   const original = await readFile(path, "utf8");
   const other = buildStudioRunGenerationManifest(
@@ -341,44 +469,14 @@ async function generationFixture(
   );
   expect(other.payload.runArtifactId).toBe(generationManifest.runArtifactId);
   expect(other.generationManifestDigest).not.toBe(generationManifest.generationManifestDigest);
-  run.mockImplementationOnce(async () => {
-    if (drift === "swapped" || drift === "left swapped")
-      await writeFile(path, JSON.stringify(other));
-    const selected = await readStudioRunGenerationManifest(path);
-    const header = `// Civ7 run manifest: ${selected.generationManifestDigest}\n`;
-    const body = Object.values(correlation).join("\n");
-    await mkdir(join(generatedModRoot, "config"), { recursive: true });
-    await writeFile(join(generatedModRoot, "config", "config.xml"), "configuration");
-    if (drift !== "missing") {
-      await mkdir(join(generatedModRoot, "maps"), { recursive: true });
-      // Even a full copy of the expected marker later in the file is not the receipt.
-      const script = drift === "truncated" ? header.trimEnd() + "x" : header;
-      await writeFile(
-        join(generatedModRoot, STUDIO_RUN_MAP_SCRIPT_PATH),
-        script +
-          body +
-          "\n// Civ7 run manifest: " +
-          generationManifest.generationManifestDigest +
-          "\n"
-      );
-    }
-    if (drift === "swapped") await writeFile(path, original);
-  });
   return {
-    ports,
-    installation,
-    deploy,
-    run,
-    requestId,
-    installed,
-    signal,
+    ...fixture,
+    generatedModRoot,
     path,
     other,
     original,
     generationManifest,
     generateMod: () => ports.generate(generationManifest, signal),
-    launchEnvelope,
-    root,
   };
 }
 
@@ -388,19 +486,13 @@ function preparedRequest(): LaunchEnvelope {
     mapOptions: {},
     playerOptions: [{ playerId: 0, options: {} }],
   };
+  const canonicalConfig = standardMapConfigs.find((map) => map.id === "swooper-earthlike");
+  if (!canonicalConfig) throw new Error("Missing Earthlike fixture.");
   return {
     seed: 12345,
     gameSeed: 54321,
     worldSettings: { mapSize: "MAPSIZE_STANDARD" },
     setupConfig,
-    canonicalConfig: {
-      id: "studio-current",
-      name: "Studio Current",
-      description: "Deployment snapshot fixture.",
-      recipe: "standard",
-      sortIndex: 9999,
-      latitudeBounds: { topLatitude: 80, bottomLatitude: -80 },
-      config: {},
-    },
+    canonicalConfig,
   };
 }

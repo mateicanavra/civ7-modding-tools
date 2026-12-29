@@ -1,12 +1,29 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import {
+  parseStudioRunManifestFile,
   prepareStudioRunManifestFile,
   RUN_GENERATION_MANIFEST_FILE,
+  type StudioRunGenerationManifest,
   type StudioRunGenerationManifestInput,
 } from "@civ7/studio-run-workspace";
 
-/** Place a real input file for the generator without depending on Studio's host. */
+/** Read only the supplied request's manifest, never a sibling or a link. */
+export async function readStudioRunGenerationManifest(
+  path: string
+): Promise<StudioRunGenerationManifest> {
+  const requestRoot = dirname(path);
+  if (
+    basename(path) !== RUN_GENERATION_MANIFEST_FILE ||
+    !(await lstat(requestRoot)).isDirectory() ||
+    !(await lstat(path)).isFile()
+  ) {
+    throw new Error("Expected the generation manifest file in its request workspace.");
+  }
+  return parseStudioRunManifestFile(await readFile(path, "utf8"), basename(requestRoot));
+}
+
+/** Write a request manifest for parity checks without starting Studio. */
 export async function writeRunManifestFixture({
   manifestInput,
   workspaceRoot,

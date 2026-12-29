@@ -563,7 +563,7 @@ describe("full-map shoreline adapter instrumentation", () => {
       expect(stableStringify(canonicalConfig)).toBe(configBefore);
       expect(contents("swooper-river-contract-v1.modinfo")).toContain('<Mod id="base-standard"');
       expect(contents("swooper-river-contract-v1.modinfo")).toContain('<Mod id="swooper-maps"');
-      expect(script.includes('sourceConfigId: "swooper-earthlike"')).toBe(true);
+      expect(script).toContain("sourceConfigId: input.config.id");
       expect(script.includes('"id": "swooper-earthlike"')).toBe(true);
       expect(script.includes('"eras": 1')).toBe(true);
       expect(script.includes('"worldAge": "young"')).toBe(true);
@@ -586,7 +586,7 @@ describe("full-map shoreline adapter instrumentation", () => {
         'installFullMapRiverProbe(Civ7Adapter.prototype, "full-map-build-test"'
       );
       expect(installSite).toBeGreaterThan(0);
-      expect(installSite).toBeLessThan(script.lastIndexOf("createMap({"));
+      expect(installSite).toBeLessThan(script.lastIndexOf("registerSwooperMap({"));
       await expectCiv7MapScriptCompatibility(script, atlas);
       await expect(buildRiverProbePlan("full-map-build-test", "aesthetic", atlas)).rejects.toThrow(
         "authored finalization tuple"

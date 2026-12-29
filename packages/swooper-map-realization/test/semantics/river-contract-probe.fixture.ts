@@ -24,8 +24,7 @@ import {
   canonicalMapConfigContentDigest,
   canonicalMapConfigDigest,
 } from "@swooper/swooper-physics/standard/map-config";
-import { renderSwooperCatalogMapSource } from "../../src/runtime/file-plan.js";
-import { bundleCiv7MapScript } from "../../src/runtime/map-script/compiler.js";
+import { bundleCiv7MapScript } from "./bundle-probe.fixture.js";
 import {
   RIVER_AUTHORED_FINALIZATION_VARIANTS,
   RIVER_AUTHORED_WRITE_ORDER_VARIANT,
@@ -417,11 +416,11 @@ export async function buildRiverProbePlan(
   const displayLabel = "displayLabel" in probe ? probe.displayLabel : "River Contract Probe";
   const adapterImport =
     atlasKind !== "synthetic-river-v4"
-      ? 'import { Civ7Adapter } from "./src/runtime/map-script/adapter.ts";\n'
+      ? 'import { Civ7Adapter } from "./src/map-script/adapter.ts";\n'
       : "";
   const adapterFactory =
     atlasKind !== "synthetic-river-v4" ? ", (width, height) => new Civ7Adapter(width, height)" : "";
-  let source = `${adapterImport}import { registerRiverContractProbe } from "./test/runtime/river-contract-map.fixture.ts";\nregisterRiverContractProbe(${JSON.stringify(proofId)}, ${JSON.stringify(variant)}, ${JSON.stringify(atlasKind)}${adapterFactory});`;
+  let source = `${adapterImport}import { registerRiverContractProbe } from "./test/semantics/river-contract-map.fixture.ts";\nregisterRiverContractProbe(${JSON.stringify(proofId)}, ${JSON.stringify(variant)}, ${JSON.stringify(atlasKind)}${adapterFactory});`;
   let waterFixtureSourceSha256: string | undefined;
   let declaredHeadProof:
     | {
@@ -451,22 +450,22 @@ export async function buildRiverProbePlan(
         nativeRequestsSha256: sha256Hex(stableStringify(nativeRequests)),
       },
     };
-    source = `${adapterImport}import { registerRiverContractProbe } from "./test/runtime/river-contract-map.fixture.ts";
-import { buildWaterDeclaredFiniteHeadFixture } from "./test/runtime/water-connectivity.fixture.ts";
+    source = `${adapterImport}import { registerRiverContractProbe } from "./test/semantics/river-contract-map.fixture.ts";
+import { buildWaterDeclaredFiniteHeadFixture } from "./test/semantics/water-connectivity.fixture.ts";
 registerRiverContractProbe(${JSON.stringify(proofId)}, ${JSON.stringify(variant)}, ${JSON.stringify(atlasKind)}${adapterFactory}, buildWaterDeclaredFiniteHeadFixture(${JSON.stringify(waterFixtureSourceSha256)}, ${JSON.stringify(nativeRequests)}, ${JSON.stringify(declaredHeadProof.physicalPayloadSha256)}, ${JSON.stringify(declaredHeadProof.standardProjection.nativeRequestsSha256)}));`;
   } else if (lowerBound) {
     waterFixtureSourceSha256 = createHash("sha256")
       .update(await readFile(new URL("./water-connectivity.fixture.ts", import.meta.url)))
       .digest("hex");
-    source = `${adapterImport}import { registerRiverContractProbe } from "./test/runtime/river-contract-map.fixture.ts";
-import { buildWaterLowerBoundFixture } from "./test/runtime/water-connectivity.fixture.ts";
+    source = `${adapterImport}import { registerRiverContractProbe } from "./test/semantics/river-contract-map.fixture.ts";
+import { buildWaterLowerBoundFixture } from "./test/semantics/water-connectivity.fixture.ts";
 registerRiverContractProbe(${JSON.stringify(proofId)}, ${JSON.stringify(variant)}, ${JSON.stringify(atlasKind)}${adapterFactory}, buildWaterLowerBoundFixture(${JSON.stringify(waterFixtureSourceSha256)}));`;
   } else if (isWaterConnectivityAtlas(atlasKind)) {
     waterFixtureSourceSha256 = createHash("sha256")
       .update(await readFile(new URL("./water-connectivity.fixture.ts", import.meta.url)))
       .digest("hex");
-    source = `${adapterImport}import { registerRiverContractProbe } from "./test/runtime/river-contract-map.fixture.ts";
-import { buildWaterConnectivityFixture } from "./test/runtime/water-connectivity.fixture.ts";
+    source = `${adapterImport}import { registerRiverContractProbe } from "./test/semantics/river-contract-map.fixture.ts";
+import { buildWaterConnectivityFixture } from "./test/semantics/water-connectivity.fixture.ts";
 registerRiverContractProbe(${JSON.stringify(proofId)}, ${JSON.stringify(variant)}, ${JSON.stringify(atlasKind)}${adapterFactory}, buildWaterConnectivityFixture(${JSON.stringify(atlasKind)}, ${JSON.stringify(waterFixtureSourceSha256)}));`;
   }
   let identity: FullMapProbeIdentity | undefined;
@@ -492,7 +491,7 @@ registerRiverContractProbe(${JSON.stringify(proofId)}, ${JSON.stringify(variant)
         .digest("hex"),
     };
     const mapSource = maintenance
-      ? `import { createMap } from "./src/runtime/map-script/entrypoint.js";
+      ? `import { createMap } from "./src/map-script/entrypoint.js";
 import type { StandardMapConfigEnvelope } from "@swooper/swooper-physics/standard/map-config";
 import standardRecipe, {
   ${lakeCutoff ? "" : "projectStandardInitialSetup,"}
@@ -500,7 +499,7 @@ import standardRecipe, {
   STANDARD_INITIAL_MAP_OPTION_DESCRIPTORS,
   STANDARD_INITIAL_PLAYER_OPTION_DESCRIPTORS,
 } from "@swooper/swooper-physics/standard";
-${lakeCutoff ? 'import { projectLakeCutoffInitialSetup } from "./test/runtime/water-height-maintenance.fixture.ts";' : ""}
+${lakeCutoff ? 'import { projectLakeCutoffInitialSetup } from "./test/semantics/water-height-maintenance.fixture.ts";' : ""}
 const mapConfig = ${JSON.stringify(config.canonicalConfig, null, 2)} as unknown as StandardMapConfigEnvelope;
 export default createMap({
   ...mapConfig,
@@ -523,14 +522,20 @@ export default createMap({
     project: ${lakeCutoff ? `(capture) => projectLakeCutoffInitialSetup(capture, ${maintenanceProbe.expectedLakeSizeCutoff}, ${JSON.stringify(preset.id)})` : "projectStandardInitialSetup"},
   },
 });`
-      : renderSwooperCatalogMapSource(config);
+      : `import { registerSwooperMap } from "./src/map-script/bootstrap.js";
+registerSwooperMap(${JSON.stringify({
+  kind: "catalog",
+  config: config.canonicalConfig,
+  configHash: identity.configHash,
+  envelopeHash: identity.envelopeHash,
+})});`;
     source = maintenance
-      ? `${adapterImport}import { installWaterHeightMaintenanceProbe, observeWaterHeightPhysicalLakes } from "./test/runtime/water-height-maintenance.fixture.ts";
+      ? `${adapterImport}import { installWaterHeightMaintenanceProbe, observeWaterHeightPhysicalLakes } from "./test/semantics/water-height-maintenance.fixture.ts";
 ${observeOriginalInput ? "const finishOriginalElevation = " : ""}installWaterHeightMaintenanceProbe(Civ7Adapter.prototype, ${JSON.stringify(proofId)}, ${JSON.stringify(identity)}, ${JSON.stringify(maintenanceProbe)});
 ${mapSource}`
-      : `${adapterImport}import { installFullMapRiverProbe } from "./test/runtime/river-full-map.fixture.ts";
+      : `${adapterImport}import { installFullMapRiverProbe } from "./test/semantics/river-full-map.fixture.ts";
 installFullMapRiverProbe(Civ7Adapter.prototype, ${JSON.stringify(proofId)}, ${JSON.stringify(atlasKind)}, ${JSON.stringify(identity)});
-${renderSwooperCatalogMapSource(config)}`;
+${mapSource}`;
   }
   const content = await bundleCiv7MapScript({
     source,

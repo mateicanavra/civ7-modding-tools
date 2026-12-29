@@ -34,7 +34,12 @@ export interface MapRealization {
     manifest: StudioRunGenerationManifestReference,
     signal: AbortSignal
   ): Promise<GeneratedRun>;
-  deployTemporary(generated: GeneratedRun, signal: AbortSignal): Promise<InstalledRun>;
+  // Report possible replacement before asynchronous readback, even if verification fails.
+  deployTemporary(
+    generated: GeneratedRun,
+    signal: AbortSignal,
+    onPromotion?: () => void
+  ): Promise<InstalledRun>;
 }
 export type GeneratedRun = Readonly<{
   correlation: RunCorrelation;

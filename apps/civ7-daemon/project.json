@@ -9,7 +9,20 @@
         "cwd": "apps/civ7-daemon"
       },
       "dependsOn": ["^build"],
-      "outputs": ["{projectRoot}/dist/**"]
+      "outputs": ["{projectRoot}/dist/**"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ]
     },
     "typecheck": {
       "command": "tsc -p tsconfig.json --noEmit",
@@ -28,7 +41,21 @@
     },
     "test": {
       "command": "vitest run --project civ7-daemon",
-      "dependsOn": ["build"]
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        },
+        "{workspaceRoot}/vitest.config.ts"
+      ]
     },
     "start": {
       "command": "bun ./dist/server.js",
@@ -47,7 +74,8 @@
         "test",
         "diagnostics:effect:test",
         "test:runtime",
-        "test:controller"
+        "test:controller",
+        "test:installed-program"
       ],
       "cache": false,
       "outputs": []
@@ -79,6 +107,12 @@
           "projects": ["civ7-controller-mod", "civ7-cli"]
         }
       ],
+      "cache": false,
+      "outputs": []
+    },
+    "test:installed-program": {
+      "command": "bun --no-env-file apps/civ7-daemon/test/runtime/installed-program.ts",
+      "dependsOn": ["build"],
       "cache": false,
       "outputs": []
     }

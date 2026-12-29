@@ -2,6 +2,10 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, realpath, rm } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import {
+  applyGeneratedFilePlan,
+  type GeneratedFilePlan,
+} from "@civ7/plugin-files/generated-file-plan";
 import type { Installation } from "@civ7/plugin-mods";
 import {
   catalogInstallPlan,
@@ -12,6 +16,7 @@ import {
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
 } from "@civ7/studio-run-workspace";
+import { buildSwooperRunGeneratedModFilePlan } from "@swooper/map-realization";
 import {
   fileNameForConfigId,
   MAP_CONFIG_CATALOG_IDS,
@@ -20,7 +25,7 @@ import {
 import { snapshotRunMod } from "./maps/fileEvidence.js";
 import { producerEnvironment, runProducer, stageCatalog } from "./maps/producer.js";
 import {
-  readStudioRunGenerationManifest,
+  bindRunDirectory,
   studioRunWorkspacePaths,
   writeStudioRunGenerationManifest,
 } from "./studio-run-files.js";
@@ -35,14 +40,54 @@ type Options = Readonly<{
   run?: typeof runProducer;
 }>;
 
-async function verifiedTree(root: string, expected: RunCorrelation, signal: AbortSignal) {
+type Generated = Awaited<ReturnType<MapRealization["generate"]>>;
+type Reference = Awaited<ReturnType<MapRealization["writeManifest"]>>;
+type ReadInput = Awaited<ReturnType<typeof writeStudioRunGenerationManifest>>["read"];
+type RunHandoff = {
+  input?: { reference: Reference; read: ReadInput };
+  output?: {
+    generated: Generated;
+    files: ReturnType<typeof plannedFiles>;
+    check: () => Promise<void>;
+  };
+};
+
+// Keep the renderer's intent independent of the first directory listing.
+function plannedFiles(plan: GeneratedFilePlan) {
+  const remaining = new Set([
+    STUDIO_RUN_MOD_ID + ".modinfo",
+    STUDIO_RUN_MAP_SCRIPT_PATH,
+    "config/config.xml",
+    "text/en_us/MapText.xml",
+  ]);
+  const files = plan.files.map(({ relativePath: path, content }) => {
+    if (!remaining.delete(path) || !content.length)
+      throw new Error("Unexpected or empty file in the Run plan.");
+    const bytes = typeof content === "string" ? Buffer.from(content) : content;
+    return {
+      path,
+      sizeBytes: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    };
+  });
+  if (remaining.size) throw new Error("Incomplete Run plan.");
+  return files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+async function verifiedTree(
+  root: string,
+  expected: RunCorrelation,
+  files: ReturnType<typeof plannedFiles>,
+  signal: AbortSignal
+) {
   const tree = await snapshotRunMod(root, expected, signal);
+  if (!isDeepStrictEqual(tree.files, files))
+    throw new Error("Run files changed from the admitted plan.");
   if (
     !tree.script?.matchesManifest ||
     tree.script.content.markers.some((marker) => !marker.present)
-  ) {
+  )
     throw new Error("The map script does not identify the admitted request.");
-  }
   return { ...tree, script: tree.script };
 }
 
@@ -60,13 +105,9 @@ export function createMapRealization({
   const prepare = createSwooperMapConfigSource(catalog);
   const environment = producerEnvironment(env);
 
-  async function checkManifest(expected: RunCorrelation) {
-    const paths = studioRunWorkspacePaths(expected.requestId, { workspaceRoot });
-    const manifest = await readStudioRunGenerationManifest(paths.generationManifestPath);
-    if (!isDeepStrictEqual(runCorrelationForManifest(manifest), expected))
-      throw new Error("Run generation input changed after admission.");
-    return paths;
-  }
+  // One installation lease serves one request. Reserve it before writing and
+  // consume each original object before yielding, even when the next step fails.
+  let request: RunHandoff | undefined;
 
   return {
     async prepareSource({ canonicalConfig, intent }) {
@@ -101,91 +142,107 @@ export function createMapRealization({
       installation.deploy({ inputDir, ...plan });
       return { deployed: true };
     },
-    writeManifest(manifestInput, signal) {
-      return writeStudioRunGenerationManifest({ manifestInput, workspaceRoot, signal });
+    async writeManifest(manifestInput, signal) {
+      if (request) throw new Error("Run manifest already requested on this installation lease.");
+      request = {};
+      installation.assertOwned();
+      const { read, ...reference } = await writeStudioRunGenerationManifest({
+        manifestInput,
+        workspaceRoot,
+        signal,
+      });
+      Object.freeze(reference.correlation);
+      request.input = { reference, read };
+      return Object.freeze(reference);
     },
     async generate(reference, signal) {
+      const bound = request;
+      if (!bound?.input || bound.input.reference !== reference)
+        throw new Error("Unknown or consumed Run manifest reference.");
+      const { read } = bound.input;
+      delete bound.input;
       signal.throwIfAborted();
+      const manifest = await read();
       const { correlation } = reference;
-      const paths = await checkManifest(correlation);
-      if (
-        reference.path !== paths.generationManifestPath ||
-        reference.generationManifestDigest !== correlation.generationManifestDigest ||
-        reference.runArtifactId !== correlation.runArtifactId
-      ) {
-        throw new Error("Generation reference does not match its request workspace.");
-      }
-      const { generatedModRoot } = paths;
+      const { generatedModRoot } = studioRunWorkspacePaths(correlation.requestId, {
+        workspaceRoot,
+      });
+      if (!isDeepStrictEqual(runCorrelationForManifest(manifest), correlation))
+        throw new Error("Run generation input changed after admission.");
       signal.throwIfAborted();
+      const plan = buildSwooperRunGeneratedModFilePlan(manifest);
+      const files = plannedFiles(plan);
+      signal.throwIfAborted();
+      installation.assertOwned();
       await mkdir(generatedModRoot, { mode: 0o700 });
-      const identity = await lstat(generatedModRoot, { bigint: true });
-      async function assertOwned() {
-        const current = await lstat(generatedModRoot, { bigint: true });
-        if (
-          !current.isDirectory() ||
-          current.dev !== identity.dev ||
-          current.ino !== identity.ino
-        ) {
-          throw new Error("The generation output directory was replaced.");
-        }
-      }
+      const assertOwned = await bindRunDirectory(generatedModRoot);
+      const check = async () => {
+        await read();
+        await assertOwned();
+        installation.assertOwned();
+        signal.throwIfAborted();
+      };
       let tree;
       try {
-        await run({
-          cwd: repoRoot,
-          args: [
-            "nx",
-            "run",
-            "swooper-physics-mod:gen:run-manifest",
-            "--",
-            paths.generationManifestPath,
-          ],
-          env: { ...environment },
-          signal,
-        });
-        await checkManifest(correlation);
-        await assertOwned();
-        tree = await verifiedTree(generatedModRoot, correlation, signal);
+        await check();
+        await applyGeneratedFilePlan(plan, { outputRoot: generatedModRoot });
+        await check();
+        tree = await verifiedTree(generatedModRoot, correlation, files, signal);
+        await check();
       } catch (cause) {
         await assertOwned();
         await rm(generatedModRoot, { recursive: true });
         throw cause;
       }
       let cleaned = false;
-      return {
+      const generated: Generated = Object.freeze({
         correlation,
         generatedModRoot,
         generatedModDigest: tree.digest,
-        generatedModFileCount: tree.fileCount,
+        generatedModFileCount: files.length,
         async cleanup() {
           if (cleaned) return;
+          delete bound.output;
           await assertOwned();
-          if ((await snapshotRunMod(generatedModRoot, correlation)).digest !== tree.digest) {
+          const current = await snapshotRunMod(generatedModRoot, correlation);
+          if (!isDeepStrictEqual(current.files, files))
             throw new Error("Cannot clean a replaced generation output.");
-          }
+          await assertOwned();
           await rm(generatedModRoot, { recursive: true });
           cleaned = true;
         },
-      };
-    },
-    async deployTemporary(generated, signal) {
-      signal.throwIfAborted();
-      const { correlation, generatedModDigest, generatedModFileCount } = generated;
-      const { generatedModRoot } = await checkManifest(correlation);
-      if (generatedModRoot !== generated.generatedModRoot)
-        throw new Error("Unexpected generated mod root.");
-      const staged = await verifiedTree(generatedModRoot, correlation, signal);
-      if (staged.digest !== generatedModDigest || staged.fileCount !== generatedModFileCount)
-        throw new Error("The generated mod changed before deployment.");
-      signal.throwIfAborted();
-      const { targetDir } = installation.deploy({
-        inputDir: generatedModRoot,
-        modId: STUDIO_RUN_MOD_ID,
-        expectedFiles: staged.files,
       });
-      const installed = await verifiedTree(targetDir, correlation, signal);
-      if (installed.digest !== generatedModDigest || installed.fileCount !== generatedModFileCount)
-        throw new Error("Installed run does not match the generated mod.");
+      bound.output = { generated, files, check };
+      return generated;
+    },
+    async deployTemporary(generated, signal, onPromotion) {
+      if (!request?.output || request.output.generated !== generated)
+        throw new Error("Run generation changed or already consumed.");
+      const { files, check } = request.output;
+      delete request.output;
+      signal.throwIfAborted();
+      const { correlation, generatedModRoot, generatedModDigest, generatedModFileCount } =
+        generated;
+      await check();
+      const staged = await verifiedTree(generatedModRoot, correlation, files, signal);
+      await check();
+      signal.throwIfAborted();
+      let targetDir;
+      try {
+        ({ targetDir } = installation.deploy({
+          inputDir: generatedModRoot,
+          modId: STUDIO_RUN_MOD_ID,
+          expectedFiles: files,
+        }));
+      } catch (cause) {
+        // The installer reports a failed restoration as well as the original failure.
+        if (cause instanceof AggregateError) onPromotion?.();
+        throw cause;
+      }
+      onPromotion?.();
+      const installed = await verifiedTree(targetDir, correlation, files, signal);
+      await check();
+      signal.throwIfAborted();
       return {
         correlation,
         deployedModId: STUDIO_RUN_MOD_ID,

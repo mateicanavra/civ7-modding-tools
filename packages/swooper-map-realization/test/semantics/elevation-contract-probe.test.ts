@@ -39,7 +39,7 @@ describe("elevation diagnostic artifact (not native behavior proof)", () => {
     expect(probeTerrainAt(20, 8)).toBe("MOUNTAIN");
   });
 
-  test("uses the real app compiler, separate mod identity, and bounded raw observation transport", async () => {
+  test("uses the real map compiler, separate mod identity, and bounded raw observation transport", async () => {
     const plan = await buildElevationProbePlan("unit-artifact-only");
     const script = plan.files.find(
       (file) => file.relativePath === "maps/elevation-contract.js"

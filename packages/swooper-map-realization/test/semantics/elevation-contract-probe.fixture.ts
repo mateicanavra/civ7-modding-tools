@@ -7,7 +7,7 @@ import {
   applyGeneratedFilePlan,
   type GeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
-import { bundleCiv7MapScript } from "../../src/runtime/map-script/compiler.js";
+import { bundleCiv7MapScript } from "./bundle-probe.fixture.js";
 import { ELEVATION_PROBE } from "./elevation-contract-map.fixture.js";
 
 export const elevationProbeAppRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -17,12 +17,12 @@ export const elevationProbeOutputRoot = resolve(
 );
 export const elevationProbeMapScript = `{${ELEVATION_PROBE.id}}/maps/elevation-contract.js`;
 
-/** Builds a disposable diagnostic mod through the application's existing compiler and file owner. */
+/** Builds a disposable diagnostic mod through the map compiler and file owner. */
 export async function buildElevationProbePlan(proofId: string): Promise<GeneratedFilePlan> {
   if (!/^[a-zA-Z0-9-]{1,100}$/.test(proofId))
     throw new Error("Use a short alphanumeric/hyphen proof ID.");
   const content = await bundleCiv7MapScript({
-    source: `import { registerElevationContractProbe } from "./test/runtime/elevation-contract-map.fixture.ts";\nregisterElevationContractProbe(${JSON.stringify(proofId)});`,
+    source: `import { registerElevationContractProbe } from "./test/semantics/elevation-contract-map.fixture.ts";\nregisterElevationContractProbe(${JSON.stringify(proofId)});`,
     sourceName: "elevation-contract-probe.ts",
     appRoot: elevationProbeAppRoot,
   });
@@ -75,7 +75,7 @@ if (import.meta.main) {
   const proofId = process.argv[2];
   if (!proofId || process.argv.length !== 3)
     throw new Error(
-      "Usage: bun test/runtime/elevation-contract-probe.fixture.ts <proof-id> (build only; never deploys or launches)"
+      "Usage: bun test/semantics/elevation-contract-probe.fixture.ts <proof-id> (build only; never deploys or launches)"
     );
   await applyGeneratedFilePlan(await buildElevationProbePlan(proofId), {
     outputRoot: elevationProbeOutputRoot,

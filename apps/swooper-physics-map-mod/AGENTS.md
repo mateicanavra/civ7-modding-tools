@@ -1,27 +1,26 @@
-# Swooper Physics Civ7 App - Agent Router
+# Swooper Physics Civ7 release app
 
-Scope: `apps/swooper-physics-map-mod/**`
+This guide covers `apps/swooper-physics-map-mod/**`.
 
 ## Ownership
 
-- This `kind:app` project owns the Civ7 realization of the reusable Swooper
-  Physics definition: virtual map entrypoints, mod files, bundling,
-  deployment, request-local Studio mod generation, and live proof.
-- Import Swooper product behavior only through finite
-  `@swooper/swooper-physics/*` entrypoints. Do not reach into the definition's
-  source tree or add a compatibility facade.
-- Preserve the external `swooper-maps` mod identity and serialized `standard`
-  recipe identity when repository paths change.
+- Build the stable `swooper-maps` catalog, stage and install it, and verify the
+  shipped files against the Civ7 loader. Keep live proof separate from builds.
+- Read the catalog through the public `@swooper/swooper-physics/authoring`
+  entrypoint. For a saved deployment, check the selected file against its
+  saved SHA-256 and overlay only that revision. Preserve the `standard` recipe.
+- Pass validated configs to `buildSwooperCatalogModFilePlan` from the built
+  `@swooper/map-realization` package. That package owns script compilation and
+  mod rendering. The daemon produces request-local Run mods independently.
+  Parity tests can read a supplied Run manifest as evidence.
 
-## Generated Output
+## Generated output
 
-- `nx run swooper-physics-mod:build` materializes the complete deployable tree
-  under ignored `dist/mod/**`. No generated map source or mod output belongs in
-  the authored tree.
+- `nx run swooper-physics-mod:build` stages the release under `dist/mod/`
+  with its inventory at `dist/mod.json`.
+- Studio stages a separate tree under `dist/studio-deploy/` with its inventory
+  at `dist/studio-deploy.json`. An unselected build is for inspection only.
+- Keep generated files out of the authored tree.
 
-## Authority
-
-- Architecture split: `docs/system/ADR.md` (ADR-016).
-- Active normalization frame:
-  `docs/projects/engine-refactor-v1/architecture-normalization-packet.md`.
-- Definition owner: `packages/swooper-physics`.
+See [ADR-016 and ADR-019](../../docs/system/ADR.md) and the
+[map realization design](../../docs/projects/civ7-capability-realization/habitat-migration-design.md#one-map-program-two-producers).

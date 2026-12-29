@@ -6,7 +6,7 @@ import {
   CIV7_PLAYER_OPTION_DESCRIPTORS,
 } from "@civ7/map-policy/setup";
 import type { Civ7MapGenerationSetupCaptureInput } from "@swooper/swooper-physics/standard";
-import { captureCiv7MapGenerationSetup } from "../../src/runtime/map-script/setup.js";
+import { captureCiv7MapGenerationSetup } from "../../src/map-script/setup.js";
 
 const configurationDescriptor = Object.getOwnPropertyDescriptor(globalThis, "Configuration");
 const playersDescriptor = Object.getOwnPropertyDescriptor(globalThis, "Players");

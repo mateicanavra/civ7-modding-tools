@@ -1,4 +1,5 @@
-import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, mkdir, open, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import {
   assertSafeRunRequestId,
@@ -8,7 +9,6 @@ import {
   RUN_GENERATION_MANIFEST_FILE,
   type StudioRunGenerationManifest,
   type StudioRunGenerationManifestInput,
-  type StudioRunGenerationManifestReference,
 } from "@civ7/studio-run-workspace";
 
 /** Resolve one request under the storage root selected at host composition. */
@@ -27,6 +27,37 @@ export function studioRunWorkspacePaths(
   };
 }
 
+/** Never create the request through a redirected workspace ancestor. */
+async function ensureWorkspace(path: string): Promise<void> {
+  const entry = await lstat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (!entry) {
+    await ensureWorkspace(dirname(path));
+    await mkdir(path, { mode: 0o700 });
+  } else if (!entry.isDirectory() || (await realpath(path)) !== path) {
+    throw new Error("Expected a real run workspace directory.");
+  }
+}
+
+export async function bindRunDirectory(path: string) {
+  const original = await lstat(path, { bigint: true });
+  if (!original.isDirectory() || (original.mode & 0o077n) !== 0n || (await realpath(path)) !== path)
+    throw new Error("Expected a private request workspace directory.");
+  return async () => {
+    const current = await lstat(path, { bigint: true });
+    if (
+      !current.isDirectory() ||
+      current.dev !== original.dev ||
+      current.ino !== original.ino ||
+      (current.mode & 0o077n) !== 0n ||
+      (await realpath(path)) !== path
+    )
+      throw new Error("Run workspace was replaced.");
+  };
+}
+
 /** Snapshot before yielding, then create the request's evidence exactly once. */
 export async function writeStudioRunGenerationManifest(
   args: Readonly<{
@@ -34,38 +65,60 @@ export async function writeStudioRunGenerationManifest(
     workspaceRoot: string;
     signal?: AbortSignal;
   }>
-): Promise<StudioRunGenerationManifestReference> {
+) {
   args.signal?.throwIfAborted();
   const paths = studioRunWorkspacePaths(args.manifestInput.requestId, args);
   const { reference, text } = prepareStudioRunManifestFile(args.manifestInput);
-  await mkdir(paths.workspaceRoot, { recursive: true, mode: 0o700 });
-  if (!(await lstat(paths.workspaceRoot)).isDirectory()) {
-    throw new Error("Expected a real run workspace directory.");
-  }
-  await mkdir(paths.requestRoot, { recursive: true, mode: 0o700 });
-  if (!(await lstat(paths.requestRoot)).isDirectory()) {
-    throw new Error("Expected a real request workspace directory.");
-  }
-  await writeFile(paths.generationManifestPath, text, {
+  await ensureWorkspace(paths.workspaceRoot);
+  args.signal?.throwIfAborted();
+  await mkdir(paths.requestRoot, { mode: 0o700 }).catch((cause) => {
+    throw new Error("Cannot create a fresh request workspace.", { cause });
+  });
+  const checkRoot = await bindRunDirectory(paths.requestRoot);
+  const path = paths.generationManifestPath;
+  await writeFile(path, text, {
     encoding: "utf8",
     flag: "wx",
     mode: 0o600,
     signal: args.signal,
   });
-  return { path: paths.generationManifestPath, ...reference };
+  async function read() {
+    await checkRoot();
+    return readStudioRunGenerationManifest(path, text);
+  }
+  await read();
+  return { path, ...reference, read };
 }
 
 /** Read only the supplied request's manifest, never a sibling or a link. */
 export async function readStudioRunGenerationManifest(
-  path: string
+  path: string,
+  expectedText?: string
 ): Promise<StudioRunGenerationManifest> {
   const requestRoot = dirname(path);
+  const info = await lstat(path, { bigint: true });
   if (
     basename(path) !== RUN_GENERATION_MANIFEST_FILE ||
-    !(await lstat(requestRoot)).isDirectory() ||
-    !(await lstat(path)).isFile()
-  ) {
+    (await realpath(requestRoot)) !== requestRoot ||
+    !info.isFile() ||
+    info.nlink !== 1n
+  )
     throw new Error("Expected the generation manifest file in its request workspace.");
+  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const file = await handle.stat({ bigint: true });
+    if (
+      file.dev !== info.dev ||
+      file.ino !== info.ino ||
+      file.nlink !== 1n ||
+      (file.mode & 0o077n) !== 0n
+    )
+      throw new Error("Expected a private manifest in the request workspace.");
+    const bytes = await handle.readFile();
+    if (expectedText !== undefined && !bytes.equals(Buffer.from(expectedText)))
+      throw new Error("Run generation input changed after admission.");
+    return parseStudioRunManifestFile(bytes.toString("utf8"), basename(requestRoot));
+  } finally {
+    await handle.close();
   }
-  return parseStudioRunManifestFile(await readFile(path, "utf8"), basename(requestRoot));
 }

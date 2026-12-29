@@ -7,6 +7,7 @@ import {
   type GeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
 import type { CatalogRevision } from "@civ7/studio-run-workspace";
+import { buildSwooperCatalogModFilePlan } from "@swooper/map-realization";
 import {
   admitMapConfigCatalogIds,
   fileNameForConfigId,
@@ -15,13 +16,7 @@ import {
   projectSwooperMapConfigCatalog,
 } from "@swooper/swooper-physics/authoring";
 import type { ValidatedMapConfig } from "@swooper/swooper-physics/standard/map-config";
-import {
-  buildSwooperCatalogModFilePlan,
-  catalogStagingDirectory,
-  renderSwooperCatalogMapSource,
-  savedMapRevision,
-} from "./runtime/file-plan.js";
-import { bundleCiv7MapScript } from "./runtime/map-script/compiler.js";
+import { catalogStagingDirectory, savedMapRevision } from "./runtime/file-plan.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -121,17 +116,7 @@ async function main(): Promise<void> {
         saved,
       })
     : projectSwooperMapConfigCatalog();
-  const mapScripts = await Promise.all(
-    configs.map(async (config) => ({
-      configId: config.canonicalConfig.id,
-      content: await bundleCiv7MapScript({
-        source: renderSwooperCatalogMapSource(config),
-        sourceName: `${config.canonicalConfig.id}.ts`,
-        appRoot,
-      }),
-    }))
-  );
-  const plan = buildSwooperCatalogModFilePlan({ configs, mapScripts });
+  const plan = buildSwooperCatalogModFilePlan({ configs });
   await stageCatalog(appRoot, plan, studioDeploy, saved);
 
   console.log(

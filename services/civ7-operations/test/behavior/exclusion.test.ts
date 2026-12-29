@@ -132,6 +132,84 @@ test("caller abort never releases the autoplay owner or schedules a second write
   await shutdown();
 });
 
+test("cancellation during installed readback cannot erase promotion", async () => {
+  const { realization, client, calls } = fixture();
+  const promoted = barrier(),
+    resume = barrier();
+  const deploy = realization.deployTemporary;
+  realization.deployTemporary = async (...args) => {
+    const installed = await deploy(...args);
+    promoted.open();
+    await resume.wait;
+    return installed;
+  };
+  const { requestId } = await client.runInGame.start(run);
+  await promoted.wait;
+  await client.runInGame.cancel({ requestId });
+  resume.open();
+  const receipt = await until(
+    () => client.runInGame.status({ requestId }),
+    (r) => r.status !== "running"
+  );
+  expect(receipt).toMatchObject({
+    status: "uncertain",
+    safeFailureCategory: "deployment",
+    recoveryActions: ["copy-diagnostics", "retry-status"],
+  });
+  expect(calls).not.toContain("launch");
+  expect(calls.filter((c) => c === "temporary" || c === "cleanup" || c === "release")).toEqual([
+    "temporary",
+    "cleanup",
+    "release",
+  ]);
+});
+
+test("cancelling during preparation prevents launch and retains the verified installation privately", async () => {
+  const { host, client, calls, disk, boot } = fixture();
+  const preparing = barrier();
+  const resume = barrier();
+  const prepare = host.observation.prepare;
+  const installations: Parameters<typeof prepare>[0]["installation"][] = [];
+  host.observation.prepare = async (options) => {
+    installations.push(structuredClone(options.installation));
+    preparing.open();
+    await resume.wait;
+    return prepare(options);
+  };
+  const { requestId, diagnosticsId } = await client.runInGame.start(run);
+  await preparing.wait;
+  try {
+    expect((await client.runInGame.cancel({ requestId })).status).toBe("running");
+    expect(calls).not.toContain("release");
+  } finally {
+    resume.open();
+  }
+  const receipt = await until(
+    () => client.runInGame.status({ requestId }),
+    (v) => v.status !== "running"
+  );
+  expect(receipt.status).toBe("cancelled");
+  expect(calls).not.toContain("launch");
+  expect(calls.filter((c) => ["temporary", "cleanup", "release"].includes(c))).toEqual([
+    "temporary",
+    "cleanup",
+    "release",
+  ]);
+  const record = disk.get("run-in-game/" + requestId);
+  expect(installations).toHaveLength(1);
+  const [verified] = installations;
+  if (!record || !verified) throw new Error("Missing verified installation or terminal record");
+  expect(JSON.parse(record.content).sections).toEqual({
+    correlation: verified.correlation,
+    materialization: verified.materialization,
+  });
+  const recovered = boot()().runInGame;
+  expect(await recovered.status({ requestId })).toEqual(receipt);
+  const detail = await recovered.diagnostics({ diagnosticsId });
+  expect(detail.ok && detail.diagnostics.sections).toEqual({ operation: receipt });
+  expect(JSON.stringify(receipt)).not.toContain("script-hash");
+});
+
 test("late cancel after launch cannot replace uncertain dispatch with cancellation", async () => {
   const { host, client, calls } = fixture();
   const pending = barrier(),
@@ -176,9 +254,9 @@ test("successive Save and Run installations use only their own live acquisition"
             events.push((released ? "stale " : "stable ") + label);
             return realization.deployStable(revision);
           },
-          async deployTemporary(generated, signal) {
+          async deployTemporary(...args) {
             events.push((released ? "stale " : "temporary ") + label);
-            return realization.deployTemporary(generated, signal);
+            return realization.deployTemporary(...args);
           },
         },
         async release() {

@@ -1,13 +1,12 @@
 ---
 level: error
 ---
-# Restrict base-standard imports to map scripts
+# Keep official imports inside the embedded Swooper adapter
 
-Only the game loads `/base-standard/` modules. Keep these imports inside
-the map-script runtime of a map release. Generated `@civ7/game-api` declarations
-record the game surface but do not run it. Habitat excludes generated
-sources before running Grit. Grit receives absolute paths. A matching map
-runtime nested inside another source or test tree is not a release app.
+Only the game resolves these modules. The host renderer and both
+producers consume the program as bytes. Grit receives absolute paths
+and skips generated game declarations. A nested copy of the package
+inside another project cannot acquire the adapter's permission.
 
 ```grit
 language js(typescript)
@@ -18,12 +17,13 @@ or {
   `export { $exports } from $source`,
   `export type { $exports } from $source`,
   `export * from $source`,
-  `import($source)`
+  `import($source)`,
+  `require($source)`
 } where {
   $source <: r".*/base-standard/.+",
   or {
-    ! $filename <: r"^(?:.*/)?apps/[^/]+-map-mod/src/runtime/map-script/.*\.tsx?$",
-    $filename <: r"^(?:.*/)?(?:apps|packages|plugins)/.+/(?:src|test|tools)/(?:.*/)?apps/.*"
+    ! $filename <: r"^(?:.*/)?packages/swooper-map-realization/src/map-script/adapter\.ts$",
+    $filename <: r"^(?:.*/)?(?:apps|packages|plugins|services|resources)/.+/(?:src|test|tools)/(?:.*/)?packages/.*"
   }
 }
 ```
@@ -83,7 +83,7 @@ await import("/base-standard/maps/map-globals.js");
 ## Ignores fixture
 
 ```typescript
-// @filename: apps/example-map-mod/src/runtime/map-script/demo.ts
+// @filename: packages/swooper-map-realization/src/map-script/adapter.ts
 import "/base-standard/maps/map-globals.js";
 
 // @filename: plugins/cli/topics/example/test/commands/example/runtime.test.ts

@@ -138,6 +138,8 @@ function resolveDestination(dir: string): string {
 }
 
 export interface Installation {
+  /** Confirm the original claim and Mods destination after an asynchronous readback. */
+  assertOwned(): void;
   deploy(options: Omit<DeployOptions, "modsDir">): DeployResult;
   release(): void;
 }
@@ -194,6 +196,7 @@ function claimInstallation(modsDir: string, mods: string, existing?: ExistingDir
     }
   }
   return {
+    assertOwned: () => verifyDestination(),
     deploy(prepare: () => ReturnType<typeof prepareDeployment>) {
       if (deploying) throw new Error("This installation is busy.");
       verifyDestination();
@@ -225,6 +228,7 @@ export function tryAcquireInstallation(
   const claim = claimInstallation(modsDir, mods, options?.requireExisting);
   if (!claim) return undefined;
   return {
+    assertOwned: claim.assertOwned,
     deploy: (options) => claim.deploy(() => prepareDeployment(options, modsDir, mods)),
     release: claim.release,
   };

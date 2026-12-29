@@ -26,10 +26,11 @@ export async function executeRun(
   const { signal } = writer.abort;
   const { realization } = writer.installation;
   let generated: GeneratedRun | undefined;
+  let unverifiedPromotion = false;
   let category: Failure = "artifact-generation";
   let sections: Record<string, unknown> = {};
   const failed = (safeFailureCategory: Failure): RunReceipt =>
-    writer.sent
+    writer.sent || unverifiedPromotion
       ? {
           ...base,
           status: "uncertain",
@@ -73,11 +74,14 @@ export async function executeRun(
     if (!matches(expected, generated.correlation)) throw new Error("Uncorrelated generation");
     category = "deployment";
     await progress("deploying");
-    const installation = await realization.deployTemporary(generated, signal);
+    const installation = await realization.deployTemporary(generated, signal, () => {
+      unverifiedPromotion = true;
+    });
     signal.throwIfAborted();
     category = "attribution";
     if (!verifiedInstall(expected, generated, installation))
       throw new Error("Unverified installation");
+    unverifiedPromotion = false;
     sections = { ...sections, materialization: installation.materialization };
     category = "runtime-control";
     const session = await observation.prepare({ launchEnvelope, installation });
@@ -103,7 +107,7 @@ export async function executeRun(
     }
   } catch {
     receipt =
-      signal.aborted && !writer.sent
+      signal.aborted && !writer.sent && !unverifiedPromotion
         ? {
             ...base,
             status: "cancelled",

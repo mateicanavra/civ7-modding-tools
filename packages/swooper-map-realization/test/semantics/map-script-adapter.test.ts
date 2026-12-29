@@ -57,8 +57,8 @@ type AddDiscovery = (
 type DiscoveryRuntime = { addDiscovery?: AddDiscovery };
 
 let runOfficialDiscoveryGenerator: OfficialDiscoveryGenerator = () => {};
-let Civ7AdapterCtor: typeof import("../../src/runtime/map-script/adapter.js").Civ7Adapter;
-let queryCiv7ResourceRequirementForAge: typeof import("../../src/runtime/map-script/adapter.js").queryCiv7ResourceRequirementForAge;
+let Civ7AdapterCtor: typeof import("../../src/map-script/adapter.js").Civ7Adapter;
+let queryCiv7ResourceRequirementForAge: typeof import("../../src/map-script/adapter.js").queryCiv7ResourceRequirementForAge;
 
 mock.module("/base-standard/maps/discovery-generator.js", () => ({
   generateDiscoveries: (
@@ -71,7 +71,7 @@ mock.module("/base-standard/maps/discovery-generator.js", () => ({
 
 beforeAll(async () => {
   ({ Civ7Adapter: Civ7AdapterCtor, queryCiv7ResourceRequirementForAge } = await import(
-    "../../src/runtime/map-script/adapter.js"
+    "../../src/map-script/adapter.js"
   ));
 });
 

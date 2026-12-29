@@ -246,19 +246,33 @@ test("two markers referring to one payload cannot establish independent observat
   expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
 });
 
-test("reject an unverified installed tree before starting the game", async () => {
-  const { realization, client, calls } = fixture();
-  const install = realization.deployTemporary;
-  realization.deployTemporary = async (...args) => {
-    const actual = await install(...args);
-    return { ...actual, materialization: { ...actual.materialization, envelopeHash: "retired" } };
-  };
-  const { requestId } = await client.runInGame.start(run);
-  const receipt = await until(
-    () => client.runInGame.status({ requestId }),
-    (r) => r.status !== "running"
-  );
-  expect(receipt).toMatchObject({ status: "failed", safeFailureCategory: "attribution" });
-  expect(calls).not.toContain("launch");
-  expect(calls).toContain("cleanup");
-});
+for (const change of ["root", "retired field", "readback failure"]) {
+  test("withhold Run after promotion with unverified " + change, async () => {
+    const { realization, client, calls, boot } = fixture();
+    const install = realization.deployTemporary;
+    realization.deployTemporary = async (...args) => {
+      const actual = await install(...args);
+      if (change === "readback failure") throw new Error("Lost installation claim");
+      const drift =
+        change === "root" ? { generatedModRoot: "other-request" } : { envelopeHash: "retired" };
+      return { ...actual, materialization: { ...actual.materialization, ...drift } };
+    };
+    const { requestId } = await client.runInGame.start(run);
+    const receipt = await until(
+      () => client.runInGame.status({ requestId }),
+      (r) => r.status !== "running"
+    );
+    expect(receipt).toMatchObject({
+      status: "uncertain",
+      safeFailureCategory: change === "readback failure" ? "deployment" : "attribution",
+      recoveryActions: ["copy-diagnostics", "retry-status"],
+    });
+    expect(await boot()().runInGame.status({ requestId })).toEqual(receipt);
+    expect(calls).not.toContain("launch");
+    expect(calls.filter((c) => c === "temporary" || c === "cleanup" || c === "release")).toEqual([
+      "temporary",
+      "cleanup",
+      "release",
+    ]);
+  });
+}

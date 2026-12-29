@@ -1,7 +1,7 @@
 import { CIV7_GAME_RANDOM_SEED_PARAMETER_DESCRIPTOR } from "@civ7/map-policy/setup";
 import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
 import { sha256Hex, stableStringify } from "@swooper/mapgen-core/trace";
-import type { Civ7Adapter } from "../../src/runtime/map-script/adapter.js";
+import type { Civ7Adapter } from "../../src/map-script/adapter.js";
 
 export const FULL_MAP_RIVER_PROBE_ATLASES = [
   "full-map-observe",

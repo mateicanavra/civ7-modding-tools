@@ -158,8 +158,10 @@ export function fixture() {
         },
       };
     },
-    async deployTemporary(generated) {
+    async deployTemporary(generated, signal, onPromotion) {
+      signal.throwIfAborted();
       calls.push("temporary");
+      onPromotion?.();
       return installation(generated);
     },
   };

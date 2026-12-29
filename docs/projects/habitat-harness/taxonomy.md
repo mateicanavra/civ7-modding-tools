@@ -24,10 +24,11 @@ Two enforcement planes — do not conflate them:
 | `kind:sdk` | Runtime-neutral high-level authoring and builder APIs for mod generation; owns no Civ7 map-script execution surface | `packages/sdk/AGENTS.md`; Habitat `preserve_civ7_sdk_runtime_neutrality` |
 | `kind:engine` | Pure TS engine/domain logic (no Civ7 runtime values, no engine globals) | Habitat `mapgen-core-runtime-civ7`; normalization guardrail G3 |
 | `kind:mapgen-tool` | Reusable Node/Bun MapGen development capabilities over neutral engine and library contracts | `docs/projects/engine-refactor-v1/package-ownership-migration.md` |
-| `kind:adapter` | Reusable runtime-free boundary contracts, static metadata, and deterministic test doubles; concrete engine lowering belongs to a qualified realization app | `packages/civ7-adapter/AGENTS.md`; Habitat `require_civ7_adapter_package_topology` |
+| `kind:adapter` | Reusable runtime-free boundary contracts, static metadata, and deterministic test doubles; the private Swooper game program owns concrete engine lowering | `packages/civ7-adapter/AGENTS.md`; Habitat `require_civ7_adapter_package_topology` |
 | `type:service` | Semantic operations over ready capabilities, not provider acquisition. `role:servicepackage` marks the service package; it confers no import rights. | `services/*/AGENTS.md`; Habitat `service@7` |
 | `role:play` | Actor decisions and reconciliation over a supplied Controller port | `services/civ7-play/AGENTS.md` |
 | `role:civ7-operations` | Admission, cancellation, operation records and reconciliation over supplied clients | `services/civ7-operations/AGENTS.md` |
+| `role:swooper-map-realization` | Builds a private game program and renders plans from supplied inputs | `packages/swooper-map-realization` |
 | `role:controller-binding` | Host link over an app-supplied transport | `packages/civ7-controller-link/src/index.ts` |
 | `role:controller-wire` | Shared closed data and codec for the Controller and its callers | `packages/civ7-controller-wire/AGENTS.md` |
 | `role:official-api` | Generated official declarations and catalog | `packages/civ7-game-api/AGENTS.md` |
@@ -131,6 +132,7 @@ projects in the Civ7 graph.
 | civ7-mod-install | `packages/civ7-mod-install` | `kind:library` |
 | plugin-graph | `packages/civ7-xml-graph` | `kind:library` |
 | plugin-mods | `packages/plugin-mods` | `kind:plugin` |
+| swooper-map-realization | `packages/swooper-map-realization` | `role:swooper-map-realization` |
 | swooper-physics | `packages/swooper-physics` | `kind:mod` |
 | swooper-physics-mod | `apps/swooper-physics-map-mod` | `kind:app` |
 | mod-dacia | `apps/dacia-civ-mod` | `kind:app` |
@@ -151,8 +153,9 @@ owned by their Grit/file-layer rules.
 | `runtime:civ7-v8` | `runtime:civ7-v8` | workspace dependencies stay in the isolate; npm admission is further constrained by role |
 | `role:official-api` | none | generated official API is a leaf |
 | `role:controller-wire` | none | codec stays independent of both endpoints |
+| `role:swooper-map-realization` | `kind:mod`, `kind:engine`, `kind:adapter`, `kind:library`, `kind:plugin` | The renderer uses the public Swooper definition, engine, adapter contracts, policy and file-plan types. Only its private adapter imports official map modules. |
 | `role:controller-binding` | `role:controller-wire` | host transport is supplied, not acquired |
-| `kind:adapter` | `kind:library` | reusable adapter contracts and test doubles depend only on leaf policy/value libraries; qualified apps own concrete engine lowering |
+| `kind:adapter` | `kind:library` | reusable adapter contracts and test doubles depend only on leaf policy/value libraries; the qualified game program owns concrete engine lowering |
 | `kind:engine` | `kind:adapter`, `kind:library` | core purity: mapgen-core sees adapter *types* only, never runtime values (`mapgen-core-runtime-civ7`, G3) |
 | `kind:mapgen-tool` | `kind:engine`, `kind:library` | neutral execution and projection stay independent of live game access |
 | `kind:plugin` | `kind:plugin`, `kind:library` | plugins stay leaf-local (`cli/AGENTS.md`) |
@@ -177,6 +180,13 @@ owned by their Grit/file-layer rules.
 | `layer:service-module` | `layer:service-shell`, `layer:service-model`, `layer:resource-provider` | modules use the service implementer seam, shared service model, and runtime resources; module-local `model/` trees stay inside their owning module project, while sibling module imports are red because `layer:service-module` cannot depend on `layer:service-module` |
 | `layer:service-model` | `layer:service-model`, `layer:resource-provider` | service-wide facts, DTOs, and read models may reuse resource contracts but do not import module internals |
 | `layer:resource-provider` | `layer:resource-provider`, `layer:service-model` | runtime providers may consume shared service model facts but must not import service module internals |
+
+Only `civ7-daemon` and `swooper-physics-mod` can also depend on
+`role:swooper-map-realization` from their source and tests. Both resolve
+the emitted public renderer. The release stages the catalog and the daemon
+materializes a Run. Neither producer imports the other or loads the game
+program on the host. The generated official declarations retain their
+type-only module references.
 
 The same constraints apply to test imports and production imports. A
 dependency's classification in `package.json` does not grant import rights.

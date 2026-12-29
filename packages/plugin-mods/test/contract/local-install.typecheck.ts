@@ -15,6 +15,9 @@ const result: DeployResult = deployMod({ inputDir, modId: "example", modsDir });
 const installed: string = result.targetDir;
 const claim: Installation | undefined = tryAcquireInstallation(modsDir);
 if (claim) {
+  claim.assertOwned();
+  // @ts-expect-error Readback must always check the original destination.
+  claim.assertOwned("restore");
   const receipt: DeployResult = claim.deploy({ inputDir, modId: "example" });
   // @ts-expect-error Only the claimed destination may be deployed to.
   claim.deploy({ inputDir, modId: "example", modsDir });

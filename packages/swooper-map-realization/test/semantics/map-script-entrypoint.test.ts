@@ -6,14 +6,14 @@ import { build } from "esbuild";
 import {
   civ7MapScriptTextEncoderBanner,
   civ7TypeBoxCompatibilityPlugin,
-} from "../../src/runtime/map-script/compiler.js";
+} from "../../src/tools/compiler.js";
 
 const mapContextProbe = {
   adapterCreationCount: 0,
   onCreate: null as (() => void) | null,
 };
 
-mock.module("../../src/runtime/map-script/adapter.js", () => {
+mock.module("../../src/map-script/adapter.js", () => {
   return {
     createCiv7Adapter: () => {
       mapContextProbe.adapterCreationCount += 1;
@@ -53,7 +53,7 @@ import {
 } from "@swooper/mapgen-core/lib/log";
 import { withMapContextExecutionForTest } from "@swooper/mapgen-core/testing";
 
-const { createMap } = await import("../../src/runtime/map-script/entrypoint.js");
+const { createMap } = await import("../../src/map-script/entrypoint.js");
 
 const MAP_SEA_LEVEL_OPTION = descriptorById(CIV7_MAP_OPTION_DESCRIPTORS, "MapSeaLevel");
 const RULESET_OPTION = descriptorById(CIV7_GAME_OPTION_DESCRIPTORS, "Ruleset");

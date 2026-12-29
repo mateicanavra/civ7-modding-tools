@@ -33,9 +33,11 @@ export function verifiedInstall(
     !generated.generatedModDigest ||
     installed.deployedModDigest !== generated.generatedModDigest ||
     m.generatedModDigest !== generated.generatedModDigest ||
+    !Number.isSafeInteger(generated.generatedModFileCount) ||
     generated.generatedModFileCount < 1 ||
     m.generatedModFileCount !== generated.generatedModFileCount ||
-    !m.generatedModRoot ||
+    !generated.generatedModRoot ||
+    m.generatedModRoot !== generated.generatedModRoot ||
     m.mapRowId !== STUDIO_RUN_MAP_ROW_ID ||
     m.mapScript !== "{" + STUDIO_RUN_MOD_ID + "}/" + STUDIO_RUN_MAP_SCRIPT_PATH ||
     m.runArtifactId !== expected.runArtifactId ||

@@ -8,15 +8,21 @@
     "@civ7/local-api": "workspace:*",
     "@civ7/operations": "workspace:*",
     "@civ7/play": "workspace:*",
+    "@civ7/plugin-files": "workspace:*",
     "@civ7/plugin-mods": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
     "@civ7/tuner": "workspace:*",
     "@habitat-ai/sdk": "0.38.0",
+    "@swooper/map-realization": "workspace:*",
     "@swooper/mapgen-config": "workspace:*",
     "@swooper/mapgen-core": "workspace:*",
     "@swooper/swooper-physics": "workspace:*",
     "effect": "4.2.2",
     "elysia": "1.4.34",
     "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@civ7/map-policy": "workspace:*",
+    "fast-xml-parser": "^5.3.3"
   }
 }

@@ -56,6 +56,7 @@ packages/
   civ7-map-policy/             generated map policy
   mapgen-*/                    portable authoring and execution substrate
   swooper-physics/             portable Swooper product definition
+  swooper-map-realization/     game program and supplied-input file plans
   civ7-mod-format/             pure payload and manifest rendering
   civ7-mod-install/            pure planning, validation, digest, receipt data
 
@@ -77,7 +78,7 @@ plugins/
 
 apps/
   civ7-controller-mod/         realm entry and bundle; verify loading separately
-  swooper-physics-map-mod/     Swooper Civ7 realization
+  swooper-physics-map-mod/     catalog build and release delivery
   cli/                         local composition and command host
   mapgen-studio/               web entry and asset delivery
   civ7-daemon/                 Local API, provider and service composition
@@ -191,7 +192,8 @@ See [caller and bypass checks](habitat-migration-design.md#application-boundarie
 | Civ 7 Operations | Controller | Planned typed game call via the host | Keep Run unavailable until the observed game can be attributed to that launch. |
 | CLI/API plugin | Services | Caller projection | May translate and compose, never write owner state directly |
 | Workflow | Public service clients | Durable orchestration | Admitted only when work crosses request/process lifetime |
-| Swooper realization app | Swooper definition | Product realization | The definition supplies authored choices. The app supplies game effects. |
+| Swooper map realization | Swooper definition | Product realization | The renderer takes admitted content and returns a file plan. Its private build compiles the game program, not a second recipe. |
+| Swooper mod app and Civ 7 daemon | Swooper map realization | Separate producers | The app stages the catalog. The daemon renders a temporary draft without calling the app. Neither host runs embedded game code. |
 
 ## Civ7 V8 Runtime Closure
 
@@ -287,23 +289,30 @@ then they are explicit qualified app effects, never controller operations.
 ## MapGen Realization Chains
 
 ```text
-portable Swooper definition
-  -> deterministic MapGen execution and evidence
-  -> Swooper realization app
-  -> generated mod artifact
-  -> install receipt
-  -> Civ7 loader and live proof
+Swooper definition -> headless adapter -> deterministic preview evidence
+Swooper definition -> private game entry and adapter -> one compiled program
+
+Release app -> selected catalog -> catalog plan -> stable mod
+  -> install receipt -> Civ7 loader and live proof
 
 Save submission -> Local API -> Civ 7 Operations admission under the writer
   -> daemon writes the canonical source
   -> Swooper app stages the stable catalog for that revision
   -> daemon rechecks the saved bytes and installs under its claim
   -> Operations records the result -> Local API
+
+Admitted Run -> daemon rereads the request manifest -> temporary plan
+  -> stage and verify -> install beside the stable mod -> verify installed files
+  -> separate selection, launch and first-load evidence -> Operations
 ```
 
 Civ 7 Operations owns operation intent, order, state, cancellation, adoption,
 retention, and reconciliation. It does not own portable configuration,
 filesystem mechanics, controller semantics, or Studio transport.
+
+The two plans use the same emitted game program. The catalog uses native
+seed selection. The temporary script carries the request's calculation
+seed and correlation. A matching seed is not a launch receipt.
 
 Standalone deployment claims its own installation. During Save the daemon
 holds the claim and invokes only the build. Run uses a separate temporary

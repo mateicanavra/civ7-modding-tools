@@ -55,6 +55,16 @@ const depConstraints = [
     allowedExternalImports: ["typebox", "typebox/value"],
   },
   { sourceTag: "role:controller-binding", onlyDependOnLibsWithTags: ["role:controller-wire"] },
+  {
+    sourceTag: "role:swooper-map-realization",
+    onlyDependOnLibsWithTags: [
+      "kind:mod",
+      "kind:engine",
+      "kind:adapter",
+      "kind:library",
+      "kind:plugin",
+    ],
+  },
   { sourceTag: "kind:adapter", onlyDependOnLibsWithTags: ["kind:library"] },
   { sourceTag: "kind:engine", onlyDependOnLibsWithTags: ["kind:adapter", "kind:library"] },
   {
@@ -202,7 +212,6 @@ const depConstraints = [
 ];
 
 const allow = [
-  "/base-standard/**",
   "./model/**",
   "./nx-plugin.ts",
   "./providers/**",
@@ -213,7 +222,21 @@ const allow = [
   "../../rules/**",
 ];
 
-function boundaries(...virtualModules) {
+// Only these two producers extend the normal app boundary. Adding the role
+// to kind:app globally would let Studio and the CLI import the renderer too.
+const mapProducerConstraints = depConstraints.map((constraint) =>
+  constraint.sourceTag === "kind:app"
+    ? {
+        ...constraint,
+        onlyDependOnLibsWithTags: [
+          ...constraint.onlyDependOnLibsWithTags,
+          "role:swooper-map-realization",
+        ],
+      }
+    : constraint
+);
+
+function boundaries(constraints = depConstraints, ...virtualModules) {
   return {
     "@nx/enforce-module-boundaries": [
       "error",
@@ -222,7 +245,7 @@ function boundaries(...virtualModules) {
         // Habitat checks same-project imports. Nx owns the project graph.
         allowCircularSelfDependency: true,
         allow: [...allow, ...virtualModules],
-        depConstraints,
+        depConstraints: constraints,
       },
     ],
   };
@@ -261,13 +284,30 @@ export default [
     rules: boundaries(),
   },
   {
+    files: [
+      "apps/civ7-daemon/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+      "apps/swooper-physics-map-mod/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+    ],
+    rules: boundaries(mapProducerConstraints),
+  },
+  {
+    files: ["packages/swooper-map-realization/src/map-script/adapter.ts"],
+    rules: boundaries(depConstraints, "/base-standard/**"),
+  },
+  {
     // The Controller uses the official type; only its UI mod realizes the module.
     // Nx interprets non-glob entries in allow as regular expressions.
     files: ["services/civ7-controller/src/**/*.ts", "apps/civ7-controller-mod/src/**/*.ts"],
-    rules: boundaries("^/core/ui/context-manager/context-manager\\.js$"),
+    rules: boundaries(depConstraints, "^/core/ui/context-manager/context-manager\\.js$"),
   },
   {
     files: ["packages/civ7-game-api/src/generated/**/*.d.ts"],
-    rules: boundaries("/core/**", "^solid-js$", "^solid-js/jsx-runtime$"),
+    rules: boundaries(
+      depConstraints,
+      "/base-standard/**",
+      "/core/**",
+      "^solid-js$",
+      "^solid-js/jsx-runtime$"
+    ),
   },
 ];

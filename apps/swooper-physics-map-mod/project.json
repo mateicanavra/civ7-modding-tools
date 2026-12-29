@@ -5,39 +5,50 @@
   "targets": {
     "verify:river-contract-probe-live": {
       "command": "bun ./test/live/studio-run-in-game.live.test.ts",
-      "dependsOn": [{ "target": "build", "projects": ["civ7-local-api"] }],
-      "cache": false,
-      "options": { "cwd": "apps/swooper-physics-map-mod" }
-    },
-    "build:river-contract-probe": {
-      "command": "bun ./test/runtime/river-contract-probe.fixture.ts",
       "dependsOn": [
-        { "target": "build", "projects": ["mapgen-core", "plugin-files", "swooper-physics"] }
+        {
+          "target": "build",
+          "projects": ["civ7-local-api"]
+        }
       ],
-      "outputs": ["{projectRoot}/dist/river-contract-probe/**"],
       "cache": false,
-      "options": { "cwd": "apps/swooper-physics-map-mod" }
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
     },
     "verify:elevation-contract-probe-live": {
       "command": "bun ./test/live/studio-run-in-game.live.test.ts",
       "dependsOn": [
-        "build:elevation-contract-probe",
-        { "target": "build", "projects": ["civ7-local-api"] }
+        {
+          "projects": ["swooper-map-realization"],
+          "target": "build:elevation-contract-probe"
+        },
+        {
+          "target": "build",
+          "projects": ["civ7-local-api"]
+        }
       ],
       "cache": false,
-      "options": { "cwd": "apps/swooper-physics-map-mod" }
-    },
-    "build:elevation-contract-probe": {
-      "command": "bun ./test/runtime/elevation-contract-probe.fixture.ts elevation-native-1018-v1",
-      "dependsOn": [{ "target": "build", "projects": ["mapgen-core", "plugin-files"] }],
-      "outputs": ["{projectRoot}/dist/elevation-contract-probe/**"],
-      "cache": false,
-      "options": { "cwd": "apps/swooper-physics-map-mod" }
+      "options": {
+        "cwd": "apps/swooper-physics-map-mod"
+      }
     },
     "build": {
       "command": "bun ./src/build.ts --release",
       "dependsOn": ["^build"],
-      "inputs": ["default", "^default"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
       "outputs": ["{projectRoot}/dist/mod/**", "{projectRoot}/dist/mod.json"],
       "options": {
         "cwd": "apps/swooper-physics-map-mod"
@@ -85,6 +96,15 @@
       "inputs": [
         "default",
         "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        },
         "{workspaceRoot}/vitest.config.ts",
         {
           "env": "SWOOPER_TEST_MAP_SIZE"
@@ -103,7 +123,19 @@
     "test:studio-run-in-game": {
       "command": "bun test ./test/runtime/map-bundle-runtime-compatibility.test.ts ./test/artifact",
       "dependsOn": ["build"],
-      "inputs": ["default", "^default"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
       "cache": true,
       "options": {
         "cwd": "apps/swooper-physics-map-mod"
@@ -120,15 +152,6 @@
     "verify:final-surface-parity": {
       "command": "bun ./test/live/final-surface-parity.live.test.ts",
       "dependsOn": ["build"],
-      "cache": false,
-      "options": {
-        "cwd": "apps/swooper-physics-map-mod"
-      }
-    },
-    "gen:run-manifest": {
-      "command": "bun ./src/run-manifest.ts",
-      "dependsOn": ["^build"],
-      "inputs": ["default", "^default", "{workspaceRoot}/packages/studio-run-workspace/src/**"],
       "cache": false,
       "options": {
         "cwd": "apps/swooper-physics-map-mod"

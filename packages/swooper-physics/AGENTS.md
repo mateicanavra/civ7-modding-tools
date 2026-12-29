@@ -8,9 +8,9 @@ Scope: `packages/swooper-physics/**`
 - Keep the public `src/authoring` entry portable. Private `src/tools` commands
   provide declaration compilation and apply file plans. The `test/semantics`
   proofs exercise the exported calculation and check the generated metadata.
-- Keep Civ7 file rendering, generated map entrypoints, deployment, request-local
-  Studio materialization, and live execution in the realization app at
-  `apps/swooper-physics-map-mod`.
+- Keep the game program and file plans in `packages/swooper-map-realization`.
+  The release app stages the catalog. The daemon writes a temporary draft
+  from an admitted request. Neither workflow belongs in the definition.
 - Keep definition-internal imports relative so the source graph remains
   self-contained under ordinary TypeScript and Nx resolution. Consumers use
   only the finite package exports in `package.json`.

@@ -68,10 +68,27 @@ describe("deployMod", () => {
       return result;
     });
     expect(() => owner.deploy({ inputDir, modId })).toThrow(/ownership changed/);
+    expect(() => owner.assertOwned()).toThrow(/ownership changed/);
     expect(() => owner.release()).toThrow(/ownership changed/);
     expect(fs.existsSync(token)).toBe(true);
     expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
     expect(fs.renameSync).toHaveBeenCalledTimes(1);
+  });
+
+  test("leaves a successor's claim and promoted files intact after losing ownership", () => {
+    const owner = tryAcquireInstallation(modsDir);
+    if (!owner) throw new Error("Missing installation claim.");
+    owner.deploy({ inputDir, modId });
+    const lock = fs.readdirSync(root).find((name) => name.endsWith(".lock"));
+    if (!lock) throw new Error("Missing installation lock.");
+    fs.renameSync(join(root, lock), join(root, "displaced"));
+    const successor = tryAcquireInstallation(modsDir);
+    if (!successor) throw new Error("Missing successor claim.");
+    expect(() => owner.assertOwned()).toThrow();
+    expect(() => owner.release()).toThrow();
+    successor.assertOwned();
+    expect(fs.readFileSync(join(target, "mod.xml"), "utf8")).toBe("payload");
+    successor.release();
   });
 
   test("does not release or reenter the same claim during a copy", async () => {

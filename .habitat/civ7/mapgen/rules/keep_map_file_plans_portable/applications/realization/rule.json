@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "keep_map_renderer_file_plans_portable",
-  "title": "Keep map artifact rendering independent of filesystem execution",
+  "title": "Keep map artifact rendering independent of file writers, game modules and build tools",
   "placement": {
     "niche": "civ7/mapgen",
     "blueprint": "_self",
@@ -10,18 +10,19 @@
   "operation": {
     "kind": "check"
   },
-  "ownerProject": "swooper-physics-mod",
+  "ownerProject": "swooper-map-realization",
   "lane": "enforced",
-  "forbids": "map definitions or plan renderers acquiring the host filesystem or Civ 7 file writer at runtime",
-  "why": "Map definitions and artifact renderers describe files. Only a command with an output root can inspect or materialize the plan.",
-  "remediate": "Return file data to the command. Use a type-only import for the plan and apply it in the command that owns the output root.",
-  "message": "Keep filesystem access in the map build or generation command.",
+  "forbids": "map definitions or plan renderers loading the host filesystem, file writer, embedded game implementation or build tools",
+  "why": "A portable map plan describes files. Its caller owns writing them. Only the build command compiles the game program, and only the game executes it.",
+  "remediate": "Return file data to the command, use type-only plan and input imports and supply the embedded program as compiled data.",
+  "message": "Keep file execution, runtime map scripts and compilation outside map planning.",
   "pathCoverage": [
     {
       "kind": "exact-path",
       "patterns": [
-        "apps/*-map-mod/src/runtime/file-plan.ts",
-        "apps/*-map-mod/src/runtime/file-plan/**/*.ts"
+        "packages/swooper-map-realization/src/index.ts",
+        "packages/swooper-map-realization/src/map-script/input.d.ts",
+        "apps/swooper-physics-map-mod/src/runtime/file-plan.ts"
       ]
     }
   ],
@@ -37,7 +38,7 @@
     "patternName": "keep_map_file_plans_portable",
     "acquisition": {
       "kind": "check",
-      "roots": ["apps"]
+      "roots": ["packages/swooper-map-realization", "apps/swooper-physics-map-mod"]
     }
   }
 }

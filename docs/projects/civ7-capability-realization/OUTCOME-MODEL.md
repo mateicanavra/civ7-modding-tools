@@ -182,14 +182,16 @@ The epoch identifies the connection, not the game, realm or boot.
 ### Map Run Operation
 
 - **Success sequence:** accepted request -> canonical config -> exact generated
-  artifact -> install receipt -> controller-assisted launch/setup -> fresh log
-  and live readback -> terminal outcome.
+  artifact -> checked installation -> unique selected script -> one accepted
+  start -> its generation and first live load verified together -> terminal outcome.
+  A later game does not inherit that result. Neither installation alone nor
+  a completed start from history proves which map is currently loaded.
 - **Refusal:** active-operation conflict, invalid config, unready controller,
   or unsupported target before effects begin.
 - **Cancellation:** accepted cancellation plus the exact phase and effects that
   completed before drain.
-- **Uncertain:** installed or launch-dispatched evidence exists, but fresh live
-  proof is insufficient.
+- **Uncertain:** promotion or dispatch may have happened, but the final effect
+  is unknown. Do not launch again to resolve a missing reply.
 - **Adoption:** a later caller receives the same owner-issued operation record;
   it does not infer status from loose files.
 

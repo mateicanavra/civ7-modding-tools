@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "enforce_swooper_map_script_only_base_standard_imports",
-  "title": "Restrict base-standard imports to map scripts",
+  "title": "Limit official map imports to the embedded Swooper adapter",
   "placement": {
     "niche": "civ7/mapgen/swooper-map-realization",
     "blueprint": "swooper-map-script-realization",
@@ -10,12 +10,12 @@
   "operation": {
     "kind": "check"
   },
-  "ownerProject": "swooper-physics-mod",
+  "ownerProject": "swooper-map-realization",
   "lane": "enforced",
-  "forbids": "runtime /base-standard/ imports outside a map release's map-script runtime",
-  "why": "Official map modules exist only inside Civ7's embedded runtime. Generated @civ7/game-api declarations are static evidence; the Swooper mod application is the sole current runtime importer.",
-  "remediate": "Move reusable contracts out of the embedded runtime and place necessary /base-standard/ calls inside the release app's src/runtime/map-script directory.",
-  "message": "Only the map release's map-script runtime may import /base-standard/ at runtime.",
+  "forbids": "official map module references outside the private Swooper adapter",
+  "why": "Only the game resolves official map modules. Both host producers consume the compiled program as data.",
+  "remediate": "Keep static game imports in packages/swooper-map-realization/src/map-script/adapter.ts. Pass portable values to host callers.",
+  "message": "Only the embedded Swooper adapter can import /base-standard/ modules.",
   "pathCoverage": [
     {
       "kind": "exact-path",

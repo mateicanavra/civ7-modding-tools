@@ -9,8 +9,8 @@ Scope: `packages/civ7-adapter/**`
   overrides and fabricated responses in `MockAdapter` for tests only.
 - It does not import Civ7 engine globals, `/base-standard/` modules, generated
   API declarations, host tooling, or a concrete runtime implementation.
-- Concrete MapGen lowering and map-script compilation belong to the deployable
-  Swooper realization app.
+- Concrete map adaptation and game script compilation belong to the private
+  game program in `packages/swooper-map-realization`.
 - Product consumers import `@civ7/adapter`. Only tests import the recording
   double from `@civ7/adapter/testing`. Keep shared simulation defaults on the
   product entry so loading them never loads the recorder.

@@ -11,7 +11,7 @@
     "build:standard": {
       "command": "tsup --config src/tools/tsup.studio-recipes.config.ts",
       "dependsOn": ["^build"],
-      "inputs": ["default", "^default"],
+      "inputs": ["default", "^default", "typescriptRuntime"],
       "outputs": [
         "{projectRoot}/dist/recipes/standard.js",
         "{projectRoot}/dist/recipes/standard-metrics.js"
