@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
+import { TextEncoder as TypeBoxEncoder } from "../../src/typebox-encoder.ts";
 
 type Enter = (request: unknown) => Promise<unknown>;
 const ping = {
@@ -69,7 +70,6 @@ function setup() {
     Game: game,
     GameContext: context,
     Autoplay: autoplay,
-    TextEncoder,
   });
   let active = false;
   let reads = 0;
@@ -98,6 +98,7 @@ function setup() {
       realm === "game" ? ["/core/ui/context-manager/context-manager.js"] : []
     );
     await script.evaluate();
+    assert.equal("TextEncoder" in sandbox, false);
     assert.equal(typeof sandbox.Civ7ControllerV1, "function");
     return sandbox.Civ7ControllerV1 as Enter;
   }
@@ -119,6 +120,25 @@ function setup() {
     },
   };
 }
+
+test("the bundle-local encoder matches UTF-8 at scalar boundaries and for lone surrogates", () => {
+  const local = new TypeBoxEncoder();
+  const native = new TextEncoder();
+  for (const text of [
+    "",
+    "Civ VII \0\x7f\x80\u07ff\u0800\ud7ff\ue000\uffff\u{10000}\u{10ffff}",
+    "\ud800A\udfff\ud800\ud800\udc00\udc00",
+  ]) {
+    assert.deepEqual(local.encode(text), native.encode(text));
+  }
+});
+
+test("both emitted modules avoid Unicode property escapes unsupported by App UI", async () => {
+  for (const file of ["ui/shell.js", "ui/game.js"]) {
+    const code = await readFile(new URL(file, artifacts), "utf8");
+    assert.equal(/\\[pP]\{/.test(code), false, file);
+  }
+});
 
 test("the emitted mod registers both UI bundles unconditionally in their own realms", async () => {
   const xml = await readFile(new URL("civ7-controller.modinfo", artifacts), "utf8");
