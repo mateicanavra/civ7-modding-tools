@@ -48,7 +48,7 @@ For live Civ7 behavior, Controller and Play are two authorities:
 services/civ7-controller inside the controller mod
   -> typed native facts and operations through the public controller client
   -> services/civ7-play: situation, check, request, reconciliation, no-repeat, next action
-  -> CLI or selected Studio API projection
+  -> CLI or Local API projection
 ```
 
 Selected Tuner access is a host-app binding concern. Window capture remains
@@ -60,24 +60,23 @@ readiness is not a reason to merge semantic owners.
 Portable truth and environment effects remain separate:
 
 ```text
-Swooper definition plugin
+Swooper definition
   -> domains, recipe, config, diagnostics, metrics, trace, visualization
   -> deterministic MapGen products
 
-Swooper definition plugin
+Swooper definition
   -> Swooper realization app's finite production targets
   -> deployable production artifact and deployment outcome
 
 Swooper public definition + pure workspace/install packages
-  -> Studio app's qualified Swooper realization adapter
-  -> ephemeral physical materialization/install receipts
-  -> MapGen-runs semantic ordering, state, reconciliation, and outcome
-  -> Studio API/web projection
+  -> daemon's Swooper realization adapter
+  -> stable Save or ephemeral Run receipts
+  -> Civ 7 Operations semantic ordering, state, reconciliation, and outcome
+  -> Local API to Studio and CLI
 ```
 
-The production realization app and Studio's ephemeral adapter are independent
-realizers. Studio does not import the production app or invoke its targets.
-MapGen-runs does not perform filesystem effects and does not own Swooper
+Keep stable Save and ephemeral Run targets separate. Studio does not import the production app or invoke its targets.
+Civ 7 Operations does not perform filesystem effects and does not own Swooper
 definition truth.
 
 ## Civ7 Qualification Tests
@@ -90,9 +89,8 @@ adds only the discriminators that are specific to Civ7:
   realm-local controller;
 - a gameplay goal, recommendation, guarded request, reconciliation, or next
   action routes to Play over the public controller client;
-- portable Swooper authorship, its production realization, Studio's ephemeral
-  realization effects, and MapGen-runs operation meaning remain four different
-  owners;
+- portable Swooper authorship, its production realization, the daemon's physical
+  effects and the service's operation decisions have separate owners;
 - a caller-facing CLI/API/web shape projects a public capability and never
   earns its fact writer, provider selection, or process lifetime.
 

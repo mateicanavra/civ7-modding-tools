@@ -99,7 +99,7 @@ docs/system/
   ARCHITECTURE.md   # Canonical architecture doc (layers, flows, monorepo)
   TESTING.md        # System-wide testing strategy
   SECURITY.md       # Security model/guidelines
-  ADR.md            # Architecture Decision Records (decisions made)
+  ADR.md            # Historical architecture decisions
   DEFERRALS.md      # Deferred work & tech debt (decisions postponed)
 
   backend/
@@ -113,7 +113,9 @@ docs/system/
 ```
 
 - `ARCHITECTURE.md`, `TESTING.md`, `SECURITY.md` are canonical, evergreen for the system domain.
-- `ADR.md` documents significant architectural decisions that have been made.
+- `ADR.md` preserves historical links. Record new decisions, facts and constraints
+  in [project Fluree memory](../AGENTS.md#project-memory-fluree). Document how
+  the resulting system works here.
 - `DEFERRALS.md` tracks intentionally deferred work with trigger conditions at the **system** scope.
 - Project-scoped deferrals live alongside the project under `docs/projects/<project>/deferrals.md`.
 - Component-specific docs (backend/frontend/…) live under subdirectories, generally lowercase.
@@ -295,7 +297,7 @@ For **evergreen** docs, decide if they are canonical or supporting:
 | Docs architecture/meta      | `docs/DOCS.md`                    | ALL‑CAPS filename           |
 | Product artifacts           | `docs/product/`                   | ALL‑CAPS filename (canonical)|
 | System-wide standards       | `docs/system/`                    | ALL‑CAPS filename (canonical)|
-| Architecture decisions      | `docs/system/ADR.md`              | ALL‑CAPS filename           |
+| Architecture decisions      | Project Fluree memory            | Include rationale and refs  |
 | Deferred work/tech debt     | `docs/system/DEFERRALS.md`        | ALL‑CAPS filename           |
 | Project deferrals           | `docs/projects/<project>/deferrals.md` | lowercase               |
 | Process & workflow policies | `docs/process/`                   | ALL‑CAPS filename (canonical)|
@@ -327,7 +329,7 @@ If this overview exceeds ~300 lines or you find yourself adding a major subsyste
 (e.g., [component-specific examples]), consider:
 1. Splitting that subsystem into its own doc (e.g., `subsystem.md`)
 2. Creating a dedicated `architecture.md` if structural decisions need deep explanation
-3. Adding an ADR entry in `docs/system/ADR.md` if trade-offs were evaluated
+3. Logging the decision and trade-offs in project Fluree memory
 
 Keep this overview focused on orientation ("how to work here") rather than deep dives.
 -->
@@ -336,7 +338,7 @@ Keep this overview focused on orientation ("how to work here") rather than deep 
 **Triggers for splitting:**
 - Overview exceeds ~300 lines
 - A subsystem is complex enough to need dedicated onboarding
-- You're documenting trade-offs between alternatives (ADR territory)
+- You're recording a decision between alternatives (use project Fluree memory)
 - New contributors consistently need more context than the overview provides
 
 **Keep overviews unified when:**

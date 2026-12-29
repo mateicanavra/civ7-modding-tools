@@ -25,9 +25,9 @@
   deterministic products.
 - A matching production realization app owns its own build/deploy outcome,
   qualified engine/host effects, and deployment/loader/live proof.
-- The Studio app's Swooper realization adapter is a separate ephemeral
-  realizer. It consumes the public definition plus pure workspace/install
-  packages and returns exact physical receipts.
+- The daemon stages the selected revision and installs under its claim.
+  Keep the stable Save target separate from the ephemeral Run target.
+  The adapter returns physical receipts, not the operation outcome.
 - Studio does not import the production app or call its targets. The production
   app does not become a shared runtime.
 - Definition, materialized artifact, installed tree, loader acceptance, and
@@ -61,9 +61,9 @@
 - Uncertain dispatch prevents unsafe repetition until the named fresh
   observation or reconciliation.
 
-## MapGen-Runs Policy
+## Civ 7 Operations Policy
 
-- MapGen-runs owns Save & Deploy, Run in Game, autoplay, adoption, inspection,
+- Civ 7 Operations owns Save & Deploy, Run in Game, autoplay, adoption, inspection,
   and cancellation as request-correlated semantic operations.
 - It owns admission, transaction order, operation records, phase evidence,
   retention, cancellation, correlation, timeout, reconciliation, and final
@@ -73,11 +73,11 @@
   the public controller client.
 - Qualified adapters own source/filesystem/materialization/install effects and
   their receipts. They do not decide the operation outcome.
-- API and web surfaces project MapGen-runs facts; they own no operation
+- API and web surfaces project Civ 7 Operations facts; they own no operation
   registry or run-retention state.
-- Process-local retained operation state is not a durable workflow. A workflow
-  requires a separately authorized process-independent resume/retry/replay
-  need.
+- Process-local retained operation state is not a durable workflow. A retained
+  receipt can settle the original request after restart. It cannot authorize
+  another write.
 
 ## Projection And Public Contract Policy
 

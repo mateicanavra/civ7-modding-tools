@@ -31,8 +31,8 @@
 - Raw diagnostic and window-evidence boundaries:
 - Portable definition:
 - Production realization:
-- Studio ephemeral realization:
-- MapGen-runs semantic operation ownership:
+- daemon ephemeral realization:
+- Civ 7 Operations semantic operation ownership:
 - Supporting observations:
 
 ## Outcome

@@ -7,36 +7,37 @@ routing map, not a status ledger.
 ## Shared Kind Authority
 
 Do not derive generic kind law from this file. Use the installed Habitat pack
-for selected package/resource/provider/plugin/app structure and the sealed Civ7
-topology for the qualified relationship. Civ7 keeps its unselected service law
-and the product-specific owner maps below.
+for selected package, resource, provider, service, plugin and app structure.
+The sealed Civ7 topology defines the product relationships below.
 
 ## Package Ownership
 
-Use the exact selected-package ledger in
-`docs/projects/civ7-capability-realization/TOPOLOGY.md` before placing package
-source. The durable splits are:
+Use the system relationships in `TOPOLOGY.md` and check current paths
+in the workspace view of `habitat-architecture.md` before placing source.
+The following paths refer to the replacement, not shipping main:
 
 | Package | Durable ownership |
 | --- | --- |
 | `packages/civ7-game-api` | Generated, state-scoped official Civ7 API declarations and provenance |
-| `packages/civ7-adapter` | Portable engine-adapter contract, static capability vocabulary, and deterministic mock only; ambient engine implementation belongs to a qualified realization |
+| `packages/civ7-adapter` | Portable engine-adapter contract, static capability vocabulary, and headless simulation (recorders belong in tests); ambient engine implementation belongs to a qualified realization |
 | `packages/civ7-map-policy` | Pure official-source-derived setup, placement, legality, and map facts |
 | `packages/civ7-mod-install` | Pure rendered-tree admission, comparison, digest, replacement planning, and receipt construction over caller-supplied observations |
-| `packages/civ7-save-files` | Pure saved-configuration byte parsing and bounded candidate classification |
+| `packages/swooper-physics` | Portable domains, Standard recipe, configuration, diagnostics, metrics, trace, visualization and cold authoring metadata. No host effects. |
 | `packages/mapgen-core` | Portable authoring, compilation, execution, artifacts, trace, and product-neutral algorithms |
 | `packages/mapgen-diagnostics` | Product-neutral diagnostic evidence, binary admission, dump/diff, and qualified publication mechanics |
 | `packages/mapgen-metrics` | Product-neutral measurements, summaries, projections, and target-evaluation mechanics |
 | `packages/mapgen-viz` | Environment-neutral visualization representations, geometry, projection, and injected materialization |
 | `packages/mapgen-config` | Portable configuration envelope, identity, admission, snapshot, and serialization vocabulary |
 | `packages/mapgen-studio-ui` | Reusable components and styles, not browser routes, providers, or process authority |
-| `packages/sdk` | Generic Civ7 mod builders, definition contracts, and deterministic render plans |
+| `packages/civ7-mod-format` | Manifest and payload rendering; the community-derived SDK is not engine authority |
 | `packages/studio-run-workspace` | Pure paths, manifests, correlation, marker, and comparison mechanics over supplied values |
-| `packages/typebox-standard-schema` | Product-free schema projection and validation mechanics |
 
 A package may support several owner chains. Reuse does not give it semantic
 product authority or permission to hide filesystem, socket, engine-global, or
 process effects.
+
+Pure saved-configuration parsing and product-neutral schema mechanics are
+package concerns if needed. Do not assume either has a dedicated project.
 
 ## Managed External Capabilities
 
@@ -46,8 +47,9 @@ process effects.
   raw-command, and foreign-failure vocabulary.
 - `resources/civ7-tuner/providers/local-socket` owns connection, reconnect,
   execution, health, interruption, and release mechanics.
-- A qualified host app selects and acquires the provider, then uses the ready
-  value to bind the controller-owned public client to the realm-local ingress.
+- The host selects the provider and supplies its ready execution capability
+  to `packages/civ7-controller-link`. Only the game constructs the Controller
+  client. Both sides validate values from `packages/civ7-controller-wire`.
 - The binding carries typed envelopes, correlation, realm/boot validation, and
   the live-proven completion mechanism only. It never regenerates a mature
   operation body.
@@ -96,27 +98,26 @@ baseline behavior proves the capability:
 - gameplay reconciliation and no-repeat policy;
 - next lawful action.
 
-It consumes only the public controller client. It receives no provider,
-resource state, transport, arbitrary runtime execution, or private controller
-source.
+The host projects typed Controller calls from the selected Tuner resource.
+Play policy receives those calls without a socket or private Controller code.
 Narrower gameplay nouns compose beneath play rather than becoming peer
 foundational services.
 
-### MapGen Runs
+### Civ 7 Operations
 
-`services/mapgen-runs` owns request-correlated Save & Deploy, Run in Game,
+`services/civ7-operations` owns request-correlated Save & Deploy, Run in Game,
 autoplay, adoption, inspection, and cancellation semantics:
 
 - intent admission and request identity;
 - transaction order and public phase evidence;
-- process-scoped operation records, retention, adoption, cancellation, and
+- operation records across daemon restarts, retention, adoption, cancellation, and
   events;
 - correlation, timeout policy, reconciliation, and terminal outcome;
-- autoplay admission/mutex policy and admitted live setup or observation
-  through the public controller client.
+- exclusive admission for autoplay and delegation to Play for player decisions.
 
-It consumes exact app-bound authored-config, run-files, fresh-log,
-mod-realization, and clock capabilities plus the public controller client. It
+The daemon supplies one host port, `OperationsAdapters`, for target ownership,
+records, realization and observations. Operations declares Play as its service
+dependency. Run requires a host observation tied to its launch. Operations
 does not own recipe truth, filesystem effects, deployment receipts, controller
 semantics, HTTP projection, or app startup.
 
@@ -125,17 +126,13 @@ semantics, HTTP projection, or app startup.
 - `plugins/cli/topics/{data,docs,game,git-mod,mapgen}` own command names,
   flags, parsing, help, command-local presentation, and calls to app-bound
   public capabilities.
-- `plugins/server/api/mapgen-studio` owns its caller-shaped contract, request
+- `plugins/server/internal/civ7-local` owns its caller-shaped contract, request
   context, projection, public caller client, and server-registration face. It
-  delegates through bound controller, Play, and MapGen-runs clients; it owns no
-  operation registry or semantic service state.
+  delegates shared work only to Civ 7 Operations. A direct Play binding
+  would bypass admission even if it reused the same Play instance.
 - `plugins/web/app/mapgen-studio` owns browser views and interactions over
   public API and definition clients. It does not own the retained Studio
   component package.
-- `packages/swooper-physics` owns portable domains, recipe,
-  configuration, diagnostics, metrics, trace, visualization, and cold
-  authoring metadata. It performs no filesystem, deployment, provider, or
-  live-runtime work.
 
 A projection preserves the owner result vocabulary. A caller-specific API
 grouping does not merge the services it projects or select a general-purpose
@@ -145,25 +142,20 @@ API for another caller.
 
 ### CLI App
 
-`apps/cli` owns the commandless Oclif process, sole topic-membership
+`apps/cli` owns the managed process, sole topic-membership
 declaration, command-scope capability binding, provider selection when needed,
 and idempotent finalization. Topic plugins keep command ownership.
 
-### MapGen Studio App
+### Studio and the Civ 7 Daemon
 
-`apps/mapgen-studio` owns its concrete Bun, Vite, server, and web hosts; selects
-and acquires providers; binds the public controller client through selected
-Tuner access; constructs Play and MapGen-runs clients; binds API context;
-mounts roles; selects qualified adapters; and disposes the process scope. It
-owns no Swooper truth, controller operation semantics, or service policy.
+`apps/mapgen-studio` selects the web plugin. Its browser worker runs
+offline preview. Neither acquires Tuner nor coordinates shared writes.
 
-`apps/mapgen-studio/src/runtime/adapters/swooper-map-realization.ts` composes
-the public Swooper definition with pure run-workspace and mod-install packages.
-The adapter owns Studio's ephemeral physical materialization/install effects
-and opaque receipts. Studio constructs it directly and passes it to
-MapGen-runs. It does not import the production realization app, call another
-app's targets, create a shared runtime, or decide the semantic operation
-result.
+`apps/civ7-daemon` binds providers, mounts the Local API and owns process
+lifetime. Its `src/runtime/adapters/map-realization.ts` supplies physical
+effects to Civ 7 Operations. Save stages the selected stable revision;
+Run uses a separate ephemeral target. The holder of the installation
+claim performs the install. An adapter receipt is not the service outcome.
 
 ### Swooper Production Realization App
 
@@ -175,8 +167,8 @@ runtime for Studio.
 
 ### Controller Mod Realization App
 
-`apps/mods/ui/civ7-controller` bundles `services/civ7-controller` with the
-portable controller mod definition, installs the exact artifact, publishes the
+`apps/civ7-controller-mod` bundles `services/civ7-controller` for the
+shell and game registrations. It emits the artifact, supplies the
 versioned shell/game ingress, creates realm/boot instance identity, and keeps
 generated, installed, loader, and live proof separate. It owns no Play policy
 or host Tuner lifecycle.
@@ -185,20 +177,19 @@ or host Tuner lifecycle.
 
 - The legacy control facade and direct-control convenience shape have no target
   owner. Preserve their capability inventory only as migration evidence.
-- Consumers call independently bound public controller or Play clients; no
-  successor facade, parallel method interface, private contract picking, or
-  forwarding service-adapter layer survives.
+- Consumers use the selected public clients. Keep service contracts,
+  routers and module schemas private. Do not recreate a forwarding facade.
 - Tuner acquisition leaves services and ordinary commands.
 - Gameplay policy leaves the controller.
-- Semantic operation state leaves Studio API and host code for MapGen-runs.
-- Physical Studio realization effects leave MapGen-runs and remain in the
-  qualified Studio adapter.
+- Semantic operation state leaves Local API and host code for Civ 7 Operations.
+- Physical realization effects leave Civ 7 Operations and remain in the
+  daemon adapter.
 
 ## Documentation And Evidence
 
 The sealed project packet owns the accepted model. Upstream Habitat owns
-selected shared-kind law; Civ7 retains local service law and qualified product
-overlays. Global vendor skills plus exact installed source own generic
+selected shared-kind law. Civ7 retains qualified product overlays.
+Global vendor skills plus exact installed source own generic
 Effect/oRPC mechanics. Canonical docs receive promoted stable knowledge.
 Current source, tests, generated files, and live checks remain scoped
 evidence; none can silently reassign an owner.

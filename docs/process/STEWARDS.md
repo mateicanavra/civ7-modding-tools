@@ -10,6 +10,7 @@ reporting lines, teams to provision or steps in a review.
 
 ### Engineering
 
+- [Architecture](../../.codex/agents/civ7-architecture-steward.toml) follows a user action across Civ tools, Habitat and the game. Ask when individually correct components would give the user the wrong result. This peer anticipates design changes, maintains the architecture packet with the owners and can deliver a cross-domain change. The director makes the final call. No additional approval is required.
 - [Platform](../../.codex/agents/civ7-platform-steward.toml) makes the supported way to compose, build and verify a capability work across the workspace. When a decision spans domains, trace one caller through a failure with the owners. Ask who can authorize the next effect and what evidence survives the loss of a dependency. The director uses that example to choose what to prove next.
 - [Testing Design](../../.codex/agents/civ7-testing-design-steward.toml) asks whether a plausible wrong result could still pass. Ask which cheaper test would catch it and what still needs the game.
 - [Delivery](../../.codex/agents/civ7-delivery-steward.toml) follows the selected artifact to its destination. Ask which copy was activated and whether the previous one can be restored.
@@ -32,16 +33,21 @@ reporting lines, teams to provision or steps in a review.
 - [Studio](../../.codex/agents/civ7-studio-steward.toml) owns interactive editing, preview and recovery. Ask how the author can recognize which revision they are looking at without losing a draft.
 - [CLI and Automation](../../.codex/agents/civ7-cli-steward.toml) owns the operator and scripting contract. Ask whether an installed command conveys a refusal well enough for a script to stop safely.
 
-## Working together
+## Working with standing stewards
 
-A steward owns judgment in the domain. One person owns the commissioned
-outcome through verification. That can be the same person. Give them the
-consumer, intended result, constraints, relevant revision and authority to
-act. A peer can propose a better question or carry an authorized correction
-to completion. Independent review stays read-only. The director decides
-priorities and cross-domain trade-offs, names a release owner when needed
-and brings material product choices to the user. Routine decisions stay
-with the people closest to the work.
+Use `habitat:steward-design` for commissioning and continuity. To assign
+an outcome, open **Work with standing stewards** and follow
+`references/working-with-stewards.md`. Start with the Civ owner above.
+Confirm that specific session's commission. Filesystem access alone
+does not grant permission to operate a machine, edit code or release.
+
+For example, ask Live Control to ensure an interrupted command cannot
+fire after discovery resumes. Require a working sibling on the same
+connection and no automatic replay after a lost reply. Play decides what
+that uncertainty means for the player. A transport test alone cannot
+prove the player regained control.
+
+## Working together
 
 **An author sees yesterday's terrain.** Studio first isolates the draft,
 worker input and selected run. If the trace is correct but the screen is

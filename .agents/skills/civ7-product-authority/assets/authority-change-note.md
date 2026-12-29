@@ -25,8 +25,8 @@ workstream. Do not keep completed notes in the skill directory.
 - Package/resource/provider/service/plugin/app roles affected:
 - Controller versus Play effect:
 - Host access/raw diagnostic/window-evidence effect:
-- Swooper definition/production/Studio-realization effect:
-- MapGen-runs semantic/effect split:
+- Swooper definition/production/daemon-realization effect:
+- Civ 7 Operations semantic/effect split:
 - Upstream Habitat law involved:
 - Global vendor guidance or exact installed source involved:
 

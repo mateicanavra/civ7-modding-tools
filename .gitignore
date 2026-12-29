@@ -3,6 +3,9 @@
 # files and directories will be ignored, which is a common and maintainable
 # approach.
 
+# Fluree indexes and configuration stay local. Commit the repo memory TTL.
+/.fluree/
+
 # Node/npm build outputs and sensitive files
 node_modules/
 npm-debug.log*

@@ -1,6 +1,6 @@
 # Civ7 Public Surface Disposition
 
-**Status:** Normative frozen owner ledger
+**Status:** Frozen baseline for semantic ownership, not a compatibility policy
 **Date:** 2026-08-06
 **Baseline:** `fd60a16ad7605ad34c8afa9668aa847b52931022`
 
@@ -8,8 +8,9 @@
 
 This ledger freezes semantic ownership of the baseline CLI and Studio public
 surfaces before migration. Brace expressions expand to every existing leaf.
-Migration may preserve paths, translate contracts, or retire a route only as
-recorded here; it may not rediscover product ownership from source layout.
+Use the [migration design](habitat-migration-design.md) for the destination.
+Preserve required behavior without assuming each old path or alias must
+survive. Source layout alone does not establish product ownership.
 
 ## Studio `/rpc`
 
@@ -63,8 +64,10 @@ recorded here; it may not rediscover product ownership from source layout.
 | `studio.events.watch` | Preserve behavior | API-owned event projection over run/controller observations |
 | `recipeDag.get` | Preserve path | Swooper definition-authoring projection |
 
-The complete brace expansion is the baseline 70-leaf route tree. Existing
-input/output schemas, declared error identities, event ordering, latest-live
+At `a1418d209`, the Studio contract declares **91** procedure paths:
+70 from control and 21 Studio-specific paths. Count the actual contracts,
+not the brace shorthand (see the [comparison](habitat-migration-design.md#contract-comparison)).
+Existing input/output schemas, declared error identities, event ordering, latest-live
 replay, and subscriber closure remain compatibility oracles until a separate
 product-contract change explicitly replaces them.
 

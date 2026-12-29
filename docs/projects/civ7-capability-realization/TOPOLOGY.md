@@ -100,24 +100,20 @@ may re-enter independently when its falsifier is satisfied.
 
 ## Alternative C: Realm-Local Controller Chain
 
-**Selected.**
+**Selected.** The following shows the offline composition for `service@8`.
+The [file-level plan](habitat-migration-design.md) lists further operations
+to qualify. A bundle is not an installation or a live observation.
 
 ```text
 packages/
-  civ7-game-api/
-    src/
-      catalog/
-      provenance/
-      map-script/
-      app-ui/{shell,game}/
-      tuner/
-      engine/
-      runtime-inventory/
+  civ7-game-api/                     # generated official declarations
+  civ7-controller-wire/         # data and validation, no host
+  civ7-controller-link/         # typed calls over supplied execution
   civ7-map-policy/
-  civ7-adapter/                  # portable contract/static/mock only
-  civ7-mod-install/              # pure install planning and receipts
-  mapgen-{core,diagnostics,metrics,viz}/
-  sdk/
+  civ7-adapter/                 # headless execution; recorder for tests only
+  civ7-mod-format/              # rendering without installation
+  civ7-mod-install/             # planning and receipts
+  mapgen-{config,core,diagnostics,metrics,viz}/
   studio-run-workspace/
   swooper-physics/
     src/mod-definition.ts
@@ -126,47 +122,40 @@ packages/
 resources/
   civ7-tuner/
     contract.ts
-    providers/local-socket/{protocol,session,socket}/
-  window-capture/                # only while managed scope/release is proven
+    providers/local-socket/
+  window-capture/
     contract.ts
     providers/macos-screencapturekit/
 
-services/
-  civ7-controller/              # physical spine comes from selected service@1
-    instance/ping               # product module/operation; not a literal path
-  civ7-play/
-    src/{contract,router,client}.ts
-    src/modules/{attention,city,diplomacy,government,narrative,
-                 notifications,progression,strategy,turn,unit}/
-  mapgen-runs/
-    src/{contract,router,client}.ts
-    src/modules/{operations,adoption,diagnostics,events}/
+services/                       # each has src/client.ts and src/service/
+  civ7-controller/src/service/modules/{instance,game}/
+  civ7-play/src/service/modules/{attention,autoplay,city,map,notifications,planning,turn,unit}/
+  civ7-operations/src/service/modules/{operations,save-deploy,run-in-game,autoplay}/
 
 plugins/
-  mod/ui/civ7-controller/
-    src/{mod-definition,controller-config,bootstrap,global-ingress}/
-  cli/topics/{data,docs,game,mapgen,mod}/
-  server/api/mapgen-studio/
-    src/{api,client,service}/
+  cli/topics/{data,docs,game,git-mod,mapgen}/
+  server/internal/civ7-local/src/{api,client,actions,autoplay,reads}.ts
+  web/app/mapgen-studio/src/     # editor and preview worker
 
 apps/
-  civ7-api-materializer/        exact official-evidence acquisition and API projection
-  mods/ui/civ7-controller/
-    src/{build,deploy}/
-    test/live/realm-proof.test.ts
+  civ7-api-materializer/
+  civ7-controller-mod/
+    src/{shell,game,bootstrap,entry,build}.ts
+    test/runtime/realm.test.ts
   swooper-physics-map-mod/
     src/{build,deploy}.ts
     src/runtime/map-script/
   cli/
-    src/runtime/{tuner,controller-link,clients,diagnostics}/
-  mapgen-studio/
-    src/{browser,server}/
-    src/runtime/{providers,controller-link,clients,mapgen-adapters}/
+    src/runtime/adapters/
+  mapgen-studio/                 # web entry and browser proofs
+  civ7-daemon/
+    src/runtime/{composition,observations}.ts
+    src/runtime/adapters/
 ```
 
 The topology is intentionally asymmetric. Official API knowledge is static;
 Tuner is managed; controller semantics execute in Civ7; Play runs in a host
-composition over the public controller client; MapGen remains portable; API
+composition over typed calls to the game. MapGen remains portable. API
 and workflow layers appear only where actors and lifetimes earn them.
 
 ### Package Cards
@@ -174,9 +163,9 @@ and workflow layers appear only where actors and lifetimes earn them.
 | Container | Authority | Producers | Consumers | Refusal |
 | --- | --- | --- | --- | --- |
 | `packages/civ7-game-api` | Generated state-scoped official API declarations and provenance | Exact official source/binary or controlled inventory-capture pipeline | Controller, qualified realizations, adapters, investigators | No handwritten wildcard, current-live claim, or cross-realm omnibus API |
-| `packages/civ7-adapter` | Portable MapGen engine contract, static metadata, and mock | MapGen maintainers | MapGen SDK and previews | No concrete Civ7 globals or loader behavior |
+| `packages/civ7-adapter` | MapGen engine contract, static metadata and headless simulation | MapGen maintainers | MapGen SDK and previews | No concrete Civ7 globals or test recorder in either runtime |
 | `packages/civ7-mod-install` | Pure path grammar, supplied-tree validation, replacement plan, digest and receipt data | Generic mod tooling | Qualified app adapters | No filesystem discovery or mutation |
-| `packages/mapgen-*`, `sdk` | Portable authoring and deterministic execution | MapGen platform | Swooper and other map products | No Civ7 host effects |
+| `packages/mapgen-*` | Portable authoring and deterministic execution | MapGen platform | Swooper and other map products | No Civ7 host effects |
 | `packages/swooper-physics` | Product domains, Standard recipe, catalog and authored evidence | Swooper authors | Map release, Studio and CLI diagnostics | No installation or concrete engine globals |
 
 ### Resource Cards
@@ -191,27 +180,28 @@ and workflow layers appear only where actors and lifetimes earn them.
 
 | Service | Durable authority | Primary consumers | Non-owner boundary |
 | --- | --- | --- | --- |
-| Controller | Typed native observation/check/dispatch semantics in current Civ7 realm | Play, MapGen-runs, qualified diagnostics and projections through public client | No Tuner lifecycle, OS effects, actor policy, HTTP or CLI |
-| Play | Situation, intent, policy, orchestration, reconciliation, no-repeat and next action | CLI and selected API projections | No raw Tuner, private controller implementation, or provider state |
-| MapGen-runs | Request-correlated run intent, phases, adoption, cancellation, retention and terminal reconciliation | Studio API | No portable config ownership, filesystem mechanics, or controller semantics |
+| Controller | Typed native observation/check/dispatch semantics in current Civ7 realm | Realm entry serving typed host calls for Play and qualified observations | No Tuner lifecycle, OS effects, actor policy, HTTP or CLI |
+| Play | Situation, intent, policy, orchestration, reconciliation, effect-specific retry safety and next action | Civ 7 Operations for contested decisions and the CLI for independent reads | No raw Tuner, private controller implementation, or provider state |
+| Civ 7 Operations | Shared admission, phases, cancellation, durable receipts, recovery and reviewed re-entry | Civ 7 Local API | No portable config ownership, filesystem mechanics, or controller semantics |
 
 ### Plugin Cards
 
 | Plugin | Authority | Realized by | Refusal |
 | --- | --- | --- | --- |
-| Controller mod definition | Portable identity, shell/game UIScript registrations, realm-local bootstrap, versioned global ingress and controller compatibility declaration | Controller mod app | No host transport, build/install effect or live proof |
 | CLI topics | Commands, flags, help and presentation | CLI app | No provider acquisition or semantic implementation |
-| Studio API | Caller contract, transport/auth policy and response projection | Studio app | No run state or private service routers |
+| Civ 7 Local API | First-party RPC, authentication and response projection | Civ 7 daemon | No authorization, run state or private service routers |
+| Studio web | Authoring, preview, draft adoption and presentation | Studio web entry | No deployment or shared writer |
 
 ### App Cards
 
 | App | Authority | Runtime composition | Refusal |
 | --- | --- | --- | --- |
 | Civ7 API materializer | Installed-root selection, exact staged evidence snapshot, provenance receipt, deterministic API projection and replacement | Identified Civ7 installation + pinned resource submodule + generated API destination | No public API authority, handwritten declarations, CLI presentation or reusable support owner without a second consumer |
-| Controller mod app | Bundle, file plan, install and live realm proof | Controller service + mod definition | No controller semantics, ingress authorship or Play policy |
+| Controller mod app | Select shell and game UIScripts, bundle realm-local ingress and register one client per document | Controller service and official-source wire values | No gameplay policy, Tuner or proof of activation merely from building |
 | Swooper mod app | Civ7 map-script realization, bundle, install and live proof | Swooper definition + MapGen + realization-local adapter | No portable product ownership |
-| CLI app | oclif process, topic registration, provider selection, client binding, disposal | Tuner provider + controller/Play clients + diagnostic adapter | No command implementation in app root |
-| Studio app | Browser/server host, provider selection, controller/Play/run binding, API mount and disposal | Public clients + qualified map/run adapters | No hidden shared runtime or duplicate semantic service |
+| CLI app | oclif process, topic registration, provider selection, client binding, disposal | Tuner and Play for independent reads, Local API for shared work | No command implementation in app root |
+| Civ 7 daemon | Provider selection, service composition, Local API mount and disposal | Operations with Play and the daemon's `OperationsAdapters` port | No operation semantics or direct Play binding for the Local API |
+| Studio entry | Web composition and asset delivery | Studio web plugin | No second daemon or registry |
 
 ## Runtime Flows
 
@@ -221,8 +211,8 @@ and workflow layers appear only where actors and lifetimes earn them.
 official source revision
   -> generated civ7-game-api
   -> controller TypeScript service
-  -> controller mod definition
-  -> controller mod app bundle/install
+  -> Controller app realm entries and bundle
+  -> separate installation and activation proof
   -> Civ7 shell/game loader
   -> versioned global ingress
 ```
@@ -242,33 +232,38 @@ host app
 ### Play
 
 ```text
-actor -> CLI/API -> Play client -> Play service -> controller client
+independent read -> CLI -> Play client -> Play service -> typed call into the game
   -> native evidence -> Play reconciliation -> actor result
+shared game action -> CLI or Studio -> Local API -> Civ 7 Operations
+  -> authorized exact receipt? return it without a new game call
+  -> new intent: claim writer, recheck history, validate with Play, record admission
+  -> Play client -> Play service -> Controller in the intended game
+  -> native evidence -> Play reconciliation -> Operations records result or uncertainty
+  -> release writer -> caller result
 ```
 
-### Raw Diagnostic
+### Diagnostics
 
-```text
-qualified operator -> explicit diagnostic command -> app raw-exec adapter
-  -> Tuner resource -> exact raw response
-```
-
-This path is not imported by the other three flows.
+A research probe is not a product command. The raw `game:exec` path was
+retired. Admit named, typed reads rather than arbitrary source execution.
 
 ## Relationship Proof
 
-Public service dependencies are one-way:
+The Local API binds only Civ 7 Operations. Operations binds Play.
+Play uses the host's typed link to the Controller running inside Civ7.
 
 ```text
-civ7-play   -> civ7-controller
-mapgen-runs -> civ7-controller
+civ7-play       -> civ7-controller
+civ7-operations -> civ7-controller  (planned: only after launch attribution)
+civ7-operations -> civ7-play        (contested player actions)
 ```
 
-Apps compose providers and services but own no service semantics. Consumers
-use the service's public client, without binding a link. The
-controller mod app realizes the controller router; it does not create a second
-controller contract. The host link transports that same contract; it is not a
-facade.
+The [system model](SYSTEM-MODEL.md#authority-direction) owns these edges.
+Use the [migration packet](habitat-architecture.md#workspace-where-to-look)
+for the current file destinations. Apps compose providers and services but
+own no service semantics. Consumers use the service's public client without
+binding a link. The mod app realizes the Controller router. The host link
+transports that same contract without adding a second API.
 
 ## Conditional Extensions
 
@@ -298,8 +293,8 @@ facade.
 Alternative C is the only topology in which each product authority has one
 execution environment and each cross-environment edge is explicit. It adds the
 controller mod because the product requires a durable in-engine implementation,
-while deleting more host machinery than it adds. It preserves raw Tuner access
-without allowing that escape hatch to shape the mature system. The selection is
+while deleting more host machinery than it adds. It keeps transport behind typed operations
+and reserves raw probes for separate research. The selection is
 conditional on the Container 1 ping/identity experiment; failure reopens the
 transport and realm model before any mature consumer migrates.
 

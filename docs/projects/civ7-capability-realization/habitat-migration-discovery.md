@@ -38,11 +38,11 @@ policy acceptance nor a VM test proves it runs inside Civ VII.
 
 ## What the Studio read proved
 
-The [browser client](../../../apps/mapgen-studio/src/lib/orpc.ts) ran under Bun
-with a fixture origin. It called the built [server](../../../packages/studio-server/src/handler.ts)
-over HTTP, not a router mock. The [status handler](../../../packages/studio-server/src/router/index.ts)
+The [browser client](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/lib/orpc.ts) ran under Bun
+with a fixture origin. It called the built [server](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/studio-server/src/handler.ts)
+over HTTP, not a router mock. The [status handler](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/studio-server/src/router/index.ts)
 uses the patched Effect bridge, Tuner client and direct-control read over
-one loopback TCP peer. The scoped [session](../../../packages/studio-server/src/services/Civ7TunerSession.ts)
+one loopback TCP peer. The scoped [session](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/studio-server/src/services/Civ7TunerSession.ts)
 closes on disposal. All three uncached server builds passed 10 tasks.
 
 | Input or observation | All three outcomes | Original ms | Pair only ms | Nx 24 fixture ms |
@@ -141,7 +141,7 @@ to protect executable tasks against disappearance, not to duplicate them.
 | mapgen-studio | `verify` after the Vite build | Browser bundle verification |
 | mapgen-studio-ui | Package-inferred `verify` after build | Published artifacts, exports, declarations, CSS, fonts and import constraints |
 
-The [Studio UI guard](../../../packages/mapgen-studio-ui/scripts/verify.mjs#L38)
+The [Studio UI guard](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/mapgen-studio-ui/scripts/verify.mjs#L38)
 looks for the word `verify` in the root script. It rejects the standard
 caller and accepts `echo verify`. Replace **only this wiring assertion**
 with graph enforcement in the same change. Remove an edge, then a required

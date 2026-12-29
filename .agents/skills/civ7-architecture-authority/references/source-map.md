@@ -4,6 +4,12 @@ Use this map to select the right authority lane. There is no single source order
 for product meaning, generic structure, vendor mechanics, and implementation
 evidence.
 
+For current owner names and paths, start with
+`docs/projects/civ7-capability-realization/habitat-architecture.md` and
+`habitat-migration-design.md` in that directory. The earlier Studio host
+and MapGen-runs proposals describe responsibilities now split between
+Civ 7 Operations, the daemon and the Local API. Do not build both.
+
 ## Sealed Civ7 Authority
 
 The following packet controls the accepted destination model:

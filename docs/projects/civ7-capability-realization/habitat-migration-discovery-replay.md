@@ -1,7 +1,9 @@
 # Replay the Habitat discovery probes
 
-These are bounded experiments for [Session 01](habitat-migration-discovery.md),
-not product code or an upgrade script. Use detached, disposable worktrees.
+The first three experiments belong to [Session 01](habitat-migration-discovery.md).
+The [managed CLI comparison](#compare-managed-cli-discovery) uses the later
+workspace stack. These are experiments, not product code or an upgrade
+script. Use isolated fixtures or disposable worktrees.
 Never point these probes at a live game, existing checkout or shared hook
 configuration. Keep the tools and versions in the analysis fixed for comparison.
 
@@ -22,7 +24,7 @@ an embedded Git directory introduces extra files in the snapshot walk.
 Run `nx run control-studio-server:build --skip-nx-cache`. In that worktree
 only, use the following as `apps/mapgen-studio/discovery-status.ts`, followed
 by the two unchanged fixture functions `playableStatusFixture` and `probe`
-from [handler.test.ts](../../../packages/studio-server/test/handler.test.ts)
+from [handler.test.ts](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/studio-server/test/handler.test.ts)
 (lines 1629-1702 on the pinned revision). Run
 `bun --no-env-file apps/mapgen-studio/discovery-status.ts` from the root.
 This is a transpile-only harness; it supplies the browser origin, not a DOM.
@@ -261,3 +263,275 @@ for (const drop of [false, true]) {
 Only the complete Nx 24 graph is expected to pass the first case. The
 second must name Studio's missing policy edge. A real upgrade still needs
 the installed wrapper and a clean, uncached execution of the whole graph.
+
+## Compare managed CLI discovery
+
+Use this only to [qualify the managed host](workspace-qualification.md#managed-cli-qualification).
+It reads **trusted built command modules** and keeps their real parser definitions.
+It never calls a Civ command body. Effects report which command was admitted.
+The five topic packages in the temporary host contain only help metadata.
+There is one command table, derived by Habitat.
+
+Open a disposable shell. Start at the Civ workspace root on the qualification stack. Use the Bun
+version pinned by the project and the CLI/SDK pair under test. Keep the
+existing source-to-manifest check as an independent control. Do not run
+a real deploy or publish from this fixture.
+
+```bash
+bunx --no-install nx run civ7-cli:test
+export CIV_SOURCE="$PWD"
+export BUN_BIN="$(bun -e 'console.log(process.execPath)')"
+mkdir -p .scratch
+mktemp -d "$CIV_SOURCE/.scratch/cli-proof.XXXXXXXX"
+```
+
+In the new empty directory, create the three files below. Use a temporary
+home for all probes. Keep the real Bun path to avoid package-manager
+shims attempting an install in the empty home.
+
+### setup.mjs
+
+```js
+import { createRequire } from "node:module";
+import { mkdirSync, writeFileSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
+import assert from "node:assert/strict";
+
+const src = process.env.CIV_SOURCE;
+const from = dir => createRequire(join(dir, "package.json"));
+const read = from(src);
+const host = createRequire(read.resolve("@habitat-ai/cli/package.json"));
+const app = read("./apps/cli/package.json");
+const pkg = { name: app.name, version: app.version, description: app.description, private: true,
+  type: "module", dependencies: { ...app.dependencies }, oclif: { ...app.oclif,
+    commands: { strategy: "explicit", target: "./cli.js", identifier: "COMMANDS" },
+    hooks: { finally: { target: "./cli.js", identifier: "FINALLY_HOOK" } },
+  },
+};
+const save = (path, val) => writeFileSync(path, JSON.stringify(val), { flag: "wx" });
+const version = host("@habitat-ai/cli/package.json").version;
+assert.equal(host("@habitat-ai/sdk/package.json").version, version);
+console.log("Habitat pair:", version);
+for (const name of app.oclif.plugins) {
+  const target = join("node_modules", name);
+  mkdirSync(dirname(target), { recursive: true });
+  if (name === "@oclif/plugin-help") {
+    symlinkSync(dirname(from(join(src, "apps/cli")).resolve(name + "/package.json")), target, "dir");
+  } else {
+    const real = read("./plugins/cli/topics/" + name.slice("@civ7/cli-".length) + "/package.json");
+    assert.equal(real.name, name);
+    mkdirSync(target);
+    save(join(target, "package.json"), { name, version: real.version, oclif: { topics: real.oclif.topics } });
+  }
+}
+save("package.json", pkg);
+```
+
+### cli.js
+
+```js
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { appendFileSync } from "node:fs";
+
+const src = process.env.CIV_SOURCE;
+const root = process.cwd();
+const from = dir => createRequire(join(dir, "package.json"));
+const workspace = from(src);
+const habitat = createRequire(workspace.resolve("@habitat-ai/cli/package.json"));
+const { createOclifSourceBundle, createOclifHost, FINALLY_HOOK } = habitat("@habitat-ai/cli/host");
+const { defineApp, defineProcessCatalog, defineEntrypoint, startApp } = habitat("@habitat-ai/sdk/app");
+const { defineRuntimeProfile } = habitat("@habitat-ai/sdk/runtime/profiles");
+const { deriveRuntimeArtifacts } = habitat("@habitat-ai/sdk/runtime/derivation");
+const { defineCliTopicPlugin } = habitat("@habitat-ai/sdk/plugins/cli");
+const { createOclifCommand } = habitat("@habitat-ai/sdk/plugins/cli/oclif");
+const { Effect } = habitat("effect");
+const { Config, settings } = habitat("@oclif/core");
+const expected = new Map();
+const note = key => appendFileSync(join(root, "events"), key + "\n");
+const topics = ["data", "docs", "game", "git-mod", "mapgen"].map(capability => {
+  const dir = join(src, "plugins/cli/topics", capability);
+  const manifest = from(dir)("./oclif.manifest.json");
+  const commands = Object.values(manifest.commands).map(row => {
+    const { id } = row;
+    assert(!expected.has(id));
+    const command = from(dir)(join(dir, ...row.relativePath)).default;
+    expected.set(id, { capability, row });
+    const metadata = Object.fromEntries([
+      "aliases", "hiddenAliases", "description", "summary", "examples", "usage", "hidden", "strict",
+      "enableJsonFlag"
+    ].map(key => [key, command[key]]));
+    return createOclifCommand({
+      id, ...metadata, args: command.args ?? {}, flags: command.flags ?? {},
+      effect: ({ args, flags }) => Effect.scoped(Effect.gen(function*() {
+        yield* Effect.acquireRelease(Effect.sync(() => note(id)), () => Effect.sync(() => note("release")));
+        if (process.env.PROBE_FAIL === '1') return yield* Effect.die(new Error("inert failure"));
+        if (process.env.PROBE_HOLD === '1') return yield* Effect.sleep("30 seconds");
+        return { id, args, flags };
+      })),
+      present: (value, cli) => {
+        note("present");
+        cli.log(JSON.stringify({ via: "presenter", value }));
+      },
+    });
+  });
+  return defineCliTopicPlugin({ capability, commands, services: {} });
+});
+const harnessId = "civ7.oclif";
+const profile = defineRuntimeProfile({ id: "local", providers: [], configSources: [], harnesses: [harnessId] });
+const catalog = defineProcessCatalog({ cli: { id: "cli", roles: ["cli"], harness: harnessId } });
+const app = defineApp({ id: "civ7", plugins: topics.filter(p => p.capability !== process.env.PROBE_OMIT) });
+const entrypoint = defineEntrypoint({
+  id: "civ7.cli", app, profile, process: catalog.cli,
+  identity: { app: app.id, process: "cli", entrypoint: "civ7.cli", deployment: "local", source: "cli" },
+});
+const artifacts = deriveRuntimeArtifacts({ entrypoint, profileId: profile.id });
+const sourceBundle = createOclifSourceBundle(artifacts);
+export const COMMANDS = process.env.PROBE_MISMATCH
+  ? Object.fromEntries(Object.entries(sourceBundle.COMMANDS).filter(([id]) => id !== "docs:serve"))
+  : sourceBundle.COMMANDS;
+export { FINALLY_HOOK };
+
+export async function compare() {
+  const opts = { userPlugins: false, devPlugins: false };
+  const before = await Config.load({ root: join(src, "apps/cli"), ...opts });
+  const after = await Config.load({ root, ...opts });
+  const owners = new Map(artifacts.graph.plugins.map(p => [p.ownerId, p.capability]));
+  assert.equal(expected.size, 96);
+  assert.equal(owners.size, 5);
+  assert.deepEqual([...before.commandIDs].sort(), [...after.commandIDs].sort());
+  assert.equal(after.commandIDs.length, 122);
+  assert.equal(sourceBundle.entries.length, expected.size);
+  const { Help } = habitat("@oclif/core");
+  async function render(config, id) {
+    const help = new Help(config);
+    const lines = [];
+    help.log = (...args) => lines.push(args.join(" "));
+    await help.showHelp(id ? id.split(":") : []);
+    return lines.join("\n");
+  }
+  const changedHelp = [], changedMetadata = [];
+  const fields = ["args", "flags", "strict", "description", "summary", "usage",
+    "examples", "hidden", "aliases", "hiddenAliases", "enableJsonFlag"];
+  const metadata = cmd => JSON.parse(JSON.stringify(fields.map(k => cmd[k])));
+  const names = new Set(["", ...before.commandIDs, ...before.topics.map(t => t.name)]);
+  for (const name of names) {
+    if (await render(before, name) !== await render(after, name)) changedHelp.push(name);
+    const a = before.findCommand(name);
+    if (!a) continue;
+    const b = after.findCommand(name);
+    try { assert.deepEqual(metadata(a), metadata(b)); }
+    catch { changedMetadata.push(name); }
+  }
+  const drift = { extraJson: [], lostJson: [], missingNative: [] };
+  for (const { capability } of topics) {
+    const dir = join(src, "plugins/cli/topics", capability);
+    const labels = from(dir)("./package.json").oclif.topics;
+    for (const [name, topic] of Object.entries(labels)) {
+      assert.equal(after.findTopic(name)?.description, topic.description);
+    }
+  }
+  for (const { ref } of sourceBundle.entries) {
+    const id = ref.commandId;
+    const { capability, row } = expected.get(id);
+    assert.equal(owners.get(ref.ownerId), capability);
+    for (const name of [id, ...row.aliases, ...row.hiddenAliases]) {
+      const selected = after.findCommand(name);
+      assert.equal(await selected.load(), COMMANDS[id]);
+      assert.equal(!!selected.hidden, !!before.findCommand(name).hidden);
+    }
+    const current = after.findCommand(id);
+    if (!row.flags.json && current.flags.json) drift.extraJson.push(id);
+    if (row.flags.json && !current.flags.json) drift.lostJson.push(id);
+    if (!!row.enableJsonFlag !== !!current.enableJsonFlag) drift.missingNative.push(id);
+    const ordinary = flags => Object.keys(flags).filter(k => k !== "json").sort();
+    assert.deepEqual(ordinary(current.flags), ordinary(row.flags));
+  }
+  console.log(JSON.stringify({ ...drift, changedHelp, changedMetadata }));
+  if (changedHelp.length || changedMetadata.length) process.exitCode = 1;
+  if (Object.values(drift).some(ids => ids.length)) process.exitCode = 1;
+}
+
+export async function run() {
+  settings.enableAutoTranspile = false;
+  const host = createOclifHost({ root, harnessId, sourceBundle });
+  return host[process.env.PROBE_READER === "1" ? "run" : "execute"](() => {
+    note("start");
+    return startApp(entrypoint, {
+      sources: { appRoot: root }, integrations: [host.integration],
+      finalization: { policy: "waitForNativeStop", deadlineMs: 1000 },
+    });
+  });
+}
+```
+
+### entry.js
+
+```js
+import { compare, run } from "./cli.js";
+if (process.argv[2] === "compare") await compare();
+else {
+  const result = await run();
+  if (process.env.PROBE_READER === "1") console.error("reader", JSON.stringify(result));
+}
+```
+
+### Acceptance
+
+```bash
+export HOME="$PWD/home"
+mkdir -p "$HOME"
+export XDG_CONFIG_HOME="$HOME" XDG_DATA_HOME="$HOME" XDG_CACHE_HOME="$HOME"
+export CI=1 NO_COLOR=1
+"$BUN_BIN" setup.mjs
+"$BUN_BIN" entry.js compare
+PROBE_OMIT=docs "$BUN_BIN" entry.js compare
+PROBE_MISMATCH=1 "$BUN_BIN" entry.js docs serve --no-open
+"$BUN_BIN" entry.js --help
+"$BUN_BIN" entry.js mod manage deploy -i absent -m dummy --json
+"$BUN_BIN" entry.js mod git status --json
+"$BUN_BIN" entry.js link list --json
+PROBE_READER=1 "$BUN_BIN" entry.js link list --json
+"$BUN_BIN" entry.js game play notifications --json
+PROBE_FAIL=1 "$BUN_BIN" entry.js docs serve --no-open
+"$BUN_BIN" entry.js docs serve --no-open
+```
+
+Run one command at a time. The `events` file is append-only in the fixture.
+Compare the new lines after each call. No file means no invocation yet.
+
+| Case | Required evidence |
+| --- | --- |
+| Compare | Exit 0, empty differences. The 0.34.0 negative control exits 1 with 28 extra flags and four missing native modes. Inspect the supported descriptor metadata again on a new release. |
+| Omit Docs | Comparison fails even though the host can derive a smaller bundle. Removing the variable restores the earlier result. |
+| Mismatch | With all five topics selected, omitting a discovery entry fails before startup. |
+| Help | No start or invocation. Compare with the production launcher's help, not just the number of commands. |
+| Deploy with undeclared flag | Exit 2 before start. An inert deployment receipt means the real host would have admitted the operation. |
+| Status without a slug | Exit 2 with a native JSON error on stdout. No effect or presentation. |
+| Native list | One JSON object with the command ID, not the presenter marker. In reader mode only the fixture writes the return value to stderr. |
+| Notifications alias | One presenter object. Select `game:play:notifications:list` once with `json: true`. |
+| Forced failure, then repair | Release once, no presentation on failure. The repaired run selects `docs:serve`, releases once and presents once. |
+
+**Compare call sites too.** A manifest cannot show that a body passed a
+partial parser definition. In the comparison loop, instantiate each old
+and new class with its own config. Invoke only `parse`, never `run`.
+On the old side supply the options the body passes, including inherited
+arguments. On the new side pass the generated class. Compare parsed
+arguments, flags and failure codes and messages for four vectors:
+
+1. Required arguments and flags only. Use a real empty directory for
+   diagnostic run paths and the first allowed value for each choice.
+2. That input plus `--json`.
+3. That input plus an unknown option.
+4. No input.
+
+For native parse failures, record the byte count and public error fields,
+not the serialized parser context. A correct refusal must not start the app.
+
+To exercise shutdown, run `PROBE_HOLD=1 "$BUN_BIN" entry.js docs serve --no-open`.
+Interrupt it **after** the command ID appears in `events`. Require one
+release and no success presentation. Remove the temporary directory
+after inspecting the results, then exit the disposable shell. The fixture
+cannot establish that the
+actual product effects or provider lifetimes have migrated.

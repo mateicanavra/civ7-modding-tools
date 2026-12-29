@@ -42,8 +42,8 @@ project status updates.
 - Fact, policy, transition, correction, or result changing.
 - Previous writer and proposed sole writer.
 - Explicit non-owners.
-- Definition, production-realization, Studio-realization, Controller/Play, and
-  MapGen-runs distinctions affected.
+- Definition, production-realization, daemon-realization, Controller/Play, and
+  Civ 7 Operations distinctions affected.
 - Public surfaces and consumers.
 - Exact owner result/error vocabulary.
 - Independent proof classes required.
@@ -57,8 +57,8 @@ Stop and reopen the owning model when:
 - two capabilities would write the same fact or correction;
 - a current path or compatibility concern is the only reason for an owner;
 - Controller and Play meaning would merge;
-- production and Studio ephemeral realization would share one product outcome;
-- an adapter receipt would become the MapGen-runs semantic result;
+- production and daemon ephemeral realization would share one product outcome;
+- an adapter receipt would become the Civ 7 Operations semantic result;
 - a public surface would rewrite refusal, uncertainty, or proof meaning;
 - generated, installed, loader, and live facts would collapse;
 - upstream Habitat or vendor mechanics are being used to manufacture Civ7

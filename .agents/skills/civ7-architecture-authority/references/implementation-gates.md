@@ -33,9 +33,9 @@ Select every axis touched by the change:
   Tuner access without regenerating mature operation bodies; raw JavaScript is
   an explicit diagnostic only; window capture is separate app evidence.
 - **Definition versus realization:** portable Swooper truth stays in the
-  definition; production deployment stays in the realization app; Studio
-  ephemeral effects stay in its qualified adapter.
-- **MapGen operation authority:** MapGen-runs owns admission, order, state,
+  definition; the release app builds the selected artifact. The daemon
+  installs under its claim and keeps stable Save separate from ephemeral Run.
+- **MapGen operation authority:** Civ 7 Operations owns admission, order, state,
   correlation, cancellation, reconciliation, and final semantic outcome while
   bound adapters own physical receipts.
 - **Projection integrity:** CLI/API/web surfaces preserve exact owner results
@@ -61,7 +61,7 @@ Stop and re-ground when:
 - the controller begins interpreting gameplay goals or Play receives
   Tuner/provider/transport state;
 - Studio imports the Swooper production app or its targets;
-- MapGen-runs performs physical realization effects or the Studio adapter
+- Civ 7 Operations performs physical realization effects or the daemon adapter
   decides the semantic operation outcome;
 - an API or CLI surface picks a private service contract or creates a parallel
   result vocabulary;

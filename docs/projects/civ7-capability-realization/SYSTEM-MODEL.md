@@ -51,9 +51,12 @@ construction refusals; Civ7 neither copies nor substitutes shared Habitat law.
 ```text
 packages/
   civ7-game-api/               generated official script declarations and provenance
+  civ7-controller-wire/        closed values at the foreign boundary
+  civ7-controller-link/        typed calls over a supplied host executor
   civ7-map-policy/             generated map policy
-  mapgen-*/ sdk/               portable authoring and execution substrate
+  mapgen-*/                    portable authoring and execution substrate
   swooper-physics/             portable Swooper product definition
+  civ7-mod-format/             pure payload and manifest rendering
   civ7-mod-install/            pure planning, validation, digest, receipt data
 
 resources/
@@ -65,18 +68,19 @@ resources/
 services/
   civ7-controller/             TypeScript native operations, executed in Civ7
   civ7-play/                   actor intent, policy, reconciliation, next action
-  mapgen-runs/                 correlated Studio run-operation state
+  civ7-operations/             shared operation records and exclusion
 
 plugins/
-  mod/ui/civ7-controller/      portable controller mod definition
   cli/topics/.../              command projections
-  server/api/mapgen-studio/    Studio caller contract and projection
+  server/internal/civ7-local/  internal RPC for Studio and CLI
+  web/app/mapgen-studio/       editor and preview worker
 
 apps/
-  mods/ui/civ7-controller/     controller bundle, install, loader and live proof
+  civ7-controller-mod/         realm entry and bundle; verify loading separately
   swooper-physics-map-mod/     Swooper Civ7 realization
   cli/                         local composition and command host
-  mapgen-studio/               browser, API, providers and run composition
+  mapgen-studio/               web entry and asset delivery
+  civ7-daemon/                 Local API, provider and service composition
 ```
 
 Names beneath an unimplemented destination are semantic cards, not permission
@@ -88,7 +92,7 @@ capability chain and qualified Habitat law are ready.
 Each service owns one contract and one implementation authority:
 
 ```text
-contract  -> public boundary truth
+contract  -> private definition of the callable operations
 router    -> complete private implementation
 client    -> typed callable projection of that contract
 ```
@@ -102,9 +106,9 @@ construct a transport or call a second client factory.
 
 The controller is unusual only in its execution environment, not its semantic
 model. Its TypeScript implementation and router are bundled into the controller
-mod. The portable controller definition owns the realm-local bootstrap and
-versioned global ingress around that router. The mod app bundles and installs
-the definition without owning its engine behavior. An in-process call
+mod. The mod app registers the shell and game UIScripts. Its bootstrap
+creates the document's boot identity and exposes a versioned ingress.
+The realm entry constructs the Controller client. An in-process call
 cannot reach another runtime. The host owns the crossing to that ingress
 over the ready Tuner connection, not an additional public service API. The
 transport owns envelopes, correlation, realm/boot validation, and the
@@ -113,8 +117,11 @@ semantics.
 
 No separate controller resource is selected. Tuner already owns the foreign
 acquire/use/release lifetime; the controller link is an app-bound integration
-over a ready Tuner capability and a controller-owned contract. It becomes a
-resource only if an independently managed lifecycle appears.
+over a ready Tuner capability and projection-owned wire values. The
+host does not load the game service to validate those values. The link has
+no separate lifetime. Civ 7 Operations declares Play as a service dependency,
+and Play receives typed operations over the selected Tuner resource.
+Only the daemon supplies the contested mutation capabilities.
 
 ## Authority Direction
 
@@ -122,22 +129,23 @@ resource only if an independently managed lifecycle appears.
 official Civ7 corpus
   -> generated civ7-game-api
   -> controller contract and TypeScript implementation
-  -> controller mod definition
-  -> controller mod app
+  -> app-owned realm entries and Controller mod build
   -> Civ7 loader
   -> realm-local controller instance
 
 host app
   -> selected Tuner provider
   -> ready Tuner resource value
-  -> host-to-game delivery of the controller contract
-  -> realm-local ingress
+  -> typed request over Tuner
+  -> versioned realm-local ingress
+  -> in-game Controller client
+  -> correlated reply checked against the original target
 
-actor
-  -> CLI or API projection
+independent player read
+  -> CLI projection
   -> public Play client
   -> Play service
-  -> public controller client
+  -> typed Controller operation over Tuner
   -> realm-local controller
   -> official Civ7 API
   -> native evidence
@@ -145,32 +153,45 @@ actor
   -> caller result
 ```
 
-The synchronous semantic service graph is acyclic:
+These arrows show who uses whose capability, not where the services
+are constructed. Only Civ 7 Operations and Play are siblings in the daemon.
+A Controller call crosses into the game. Play receives the game actions.
+The host observer gets identity and autoplay reads, not player actions or
+grants. Direct observation for Run still requires launch attribution. The
+intended graph is acyclic:
 
 ```text
-civ7-play   -> civ7-controller
-mapgen-runs -> civ7-controller
+civ7-play       -> civ7-controller
+civ7-operations -> civ7-controller  (planned: only after launch attribution)
+civ7-operations -> civ7-play        (contested player actions)
 civ7-controller -> none
 ```
 
-An app binding, durable data reference, projection call, or workflow obligation
-does not create a reciprocal service dependency.
+For a contested action such as starting autoplay, the CLI and Studio
+call the same Local API. Civ 7 Operations authorizes and reserves the target,
+then calls Play under that reservation. Play authorizes the player action,
+interprets Controller facts and reports whether repeating that effect is
+unsafe. Civ 7 Operations preserves the result or uncertainty and decides
+whether to admit a **new** request after restart. Seeing an inactive game
+does not erase the prior receipt. Play never calls back into Operations.
+An independent status read needs no reservation.
+See [caller and bypass checks](habitat-migration-design.md#application-boundaries).
 
 ## Cross-Owner Relationships
 
 | From | To | Relationship | Rule |
 | --- | --- | --- | --- |
 | Controller | Generated Civ7 API | Conformist static contract | Controller imports state-qualified official declarations; it does not redefine them |
-| Controller mod definition | Controller | In-engine realization | Definition bootstraps the service router and exposes one versioned realm-local ingress through the unchanged controller contract |
-| Controller mod app | Controller definition | Host realization | App bundles and installs the exact definition and records build/install/live receipts without owning ingress behavior |
+| Controller mod app | Controller | Realm entry | Bundle shell and game scripts. Each document constructs the service client and exposes its versioned ingress. The service owns the operations. |
 | Controller mod app | Civ7 loader | Foreign realization | Generated, installed, loaded, and ready remain separate receipts |
 | Host app | Tuner provider | Runtime realization | App selects and scopes the provider; the provider implements the resource contract and owns concrete acquisition/use/release facts |
-| Host app | Controller | Cross-runtime delivery | Host uses ready Tuner and validates controller-issued realm and boot identity; no public link factory, second router or in-game HTTP |
-| Play | Controller | Public client dependency | One-way, semantic, and typed |
-| MapGen-runs | Controller | Public client dependency | Used only for admitted live setup/observation operations |
+| Host app | Controller | Cross-runtime delivery | The host supplies ready Tuner execution to the typed link and checks the original realm, boot and epoch. Only the realm entry constructs the Controller client. |
+| Play | Controller | Typed game operation | The host supplies the call. Only the game constructs the Controller client. A local service dependency cannot stand in for this crossing. |
+| Civ 7 Operations | Play | Bound client | Check the exact settings without effects before admission. Dispatch through Play only after admission. |
+| Civ 7 Operations | Controller | Planned typed game call via the host | Keep Run unavailable until the observed game can be attributed to that launch. |
 | CLI/API plugin | Services | Caller projection | May translate and compose, never write owner state directly |
 | Workflow | Public service clients | Durable orchestration | Admitted only when work crosses request/process lifetime |
-| Definition plugin | Realization app | Product realization | Definition supplies portable truth; app supplies target effects |
+| Swooper realization app | Swooper definition | Product realization | The definition supplies authored choices. The app supplies game effects. |
 
 ## Civ7 V8 Runtime Closure
 
@@ -183,9 +204,9 @@ emitted bundle. Qualified source law refuses `node:` and `bun:` imports and
 same-project escape into host tools or deployment code.
 
 The generated Civ7 API activates this closure first, in the same cut as its
-executable import proof. The controller service and portable controller
-definition each earn the tag later, atomically with their own import and bundle
-proof. The controller mod app, Tuner resource/provider, host bindings,
+executable import proof. Only tag the Controller service with its own import and bundle
+proof. The realm entries live beside their build; verify the emitted scripts
+without tagging all of the app's host-side tools. The controller mod app, Tuner resource/provider, host bindings,
 build/install code, and live proof do not. A mixed project must split before
 selection; it never receives an exception. Live shell/game loading remains the
 final behavior oracle.
@@ -205,8 +226,9 @@ The model therefore requires:
   measured across document transitions;
 - explicit observation of whether the controller is absent, retained, or
   replaced during the dedicated loading document;
-- fresh Tuner state discovery and controller probing before every operation or
-  lifecycle phase;
+- validation of the intended realm and boot at invocation. Rediscover on
+  change, but never replace the original target with a fresh probe or
+  require a separate probe before every native call;
 - no stable numeric Tuner state ID;
 - idempotent bootstrap installation;
 - no mutation replay after an indeterminate transport result.
@@ -247,9 +269,9 @@ This boundary removes the old facade rather than moving it.
 
 ## Supporting Host Capabilities
 
-Raw Tuner execution remains a qualified app diagnostic. It can prototype an
-operation before that operation graduates into controller TypeScript, but no
-ordinary service may import it.
+The Tuner provider can execute a request. That does not justify a raw
+operator command. The CLI retires `game:exec`. Keep research probes out of
+the application and expose verified operations through the Controller.
 
 Window capture is selected as a generic managed capability because its provider
 scope owns admitted in-flight capture children and release drains or terminates
@@ -272,23 +294,31 @@ portable Swooper definition
   -> install receipt
   -> Civ7 loader and live proof
 
-canonical map config
-  -> qualified source-write adapter
-  -> MapGen-runs accepted operation
-  -> qualified materialize/install/log adapters
-  -> public controller client for live phases
-  -> correlated terminal outcome
-  -> Studio API and web projection
+Save submission -> Local API -> Civ 7 Operations admission under the writer
+  -> daemon writes the canonical source
+  -> Swooper app stages the stable catalog for that revision
+  -> daemon rechecks the saved bytes and installs under its claim
+  -> Operations records the result -> Local API
 ```
 
-MapGen-runs owns operation intent, order, state, cancellation, adoption,
+Civ 7 Operations owns operation intent, order, state, cancellation, adoption,
 retention, and reconciliation. It does not own portable configuration,
 filesystem mechanics, controller semantics, or Studio transport.
 
-The Swooper realization app installs the stable product mod under its own mod
-identity. Studio run adapters install only the reserved ephemeral run mod under
-its request-correlated identity. Their target trees and receipts are disjoint;
-neither app may overwrite or issue facts for the other's installation.
+Standalone deployment claims its own installation. During Save the daemon
+holds the claim and invokes only the build. Run uses a separate temporary
+mod and request-correlated evidence. Refuse Run before writing if the host
+cannot attribute the observed game to that launch.
+
+For Save recovery, call `saveDeploy.status` with the original request ID
+and `expected` submission (issuing daemon's `serverInstanceId` and
+`serverStartedAt`, intent and canonical configuration). An ID alone
+supports display only. Operations checks the submitted values
+against the stored submission and checks the actor, game endpoint, source
+and installation against the serving host. A replacement can return the
+original receipt but cannot admit a new write for the old issuer. The same
+ID and payload at another installation cannot settle this request. A receipt
+establishes a historical result, never the current contents of the target.
 
 ## System Dynamics
 

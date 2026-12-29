@@ -142,11 +142,11 @@ fresh native check
   reached the current controller.
 - **Never claims:** native acceptance or gameplay outcome.
 
-The current Tuner contract does not yet return an atomically epoch-qualified
-command result; epoch is observed separately and listener correlation is
-private. This card is destination law. Container 1 must either add an
-owner-issued atomic result or define a before/after observation protocol that
-refuses ambiguity.
+Use the epoch returned with the command, not a later status read. The
+provider must discover the state and send on one connection. A reset or
+interruption during discovery does not permit a later command write.
+A missing response after a possible write cannot authorize a retry.
+The epoch identifies the connection, not the game, realm or boot.
 
 ### Civ7 Play
 
@@ -200,7 +200,7 @@ The final result shown to a caller is a composition of owner-issued facts:
 ```text
 resource evidence
   + controller evidence
-  + Play or MapGen-runs policy
+  + Play or Civ 7 Operations policy
   + projection translation
   = caller-visible outcome
 ```

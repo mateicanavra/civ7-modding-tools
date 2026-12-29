@@ -6,7 +6,7 @@ concern: adr-index
 
 # Architecture Decision Records
 
-> Significant architectural decisions made in this project.
+> Historical records. Log new decisions in [project Fluree memory](../../AGENTS.md#project-memory-fluree).
 
 ---
 

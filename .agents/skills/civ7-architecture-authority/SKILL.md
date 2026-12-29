@@ -24,8 +24,8 @@ overlay adds only Civ7-specific ownership and composition constraints.
 - Selecting or changing a package, resource, provider, service, plugin, app, or
   qualified app-adapter boundary.
 - Separating the realm-local controller from actor-facing Play and host access.
-- Changing Swooper definition, production realization, or Studio ephemeral
-  realization responsibilities.
+- Changing Swooper definition, production realization, or how the daemon
+  stages Save and Run.
 - Moving MapGen operation state, host effects, API projection, or process
   composition.
 - Removing a facade, direct-control convenience path, mixed owner, or private
@@ -93,8 +93,8 @@ overlay adds only Civ7-specific ownership and composition constraints.
 <invariant name="capability-before-container">Name the actor outcome and sole writer for every durable fact, policy, transition, and correction before selecting a container.</invariant>
 <invariant name="current-paths-are-evidence">Current paths, imports, tests, and working behavior describe the estate; the sealed model defines destination authority.</invariant>
 <invariant name="controller-and-play-stay-distinct">The controller owns closed typed native facts and operations executed inside Civ7. Play owns actor-facing observation, checks, requests, reconciliation, no-repeat policy, and next lawful action over the public controller client.</invariant>
-<invariant name="swooper-has-three-boundaries">The Swooper definition owns portable authored truth. The Swooper realization app owns its production build/deploy outcome. The Studio app's qualified adapter owns only ephemeral physical materialization/install effects and receipts.</invariant>
-<invariant name="mapgen-runs-owns-operation-meaning">MapGen-runs owns accepted operation intent, order, state, correlation, cancellation, retention, reconciliation, and final semantic outcome. App adapters own exact host effects and receipts; API and web surfaces only project the service result.</invariant>
+<invariant name="swooper-has-three-boundaries">The Swooper definition owns portable authored truth. The Swooper realization app owns its production build/deploy outcome. Daemon adapters perform the physical work for stable Save and ephemeral Run, returning receipts to Civ 7 Operations.</invariant>
+<invariant name="operations-owns-operation-meaning">Civ 7 Operations owns accepted operation intent, order, state, correlation, cancellation, retention, reconciliation, and final semantic outcome. App adapters own exact host effects and receipts; API and web surfaces only project the service result.</invariant>
 <invariant name="facades-delete">The legacy facade and direct-control convenience shape are deletion evidence only. No successor facade, parallel contract, private contract picking, or service-adapter forwarding layer is allowed.</invariant>
 <invariant name="external-authority-stays-external">Use upstream Habitat for selected shared-kind law and global vendor guidance plus exact installed source for generic Effect/oRPC mechanics. This overlay owns only Civ7 service law and qualified product boundaries.</invariant>
 <invariant name="proof-is-bounded">Contract, semantics, execution, projection, assembly, generated, installed, loader, and live-behavior evidence remain independent claims.</invariant>

@@ -6,6 +6,7 @@ This repo uses nested `AGENTS.md` files as lightweight domain routers: short, en
 
 - Read this root router first, then the closest subtree `AGENTS.md` for any files you touch; deeper routers refine or override higher‑level guidance.
 - Open linked docs on demand instead of restating volatile detail in routers.
+- On resumption, at handoff and before taking the next implementation goal, read [Working with standing stewards](docs/process/STEWARDS.md#working-with-standing-stewards).
 
 ## Hygiene & Maintenance
 
@@ -16,10 +17,32 @@ This repo uses nested `AGENTS.md` files as lightweight domain routers: short, en
   paths in patch headers; agents often run from different working directories,
   and absolute paths prevent accidental edits in the wrong checkout or worktree.
 - When changing behavior or public contracts, update adjacent docs and tests in the same change; use templates in `docs/_templates/` when adding new docs.
-- Record significant architectural decisions in `docs/system/ADR.md` and intentional deferrals with triggers in `docs/system/DEFERRALS.md`.
 - Treat generated artifacts (e.g., `dist/`, `mod/`) and lockfiles as read‑only; regenerate them via scripts instead of hand‑editing.
 - Follow established directory conventions; consult the relevant `docs/system/**` overviews before introducing new domains or layouts.
-- When you find important, surprising, interesting, or particularly novel or useful, please add it to the respective project or canonical doc (depending on the timescale of its quality).
+
+## Project memory (Fluree)
+
+Use the primary checkout's Fluree workspace from **every** worktree. Recall
+by specific terms before substantial work. Record decisions with rationale,
+stable facts with evidence, and constraints with severity as you go. Update
+superseded entries instead of adding competing instructions. Keep private
+paths, receipts, secrets and personal preferences out of repository memory.
+
+```sh
+primary=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+cfg="$primary/.fluree/config.toml"
+fluree --config "$cfg" memory recall "controller tuner" --limit 5
+fluree --config "$cfg" memory add --scope repo --kind decision --text "..." --rationale "..." --refs "..." --tags "..."
+```
+
+For a fresh clone, run `fluree init` once **in the primary checkout** if
+the config is missing. Never initialize per worktree. Coordinate writers
+before committing the shared `.fluree-memory/` TTL snapshot from the primary
+checkout; review the entire diff. The local `.fluree/` index is derived.
+
+Docs describe the system, its interfaces, diagrams and runbooks. Fluree
+holds the decision log and concise recall material, not a second manual.
+Linear tracks work. Keep historical ADR links intact.
 
 ## Docs Architecture (Where Things Go)
 
@@ -34,6 +57,16 @@ This repo uses nested `AGENTS.md` files as lightweight domain routers: short, en
 See `docs/DOCS.md` for the full docs layout and naming heuristics.
 
 ## Workflow (Graphite + Linear)
+
+- Create Civ worktrees in `DEV/worktrees` **beside** `DEV/civ7` on the
+  same volume as the primary checkout. This overrides the host skill's
+  default root. On the Mini use `git civ7-wt agent-<owner>-<task> <parent>`,
+  then run `gt track --parent <parent>` in the new checkout. The repository-local
+  alias reads `git config --local civ7.worktreesRoot`. If unavailable, derive
+  the directory from the physical primary path `DEV/civ7/civ7-modding-tools`
+  and pass the full quoted path to `git worktree add`. Never fall back to
+  the internal drive when the SSD is unavailable. Retire the checkout
+  once the stack lands and its evidence has a durable home.
 
 - Git work uses Graphite stacked PRs, not ad‑hoc branches/PRs. Stage changes as small, reviewable layers (one logical change per branch) and merge bottom → top of the stack using `gt`.
 - Linear is the canonical task tracker. Keep issue descriptions durable (scope/objectives/acceptance), and keep status/progress in Linear fields or comments—not in docs or issue bodies.
@@ -124,6 +157,10 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
 - One-time + recurring workflow: see `docs/process/resources-submodule.md`.
 
 ## Effect Source
+
+- Target Effect 4 only. Before v1, preserve required product behavior, not
+  legacy implementation compatibility. Do not add Effect 3 adapters or test
+  matrices.
 
 - `.repos/effect` is a source-only reference submodule; the Effect skill is
   supplied globally by RAWR HQ and must not be copied into Civ7.

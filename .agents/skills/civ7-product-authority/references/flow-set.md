@@ -55,7 +55,8 @@ engine-current Civ7 truth.
 
 ```text
 author intent
-  -> Studio web/API projection
+  -> Studio web plugin via the Civ 7 Local API
+  -> Civ 7 Operations admits the request
   -> Swooper definition admission/serialization
   -> app-bound prepared source write
   -> exact write or rollback receipt
@@ -67,28 +68,26 @@ evidence.
 
 Forbidden claim: saved means deployed, loaded, or run.
 
-## Studio Ephemeral Map Realization
+## Ephemeral Map Realization
 
 ```text
 run-operator intent
-  -> Studio web/API projection
-  -> MapGen-runs public client
+  -> Studio web plugin via the Civ 7 Local API
+  -> Civ 7 Operations public client
   -> operation admission, identity, order, and state
   -> app-bound config/run/log/realization/clock capabilities
-  -> Studio Swooper realization adapter
+  -> daemon Swooper realization adapter
        -> ephemeral materialization/install effects and receipts
   -> public controller-client setup/readback facts
-  -> MapGen-runs correlation, reconciliation, and final semantic outcome
+  -> Civ 7 Operations correlation, reconciliation, and final semantic outcome
   -> Studio projection
 ```
 
-The Studio adapter is constructed from the public Swooper definition plus pure
-workspace/install packages. It does not import the production realization app
-or invoke its targets. MapGen-runs owns semantic operation meaning; adapters
-own exact effects and receipts.
+Keep Run separate from stable Save. Civ 7 Operations decides the outcome;
+the daemon supplies the physical receipts.
 
 Forbidden claim: API return, physical deployment receipt, or controller readback
-alone is the MapGen-runs outcome.
+alone is the Civ 7 Operations outcome.
 
 ## Civ7 Controller
 
@@ -138,14 +137,14 @@ qualified operator
   -> exact raw response and audit evidence
 ```
 
-This path is not imported by Controller, Play, MapGen-runs, or ordinary product
+This path is not imported by Controller, Play, Civ 7 Operations, or ordinary product
 commands. Window capture is likewise separate generic diagnostic/app evidence.
 
 ## CLI Projection
 
 ```text
 terminal actor
-  -> commandless CLI app and native topic discovery
+  -> CLI app and its selected topic descriptors
   -> one topic projection
   -> app-bound public client or qualified capability
   -> owner result
