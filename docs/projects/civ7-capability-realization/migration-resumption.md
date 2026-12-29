@@ -39,17 +39,20 @@ evidence sections are pre-restack comparisons, not branches to recreate.
 
 | Review in order | What must hold together |
 | --- | --- |
-| `agent-civ7-habitat-owners` | Replace the old owners with services, resources, apps and real callers. Include cold startup repairs and the honest refusal of an unproven Run. |
-| `agent-civ7-mapgen-tooling` | Share the MapGen SDK and verify the public diagnostic comparison. |
-| `agent-civ7-map-authoring` | Open the actual source, install the whole catalog, protect Current and keep both authors' edits. Never expose the picker without the guarded writer and its client. |
-| `agent-civ7-platform-390` | Keep the matched CLI and SDK with the verified workflow and user guides. |
+| `agent-civ7-map-authoring` | Replace the hosts, share the MapGen SDK and install the catalog. Studio uses the shipped graph. Keep Open, guarded Save, delayed imports, reload and [interrupted Save As](#6v-separate-pending-save-as-from-the-draft) together. |
+| `agent-civ7-platform-390` | Keep Habitat CLI and SDK 0.39.0 with the verified workflow and user guides. |
 | `agent-civ7-map-evidence` | Verify preview measurements, saved grids and complete requested dumps. |
-| `agent-civ7-platform-400` | Qualify service v9 and its declaration dependencies together. |
-| `agent-civ7-import-draft`, then `agent-civ7-play-views` | Protect delayed imports; separate independent managed reads from shared autoplay. |
-| `agent-civ7-studio-hosts` | Both static and shared editors consume the shipped recipe graph. |
-| `agent-civ7-project-reload` | Keep an opening copy through edits and reload, not a fabricated receipt. |
+| `agent-civ7-platform-400` | Qualify service v9 and its declaration dependencies together on Habitat 0.40.0. |
+| `agent-civ7-play-views` | Separate independent managed reads from shared autoplay. |
 | `agent-civ7-op-check` | Reduce redundant searches without changing the operation rule's match ranges. |
 | `agent-civ7-workflow-guide` | Carry the design packet and decision snapshot with the product. |
+
+Review the first change by responsibility. Start with the service and
+resource boundaries, then the writer and its callers, then the Studio
+experience. A commit that exposes Current without its guard or forgets
+the opening copy is not an acceptable stopping point. The first branch
+is not ready to land until [6v](#6v-separate-pending-save-as-from-the-draft)
+and [the integrated checks](#6i-review-the-offline-workflow-against-main) pass.
 
 The two flattened comparison commits are not the delivery history.
 `5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.

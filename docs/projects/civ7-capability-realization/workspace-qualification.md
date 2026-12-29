@@ -1410,13 +1410,35 @@ surface `@civ7/game-api`. Neither name refers to the daemon's Local API.
 
 ### Replacement on the accepted base
 
-The [review sequence](migration-resumption.md#integration-order) preserves
-75 commits through `4f0f9dfd0`, starting after the projection on main.
-Across all 12 original review points the author, message and tree
-match each corresponding commit before restacking, except for the
-accepted CI checkout in every tree. There is exactly one generated
-game UI resolution after the package rename. The last product change
-is `418443609`; the guide above it changes documentation and memory.
+Main at `e2974becf` includes #2397 and #2398. The initial comparison
+covered 75 commits through `4f0f9dfd0` across 12 original review points.
+The only base difference was the accepted CI checkout. The generated
+game UI still resolves once after the package rename.
+
+The pre-push check at `418443609` rejected one stale fingerprint in the
+Swooper RNG rule. The independently reviewed correction at `5a97587a9`
+changed that fingerprint only. No policy owner, application, required
+dependency or lock was removed. On that tree, all 383 pre-push tasks
+and 390 uncached local CI tasks passed. Both plans included 47 reviewed
+owners, 160 evaluated policy applications and 134 requirements. Stagehand
+exercised the built editor. Studio and the CLI saw one named Save across
+a daemon restart. This is local evidence, not hosted CI.
+
+The [review order](migration-resumption.md#integration-order) groups
+50 commits into the first change at `a3f3fdc36`. It keeps potentially unsafe
+intermediate states out of separate PRs. The reordering preserved the
+author and message of every one of the 78 commits and matched each
+independently predicted tree. The product at `1581f0768` and the guide above
+it matched the previous product and guide trees exactly. Test the actual
+review points again after changes. A check of the combined tree is not
+a check of an earlier point.
+
+**Counterexample.** Withhold the reply to Save As from Swooper Earthlike
+to River Trial, reload during deployment, then let installation finish.
+The editor showed Saved against Earthlike without looking up the submitted
+request. It did not retry automatically. An explicit Current overwrote
+Earthlike from 28 to 29 plates. The [recovery test](migration-resumption.md#6v-separate-pending-save-as-from-the-draft)
+must distinguish River Trial's result from the editable draft.
 
 ### Proving the graph can fail
 

@@ -22,7 +22,7 @@ before scheduling new trials. Retain the pinned control and the accepted
 build. Later evidence covers [package resolution and staging](workspace-qualification.md#package-resolution-and-staging)
 and [Studio controls](workspace-qualification.md#studio-controls-at-fb78ad066)
 separately. The [live trial build](workspace-qualification.md#live-trial-build-at-72fa6fe58)
-is `72fa6fe58`, on `agent-civ7-integration-status-trace`.
+is preserved at `72fa6fe58`.
 The [live Controller read](workspace-qualification.md#river-trial-in-the-installed-game)
 passed. [Restart and reload](workspace-qualification.md#same-map-different-starts)
 reused native identifiers. The [shell selection fixture](workspace-qualification.md#selection-and-studio-at-e7658ac54)
