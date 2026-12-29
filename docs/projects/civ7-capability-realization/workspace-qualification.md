@@ -1060,6 +1060,29 @@ Recheck both before requesting approval.
   `apps/mapgen-studio/src/railway.json` in Railway before promotion.
   The static editor does not provide a daemon or game access.
 
+### CI resource checkout
+
+`agent-civ7-ci-resources` at `8d0124f33` is a separate local child
+of `ac8b3dde4`. It changes only `.github/workflows/ci.yml`. The
+checkout uses the action's default, then the unchanged Bun guard runs
+on Civ sources. Before installation, the existing
+`scripts/civ7-resources/init-submodule.sh` fetches only the pinned game
+resources. The action revisions, event filters, runtimes, installer,
+secret scan setup and `bun run ci` step are unchanged.
+
+Delivery ran the actual guard on a clean checkout. Adding each filename
+under the SDK failed, and removing it restored success. The initializer
+acquired `9cca6c652` from local Git objects with the canonical URL
+preserved. The remote advertised that same main revision. Effect
+remained uninitialized. The frozen install on macOS passed with Husky
+disabled for that install. This checks the inputs, not runner access.
+
+Compare `git merge-tree --write-tree 1458fe03b 8d0124f33` against
+`1458fe03b`: only the workflow differs. Neither branch has absorbed
+the other. Keep the proposal's independent CI result separate from
+this workflow-only check. Recheck the actual landing base and
+approval before enabling or submitting anything.
+
 ### Proving the graph can fail
 
 On `632c6341b`, the cold pre-push hook executed all 374 tasks without

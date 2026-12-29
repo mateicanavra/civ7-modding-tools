@@ -94,7 +94,8 @@ flowchart LR
   Protect --> Pair["6h. Qualify the CLI and SDK together"]
   Pair --> Local["6i. Review the offline workflow against main"]
   Local --> Scope["Decide on the live feature gaps"]
-  Local --> Inputs["Verify CI inputs and hosted deployment settings"]
+  Local --> Checkout["6j. Select only Civ sources and resources"]
+  Checkout --> Inputs["Verify hosted configuration"]
   Scope --> Review["Request approval before submission"]
   Inputs --> Review
   T --> G["Prove Run in Game with approval"]
@@ -107,7 +108,7 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local proof
+  class Pair,Local,Checkout proof
   class Scope,Inputs,Review control
   class T,J,G live
 ```
@@ -541,6 +542,14 @@ Two questions remain independent of authoring correctness:
 Keep the verified offline preview available. A new game trial needs
 a [discriminating observation](native-execution.md#which-launch-produced-this-map)
 and separate approval. Do not repeat a same-seed start for more logs.
+
+### 6j. Select the CI inputs
+
+**Verified locally, not enabled.** Delivery's [CI checkout correction](workspace-qualification.md#ci-resource-checkout)
+at `8d0124f33` belongs on main independently of the map changes.
+Keep the unchanged Bun guard and the scoped resource initialization
+together. Trigger checks, deployment configuration and permission to
+submit are separate from the code fix.
 
 ### 7. Later: close one retained player workflow at a time
 
