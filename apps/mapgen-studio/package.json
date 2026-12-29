@@ -5,7 +5,7 @@
   "type": "module",
   "dependencies": {
     "@civ7/web-mapgen-studio": "workspace:*",
-    "@habitat-ai/sdk": "0.38.0",
+    "@habitat-ai/sdk": "0.38.1",
     "@swooper/mapgen-core": "workspace:*"
   },
   "devDependencies": {
