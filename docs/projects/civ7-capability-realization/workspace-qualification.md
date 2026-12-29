@@ -1343,9 +1343,10 @@ a safe unknown result before allowing an ambiguous overwrite.
 
 ### Hosted checkout and preview
 
-**Observed 2026-12-29, not an instruction to activate anything.** The
-GitHub workflow states differ from the events in the checked-in YAML.
-Recheck both before requesting approval.
+**Historical hosting evidence, 2026-12-29.** Railway is inactive for this
+project and is not a dependency of the migration. These observations
+explain the hosted signals seen during review. They do not establish
+a deployment or authorize changing the workflows.
 
 - CI and Railway Preview were manually disabled. The active preview
   reconciler can delete stale or misdirected previews on same-repository
@@ -1361,10 +1362,8 @@ Recheck both before requesting approval.
   explicitly; [Effect source](../../process/effect-source-submodule.md)
   is for source research, not an application dependency.
 - The tracked publisher targets SDK tags and manual dispatch, not a
-  push to main. No tracked workflow publishes a map on merge. This
-  does not rule out Railway's own deployment trigger. Verify the
-  selected branch, repository root, watches and config path
-  `apps/mapgen-studio/src/railway.json` in Railway before promotion.
+  push to main. No tracked workflow publishes a map on merge. If hosting
+  returns, qualify its service root, branch and asset config separately.
   The static editor does not provide a daemon or game access.
 
 ### CI resource checkout
@@ -1391,6 +1390,33 @@ pre-push tasks passed. This did not enable hosted CI. The independent
 [preview reconciler](https://github.com/mateicanavra/civ7-modding-tools/actions/runs/52595680014)
 stopped at startup with zero jobs. Do not count that as preview cleanup
 or a check of the changed workflow.
+
+### Game UI declarations on main
+
+[PR #2398](https://github.com/mateicanavra/civ7-modding-tools/pull/2398)
+landed at `e2974becf` on #2397. The ten paths include the generated
+game UI resolution and its required place in the package. The game
+consumer can resolve the context manager and its input dependency.
+Map declarations stay separate. Shell imports and unknown native names
+do not become available by accident.
+
+Regeneration left the source unchanged. The two uncached owner checks
+covered 67 tests, five public contracts and strict TypeScript consumers.
+The local hook passed 190 tasks and local CI passed 237 (157 cached).
+The actual Graphite submission repeated the hook after restacking.
+The merged tree matches the tested tree. This is not a hosted CI result.
+Shipping uses `@civ7/api`; the replacement names the generated game
+surface `@civ7/game-api`. Neither name refers to the daemon's Local API.
+
+### Replacement on the accepted base
+
+The [review sequence](migration-resumption.md#integration-order) preserves
+75 commits through `4f0f9dfd0`, starting after the projection on main.
+Across all 12 original review points the author, message and tree
+match each corresponding commit before restacking, except for the
+accepted CI checkout in every tree. There is exactly one generated
+game UI resolution after the package rename. The last product change
+is `418443609`; the guide above it changes documentation and memory.
 
 ### Proving the graph can fail
 

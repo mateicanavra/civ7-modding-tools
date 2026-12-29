@@ -1,16 +1,17 @@
 # Civ7 Capability Realization Workstream
 
 **Start with the [delivery sequence](migration-resumption.md#integration-order).**
-Main carries the [resource checkout fix](workspace-qualification.md#ci-resource-checkout).
+Main carries the [resource checkout fix](workspace-qualification.md#ci-resource-checkout)
+and [game UI declarations](workspace-qualification.md#game-ui-declarations-on-main).
 The Habitat replacement is local. It lets authors preview the shipped
 recipe, open a project source, save under the writer's guard and inspect the
 result from the CLI. [Reload](workspace-qualification.md#reopening-a-draft-after-reload)
 preserves the starting document, not a pending Save receipt.
 
 Do not enable Run in Game on generation evidence. Resolve the mid-Save
-reload case, the [live and CLI scope](migration-resumption.md#6i-review-the-offline-workflow-against-main)
-and [deployment configuration](workspace-qualification.md#hosted-checkout-and-preview)
-before promoting the replacement.
+reload case and decide the [live and CLI scope](migration-resumption.md#6i-review-the-offline-workflow-against-main)
+before promoting the replacement. Hosting is not a migration prerequisite.
+
 **Updated:** 2026-12-29
 **Owner:** Civ 7 migration director
 

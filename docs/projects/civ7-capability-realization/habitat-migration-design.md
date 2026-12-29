@@ -1,7 +1,20 @@
 # Civ VII on Habitat: file-level migration design
 
-**Destination, not deployment evidence.** Use `cb93c27fa` as the last
-comparison before managed Tuner. The historical baseline is `a1418d209`.
+Start with the [runtime, system and workspace views](habitat-architecture.md).
+Use this file to find the implementation a change belongs to:
+
+- [Workspace and checks](#workspace--platform-and-testing-design)
+- [Native access](#native-access--game-knowledge-live-control-and-delivery)
+  and [player decisions](#player-actions--play-and-live-control)
+- [Studio and CLI](#callers--cli-and-studio), including [service clients](#service-and-caller-contracts)
+- [Map authoring and installation](#map-workflows--map-operations-mapgen-and-mod-authoring),
+  [Save recovery](#lost-save-reply) and [Run evidence](#what-a-run-can-report)
+
+Use the [source review](pre-migration-reconciliation.md#recovered-source-review)
+for earlier decisions, the [delivery sequence](migration-resumption.md#integration-order)
+for remaining work and the [qualification record](workspace-qualification.md)
+for evidence. A destination is not a deployment claim.
+
 The [standing owners](../../process/STEWARDS.md) own design, replacement and
 verification within their domains. Architecture works ahead of changes
 with those owners. When a game update or a supported Habitat primitive
@@ -9,11 +22,6 @@ changes a boundary, trace a real caller through success and interruption.
 Update the runtime, responsibility and file views together. Platform
 owns supported construction; the director decides cross-domain tradeoffs
 and accepts integrated workflows. Architecture is not an approval step.
-
-Start with the [sequence and architecture views](habitat-architecture.md).
-Use the [source review](pre-migration-reconciliation.md#recovered-source-review)
-to distinguish recovered behavior from proposals, and the
-[qualification record](workspace-qualification.md) for executable evidence.
 
 ## Decision
 
@@ -1297,6 +1305,13 @@ native rivers or elevations.
 
 ### Lost Save reply
 
+**Do not conflate a lost response with a reloaded tab.** The editor can
+query status while it has the exact submission. Restoring a draft and
+its opening document does not restore that submission. [Reload during
+Save As](migration-resumption.md#6v-separate-pending-save-as-from-the-draft)
+is an open case: do not infer a new target, retry or mark the old map
+saved from the draft alone.
+
 **Bind the submission before the write.** Studio verifies the stream hello
 against `operations.current` and freezes `serverInstanceId` and
 `serverStartedAt` with the request ID, intent and canonical draft. Only
@@ -1444,6 +1459,9 @@ console.log([...studio].sort().join("\n"));
    that execution. It cannot identify the current game. Keep preview and
    Save independent. A recovered Save proves a past effect, not the current
    installation or permission to write again.
+4. **Studio:** distinguish an ordinary [reopened draft](workspace-qualification.md#reopening-a-draft-after-reload)
+   from a submission with no confirmed outcome. A later Current must not
+   silently replace the source used before Save As.
 
 The previous command and procedure inventories are comparison inputs.
 Keep offline operator guidance about shipped actions. Retire speculative

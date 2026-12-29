@@ -1,8 +1,9 @@
 # Civ 7 migration: restart goals
 
-**Local only: [the offline workflow against main](#6i-review-the-offline-workflow-against-main).**
-Review what authors gain and which live capabilities they lose before
-requesting submission. Do not treat a local check as a hosted result.
+**Next: [protect the source during Save As](#6v-separate-pending-save-as-from-the-draft).**
+[The baseline](workspace-qualification.md#game-ui-declarations-on-main) is on
+main. The replacement is local. Decide [which capabilities must ship](#6i-review-the-offline-workflow-against-main)
+before promoting it. Do not treat a local check as a hosted result.
 The live Controller read passed and the director restored the original
 profile. [Selection passed on fixtures](workspace-qualification.md#selection-and-studio-at-e7658ac54).
 The [installed draft](workspace-qualification.md#catalog-and-temporary-map-installation)
@@ -27,7 +28,10 @@ If they differ, reconcile the differences with the owner first. Never
 regenerate an approval from the candidate. Do not substitute a temporary
 owner for a paused steward.
 
-**One product stack.** Use `gt log short --stack` at the workflow guide.
+**One product stack.** Main includes #2397 and #2398. The first
+replacement branch starts after the game UI declarations. Do not
+reintroduce a second projection branch. Use `gt log short --stack` at
+the workflow guide.
 The rows below are review boundaries, not independently authorized
 releases. Read from the accepted main upward. The identifiers in the
 evidence sections are pre-restack comparisons, not branches to recreate.
@@ -555,12 +559,10 @@ Run remains unavailable.
 
 ### 6i. Review the offline workflow against main
 
-**Prepared locally, not submitted.** Director and Delivery verified
-the [proposal](workspace-qualification.md#offline-proposal-against-main)
-on `ac8b3dde4`. Review the complete workflow first, then the matched
-Habitat upgrade. Operations requires `startingCopy` at `67d5584d4`, but
-Studio supplies it only at `cebcef0bf`. Do not land the intermediate
-writer or replay the original stack.
+**Local, not submitted.** The [proposal](workspace-qualification.md#offline-proposal-against-main)
+is a historical comparison. The [delivery stack](#integration-order) keeps
+the implementation commits. Review the writer and its callers together:
+Operations requires the starting copy, and Studio supplies it.
 
 Two questions remain independent of authoring correctness:
 
@@ -571,10 +573,10 @@ Two questions remain independent of authoring correctness:
    cannot repeat a live camera audit, confirm native starts or automate
    a verified restart. Decide whether to accept that scope before
    replacing main. For any required outcome, test its real caller.
-2. **Delivery.** Check the [actual triggers](workspace-qualification.md#hosted-checkout-and-preview)
-   and the service's selected config. Preserve the external policy
-   approval and pinned game resources. Do not enable a workflow,
-   publish, submit or merge without authorization.
+2. **Delivery.** Keep the external policy approval and pinned resources.
+   Use normal Graphite checks on the selected scope, then verify main
+   and restack any remaining work. [Hosting](workspace-qualification.md#hosted-checkout-and-preview)
+   is separate. Do not enable workflows or publish an artifact.
 
 Keep the verified offline preview available. A new game trial needs
 a [discriminating observation](native-execution.md#which-launch-produced-this-map)
@@ -586,6 +588,13 @@ and separate approval. Do not repeat a same-seed start for more logs.
 landed the [scoped checkout](workspace-qualification.md#ci-resource-checkout)
 on main at `4e7b394d7`. Keep the Bun guard and pinned resources together.
 Hosted CI activation and deployment settings remain separate decisions.
+
+### 6k. Generate declarations for two realms
+
+[PR #2398](https://github.com/mateicanavra/civ7-modding-tools/pull/2398)
+landed the [two resolutions](workspace-qualification.md#game-ui-declarations-on-main)
+and required source file on main at `e2974becf`. They describe imports,
+not activation or runtime command support.
 
 ### 6L. Reinstall an earlier saved map
 

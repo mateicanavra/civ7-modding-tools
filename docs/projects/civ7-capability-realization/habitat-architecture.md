@@ -1,107 +1,36 @@
 # Civ 7 on Habitat
 
-**Target architecture, not the current deployment.** One local daemon, one authority for shared operations,
-two first-party clients. Studio can close without ending a run. The CLI
-can reconnect to that run without starting Studio. Neither owns it.
+Studio and the CLI share one local authority for operations. Editing and
+preview stay local to the browser. Opening a project map reads the source
+selected by the daemon. Saving it asks Civ 7 Operations to admit the change
+and record the result. The CLI can inspect that same result without
+starting Studio.
 
-Read [file destinations](habitat-migration-design.md) for migration details,
-[native execution](native-execution.md) for the engine evidence pipeline and
-[workspace qualification](workspace-qualification.md) for verified revisions.
-The [system model](SYSTEM-MODEL.md#authority-direction) specifies the
-one-way service calls. The diagrams show the target, not a live cutover.
-The candidate replaced `services/mapgen-runs` with `services/civ7-operations`.
-Do not compose both.
+Read the three views together: [where code executes](#runtime-where-code-executes),
+[who decides](#system-who-decides) and [where the code lives](#workspace-where-to-look).
+For a change, follow the [request paths](#request-paths), [mod ownership](#game-mods)
+and [file-level design](habitat-migration-design.md). The
+[system model](SYSTEM-MODEL.md#authority-direction) defines the allowed
+direction of service calls.
 
 ## Where the implementation stands
 
-The shipping baseline uses resources 1.5.1.38 and Habitat 0.38.0.
-The comparison build at `812f13336` retains resources 1.5.0.43 and Habitat
-0.37.1. The [integration stack](migration-resumption.md#integration-boundaries)
-uses the shipping resources (`9cca6c652`). The [local proposal](workspace-qualification.md#habitat-0400-on-the-author-workflow)
-uses the matched Habitat 0.40.0 CLI and SDK with [service v9](habitat-migration-design.md#service-and-caller-contracts).
-Compare it to [0.39.0](workspace-qualification.md#habitat-0390-on-the-author-workflow)
-for authoring and [0.38.1](workspace-qualification.md#habitat-0381-on-the-replacement)
-for the earlier two-editor workflow.
-Neither a source snapshot nor a generated declaration proves the running
-game loaded it. These dispositions apply to individual claims, not entire
-domains. **Implemented and verified** refers only to the named revision
-and environment. **Implemented, awaiting qualification** means the path
-exists on the candidate but the integrated result is unproven.
+The diagrams describe the local Habitat replacement. Shipping main still
+uses the earlier hosts. The [qualification record](workspace-qualification.md)
+separates tested revisions from planned behavior.
 
-| Domain | Shipping owner | Integrated owner (see revisions below) |
+| User action | Executing owners | Limit |
 | --- | --- | --- |
-| Controller | `packages/civ7-direct-control` | `services/civ7-controller` and `apps/civ7-controller-mod/src/build.ts`. Synthetic realms cannot establish actual loader activation or asynchronous completion. |
-| Play | `services/civ7-control` and direct calls | `services/civ7-play` owns intent and previews. The CLI gets eight reads. Operations gets five autoplay calls. Neither can send a turn. |
-| Operations | `packages/studio-server` and independent CLI paths | `apps/civ7-daemon/src/runtime/composition.ts` composes one authority; `plugins/server/internal/civ7-local/src/api.ts` exposes it. Observation is null, so Run must refuse before writes. |
-| Studio | `apps/mapgen-studio` React source, Studio server and contract packages | `apps/mapgen-studio/mapgen-studio.app.ts` selects `plugins/web/app/mapgen-studio`. Browser editing and the preview worker stay separate from local authority. |
-| CLI | oclif host and five topic plugins | `apps/cli/civ7.app.ts` composes five topics. The selected surface has 47 legacy commands plus operation inspection (61 identities), not all 96 original commands. |
-| MapGen | MapGen Core and Swooper | `packages/mapgen-core` provides machinery, `packages/swooper-physics/src/recipes/standard` owns decisions and `packages/civ7-adapter/src/headless-adapter.ts` supports offline execution. The private game program in `packages/swooper-map-realization` supplies native bindings. |
+| Preview a map | The Studio worker and CLI diagnostics use the headless adapter and the same authored Standard recipe. | A [static editor](workspace-qualification.md#studio-host-capabilities) needs neither a daemon nor a game. Matching outputs do not establish engine fidelity. |
+| Open, Save and inspect | The Local API routes Open to host reads and Save to Operations. The daemon supplies storage and installation. The CLI reads operation history. | [Reload](workspace-qualification.md#reopening-a-draft-after-reload) preserves the opening copy and draft. Recovery of a Save As in flight is not yet safe. |
+| Read a running game | A host supplies Tuner. The Controller runs in Civ VII. Play interprets native facts for the caller. | The [installed read](workspace-qualification.md#river-trial-in-the-installed-game) proved a bounded observation, not which launch produced the world. [CLI coverage](habitat-migration-design.md#cli-comparison) is narrower than on main. |
 
-- **Implemented and verified locally:** [offline authoring and delivery](workspace-qualification.md#integrated-offline-workflow-at-632c6341b)
-  on one build. The served editor, worker and CLI agreed on the compared
-  fields. The daemon installed the edited map once in an isolated Mods
-  directory. Studio recovered the original request after replacement;
-  the CLI observed the same operation. These are not engine results.
-- **Verified on disk at `b8e0e64b2`:** the catalog build and the daemon
-  [use the same game program](workspace-qualification.md#catalog-and-temporary-map-installation).
-  The daemon can install a temporary draft without the release application.
-  That installation did not run in a player's game.
-- **Verified with substituted observations at `16c3a4157`:**
-  [the service and its callers](workspace-qualification.md#run-receipts-and-offline-replay)
-  keep a sent Run uncertain when another game matches the setup. A Save
-  with the same request ID remains a separate operation. Production
-  refuses Run before the first write.
-- **Verified in an installed game at `72fa6fe58`:** both Controller
-  scripts answered through Tuner. The game boot returned a
-  [viewer-scoped grid](workspace-qualification.md#river-trial-in-the-installed-game)
-  after a manual catalog launch. The [Studio status read](workspace-qualification.md#one-live-studio-read-at-72fa6fe58)
-  reached the same game without enabling Watch. [The same map generated
-  twice](workspace-qualification.md#same-map-different-starts) with distinct
-  identifiers. Restart kept the identifiers and produced different terrain.
-  Neither identifies [the current launch](native-execution.md#which-launch-produced-this-map).
-- **Designed, not implemented:** connect the real game observation to Run
-  and prove the same operation survives a client reconnect. Do not turn a
-  successful build, a matching seed or an accepted request into a load receipt.
-- **Unresolved:** identify the supported native visibility operation and
-  distinguish accepted actions from their effects. Do not restore display
-  queue manipulation, force a turn, or assume all remaining CLI gaps are ports.
-
-## Migration sequence
-
-Verify the replacement at its destination. Preview, the Controller
-fixture and Save can read one verified build concurrently. Give Save
-its own source files, state and installation. Do not rebuild shared
-outputs during the trial. Live qualification remains separate.
-
-```mermaid
-flowchart TD
-    B["Pinned control and independent policy"] --> Q["Verify the integrated build"]
-    H["Shipping resources and Habitat pair"] --> Q
-    P["Replacement owners and Effect 4 services"] --> Q
-    Q --> S["Identify the files every caller will use"]
-    S --> O["Studio and CLI: compare preview grids"]
-    S --> C["Controller: read a grid on a fixture"]
-    S --> W["One Save, lost reply and CLI recovery"]
-    O --> A["Accept offline authoring and delivery"]
-    C --> A
-    W --> A
-    A --> I["Compare catalog and temporary installation"]
-    C -.->|"Live approval"| L["Qualify the installed Controller"]
-    L --> T["Verify the actual shell selection"]
-    I -.->|"Live approval"| T
-    T --> R["Attribute the current load to the requested launch"]
-    classDef baseline fill:#216044,color:#fff,stroke:#62cb95
-    classDef workspace fill:#244e83,color:#fff,stroke:#82bafa
-    classDef proof fill:#784b0c,color:#fff,stroke:#efbd51
-    class B,H,P baseline
-    class Q,S workspace
-    class O,C,W,A,I proof
-    classDef live fill:#663d85,color:#fff,stroke:#cda0ef
-    class L,T,R live
-```
-
-[Recovered source review](pre-migration-reconciliation.md#recovered-source-review)
-clears the workspace change only. Neither workflow grants release authority.
+**Run in Game is unavailable.** Operations refuses before admitting a
+write. The dotted route below needs [evidence of the requested launch](native-execution.md#which-launch-produced-this-map),
+not merely a matching seed, installed file or trace. Keep [uncertain
+results](workspace-qualification.md#run-receipts-and-offline-replay) distinct
+from confirmed effects. Do not reconstruct the retired display queue
+workaround for [native visibility](native-execution.md#explore-remove-the-workaround-from-the-plan).
 
 ## Runtime: where code executes
 
@@ -115,7 +44,8 @@ flowchart TB
         API["Civ 7 Local API"]
         API --> Ops["Civ 7 Operations"]
         Play["Play: five autoplay calls"]
-        API --> Reads["Host and game reads"]
+        API --> FilesRead["Project and setup files"]
+        API --> Reads["Live game reads"]
         Ops --> Files["Deployment and records"]
         Ops -.->|"Run: requires launch attribution"| Link["Typed game calls"]
         Ops -->|"Shared admission"| Play
@@ -138,7 +68,7 @@ flowchart TB
     classDef owner fill:#234f82,color:#fff,stroke:#83b8f4
     classDef game fill:#663d85,color:#fff,stroke:#cda0ef
     class Studio,Worker,CLI,Local,Reader,Read caller
-    class API,Ops,Play,Reads,Files,Link,Tuner owner
+    class API,Ops,Play,Reads,FilesRead,Files,Link,Tuner owner
     class Entry,Client,Native game
 ```
 
@@ -151,15 +81,130 @@ pure work, or a background game connection at startup. Split the daemon
 only if an independently deployed or separately trusted workload requires
 it, not because a second client appears.
 
-**Deployment boundary.** Keep one React web application, with the preview
-worker as a Vite build input and the Local API as a separate RPC plugin.
-Habitat 0.29.1 supports Bun HTMLBundle and explicit Effect routes; that
-does not establish Vite distribution (HAB-207) or safe SPA routing (HAB-188).
-Resolve assets and RPC before client routes. Missing workers and RPC paths
-must never return the app shell. Preserve streaming and cancellation, and
-never give a deployed page implicit access to a local machine. The static
-Railway Caddyfile and the isolated Stagehand check of the built app and
-Storybook do not prove daemon connectivity or deployment.
+## System: who decides
+
+```mermaid
+flowchart TB
+    UI["Studio web plugin"] --> API["Local API plugin"]
+    Topic["CLI topics"] --> API
+    Topic -->|"Independent reads"| P["Play service"]
+    API -->|"Shared actions"| R["Civ 7 Operations"]
+    API -->|"Project snapshots"| H["Host effects"]
+    API -->|"Authorized reads via host"| C["Controller service"]
+    R -.->|"Run: not yet attributed"| C
+    R -->|"Player decision"| P
+    P -->|"Native actions"| C
+    R -->|"Admitted effects"| H
+    C --> Engine["Civ 7 native API"]
+    classDef projection fill:#155942,color:#fff,stroke:#57c999
+    classDef domain fill:#234f82,color:#fff,stroke:#83b8f4
+    classDef external fill:#754810,color:#fff,stroke:#edbd6c
+    class UI,Topic,API projection
+    class R,P,C domain
+    class H,Engine external
+```
+
+| Owner | Responsibility |
+| --- | --- |
+| Studio web plugin | Editing, selection, draft history, preview, presentation, input feedback and reconnecting to a particular request. No privileged effects or operation registry. |
+| CLI topics | Flags, human and JSON output, exit codes. Offline and independent work stays local. A local service instance cannot authorize work owned by another process. |
+| Civ 7 Local API | Internal oRPC projection mounted once at `/rpc`. Authenticate the caller at trusted ingress, pass verified identity and target to services, translate results and stream updates. Never infer permission from the caller, path or UI. |
+| Civ 7 Operations | One authoritative service instance for Save, deploy, Run, cancellation, retention and conflicting autoplay. Authorize and admit against the actual targets, own the request through completion. No duplicate CLI or Studio registry. |
+| Play | Authorize player decisions, not renderer behavior. Use an in-process client where no shared operation is involved. A contested action enters through shared operations, not a second independent Play send. |
+| Controller | A Habitat service, built here and deployed into Civ VII. The mod installs its local oRPC client behind the game global. Validate and invoke a specific native operation. No socket, authoring, workflow or host copy of the game router. |
+
+The shared writer protects operations, not game rules. A shared request
+that needs a player decision goes from the operations service to Play.
+It does not call the native action again after Play has sent it. Controller
+checks native legality; it does not own filesystem deployment. The daemon
+assembles services and supplies their dependencies. Its existence is not
+authorization. Deny a forbidden operation through **both** RPC and an
+in-process service call before any side effect. A request from another
+actor must not grant access to someone else's result or cancellation.
+
+## Workspace: where to look
+
+```mermaid
+flowchart TD
+    Apps["apps: compose and deploy"] --> Plugins["plugins: present capabilities"]
+    Apps --> Services["services: authorize and execute"]
+    Plugins -->|"Public clients"| Services
+    Apps --> Providers["providers: concrete I/O"]
+    Providers --> Resources["resources: contracts"]
+    Services -->|"Declared dependencies"| Resources
+    Services --> Packages["packages: shared code and types"]
+    Plugins --> Packages
+    classDef host fill:#244e83,color:#fff,stroke:#82bafa
+    classDef logic fill:#216044,color:#fff,stroke:#62cb95
+    classDef boundary fill:#784b0c,color:#fff,stroke:#efbd51
+    class Apps,Plugins host
+    class Services,Packages logic
+    class Providers,Resources boundary
+```
+
+These are dependency roles, not a requirement that every service take a
+resource. The host supplies the game capability; Play never opens Tuner.
+
+The tree shows target responsibilities. On the qualification stack, the
+Swooper definition is a package and the [map release](workspace-qualification.md#map-release-placement)
+is a separate `app@1`. This establishes source ownership, not installed
+[game integration](#game-mods). Other proposed apps still need qualification.
+
+```text
+apps/
+  civ7-api-materializer/         Extract official sources and command evidence
+  civ7-daemon/                   Local process, profiles, adapters, RPC mount
+  cli/                           Command host and local composition
+  mapgen-studio/                 Composition entry only: mount, assets, process selection
+  civ7-controller-mod/           Bundle, install and prove realm activation
+  dacia-civ-mod/                 Private Dacia selection, assembly and release
+  swooper-physics-map-mod/       Standalone catalog release and comparison build
+plugins/
+  server/internal/civ7-local/    First-party API and its typed client
+  web/app/mapgen-studio/         Editor, views, events, worker integration
+  cli/topics/                    Commands, not another operation engine
+services/
+  civ7-controller/              In-game implementation and public client
+  civ7-play/                    Player-facing decisions
+  civ7-operations/              Shared operation authority
+resources/
+  civ7-tuner/                   Contract and local-socket provider
+  window-capture/               Contract and macOS capture provider
+packages/
+  civ7-game-api, civ7-map-policy      Generated game knowledge and map policy
+  civ7-controller-wire           Closed transport values for the mod and host
+  civ7-controller-link           Typed host calls over a supplied executor
+  config                        Resource profile calculation over supplied JSONC
+  civ7-xml-graph                Ordered XML layers, graph and source manifest
+  civ7-map-policy-tools         Private generation and freshness checks
+  civ7-adapter                  Adapter contract and headless execution
+  mapgen-core, mapgen-viz        Generation and trace projection
+  mapgen-diagnostics, mapgen-metrics   Offline diagnostics and measures
+  swooper-physics/               Standard and maps (package@2)
+  swooper-map-realization/       Two file plans, one private game program (package@3)
+  mapgen-config                 JSON envelope, portable snapshot and serialization
+  mapgen-studio-ui              Reusable presentation
+  studio-run-workspace          Portable run inputs, manifests and digests
+  civ7-mod-format               Civ-owned manifest and payload rendering
+  civ7-mod-install              Installation plans and receipts
+```
+
+The materializer generates `@civ7/game-api` in `packages/civ7-game-api`.
+These declarations document game surfaces; the Local API serves RPC requests. Only
+verified signatures for the intended realm can feed the Controller. See
+[engine command evidence](native-execution.md#engine-commands-from-official-files-to-typed-calls).
+
+The names distinguish a **process** (daemon), an **interface** (Local API),
+a **native service** (Controller) and a **transport resource** (Tuner).
+The app identity and the existing public route names can change separately.
+
+## Request paths
+
+**Deployment boundary.** Keep the preview worker in the React build and
+the Local API in a separate RPC plugin. Resolve assets and RPC before
+client routes. A missing worker or RPC path must not return the app
+shell. Preserve streaming and cancellation. Serving the editor does
+not grant access to a local machine or prove a daemon is running.
 
 ### Studio execution
 
@@ -173,14 +218,18 @@ flowchart LR
     B["Authored Standard recipe"] -->|"Worker build"| R
     B -->|"Core at build time"| G["Bundled Pipeline data"]
     D -->|"First Pipeline view"| G
-    D -->|"Shared host: Save or project reads"| C
+    D -->|"Shared host only"| C["Studio RPC client"]
     C -->|"/rpc"| A["Civ 7 Local API"]
-    A --> S["Civ 7 Operations"]
-    S --> F["Configured file and game resources"]
+    A -->|"Open"| H["Host reads"]
+    H -->|"Read snapshot"| F["Configured map sources"]
+    A -->|"Save"| S["Civ 7 Operations"]
+    S -->|"Guarded write via daemon"| F
+    S -->|"Install via daemon"| I["Mods directory"]
     classDef local fill:#155b46,color:#fff,stroke:#62ce9e
     classDef host fill:#234f82,color:#fff,stroke:#83b8f4
     class W,D,P,R,B,G local
-    class C,A,S,F host
+    class C local
+    class A,H,F,S,I host
 ```
 
 The React application lives in `plugins/web/app/mapgen-studio`, not in
@@ -326,7 +375,7 @@ even while connected. Reading status must never require starting a run.
 
 ### What a HyperDX trace can tell us
 
-At `fb78ad066`, the daemon can export traces through Habitat's process
+The daemon can export traces through Habitat's process
 provider to a trusted local OTLP collector. For a slow Local API read,
 [find the stored trace](habitat-migration-design.md#trace-a-local-api-read)
 and compare time inside Civ 7 Operations with the enclosing server span.
@@ -567,120 +616,6 @@ actual return player independently of any requested change. Never carry a
 previous player's authority to another document. A document boot is not
 proof of a loaded save. Use native autoplay state, not action-panel readiness,
 for this decision. See [one headless daemon](https://linear.app/mateic/document/one-headless-civ-vii-daemon-for-studio-and-the-cli-aa303a48e15f).
-
-## System: who decides
-
-```mermaid
-flowchart TB
-    UI["Studio web plugin"] --> API["Local API plugin"]
-    Topic["CLI topics"] --> API
-    Topic -->|"Independent reads"| P["Play service"]
-    API --> R["Civ 7 Operations"]
-    API -->|"Authorized reads via host"| C["Controller service"]
-    R -.->|"Run: not yet attributed"| C
-    R -->|"Player decision"| P
-    P -->|"Native actions"| C
-    R --> H["Host effects"]
-    C --> Engine["Civ 7 native API"]
-    classDef projection fill:#155942,color:#fff,stroke:#57c999
-    classDef domain fill:#234f82,color:#fff,stroke:#83b8f4
-    classDef external fill:#754810,color:#fff,stroke:#edbd6c
-    class UI,Topic,API projection
-    class R,P,C domain
-    class H,Engine external
-```
-
-| Owner | Responsibility |
-| --- | --- |
-| Studio web plugin | Editing, selection, draft history, preview, presentation, input feedback and reconnecting to a particular request. No privileged effects or operation registry. |
-| CLI topics | Flags, human and JSON output, exit codes. Offline and independent work stays local. A local service instance cannot authorize work owned by another process. |
-| Civ 7 Local API | Internal oRPC projection mounted once at `/rpc`. Authenticate the caller at trusted ingress, pass verified identity and target to services, translate results and stream updates. Never infer permission from the caller, path or UI. |
-| Civ 7 Operations | One authoritative service instance for Save, deploy, Run, cancellation, retention and conflicting autoplay. Authorize and admit against the actual targets, own the request through completion. No duplicate CLI or Studio registry. |
-| Play | Authorize player decisions, not renderer behavior. Use an in-process client where no shared operation is involved. A contested action enters through shared operations, not a second independent Play send. |
-| Controller | A Habitat service, built here and deployed into Civ VII. The mod installs its local oRPC client behind the game global. Validate and invoke a specific native operation. No socket, authoring, workflow or host copy of the game router. |
-
-The shared writer protects operations, not game rules. A shared request
-that needs a player decision goes from the operations service to Play.
-It does not call the native action again after Play has sent it. Controller
-checks native legality; it does not own filesystem deployment. The daemon
-assembles services and supplies their dependencies. Its existence is not
-authorization. Deny a forbidden operation through **both** RPC and an
-in-process service call before any side effect. A request from another
-actor must not grant access to someone else's result or cancellation.
-
-## Workspace: where to look
-
-```mermaid
-flowchart TD
-    Apps["apps: compose and deploy"] --> Plugins["plugins: present capabilities"]
-    Apps --> Services["services: authorize and execute"]
-    Plugins -->|"Public clients"| Services
-    Apps --> Providers["providers: concrete I/O"]
-    Providers --> Resources["resources: contracts"]
-    Services -->|"Declared dependencies"| Resources
-    Services --> Packages["packages: shared code and types"]
-    Plugins --> Packages
-    classDef host fill:#244e83,color:#fff,stroke:#82bafa
-    classDef logic fill:#216044,color:#fff,stroke:#62cb95
-    classDef boundary fill:#784b0c,color:#fff,stroke:#efbd51
-    class Apps,Plugins host
-    class Services,Packages logic
-    class Providers,Resources boundary
-```
-
-These are dependency roles, not a requirement that every service take a
-resource. The host supplies the game capability; Play never opens Tuner.
-
-The tree shows target responsibilities. On the qualification stack, the
-Swooper definition is a package and the [map release](workspace-qualification.md#map-release-placement)
-is a separate `app@1`. This establishes source ownership, not installed
-[game integration](#game-mods). Other proposed apps still need qualification.
-
-```text
-apps/
-  civ7-api-materializer/         Extract official sources and command evidence
-  civ7-daemon/                   Local process, profiles, adapters, RPC mount
-  cli/                           Command host and local composition
-  mapgen-studio/                 Composition entry only: mount, assets, process selection
-  civ7-controller-mod/           Bundle, install and prove realm activation
-  dacia-civ-mod/                 Private Dacia selection, assembly and release
-  swooper-physics-map-mod/       Standalone catalog release and comparison build
-plugins/
-  server/internal/civ7-local/    First-party API and its typed client
-  web/app/mapgen-studio/         Editor, views, events, worker integration
-  cli/topics/                    Commands, not another operation engine
-services/
-  civ7-controller/              In-game implementation and public client
-  civ7-play/                    Player-facing decisions
-  civ7-operations/              Shared operation authority
-resources/
-  civ7-tuner/                   Contract and local-socket provider
-  window-capture/               Contract and macOS capture provider
-packages/
-  civ7-game-api, civ7-map-policy      Generated game knowledge and map policy
-  civ7-controller-wire           Closed transport values for the mod and host
-  civ7-controller-link           Typed host calls over a supplied executor
-  config                        Resource profile calculation over supplied JSONC
-  civ7-xml-graph                Ordered XML layers, graph and source manifest
-  civ7-map-policy-tools         Private generation and freshness checks
-  mapgen-core, mapgen-viz        Generation and trace projection
-  swooper-physics/               Standard and maps (package@2)
-  swooper-map-realization/       Two file plans, one private game program (package@3)
-  mapgen-config                 JSON envelope, portable snapshot and serialization
-  mapgen-studio-ui              Reusable presentation
-  studio-run-workspace          Portable run inputs, manifests and digests
-  civ7-mod-format               Civ-owned manifest and payload rendering
-  civ7-mod-install              Installation plans and receipts
-```
-
-The materializer generates `@civ7/game-api` in `packages/civ7-game-api`.
-These declarations document game surfaces; the Local API serves RPC requests. Only
-verified signatures for the intended realm can feed the Controller. See
-[engine command evidence](native-execution.md#engine-commands-from-official-files-to-typed-calls).
-
-The names distinguish a **process** (daemon), an **interface** (Local API),
-a **native service** (Controller) and a **transport resource** (Tuner).
-The app identity and the existing public route names can change separately.
 
 ## Game mods
 
@@ -1335,3 +1270,44 @@ another family that needs the same authoring rules despite a different
 renderer. Dacia needs complete private selection, not a public API.
 Keep the [original ownership split](TOPOLOGY.md); use neither an
 arbitrary plugin registry nor a Civ-specific fork of the platform.
+
+## Migration sequence
+
+Use the [integration order](migration-resumption.md#integration-order) for
+delivery and the [qualification record](workspace-qualification.md) for
+tested revisions. This diagram shows dependencies, not completion status.
+
+Verify the replacement at its destination. Preview, the Controller
+fixture and Save can read one verified build concurrently. Give Save
+its own source files, state and installation. Do not rebuild shared
+outputs during the trial. Live qualification remains separate.
+
+```mermaid
+flowchart TD
+    B["Pinned control and independent policy"] --> Q["Verify the integrated build"]
+    H["Shipping resources and Habitat pair"] --> Q
+    P["Replacement owners and Effect 4 services"] --> Q
+    Q --> S["Identify the files every caller will use"]
+    S --> O["Studio and CLI: compare preview grids"]
+    S --> C["Controller: read a grid on a fixture"]
+    S --> W["One Save, lost reply and CLI recovery"]
+    O --> A["Accept offline authoring and delivery"]
+    C --> A
+    W --> A
+    A --> I["Compare catalog and temporary installation"]
+    C -.->|"Live approval"| L["Qualify the installed Controller"]
+    L --> T["Verify the actual shell selection"]
+    I -.->|"Live approval"| T
+    T --> R["Attribute the current load to the requested launch"]
+    classDef baseline fill:#216044,color:#fff,stroke:#62cb95
+    classDef workspace fill:#244e83,color:#fff,stroke:#82bafa
+    classDef proof fill:#784b0c,color:#fff,stroke:#efbd51
+    class B,H,P baseline
+    class Q,S workspace
+    class O,C,W,A,I proof
+    classDef live fill:#663d85,color:#fff,stroke:#cda0ef
+    class L,T,R live
+```
+
+[Recovered source review](pre-migration-reconciliation.md#recovered-source-review)
+clears the workspace change only. Neither workflow grants release authority.
