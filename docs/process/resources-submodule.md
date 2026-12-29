@@ -15,7 +15,9 @@ The authoritative flow is:
 
 The generic `civ7 data zip` and `civ7 data unzip` commands remain useful data
 operations. They are not official-API currentness proof and must not overwrite
-the authoritative snapshot.
+the authoritative snapshot. Generic extraction writes to
+`.civ7/outputs/extracted` by default. See [CLI resource configuration](../system/cli/configuration.md)
+for how to read that dataset without changing the snapshot.
 
 ## One-time setup (per clone)
 

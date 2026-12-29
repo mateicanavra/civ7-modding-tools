@@ -58,7 +58,7 @@ Notes:
 The harness prints the run identity and folder:
 
 ```json
-{"runId":"...","outputDir":"<repo>/plugins/mod/map/swooper-physics/dist/visualization/<label>/<runId>"}
+{"runId":"...","outputDir":"<repo>/.civ7/outputs/mapgen/visualization/<label>/<runId>"}
 ```
 
 Notes:
@@ -125,4 +125,4 @@ Routing:
 - Portable visualization contracts: `packages/mapgen-viz/src/index.ts`
 - Local trace+viz dump capability (writes `trace.jsonl` + `manifest.json`): `packages/mapgen-diagnostics/src/dump.ts`
 - Standard capture command: `plugins/cli/topics/mapgen/src/commands/mapgen/diagnostics/dump.ts`
-- Studio live visualization entrypoint: `apps/mapgen-studio/src/App.tsx`
+- Studio live visualization entrypoint: `plugins/web/app/mapgen-studio/src/App.tsx`

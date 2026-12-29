@@ -18,8 +18,10 @@ type ActiveStepState = Readonly<{
   context: MapContext;
 }>;
 
+type EvidenceSink = (line: string) => void;
+
 type MapContextAuthority =
-  | Readonly<{ kind: "root"; root: MapContext }>
+  | Readonly<{ kind: "root"; root: MapContext; emitEvidence?: EvidenceSink }>
   | Readonly<{ kind: "step"; root: MapContext; stepId: string }>;
 
 type MapContextExecutionState =
@@ -54,11 +56,12 @@ function rootAuthority(context: MapContext): MapContextAuthority {
   return authority;
 }
 
-function assertRootMapContextInternal(context: MapContext): void {
+function assertRootMapContextInternal(context: MapContext) {
   const authority = rootAuthority(context);
   if (authority.kind !== "root" || authority.root !== context) {
     throw new Error("MapGen execution requires the root context returned by createMapContext.");
   }
+  return authority;
 }
 
 function activeStepRoot(context: MapContext): MapContext {
@@ -93,12 +96,16 @@ export interface MapContext {
   readonly [mapContextBrand]: true;
   readonly setup: MapSetup;
   readonly trace: StepTrace;
+  /** Active step only. Omitted when the host does not collect recipe evidence lines. */
+  readonly emitEvidence?: EvidenceSink;
 }
 
 /** Inputs required to construct one internally consistent MapGen execution context. */
 export type CreateMapContextInput = Readonly<{
   setup: MapSetup;
   adapter: EngineAdapter;
+  /** Raw receipt lines, separate from progress logging and filtered execution traces. */
+  emitEvidence?: EvidenceSink;
 }>;
 
 /**
@@ -108,7 +115,7 @@ export type CreateMapContextInput = Readonly<{
  * describe the same tile grid.
  */
 export function createMapContext(input: CreateMapContextInput): MapContext {
-  const { adapter } = input;
+  const { adapter, emitEvidence } = input;
   const setup = input.setup;
   assertMapSetupInternal(setup);
   if (adapter.width !== setup.dimensions.width || adapter.height !== setup.dimensions.height) {
@@ -119,7 +126,7 @@ export function createMapContext(input: CreateMapContextInput): MapContext {
 
   const artifactStore = new Map<object, unknown>();
   const context = {} as MapContext;
-  mapContextAuthorities.set(context, Object.freeze({ kind: "root", root: context }));
+  mapContextAuthorities.set(context, Object.freeze({ kind: "root", root: context, emitEvidence }));
   mapContextAdapters.set(context, adapter);
   mapContextArtifactStores.set(context, artifactStore);
   mapContextRandomStates.set(
@@ -217,7 +224,7 @@ export function enterMapContextStepInternal(
   trace: StepTrace,
   projectsInitialSetup = false
 ): MapContext {
-  assertRootMapContextInternal(context);
+  const { emitEvidence } = assertRootMapContextInternal(context);
   const state = mapContextExecutionStates.get(context);
   if (state?.status !== "running") {
     throw new Error("MapGen step entry requires an active execution.");
@@ -250,6 +257,16 @@ export function enterMapContextStepInternal(
       writable: false,
       configurable: false,
     },
+    ...(emitEvidence === undefined
+      ? {}
+      : {
+          emitEvidence: {
+            value: (line: string) => {
+              activeStepRoot(stepContext);
+              emitEvidence(line);
+            },
+          },
+        }),
     ...(initialSetup === undefined
       ? {}
       : {

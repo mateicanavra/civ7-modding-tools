@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "swooper-physics"
+ownerProject = "swooper-physics"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/swooper-physics"
+
+[selections]
+semantics = ["authoring", "standard"]

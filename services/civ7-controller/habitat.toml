@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "civ7-controller"
+ownerProject = "civ7-controller"
+blueprint = "service"
+blueprintVersion = 8
+
+[roots]
+project = "services/civ7-controller"
+
+[selections]

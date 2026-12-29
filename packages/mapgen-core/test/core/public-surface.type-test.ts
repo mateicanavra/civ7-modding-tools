@@ -3,6 +3,8 @@ import * as MapGenContracts from "@mapgen/authoring/contracts.js";
 import * as MapGenAuthoring from "@mapgen/authoring/index.js";
 import * as MapGenCore from "@mapgen/core/index.js";
 import * as MapGenEngine from "@mapgen/engine/index.js";
+import { buildDelaunayMesh } from "@mapgen/lib/mesh/index.js";
+import * as Plates from "@mapgen/lib/plates/index.js";
 import * as MapGenTesting from "@mapgen/testing/index.js";
 import * as MapGenTrace from "@mapgen/trace/index.js";
 
@@ -13,6 +15,11 @@ void MapGenAuthoring.observeArtifact;
 void MapGenTesting.createTraceSessionForTest;
 void MapGenTrace.TraceEventSchema;
 void MapGenPublic.VERSION;
+
+// @ts-expect-error A seeded mesh requires its caller's random stream namespace.
+buildDelaunayMesh({ width: 8, height: 6, cellCount: 3, relaxationSteps: 0, rngSeed: 1 });
+// @ts-expect-error The SDK provides topology, not a recipe's crust classification.
+void Plates.assignCrustTypes;
 
 type PublicStepFacetSinks = MapGenPublic.StepFacetSinks;
 type PublicStepFacetFailure = MapGenPublic.StepFacetFailure;

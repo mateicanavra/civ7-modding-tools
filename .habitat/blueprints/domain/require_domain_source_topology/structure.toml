@@ -2,7 +2,7 @@ schemaVersion = 1
 
 [[scopes]]
 name = "mapgen-domain-roots"
-root = "plugins/mod/map/*/src/domain/!(*.*)"
+root = "packages/swooper-physics/src/domain/!(*.*)"
 kind = "directory"
 mode = "closed"
 required = [
@@ -17,7 +17,7 @@ allowed = [
 
 [[scopes]]
 name = "mapgen-domain-module-containers"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules"
 kind = "directory"
 mode = "closed"
 allowed = [

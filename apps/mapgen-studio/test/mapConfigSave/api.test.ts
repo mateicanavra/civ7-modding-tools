@@ -1,17 +1,18 @@
-import type { MapConfigEnvelope } from "@civ7/studio-contract";
+import { createORPCErrorFromJson } from "@orpc/client";
+import type { MapConfigEnvelope } from "@swooper/mapgen-config";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-vi.mock("../../src/lib/orpc", () => ({
+vi.mock("@/lib/orpc", () => ({
   orpcClient: {
-    mapConfigs: { saveDeploy: vi.fn() },
+    saveDeploy: { start: vi.fn() },
   },
 }));
 
-import { saveRepoBackedConfig } from "../../src/features/mapConfigSave/api";
-import { createMapConfigSaveDeployStatus } from "../../src/features/mapConfigSave/status";
-import { orpcClient } from "../../src/lib/orpc";
+import { saveRepoBackedConfig } from "@/features/mapConfigSave/api";
+import { orpcClient } from "@/lib/orpc";
+import { completeStatus } from "./fixtures";
 
-const saveDeployRpc = vi.mocked(orpcClient.mapConfigs.saveDeploy);
+const saveDeployRpc = vi.mocked(orpcClient.saveDeploy.start);
 
 const canonicalConfig: MapConfigEnvelope = {
   id: "studio-current",
@@ -24,29 +25,68 @@ const canonicalConfig: MapConfigEnvelope = {
 };
 
 describe("saveRepoBackedConfig", () => {
-  beforeEach(() => saveDeployRpc.mockReset());
+  beforeEach(() => {
+    saveDeployRpc.mockReset();
+  });
 
+  test("does not convert a transport loss into a failed save or a retry", async () => {
+    saveDeployRpc.mockRejectedValue(new Error("private wire details"));
+    const result = await saveRepoBackedConfig({
+      requestId: "a",
+      intent: "current",
+      canonicalConfig,
+    });
+    expect(result.isSuccess).toBe(false);
+    expect(Boolean(result.definedError)).toBe(false);
+    expect(saveDeployRpc).toHaveBeenCalledTimes(1);
+  });
+  test("keeps the declared refusal category and guidance on the original oRPC error", async () => {
+    saveDeployRpc.mockRejectedValue(
+      createORPCErrorFromJson({
+        code: "CONFLICT",
+        defined: true,
+        message: "private wire details",
+        data: {
+          beforeWrite: true,
+          requestId: "a",
+          safeFailureCategory: "ownership",
+          recoveryActions: ["retry-status"],
+        },
+      })
+    );
+    const result = await saveRepoBackedConfig({
+      requestId: "a",
+      intent: "current",
+      canonicalConfig,
+    });
+    expect(Boolean(result.definedError)).toBe(true);
+    if (!result.definedError) throw new Error("Expected a defined refusal");
+    expect(result.error.code).toBe("CONFLICT");
+    expect(result.error.data).toEqual({
+      beforeWrite: true,
+      requestId: "a",
+      safeFailureCategory: "ownership",
+      recoveryActions: ["retry-status"],
+    });
+    expect(result.data).toBeUndefined();
+  });
   test("sends only the canonical envelope and explicit operation options", async () => {
-    const status = createMapConfigSaveDeployStatus({ requestId: "save-1", phase: "complete" });
+    const status = completeStatus("save-1");
     saveDeployRpc.mockResolvedValue(status);
-    const onStatus = vi.fn();
 
     const result = await saveRepoBackedConfig({
       requestId: "save-1",
+      intent: "create",
       canonicalConfig,
-      restart: false,
-      verifyRestart: false,
-      onStatus,
     });
 
     expect(saveDeployRpc).toHaveBeenCalledWith({
       requestId: "save-1",
+      intent: "create",
       canonicalConfig,
-      restart: false,
-      verifyRestart: false,
     });
     expect(saveDeployRpc.mock.calls[0]?.[0]).not.toHaveProperty("sourcePath");
-    expect(result).toEqual({ ok: true, status });
-    expect(onStatus).toHaveBeenCalledWith(status);
+    expect(result.isSuccess).toBe(true);
+    expect(result.data).toBe(status);
   });
 });

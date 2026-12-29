@@ -9,6 +9,6 @@
     "sourceMap": true,
     "tsBuildInfoFile": "./tsconfig.tsbuildinfo"
   },
-  "include": ["contract.ts", "providers/**/*.ts"],
+  "include": ["contract.ts", "runtime.ts", "providers/**/*.ts"],
   "exclude": ["dist", "node_modules", "test", "providers/**/test", "providers/**/vitest.config.ts"]
 }

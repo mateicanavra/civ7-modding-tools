@@ -20,10 +20,10 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/domain/*/model/policy",
-        "plugins/mod/map/*/src/domain/*/model/policy/**",
-        "plugins/mod/map/*/src/domain/*/modules/*/model/policy",
-        "plugins/mod/map/*/src/domain/*/modules/*/model/policy/**"
+        "packages/swooper-physics/src/domain/*/model/policy",
+        "packages/swooper-physics/src/domain/*/model/policy/**",
+        "packages/swooper-physics/src/domain/*/modules/*/model/policy",
+        "packages/swooper-physics/src/domain/*/modules/*/model/policy/**"
       ]
     }
   ],

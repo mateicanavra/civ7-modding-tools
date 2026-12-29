@@ -1,0 +1,244 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { localBrowser, type Page, Stagehand } from "@browserbasehq/stagehand";
+import { preview } from "vite";
+import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
+
+// Never borrow the dev server: its /rpc proxy can reach a running game.
+async function inspect(directory: string, check: (origin: string) => Promise<void>) {
+  const server = await preview({
+    configFile: false,
+    envFile: false,
+    appType: "mpa",
+    build: { outDir: resolve(directory) },
+    preview: { host: "127.0.0.1", port: 0, open: false },
+  });
+  try {
+    const address = server.httpServer.address();
+    assert(address && typeof address !== "string");
+    await check(`http://127.0.0.1:${address.port}`);
+  } finally {
+    await server.close();
+  }
+}
+
+async function checkStory(page: Page) {
+  await inspect("../../packages/mapgen-studio-ui/dist/storybook", async (origin) => {
+    await page.goto(`${origin}/iframe.html?id=primitives-switch--with-label&viewMode=story`);
+    const toggle = page.getByRole("switch", { name: "Show grid", exact: true });
+    assert(await page.waitForSelector('[role="switch"]', { timeout: 15000 }));
+    assert.equal(await toggle.count(), 1);
+    for (const checked of [true, false]) {
+      assert.equal(await toggle.isChecked(), checked);
+      await toggle.click();
+      assert.equal(await toggle.isChecked(), !checked);
+    }
+    console.log("Storybook: Show grid toggled and restored");
+  });
+}
+
+async function checkRiverDensity(page: Page) {
+  const workers = readdirSync("dist/assets").filter((file) =>
+    /^pipeline\.worker-.+\.js$/.test(file)
+  );
+  assert.equal(workers.length, 1);
+  const request = JSON.parse(
+    execFileSync("bun", ["--no-env-file", "test/acceptance/river-fixture.ts"], {
+      encoding: "utf8",
+      env: { ...process.env, MAPGEN_STUDIO_TEST_MAP_SIZE: "MAPSIZE_TINY" },
+    })
+  ) as Extract<BrowserRunRequest, { type: "run.start" }>;
+  const layers = ["hydrology.hydrography.riverClass", "map.rivers.projectedRiverMask"];
+  const grids: Record<string, number[]>[] = [];
+  for (const density of ["normal", "dense", "normal"]) {
+    const result = await page.evaluate(
+      async ({ url, request, density, layers }) => {
+        const worker = new Worker(url, { type: "module" });
+        const fields: Record<string, number[]> = {};
+        try {
+          const config = request.pipelineConfig as {
+            "hydrology-hydrography": { knobs: { riverDensity: string } };
+          };
+          config["hydrology-hydrography"].knobs.riverDensity = density;
+          return await new Promise<Record<string, number[]>>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error("Preview timed out")), 90000);
+            worker.onerror = (error) => reject(new Error(error.message));
+            worker.onmessage = ({ data }: MessageEvent<BrowserRunEvent>) => {
+              if (data.runToken !== request.runToken || data.generation !== request.generation)
+                return;
+              if (data.type === "run.error") reject(new Error(data.message));
+              if (
+                data.type === "viz.layer.upsert" &&
+                data.layer.kind === "grid" &&
+                layers.includes(data.layer.dataTypeKey)
+              ) {
+                fields[data.layer.dataTypeKey] = Array.from(
+                  new Uint8Array(data.layer.field.data.buffer)
+                );
+              }
+              if (data.type === "run.finished") {
+                clearTimeout(timeout);
+                if (data.evidence?.source !== "headless")
+                  reject(new Error("Missing headless evidence"));
+                else resolve(fields);
+              }
+            };
+            worker.postMessage(request);
+          });
+        } finally {
+          worker.terminate();
+        }
+      },
+      {
+        url: "/assets/" + workers[0],
+        request: { ...request, generation: grids.length + 1 },
+        density,
+        layers,
+      }
+    );
+    grids.push(result);
+  }
+  for (const layer of layers) {
+    const original = grids[0]![layer]!;
+    const dense = grids[1]![layer]!;
+    assert.equal(original.length, 60 * 38, layer);
+    assert.equal(dense.length, original.length, layer);
+    assert.deepEqual(grids[2]![layer], original, layer + " did not restore");
+    const changes = original.filter((cell, index) => cell !== dense[index]).length;
+    assert(changes > 0, layer + " did not respond to river density");
+    console.log(`Preview: ${layer} changed ${changes} cells and restored exactly`);
+  }
+}
+
+async function checkStudio(page: Page) {
+  await inspect("dist", async (origin) => {
+    // This isolated preview has neither an RPC host nor a missing-asset fallback.
+    for (const path of ["/rpc/read", "/assets/missing.worker.js"]) {
+      const response = await fetch(new URL(path, origin), {
+        headers: { accept: "text/html,*/*" },
+        redirect: "error",
+      });
+      assert.equal(response.status, 404, `Unexpected handler for ${path}`);
+      await response.body?.cancel();
+    }
+    // Observe the real module worker without changing the messages, transfer list or UI.
+    await page.addInitScript(() => {
+      window.Worker = class extends Worker {
+        constructor(...args: ConstructorParameters<typeof Worker>) {
+          super(...args);
+          this.addEventListener("message", ({ data }: MessageEvent<BrowserRunEvent>) => {
+            const probe = document.documentElement.dataset;
+            if (data.type === "run.started") {
+              probe.previewStarted = String(data.generation);
+              delete probe.previewGridBytes;
+              delete probe.previewFinished;
+              delete probe.previewUnavailable;
+            }
+            if (
+              data.type === "viz.layer.upsert" &&
+              data.layer.kind === "grid" &&
+              probe.previewStarted === String(data.generation)
+            ) {
+              const bytes = data.layer.field.data.buffer;
+              if (bytes instanceof ArrayBuffer && bytes.byteLength > 0)
+                probe.previewGridBytes = String(bytes.byteLength);
+            }
+            if (data.type === "run.error") probe.previewError = data.message;
+            if (data.type === "run.finished" && probe.previewStarted === String(data.generation)) {
+              if (data.evidence?.source !== "headless")
+                probe.previewError = "Missing headless evidence";
+              else probe.previewUnavailable = JSON.stringify(data.evidence.unavailable);
+              probe.previewFinished = String(data.generation);
+            }
+          });
+          this.addEventListener("error", (event) => {
+            document.documentElement.dataset.previewError = event.message || "Worker failed";
+          });
+        }
+      };
+    });
+    await page.goto(origin);
+    const selector = 'input[aria-label^="Generation seed"]';
+    assert(await page.waitForSelector(selector, { timeout: 20000 }));
+    const seed = page.locator(selector);
+    assert.equal(await seed.count(), 1);
+    const original = await seed.inputValue();
+    const next = original === "1234" ? "1235" : "1234";
+    await seed.fill(next);
+    await page.keyPress("Tab");
+    assert.equal(await seed.inputValue(), next);
+    await seed.fill(original);
+    assert.equal(await seed.inputValue(), original);
+    await page.keyPress("Tab");
+    await page.getByRole("button", { name: "Run current map generation", exact: true }).click();
+    const result = await page.waitForFunction(
+      () => {
+        const { previewFinished, previewStarted, previewGridBytes, previewError } =
+          document.documentElement.dataset;
+        if (previewFinished || previewError)
+          return { previewFinished, previewStarted, previewGridBytes, previewError };
+        return null;
+      },
+      undefined,
+      { timeout: 90000, polling: 100 }
+    );
+    assert(result, "No reply from the preview worker");
+    assert(!result.previewError, result.previewError);
+    assert(
+      result.previewStarted && result.previewStarted === result.previewFinished,
+      "Preview did not run to completion"
+    );
+    assert(Number(result.previewGridBytes) > 0, "No usable binary grid arrived from preview");
+    await page.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll("footer span")).some(
+          (item) => item.textContent === "Ready"
+        ),
+      undefined,
+      { timeout: 10000 }
+    );
+    const unavailable: unknown = await page.evaluate(() =>
+      JSON.parse(document.documentElement.dataset.previewUnavailable ?? "[]")
+    );
+    assert(Array.isArray(unavailable) && unavailable.length > 0, "Expected preview limits");
+    await page.getByRole("button", { name: "Preview limits", exact: true }).click();
+    const limits = '[role="dialog"][aria-label="Preview limits"] li';
+    assert(await page.waitForSelector(limits, { timeout: 10000 }));
+    assert.deepEqual(
+      await page.evaluate(
+        (selector) => Array.from(document.querySelectorAll(selector), (li) => li.textContent),
+        limits
+      ),
+      unavailable,
+      "Displayed preview limits differ from worker evidence"
+    );
+    await page.keyPress("Escape");
+    await checkRiverDensity(page);
+    console.log(
+      `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`
+    );
+  });
+}
+
+const browser = await localBrowser.launch({ headless: true });
+try {
+  const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });
+  try {
+    await browser.context.setDomainPolicy({ allowedDomains: ["127.0.0.1"] });
+    for (const check of [checkStory, checkStudio]) {
+      const page = await browser.context.newPage();
+      try {
+        await page.setViewportSize(1440, 1000);
+        await check(page);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await stagehand.close();
+  }
+} finally {
+  await browser.close();
+}

@@ -1,10 +1,9 @@
-import SubtreeRemoveConfigBase from "../../../adapters/subtree/subtree-remove-config-base.js";
-
-export default class GitSubtreeRemove extends SubtreeRemoveConfigBase {
-  static summary = "Remove a stored git subtree configuration";
-  static description = "Delete config for a slug or repo URL.";
-  protected domain = "git";
-  protected getPrefix(slug: string): string {
-    return slug;
-  }
-}
+import type { Git } from "../../../operations.js";
+import { subtreeRemoveConfig } from "../../../subtree-remove-config.js";
+export default (git: Git) =>
+  subtreeRemoveConfig(git, {
+    id: "git:subtree:remove",
+    domain: "git",
+    summary: "Remove a stored git subtree configuration",
+    description: "Delete config for a slug or repo URL.",
+  });

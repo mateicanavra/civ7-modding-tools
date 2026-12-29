@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { inspectCiv7LocalData } from "../../../src/adapters/local-data/inspect";
+import { inspectCiv7LocalData } from "../../../src/local-data";
 
 describe("inspectCiv7LocalData", () => {
   test("labels local disk surfaces as enrichment rather than live authority", () => {
@@ -19,7 +19,7 @@ describe("inspectCiv7LocalData", () => {
       const inventory = inspectCiv7LocalData({ appSupportDir: root, includeTableCounts: true });
 
       expect(inventory.exists).toBe(true);
-      expect(inventory.authority.directControl).toContain("live authority");
+      expect(inventory.authority.play).toContain("live authority");
       expect(inventory.authority.warning).toContain("does not prove current turn legality");
       expect(inventory.databases.map((database) => database.relativePath)).toContain(
         "Debug/gameplay-copy.sqlite"

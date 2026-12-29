@@ -4,35 +4,31 @@
   "tags": ["kind:cli-topic-plugin"],
   "targets": {
     "check": {
+      "dependsOn": ["...", "check:test", "test", "diagnostics:effect", "diagnostics:effect:test"],
       "executor": "nx:noop",
       "cache": false,
       "outputs": []
     },
     "build:tsc": {
-      "command": "tsc -b --force",
+      "command": "tsc -b tsconfig.build.json --force",
       "dependsOn": ["clean:dist", "^build"],
       "cache": true,
-      "outputs": ["{projectRoot}/dist/**", "{projectRoot}/tsconfig.tsbuildinfo"],
-      "options": {
-        "cwd": "plugins/cli/topics/git-mod"
-      }
-    },
-    "build:manifest": {
-      "command": "bun run --bun oclif manifest",
-      "dependsOn": ["build:tsc"],
-      "cache": true,
-      "outputs": ["{projectRoot}/oclif.manifest.json"],
+      "outputs": ["{projectRoot}/dist/**", "{projectRoot}/tsconfig.build.tsbuildinfo"],
       "options": {
         "cwd": "plugins/cli/topics/git-mod"
       }
     },
     "build": {
-      "command": "bun -e \"void 0\"",
-      "dependsOn": ["build:manifest"],
+      "executor": "nx:noop",
       "cache": false,
       "outputs": [],
+      "dependsOn": ["build:tsc"]
+    },
+    "diagnostics:effect": {},
+    "diagnostics:effect:test": {
       "options": {
-        "cwd": "plugins/cli/topics/git-mod"
+        "command": "effect-tsgo tsc@7.1.2 --checkers 1 --noEmit --pretty false -p test/tsconfig.json",
+        "cwd": "{projectRoot}"
       }
     }
   }

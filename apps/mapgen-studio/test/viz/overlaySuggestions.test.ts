@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getOverlaySuggestions } from "../../src/recipes/overlaySuggestions";
+import { getOverlaySuggestions } from "@/recipes/overlaySuggestions";
 
 describe("getOverlaySuggestions", () => {
   it("returns configured suggestions for known recipes", () => {

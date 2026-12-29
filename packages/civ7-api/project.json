@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "civ7-api",
-  "tags": ["kind:library", "runtime:civ7-v8"],
+  "tags": ["kind:library", "role:official-api", "runtime:civ7-v8"],
   "targets": {
     "check:contract": {
       "executor": "nx:run-commands",
@@ -25,10 +25,8 @@
       "cache": false,
       "outputs": [],
       "dependsOn": [
-        "typecheck",
+        "...",
         "check:contract",
-        "check:policy",
-        "^check",
         {
           "projects": ["civ7-api-materializer"],
           "target": "api:check"

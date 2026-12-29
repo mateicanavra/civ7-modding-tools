@@ -1,0 +1,9 @@
+import { service } from "../../impl.js";
+export const module = service.saveDeploy.use(async ({ context, next }) =>
+  next({
+    context: {
+      operations: context.provided.operations,
+      actor: context.invocation.actor,
+    },
+  })
+);

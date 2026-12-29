@@ -82,7 +82,11 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
     climate: { rainfall: "temperate" },
   };
 
-  const renderPanel = (onConfigChange: (next: unknown) => void, configEditingEnabled = true) =>
+  const renderPanel = (
+    onConfigChange: (next: unknown) => void,
+    configEditingEnabled = true,
+    onCheckSaveStatus?: () => void
+  ) =>
     render(
       <TooltipProvider>
         <RecipePanel
@@ -91,6 +95,7 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
             climate: { rainfall: "temperate" },
           }}
           baselineConfig={baselineConfig}
+          onCheckSaveStatus={onCheckSaveStatus}
           configSchema={configSchema}
           onConfigChange={onConfigChange}
           recipeOptions={[{ value: "standard", label: "Standard" }]}
@@ -110,6 +115,25 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
         />
       </TooltipProvider>
     );
+
+  it("keeps edits and status reads available but blocks both writes after a timeout", () => {
+    const check = vi.fn();
+    const edit = vi.fn();
+    renderPanel(edit, true, check);
+    fireEvent.click(screen.getByRole("button", { name: "Check status" }));
+    expect(check).toHaveBeenCalledOnce();
+    expect(
+      (screen.getByRole("button", { name: "Discard Changes to Elevation" }) as HTMLButtonElement)
+        .disabled
+    ).toBe(false);
+    fireEvent.keyDown(screen.getByRole("button", { name: "File" }), { key: "Enter" });
+    const writes = screen.getAllByRole("menuitem", { name: /Save & Deploy/ });
+    expect(writes).toHaveLength(2);
+    for (const write of writes) expect(write.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: /Export/ }).getAttribute("aria-disabled")).not.toBe(
+      "true"
+    );
+  });
 
   it("change-gates the per-stage Discard icon and rolls only that stage back to the loaded config", () => {
     const onConfigChange = vi.fn();

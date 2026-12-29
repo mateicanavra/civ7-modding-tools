@@ -348,7 +348,7 @@ The generic measurement, target, study, and proof contract is owned by
 [`docs/system/libs/mapgen/benchmarks/BENCHMARKS.md`](/system/libs/mapgen/benchmarks/BENCHMARKS.md).
 The Standard recipe's current river measurements, scale constraints, regime
 interpretation, and Earth anchors live with the executable product in its
-[Hydrology metric-family sheet](../../../../../../plugins/mod/map/swooper-physics/src/recipes/standard/metrics/studies/families/hydrology.md).
+[Hydrology metric-family sheet](../../../../../../packages/swooper-physics/src/recipes/standard/metrics/studies/families/hydrology.md).
 
 This domain reference owns Hydrology model and projection semantics only; it does
 not duplicate recipe benchmark policy.
@@ -438,10 +438,11 @@ it is not the current product closure path.
 The authored projection lowers every dry source/receiver to `setRiverInfo`, invokes
 `finalizeRivers` once, and maintains native water data without procedural river
 generation. It emits no river writes inside wet bodies. Final placement rereads
-river classes against immutable `projectedRivers` intent and always emits a
-bounded `FINAL_RIVER_PARITY_V1` receipt for the certified path: unavailable is
-explicit, and missing, extra, wrong-class, and NAVIGABLE-terrain mismatches are
-separate evidence. This receipt is observational, not a runtime repair or abort.
+river classes against immutable `projectedRivers` intent. On the certified path,
+the native map host emits a bounded `FINAL_RIVER_PARITY_V1` receipt. Headless
+hosts can collect `map.rivers.finalParity` without emitting log lines.
+Unavailable readback is explicit. Missing, extra, wrong-class, and
+NAVIGABLE-terrain mismatches are separate evidence. This receipt is observational, not a runtime repair or abort.
 
 Native class readback is not proof of directed edges, river-object continuity,
 through-lake movement, or freshwater bonuses. Start planning's physical-lake
@@ -471,19 +472,19 @@ current authored branch uses the separately qualified writer described above.
 ## Ground truth anchors
 
 - Stage definitions (knobs + step list):
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/index.ts`
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/index.ts`
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/climate/refine/index.ts`
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/projection/index.ts`
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/rivers/index.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/index.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/index.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/refine/index.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/projection/index.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/rivers/index.ts`
 - Step contracts (truth stages):
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/steps/climate-baseline/config.ts`
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/steps/network/config.ts`
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/climate/refine/steps/climate-refine/config.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/steps/climate-baseline/config.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/steps/network/config.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/refine/steps/climate-refine/config.ts`
 - Step contracts (projection stage):
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/projection/steps/lakes/config.ts`
-  - `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/config.ts`
-- Completion catalog: `plugins/mod/map/swooper-physics/src/recipes/standard/completions.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/projection/steps/lakes/config.ts`
+  - `packages/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/config.ts`
+- Completion catalog: `packages/swooper-physics/src/recipes/standard/completions.ts`
 - Policy: truth vs projection: `docs/system/libs/mapgen/policies/TRUTH-VS-PROJECTION.md`
 
 ## Open questions

@@ -1,13 +1,13 @@
 import type { WorldSettings } from "@swooper/mapgen-studio-ui/types";
 import { describe, expect, it } from "vitest";
-import { getRecipeDefaultCanonicalConfig } from "../../src/features/configAuthoring/canonicalConfig";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import {
   loadStudioAuthoringState,
   parseStudioAuthoringState,
   retireStudioAuthoringState,
   STUDIO_AUTHORING_STATE_KEY,
   saveStudioAuthoringState,
-} from "../../src/features/studioState/persistence";
+} from "@/features/studioState/persistence";
 
 function memoryStorage() {
   const values = new Map<string, string>();
@@ -82,29 +82,32 @@ describe("Studio authoring-state persistence", () => {
     ["MAPSIZE_STANDARD", 8],
     ["MAPSIZE_LARGE", 10],
     ["MAPSIZE_HUGE", 12],
-  ] as const)("normalizes persisted %s rosters to its %i official start slots", (mapSize, capacity) => {
-    const storage = memoryStorage();
-    saveStudioAuthoringState(
-      {
-        worldSettings: { mapSize, playerCount: 64, resources: "balanced" },
-        seed: "123",
-        gameSeed: "456",
-        setupConfig,
-        canonicalConfig,
-      },
-      storage
-    );
+  ] as const)(
+    "normalizes persisted %s rosters to its %i official start slots",
+    (mapSize, capacity) => {
+      const storage = memoryStorage();
+      saveStudioAuthoringState(
+        {
+          worldSettings: { mapSize, playerCount: 64, resources: "balanced" },
+          seed: "123",
+          gameSeed: "456",
+          setupConfig,
+          canonicalConfig,
+        },
+        storage
+      );
 
-    const serialized = JSON.parse(storage.getItem(STUDIO_AUTHORING_STATE_KEY)!) as {
-      worldSettings: WorldSettings;
-    };
-    expect(serialized.worldSettings.playerCount).toBe(capacity);
-    expect(loadStudioAuthoringState(storage)?.worldSettings).toEqual({
-      mapSize,
-      playerCount: capacity,
-      resources: "balanced",
-    });
-  });
+      const serialized = JSON.parse(storage.getItem(STUDIO_AUTHORING_STATE_KEY)!) as {
+        worldSettings: WorldSettings;
+      };
+      expect(serialized.worldSettings.playerCount).toBe(capacity);
+      expect(loadStudioAuthoringState(storage)?.worldSettings).toEqual({
+        mapSize,
+        playerCount: capacity,
+        resources: "balanced",
+      });
+    }
+  );
 
   it("migrates one exact valid v3 snapshot once by projecting its seed to both authorities", () => {
     const storage = memoryStorage();
@@ -343,25 +346,26 @@ describe("Studio authoring-state persistence", () => {
     ).toBeNull();
   });
 
-  it.each([
-    3, 4,
-  ] as const)("keeps unsupported v%i config outside setup-only migration", (schemaVersion) => {
-    const storage = memoryStorage();
-    const raw = JSON.stringify({
-      schemaVersion,
-      savedAt: "2026-06-01T00:00:00.000Z",
-      worldSettings,
-      seed: "123",
-      ...(schemaVersion === 4 ? { gameSeed: "456" } : {}),
-      setupConfig: legacySetupConfig,
-      canonicalConfig: { ...canonicalConfig, config: {} },
-    });
-    const key = `mapgen-studio.authoring-state.v${schemaVersion}`;
-    storage.setItem(key, raw);
-    expect(loadStudioAuthoringState(storage)).toBeNull();
-    expect(storage.getItem(STUDIO_AUTHORING_STATE_KEY)).toBeNull();
-    expect(storage.getItem(key)).toBe(raw);
-  });
+  it.each([3, 4] as const)(
+    "keeps unsupported v%i config outside setup-only migration",
+    (schemaVersion) => {
+      const storage = memoryStorage();
+      const raw = JSON.stringify({
+        schemaVersion,
+        savedAt: "2026-06-01T00:00:00.000Z",
+        worldSettings,
+        seed: "123",
+        ...(schemaVersion === 4 ? { gameSeed: "456" } : {}),
+        setupConfig: legacySetupConfig,
+        canonicalConfig: { ...canonicalConfig, config: {} },
+      });
+      const key = `mapgen-studio.authoring-state.v${schemaVersion}`;
+      storage.setItem(key, raw);
+      expect(loadStudioAuthoringState(storage)).toBeNull();
+      expect(storage.getItem(STUDIO_AUTHORING_STATE_KEY)).toBeNull();
+      expect(storage.getItem(key)).toBe(raw);
+    }
+  );
 
   it("refuses invalid seeds without overwriting the last valid snapshot", () => {
     const storage = memoryStorage();

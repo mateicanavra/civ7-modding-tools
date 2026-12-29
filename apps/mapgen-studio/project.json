@@ -4,23 +4,8 @@
   "tags": ["kind:app"],
   "targets": {
     "dev": {
-      "command": "vite",
-      "dependsOn": ["serve-daemon"],
-      "cache": false,
-      "continuous": true,
-      "options": {
-        "cwd": "apps/mapgen-studio"
-      }
-    },
-    "serve-daemon": {
-      "command": "bun --conditions bun-source src/server/daemon/daemon.ts",
-      "dependsOn": [
-        "^build",
-        {
-          "projects": ["swooper-physics"],
-          "target": "build"
-        }
-      ],
+      "command": "vite --config src/vite.config.ts",
+      "dependsOn": ["^build"],
       "cache": false,
       "continuous": true,
       "options": {
@@ -28,10 +13,17 @@
       }
     },
     "build": {
-      "command": "node -e \"\"",
-      "cache": false,
-      "outputs": [],
-      "dependsOn": ["build:vite"],
+      "command": "vite build --config src/vite.config.ts",
+      "cache": true,
+      "dependsOn": [
+        "typecheck",
+        "^build",
+        {
+          "projects": ["swooper-physics"],
+          "target": "build"
+        }
+      ],
+      "outputs": ["{projectRoot}/dist/**"],
       "options": {
         "cwd": "apps/mapgen-studio"
       }
@@ -45,6 +37,10 @@
         {
           "projects": ["swooper-physics"],
           "target": "build"
+        },
+        {
+          "target": "typecheck",
+          "projects": ["web-mapgen-studio"]
         }
       ],
       "options": {
@@ -52,7 +48,7 @@
       }
     },
     "check:test": {
-      "command": "tsc -p tsconfig.test.json --noEmit",
+      "command": "tsc -p test/tsconfig.json --noEmit",
       "dependsOn": [
         "^build",
         {
@@ -65,14 +61,30 @@
       }
     },
     "check:tools": {
-      "command": "tsc -p tsconfig.tools.json --noEmit",
+      "command": "tsc -p src/tools/tsconfig.json --noEmit",
       "options": {
         "cwd": "apps/mapgen-studio"
+      },
+      "dependsOn": ["^build"]
+    },
+    "diagnostics:effect": {},
+    "diagnostics:effect:test": {
+      "options": {
+        "command": "effect-tsgo tsc@7.1.2 --checkers 1 --noEmit --pretty false -p test/tsconfig.json",
+        "cwd": "{projectRoot}"
       }
     },
     "check": {
       "executor": "nx:noop",
-      "dependsOn": ["typecheck", "check:policy"],
+      "dependsOn": [
+        "...",
+        "diagnostics:effect",
+        "diagnostics:effect:test",
+        "test",
+        "check:test",
+        "check:tools",
+        "verify"
+      ],
       "cache": false,
       "outputs": []
     },
@@ -89,31 +101,42 @@
         "cwd": "apps/mapgen-studio"
       }
     },
-    "build:vite": {
-      "command": "vite build",
-      "cache": true,
+    "verify:browser": {
+      "command": "node --experimental-strip-types src/tools/verify-browser.ts",
       "dependsOn": [
-        "typecheck",
-        "^build",
+        "verify",
+        "check:tools",
         {
-          "projects": ["swooper-physics"],
-          "target": "build"
+          "projects": ["mapgen-studio-ui"],
+          "target": "build-storybook"
         }
       ],
-      "outputs": ["{projectRoot}/dist/**"],
+      "cache": false,
       "options": {
         "cwd": "apps/mapgen-studio"
       }
     },
     "verify": {
-      "command": "bun scripts/verify-browser-bundle.mjs",
-      "dependsOn": ["build:vite"],
+      "command": "bun src/tools/verify-browser-bundle.mjs",
+      "dependsOn": ["build"],
       "cache": true,
-      "inputs": ["default", "{projectRoot}/dist/**"],
+      "inputs": ["default", "^default", "{projectRoot}/dist/**"],
       "outputs": [],
       "options": {
         "cwd": "apps/mapgen-studio"
       }
+    },
+    "test:shared": {
+      "command": "node --experimental-strip-types apps/mapgen-studio/test/acceptance/studio-save.ts",
+      "dependsOn": [
+        "verify",
+        {
+          "projects": ["civ7-daemon", "civ7-cli", "civ7-controller-mod"],
+          "target": "build"
+        }
+      ],
+      "cache": false,
+      "outputs": []
     }
   }
 }

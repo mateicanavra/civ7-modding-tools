@@ -1,12 +1,13 @@
 import {
-  createDefaultRunInGameSetupConfig,
   isMapConfigEnvelope,
-  mapConfigs,
-  normalizeRunInGameSetupConfig,
   serializeMapConfigEnvelope,
   snapshotMapConfigEnvelope,
-} from "@civ7/studio-contract";
+} from "@swooper/mapgen-config";
 import { describe, expect, it } from "vitest";
+import {
+  createDefaultCiv7StudioSetupConfig,
+  normalizeStudioSetupConfig,
+} from "@/features/civ7Setup/setupConfig";
 
 describe("map config envelope portability", () => {
   it("rejects a Date nested in the portable JSON payload", () => {
@@ -23,7 +24,7 @@ describe("map config envelope portability", () => {
     ).toBe(false);
   });
 
-  it("rejects path-like and unstable config ids at every envelope admission", () => {
+  it("rejects path-like and unstable config ids at every envelope admission", async () => {
     for (const id of [
       "../outside",
       "folder/config",
@@ -48,41 +49,6 @@ describe("map config envelope portability", () => {
         id
       ).toBeUndefined();
     }
-
-    const inputSchema = mapConfigs.saveDeploy["~orpc"].inputSchema;
-    if (inputSchema === undefined)
-      throw new Error("mapConfigs.saveDeploy must expose an input schema");
-    const result = inputSchema["~standard"].validate({
-      canonicalConfig: {
-        id: "../outside",
-        name: "Hostile Id",
-        description: "Contract admission fixture.",
-        recipe: "standard",
-        sortIndex: 1,
-        latitudeBounds: { topLatitude: 80, bottomLatitude: -80 },
-        config: {},
-      },
-    });
-    expect("issues" in result).toBe(true);
-  });
-
-  it("does not admit caller-selected Save/Deploy paths", () => {
-    const inputSchema = mapConfigs.saveDeploy["~orpc"].inputSchema;
-    if (inputSchema === undefined)
-      throw new Error("mapConfigs.saveDeploy must expose an input schema");
-    const result = inputSchema["~standard"].validate({
-      sourcePath: "../../outside.config.json",
-      canonicalConfig: {
-        id: "studio-current",
-        name: "Studio Current",
-        description: "Closed Save/Deploy request fixture.",
-        recipe: "standard",
-        sortIndex: 1,
-        latitudeBounds: { topLatitude: 80, bottomLatitude: -80 },
-        config: {},
-      },
-    });
-    expect("issues" in result).toBe(true);
   });
 
   it("rejects recursively unsafe own JSON keys before TypeBox can clone them", () => {
@@ -93,18 +59,6 @@ describe("map config envelope portability", () => {
       expect(isMapConfigEnvelope(raw), key).toBe(false);
       expect(snapshotMapConfigEnvelope(raw), key).toBeUndefined();
     }
-  });
-
-  it("rejects unsafe save/deploy envelopes before TypeBox transport parsing", () => {
-    const unsafeConfig = JSON.parse(
-      '{"id":"test-map","name":"Test Map","description":"Unsafe save test.","recipe":"standard","sortIndex":1,"latitudeBounds":{"topLatitude":80,"bottomLatitude":-80},"config":{"__proto__":{"polluted":true}}}'
-    );
-    const inputSchema = mapConfigs.saveDeploy["~orpc"].inputSchema;
-    if (inputSchema === undefined)
-      throw new Error("mapConfigs.saveDeploy must expose an input schema");
-
-    const result = inputSchema["~standard"].validate({ canonicalConfig: unsafeConfig });
-    expect("issues" in result).toBe(true);
   });
 
   it("clones immutable snapshots into schema-derived mutable wire DTOs", () => {
@@ -152,11 +106,11 @@ describe("map config envelope portability", () => {
   });
 
   it("returns fresh frozen setup defaults and normalized snapshots", () => {
-    const firstDefault = createDefaultRunInGameSetupConfig();
-    const secondDefault = createDefaultRunInGameSetupConfig();
-    const firstNormalizedDefault = normalizeRunInGameSetupConfig(undefined);
-    const secondNormalizedDefault = normalizeRunInGameSetupConfig(undefined);
-    const normalized = normalizeRunInGameSetupConfig({
+    const firstDefault = createDefaultCiv7StudioSetupConfig();
+    const secondDefault = createDefaultCiv7StudioSetupConfig();
+    const firstNormalizedDefault = normalizeStudioSetupConfig(undefined);
+    const secondNormalizedDefault = normalizeStudioSetupConfig(undefined);
+    const normalized = normalizeStudioSetupConfig({
       gameOptions: { Difficulty: "DIFFICULTY_PRINCE" },
       mapOptions: {},
       playerOptions: [{ playerId: 1, options: { PlayerLeader: "LEADER_TEST" } }],

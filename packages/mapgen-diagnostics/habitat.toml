@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "mapgen-diagnostics"
+ownerProject = "mapgen-diagnostics"
+blueprint = "package"
+blueprintVersion = 1
+
+[roots]
+project = "packages/mapgen-diagnostics"
+
+[selections]
+semantics = ["diff", "dump", "evidence", "publication", "surface"]

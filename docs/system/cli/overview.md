@@ -76,18 +76,20 @@ This document tracks completed work and upcoming enhancements for the CLI and XM
 - Civ7 diagnostic runtime command surface (historical implementation complete)
   - `civ7 game exec "<js>"` is an explicit qualified diagnostic, not a product
     control API or permission for caller-local transport.
-  - `civ7 game health` checks listener readiness and lists available states.
-  - `civ7 game health --tuner` checks whether `Tuner` can execute read-only
-    gameplay probes against `Game`, `GameplayMap`, and `Players`.
+  - [`civ7 game health`](OPERATIONS.md#game-commands) lists advertised
+    Tuner states. `--tuner` requires a verified Controller turn read.
   - `civ7 game inspect` enumerates state-specific API roots and can return the
     package-maintained read-only `App UI` snapshot.
 - Civ7 first-class control surface (historical behavior retained through target clients)
-  - `civ7 game status` composes App UI lifecycle status and Tuner gameplay
-    readiness.
-  - `civ7 game map` reads map summaries, individual plot snapshots, and bounded
-    map grids through package-owned wrappers.
-  - `civ7 game map visibility` reads player visibility and gates disposable debug
-    reveal behind explicit mutation flags and proof output.
+  - `civ7 game status` reports the Controller target and turn evidence,
+    including an unassigned local player.
+  - [`civ7 game play ready-city`](OPERATIONS.md#inspect-a-local-city)
+    reads basic details for one local city.
+  - [`civ7 game map visibility --bounds x,y,width,height`](OPERATIONS.md#check-local-map-visibility)
+    counts hidden, revealed and visible plots for the local player.
+  - [`civ7 game map grid --bounds x,y,width,height`](OPERATIONS.md#inspect-one-plot-or-a-small-area)
+    returns visibility by coordinate and terrain and biome keys for visible plots.
+    Map summaries, starting positions and visibility changes remain unavailable.
   - `civ7 game gameinfo` reads bounded `GameInfo` rows without arbitrary SQL.
   - `civ7 game autoplay` wraps native Autoplay status/configure/start/stop.
   - `civ7 game catalog` emits the TypeBox-backed capability catalog from static

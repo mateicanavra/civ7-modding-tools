@@ -21,8 +21,10 @@
       "cache": true,
       "outputs": []
     },
+    "diagnostics:effect": {},
     "check": {
       "executor": "nx:noop",
+      "dependsOn": ["...", "diagnostics:effect"],
       "cache": false,
       "outputs": []
     },

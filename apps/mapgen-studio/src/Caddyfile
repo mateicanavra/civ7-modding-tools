@@ -1,0 +1,16 @@
+:{$PORT:3000} {
+    root * dist
+    encode gzip
+
+    # This distribution has no RPC handler. Never answer an API or missing asset with the editor.
+    @navigation {
+        method GET HEAD
+        header Accept *text/html*
+        expression `{http.request.header.Sec-Fetch-Dest} in ["", "document", "iframe"]`
+        not path /api /api/* /rpc /rpc/* /healthz /assets /assets/* *.*
+        not file {path}
+    }
+    header @navigation +Vary "Accept, Sec-Fetch-Dest"
+    rewrite @navigation /index.html
+    file_server
+}

@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "cli-git-mod"
+ownerProject = "cli-git-mod"
+blueprint = "plugin-cli-topic"
+blueprintVersion = 3
+
+[roots]
+project = "plugins/cli/topics/git-mod"
+
+[selections]

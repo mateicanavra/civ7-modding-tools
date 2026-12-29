@@ -179,7 +179,7 @@ including its dated follow-through, not the latest qualified product prefix.
 Use the delivery inventory for subsequent C3 and coherent-reach adoption.
 
 Authority is the authored
-[`swooper-earthlike.config.json`](../../../plugins/mod/map/swooper-physics/src/maps/configs/swooper-earthlike.config.json)
+[`swooper-earthlike.config.json`](../../../packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json)
 plus normalization, not the preset name or unnormalized fields.
 
 | Control | Retained effective meaning | Previous census input |
@@ -193,8 +193,8 @@ plus normalization, not the preset name or unnormalized fields.
 
 The old effective tilt was `23 + (23.44 - 18)`; do not neutralize the already
 corrected config a second time. See the
-[normalizer](../../../plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/steps/climate-baseline/step.ts)
-and [knob policy](../../../plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/climate/model/policy/climate-knob-policy.ts).
+[normalizer](../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/steps/climate-baseline/step.ts)
+and [knob policy](../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/model/policy/climate-knob-policy.ts).
 This is a concrete reason to inspect effective compiled inputs before calling
 the scenario Earth-calibrated, not evidence that tilt alone caused the network.
 The flat Firaxis climate arm explicitly spans +/-90 degrees, independently of
@@ -213,7 +213,7 @@ calibrated lake evaporation. Certified runoff does not presently consume
 spatial permeability. A fixture cannot silently supply raw metres, mm/year or
 geology and assume existing computations acquire those meanings.
 
-The [river classifier](../../../plugins/mod/map/swooper-physics/src/domain/hydrology/modules/hydrography/ops/project-river-network/strategies/discharge-percentiles/index.ts)
+The [river classifier](../../../packages/swooper-physics/src/domain/hydrology/modules/hydrography/ops/project-river-network/strategies/discharge-percentiles/index.ts)
 ranks eligible positive-discharge exposed-land cells with an adjacent principal
 edge; terminal/internal records without that edge are ineligible. Each qualifying major endpoint
 promotes its strongest connected upstream minor path, including cells below

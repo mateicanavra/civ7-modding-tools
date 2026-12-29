@@ -12,21 +12,71 @@
         "watchDepsTargetName": "watch-deps"
       }
     },
-    "@habitat-ai/cli/nx-plugin"
+    "@habitat-ai/cli/nx-plugin",
+    {
+      "plugin": "@nx/eslint/plugin",
+      "options": {
+        "targetName": "check:boundaries"
+      }
+    }
   ],
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "sharedGlobals": [
       "{workspaceRoot}/tsconfig*.json",
       "{workspaceRoot}/bunfig.toml",
-      "{workspaceRoot}/.nvmrc",
       "{workspaceRoot}/.bun-version",
+      "{workspaceRoot}/.nvmrc",
       { "runtime": "node --version" },
       { "runtime": "bun --version" }
     ],
-    "typescriptRuntime": ["{workspaceRoot}/package.json", "{workspaceRoot}/bun.lock"]
+    "typescriptRuntime": ["bunToolchain", "{workspaceRoot}/tsconfig.base.json"],
+    "bunToolchain": [
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/bun.lock",
+      "{workspaceRoot}/bunfig.toml"
+    ]
   },
   "targetDefaults": {
+    "diagnostics:effect": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        { "runtime": "bun --version" },
+        {
+          "dependentTasksOutputFiles": "**/*.d.{ts,mts,cts}",
+          "transitive": true
+        }
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "effect-tsgo tsc@7.1.2 --checkers 1 --noEmit --pretty false -p tsconfig.json"
+      }
+    },
+    "diagnostics:effect:test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.d.{ts,mts,cts}",
+          "transitive": true
+        }
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "effect-tsgo tsc@7.1.2 --checkers 1 --noEmit --pretty false -p tsconfig.test.json"
+      }
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": [
@@ -52,7 +102,17 @@
       "continuous": true
     },
     "check": {
-      "dependsOn": ["typecheck", "check:policy", "^check"],
+      "dependsOn": [
+        {
+          "projects": ["habitat"],
+          "target": "lint"
+        },
+        "check:boundaries",
+        "typecheck",
+        "verify",
+        "check:policy",
+        "^check"
+      ],
       "cache": false,
       "outputs": []
     },
@@ -88,6 +148,18 @@
     },
     "clean": {
       "cache": false
+    },
+    "check:boundaries": {
+      "inputs": [
+        "...",
+        "{workspaceRoot}/bun.lock",
+        {
+          "env": "NX_CACHE_PROJECT_GRAPH"
+        },
+        {
+          "env": "NX_WORKSPACE_DATA_DIRECTORY"
+        }
+      ]
     }
   },
   "analytics": false

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-const assertionsUrl = new URL("../scripts/design-sync-output-assertions.mjs", import.meta.url).href;
+const assertionsUrl = new URL("../src/tools/design-sync-output-assertions.mjs", import.meta.url)
+  .href;
 const { findDesignSyncReadmeFailures } = await import(assertionsUrl);
 
 describe("design-sync README output assertions", () => {

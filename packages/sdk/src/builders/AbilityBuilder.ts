@@ -9,8 +9,7 @@ import {
   UnitAbilityModifierNode,
   UnitAbilityNode,
 } from "../nodes";
-import { TClassProperties } from "../types";
-import { locale } from "../utils";
+import { unitDirectory } from "../utils/unitDirectory";
 import { BaseBuilder } from "./BaseBuilder";
 import { ModifierBuilder } from "./ModifierBuilder";
 import { UnitBuilder } from "./UnitBuilder";
@@ -143,7 +142,7 @@ export class AbilityBuilder extends BaseBuilder<TAbilityBuilderOptions> {
     });
 
     const typesFile = new XmlFile({
-      path: `/abilities/${this.abilityType.toLowerCase()}-types.xml`,
+      path: "/abilities/",
       name: `${this.abilityType.toLowerCase()}-types.xml`,
       content: typesDatabase.toXmlElement(),
       actionGroups: [this.actionGroupBundle.current],
@@ -164,7 +163,7 @@ export class AbilityBuilder extends BaseBuilder<TAbilityBuilderOptions> {
     });
 
     const unitAbilityFile = new XmlFile({
-      path: `/abilities/${this.abilityType.toLowerCase()}.xml`,
+      path: "/abilities/",
       name: `${this.abilityType.toLowerCase()}.xml`,
       content: unitAbilityDatabase.toXmlElement(),
       actionGroups: [this.actionGroupBundle.current],
@@ -185,7 +184,7 @@ export class AbilityBuilder extends BaseBuilder<TAbilityBuilderOptions> {
       });
 
       const chargedAbilityFile = new XmlFile({
-        path: `/abilities/${this.chargedAbilityType.toLowerCase()}.xml`,
+        path: "/abilities/",
         name: `${this.chargedAbilityType.toLowerCase()}.xml`,
         content: chargedAbilityDatabase.toXmlElement(),
         actionGroups: [this.actionGroupBundle.current],
@@ -213,7 +212,7 @@ export class AbilityBuilder extends BaseBuilder<TAbilityBuilderOptions> {
       });
 
       const unitAbilityModifiersFile = new XmlFile({
-        path: `/abilities/${this.abilityType.toLowerCase()}-modifiers.xml`,
+        path: "/abilities/",
         name: `${this.abilityType.toLowerCase()}-modifiers.xml`,
         content: unitAbilityModifiersDatabase.toXmlElement(),
         actionGroups: [this.actionGroupBundle.current],
@@ -235,8 +234,8 @@ export class AbilityBuilder extends BaseBuilder<TAbilityBuilderOptions> {
       });
 
       const unitBindingFile = new XmlFile({
-        path: `/units/${unitType.toLowerCase()}-abilities.xml`,
-        name: `${unitType.toLowerCase()}-abilities.xml`,
+        path: `${unitDirectory(unitType)}abilities/`,
+        name: `${this.abilityType.toLowerCase()}.xml`,
         content: unitBindingDatabase.toXmlElement(),
         actionGroups: [this.actionGroupBundle.current],
         actionGroupActions: [ACTION_GROUP_ACTION.UPDATE_DATABASE],
@@ -268,7 +267,7 @@ export class AbilityBuilder extends BaseBuilder<TAbilityBuilderOptions> {
     ];
 
     return new XmlFile({
-      path: `/text/en_US/${this.abilityType.toLowerCase()}_text.xml`,
+      path: "/text/en_US/",
       name: `${this.abilityType.toLowerCase()}_text.xml`,
       content: {
         GameData: {

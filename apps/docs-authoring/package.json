@@ -1,0 +1,20 @@
+{
+  "name": "@civ7/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:test": "tsc -p test/tsconfig.json --noEmit",
+    "fix:duplicate-h1": "bun run src/remove-duplicate-h1.ts",
+    "fix:mdx-links": "bun run src/fix-mdx-links.ts",
+    "fix:title-prefixes": "bun run src/remove-title-prefixes.ts",
+    "normalize": "bun run src/update-code-blocks.ts",
+    "test": "vitest run --config ../../vitest.config.ts --project docs",
+    "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
+  },
+  "dependencies": {
+    "@civ7/plugin-files": "workspace:*"
+  },
+  "devDependencies": {
+    "mintlify": "^4.2.616"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.plugins.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"],
+  "references": [{ "path": "../civ7-mod-install" }, { "path": "../plugin-files" }]
+}

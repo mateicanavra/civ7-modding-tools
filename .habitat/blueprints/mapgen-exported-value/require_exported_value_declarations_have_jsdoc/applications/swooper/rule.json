@@ -20,14 +20,10 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "apps/mods/map/*/src/**/*.ts",
-        "apps/mods/map/*/src/**/*.tsx",
-        "plugins/mod/map/*/authoring/**/*.ts",
-        "plugins/mod/map/*/authoring/**/*.tsx",
-        "plugins/mod/map/*/scripts/**/*.ts",
-        "plugins/mod/map/*/scripts/**/*.tsx",
-        "plugins/mod/map/*/src/**/*.ts",
-        "plugins/mod/map/*/src/**/*.tsx"
+        "apps/*-map-mod/src/**/*.ts",
+        "apps/*-map-mod/src/**/*.tsx",
+        "packages/swooper-physics/src/**/*.ts",
+        "packages/swooper-physics/src/**/*.tsx"
       ]
     }
   ],
@@ -43,7 +39,7 @@
     "patternName": "require_exported_value_declarations_have_jsdoc",
     "acquisition": {
       "kind": "check",
-      "roots": ["apps/mods/map", "plugins/mod/map"]
+      "roots": ["apps", "packages/swooper-physics"]
     }
   }
 }

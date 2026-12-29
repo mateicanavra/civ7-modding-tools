@@ -2,14 +2,14 @@ schemaVersion = 1
 
 [[scopes]]
 name = "mapgen-domain-test-collections"
-root = "plugins/mod/map/*/test/domains"
+root = "packages/swooper-physics/test/domains"
 kind = "directory"
 mode = "closed"
 allowed = ["+([a-z0-9])*(-+([a-z0-9]))"]
 
 [[scopes]]
 name = "mapgen-domain-test-roots"
-root = "plugins/mod/map/*/test/domains/+([a-z0-9])*(-+([a-z0-9]))"
+root = "packages/swooper-physics/test/domains/+([a-z0-9])*(-+([a-z0-9]))"
 kind = "directory"
 mode = "closed"
 allowed = [
@@ -19,7 +19,7 @@ allowed = [
 
 [[scopes]]
 name = "mapgen-domain-test-semantic-containers"
-root = "plugins/mod/map/*/test/domains/+([a-z0-9])*(-+([a-z0-9]))/*(!(*.*|fixtures)/)!(*.*|fixtures)"
+root = "packages/swooper-physics/test/domains/+([a-z0-9])*(-+([a-z0-9]))/*(!(*.*|fixtures)/)!(*.*|fixtures)"
 kind = "directory"
 mode = "closed"
 allowed = [
@@ -29,7 +29,7 @@ allowed = [
 
 [[scopes]]
 name = "mapgen-domain-test-fixtures"
-root = "plugins/mod/map/*/test/domains/+([a-z0-9])*(-+([a-z0-9]))/*(!(*.*)/)fixtures"
+root = "packages/swooper-physics/test/domains/+([a-z0-9])*(-+([a-z0-9]))/*(!(*.*)/)fixtures"
 kind = "directory"
 mode = "closed"
 allowed = ["*.ts"]

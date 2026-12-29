@@ -84,15 +84,18 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
   removal instructions in `.habitat/AUTHORITY.md`. Publish resources only
   through the explicit workflow in `docs/process/resources-submodule.md`.
 - Project-plane import boundaries are enforced by
-  `nx run civ7-workspace:check:boundaries`. See
+  `check:boundaries` per Nx project and at the workspace root. The
+  `bun run check` and `bun run ci` entrypoints verify the reviewed owners,
+  required dependencies and source placement through Habitat. A direct
+  `habitat:check` target or a partial Nx run does not prove that coverage. See
   `docs/projects/habitat-harness/taxonomy.md` before changing `kind:*` tags or
   boundary constraints.
 - For unfamiliar structure, inspect `habitat.toml`, run `bun habitat resolve`,
-  and inspect the owning Nx project's inferred `check:policy` target.
-  Preview the installed CLI's generators with `--dry-run` before adopting a
-  blueprint. Do not approximate unsupported kinds locally. After authoring a
-  qualified local rule, run its focused Habitat target and the nearest
-  package-local checks.
+  and inspect the owning Nx project's inferred `check:policy` target. The
+  installed CLI owns supported generators; inspect their dry runs before
+  adopting a new blueprint. After
+  authoring a qualified local rule, run its focused Habitat target plus the
+  nearest package-local checks.
 - Use package scripts (`bun run --cwd <path> <script>`) for leaf-local debugging
   when dependency freshness is already established. Use root Nx-orchestrated
   scripts for proof.
@@ -130,8 +133,10 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
 
 ## Domain Routers
 
-- MapGen / Swooper Physics definition: `plugins/mod/map/swooper-physics/AGENTS.md`;
-  Civ7 realization: `apps/mods/map/swooper-physics/AGENTS.md`; canonical docs:
+- Studio React design, state, client boundaries and browser verification:
+  [Bulletproof React](.agents/skills/bulletproof-react/SKILL.md).
+- MapGen / Swooper Physics definition: `packages/swooper-physics/AGENTS.md`;
+  Civ7 realization: `apps/swooper-physics-map-mod/AGENTS.md`; canonical docs:
   `docs/system/mods/swooper-maps/` and `docs/system/libs/mapgen/`.
 - Platform realization and migration authority:
   `docs/projects/civ7-capability-realization/`. MapGen-internal normalization

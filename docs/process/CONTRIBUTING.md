@@ -20,11 +20,12 @@ shell to return to your usual tools.
 MISE_ACTIVATE_AGGRESSIVE=1 mise exec "node@$(cat .nvmrc)" "bun@$(cat .bun-version)" -- "$SHELL"
 ```
 
-If you already have both runtimes, you can put their binary directories
-first on the workspace shell's `PATH` instead. Run the check below in the
-shell that launches Git hooks, Nx, the Studio workbench or packaging.
-For Codex desktop, check the environment used by setup and action shells
-before running setup. Both use `PATH` to find the workspace tools.
+If you already have both runtimes, put their binary directories first
+on the workspace shell's `PATH`. Check the selection in the shell that
+launches Git hooks, Nx, the Studio workbench or packaging. For Codex
+desktop, select the runtimes before setup and check the same versions
+in the shells used for setup and actions. Both inherit their tools from
+`PATH`.
 
 ```bash
 node --version
@@ -32,8 +33,8 @@ bun --version
 bun -e 'await Bun.$`node --version`'
 ```
 
-Both Node results should match `.nvmrc`. A Bun process can still find a
-different Node executable through `PATH`.
+Both Node results should match `.nvmrc` and Bun should match `.bun-version`.
+A Bun process can still find a different Node executable through `PATH`.
 
 ## Getting Started
 ```bash
@@ -43,13 +44,17 @@ bun run test
 ```
 
 ### Developing the CLI (@mateicanavra/civ7-cli)
+Run the examples from the repository root. Use `bunx --no-install nx` for
+the workspace copy of Nx wherever a command below starts with `nx`.
+
 - Local dev:
   ```bash
-  nx run civ7-cli:run -- --help
+  bunx --no-install nx run civ7-cli:build
+  bun apps/cli/bin/run.js --help
   ```
 - Global link (optional):
   ```bash
-  nx run civ7-cli:link:global
+  bunx --no-install nx run civ7-cli:link:global
   civ7 --help
   ```
 
@@ -108,12 +113,12 @@ bun run test
     snapshot before replacing the submodule working tree; diffs show up in the
     submodule. `bun run resources:publish` is the explicit and sole resource
     commit/push path.
-- Docs: served directly from `apps/docs/site` (no build/dist by default)
+- Docs: `civ7-docs` runs from `apps/docs-authoring` and serves `apps/docs` directly. The default build verifies local inputs without rendering or publishing.
 - SDK: emits to `packages/sdk/dist`
 - Playground: generated content remains under its app directory
 
 ## Publish readiness (Phase 9)
-- SDK: `bun pm pack --cwd packages/sdk` (validation only; do not commit `.tgz`)
+- SDK: `bunx --no-install nx run civ7-sdk:test` builds, packs and checks an [isolated consumer](../system/sdk/testing.md) without publishing.
 - CLI: `nx run civ7-cli:link:global && civ7 --help`
 
 ## Package Validation
@@ -172,14 +177,14 @@ is resolved.
 ### Local publish (optional)
 From repo root:
 ```bash
-nx run civ7-sdk:publish:npm   # publish SDK
+bunx --no-install nx run civ7-sdk:publish:npm   # publish SDK
 ```
 
 ## Coding style
 - 2-space indentation (see `.editorconfig`)
 - Biome owns formatting and ordinary lint hygiene.
 - Habitat owns structural checks; ESLint is quarantined to
-  `eslint.boundaries.config.mjs` for Nx project-boundary enforcement.
+  `eslint.config.mjs` for Nx project-boundary enforcement.
 - Prefer small, focused PRs
 
 ## Commit

@@ -4,7 +4,7 @@ A domain is one public composition boundary over semantic modules.
 Its source root has one closed spine:
 
 ```text
-plugins/mod/map/<mod>/src/domain/<domain>/
+packages/<map-definition>/src/domain/<domain>/
   index.ts
   contract.ts
   router.ts

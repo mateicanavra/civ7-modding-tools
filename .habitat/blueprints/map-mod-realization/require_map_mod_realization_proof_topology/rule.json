@@ -19,7 +19,7 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["apps/mods/map/*/test", "apps/mods/map/*/test/**"]
+      "patterns": ["apps/*-map-mod/test", "apps/*-map-mod/test/**"]
     }
   ],
   "supportFiles": {

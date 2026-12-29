@@ -32,6 +32,18 @@ Studio’s runtime posture is:
   and rendering.
 - **Web Worker** owns: config validation, plan compilation, pipeline execution, and emitting progress/trace/viz events back to the UI.
 
+Use the map definition's `/catalog` entry for shipped maps and schema-based
+admission, and `/standard/artifacts` for generated defaults, UI metadata and
+schema. These entries do not initialize a recipe. The preview worker loads
+the executable `/standard` entry. A type-only import is not a runtime dependency.
+
+The daemon builds the diagram from `/standard/dag`, which reads the authored
+stage manifest and step contracts, not generated deployment outputs. Studio
+compares the diagram's stage and step order with the editor metadata.
+`nx run mapgen-studio:verify` checks the emitted browser modules and resolves
+the daemon reader independently. `nx run mapgen-studio:verify:browser` checks
+that a real offline preview finishes and delivers a grid.
+
 This seam exists to keep:
 - the core pipeline runtime environment-agnostic (no browser coupling),
 - and the UI responsive (no long synchronous work on the main thread).
@@ -52,7 +64,7 @@ recipe's executable schema still requires one complete config value.
 Concrete shapes (excerpt):
 
 ```ts
-// apps/mapgen-studio/src/browser-runner/protocol.ts
+// plugins/web/app/mapgen-studio/src/browser-runner/protocol.ts
 export type BrowserRunStartRequest = {
   type: "run.start";
   runToken: string;
@@ -108,12 +120,12 @@ admission and snapshotting.
 The worker does not construct a physical setup independently. It:
 
 - projects the portable request through the selected runtime recipe and compiles one authentic plan,
-- derives the mock adapter's map metadata, dimensions, map seed, and exact alive-major player ids
+- derives the headless adapter's map metadata, dimensions, map seed, and exact alive-major player ids
   from that retained plan,
 - receives the executor-owned `runId` and stable `planFingerprint` from the
   emitted `run.start` trace event,
 - enables step tracing for Studio's progress posture,
-- constructs the browser mock adapter from plan-derived setup,
+- constructs the headless adapter from that setup,
 - constructs one map context from `plan.setup`,
 - creates a browser visualization facet sink,
 - and calls `recipe.executeAsync(context, plan, { trace: { config, sink }, facets, abortSignal,
@@ -124,22 +136,21 @@ game, player, and option evidence. `standardRecipe.inspectPlan(plan)` is then th
 project adapter setup. The raw browser request is not consulted again after compilation, so Studio
 cannot execute one setup while attributing the run to another.
 
-Concrete execution posture (excerpt):
+Studio imports the headless adapter from `@civ7/adapter`. The same entry exports the shared
+`DEFAULT_PLOT_EFFECT_TYPES` catalog. Tests that need call recording import `createMockAdapter`
+from `@civ7/adapter/testing`.
 
 ```ts
-// apps/mapgen-studio/src/browser-runner/pipeline.worker.ts
+// plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts
+import { createHeadlessAdapter } from "@civ7/adapter";
+
 const plan = recipeEntry.recipe.compile(initialSetup, configResult.value);
 const adapterSetup = recipeEntry.recipe.projectAdapterSetup(plan);
 const verboseSteps: Record<string, "verbose"> = Object.fromEntries(plan.nodes.map((node) => [node.stepId, "verbose"] as const));
 
-const adapter = createMockAdapter({
-  width: adapterSetup.dimensions.width,
-  height: adapterSetup.dimensions.height,
-  mapSizeId: adapterSetup.mapSizeId,
-  mapInfo: adapterSetup.mapInfo,
-  aliveMajorPlayerIds: adapterSetup.aliveMajorPlayerIds,
+const adapter = createHeadlessAdapter({
+  ...adapterSetup,
   rng: createLabelRng(adapterSetup.mapSeed),
-  // Civ7 browser tables omitted.
 });
 const context = createMapContext({ setup: plan.setup, adapter });
 const workerTraceSink = createWorkerTraceSink({ runToken, generation, post, abortSignal });
@@ -197,7 +208,7 @@ Key posture:
 Concrete Transferables posture (excerpt):
 
 ```ts
-// apps/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts
+// plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts
 const emitted = materializeVizProjection(projection, identity, materializeInline);
 postWorkerVizLayer({
   post,
@@ -235,23 +246,23 @@ This does not mean “bitwise identical” across engines/platforms; it is a **d
 ## Ground truth anchors
 
 Worker seam + protocol:
-- Worker entrypoint: `apps/mapgen-studio/src/browser-runner/pipeline.worker.ts`
-- Message protocol types: `apps/mapgen-studio/src/browser-runner/protocol.ts`
-- Runtime setup projection: `apps/mapgen-studio/src/browser-runner/recipeRuntime.ts`
-- Worker trace sink (progress): `apps/mapgen-studio/src/browser-runner/worker-trace-sink.ts`
+- Worker entrypoint: `plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts`
+- Message protocol types: `plugins/web/app/mapgen-studio/src/browser-runner/protocol.ts`
+- Runtime setup projection: `plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts`
+- Worker trace sink (progress): `plugins/web/app/mapgen-studio/src/browser-runner/worker-trace-sink.ts`
 - Worker visualization facet sink (materialization + Transferables):
-  `apps/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
+  `plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
 
 Recipe selection + artifacts boundary:
-- Runtime recipes (worker-side): `apps/mapgen-studio/src/browser-runner/recipeRuntime.ts`
-- Bundled recipe artifacts (UI schema + defaults + ui meta): `apps/mapgen-studio/src/recipes/catalog.ts`
+- Runtime recipes (worker-side): `plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts`
+- Bundled recipe artifacts (UI schema + defaults + ui meta): `plugins/web/app/mapgen-studio/src/recipes/catalog.ts`
 - Recipe artifacts source: `@swooper/swooper-physics` recipe source is compiled
   by `nx run swooper-physics:build` into finite package artifact entrypoints
   such as `@swooper/swooper-physics/standard/artifacts`. Studio imports those
   first-class package artifacts; generated `dist/` files are build outputs,
   not editable product policy. The serialized recipe identity remains
   `mod-swooper-maps/standard`.
-- Worker creation boundary: `apps/mapgen-studio/src/features/browserRunner/workerClient.ts`
+- Worker creation boundary: `plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts`
 
 Core SDK contracts this seam depends on:
 - Step facet contracts: `packages/mapgen-core/src/engine/step-facets.ts`

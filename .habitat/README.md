@@ -1,13 +1,11 @@
 # Habitat Authority Tree
 
-This directory contains Civ7's durable Habitat policy. The root
-[`package.json`](../package.json) pins `@habitat-ai/cli` as a development
-dependency. The CLI depends on an exact version of `@habitat-ai/sdk` and
-uses its policy pack to check this repository's admitted instances and
-compatibility rules.
+This directory contains Civ7's durable Habitat policy. Habitat itself is
+installed development tooling: the CLI pinned in [package.json](../package.json)
+loads its matching SDK policy pack. Use `bun habitat resolve --json` to see
+the actual versions, selected instances and local rules.
 
-Shared authority owns `app@1`, `package@1`, `plugin@1`, `plugin-nx@1`,
-`provider@1`, and `resource@1`. This repository does not copy those laws.
+Habitat owns the shared project kinds. This repository does not copy their laws.
 Local authority is limited to product instances, qualified kind law, Civ7
 policy, and domain-specific source or structure relationships.
 
@@ -34,6 +32,7 @@ runner, or temporal Habitat workstream. Product migration state lives under
 ## Authority
 
 - [Consumer authority](./AUTHORITY.md)
+- [Review a proposed rule](./AUTHORITY-TOOL-SEPARATION.md#review-a-proposed-rule)
 - [Closed tree shape](./AUTHORITY-TREE-SHAPE.md)
 - [Tool separation](./AUTHORITY-TOOL-SEPARATION.md)
 - [Conceptual ontology](./AUTHORITY-ONTOLOGY.md)

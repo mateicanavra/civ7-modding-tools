@@ -1,10 +1,7 @@
 import type { VizGridLayerEntryV2, VizPathRef } from "@swooper/mapgen-viz";
 import { describe, expect, it } from "vitest";
-import type {
-  BrowserRunEvent,
-  BrowserVizLayerUpsertEvent,
-} from "../../src/browser-runner/protocol";
-import { createWorkerVizFacetSink } from "../../src/browser-runner/worker-viz-facet-sink";
+import type { BrowserRunEvent, BrowserVizLayerUpsertEvent } from "@/browser-runner/protocol";
+import { createWorkerVizFacetSink } from "@/browser-runner/worker-viz-facet-sink";
 
 function assertBrowserRejectsPathRef(pathBackedReplayLayer: VizGridLayerEntryV2<VizPathRef>): void {
   // @ts-expect-error Browser live events categorically reject path-backed replay evidence.

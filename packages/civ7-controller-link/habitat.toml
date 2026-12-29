@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "civ7-controller-link"
+ownerProject = "civ7-controller-link"
+blueprint = "package"
+blueprintVersion = 3
+
+[roots]
+project = "packages/civ7-controller-link"
+
+[selections]
+contract = ["public-surface"]
+semantics = ["dispatch"]

@@ -1,14 +1,14 @@
-import { createMockAdapter } from "@civ7/adapter";
+import { createMockAdapter } from "@civ7/adapter/testing";
 import { createMapContext } from "@swooper/mapgen-core";
 import { createLabelRng } from "@swooper/mapgen-core/lib/rng";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { describe, expect, it } from "vitest";
-import type { BrowserRunEvent } from "../../src/browser-runner/protocol";
-import { getRuntimeRecipe } from "../../src/browser-runner/recipeRuntime";
-import { createWorkerTraceSink } from "../../src/browser-runner/worker-trace-sink";
-import { createWorkerVizFacetSink } from "../../src/browser-runner/worker-viz-facet-sink";
-import type { VizLayerEntryV2 } from "../../src/features/viz/model";
-import { buildRiverLakeFloodplainInspectorSummary } from "../../src/features/viz/riverLakeInspector";
+import type { BrowserRunEvent } from "@/browser-runner/protocol";
+import { getRuntimeRecipe } from "@/browser-runner/recipeRuntime";
+import { createWorkerTraceSink } from "@/browser-runner/worker-trace-sink";
+import { createWorkerVizFacetSink } from "@/browser-runner/worker-viz-facet-sink";
+import type { VizLayerEntryV2 } from "@/features/viz/model";
+import { buildRiverLakeFloodplainInspectorSummary } from "@/features/viz/riverLakeInspector";
 import { TEST_BROWSER_RUN_INITIAL_SETUP, TEST_MAP_SEED, TEST_MAP_SIZE } from "../setup";
 import { studioStandardRecipeConfig } from "./standardRecipeConfig";
 

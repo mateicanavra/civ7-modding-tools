@@ -5,18 +5,14 @@
     "civ7-api-materializer": "apps/civ7-api-materializer",
     "civ7-api": "packages/civ7-api",
     "civ7-adapter": "packages/civ7-adapter",
-    "civ7-docs": "apps/docs",
+    "civ7-docs": "apps/docs-authoring",
     "civ7-map-policy": "packages/civ7-map-policy",
     "civ7-sdk": "packages/sdk",
     "civ7-workspace": ".",
-    "control-direct": "packages/civ7-direct-control",
     "mapgen-core": "packages/mapgen-core",
-    "mapgen-studio": "apps/mapgen-studio",
     "provider-civ7-tuner-local-socket": "resources/civ7-tuner/providers/local-socket",
     "provider-window-capture-macos-screencapturekit": "resources/window-capture/providers/macos-screencapturekit",
-    "resource-civ7-tuner": "resources/civ7-tuner",
-    "resource-window-capture": "resources/window-capture",
-    "swooper-physics": "plugins/mod/map/swooper-physics",
-    "swooper-physics-mod": "apps/mods/map/swooper-physics"
+    "swooper-physics": "packages/swooper-physics",
+    "swooper-physics-mod": "apps/swooper-physics-map-mod"
   }
 }

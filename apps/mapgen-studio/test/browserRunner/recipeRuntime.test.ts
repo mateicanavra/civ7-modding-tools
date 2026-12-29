@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getRuntimeRecipe } from "../../src/browser-runner/recipeRuntime";
+import { getRuntimeRecipe } from "@/browser-runner/recipeRuntime";
 import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
 
 describe("browser recipe runtime", () => {

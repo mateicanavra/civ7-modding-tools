@@ -1,45 +1,62 @@
+import { promises as fs } from "node:fs";
+import { zipResources } from "@civ7/plugin-files";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import Zip from "../../../src/commands/data/zip";
+import { run } from "../../run";
 
 vi.mock("@civ7/plugin-files", () => ({
+  findProjectRoot: () => "/project",
   zipResources: vi.fn(async () => ({
-    outputPath: "/out.zip",
+    outputPath: "/project/a.zip",
     uncompressedSizeBytes: 0,
     archiveSizeBytes: 0,
   })),
 }));
 
-vi.mock("@civ7/config", () => ({
-  loadConfig: vi.fn(async () => ({ raw: { profiles: { default: {} } }, path: undefined })),
-  resolveInstallDir: vi.fn(() => "/src"),
-  resolveZipPath: vi.fn(() => "/out.zip"),
-  findProjectRoot: vi.fn(() => "/project"),
+vi.mock("node:fs", () => ({
+  existsSync: () => true,
+  promises: { readFile: vi.fn() },
 }));
-
-vi.mock("node:fs", async () => {
-  const actual = await vi.importActual<any>("node:fs");
-  return {
-    ...actual,
-    existsSync: vi.fn(() => true),
-  };
-});
-
-import { zipResources } from "@civ7/plugin-files";
-import Zip from "../../../src/commands/data/zip";
 
 describe("zip command", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fs.readFile).mockReset();
   });
 
-  test("delegates to plugin-files zipResources", async () => {
-    await Zip.run(["default"]);
-    expect(zipResources).toHaveBeenCalledWith({
+  test("uses one document for the source, archive and filters", async () => {
+    vi.mocked(fs.readFile)
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          inputs: { installDir: "/source-a" },
+          profiles: { a: { outputs: { zip: { name: "a.zip" } }, zip: { include: ["Assets/*"] } } },
+        })
+      )
+      .mockResolvedValue('{"outputs":{"baseDir":"wrong"}}');
+    await run(Zip, ["a", "--config", "profile.jsonc"]);
+    expect(fs.readFile).toHaveBeenCalledTimes(1);
+    expect(zipResources).toHaveBeenCalledExactlyOnceWith({
       projectRoot: "/project",
-      profile: "default",
-      srcDir: "/src",
-      out: undefined,
+      srcDir: "/source-a",
+      out: "/project/.civ7/outputs/archives/a.zip",
+      include: ["Assets/*"],
+      exclude: [],
       verbose: false,
-      configPath: undefined,
+    });
+  });
+
+  test("flags replace both ends of the archive without discarding profile filters", async () => {
+    vi.mocked(fs.readFile).mockResolvedValueOnce(
+      '{"profiles":{"default":{"zip":{"exclude":["*.png"]}}}}'
+    );
+    await run(Zip, ["default", "my.zip", "--installDir", "/source", "--verbose"]);
+    expect(zipResources).toHaveBeenCalledExactlyOnceWith({
+      projectRoot: "/project",
+      srcDir: "/source",
+      out: "/project/my.zip",
+      include: [],
+      exclude: ["*.png"],
+      verbose: true,
     });
   });
 });

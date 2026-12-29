@@ -11,7 +11,7 @@ MapGen's private RNG implementation.
 language js(typescript)
 
 predicate is_authored_map_source($filename) {
-  $filename <: r".*plugins/mod/map/[^/]+/src/(?:domain|recipes/[^/]+)/.*\.ts$"
+  $filename <: r".*packages/[^/]+/src/(?:domain|recipes/[^/]+)/.*\.ts$"
 }
 
 or {

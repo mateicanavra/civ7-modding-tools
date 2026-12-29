@@ -1,4 +1,4 @@
-/** Reusable contract and deterministic test double for Civ7 MapGen adapters. */
+/** Reusable contract and deterministic offline execution for Civ7 MapGen adapters. */
 
 export {
   captureCurrentMapElevationSnapshot,
@@ -7,6 +7,12 @@ export {
   copyElevationIntent,
   deriveRiverProjectionFromCurrentSurface,
 } from "./current-map-surface.js";
+export type {
+  HeadlessAdapter,
+  HeadlessAdapterConfig,
+  HeadlessExecutionEvidence,
+} from "./headless-adapter.js";
+export { createHeadlessAdapter } from "./headless-adapter.js";
 export type {
   Civ7MapInfo,
   Civ7RowLatitudeEndpoints,
@@ -24,8 +30,7 @@ export {
   getCiv7StandardMapSizePresetForDimensions,
   interpolateCiv7RowLatitude,
 } from "./map-metadata.js";
-export type { MockAdapterConfig, MockPlotEffectType } from "./mock-adapter.js";
-export { createMockAdapter, DEFAULT_PLOT_EFFECT_TYPES, MockAdapter } from "./mock-adapter.js";
+export { DEFAULT_PLOT_EFFECT_TYPES } from "./simulated-map.js";
 export type {
   ContinentBounds,
   CurrentMapElevationSnapshot,

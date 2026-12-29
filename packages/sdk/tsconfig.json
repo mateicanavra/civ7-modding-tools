@@ -14,5 +14,6 @@
     "composite": false,
     "incremental": false
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  "exclude": ["src/tools/**/*.ts"]
 }

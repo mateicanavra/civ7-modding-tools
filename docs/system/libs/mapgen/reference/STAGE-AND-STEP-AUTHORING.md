@@ -191,5 +191,5 @@ topology by sorting or repairing the authored recipe.
 - Config compilation uses StageContractAny/StepModuleAny: `packages/mapgen-core/src/compiler/recipe-compile.ts`
 - Recipe DAG projection: `packages/mapgen-core/src/authoring/recipe/dag.ts`
 - Policy: schemas and validation: `docs/system/libs/mapgen/policies/SCHEMAS-AND-VALIDATION.md`
-- Example step config (contract + artifacts): `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/config.ts`
-- Example step module (createStep boundary): `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/step.ts`
+- Example step config (contract + artifacts): `packages/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/config.ts`
+- Example step module (createStep boundary): `packages/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/step.ts`

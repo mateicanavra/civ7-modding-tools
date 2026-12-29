@@ -1,6 +1,6 @@
-import type { RecipeDagResult } from "@civ7/studio-contract";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import type { RecipeDagView } from "../src/components/panels/recipe-dag/layout.js";
 import {
   PIPELINE_EDGE_INK,
   PipelineStage,
@@ -84,13 +84,13 @@ describe("PipelineStage", () => {
 
   it("surfaces projection diagnostics in the warning panel", () => {
     const dag = recipeDag();
-    const withDiagnostics: RecipeDagResult = {
+    const withDiagnostics: RecipeDagView = {
       ...dag,
       diagnostics: [
         {
           kind: "artifact-consumer-missing",
-          artifact: { id: "artifact:hydrology.hydrography", name: "Hydrology hydrography" },
-        } as RecipeDagResult["diagnostics"][number],
+          artifact: { id: "artifact:hydrology.hydrography" },
+        },
       ],
     };
     const html = renderToStaticMarkup(
@@ -113,11 +113,8 @@ describe("PipelineStage", () => {
   });
 });
 
-function recipeDag(): RecipeDagResult {
+function recipeDag(): RecipeDagView {
   return {
-    recipeId: "standard",
-    recipeKey: "mod-swooper-maps/standard",
-    namespace: "mod-swooper-maps",
     title: "Swooper Maps / Standard",
     stages: [
       {
@@ -125,65 +122,47 @@ function recipeDag(): RecipeDagResult {
         order: 0,
         steps: [
           {
-            stageId: "shape",
             stepId: "seed",
             fullStepId: "mod-swooper-maps.standard.shape.seed",
-            order: 0,
             orderInStage: 0,
             artifactRequires: [],
-            artifactProvides: [
-              { id: "artifact:hydrology.hydrography", name: "Hydrology hydrography" },
-            ],
-            completionRequires: [],
-            completionProvides: [],
+            artifactProvides: [{ id: "artifact:hydrology.hydrography" }],
           },
         ],
         artifactRequires: [],
-        artifactProvides: [{ id: "artifact:hydrology.hydrography", name: "Hydrology hydrography" }],
+        artifactProvides: [{ id: "artifact:hydrology.hydrography" }],
         inboundArtifactEdgeCount: 0,
         outboundArtifactEdgeCount: 1,
         internalArtifactEdgeCount: 0,
-        diagnosticCount: 0,
       },
       {
         stageId: "climate",
         order: 1,
         steps: [
           {
-            stageId: "climate",
             stepId: "temperature",
             fullStepId: "mod-swooper-maps.standard.climate.temperature",
-            order: 1,
             orderInStage: 0,
-            artifactRequires: [
-              { id: "artifact:hydrology.hydrography", name: "Hydrology hydrography" },
-            ],
+            artifactRequires: [{ id: "artifact:hydrology.hydrography" }],
             artifactProvides: [],
-            completionRequires: [],
-            completionProvides: [],
           },
         ],
-        artifactRequires: [{ id: "artifact:hydrology.hydrography", name: "Hydrology hydrography" }],
+        artifactRequires: [{ id: "artifact:hydrology.hydrography" }],
         artifactProvides: [],
         inboundArtifactEdgeCount: 1,
         outboundArtifactEdgeCount: 0,
         internalArtifactEdgeCount: 0,
-        diagnosticCount: 0,
       },
       {
         stageId: "isolated",
         order: 2,
         steps: [
           {
-            stageId: "isolated",
             stepId: "note",
             fullStepId: "mod-swooper-maps.standard.isolated.note",
-            order: 2,
             orderInStage: 0,
             artifactRequires: [],
             artifactProvides: [],
-            completionRequires: [],
-            completionProvides: [],
           },
         ],
         artifactRequires: [],
@@ -191,23 +170,13 @@ function recipeDag(): RecipeDagResult {
         inboundArtifactEdgeCount: 0,
         outboundArtifactEdgeCount: 0,
         internalArtifactEdgeCount: 0,
-        diagnosticCount: 0,
       },
     ],
     edges: [
       {
-        id: "mod-swooper-maps.standard.shape.seed->mod-swooper-maps.standard.climate.temperature:artifact:hydrology.hydrography",
-        artifact: { id: "artifact:hydrology.hydrography", name: "Hydrology hydrography" },
-        from: {
-          stageId: "shape",
-          stepId: "seed",
-          fullStepId: "mod-swooper-maps.standard.shape.seed",
-        },
-        to: {
-          stageId: "climate",
-          stepId: "temperature",
-          fullStepId: "mod-swooper-maps.standard.climate.temperature",
-        },
+        artifact: { id: "artifact:hydrology.hydrography" },
+        from: { stageId: "shape" },
+        to: { stageId: "climate" },
         internal: false,
       },
     ],

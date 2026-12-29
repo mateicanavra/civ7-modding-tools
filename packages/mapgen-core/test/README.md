@@ -13,13 +13,16 @@ This file defines the generic component owners admitted under
 - `core` owns foundational context and deterministic engine primitives.
 - `trace` owns generic trace contracts and utilities.
 - `lib` owns reusable algorithms and data structures.
+- `semantics` exercises the built SDK through public exports, including
+  recipe compilation, plan identity, execution and step facets. Run
+  `nx run mapgen-core:test` so the SDK is built before this suite.
 
 `sdk`, `pipeline`, `runtime`, `artifacts`, `types`, and `conformance` are not
 test roots. Scope or oracle labels do not create ownership. Structural and
 import topology belongs to Habitat.
 
 Concrete Swooper domain, stage, step, recipe, map, or runtime behavior belongs
-in `plugins/mod/map/swooper-physics/test`, not here. Compile-time type laws require
+in `packages/swooper-physics/test`, not here. Compile-time type laws require
 TypeScript authority; runtime assertions are not substitutes for a TypeScript
 check that includes the relevant type cases.
 

@@ -20,38 +20,35 @@
     {
       "kind": "exact-path",
       "patterns": [
+        "apps/civ7-daemon/src/**/*.ts",
         "apps/mapgen-studio/src/**/*.ts",
         "apps/mapgen-studio/src/**/*.tsx",
         "packages/civ7-adapter/src/**/*.ts",
         "packages/civ7-adapter/src/**/*.tsx",
-        "packages/civ7-map-policy/scripts/*.[tj]s",
-        "packages/civ7-map-policy/scripts/*.cjs",
-        "packages/civ7-map-policy/scripts/*.mjs",
-        "packages/civ7-map-policy/scripts/*.tsx",
+        "packages/civ7-map-policy-tools/src/**/*.[tj]s",
+        "packages/civ7-map-policy-tools/src/**/*.cjs",
+        "packages/civ7-map-policy-tools/src/**/*.mjs",
+        "packages/civ7-map-policy-tools/src/**/*.tsx",
         "packages/civ7-map-policy/src/**/*.ts",
         "packages/civ7-map-policy/src/**/*.tsx",
+        "packages/mapgen-config/src/**/*.ts",
+        "packages/mapgen-config/src/**/*.tsx",
         "packages/mapgen-core/src/**/*.ts",
         "packages/mapgen-core/src/**/*.tsx",
         "packages/mapgen-diagnostics/src/**/*.ts",
         "packages/mapgen-diagnostics/src/**/*.tsx",
         "packages/mapgen-metrics/src/**/*.ts",
         "packages/mapgen-metrics/src/**/*.tsx",
-        "packages/mapgen-studio-ui/scripts/**/*.[tj]s",
-        "packages/mapgen-studio-ui/scripts/**/*.cjs",
-        "packages/mapgen-studio-ui/scripts/**/*.mjs",
-        "packages/mapgen-studio-ui/scripts/**/*.tsx",
         "packages/mapgen-studio-ui/src/**/*.ts",
         "packages/mapgen-studio-ui/src/**/*.tsx",
         "packages/mapgen-viz/src/**/*.ts",
         "packages/mapgen-viz/src/**/*.tsx",
         "packages/sdk/src/**/*.ts",
         "packages/sdk/src/**/*.tsx",
-        "packages/studio-contract/src/**/*.ts",
-        "packages/studio-contract/src/**/*.tsx",
         "packages/studio-run-workspace/src/**/*.ts",
         "packages/studio-run-workspace/src/**/*.tsx",
-        "packages/studio-server/src/**/*.ts",
-        "packages/studio-server/src/**/*.tsx"
+        "plugins/web/app/mapgen-studio/src/**/*.ts",
+        "plugins/web/app/mapgen-studio/src/**/*.tsx"
       ]
     }
   ],
@@ -68,20 +65,20 @@
     "acquisition": {
       "kind": "check",
       "roots": [
+        "apps/civ7-daemon/src",
         "apps/mapgen-studio/src",
         "packages/civ7-adapter/src",
-        "packages/civ7-map-policy/scripts",
+        "packages/civ7-map-policy-tools/src",
         "packages/civ7-map-policy/src",
+        "packages/mapgen-config/src",
         "packages/mapgen-core/src",
         "packages/mapgen-diagnostics/src",
         "packages/mapgen-metrics/src",
-        "packages/mapgen-studio-ui/scripts",
         "packages/mapgen-studio-ui/src",
         "packages/mapgen-viz/src",
         "packages/sdk/src",
-        "packages/studio-contract/src",
         "packages/studio-run-workspace/src",
-        "packages/studio-server/src"
+        "plugins/web/app/mapgen-studio/src"
       ]
     }
   }

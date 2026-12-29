@@ -2,7 +2,6 @@ import type { Socket } from "node:net";
 
 import {
   type Civ7TunerCommandResult,
-  type Civ7TunerDispatchStatus,
   Civ7TunerFailure,
   type Civ7TunerFailureOperation,
   type Civ7TunerState,
@@ -25,7 +24,7 @@ const GRACEFUL_CLOSE_TIMEOUT_MS = 1_000;
 type PendingRequest = {
   resolve(frame: Civ7TunerFrame): void;
   reject(cause: Civ7TunerFailure): void;
-  timer: ReturnType<typeof setTimeout>;
+  dispose(): void;
   message: string;
   operation: Civ7TunerFailureOperation;
 };
@@ -70,18 +69,23 @@ export class LocalSocketCiv7TunerSession {
   }
 
   async queryStates(
-    options: { readonly timeoutMs?: number } = {}
+    options: { readonly timeoutMs?: number } = {},
+    signal: AbortSignal
   ): Promise<readonly Civ7TunerState[]> {
-    const response = await this.request("LSQ:", "query-states", options.timeoutMs);
-    return statesFromFrame(response.parts);
+    const { states } = await this.discover(signal, options.timeoutMs);
+    return states;
   }
 
-  async execute(options: {
-    readonly command: string;
-    readonly state?: Civ7TunerStateSelection;
-    readonly timeoutMs?: number;
-  }): Promise<Civ7TunerCommandResult> {
-    let dispatchStatus: Civ7TunerDispatchStatus = "not-dispatched";
+  async execute(
+    options: {
+      readonly command: string;
+      readonly expectedConnectionEpoch?: number;
+      readonly state?: Civ7TunerStateSelection;
+      readonly timeoutMs?: number;
+    },
+    signal: AbortSignal
+  ): Promise<Civ7TunerCommandResult> {
+    let dispatchEpoch: number | undefined;
     try {
       this.assertOpen("execute");
       const command = options.command.trim();
@@ -90,25 +94,24 @@ export class LocalSocketCiv7TunerSession {
           operation: "execute",
           reason: "command-invalid",
           message: "Civ7 Tuner command must not be empty.",
-          dispatchStatus,
         });
       }
 
-      const states = await this.queryStates({ timeoutMs: options.timeoutMs });
-      const selectedAtEpoch = this.connectionEpoch;
+      const { states, connectionEpoch } = await this.discover(signal, options.timeoutMs);
       const state = selectState(states, options.state);
       const response = await this.requestOnEpoch(
         `CMD:${state.id}:${command}`,
-        selectedAtEpoch,
+        connectionEpoch,
+        options.expectedConnectionEpoch,
+        signal,
         options.timeoutMs,
         () => {
-          dispatchStatus = "indeterminate";
+          dispatchEpoch = connectionEpoch;
         }
       );
-      dispatchStatus = "dispatched";
-      return { state, output: response.parts };
+      return { connectionEpoch, state, output: response.parts };
     } catch (cause) {
-      throw failureWithDispatch(cause, dispatchStatus);
+      throw failureWithDispatch(cause, dispatchEpoch);
     }
   }
 
@@ -204,61 +207,75 @@ export class LocalSocketCiv7TunerSession {
     });
   }
 
-  private async request(
-    message: string,
-    operation: Civ7TunerFailureOperation,
-    timeoutMs = this.config.timeoutMs
-  ): Promise<Civ7TunerFrame> {
-    this.assertOpen(operation);
+  private async discover(signal: AbortSignal, timeoutMs = this.config.timeoutMs) {
+    this.assertOpen("query-states");
     try {
       await this.connect();
     } catch (cause) {
-      this.assertOpen(operation);
+      this.assertOpen("query-states");
       throw cause;
     }
-    this.assertOpen(operation);
+    this.assertOpen("query-states");
     const socket = this.socket;
     if (!socket || !isReusable(socket)) {
       throw new Civ7TunerFailure({
-        operation,
+        operation: "query-states",
         reason: "connection-lost",
-        message: `Civ7 Tuner connection closed before ${message}.`,
+        message: "Civ7 Tuner connection closed before state discovery.",
       });
     }
-    return await this.sendRequest(socket, message, operation, timeoutMs);
+    const connectionEpoch = this.connectionEpoch;
+    const response = await this.sendRequest(socket, "LSQ:", "query-states", signal, timeoutMs);
+    return { connectionEpoch, states: statesFromFrame(response.parts) };
   }
 
   private requestOnEpoch(
     message: string,
-    expectedEpoch: number,
+    selectedEpoch: number,
+    requiredEpoch: number | undefined,
+    signal: AbortSignal,
     timeoutMs = this.config.timeoutMs,
     onWrite?: () => void
   ): Promise<Civ7TunerFrame> {
     this.assertOpen("execute");
     const socket = this.socket;
-    if (this.connectionEpoch !== expectedEpoch || !socket || !isReusable(socket)) {
+    if (
+      (requiredEpoch !== undefined && requiredEpoch !== selectedEpoch) ||
+      this.connectionEpoch !== selectedEpoch ||
+      !socket ||
+      !isReusable(socket)
+    ) {
       throw new Civ7TunerFailure({
         operation: "execute",
         reason: "connection-lost",
-        message: "Civ7 Tuner connection changed after state selection; command was not sent.",
+        message:
+          "Civ7 Tuner connection changed since admission or state selection; command was not sent.",
         dispatchStatus: "not-dispatched",
-        details: { expectedEpoch, observedEpoch: this.connectionEpoch },
+        details: { requiredEpoch, selectedEpoch, observedEpoch: this.connectionEpoch },
       });
     }
-    return this.sendRequest(socket, message, "execute", timeoutMs, onWrite);
+    return this.sendRequest(socket, message, "execute", signal, timeoutMs, onWrite);
   }
 
   private async sendRequest(
     socket: Socket,
     message: string,
     operation: Civ7TunerFailureOperation,
+    signal: AbortSignal,
     timeoutMs: number,
     onWrite?: () => void
   ): Promise<Civ7TunerFrame> {
+    // Reconnect and discovery can outlive the interrupted caller. Neither may
+    // resume a write, and other listeners still own this socket.
+    signal.throwIfAborted();
     const listenerId = allocateListenerId();
-    const response = new Promise<Civ7TunerFrame>((resolve, reject) => {
+    return new Promise<Civ7TunerFrame>((resolve, reject) => {
+      const onAbort = () => {
+        this.takePending(listenerId);
+        reject(signal.reason);
+      };
       const timer = setTimeout(() => {
-        this.pending.delete(listenerId);
+        this.takePending(listenerId);
         this.consecutiveResponseTimeouts += 1;
         this.totalResponseTimeouts += 1;
         reject(
@@ -269,19 +286,33 @@ export class LocalSocketCiv7TunerSession {
           })
         );
       }, timeoutMs);
-      this.pending.set(listenerId, { resolve, reject, timer, message, operation });
+      signal.addEventListener("abort", onAbort, { once: true });
+      this.pending.set(listenerId, {
+        resolve,
+        reject,
+        message,
+        operation,
+        dispose: () => {
+          clearTimeout(timer);
+          signal.removeEventListener("abort", onAbort);
+        },
+      });
+      try {
+        socket.write(encodeCiv7TunerRequest(listenerId, message));
+        onWrite?.();
+      } catch (cause) {
+        this.takePending(listenerId);
+        reject(cause);
+      }
     });
+  }
 
-    try {
-      socket.write(encodeCiv7TunerRequest(listenerId, message));
-      onWrite?.();
-    } catch (cause) {
-      const pending = this.pending.get(listenerId);
-      if (pending) clearTimeout(pending.timer);
-      this.pending.delete(listenerId);
-      throw cause;
-    }
-    return await response;
+  private takePending(listenerId: number): PendingRequest | undefined {
+    const pending = this.pending.get(listenerId);
+    if (!pending) return;
+    this.pending.delete(listenerId);
+    pending.dispose();
+    return pending;
   }
 
   private handleData(socket: Socket, chunk: Buffer | string): void {
@@ -296,10 +327,8 @@ export class LocalSocketCiv7TunerSession {
       const parsed = parseCiv7TunerFrame(this.buffer);
       if (!parsed) return;
       this.buffer = this.buffer.subarray(parsed.bytesRead);
-      const pending = this.pending.get(parsed.frame.listenerId);
+      const pending = this.takePending(parsed.frame.listenerId);
       if (!pending) continue;
-      clearTimeout(pending.timer);
-      this.pending.delete(parsed.frame.listenerId);
       this.consecutiveResponseTimeouts = 0;
       pending.resolve(parsed.frame);
     }
@@ -310,8 +339,7 @@ export class LocalSocketCiv7TunerSession {
     this.socket = undefined;
     this.buffer = Buffer.alloc(0);
     for (const [listenerId, pending] of this.pending) {
-      clearTimeout(pending.timer);
-      this.pending.delete(listenerId);
+      this.takePending(listenerId);
       pending.reject(
         new Civ7TunerFailure({
           operation: pending.operation,
@@ -351,16 +379,15 @@ function connectionLost(state: string): Civ7TunerFailure {
   });
 }
 
-function failureWithDispatch(
-  cause: unknown,
-  dispatchStatus: Civ7TunerDispatchStatus
-): Civ7TunerFailure {
+function failureWithDispatch(cause: unknown, connectionEpoch?: number): Civ7TunerFailure {
+  const dispatchStatus = connectionEpoch === undefined ? "not-dispatched" : "indeterminate";
   if (isCiv7TunerFailure(cause)) {
     return new Civ7TunerFailure({
       operation: "execute",
       reason: cause.reason,
       message: cause.message,
-      dispatchStatus: cause.dispatchStatus ?? dispatchStatus,
+      dispatchStatus,
+      connectionEpoch,
       details: cause.details,
       cause: cause.cause,
     });
@@ -370,6 +397,7 @@ function failureWithDispatch(
     reason: "connection-failed",
     message: failureMessage(cause),
     dispatchStatus,
+    connectionEpoch,
     cause,
   });
 }

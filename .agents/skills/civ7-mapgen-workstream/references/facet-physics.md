@@ -16,7 +16,7 @@ For every proposed change:
    approximates.
 3. **Classify the current model.** Record what is `modeled`, `approximated`, and
    `absent` after reading the live operation/strategy source under
-   `plugins/mod/map/swooper-physics/src/domain`.
+   `packages/swooper-physics/src/domain`.
 4. **Locate the control point.** Decide whether to re-tune configuration,
    select an existing strategy, add a same-transition strategy, or add a new
    operation.

@@ -1,5 +1,5 @@
-import type { LaunchEnvelopeDigest } from "@civ7/studio-contract";
 import type { StudioRunGenerationManifest } from "./generationManifest.js";
+import type { LaunchEnvelopeDigest } from "./launch-envelope.js";
 import type { RunArtifactId } from "./paths.js";
 
 export type RunCorrelation = Readonly<{

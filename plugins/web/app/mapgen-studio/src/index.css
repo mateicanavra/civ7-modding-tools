@@ -1,0 +1,31 @@
+/* ============================================================================
+   MapGen Studio — app stylesheet (Tailwind v4, CSS-first).
+
+   The design system moved to @swooper/mapgen-studio-ui (B2): the package's
+   theme.css is the ONE owner of the token palette + globals (dark-default
+   `:root, .dark` + `.light` re-skin — the app sets an explicit theme class on
+   <html> pre-paint in index.html and post-hydration in StudioProviders), and
+   its fonts.css carries the self-hosted @font-face set (url()s resolve against
+   the package dist). The app keeps its OWN Tailwind compile (utilities for editor
+   sources only); tw-animate-css must be imported here too — the
+   package components' animate-in/out classes are utilities only this compile
+   can generate for the app bundle.
+
+   The @source directive reaches into the package's component SOURCES so
+   utility classes used only inside package components (toast classNames,
+   portal animations, story-less variants) land in the app bundle. It scans
+   src, not dist, so the scan follows the same authority as module resolution
+   in every mode: dev serves package src via the vite alias, and a dist scan
+   silently dropped any utility class newly used in src until someone
+   remembered a manual package rebuild. Src is a superset of what dist can
+   ever use, so the prod compile is covered by the same single target; story
+   files are excluded — their demo-only classes have no consumer in the app.
+   ============================================================================ */
+@import "tailwindcss" source(none);
+@source "./";
+@import "tw-animate-css";
+@import "@swooper/mapgen-studio-ui/theme.css";
+@import "@swooper/mapgen-studio-ui/fonts.css";
+
+@source "../../../../../packages/mapgen-studio-ui/src";
+@source not "../../../../../packages/mapgen-studio-ui/src/**/*.stories.{tsx,ts}";

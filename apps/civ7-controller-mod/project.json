@@ -1,0 +1,35 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-controller-mod",
+  "tags": ["kind:app"],
+  "targets": {
+    "build": {
+      "command": "node --experimental-strip-types src/build.ts",
+      "options": {
+        "cwd": "apps/civ7-controller-mod"
+      },
+      "dependsOn": ["^build"],
+      "outputs": ["{projectRoot}/dist/**"]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json --noEmit",
+      "options": {
+        "cwd": "apps/civ7-controller-mod"
+      },
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "command": "node --experimental-strip-types --experimental-vm-modules --test test/runtime/realm.test.ts",
+      "options": {
+        "cwd": "apps/civ7-controller-mod"
+      },
+      "dependsOn": ["build"]
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "test"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

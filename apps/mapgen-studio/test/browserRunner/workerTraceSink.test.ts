@@ -1,7 +1,7 @@
 import type { TraceEvent } from "@swooper/mapgen-core";
 import { describe, expect, it } from "vitest";
-import type { BrowserRunEvent } from "../../src/browser-runner/protocol";
-import { createWorkerTraceSink } from "../../src/browser-runner/worker-trace-sink";
+import type { BrowserRunEvent } from "@/browser-runner/protocol";
+import { createWorkerTraceSink } from "@/browser-runner/worker-trace-sink";
 
 const identity = {
   tsMs: 1,

@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "civ7-map-policy"
+ownerProject = "civ7-map-policy"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/civ7-map-policy"
+
+[selections]
+semantics = ["map-policy"]

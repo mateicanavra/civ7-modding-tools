@@ -1,85 +1,32 @@
-import { Args, Command, Flags } from "@oclif/core";
-import {
-  parseWorldBounds,
-  parseWorldPlotFields,
-  readCiv7World,
-} from "../../../adapters/map/world-read";
+import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
+import { jsonFlag, mapBounds } from "../../../play-flags.js";
+import { connection, type GameContext, type Identify, verifyActor } from "../../../services.js";
 
-// Thin delegation over the same world.grid service call as the
-// `game map` topic index (`game map --bounds x,y,w,h`); D2 in
-// docs/projects/cli-command-taxonomy/workstream-record.md.
+const options = { bounds: mapBounds, json: jsonFlag };
 
-export default class GameMapGrid extends Command {
-  static summary = "Read a bounded Civ7 plot grid";
-  static description =
-    "Reads a service-owned bounded grid view through control-oRPC. " +
-    "Focused subcommand form of `game map --bounds x,y,width,height`.";
-
-  static examples = [
-    "<%= config.bin %> game map grid 0,0,16,16 --fields terrain,biome --json",
-    "<%= config.bin %> game map grid 0,0,8,8 --player-id 0 --max-plots 32 --json",
-  ];
-
-  static args = {
-    bounds: Args.string({
-      description: "Grid bounds as x,y,width,height",
-      required: true,
-    }),
-  } as const;
-
-  static flags = {
-    host: Flags.string({
-      description: "Civ7 tuner socket host",
-    }),
-    port: Flags.integer({
-      description: "Civ7 tuner socket port",
-    }),
-    fields: Flags.string({
-      description: "Comma-separated plot fields",
-    }),
-    "player-id": Flags.integer({
-      description: "Player id for visibility-scoped reads",
-    }),
-    "include-hidden": Flags.boolean({
-      description: "Include hidden plot facts for developer diagnostics",
-      default: false,
-    }),
-    "max-plots": Flags.integer({
-      description: "Maximum plots for grid reads",
-    }),
-    "timeout-ms": Flags.integer({
-      description: "Socket timeout",
-      default: 45_000,
-    }),
-    json: Flags.boolean({
-      description: "Emit machine-readable JSON",
-      default: false,
-    }),
-  };
-
-  public async run(): Promise<void> {
-    const { args, flags } = await this.parse(GameMapGrid);
-    const result = await readCiv7World(
-      {
-        mode: "grid",
-        bounds: parseWorldBounds(args.bounds),
-        fields: parseWorldPlotFields(flags.fields),
-        playerId: flags["player-id"],
-        includeHidden: flags["include-hidden"],
-        maxPlots: flags["max-plots"],
-      },
-      {
-        host: flags.host,
-        port: flags.port,
-        timeoutMs: flags["timeout-ms"],
-      }
-    );
-
-    if (flags.json) {
-      this.log(JSON.stringify({ ok: true, result }));
-      return;
-    }
-
-    this.log(JSON.stringify(result, null, 2));
-  }
+export default function grid(identify: Identify) {
+  return createOclifCommand({
+    id: "game:map:grid",
+    summary: "Inspect terrain and biome keys on plots visible to the local player",
+    description:
+      "Use a 1×1 rectangle for one plot. The whole rectangle must fit on the map. " +
+      "Plots appear in row order. Hidden and revealed plots show only coordinates and visibility.",
+    examples: [
+      "<%= config.bin %> game map grid --bounds 1,5,1,1 --json",
+      "<%= config.bin %> game map grid --bounds 6,4,3,2",
+    ],
+    args: {},
+    flags: options,
+    effect: function* ({ clients, flags, resources }: GameContext<typeof options>) {
+      const actor = yield* verifyActor(identify, resources.get(connection), "read");
+      if ("status" in actor) return actor;
+      const play = clients.play.withInvocation({ invocation: actor.invocation });
+      return yield* play.map.grid({ requestId: crypto.randomUUID(), bounds: flags.bounds });
+    },
+    present(result, cli, { flags }) {
+      const ok = result.status === "confirmed";
+      cli.log(flags.json ? JSON.stringify({ ok, result }) : JSON.stringify(result, null, 2));
+      if (!ok) cli.exit(1);
+    },
+  });
 }

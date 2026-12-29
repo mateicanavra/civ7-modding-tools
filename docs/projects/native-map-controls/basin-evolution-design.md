@@ -88,7 +88,7 @@ absence must remain visible in model descriptions and diagnostics.
 
 ## Ownership And Precision
 
-All source paths below are beneath `plugins/mod/map/swooper-physics/`.
+All source paths below are beneath `packages/swooper-physics/`.
 
 | Owner | Change and consumer obligation |
 | --- | --- |

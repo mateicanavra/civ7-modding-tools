@@ -1,14 +1,14 @@
-import type { MapConfigSaveDeployStatus, RunInGameOperationStatus } from "@civ7/studio-contract";
 import {
   Bug,
   ChevronDown,
   LoaderCircle,
   Play,
+  Plug,
   Radio,
   Rocket,
   RotateCw,
-  ScanEye,
   Square,
+  Unplug,
 } from "lucide-react";
 import React from "react";
 import { cn } from "../../lib/utils.js";
@@ -19,8 +19,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
 import {
   formatMapConfigSaveDeployPhaseLabel,
   formatRunInGamePhaseLabel,
+  type RunDisplay,
   type RunInGameRelation,
   runInGamePrimaryActionLabel,
+  type SaveDisplay,
 } from "./statusLabels.js";
 
 // The Game bar is the single UI surface where live Civ7 state, Run in Game,
@@ -30,6 +32,8 @@ import {
 
 /** Read-only live Civ7 runtime snapshot the console renders. */
 export interface GameConsoleLiveRuntime {
+  changeNotice?: string;
+  bindingNote?: string;
   status: "idle" | "ok" | "error";
   turn?: number;
   seed?: number;
@@ -49,17 +53,17 @@ export interface GameConsoleProps {
   onSyncFromLiveGame?: () => void;
   /** Whether a Civ7 autoplay start/stop request is in flight */
   isAutoplayActionRunning?: boolean;
-  /** Callback to start or stop Civ7 native autoplay */
+  /** Review a start or stop currently active autoplay. */
   onToggleAutoplay?: () => void;
-  /**
-   * Callback for the Explore command: reveal the full map in the live game
-   * via the canonical `display.explore.request` control procedure (UI
-   * display queue suppressed while gameplay discovers the tiles). The
-   * button renders disabled until a handler is wired.
-   */
-  onExplore?: () => void;
-  /** Whether a map explore (reveal) request is in flight */
-  isExploreActionRunning?: boolean;
+  /** A read-only check is always distinct from an explicit new start. */
+  autoplayReview?: {
+    message?: string;
+    onCheck(): void;
+    onDismiss(): void;
+    onStart?: () => void;
+  };
+  onToggleLive?: () => void;
+  isWatching?: boolean;
   /** Whether any studio/game operation is in flight (shared control gating) */
   operationControlsDisabled: boolean;
   /** Visible reason shown when shared operation gates disable game controls */
@@ -67,7 +71,7 @@ export interface GameConsoleProps {
   /** Whether Civ7 Run in Game is currently running */
   isRunInGameRunning: boolean;
   /** Request-correlated Civ7 Run in Game status */
-  runInGameStatus?: RunInGameOperationStatus | null;
+  runInGameStatus?: RunDisplay | null;
   /** Whether the recorded operation matches the current authored Studio state */
   runInGameCurrentRelation?: RunInGameRelation;
   /** Callback to launch the current map config in Civ7 */
@@ -79,7 +83,7 @@ export interface GameConsoleProps {
   /** Callback to copy current Civ7 Run in Game diagnostics */
   onCopyRunInGameDiagnostics?: () => void;
   /** Current config save/deploy status */
-  saveDeployStatus?: MapConfigSaveDeployStatus | null;
+  saveDeployStatus?: SaveDisplay | null;
   /** Initial open state for the status hang-off (tests + dev affordance). */
   defaultStatusOpen?: boolean;
 }
@@ -102,8 +106,9 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   onSyncFromLiveGame,
   isAutoplayActionRunning = false,
   onToggleAutoplay,
-  onExplore,
-  isExploreActionRunning = false,
+  autoplayReview,
+  onToggleLive,
+  isWatching = false,
   operationControlsDisabled,
   operationBusyLabel,
   isRunInGameRunning,
@@ -138,26 +143,22 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   // seed suffix, which the chip drops when the Game bar container narrows
   // (container query on the header's center column). The full string stays in
   // the tooltip/accessible name.
-  const liveHasGameIdentity =
-    liveRuntime?.status === "ok" &&
-    (liveRuntime.turn !== undefined || liveRuntime.seed !== undefined);
+  const turn = liveRuntime?.turn !== undefined ? `Turn ${liveRuntime.turn}` : undefined;
+  const seed = liveRuntime?.seed !== undefined ? `Seed ${liveRuntime.seed}` : undefined;
   const liveTextPrimary =
     liveRuntime?.status === "ok"
-      ? liveHasGameIdentity
-        ? `Turn ${liveRuntime.turn ?? "?"}`
-        : (liveRuntime.readiness ?? "Civ7 ready")
+      ? [liveRuntime.changeNotice, turn ?? seed ?? liveRuntime.readiness ?? "Civ7 ready"]
+          .filter(Boolean)
+          .join(" · ")
       : liveRuntime?.status === "error"
         ? (liveRuntime.error ?? "Live unavailable")
         : "Live idle";
-  const liveTextSeedSuffix = liveHasGameIdentity ? ` · Seed ${liveRuntime?.seed ?? "?"}` : "";
+  const liveTextSeedSuffix = liveRuntime?.status === "ok" && turn && seed ? ` · ${seed}` : "";
   const liveText = `${liveTextPrimary}${liveTextSeedSuffix}`;
   const runInGamePhaseLabel = runInGameStatus
     ? formatRunInGamePhaseLabel(runInGameStatus.phase)
     : "Run in Game";
-  const runInGameSafeFailureCategory =
-    runInGameStatus && "safeFailureCategory" in runInGameStatus
-      ? runInGameStatus.safeFailureCategory
-      : null;
+  const runInGameSafeFailureCategory = runInGameStatus?.safeFailureCategory;
   const runInGameStateLabel =
     runInGameStatus && !isRunInGameRunning
       ? runInGameCurrentRelation === "stale"
@@ -167,11 +168,11 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
           : "Previous"
       : null;
   const runInGameFailed =
-    runInGameStatus?.status === "failed" || runInGameStatus?.status === "cancelled";
+    runInGameStatus?.phase === "failed" || runInGameStatus?.phase === "cancelled";
   const runInGameDotClass =
     runInGameCurrentRelation === "stale"
       ? "bg-warning"
-      : runInGameStatus?.status === "completed"
+      : runInGameStatus?.phase === "completed"
         ? "bg-success"
         : runInGameFailed
           ? "bg-destructive"
@@ -183,9 +184,10 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     runInGameCurrentRelation
   );
   const runInGameRetryRefused =
-    (runInGameStatus?.status === "failed" || runInGameStatus?.status === "cancelled") &&
-    runInGameCurrentRelation !== "stale" &&
-    !runInGameStatus.recoveryActions.includes("retry-run");
+    runInGameStatus?.phase === "uncertain" ||
+    ((runInGameStatus?.phase === "failed" || runInGameStatus?.phase === "cancelled") &&
+      runInGameCurrentRelation !== "stale" &&
+      !runInGameStatus.canRetry);
   const liveSyncAvailable =
     liveRuntime?.status === "ok" &&
     liveGameStudioRelation === "stale" &&
@@ -195,6 +197,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     operationControlsDisabled ||
     isAutoplayActionRunning ||
     liveRuntime?.status !== "ok" ||
+    liveRuntime.autoplayActive === undefined ||
     !onToggleAutoplay;
   // Icon-only contract (Pass-4): the start/stop/in-flight wording the label
   // used to carry lives entirely in the accessible name + tooltip.
@@ -204,31 +207,28 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
       ? operationBusyLabel
       : liveRuntime?.autoplayActive
         ? `Stop Civ7 autoplay${liveRuntime.autoplayPaused ? " (paused)" : ""}`
-        : "Start Civ7 autoplay";
-  const exploreTitle = !onExplore
-    ? "Explore: tile visibility control is not yet available"
-    : isExploreActionRunning
-      ? "Explore request in flight"
-      : operationControlsDisabled && operationBusyLabel
-        ? operationBusyLabel
-        : "Explore: reveal the full map in the live game";
+        : "Review autoplay start";
+  const liveTitle = isWatching ? "Disconnect from live game" : "Connect to live game";
   const saveDeployLabel = saveDeployStatus
     ? formatMapConfigSaveDeployPhaseLabel(saveDeployStatus.phase)
     : null;
-  const saveDeployActive = saveDeployStatus?.status === "running";
+  const saveDeployActive = saveDeployStatus?.active;
   const saveDeployDotClass =
-    saveDeployStatus?.status === "failed"
+    saveDeployStatus?.phase === "failed"
       ? "bg-destructive"
-      : saveDeployStatus?.status === "complete"
+      : saveDeployStatus?.phase === "complete"
         ? "bg-success"
         : "bg-warning";
   // The chip's ONE dot folds every tracked operation into a single color:
   // any failure wins, then in-flight/stale warnings, then live health.
   const combinedDotClass =
-    liveRuntime?.status === "error" || runInGameFailed || saveDeployStatus?.status === "failed"
+    liveRuntime?.status === "error" || runInGameFailed || saveDeployStatus?.phase === "failed"
       ? "bg-destructive"
       : isRunInGameRunning ||
           saveDeployActive ||
+          saveDeployStatus?.phase === "saved-with-warning" ||
+          saveDeployStatus?.phase === "unknown" ||
+          runInGameStatus?.phase === "uncertain" ||
           runInGameCurrentRelation === "stale" ||
           liveGameStudioRelation === "stale"
         ? "bg-warning"
@@ -256,6 +256,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     );
   const chipTitle = [
     `Live: ${liveText}`,
+    liveRuntime?.bindingNote,
     liveRuntime?.autoplayActive
       ? `Autoplay active${liveRuntime.autoplayPaused ? " (paused)" : ""}`
       : null,
@@ -292,11 +293,20 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
 
   return (
     <div className="relative inline-flex min-w-0 max-w-full items-center gap-2">
+      <span className="sr-only" aria-live="polite">
+        {liveText}
+      </span>
       {/* Hover text lives on ONE surface (the Radix tooltip); the accessible
           name mirrors the full merged status via aria-label. The native
           `title` mirrors are gone — they rendered the browser tooltip ON TOP
           of the Radix one (E3 hover-text dedupe). */}
-      <Popover open={statusOpen} onOpenChange={setStatusOpen}>
+      <Popover
+        open={statusOpen || Boolean(autoplayReview?.message)}
+        onOpenChange={(open) => {
+          setStatusOpen(open);
+          if (!open) autoplayReview?.onDismiss();
+        }}
+      >
         <Tooltip>
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
@@ -382,24 +392,16 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
             <Button
               variant="outline"
               size="icon"
-              onClick={onExplore}
-              disabled={
-                operationControlsDisabled ||
-                isExploreActionRunning ||
-                liveRuntime?.status !== "ok" ||
-                !onExplore
-              }
-              aria-label={exploreTitle}
+              onClick={onToggleLive}
+              disabled={!onToggleLive}
+              aria-label={liveTitle}
+              aria-pressed={isWatching}
               className="shrink-0"
             >
-              {isExploreActionRunning ? (
-                <LoaderCircle className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <ScanEye className="w-3.5 h-3.5" />
-              )}
+              {isWatching ? <Unplug className="w-3.5 h-3.5" /> : <Plug className="w-3.5 h-3.5" />}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{exploreTitle}</TooltipContent>
+          <TooltipContent>{liveTitle}</TooltipContent>
         </Tooltip>
 
         {/* The Game CTA mirrors the World console's Run: the one filled action
@@ -430,7 +432,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
           aria-label="Expanded game status"
           align="start"
           sideOffset={14}
-          className="w-80 overflow-hidden bg-popover/95 p-0 backdrop-blur-sm"
+          className="w-80 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto bg-popover/95 p-0 backdrop-blur-sm"
         >
           <div className="flex flex-col divide-y divide-border-subtle">
             {/* Live runtime */}
@@ -449,6 +451,9 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   {liveText}
                 </span>
               </div>
+              {liveRuntime?.bindingNote ? (
+                <p className="text-label text-muted-foreground">{liveRuntime.bindingNote}</p>
+              ) : null}
               {liveRuntime?.readiness &&
               liveRuntime.status === "ok" &&
               (liveRuntime.turn !== undefined || liveRuntime.seed !== undefined) ? (
@@ -467,6 +472,40 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                 </Button>
               ) : null}
             </div>
+
+            {autoplayReview ? (
+              <div className="flex flex-col gap-1.5 px-3 py-2.5">
+                <span className={eyebrowClass}>Autoplay</span>
+                <p role="status" className="text-data break-words">
+                  {autoplayReview.message ??
+                    "Check the previous start separately from current activity."}
+                </p>
+                {autoplayReview.onStart ? (
+                  <p className="text-data text-muted-foreground">
+                    A new start uses the current game settings.
+                  </p>
+                ) : null}
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={autoplayReview.onCheck}
+                    disabled={isAutoplayActionRunning}
+                  >
+                    Check start
+                  </Button>
+                  {autoplayReview.onStart ? (
+                    <Button
+                      size="sm"
+                      onClick={autoplayReview.onStart}
+                      disabled={operationControlsDisabled || isAutoplayActionRunning}
+                    >
+                      Start new autoplay
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
 
             {/* Run in Game operation */}
             <div className="flex flex-col gap-1.5 px-3 py-2.5">
@@ -549,7 +588,13 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                     {saveDeployStatus.requestId}
                   </span>
                 ) : null}
-                {saveDeployStatus.ok === false ? (
+                {saveDeployStatus.phase === "saved-with-warning" ? (
+                  <p className={cn("text-label", textMuted)}>
+                    {saveDeployStatus.safeFailureCategory === "cleanup"
+                      ? "Deployed. Cleanup failed."
+                      : "Deployed before the service stopped."}
+                  </p>
+                ) : saveDeployStatus.phase === "failed" ? (
                   <p className="text-label text-destructive">
                     Failure category: {saveDeployStatus.safeFailureCategory}
                   </p>

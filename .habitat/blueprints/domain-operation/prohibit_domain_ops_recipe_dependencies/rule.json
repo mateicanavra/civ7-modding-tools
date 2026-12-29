@@ -19,7 +19,7 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["plugins/mod/map/*/src/domain/*/modules/*/ops/**/*.ts"]
+      "patterns": ["packages/swooper-physics/src/domain/*/modules/*/ops/**/*.ts"]
     }
   ],
   "supportFiles": {
@@ -34,7 +34,7 @@
     "patternName": "prohibit_domain_ops_recipe_dependencies",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

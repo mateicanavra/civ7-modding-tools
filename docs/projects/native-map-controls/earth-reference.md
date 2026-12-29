@@ -9,7 +9,7 @@ It is not a physical DEM, empirical climate calibration, full Standard run,
 native parity result, or navigability test.
 
 The fixture owner is
-`plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/earth/`;
+`packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/earth/`;
 the integration test is `stages/hydrology/earth-reference.test.ts` beside it.
 The small checked-in JSON keeps ordinary CI independent of the official-resource
 submodule. The extractor uses read-only SQLite and TypeScript AST literals,

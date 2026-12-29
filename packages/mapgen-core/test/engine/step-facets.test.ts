@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createMockAdapter } from "@civ7/adapter";
+import { createMockAdapter } from "@civ7/adapter/testing";
 import { defineArtifact } from "@mapgen/authoring/index.js";
 import { createMapContext, type MapContext } from "@mapgen/core/map-context.js";
 import { PipelineAbortError } from "@mapgen/engine/errors.js";

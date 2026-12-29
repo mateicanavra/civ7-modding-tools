@@ -6,8 +6,7 @@
 // Uses path-based patching for efficient state updates.
 // ============================================================================
 
-import type { MapConfigSaveDeployStatus } from "@civ7/studio-contract";
-import { BookOpen, Eraser, Link, Power, Save, Settings, Undo2 } from "lucide-react";
+import { BookOpen, Eraser, Link, Power, RefreshCw, Save, Settings, Undo2 } from "lucide-react";
 import React, { useId, useState } from "react";
 import type { XSchema } from "typebox/schema";
 import { LAYOUT } from "../../lib/layout.js";
@@ -39,7 +38,7 @@ import {
 } from "../ui/dropdown-menu.js";
 import { IconButton } from "../ui/icon-button.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
-import { formatMapConfigSaveDeployPhaseLabel } from "./statusLabels.js";
+import { formatMapConfigSaveDeployPhaseLabel, type SaveDisplay } from "./statusLabels.js";
 // ============================================================================
 // Props
 // ============================================================================
@@ -75,6 +74,8 @@ export interface RecipePanelProps {
   onSaveToCurrent: () => void;
   /** Callback to save the active config under a new identity */
   onSaveAsNew: () => void;
+  /** An unresolved save permits status reads, not another submission. */
+  onCheckSaveStatus?: () => void;
   /** Callback to import a complete config */
   onImportConfig: () => void;
   /** Callback to export the active complete config */
@@ -82,7 +83,7 @@ export interface RecipePanelProps {
   /** Whether config save/deploy is running */
   isSaveDeployRunning?: boolean;
   /** Current config save/deploy status */
-  saveDeployStatus?: MapConfigSaveDeployStatus | null;
+  saveDeployStatus?: Pick<SaveDisplay, "phase"> | null;
   /** Whether save actions are disabled by another Studio operation */
   isSaveDisabled?: boolean;
   /** Whether settings have changed since last run */
@@ -117,6 +118,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   onConfigSelect,
   onSaveToCurrent,
   onSaveAsNew,
+  onCheckSaveStatus,
   onImportConfig,
   onExportConfig,
   isSaveDeployRunning = false,
@@ -169,11 +171,13 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   const saveLabel = saveDeployStatus
     ? formatMapConfigSaveDeployPhaseLabel(saveDeployStatus.phase)
     : "Save & Deploy Config";
-  const saveTitle = isSaveDeployRunning
-    ? `Save & Deploy Config: ${saveLabel}`
-    : saveActionDisabled
-      ? "Save unavailable while another operation is running"
-      : "Save & Deploy Config";
+  const saveTitle = onCheckSaveStatus
+    ? "Import or export a config"
+    : isSaveDeployRunning
+      ? `Save & Deploy Config: ${saveLabel}`
+      : saveActionDisabled
+        ? "Save unavailable while another operation is running"
+        : "Save & Deploy Config";
 
   // Close the save menu the instant the action transitions to disabled. Done
   // during render via the store-prev-value pattern rather than in an effect
@@ -393,9 +397,15 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
               import/export boundaries. Radix closes on select; the controlled
               open state lets disabled transitions force-close it.
 
-              This is the panel's only footer action: running lives exclusively
-              in the footer run console (Pass-2 run-console spec — one Run CTA).
+              A timed-out submission keeps import/export and status reads
+              available without enabling either Save action.
             */}
+            {onCheckSaveStatus && (
+              <Button variant="outline" className="flex-1 border-0" onClick={onCheckSaveStatus}>
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                Check status
+              </Button>
+            )}
             <DropdownMenu open={showSaveMenu} onOpenChange={setShowSaveMenu}>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -412,7 +422,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                       )}
                     >
                       <Save className="w-4 h-4" aria-hidden="true" />
-                      <span>Save & Deploy</span>
+                      <span>{onCheckSaveStatus ? "File" : "Save & Deploy"}</span>
                     </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
@@ -420,10 +430,10 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
               </Tooltip>
 
               <DropdownMenuContent align="end" side="top" className="w-36">
-                <DropdownMenuItem onSelect={() => onSaveToCurrent()}>
+                <DropdownMenuItem disabled={!!onCheckSaveStatus} onSelect={() => onSaveToCurrent()}>
                   Save & Deploy
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onSaveAsNew()}>
+                <DropdownMenuItem disabled={!!onCheckSaveStatus} onSelect={() => onSaveAsNew()}>
                   Save & Deploy As…
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => onExportConfig()}>Export…</DropdownMenuItem>

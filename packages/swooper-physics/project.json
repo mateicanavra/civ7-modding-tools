@@ -1,0 +1,102 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "swooper-physics",
+  "tags": ["kind:mod"],
+  "targets": {
+    "build": {
+      "executor": "nx:noop",
+      "dependsOn": ["gen:studio-recipes-types", "gen:studio-map-catalog"],
+      "outputs": []
+    },
+    "build:standard": {
+      "command": "tsup --config src/tools/tsup.studio-recipes.config.ts",
+      "dependsOn": ["^build"],
+      "inputs": ["default", "^default"],
+      "outputs": [
+        "{projectRoot}/dist/recipes/standard.js",
+        "{projectRoot}/dist/recipes/standard-metrics.js"
+      ],
+      "options": {
+        "cwd": "packages/swooper-physics"
+      }
+    },
+    "gen:studio-recipes-types": {
+      "command": "bun ./src/tools/generate-studio-recipe-types.ts",
+      "dependsOn": ["build:standard"],
+      "inputs": ["default", "^default"],
+      "outputs": [
+        "{projectRoot}/dist/recipes/standard.schema.json",
+        "{projectRoot}/dist/recipes/standard.defaults.json",
+        "{projectRoot}/dist/recipes/standard.d.ts",
+        "{projectRoot}/dist/recipes/standard-artifacts.js",
+        "{projectRoot}/dist/recipes/standard-artifacts.d.ts"
+      ],
+      "options": {
+        "cwd": "packages/swooper-physics"
+      }
+    },
+    "gen:studio-map-catalog": {
+      "command": "bun ./src/tools/generate-studio-map-catalog.ts",
+      "dependsOn": ["gen:studio-recipes-types"],
+      "inputs": ["default", "^default"],
+      "outputs": [
+        "{projectRoot}/dist/recipes/standard-map-config.schema.json",
+        "{projectRoot}/dist/recipes/standard-map-configs.js",
+        "{projectRoot}/dist/recipes/standard-map-configs.d.ts"
+      ],
+      "options": {
+        "cwd": "packages/swooper-physics"
+      }
+    },
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "dependsOn": ["build", "check:test", "check:tools"],
+      "options": {
+        "cwd": "packages/swooper-physics"
+      }
+    },
+    "check:test": {
+      "command": "tsc -p test/tsconfig.json --noEmit",
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "packages/swooper-physics"
+      }
+    },
+    "check:tools": {
+      "command": "tsc -p src/tools/tsconfig.json --noEmit",
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "packages/swooper-physics"
+      }
+    },
+    "check": {
+      "dependsOn": ["...", "check:test", "check:tools", "test:catalog", "test"],
+      "executor": "nx:noop",
+      "outputs": []
+    },
+    "test:catalog": {
+      "command": "bun test ./test/maps ./test/semantics",
+      "dependsOn": ["build"],
+      "cache": true,
+      "inputs": ["default", "^default"],
+      "options": {
+        "cwd": "packages/swooper-physics"
+      }
+    },
+    "test": {
+      "command": "bun test",
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/vitest.config.ts",
+        { "env": "SWOOPER_TEST_MAP_SIZE" },
+        { "env": "SWOOPER_TEST_MAP_SEED" },
+        { "env": "SWOOPER_TEST_GAME_SEED" }
+      ],
+      "options": {
+        "cwd": "packages/swooper-physics"
+      }
+    }
+  }
+}

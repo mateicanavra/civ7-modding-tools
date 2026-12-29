@@ -20,10 +20,6 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/test/**/*.ts",
-        "plugins/mod/map/*/test/**/*.tsx",
-        "plugins/mod/map/*/test/**/*.js",
-        "plugins/mod/map/*/test/**/*.jsx",
         "packages/*/test/**/*.ts",
         "packages/*/test/**/*.tsx",
         "packages/*/test/**/*.js",
@@ -43,7 +39,7 @@
     "patternName": "require_public_domain_surfaces_in_tests",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map", "packages"]
+      "roots": ["packages"]
     }
   }
 }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "id": "crust_relief_tools",
+  "title": "Check the crust relief analysis tools",
+  "placement": { "niche": "repository", "blueprint": "_self", "category": "structure" },
+  "operation": { "kind": "check" },
+  "ownerProject": "civ7-workspace",
+  "lane": "enforced",
+  "forbids": "unreviewed changes to the selected repository sources",
+  "why": "These standalone tools inspect saved map outputs for the crust relief study.",
+  "remediate": "Restore the named files or review the new selection with the workspace owner.",
+  "message": "Check the crust relief analysis tools: the selected sources have changed.",
+  "pathCoverage": [{ "kind": "exact-path", "patterns": ["docs/projects/crust-relief/tools/**"] }],
+  "supportFiles": {
+    "baseline": ".habitat/overlays/repository/rules/crust_relief_tools/baseline.json"
+  },
+  "runner": {
+    "name": "habitat",
+    "mode": "structure",
+    "files": { "structure": ".habitat/overlays/repository/rules/crust_relief_tools/structure.toml" }
+  }
+}

@@ -270,8 +270,8 @@ If a later step consumes a payload-free external-state transaction:
 
 - Step contract API: `packages/mapgen-core/src/authoring/step/contract.ts`
 - Step implementation wrapper: `packages/mapgen-core/src/authoring/step/create.ts`
-- Example step config: `plugins/mod/map/swooper-physics/src/recipes/standard/stages/morphology/erosion/steps/geomorphology/config.ts`
-- Example step implementation: `plugins/mod/map/swooper-physics/src/recipes/standard/stages/morphology/erosion/steps/geomorphology/step.ts`
-- Example step config (completion): `plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/config.ts`
-- Example stage wiring: `plugins/mod/map/swooper-physics/src/recipes/standard/stages/morphology/erosion/index.ts`
+- Example step config: `packages/swooper-physics/src/recipes/standard/stages/morphology/erosion/steps/geomorphology/config.ts`
+- Example step implementation: `packages/swooper-physics/src/recipes/standard/stages/morphology/erosion/steps/geomorphology/step.ts`
+- Example step config (completion): `packages/swooper-physics/src/recipes/standard/stages/hydrology/rivers/steps/plot-rivers/config.ts`
+- Example stage wiring: `packages/swooper-physics/src/recipes/standard/stages/morphology/erosion/index.ts`
 - Pipeline executor dependency gating: `packages/mapgen-core/src/engine/PipelineExecutor.ts`

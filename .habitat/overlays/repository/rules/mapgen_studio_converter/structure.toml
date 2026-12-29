@@ -1,0 +1,52 @@
+schemaVersion = 3
+
+[[scopes]]
+name = "converter"
+root = "scripts/mapgen-studio/.ds-sync"
+kind = "directory"
+mode = "closed"
+sourceRole = "repository"
+required = [
+  "lib",
+  "package-build.mjs",
+  "package-capture.mjs",
+  "package-lock.json",
+  "package-validate.mjs",
+  "package.json",
+  "resync.mjs",
+  "storybook",
+]
+
+[[scopes]]
+name = "library"
+root = "scripts/mapgen-studio/.ds-sync/lib"
+kind = "directory"
+mode = "closed"
+sourceRole = "repository"
+required = [
+  "bundle.mjs",
+  "common.mjs",
+  "css-fallback.mjs",
+  "css.mjs",
+  "detect.mjs",
+  "docs.mjs",
+  "dts.mjs",
+  "emit.mjs",
+  "preview-gen-storybook.mjs",
+  "preview-rebuild.mjs",
+  "previews.mjs",
+  "remote-diff.mjs",
+  "source-kit.mjs",
+  "source-storybook.mjs",
+  "story-imports.mjs",
+  "sync-hashes.mjs",
+]
+
+[[scopes]]
+name = "storybook"
+root = "scripts/mapgen-studio/.ds-sync/storybook"
+kind = "directory"
+mode = "closed"
+sourceRole = "repository"
+required = ["compare.mjs", "http-serve.mjs", "probe.mjs"]
+allowed = ["SKILL.md"]

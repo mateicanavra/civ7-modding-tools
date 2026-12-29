@@ -60,6 +60,14 @@ describe("official Civ7 setup parameter authority", () => {
       "{base-standard}maps/donut-voronoi.js",
     ]);
     expect(rowsFor("MapSeaLevel").every((row) => row.columns.Key1 === "Map")).toBe(true);
+    const donut = rowsFor("MapSeaLevel").find(
+      (row) => row.columns.Key2 === "{base-standard}maps/donut-voronoi.js"
+    );
+    expect(donut?.columns).toMatchObject({
+      ConfigurationGroup: "Map",
+      ConfigurationKey: "SeaLevel",
+      DefaultValue: "SEA_LEVEL_STANDARD",
+    });
     expect(rowsFor("GameSpeeds")).toHaveLength(2);
     expect(rowsFor("StartPosition")).toHaveLength(2);
     expect(rowsFor("Map")).toHaveLength(2);

@@ -5,17 +5,17 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "./_setup";
 
-vi.mock("../../src/features/civ7Setup/seedPolicy", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/features/civ7Setup/seedPolicy")>();
+vi.mock("@/features/civ7Setup/seedPolicy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/civ7Setup/seedPolicy")>();
   return { ...actual, randomCiv7StudioSeed: vi.fn(() => "456") };
 });
 
-import { type UseBrowserRunArgs, useBrowserRun } from "../../src/app/hooks/useBrowserRun";
-import { STUDIO_AUTHORING_STATE_KEY } from "../../src/features/studioState/persistence";
-import { getRecipeArtifacts } from "../../src/recipes/catalog";
-import { useAuthoringStore } from "../../src/stores/authoringStore";
-import { useRunStore } from "../../src/stores/runStore";
-import { useViewStore } from "../../src/stores/viewStore";
+import { type UseBrowserRunArgs, useBrowserRun } from "@/app/hooks/useBrowserRun";
+import { STUDIO_AUTHORING_STATE_KEY } from "@/features/studioState/persistence";
+import { getRecipeArtifacts } from "@/recipes/catalog";
+import { useAuthoringStore } from "@/stores/authoringStore";
+import { useRunStore } from "@/stores/runStore";
+import { useViewStore } from "@/stores/viewStore";
 
 const recipeId = "standard";
 const canonicalConfig = getRecipeArtifacts(recipeId).defaultCanonicalConfig;

@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 
-import type { MapConfigEnvelope } from "@civ7/studio-contract";
+import type { MapConfigEnvelope } from "@swooper/mapgen-config";
 import { act, renderHook } from "@testing-library/react";
 import type { ChangeEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 import "./_setup";
-import {
-  type UseConfigAuthoringArgs,
-  useConfigAuthoring,
-} from "../../src/app/hooks/useConfigAuthoring";
-import { getRecipeDefaultCanonicalConfig } from "../../src/features/configAuthoring/canonicalConfig";
-import { getRecipeArtifacts } from "../../src/recipes/catalog";
+import { type UseConfigAuthoringArgs, useConfigAuthoring } from "@/app/hooks/useConfigAuthoring";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
+import { getRecipeArtifacts } from "@/recipes/catalog";
 
 const defaultConfig = getRecipeDefaultCanonicalConfig("standard");
 

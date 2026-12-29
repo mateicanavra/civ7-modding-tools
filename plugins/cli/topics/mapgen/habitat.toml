@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "cli-mapgen"
+ownerProject = "cli-mapgen"
+blueprint = "plugin-cli-topic"
+blueprintVersion = 3
+
+[roots]
+project = "plugins/cli/topics/mapgen"
+
+[selections]

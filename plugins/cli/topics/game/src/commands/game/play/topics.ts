@@ -1,17 +1,20 @@
-import { Command, Flags } from "@oclif/core";
+import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
+import { Errors, Flags, ux } from "@oclif/core";
+import { Effect } from "effect";
 
-export default class GamePlayTopics extends Command {
-  static summary = "List live-play topic families and reference shortcuts";
-  static description =
-    "Prints a read-only index of Civ7 live-play support topics, relevant CLI shortcuts, and proof boundaries for blocker, tactical, city, strategy, and AI-reference work.";
-
-  static examples = [
+export default createOclifCommand({
+  id: "game:play:topics",
+  summary: "Find current play commands and historical references offline",
+  description:
+    "Family aliases filter this index. Each entry lists current shortcuts and their limits. " +
+    "The index does not check a running game or authorize an action.",
+  examples: [
     "<%= config.bin %> game play topics",
     "<%= config.bin %> game play topics --family strategy",
     "<%= config.bin %> game play topics --family rhq-ai --json",
-  ];
-
-  static flags = {
+  ],
+  args: {},
+  flags: {
     family: Flags.string({
       char: "f",
       description: "Topic family or alias to show",
@@ -20,36 +23,37 @@ export default class GamePlayTopics extends Command {
       description: "Emit machine-readable JSON",
       default: false,
     }),
-  };
+  },
+  effect: ({ flags }) =>
+    Effect.gen(function* () {
+      const matches = flags.family ? findTopics(flags.family) : TOPICS;
+      if (flags.family && matches.length === 0) {
+        return yield* Effect.fail(
+          new Errors.CLIError(`Unknown live-play topic family: ${flags.family}`, { exit: 1 })
+        );
+      }
 
-  public async run(): Promise<void> {
-    const { flags } = await this.parse(GamePlayTopics);
-    const matches = flags.family ? findTopics(flags.family) : TOPICS;
-    if (flags.family && matches.length === 0) {
-      throw new Error(`Unknown live-play topic family: ${flags.family}`);
-    }
+      if (flags.json) {
+        ux.stdout(
+          JSON.stringify({
+            ok: true,
+            topics: matches,
+            availableFamilies: TOPICS.map((topic) => topic.family),
+          })
+        );
+        return;
+      }
 
-    if (flags.json) {
-      this.log(
-        JSON.stringify({
-          ok: true,
-          topics: matches,
-          availableFamilies: TOPICS.map((topic) => topic.family),
-        })
-      );
-      return;
-    }
-
-    for (const topic of matches) {
-      this.log(`${topic.family}: ${topic.purpose}`);
-      this.log(`  proof: ${topic.proof}`);
-      this.log(`  references: ${topic.references.join(", ")}`);
-      this.log(`  commands: ${topic.commands.join(", ")}`);
-      this.log(`  load when: ${topic.loadWhen}`);
-      this.log(`  boundary: ${topic.boundary}`);
-    }
-  }
-}
+      for (const topic of matches) {
+        ux.stdout(`${topic.family}: ${topic.purpose}`);
+        ux.stdout(`  commands: ${topic.commands.join(", ") || "none"}`);
+        ux.stdout(`  boundary: ${topic.boundary}`);
+        ux.stdout(`  proof: ${topic.proof}`);
+        ux.stdout(`  load when: ${topic.loadWhen}`);
+        ux.stdout(`  references: ${topic.references.join(", ")}`);
+      }
+    }),
+});
 
 type Topic = Readonly<{
   family: string;
@@ -66,26 +70,19 @@ const TOPICS: ReadonlyArray<Topic> = [
   {
     family: "blockers",
     aliases: ["hud", "notifications", "end-turn"],
-    purpose: "Resolve current App UI blockers without guessing from raw notification text.",
-    proof: "live-proved plus official UI/resource backing",
+    purpose: "Inspect notifications and check current end-turn readiness.",
+    proof:
+      "Project instructions for sending are historical. A new game boot cannot confirm a prior action or justify a retry.",
     references: [
+      "docs/system/cli/OPERATIONS.md#game-commands",
       "docs/projects/civ7-live-play-support/topics/notification-decision-hud.md",
       "docs/projects/civ7-live-play-support/topics/play-priorities.md",
       "docs/projects/civ7-live-play-support/topics/end-turn-blockers.md",
     ],
-    commands: [
-      "game play priorities",
-      "game play notifications list",
-      "game play notifications schedule",
-      "game play notifications dismiss-reviewed",
-      "game play end-turn",
-      "game play notifications dismiss",
-      "game play notifications advisor-warning",
-    ],
-    loadWhen:
-      "before any blocker closeout, end-turn, report dismissal, advisor warning, or stale notification decision",
+    commands: ["game play priorities", "game play notifications list", "game play end-turn"],
+    loadWhen: "when a turn appears blocked or a previous send has an unknown outcome",
     boundary:
-      "specialized gameplay blockers outrank generic dismissal; re-read after every mutation or long-latency call",
+      "End-turn checks readiness only. --send is refused before connecting. There is no force fallback or dismissal command.",
   },
   {
     family: "progression",
@@ -98,8 +95,8 @@ const TOPICS: ReadonlyArray<Topic> = [
       "narrative",
       "celebration",
     ],
-    purpose: "Choose or close progression, story, policy, attribute, and celebration decisions.",
-    proof: "live-proved with postcondition gaps called out per subfamily",
+    purpose: "Look up progression, story, policy, attribute and celebration decisions.",
+    proof: "The linked choice workflows are historical.",
     references: [
       "docs/projects/civ7-live-play-support/topics/progression-tree-targets.md",
       "docs/projects/civ7-live-play-support/topics/caller-level-closeout-workflows.md",
@@ -107,59 +104,34 @@ const TOPICS: ReadonlyArray<Topic> = [
       "docs/projects/civ7-live-play-support/topics/progress-dashboard.md",
       "docs/projects/civ7-live-play-support/topics/notification-decision-hud.md",
     ],
-    commands: [
-      "game play progress-dashboard",
-      "game play choose-tech",
-      "game play set-tech-target",
-      "game play choose-culture",
-      "game play set-culture-target",
-      "game play choose-government",
-      "game play choose-celebration",
-      "game play choose-narrative",
-      "game play buy-attribute",
-      "game play traditions",
-      "game play change-tradition",
-      "game play consider-attributes",
-      "game play consider-traditions",
-    ],
+    commands: [],
     loadWhen:
       "when the HUD names tech, culture, government, celebration, narrative, attribute, or tradition blockers",
-    boundary: "use runtime enum/hash values, not row indexes or visible list positions",
+    boundary: "No CLI command makes these choices. Family aliases only filter this index.",
   },
   {
     family: "cities",
     aliases: ["production", "population", "towns", "settlement", "expansion"],
-    purpose:
-      "Read city blockers and choose production, town focus, worker placement, expansion, or settlement planning paths.",
-    proof: "live-proved for key operation shapes; candidate ranking remains advisory",
+    purpose: "Inspect a local city by ID, selection or the current blocking notification.",
+    proof:
+      "The current read identifies an owned city. Historical project notes describe additional actions.",
     references: [
       "docs/projects/civ7-live-play-support/topics/production-build-placement.md",
       "docs/projects/civ7-live-play-support/topics/caller-level-closeout-workflows.md",
-      "docs/projects/civ7-live-play-support/topics/ready-city-decision-view.md",
+      "docs/system/cli/OPERATIONS.md#inspect-a-local-city",
       "docs/projects/civ7-live-play-support/topics/population-placement-expansion.md",
       "docs/projects/civ7-live-play-support/topics/settlement-recommendations.md",
       "docs/projects/civ7-live-play-support/topics/civilian-route-triage.md",
     ],
-    commands: [
-      "game play ready-city",
-      "game play build-production",
-      "game play set-town-focus",
-      "game play assign-worker",
-      "game play expand-city",
-      "game play settlement-recommendations",
-      "game play civilian-route-triage",
-    ],
-    loadWhen:
-      "when production, town focus, new population, city expansion, or Settler route quality is the decision",
-    boundary:
-      "settlement recommendations inform movement/founding; they do not replace live movement and operation validators",
+    commands: ["game play ready-city"],
+    loadWhen: "when identifying the selected city or a city blocking turn completion",
+    boundary: "Production, town focus, placement and legal operations are unavailable.",
   },
   {
     family: "front",
     aliases: ["battlefield", "siege"],
-    purpose:
-      "Orient one military front through local battlefield pressure, strategic target candidates, and a composed posture summary.",
-    proof: "read-only heuristic planning views; concrete actions still require live validators",
+    purpose: "Review earlier approaches to assessing a military front.",
+    proof: "The battlefield scans and target rankings are historical examples.",
     references: [
       "docs/projects/civ7-live-play-support/topics/front-summary.md",
       "docs/projects/civ7-live-play-support/topics/battlefield-scan.md",
@@ -167,54 +139,41 @@ const TOPICS: ReadonlyArray<Topic> = [
       "docs/projects/civ7-live-play-support/topics/assyria-siege-posture.md",
       "docs/projects/civ7-live-play-support/topics/tactical-lens-api-roadmap.md",
     ],
-    commands: [
-      "game play front summary",
-      "game play front scan",
-      "game play front target-candidates",
-    ],
-    loadWhen:
-      "when orienting a military front, comparing nearby pressure, or choosing the next strategic target inspection",
-    boundary:
-      "front reads rank posture and inspections; they do not prove relationships or authorize movement, attacks, diplomacy, or other mutations",
+    commands: [],
+    loadWhen: "when researching how earlier studies assessed battlefield pressure",
+    boundary: "No CLI command scans a front or ranks military targets.",
   },
   {
     family: "unit",
     aliases: ["units", "commanders", "promotion", "upgrade", "resettle"],
-    purpose:
-      "Inspect unit state and validate or send unit actions with stale-state and postcondition guards.",
+    purpose: "Inspect a unit and preview a path from its current position.",
     proof:
-      "live-proved for read views and several command shapes; outcomes require fresh postconditions",
+      "Historical project notes cover other actions. A preview requires every plot to be visible now.",
     references: [
-      "docs/projects/civ7-live-play-support/topics/unit-move-preview.md",
+      "docs/system/cli/OPERATIONS.md#preview-a-visible-unit-path",
       "docs/projects/civ7-live-play-support/topics/ready-unit-commander-actions.md",
       "docs/projects/civ7-live-play-support/topics/unit-target-actions.md",
       "docs/projects/civ7-live-play-support/topics/unit-operation-postconditions.md",
       "docs/projects/civ7-live-play-support/topics/unit-command-resettle-upgrade.md",
     ],
-    commands: [
-      "game play unit ready",
-      "game play unit move-preview",
-      "game play unit target",
-      "game play unit promotion-readiness",
-      "game play unit resettle",
-      "game play unit upgrade",
-    ],
-    loadWhen:
-      "before moving, attacking, skipping, alerting, promoting, upgrading, or resettling a unit",
+    commands: ["game play unit ready", "game play unit move-preview"],
+    loadWhen: "when checking a unit’s current position or a destination",
     boundary:
-      "validator success is not tactical success; no-state-change requires a fresh read before repeating",
+      "For move-preview, pass view.unitId JSON from game play unit ready --json as --unit-id and supply --destination x,y. " +
+      "Stop if owner, id or type is missing. A preview cannot move a unit, establish legality or predict arrival time.",
   },
   {
     family: "tactics",
     aliases: ["combat"],
-    purpose: "Plan tactical priorities, formation posture, civilian routes, and destinations.",
-    proof: "live-proved for planning views; outcomes require fresh postconditions",
+    purpose: "Inspect the current turn priorities and which sources were available.",
+    proof:
+      "Tactical scans in historical project notes are unavailable. Check sourceStatus.battlefield.",
     references: [
       "docs/projects/civ7-live-play-support/topics/battlefield-scan.md",
       "docs/projects/civ7-live-play-support/topics/formation-snapshot.md",
       "docs/projects/civ7-live-play-support/topics/front-summary.md",
       "docs/projects/civ7-live-play-support/topics/destination-analysis.md",
-      "docs/projects/civ7-live-play-support/topics/unit-move-preview.md",
+      "docs/system/cli/OPERATIONS.md#preview-a-visible-unit-path",
       "docs/projects/civ7-live-play-support/topics/unit-destination-queue.md",
       "docs/projects/civ7-live-play-support/topics/bulk-unit-analysis-and-operations.md",
       "docs/projects/civ7-live-play-support/topics/play-agent-response-contract.md",
@@ -229,46 +188,31 @@ const TOPICS: ReadonlyArray<Topic> = [
       "docs/projects/civ7-live-play-support/topics/early-war-tactical-stale-state-guard.md",
       "docs/projects/civ7-live-play-support/topics/unit-command-resettle-upgrade.md",
     ],
-    commands: [
-      "game play priorities",
-      "game play formation-snapshot",
-      "game play civilian-route-triage",
-      "future: game play unit-analysis",
-      "game play destination-analysis",
-    ],
-    loadWhen: "when comparing priorities, formation posture, civilian routes, or destinations",
+    commands: ["game play priorities"],
+    loadWhen: "when deciding which notification or ready unit to inspect",
     boundary:
-      "planning lenses do not authorize a unit action; use a named action command and verify its postcondition",
+      "Incomplete evidence can set canEndTurn to false even without a blocker. Priorities cannot order an attack or move.",
   },
   {
     family: "diplomacy",
     aliases: ["first-meet", "influence", "relations"],
-    purpose:
-      "Handle diplomatic action responses and first-meet greetings without confusing them with dismissible reports.",
-    proof: "live-proved for ordinary diplomacy and first-meet operation shapes",
+    purpose: "Inspect current notifications for a diplomatic decision.",
+    proof: "Historical diplomacy examples do not establish that a response is available.",
     references: [
       "docs/projects/civ7-live-play-support/topics/first-meet-diplomacy.md",
       "docs/projects/civ7-live-play-support/topics/notification-decision-hud.md",
       "docs/projects/civ7-live-play-support/topics/early-war-tactical-stale-state-guard.md",
     ],
-    commands: [
-      "game play diplomacy respond",
-      "game play diplomacy respond-first-meet",
-      "game play notifications list",
-      "game play notifications schedule",
-      "game play notifications dismiss-reviewed",
-    ],
+    commands: ["game play notifications list"],
     loadWhen:
       "when the HUD reports diplomatic action, diplomatic response, first meet, grievance, or relationship pressure",
-    boundary:
-      "grievance reports can be informational; first-meet and action responses are real player operations",
+    boundary: "Listing notifications cannot greet a leader, send a response or dismiss a report.",
   },
   {
     family: "runtime-sources",
     aliases: ["sqlite", "local-data", "catalog", "authority"],
-    purpose:
-      "Separate live runtime authority from static local catalog, save, log, and forensic evidence.",
-    proof: "source-authority reference",
+    purpose: "Compare local file inventory with current notifications and watch samples.",
+    proof: "Historical references and local files cannot establish the current game state.",
     references: [
       "docs/projects/civ7-live-play-support/topics/runtime-state-sources.md",
       "docs/projects/civ7-live-play-support/topics/local-catalog-enrichment.md",
@@ -276,81 +220,58 @@ const TOPICS: ReadonlyArray<Topic> = [
     ],
     commands: ["game local-data inspect", "game play notifications list", "game watch"],
     loadWhen: "when deciding whether to poll the game UI/runtime or read local SQLite/resources",
-    boundary:
-      "SQLite/resource rows enrich decisions; they are not current legality, validator, or postcondition proof",
+    boundary: "Local inspection reads disk. Notifications and watch require a game connection.",
   },
   {
     family: "restart-watch",
     aliases: ["rehydrate", "watch", "observer", "latency"],
-    purpose:
-      "Recover after restart/reconnect and passively observe human or agent turns with freshness markers.",
-    proof: "live-proved watcher and restart guard",
+    purpose: "Compare current observations with earlier expectations after reconnecting.",
+    proof: "Historical examples and a later turn on another boot cannot confirm a prior action.",
     references: [
       "docs/projects/civ7-live-play-support/topics/restart-rehydration.md",
       "docs/projects/civ7-live-play-support/evidence-packs/watcher-latency-observer-mode.md",
       "docs/projects/civ7-live-play-support/topics/runtime-state-sources.md",
     ],
     commands: ["game play rehydrate", "game watch"],
-    loadWhen:
-      "after restart, compacted context, tuner failure, human input, slow reads, or passive watcher handoff",
-    boundary:
-      "prior thread state is only an expectation after restart; live rehydrate/watch output is the authority",
+    loadWhen: "after a restart, Tuner failure or interruption",
+    boundary: "These reads cannot restart the game or authorize repeating an uncertain action.",
   },
   {
     family: "surface-design",
     aliases: ["commands", "api", "grammar", "aliases", "subcommands"],
-    purpose:
-      "Review and evolve the game play command grammar without breaking proven live-play commands.",
-    proof: "design-reference",
+    purpose: "Look up how play commands and aliases are named.",
+    proof: "Historical design proposals may describe commands absent from the current CLI.",
     references: [
       "docs/projects/civ7-live-play-support/topics/command-surface-design.md",
       "docs/projects/civ7-live-play-support/topics/play-agent-response-contract.md",
       "docs/projects/civ7-live-play-support/topics/official-runtime-affordance-inventory.md",
       "docs/projects/civ7-live-play-support/agent-thread-ledger.md",
     ],
-    commands: [
-      "game play topics --family surface-design",
-      "future: game play todo",
-      "future: game play unit targets",
-      "future: game play unit preview move",
-      "game play notifications schedule",
-      "future: game play city production preview",
-      "future: game play progress tech send",
-    ],
-    loadWhen:
-      "when command names, topic shortcuts, aliases, response tiers, or preview/check/send phases are being redesigned",
-    boundary:
-      "add wrappers and aliases first; do not remove existing commands until play-agent callers and tests have migrated",
+    commands: ["game play topics --family surface-design"],
+    loadWhen: "when checking a command name or its arguments",
+    boundary: "Family aliases only filter topics. Use the command’s --help to check its arguments.",
   },
   {
     family: "evented-stream",
     aliases: ["pubsub", "subscription", "stream", "materialized-view", "events"],
-    purpose:
-      "Design semantic watcher topics and latest decision views so agents can subscribe instead of manually reconciling repeated reads.",
-    proof: "active design; implementation experiment required",
+    purpose: "Sample the game repeatedly or inspect current priorities.",
+    proof: "Subscriptions appear in historical designs. Watch polls the game.",
     references: [
       "docs/projects/civ7-live-play-support/topics/evented-decision-stream-baseline.md",
       "docs/projects/civ7-live-play-support/topics/runtime-state-sources.md",
       "docs/projects/civ7-live-play-support/evidence-packs/watcher-latency-observer-mode.md",
       "docs/projects/civ7-live-play-support/topics/tactical-lens-api-roadmap.md",
     ],
-    commands: [
-      "game watch",
-      "future: game play stream",
-      "future: game play view",
-      "game play priorities",
-    ],
-    loadWhen:
-      "when deciding whether pub/sub, JSONL replay, latest-view cache, or direct snapshot polling should own watcher state",
+    commands: ["game watch", "game play priorities"],
+    loadWhen: "when comparing successive observations",
     boundary:
-      "streams may reduce reconciliation; direct-control snapshots and validators remain live authority until stronger runtime events are proven",
+      "Watch reads once by default. --count 0 --jsonl polls until interrupted and can miss changes between samples.",
   },
   {
     family: "strategy",
     aliases: ["multi-turn", "autoplay", "objectives", "runner"],
-    purpose:
-      "Frame short-horizon objectives and decide whether to use external runner, static mod, or native autoplay.",
-    proof: "reference-with-gap",
+    purpose: "Review turn priorities, session continuity and autoplay status.",
+    proof: "Historical strategy plans do not establish progress toward an objective.",
     references: [
       "docs/projects/civ7-live-play-support/topics/multi-turn-strategy-and-ai-levers.md",
       "docs/projects/civ7-live-play-support/topics/strategic-planning-snapshot.md",
@@ -364,42 +285,25 @@ const TOPICS: ReadonlyArray<Topic> = [
       "docs/projects/civ7-live-play-support/topics/play-priorities.md",
       "docs/projects/civ7-live-play-support/topics/battlefield-scan.md",
       "docs/projects/civ7-live-play-support/topics/destination-analysis.md",
-      "docs/projects/civ7-live-play-support/topics/early-game-decision-context.md",
     ],
-    commands: [
-      "game play priorities",
-      "game play progress-dashboard",
-      "game play rehydrate",
-      "game watch",
-      "game autoplay",
-      "game play settlement-recommendations",
-      "game play destination-analysis",
-    ],
-    loadWhen:
-      "when setting a 5-10 turn posture, comparing against autoplay, or deciding what the next inspection should be",
+    commands: ["game play priorities", "game play rehydrate", "game watch", "game autoplay"],
+    loadWhen: "when checking what changed across turns",
     boundary:
-      "strategy snapshots rank what to inspect; they never bypass live blocker reads, validators, or postconditions",
+      "Without --action, game autoplay reads status through the shared Local API. Starting autoplay requires an explicit action.",
   },
   {
     family: "rhq-ai",
     aliases: ["ai-mod", "static-ai", "ai-levers", "steam-workshop-3507042742"],
-    purpose: "Use RHQ AI MOD as a comparator for static AI/resource tuning over autoplay.",
-    proof: "advisory author-claim baseline with source-status caveats",
+    purpose: "Compare the RHQ AI mod’s published claims with game observations.",
+    proof: "The historical references record author claims. They cannot verify a loaded mod.",
     references: [
       "docs/projects/civ7-live-play-support/topics/rhq-ai-mod-baseline.md",
       "docs/projects/civ7-live-play-support/topics/multi-turn-strategy-and-ai-levers.md",
-      "docs/projects/civ7-live-play-support/evidence-packs/current-online-play-context.md",
     ],
-    commands: [
-      "game autoplay",
-      "game watch",
-      "game ai loaded-levers",
-      "future: game ai autoplay-telemetry",
-    ],
-    loadWhen:
-      "when comparing native autoplay/static AI mods with the external direct-control strategy runner",
+    commands: ["game autoplay", "game watch"],
+    loadWhen: "when interpreting observations from an AI experiment",
     boundary:
-      "RHQ public claims seed experiments; actual loaded GameInfo rows and bounded telemetry must prove behavior",
+      "Without --action, game autoplay reads status through the shared Local API. Neither shortcut installs or verifies an AI mod.",
   },
 ];
 

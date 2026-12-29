@@ -100,7 +100,7 @@ and failures under the prior scope remain historical records.
 
 ## Recipe study banks
 
-- Standard Swooper Maps recipe: [Standard metric studies](../../../../../plugins/mod/map/swooper-physics/src/recipes/standard/metrics/studies/STUDIES.md)
+- Standard Swooper Maps recipe: [Standard metric studies](../../../../../packages/swooper-physics/src/recipes/standard/metrics/studies/STUDIES.md)
 
 Each additional recipe that claims product benchmarks should expose one stable
 `metrics/studies/index.ts` module and colocate each logical executable study with

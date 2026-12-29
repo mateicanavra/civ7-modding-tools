@@ -86,8 +86,8 @@ a reproduction in the production daemon.
 second CI graph. Preserve existing dependency constraints and require a
 real boundary graph. In the intake checkout, enumerating tracked
 `plugins/mod/**/*.ts` with ESLint's `isPathIgnored` and
-[the boundary config](../../../eslint.boundaries.config.mjs) skipped 1,366
-of 1,366 paths. Its broad mod exclusion also matches authored source.
+the intake config (`eslint.boundaries.config.mjs`) skipped 1,366
+of 1,366 paths. The [replacement](../../../eslint.config.mjs) must check authored source.
 That is a coverage hole, not 1,366 violations. Test a forbidden dependency
 and a valid self-import in authored code; exclude generated output precisely.
 Warm the docs check and edit only a referenced source anchor to test cache

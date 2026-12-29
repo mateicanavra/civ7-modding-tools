@@ -8,9 +8,11 @@ mode = "closed"
 allowEmpty = false
 required = [
   "current-map-surface.ts",
+  "headless-adapter.ts",
   "index.ts",
   "map-metadata.ts",
   "mock-adapter.ts",
+  "simulated-map.ts",
   "types.ts",
 ]
 allowed = []
@@ -40,6 +42,7 @@ kind = "directory"
 mode = "closed"
 allowEmpty = false
 required = [
+  "headless-adapter.test.ts",
   "map-metadata.test.ts",
   "mock-adapter-rng.test.ts",
   "mock-adapter.test.ts",

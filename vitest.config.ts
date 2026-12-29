@@ -96,8 +96,8 @@ export default defineConfig({
       },
       {
         extends: true,
-        root: r("packages/civ7-direct-control"),
-        test: { name: "civ7-direct-control" },
+        root: r("apps/civ7-daemon"),
+        test: { name: "civ7-daemon" },
       },
       {
         extends: true,
@@ -106,8 +106,13 @@ export default defineConfig({
       },
       {
         extends: true,
-        root: r("apps/docs"),
+        root: r("apps/docs-authoring"),
         test: { name: "docs" },
+      },
+      {
+        extends: true,
+        root: r("apps/dacia-civ-mod"),
+        test: { name: "dacia" },
       },
       {
         extends: true,
@@ -117,11 +122,10 @@ export default defineConfig({
       {
         extends: true,
         root: r("apps/mapgen-studio"),
-        // Mirror the app's `@/*` -> src alias (tsconfig + vite) so vitest resolves
-        // the shadcn `components/ui` -> `@/lib/utils` import chain.
+        // Mounted tests exercise the selected Studio web plugin.
         resolve: {
           alias: [
-            { find: "@", replacement: r("apps/mapgen-studio/src") },
+            { find: "@", replacement: r("plugins/web/app/mapgen-studio/src") },
             {
               find: /^\/mods\/(.+)$/,
               replacement: `${r("mods")}/$1`,
@@ -143,22 +147,32 @@ export default defineConfig({
       },
       {
         extends: true,
-        root: r("packages/plugins/plugin-files"),
+        root: r("packages/plugin-files"),
         test: { name: "plugin-files" },
       },
       {
         extends: true,
-        root: r("packages/plugins/plugin-graph"),
+        root: r("packages/civ7-mod-format"),
+        test: { name: "civ7-mod-format" },
+      },
+      {
+        extends: true,
+        root: r("packages/civ7-mod-install"),
+        test: { name: "civ7-mod-install" },
+      },
+      {
+        extends: true,
+        root: r("packages/civ7-xml-graph"),
         test: { name: "plugin-graph" },
       },
       {
         extends: true,
-        root: r("packages/plugins/plugin-git"),
+        root: r("packages/plugin-git"),
         test: { name: "plugin-git" },
       },
       {
         extends: true,
-        root: r("packages/plugins/plugin-mods"),
+        root: r("packages/plugin-mods"),
         test: { name: "plugin-mods" },
       },
     ],

@@ -1,0 +1,64 @@
+# CLI resource configuration
+
+The [data commands](OPERATIONS.md) read one profile per operation. The
+[configuration package](../../../packages/config/src/index.ts) parses JSONC
+and selects defaults. The data topic binds the result to local paths. The
+archive helper receives explicit inputs, never a configuration file.
+
+## Choose the input
+
+Use `--config <file>` for an explicit file. The CLI resolves it from the
+current directory and stops if it cannot read it. Otherwise the first
+`civ.config.jsonc` in the current directory or workspace root wins. If
+neither exists the CLI uses defaults. Invalid JSONC or invalid fields stop
+the command before it writes anything. Use the same
+[JSON Schema](../../../packages/config/src/civ.config.schema.json) in your
+editor as the [root example](../../../civ.config.jsonc).
+
+A profile works with or without a description.
+Each output field falls back from the named profile to global outputs to
+the built-in default. An unknown profile uses global outputs, not another
+profile's filters. Nonempty ZIP includes take precedence over exclusions.
+
+## Resolve paths
+
+| Input | Default | Override |
+| --- | --- | --- |
+| ZIP source | `inputs.installDir`, then `src_path`, then the macOS or Windows install default | `--installDir` |
+| ZIP file | `.civ7/outputs/archives/civ7-official-resources.zip` | Second argument to zip or unzip |
+| Extraction | `.civ7/outputs/extracted` | Third argument to unzip |
+| XML search | `.civ7/outputs/resources` (read only) | `--root` for graph and slice commands |
+| Graph directory | `.civ7/outputs/graph/<seed>` | Second argument to crawl or explore |
+
+Use an absolute, home-relative or workspace-relative `outputs.baseDir`.
+Target directories must be relative to it. Set `outputs.unzip.dir` for a
+custom dataset to make both extraction and XML search use that directory.
+Without that setting, use `--root .civ7/outputs/extracted` to search an
+extracted archive instead of the official snapshot.
+
+A relative install directory is relative to the invocation directory. For example,
+these commands write a graph and render its DOT file using the same profile:
+
+```bash
+civ7 data crawl LEADER_AMANITORE --profile default
+civ7 data render LEADER_AMANITORE --profile default
+```
+
+When overriding the graph directory, pass the resulting DOT path to
+`data render`. Explicit DOT and SVG paths resolve from the current directory,
+without a profile lookup.
+
+Keep the input ZIP and any links used to reach it outside the extraction
+directory. Extraction stages the new files before replacing the old set.
+If the replacement fails, it restores the old directory. If another writer
+has occupied that path, inspect the backup named in the error before retrying.
+ZIP and extraction destinations cannot overlap configured submodules,
+even before initialization. Only the official materializer replaces the
+resource snapshot. For submodule setup see [resource maintenance](../../process/resources-submodule.md).
+
+## Verify
+
+Run `bunx nx run-many -t check,test,build -p civ7-config,plugin-files,cli-data`.
+The package tests cover profile selection, JSONC and schema validation.
+The archive and command tests use the same `zip` and `unzip` tools as
+the CLI, with synthetic files. They require no game installation.

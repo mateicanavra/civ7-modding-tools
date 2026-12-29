@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { createMockAdapter } from "@civ7/adapter";
+import { createMockAdapter } from "@civ7/adapter/testing";
 import { createRecipe, createStage, createStep, defineStep } from "@mapgen/authoring/index.js";
 import { createMapContext, type MapContext } from "@mapgen/core/map-context.js";
 import { admitMapSetup } from "@mapgen/core/map-setup.js";

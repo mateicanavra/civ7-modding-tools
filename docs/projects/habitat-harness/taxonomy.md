@@ -1,9 +1,9 @@
 # Derived Tag Taxonomy
 
-Derived entirely from existing enforcement + docs (frame hard core #4: encode
-the **current implied architecture**, lockable on the ratchet, revisable later
-as deliberate decisions). Every tag cites the existing rule/doc that justifies
-it. Wrong-tag discoveries are future refactors, not blockers (Matei D4).
+Change the tags, the matching constraints in `eslint.config.mjs`, and this
+reference together. For each changed relationship, check a real consumer and a
+forbidden import against the resolved Nx graph. A project must satisfy every
+matching source row. One matching target tag within each row is sufficient.
 
 Two enforcement planes — do not conflate them:
 
@@ -23,50 +23,55 @@ Two enforcement planes — do not conflate them:
 | `kind:app` | User-facing applications and entry surfaces (CLI included): own caller-specific transports/workflows; consume public surfaces only | `apps/*` layout; `docs/system/ARCHITECTURE.md`; Habitat `workspace-entrypoints` |
 | `kind:sdk` | Runtime-neutral high-level authoring and builder APIs for mod generation; owns no Civ7 map-script execution surface | `packages/sdk/AGENTS.md`; Habitat `preserve_civ7_sdk_runtime_neutrality` |
 | `kind:engine` | Pure TS engine/domain logic (no Civ7 runtime values, no engine globals) | Habitat `mapgen-core-runtime-civ7`; normalization guardrail G3 |
-| `kind:mapgen-tool` | Reusable Node/Bun MapGen development capabilities; may consume neutral engine/library contracts and live-control ports, but never product mods, apps, workspace orchestration, or Habitat tooling | `docs/projects/engine-refactor-v1/package-ownership-migration.md`; root `AGENTS.md` MapGen control routing |
+| `kind:mapgen-tool` | Reusable Node/Bun MapGen development capabilities over neutral engine and library contracts | `docs/projects/engine-refactor-v1/package-ownership-migration.md` |
 | `kind:adapter` | Reusable runtime-free boundary contracts, static metadata, and deterministic test doubles; concrete engine lowering belongs to a qualified realization app | `packages/civ7-adapter/AGENTS.md`; Habitat `require_civ7_adapter_package_topology` |
-| `kind:control` | Runtime control of a live Civ7 instance: socket protocol (`direct-control`) and oRPC service surface (`control-orpc`, `studio-server`) | `packages/civ7-direct-control/AGENTS.md`; Habitat `grit-control-orpc-contract-ownership`; root `AGENTS.md` ("runtime Civ7 control belongs in @civ7/direct-control") |
+| `type:service` | Semantic operations over ready capabilities, not provider acquisition. `role:servicepackage` marks the service package; it confers no import rights. | `services/*/AGENTS.md`; Habitat `service@7` |
+| `role:play` | Actor decisions and reconciliation over a supplied Controller port | `services/civ7-play/AGENTS.md` |
+| `role:civ7-operations` | Admission, cancellation, operation records and reconciliation over supplied clients | `services/civ7-operations/AGENTS.md` |
+| `role:controller-binding` | Host link over an app-supplied transport | `packages/civ7-controller-link/src/index.ts` |
+| `role:controller-wire` | Shared closed data and codec for the Controller and its callers | `packages/civ7-controller-wire/AGENTS.md` |
+| `role:official-api` | Generated official declarations and catalog | `packages/civ7-api/AGENTS.md` |
+| `role:local-api` | Local API server projection and caller client | `plugins/server/internal/civ7-local/src/api.ts` |
+| `role:web-plugin` | Browser and worker code, not server composition | `plugins/web/app/mapgen-studio/src/index.ts` |
 | `kind:library` | Pure leaf libraries: config, generated policy/API facts, metrics/viz contracts and evaluators; no domain orchestration, broadly importable | `config`, `civ7-api`, `civ7-map-policy`, `mapgen-metrics`, `mapgen-viz` package docs |
-| `kind:plugin` | Reusable CLI/SDK helper libraries, leaf-local | `packages/plugins/*`; `apps/cli/AGENTS.md` |
+| `kind:plugin` | Reusable CLI/SDK helper libraries, leaf-local | `packages/plugin-files`, `packages/plugin-git`, `packages/plugin-mods`; `apps/cli/AGENTS.md` |
 | `kind:cli-topic-plugin` | Independently buildable oclif topic surfaces registered by the CLI shell; own command adapters and behavior tests but no binary, startup hooks, or reusable capabilities | `plugins/cli/topics/*`; ADR-017; Habitat `cli-topic-plugin` blueprint |
-| `kind:package-tool` | Package-owned, non-runtime build, generation, and currentness programs; callable through Nx targets but not imported by product source | package-local `scripts/project.json`; root `AGENTS.md` task ownership |
-| `kind:mod` | Reusable authored mod definitions: domains, recipes, product config, and public mod contracts; deployable realization belongs to an app | `plugins/mod/**`; `docs/system/ARCHITECTURE.md` |
+| `kind:package-tool` | Package-owned, non-runtime build, generation, and currentness programs; callable through Nx targets but not imported by product source | private sibling package, e.g. `packages/civ7-map-policy-tools/project.json`; root `AGENTS.md` task ownership |
+| `kind:mod` | Reusable authored mod definitions: domains, recipes, product config, and public mod contracts; deployable realization belongs to an app | `packages/swooper-physics/AGENTS.md`; `docs/system/ADR.md` (ADR-016) |
 | `kind:tooling` | Repo-local dev tooling (the habitat harness itself) | new with this workstream |
 | `type:resource` | Provider-neutral contract for one managed foreign capability; owns no provider selection or product semantics | `docs/projects/civ7-capability-realization/KIND-LAW-MATRIX.md`; shared Habitat `resource@1` |
 | `type:provider` | One concrete acquire/use/release realization of its matching resource contract | `docs/projects/civ7-capability-realization/KIND-LAW-MATRIX.md`; shared Habitat `provider@1` |
 | `runtime:civ7-v8` | Orthogonal whole-project admission to Civ7's embedded V8. Every workspace dependency repeats the tag; runtime npm imports are admitted by an exact positive set; qualified Civ7 law closes source forms Nx cannot classify. Mixed host/isolate projects split. | `docs/projects/civ7-capability-realization/SYSTEM-MODEL.md`; `WORKSTREAM.md` Container 1 |
 
-### Control lifecycle note
+### Game access and projection
 
-`kind:control` is a project-plane grouping, not a single lifecycle owner. Current
-accepted control architecture keeps these responsibilities separate:
+The daemon and CLI app select providers and bind the host Controller link.
+Only the Controller mod realizes the in-game service. Play consumes the
+supplied Controller port and wire values, not the link or the in-game service.
+Civ 7 Operations calls Play. The Local API projects Civ 7 Operations; it cannot call
+Play or the Controller directly. Browser and CLI consumers use
+`@civ7/local-api/client`. A CLI topic may declare a resource requirement, not
+select or acquire its provider.
 
-- `control-direct` owns the raw tuner socket/framing/session primitive and
-  graceful close behavior.
-- `control-studio-server` owns the long-lived Studio host session through the
-  Effect-scoped `Civ7TunerSession` (`Layer.scoped`, `Effect.acquireRelease`, and
-  host `ManagedRuntime.dispose`).
-- `control-orpc` owns native oRPC/Effect procedure contracts and service
-  behavior over supplied direct-control ports; provider construction belongs to
-  callers/runtime adapters.
-- Effect procedure code may use scoped acquire/release for reversible game UI
-  state, but must not add raw transports or caller-local session ownership.
+Nx checks project edges and resolved npm imports. It cannot distinguish two
+exports of one workspace project, type-only from runtime use, or Node built-ins
+from unresolved imports. The public export, source and runtime checks must
+establish those claims separately. See
+[proof ownership](../../../.habitat/AUTHORITY-TOOL-SEPARATION.md).
 
-Provenance: `packages/civ7-direct-control/AGENTS.md`,
-`services/civ7-control/AGENTS.md`,
-`docs/projects/mapgen-studio-redesign/research/04-effect-native-substrate-spike.md`,
-`docs/projects/studio-runtime-simplification/PLAN.md`, and
-`packages/studio-server/src/services/Civ7TunerSession.ts`.
+For `runtime:civ7-v8`, the npm ceiling is `@habitat-ai/sdk/service/schema`,
+`@orpc/contract`, `@orpc/server`, `typebox` and `typebox/value`. The wire admits
+only the two TypeBox entries. The official API admits none. Generated
+declarations may reference official virtual modules and the Solid declaration
+entries. The Controller can reference the type from
+`/core/ui/context-manager/context-manager.js`; its mod imports the runtime
+value. These virtual modules are not workspace projects.
 
 ### Habitat internal boundary tags
 
-`@habitat/cli` remains one package, but Habitat's source is
-projected into inferred Nx boundary projects. Fixed roots cover the command
-surface, service shell, service model, provider implementations, shared
-resources, and runtime composition. Every directory under
-`tools/habitat/src/service/modules/*` is inferred as the same
-`layer:service-module` kind, so future modules inherit the same boundary
-treatment without adding a concrete tag or constraint row.
+These historical constraints apply only to the former in-repo Habitat
+implementation. Civ7 consumes the published Habitat CLI. Its internals are not
+projects in the Civ7 graph.
 
 | Tag | Definition |
 |---|---|
@@ -83,65 +88,55 @@ treatment without adding a concrete tag or constraint row.
 
 | Project | Path | Tags |
 |---|---|---|
-| civ7-modding-tools | `.` | `kind:workspace` |
+| civ7-workspace | `.` | `kind:tooling` |
 | resource-civ7-tuner | `resources/civ7-tuner` | `type:resource`, `resource:civ7-tuner` |
 | provider-civ7-tuner-local-socket | `resources/civ7-tuner/providers/local-socket` | `type:provider`, `resource:civ7-tuner`, `provider:local-socket` |
 | resource-window-capture | `resources/window-capture` | `type:resource`, `resource:window-capture` |
 | provider-window-capture-macos-screencapturekit | `resources/window-capture/providers/macos-screencapturekit` | `type:provider`, `resource:window-capture`, `provider:macos-screencapturekit` |
 | civ7-cli | `apps/cli` | `kind:app` |
+| civ7-daemon | `apps/civ7-daemon` | `kind:app` |
+| civ7-controller-mod | `apps/civ7-controller-mod` | `kind:app` |
 | cli-data | `plugins/cli/topics/data` | `kind:cli-topic-plugin` |
 | cli-docs | `plugins/cli/topics/docs` | `kind:cli-topic-plugin` |
 | cli-game | `plugins/cli/topics/game` | `kind:cli-topic-plugin` |
 | cli-git-mod | `plugins/cli/topics/git-mod` | `kind:cli-topic-plugin` |
 | cli-mapgen | `plugins/cli/topics/mapgen` | `kind:cli-topic-plugin` |
-| civ7-docs | `apps/docs` | `kind:app` |
+| civ7-docs | `apps/docs-authoring` | `kind:app` |
 | civ7-playground | `apps/playground` | `kind:app` |
 | mapgen-studio | `apps/mapgen-studio` | `kind:app` |
 | civ7-api-materializer | `apps/civ7-api-materializer` | `kind:app` |
-| civ7-api | `packages/civ7-api` | `kind:library`, `runtime:civ7-v8` |
+| civ7-api | `packages/civ7-api` | `kind:library`, `role:official-api`, `runtime:civ7-v8` |
 | civ7-sdk | `packages/sdk` | `kind:sdk` |
 | mapgen-core | `packages/mapgen-core` | `kind:engine` |
 | mapgen-diagnostics | `packages/mapgen-diagnostics` | `kind:mapgen-tool` |
 | mapgen-metrics | `packages/mapgen-metrics` | `kind:library` |
 | civ7-adapter | `packages/civ7-adapter` | `kind:adapter` |
-| control-direct | `packages/civ7-direct-control` | `kind:control` |
-| control-orpc | `services/civ7-control` | `kind:control` |
-| control-studio-server | `packages/studio-server` | `kind:control` |
-| studio-contract | `packages/studio-contract` | `kind:library` |
+| civ7-controller | `services/civ7-controller` | `type:service`, `role:servicepackage`, `runtime:civ7-v8` |
+| civ7-controller-wire | `packages/civ7-controller-wire` | `role:controller-wire`, `runtime:civ7-v8` |
+| civ7-controller-link | `packages/civ7-controller-link` | `role:controller-binding` |
+| civ7-play | `services/civ7-play` | `type:service`, `role:servicepackage`, `role:play` |
+| civ7-operations | `services/civ7-operations` | `type:service`, `role:servicepackage`, `role:civ7-operations` |
+| civ7-local-api | `plugins/server/internal/civ7-local` | `role:local-api` |
+| web-mapgen-studio | `plugins/web/app/mapgen-studio` | `role:web-plugin` |
+| mapgen-config | `packages/mapgen-config` | `kind:library` |
 | studio-run-workspace | `packages/studio-run-workspace` | `kind:library` |
 | mapgen-studio-ui | `packages/mapgen-studio-ui` | `kind:library` |
 | civ7-config | `packages/config` | `kind:library` |
 | civ7-map-policy | `packages/civ7-map-policy` | `kind:library` |
-| civ7-map-policy-tools | `packages/civ7-map-policy/scripts` | `kind:package-tool` |
+| civ7-map-policy-tools | `packages/civ7-map-policy-tools` | `kind:package-tool` |
 | mapgen-viz | `packages/mapgen-viz` | `kind:library` |
-| plugin-files | `packages/plugins/plugin-files` | `kind:plugin` |
-| plugin-git | `packages/plugins/plugin-git` | `kind:plugin` |
-| plugin-graph | `packages/plugins/plugin-graph` | `kind:plugin` |
-| plugin-mods | `packages/plugins/plugin-mods` | `kind:plugin` |
-| swooper-physics | `plugins/mod/map/swooper-physics` | `kind:mod` |
-| swooper-physics-mod | `apps/mods/map/swooper-physics` | `kind:app` |
-| mod-dacia | `mods/mod-swooper-civ-dacia` | `kind:mod` |
-| habitat-authority | `.habitat` | `kind:tooling` |
-| habitat | `tools/habitat` | `kind:tooling` |
-| habitat-service | `tools/habitat/src/service` | `kind:tooling`, `habitat:service`, `layer:service-shell` |
-| habitat-service-model | `tools/habitat/src/service/model` | `kind:tooling`, `habitat:service`, `layer:service-model` |
-| habitat-providers | `tools/habitat/src/providers` | `kind:tooling`, `habitat:runtime`, `layer:resource-provider` |
-| habitat-resources | `tools/habitat/src/resources` | `kind:tooling`, `habitat:runtime`, `layer:resource-provider` |
-| habitat-runtime | `tools/habitat/src/runtime` | `kind:tooling`, `habitat:runtime` |
-| habitat-cli | `tools/habitat/src/cli` | `kind:tooling`, `habitat:cli` |
+| plugin-files | `packages/plugin-files` | `kind:plugin` |
+| plugin-git | `packages/plugin-git` | `kind:plugin` |
+| civ7-mod-format | `packages/civ7-mod-format` | `kind:library` |
+| civ7-mod-install | `packages/civ7-mod-install` | `kind:library` |
+| plugin-graph | `packages/civ7-xml-graph` | `kind:library` |
+| plugin-mods | `packages/plugin-mods` | `kind:plugin` |
+| swooper-physics | `packages/swooper-physics` | `kind:mod` |
+| swooper-physics-mod | `apps/swooper-physics-map-mod` | `kind:app` |
+| mod-dacia | `apps/dacia-civ-mod` | `kind:app` |
+| habitat | `scripts/habitat` | `type:tool`, `role:architecture-policy` |
 
-Habitat service module projects are inferred from
-`tools/habitat/src/service/modules/*` with project names
-`habitat-service-<module>` and tags `kind:tooling`,
-`habitat:service`, and `layer:service-module`. They are not enumerated here
-because the boundary rule applies to the kind, not to concrete module names.
-Each module-local `model` directory stays inside its owning service-module
-project. That makes same-module model access a normal same-project import and
-keeps sibling module model access red through the generic `layer:service-module`
-row. Only `tools/habitat/src/service/model` is the shared
-`layer:service-model` project.
-
-## 3. Dependency constraints (project plane, initial rule set)
+## 3. Dependency constraints (project plane)
 
 Encodes current enforcement generalized to tags. Current proof compares this
 table against workspace manifests, resolved Nx project metadata, the quarantined
@@ -151,22 +146,29 @@ owned by their Grit/file-layer rules.
 
 | sourceTag | onlyDependOnLibsWithTags | Generalizes |
 |---|---|---|
-| `kind:workspace` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:control`, `kind:library`, `kind:plugin`, `kind:mod`, `kind:tooling`, `type:resource`, `type:provider` | root orchestration/proof scripts may consume public package and managed-resource surfaces, but app code remains a caller surface rather than a library |
+| `kind:workspace` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:plugin`, `kind:mod`, `kind:tooling`, `type:provider`, `type:resource` | orchestration uses public packages, not apps |
 | `kind:library` | `kind:library` | leaf purity (types/config/policy/viz import nothing higher) |
-| `runtime:civ7-v8` | `runtime:civ7-v8` | isolate membership is inductive over the workspace graph; exact npm and source-form admission are independently fail-closed |
+| `runtime:civ7-v8` | `runtime:civ7-v8` | workspace dependencies stay in the isolate; npm admission is further constrained by role |
+| `role:official-api` | none | generated official API is a leaf |
+| `role:controller-wire` | none | codec stays independent of both endpoints |
+| `role:controller-binding` | `role:controller-wire` | host transport is supplied, not acquired |
 | `kind:adapter` | `kind:library` | reusable adapter contracts and test doubles depend only on leaf policy/value libraries; qualified apps own concrete engine lowering |
 | `kind:engine` | `kind:adapter`, `kind:library` | core purity: mapgen-core sees adapter *types* only, never runtime values (`mapgen-core-runtime-civ7`, G3) |
-| `kind:mapgen-tool` | `kind:engine`, `kind:library`, `kind:control` | reusable MapGen tooling may compose neutral execution, projection, and future live-control capabilities without importing product or harness owners |
+| `kind:mapgen-tool` | `kind:engine`, `kind:library` | neutral execution and projection stay independent of live game access |
 | `kind:plugin` | `kind:plugin`, `kind:library` | plugins stay leaf-local (`cli/AGENTS.md`) |
-| `kind:cli-topic-plugin` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:plugin`, `kind:control`, `kind:mod` | topic packages project public reusable or product capabilities into one oclif command surface without depending on the shell, another topic, an app, or workspace tooling. The `game` topic adapts live control; the `mapgen` topic adapts the Swooper definition and neutral MapGen packages without taking ownership of either. |
+| `kind:cli-topic-plugin` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:plugin`, `role:play`, `role:local-api`, `type:resource`, `kind:mod` | topics project public clients and declare resource requirements; they cannot import providers, the shell or other topics |
 | `kind:package-tool` | `kind:library`, `kind:plugin` | package build/generation programs consume only leaf contracts and reusable CLI/file helpers; no source kind may import package tools |
 | `kind:sdk` | `kind:library`, `kind:plugin` | SDK composes runtime-neutral authoring capabilities only; map-script execution is categorically app-owned (G11) |
-| `kind:control` | `kind:control`, `kind:library`, `kind:adapter`, `kind:engine`, `type:resource` | semantic control may consume ready provider-neutral capabilities but never construct or select their providers; lifecycle ownership remains governed by the control note above |
-| `kind:mod` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:control`, `kind:plugin` | mods consume SDK/engine/MapGen tooling/adapter/policy/control and plugin utilities needed for mod package workflows |
-| `kind:app` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:plugin`, `kind:cli-topic-plugin`, `kind:control`, `kind:mod`, `kind:tooling`, `type:resource`, `type:provider` | apps are top of the graph and own concrete provider selection and scoped acquisition; nothing imports apps or the workspace root |
-| `kind:tooling` | `kind:tooling`, `kind:library` | harness stays out of product graph |
+| `type:service` | `kind:library`, `role:controller-wire`, `role:play` | services consume ready capabilities, never provider or Tuner packages |
+| `role:play` | `role:controller-wire` | Play depends on wire evidence, not a host transport or native implementation |
+| `role:civ7-operations` | `kind:library`, `role:play` | operation policy uses Play and portable values |
+| `role:local-api` | `kind:library`, `kind:engine`, `role:civ7-operations` | server projection delegates operations to one owner |
+| `role:web-plugin` | `kind:library`, `kind:engine`, `kind:adapter`, `kind:mod`, `role:local-api` | browser uses definitions and clients; no services, bindings, providers, Habitat server plugins, Habitat runtime or oRPC server/Effect imports |
+| `kind:mod` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:plugin` | authored definitions do not bind live game access |
+| `kind:app` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:plugin`, `kind:cli-topic-plugin`, `role:controller-binding`, `role:controller-wire`, `role:local-api`, `role:web-plugin`, `type:service`, `kind:mod`, `kind:tooling`, `type:provider`, `type:resource` | apps own provider selection, scoped acquisition, service binding and mounting; never import another app |
 | `type:resource` | `kind:library` | resource contracts may reuse product-free value types but never import providers, services, projections, or apps |
 | `type:provider` | `type:resource`, `kind:library` | providers implement their matching resource contract and may reuse product-free packages, but never import service or app policy |
+| `kind:tooling` | `kind:tooling`, `kind:library` | harness stays out of product graph |
 | `habitat:runtime` | `habitat:runtime`, `habitat:service` | runtime owns resource/provider integration and may consume service-owned structural facts needed to translate Habitat requests into vendor calls |
 | `habitat:service` | `habitat:runtime`, `habitat:service` | service modules own Habitat logic and consume runtime resources/providers |
 | `habitat:cli` | `habitat:runtime`, `habitat:service`, `habitat:cli` | CLI commands parse user flags, acquire runtime-backed service context, and call service routers while keeping command output at the edge |
@@ -176,19 +178,9 @@ owned by their Grit/file-layer rules.
 | `layer:service-model` | `layer:service-model`, `layer:resource-provider` | service-wide facts, DTOs, and read models may reuse resource contracts but do not import module internals |
 | `layer:resource-provider` | `layer:resource-provider`, `layer:service-model` | runtime providers may consume shared service model facts but must not import service module internals |
 
-devDependency edges and test-file imports are constrained identically to
-runtime deps (`enforce-module-boundaries` lints imports wherever the config's
-globs reach; dep kind is irrelevant to the tag check). Verified green at
-adoption (4 devDep edges).
-
-Initial baseline expectation: **all constraints green**. The original H3
-adoption proof locked `nx-boundaries` with an empty baseline; current recovery
-proof keeps that claim live only when the taxonomy, boundary config, resolved
-Nx tags, and resolved graph edges agree. The H3 direct rule run also found one
-hidden relative test import from `control-direct` into
-`civ7-map-policy`; it was repaired as an explicit package import/devDependency
-because `kind:control -> kind:library` is tag-legal. The burn-down backlog
-lives in the intra-project plane (existing allowlists + file-layer/Grit rules).
+The same constraints apply to test imports and production imports. A
+dependency's classification in `package.json` does not grant import rights.
+The import boundary has no baseline exceptions.
 
 ## 4. `scope:*` rule families (intra-project plane — grit/file-layer owned)
 

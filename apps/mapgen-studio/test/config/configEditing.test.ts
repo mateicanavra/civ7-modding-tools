@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyConfigPatch } from "../../src/ui/utils/config";
+import { applyConfigPatch } from "@/ui/utils/config";
 
 describe("complete config editing", () => {
   const config = {

@@ -66,7 +66,7 @@ const gameConsoleProps = {
   liveGameStudioRelation: "current",
   onSyncFromLiveGame: noop,
   onToggleAutoplay: noop,
-  onExplore: noop,
+  onToggleLive: noop,
   operationControlsDisabled: false,
   isRunInGameRunning: false,
   runInGameStatus: null,

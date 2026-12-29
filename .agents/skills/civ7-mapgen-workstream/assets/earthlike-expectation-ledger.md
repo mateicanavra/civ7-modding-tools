@@ -7,7 +7,7 @@ Fill the declaration sections before implementation. Amendments are append-only.
 
 - **Workstream/request:** `<one sentence>`
 - **Actor outcome:** `<what the map author or player should experience>`
-- **Definition owner:** `plugins/mod/map/swooper-physics/<exact area>`
+- **Definition owner:** `packages/swooper-physics/<exact area>`
 - **Other owners touched:** `<none | mapgen-core | realization app | MapGen-runs | controller | projection | app adapter>`
 - **Recipe/config identity:** `<recipe, config id/digest>`
 - **Cohort:** `<map sizes, regime families, stable seeds>`

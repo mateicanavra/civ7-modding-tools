@@ -1,0 +1,15 @@
+schemaVersion = 3
+
+[[scopes]]
+name = "vitest"
+root = "vitest.config.ts"
+kind = "file"
+mode = "closed"
+sourceRole = "repository"
+
+[[scopes]]
+name = "resources"
+root = "scripts/civ7-resources/test/init-submodule.test.ts"
+kind = "file"
+mode = "closed"
+sourceRole = "repository"

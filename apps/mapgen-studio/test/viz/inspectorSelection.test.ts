@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   applyRiverLakeInspectorSelection,
   type RiverLakeInspectorSelectionPorts,
-} from "../../src/features/viz/inspectorSelection";
-import type { RiverLakeInspectorLayerRef } from "../../src/features/viz/riverLakeInspector";
+} from "@/features/viz/inspectorSelection";
+import type { RiverLakeInspectorLayerRef } from "@/features/viz/riverLakeInspector";
 
 function makeRef(overrides: Partial<RiverLakeInspectorLayerRef> = {}): RiverLakeInspectorLayerRef {
   return {

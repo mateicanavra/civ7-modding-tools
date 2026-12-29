@@ -1,7 +1,9 @@
-import SubtreeListConfigBase from '../../../adapters/subtree/subtree-list-config-base.js';
-
-export default class ModGitList extends SubtreeListConfigBase {
-  static summary = 'List stored mod subtree configurations';
-  static aliases = ['link:list'];
-  protected domain = 'mod';
-}
+import type { Git } from "../../../operations.js";
+import { subtreeListConfig } from "../../../subtree-list-config.js";
+export default (git: Git) =>
+  subtreeListConfig(git, {
+    id: "mod:git:list",
+    domain: "mod",
+    summary: "List stored mod subtree configurations",
+    aliases: ["link:list"],
+  });

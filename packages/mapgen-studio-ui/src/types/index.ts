@@ -1,8 +1,4 @@
-import type {
-  DeepReadonly,
-  JsonWireObject,
-  JsonWireValue,
-} from "@civ7/studio-contract";
+import type { DeepReadonly, JsonWireObject, JsonWireValue } from "@swooper/mapgen-config";
 
 // ============================================================================
 // TYPES INDEX

@@ -159,14 +159,14 @@ and prospective; old scores remain.
 ### Existing Owners And Minimal Proof
 
 Use the current executable
-[Earthlike climate-structure study](../../../plugins/mod/map/swooper-physics/src/recipes/standard/metrics/studies/benchmarks/earthlike-climate-structure.study.ts):
+[Earthlike climate-structure study](../../../packages/swooper-physics/src/recipes/standard/metrics/studies/benchmarks/earthlike-climate-structure.study.ts):
 Huge1018 and Standard1018/1/42, retaining each sample and its integrity checks.
-The authored [thermal bounds](../../../plugins/mod/map/swooper-physics/src/recipes/standard/metrics/targets/hydrology.ts)
+The authored [thermal bounds](../../../packages/swooper-physics/src/recipes/standard/metrics/targets/hydrology.ts)
 remain `1-8 C`; the original floor failure was retained, not waived. Seasonal/annual
 rainfall-codec saturation, exposed-land biome structure, the eight-seed ecology
 cohort and existing placement/resource cohorts remain protected. Populations
 and aggregation come from their current executable owners, not old prose or
-a new private bank. The [current study catalog](../../../plugins/mod/map/swooper-physics/src/recipes/standard/metrics/studies/catalog.ts)
+a new private bank. The [current study catalog](../../../packages/swooper-physics/src/recipes/standard/metrics/studies/catalog.ts)
 owns selection.
 
 The variance floor cannot prove geography: row permutation or sign reversal

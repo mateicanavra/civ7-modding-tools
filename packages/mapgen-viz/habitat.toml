@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "mapgen-viz"
+ownerProject = "mapgen-viz"
+blueprint = "package"
+blueprintVersion = 1
+
+[roots]
+project = "packages/mapgen-viz"
+
+[selections]
+contract = ["projection"]
+semantics = ["binary-layout", "geometry", "materialize", "meta", "path-manifest", "variants"]

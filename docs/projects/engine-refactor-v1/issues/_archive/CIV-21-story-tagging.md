@@ -62,8 +62,8 @@ This parent issue tracks the *complete* story port. Delivery is split across chi
   - Canonicalize `StoryOverlays` as a data product and wrap story logic into steps once the pipeline executor exists.
 
 Legacy references:
-- `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/tagging.js`
-- `docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/corridors.js`
+- `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/tagging.js`
+- `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/story/corridors.js`
 
 ## Acceptance Criteria
 

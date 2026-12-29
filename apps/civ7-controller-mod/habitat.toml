@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "civ7-controller-mod"
+ownerProject = "civ7-controller-mod"
+blueprint = "app"
+blueprintVersion = 1
+
+[roots]
+project = "apps/civ7-controller-mod"
+
+[selections]

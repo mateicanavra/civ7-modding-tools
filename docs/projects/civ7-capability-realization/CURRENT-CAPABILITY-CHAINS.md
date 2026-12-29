@@ -103,12 +103,13 @@ not prove game-runtime projection.
 
 ```text
 durable save
-  -> Swooper definition-owned prepared source write
-  -> exact source write with rollback authority
-  -> swooper-physics-mod:deploy:studio
-  -> production CLI
-  -> exact mod-install mechanics
-  -> Civ7 Mods directory
+  -> Swooper admission and canonical serialization
+  -> daemon-bound config store writes the source and retains its preimage
+  -> swooper-physics-mod:deploy:studio receives the saved ID and byte digest
+  -> uncached build:studio-deploy checks that revision and builds dist/studio-deploy
+  -> release adapter matches the selection in dist/studio-deploy.json
+  -> mod-install compares the entire staged tree with the build inventory
+  -> Civ7 Mods directory / mod-swooper-maps
 
 process-lifetime run operation
   -> verified run manifest
@@ -119,8 +120,12 @@ process-lifetime run operation
   -> fresh logs and live readback
 ```
 
-The two paths differ intentionally: durable deployment uses the realization
-target; the process-lifetime operation runtime owns transient materialization,
+The daemon binds the source directory and child working directory once at
+startup. A failed deployment restores the previous source or removes a new
+one, unless the file changed again. The ordinary release target uses only
+the shipped catalog and its own `dist/mod` output.
+
+The process-lifetime operation runtime owns transient materialization,
 admission, retention, browser-reload adoption, cancellation, and correlated
 proof. Operations may survive caller interruption. Preserve request identity,
 exact digests, setup projection, abort/drain, fresh-log gating, and authorship

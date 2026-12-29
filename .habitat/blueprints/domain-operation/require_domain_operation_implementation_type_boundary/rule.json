@@ -20,9 +20,9 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/domain/*/modules/*/ops/*/index.ts",
-        "plugins/mod/map/*/src/domain/*/modules/*/ops/*/rules/**/*.ts",
-        "plugins/mod/map/*/src/domain/*/modules/*/ops/*/strategies/*/index.ts"
+        "packages/swooper-physics/src/domain/*/modules/*/ops/*/index.ts",
+        "packages/swooper-physics/src/domain/*/modules/*/ops/*/rules/**/*.ts",
+        "packages/swooper-physics/src/domain/*/modules/*/ops/*/strategies/*/index.ts"
       ]
     }
   ],
@@ -38,7 +38,7 @@
     "patternName": "require_domain_operation_implementation_type_boundary",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

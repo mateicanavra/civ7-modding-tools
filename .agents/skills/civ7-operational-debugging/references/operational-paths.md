@@ -16,8 +16,8 @@ targets through Nx before running anything.
 | Controller-client transport binding | qualified host app over selected Tuner provider |
 | Raw JavaScript diagnostics | explicit qualified app adapter and diagnostic projection |
 | Save & Deploy / Run in Game operation outcomes | `services/mapgen-runs` |
-| Swooper portable definition | `plugins/mod/map/swooper-physics` |
-| Swooper deployable realization | `apps/mods/map/swooper-physics` |
+| Swooper portable definition | `packages/swooper-physics` |
+| Swooper deployable realization | `apps/swooper-physics-map-mod` |
 | Studio host effects and composition | `apps/mapgen-studio` |
 | Game and MapGen CLI projections | `plugins/cli/topics/{game,mapgen}` |
 | Official resource evidence | `.civ7/outputs/resources` |

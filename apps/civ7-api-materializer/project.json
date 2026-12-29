@@ -42,7 +42,7 @@
       "executor": "nx:noop",
       "cache": false,
       "outputs": [],
-      "dependsOn": ["typecheck", "test", "api:check", "check:policy", "^check"]
+      "dependsOn": ["...", "test", "api:check"]
     }
   }
 }

@@ -108,10 +108,10 @@ cannot know a field, define a separate observation or sparse-input contract.
 ## Ground truth anchors
 
 - Exact validation implementation: `packages/mapgen-core/src/compiler/normalize.ts`
-- Recipe-owned default construction: `plugins/mod/map/swooper-physics/src/recipes/standard/artifacts.ts`
+- Recipe-owned default construction: `packages/swooper-physics/src/recipes/standard/artifacts.ts`
 - Stage-to-step materialization: `packages/mapgen-core/src/compiler/recipe-compile.ts`
 - Recipe and run request schemas: `packages/mapgen-core/src/engine/execution-plan.ts`
-- Civ7/V8 final-bundle compatibility: `apps/mods/map/swooper-physics/src/runtime/map-script/compiler.ts` and
+- Civ7/V8 final-bundle compatibility: `apps/swooper-physics-map-mod/src/runtime/map-script/compiler.ts` and
   `docs/system/libs/mapgen/adrs/adr-002-typebox-format-shim.md`
 - Target posture for config authoring surface: `docs/projects/engine-refactor-v1/resources/spec/adr/adr-er1-032-recipe-config-authoring-surface.md`
 - Complete-config decision: `docs/projects/engine-refactor-v1/resources/spec/adr/adr-er1-037-complete-recipe-config-admission.md`

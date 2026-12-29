@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "civ7-map-policy-tools"
+ownerProject = "civ7-map-policy-tools"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/civ7-map-policy-tools"
+
+[selections]
+semantics = ["resource-generation"]

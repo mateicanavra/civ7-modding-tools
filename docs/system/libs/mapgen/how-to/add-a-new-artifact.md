@@ -168,5 +168,5 @@ reaches into MapContext storage.
 - Artifact catalog: `packages/mapgen-core/src/authoring/artifact/catalog.ts`
 - Artifact runtime: `packages/mapgen-core/src/authoring/artifact/runtime.ts`
 - Step occurrence binding: `packages/mapgen-core/src/authoring/step/dependencies.ts`
-- Example artifact owner: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/plate-graph.artifact.ts`
-- Example catalog: `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/index.ts`
+- Example artifact owner: `packages/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/plate-graph.artifact.ts`
+- Example catalog: `packages/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/index.ts`

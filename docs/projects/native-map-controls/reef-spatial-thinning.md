@@ -212,7 +212,7 @@ part of the subsequent integrated qualification, not this operation proof.
   `hex-space.ts` own canonical adjacency and distance.
 - `src/recipes/standard/metrics/studies/` owns the study bank and its target
   registrations; paths beginning `src/` above are relative to the Swooper
-  definition package, `plugins/mod/map/swooper-physics`.
+  definition package, `packages/swooper-physics`.
 
 ## Current Ring Calibration And Native Receipt
 

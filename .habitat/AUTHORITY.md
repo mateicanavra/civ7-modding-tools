@@ -5,9 +5,9 @@ Status: active
 ## Authority Order
 
 Habitat is installed development tooling. The selected `@habitat-ai/sdk`
-policy pack owns the shared `app@1`, `package@1`, `plugin@1`, `plugin-nx@1`,
-`provider@1`, and `resource@1` laws. This repository does not copy, fork, or
-reimplement those blueprints.
+policy pack owns the shared project blueprints. Each `habitat.toml` selects
+a version. Use `bun habitat resolve --json` to see the actual selections.
+This repository does not copy, fork, or reimplement those blueprints.
 
 Repository-local authority is limited to Civ7 product instances, qualified
 overlays, adapters, policy, and rules whose meaning cannot be shared without
@@ -27,8 +27,17 @@ proof belong to their Nx project owners. They are not Habitat runner kinds.
 .habitat/
   civ7/<product-niche>/<rule-lane>/<rule>/
   docs/<qualified-doc-niche>/<rule-lane>/<rule>/
+  overlays/repository/rules/<rule>/
   index.json
 ```
+
+Repository overlays select only the literal tools and tests maintained by the
+workspace. They do not admit application entry points, production imports or
+entire file trees. Nx runs the resource initialization tests; the crust relief
+tools are manual analyses of saved map outputs. The workspace also owns
+the converter sources under `scripts/mapgen-studio/.ds-sync`. The
+`mapgen_studio_converter` rule lists each required source. Studio runs
+the converter explicitly through `mapgen-studio-ui:design-sync:check`.
 
 `civ7/` and `docs/` contain qualified product law. Physical placement does not
 replace the rule's stable `id`. Any tracked `.habitat/blueprints/` content is

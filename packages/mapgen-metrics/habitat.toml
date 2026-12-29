@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "mapgen-metrics"
+ownerProject = "mapgen-metrics"
+blueprint = "package"
+blueprintVersion = 1
+
+[roots]
+project = "packages/mapgen-metrics"
+
+[selections]
+contract = ["projection"]
+semantics = ["metrics"]

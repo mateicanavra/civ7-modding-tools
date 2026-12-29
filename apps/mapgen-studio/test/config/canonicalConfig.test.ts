@@ -1,6 +1,6 @@
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
-import { admitPipelineConfig } from "../../src/features/configAuthoring/canonicalConfig";
+import { admitPipelineConfig } from "@/browser-runner/pipelineConfig";
 
 describe("Studio config admission", () => {
   const schema = Type.Object(

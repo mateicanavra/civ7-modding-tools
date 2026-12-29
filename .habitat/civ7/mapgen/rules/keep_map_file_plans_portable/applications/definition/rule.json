@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "keep_map_definition_file_plans_portable",
+  "title": "Keep map authoring independent of filesystem execution",
+  "placement": {
+    "niche": "civ7/mapgen",
+    "blueprint": "_self",
+    "category": "boundary"
+  },
+  "operation": {
+    "kind": "check"
+  },
+  "ownerProject": "swooper-physics",
+  "lane": "enforced",
+  "forbids": "map definitions or plan renderers acquiring the host filesystem or Civ 7 file writer at runtime",
+  "why": "Map definitions and artifact renderers describe files. Only a command with an output root can inspect or materialize the plan.",
+  "remediate": "Return file data to the command. Use a type-only import for the plan and apply it in the command that owns the output root.",
+  "message": "Keep filesystem access in the map build or generation command.",
+  "pathCoverage": [
+    {
+      "kind": "exact-path",
+      "patterns": [
+        "packages/swooper-physics/src/authoring/**/*.ts",
+        "packages/swooper-physics/src/maps/**/*.ts"
+      ]
+    }
+  ],
+  "supportFiles": {
+    "baseline": ".habitat/civ7/mapgen/rules/keep_map_file_plans_portable/baseline.json"
+  },
+  "hookCheck": true,
+  "runner": {
+    "name": "grit",
+    "files": {
+      "pattern": ".habitat/civ7/mapgen/rules/keep_map_file_plans_portable/pattern.md"
+    },
+    "patternName": "keep_map_file_plans_portable",
+    "acquisition": {
+      "kind": "check",
+      "roots": ["packages/swooper-physics"]
+    }
+  }
+}

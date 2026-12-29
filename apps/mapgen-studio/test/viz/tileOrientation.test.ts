@@ -1,8 +1,8 @@
 import type { Layer } from "@deck.gl/core";
 import { describe, expect, it } from "vitest";
-import { boundsForTileGrid, renderDeckLayers } from "../../src/features/viz/deckgl/render";
-import type { VizLayerEntryV2, VizManifestV2 } from "../../src/features/viz/model";
-import { TILE_BORDER_COLOR } from "../../src/features/viz/presentation";
+import { boundsForTileGrid, renderDeckLayers } from "@/features/viz/deckgl/render";
+import type { VizLayerEntryV2, VizManifestV2 } from "@/features/viz/model";
+import { TILE_BORDER_COLOR } from "@/features/viz/presentation";
 
 type GridLayerEntry = Extract<VizLayerEntryV2, { kind: "grid" }>;
 type HexLayerAccessors = {
@@ -57,101 +57,101 @@ function gridLayer(spaceId: "tile.hexOddR" | "tile.hexOddQ"): GridLayerEntry {
 }
 
 describe("tile-space rendering orientation", () => {
-  it.each([
-    "tile.hexOddR",
-    "tile.hexOddQ",
-  ] as const)("draws Civ row 0 north/up for %s", async (spaceId) => {
-    const layer = gridLayer(spaceId);
-    const manifest: VizManifestV2 = {
-      version: 2,
-      runId: "test-run",
-      planFingerprint: "test-plan",
-      steps: [{ stepId: "test.step", stageId: "test-stage", stepIndex: 0 }],
-      layers: [layer],
-    };
+  it.each(["tile.hexOddR", "tile.hexOddQ"] as const)(
+    "draws Civ row 0 north/up for %s",
+    async (spaceId) => {
+      const layer = gridLayer(spaceId);
+      const manifest: VizManifestV2 = {
+        version: 2,
+        runId: "test-run",
+        planFingerprint: "test-plan",
+        steps: [{ stepId: "test.step", stageId: "test-stage", stepIndex: 0 }],
+        layers: [layer],
+      };
 
-    const result = await renderDeckLayers({
-      manifest,
-      layer,
-      showEdgeOverlay: false,
-    });
-    const hexLayer = requireHexLayer(result.layers);
+      const result = await renderDeckLayers({
+        manifest,
+        layer,
+        showEdgeOverlay: false,
+      });
+      const hexLayer = requireHexLayer(result.layers);
 
-    const row0CenterY = polygonCenterY(hexLayer, 0);
-    const row1CenterY = polygonCenterY(hexLayer, 2);
-    expect(row0CenterY).toBeGreaterThan(row1CenterY);
+      const row0CenterY = polygonCenterY(hexLayer, 0);
+      const row1CenterY = polygonCenterY(hexLayer, 2);
+      expect(row0CenterY).toBeGreaterThan(row1CenterY);
 
-    const [, minY, , maxY] = boundsForTileGrid(spaceId, layer.dims, 1);
-    expect(minY).toBeLessThan(0);
-    expect(maxY).toBeGreaterThan(0);
-  });
+      const [, minY, , maxY] = boundsForTileGrid(spaceId, layer.dims, 1);
+      expect(minY).toBeLessThan(0);
+      expect(maxY).toBeGreaterThan(0);
+    }
+  );
 
   // Orientation contract (Pass-5, retuned by the hex-convention audit —
   // docs/projects/mapgen-studio-redesign/research/03-hex-convention-audit.md):
   // BOTH tile spaces render the GAME's plot geometry — regular pointy-top
   // hexes (a vertex straight above the center, none straight east) on a
   // row-offset odd-R lattice. `tile.hexOddQ` is a mislabel of that grid.
-  it.each([
-    "tile.hexOddR",
-    "tile.hexOddQ",
-  ] as const)("renders %s as regular pointy-top hexes (game geometry)", async (spaceId) => {
-    const layer = gridLayer(spaceId);
-    const manifest: VizManifestV2 = {
-      version: 2,
-      runId: "test-run",
-      planFingerprint: "test-plan",
-      steps: [{ stepId: "test.step", stageId: "test-stage", stepIndex: 0 }],
-      layers: [layer],
-    };
-    const result = await renderDeckLayers({ manifest, layer, showEdgeOverlay: false });
-    const hexLayer = requireHexLayer(result.layers);
+  it.each(["tile.hexOddR", "tile.hexOddQ"] as const)(
+    "renders %s as regular pointy-top hexes (game geometry)",
+    async (spaceId) => {
+      const layer = gridLayer(spaceId);
+      const manifest: VizManifestV2 = {
+        version: 2,
+        runId: "test-run",
+        planFingerprint: "test-plan",
+        steps: [{ stepId: "test.step", stageId: "test-stage", stepIndex: 0 }],
+        layers: [layer],
+      };
+      const result = await renderDeckLayers({ manifest, layer, showEdgeOverlay: false });
+      const hexLayer = requireHexLayer(result.layers);
 
-    const polygon = hexLayer.props.getPolygon(0);
-    const [cx, cy] = polygon
-      .reduce(([sx, sy], [x, y]) => [sx + x, sy + y], [0, 0])
-      .map((v) => v / polygon.length);
-    // Regular pointy-top: a vertex exactly `size` above the center, and
-    // every vertex exactly `size` away (no squash on any axis).
-    const hasVertexAbove = polygon.some(
-      ([x, y]) => Math.abs(x - cx) < 1e-6 && Math.abs(y - cy - 1) < 1e-6
-    );
-    const allUnitRadius = polygon.every(
-      ([x, y]) => Math.abs(Math.hypot(x - cx, y - cy) - 1) < 1e-6
-    );
-    expect(hasVertexAbove).toBe(true);
-    expect(allUnitRadius).toBe(true);
-  });
+      const polygon = hexLayer.props.getPolygon(0);
+      const [cx, cy] = polygon
+        .reduce(([sx, sy], [x, y]) => [sx + x, sy + y], [0, 0])
+        .map((v) => v / polygon.length);
+      // Regular pointy-top: a vertex exactly `size` above the center, and
+      // every vertex exactly `size` away (no squash on any axis).
+      const hasVertexAbove = polygon.some(
+        ([x, y]) => Math.abs(x - cx) < 1e-6 && Math.abs(y - cy - 1) < 1e-6
+      );
+      const allUnitRadius = polygon.every(
+        ([x, y]) => Math.abs(Math.hypot(x - cx, y - cy) - 1) < 1e-6
+      );
+      expect(hasVertexAbove).toBe(true);
+      expect(allUnitRadius).toBe(true);
+    }
+  );
 
-  it.each([
-    "tile.hexOddR",
-    "tile.hexOddQ",
-  ] as const)("places %s tiles on the game's row-offset lattice", async (spaceId) => {
-    const layer = gridLayer(spaceId);
-    const manifest: VizManifestV2 = {
-      version: 2,
-      runId: "test-run",
-      planFingerprint: "test-plan",
-      steps: [{ stepId: "test.step", stageId: "test-stage", stepIndex: 0 }],
-      layers: [layer],
-    };
-    const result = await renderDeckLayers({ manifest, layer, showEdgeOverlay: false });
-    const hexLayer = requireHexLayer(result.layers);
+  it.each(["tile.hexOddR", "tile.hexOddQ"] as const)(
+    "places %s tiles on the game's row-offset lattice",
+    async (spaceId) => {
+      const layer = gridLayer(spaceId);
+      const manifest: VizManifestV2 = {
+        version: 2,
+        runId: "test-run",
+        planFingerprint: "test-plan",
+        steps: [{ stepId: "test.step", stageId: "test-stage", stepIndex: 0 }],
+        layers: [layer],
+      };
+      const result = await renderDeckLayers({ manifest, layer, showEdgeOverlay: false });
+      const hexLayer = requireHexLayer(result.layers);
 
-    const centerOf = (index: number): [number, number] => {
-      const polygon = hexLayer.props.getPolygon(index);
-      const [sx, sy] = polygon.reduce(([ax, ay], [x, y]) => [ax + x, ay + y], [0, 0]);
-      return [sx / polygon.length, sy / polygon.length];
-    };
+      const centerOf = (index: number): [number, number] => {
+        const polygon = hexLayer.props.getPolygon(index);
+        const [sx, sy] = polygon.reduce(([ax, ay], [x, y]) => [ax + x, ay + y], [0, 0]);
+        return [sx / polygon.length, sy / polygon.length];
+      };
 
-    // Tiles 0 and 1 are columns 0 and 1 of row 0; tile 2 is row 1 col 0.
-    const [c0x, c0y] = centerOf(0);
-    const [c1x, c1y] = centerOf(1);
-    const [c2x, c2y] = centerOf(2);
-    expect(c1x - c0x).toBeCloseTo(Math.sqrt(3), 6); // column pitch
-    expect(c1y - c0y).toBeCloseTo(0, 6); // same row, same y
-    expect(c0y - c2y).toBeCloseTo(1.5, 6); // row pitch
-    expect(c2x - c0x).toBeCloseTo(Math.sqrt(3) / 2, 6); // odd row shifts east
-  });
+      // Tiles 0 and 1 are columns 0 and 1 of row 0; tile 2 is row 1 col 0.
+      const [c0x, c0y] = centerOf(0);
+      const [c1x, c1y] = centerOf(1);
+      const [c2x, c2y] = centerOf(2);
+      expect(c1x - c0x).toBeCloseTo(Math.sqrt(3), 6); // column pitch
+      expect(c1y - c0y).toBeCloseTo(0, 6); // same row, same y
+      expect(c0y - c2y).toBeCloseTo(1.5, 6); // row pitch
+      expect(c2x - c0x).toBeCloseTo(Math.sqrt(3) / 2, 6); // odd row shifts east
+    }
+  );
 
   it("renders noData tiles fully transparent — no fill, no border (mesh contract)", async () => {
     const layer: GridLayerEntry = {

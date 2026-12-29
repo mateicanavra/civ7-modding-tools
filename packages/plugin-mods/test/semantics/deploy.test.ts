@@ -1,0 +1,441 @@
+import { createHash } from "node:crypto";
+import * as fs from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { copyDirectoryRecursive } from "@civ7/plugin-files";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { deployMod, listMods, tryAcquireInstallation } from "../../src/index.js";
+
+vi.mock("node:fs", async (original) => {
+  const fs = await original<typeof import("node:fs")>();
+  return {
+    ...fs,
+    renameSync: vi.fn(fs.renameSync),
+    rmSync: vi.fn(fs.rmSync),
+  };
+});
+
+vi.mock("@civ7/plugin-files", { spy: true });
+
+const modId = "test_mod";
+let root: string;
+let modsDir: string;
+let target: string;
+let inputDir: string;
+
+beforeEach(() => {
+  root = fs.mkdtempSync(join(tmpdir(), "civ7-mod-install-"));
+  modsDir = join(root, "Mods");
+  target = join(modsDir, modId);
+  inputDir = join(root, "built");
+  fs.mkdirSync(target, { recursive: true });
+  fs.mkdirSync(join(inputDir, "maps"), { recursive: true });
+  fs.writeFileSync(join(target, "previous"), "installed");
+  fs.writeFileSync(join(modsDir, "untouched"), "other");
+  fs.writeFileSync(join(inputDir, "mod.xml"), "payload");
+  fs.writeFileSync(join(inputDir, "maps", "map.js"), "script");
+});
+
+afterEach(() => {
+  vi.resetAllMocks();
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+function install() {
+  return deployMod({ inputDir, modsDir, modId });
+}
+
+function expectPrevious() {
+  expect(fs.readdirSync(target)).toEqual(["previous"]);
+  expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+  expect(fs.readFileSync(join(modsDir, "untouched"), "utf8")).toBe("other");
+  expect(fs.readdirSync(root).sort()).toEqual(["Mods", "built"]);
+}
+
+describe("deployMod", () => {
+  test("rechecks the physical claim token after copying and before moving the previous install", async () => {
+    const actual = await vi.importActual<typeof import("@civ7/plugin-files")>("@civ7/plugin-files");
+    const owner = tryAcquireInstallation(modsDir);
+    if (!owner) throw new Error("Missing installation claim.");
+    const lock = fs.readdirSync(root).find((name) => name.endsWith(".lock"));
+    if (!lock) throw new Error("Missing installation lock.");
+    const [name] = fs.readdirSync(join(root, lock));
+    const token = join(root, lock, name);
+    vi.mocked(copyDirectoryRecursive).mockImplementationOnce((...args) => {
+      const result = actual.copyDirectoryRecursive(...args);
+      fs.renameSync(token, join(root, "displaced"));
+      fs.mkdirSync(token);
+      return result;
+    });
+    expect(() => owner.deploy({ inputDir, modId })).toThrow(/ownership changed/);
+    expect(() => owner.release()).toThrow(/ownership changed/);
+    expect(fs.existsSync(token)).toBe(true);
+    expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+    expect(fs.renameSync).toHaveBeenCalledTimes(1);
+  });
+
+  test("does not release or reenter the same claim during a copy", async () => {
+    const actual = await vi.importActual<typeof import("@civ7/plugin-files")>("@civ7/plugin-files");
+    const owner = tryAcquireInstallation(modsDir);
+    if (!owner) throw new Error("Missing installation claim.");
+    const deploy = () => owner.deploy({ inputDir, modId });
+    vi.mocked(copyDirectoryRecursive).mockImplementationOnce((...args) => {
+      expect(deploy).toThrow(/busy/);
+      expect(() => owner.release()).toThrow(/busy/);
+      return actual.copyDirectoryRecursive(...args);
+    });
+    expect(deploy().filesCopied).toBe(2);
+    owner.release();
+  });
+
+  test("refuses a parent traversal that selects a different Mods directory through a link", () => {
+    const other = join(root, "other");
+    fs.mkdirSync(join(other, "nested"), { recursive: true });
+    fs.mkdirSync(join(other, "Mods", "unrelated"), { recursive: true });
+    fs.symlinkSync(join(other, "nested"), join(root, "alias"), "dir");
+    const ambiguous = join(root, "alias") + "/../Mods";
+    expect(() => deployMod({ inputDir, modsDir: ambiguous, modId })).toThrow(
+      /ambiguous|traversal/i
+    );
+    expect(() => listMods(ambiguous)).toThrow(/ambiguous|traversal/i);
+    expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+    expect(fs.readdirSync(join(other, "Mods"))).toEqual(["unrelated"]);
+  });
+
+  test.each([true, false])(
+    "refuses a retargeted Mods link before promotion (previous %s)",
+    async (replace) => {
+      if (!replace) fs.rmSync(target, { recursive: true });
+      const original =
+        await vi.importActual<typeof import("@civ7/plugin-files")>("@civ7/plugin-files");
+      const alias = join(root, "linked");
+      const other = join(root, "other");
+      fs.mkdirSync(other);
+      fs.symlinkSync(modsDir, alias, "dir");
+      vi.mocked(copyDirectoryRecursive).mockImplementationOnce((...args) => {
+        const result = original.copyDirectoryRecursive(...args);
+        fs.unlinkSync(alias);
+        fs.symlinkSync(other, alias, "dir");
+        return result;
+      });
+      expect(() => deployMod({ inputDir, modId, modsDir: alias })).toThrow(/changed/);
+      if (replace) expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+      else expect(fs.existsSync(target)).toBe(false);
+      expect(fs.readdirSync(other)).toEqual([]);
+      expect(fs.readdirSync(root).filter((name) => name.startsWith(".civ7-"))).toEqual([]);
+    }
+  );
+
+  test("preserves a direct parent override and a stable link", () => {
+    const alias = join(root, "linked");
+    fs.symlinkSync(modsDir, alias, "dir");
+    const override = join(root, "built") + "/../linked";
+    expect(listMods(override)).toEqual([modId]);
+    const result = deployMod({ inputDir, modsDir: override, modId });
+    expect(fs.readFileSync(join(result.targetDir, "mod.xml"), "utf8")).toBe("payload");
+    expect(fs.lstatSync(alias).isSymbolicLink()).toBe(true);
+  });
+
+  test("restores a previous install that provides the path to Mods", () => {
+    const alias = join(target, "linked");
+    fs.symlinkSync(modsDir, alias, "dir");
+    expect(() => deployMod({ inputDir, modsDir: alias, modId })).toThrow(/changed/);
+    expect(fs.readFileSync(join(alias, modId, "previous"), "utf8")).toBe("installed");
+    expect(fs.readdirSync(root).sort()).toEqual(["Mods", "built"]);
+  });
+
+  test("does not remove the link used to reach the original build", () => {
+    const alias = join(target, "build-root");
+    fs.symlinkSync(root, alias, "dir");
+    const source = join(alias, "built");
+    expect(() => deployMod({ inputDir: source, modsDir, modId })).toThrow();
+    expect(fs.readFileSync(join(source, "mod.xml"), "utf8")).toBe("payload");
+    expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+    expect(fs.readdirSync(root).sort()).toEqual(["Mods", "built"]);
+  });
+
+  test("refuses a different physical Mods parent for an initial install", async () => {
+    fs.rmSync(target, { recursive: true });
+    const original =
+      await vi.importActual<typeof import("@civ7/plugin-files")>("@civ7/plugin-files");
+    const moved = join(root, "original");
+    vi.mocked(copyDirectoryRecursive).mockImplementationOnce((...args) => {
+      const result = original.copyDirectoryRecursive(...args);
+      fs.renameSync(modsDir, moved);
+      fs.mkdirSync(modsDir);
+      return result;
+    });
+    expect(install).toThrow(/changed/);
+    expect(fs.readdirSync(modsDir)).toEqual([]);
+    expect(fs.readdirSync(moved)).toEqual(["untouched"]);
+    expect(fs.readdirSync(root).sort()).toEqual(["Mods", "built", "original"]);
+  });
+
+  test("replaces one whole mod and leaves its neighbors untouched", () => {
+    expect(install()).toEqual({ modsDir, targetDir: target, filesCopied: 2 });
+    expect(fs.readdirSync(target).sort()).toEqual(["maps", "mod.xml"]);
+    expect(fs.readFileSync(join(target, "maps", "map.js"), "utf8")).toBe("script");
+    expect(fs.readFileSync(join(modsDir, "untouched"), "utf8")).toBe("other");
+    expect(fs.readdirSync(root).sort()).toEqual(["Mods", "built"]);
+  });
+
+  test("leaves no partial first installation", () => {
+    fs.rmSync(target, { recursive: true });
+    fs.symlinkSync("missing", join(inputDir, "broken"));
+    expect(install).toThrow();
+    expect(fs.existsSync(target)).toBe(false);
+    expect(fs.readdirSync(modsDir)).toEqual(["untouched"]);
+    expect(fs.readdirSync(root).sort()).toEqual(["Mods", "built"]);
+  });
+
+  test("rejects a missing source or invalid identity before writing", () => {
+    expect(() => deployMod({ inputDir, modsDir, modId: "../outside" })).toThrow();
+    expect(() => deployMod({ inputDir, modsDir: "", modId })).toThrow(/Mods directory/);
+    expect(() => deployMod({ inputDir: join(root, "missing"), modsDir, modId })).toThrow();
+    expectPrevious();
+  });
+
+  test("rejects a skipped link before replacing a working install", () => {
+    fs.symlinkSync("mod.xml", join(inputDir, "another.xml"));
+    expect(install).toThrow();
+    expectPrevious();
+  });
+
+  test("will not replace a working install with an empty tree", () => {
+    fs.rmSync(inputDir, { recursive: true });
+    fs.mkdirSync(inputDir);
+    expect(install).toThrow();
+    expectPrevious();
+  });
+
+  test("rejects an incomplete copy even after a file was copied", async () => {
+    const actual = await vi.importActual<typeof import("@civ7/plugin-files")>("@civ7/plugin-files");
+    let attempted = 0;
+    vi.mocked(copyDirectoryRecursive).mockImplementationOnce((from, to, opts) =>
+      actual.copyDirectoryRecursive(from, to, {
+        ...opts,
+        filter: (rel, entry) => {
+          if (++attempted === 2) throw new Error("disk full");
+          return opts?.filter?.(rel, entry) ?? true;
+        },
+      })
+    );
+    expect(install).toThrow(/incomplete/i);
+    expect(attempted).toBe(2);
+    expectPrevious();
+  });
+
+  describe.each([true, false])("caller supplied snapshot: %s", (explicit) => {
+    test.each([
+      "changed",
+      "extra",
+      "missing",
+      "symlink",
+      "hardlink",
+      "linked directory",
+      "linked root",
+    ])("rejects a successful copy with a %s staging entry before promotion", async (fault) => {
+      const actual =
+        await vi.importActual<typeof import("@civ7/plugin-files")>("@civ7/plugin-files");
+      const bytes = Buffer.from([0, 128, 255, 0]);
+      fs.writeFileSync(join(inputDir, "mod.xml"), bytes);
+      const expectedFiles = explicit
+        ? [
+            { path: "mod.xml", sha256: createHash("sha256").update(bytes).digest("hex") },
+            { path: "maps/map.js", sha256: createHash("sha256").update("script").digest("hex") },
+          ]
+        : undefined;
+      vi.mocked(copyDirectoryRecursive).mockImplementationOnce((from, to, options) => {
+        const result = actual.copyDirectoryRecursive(from, to, options);
+        const file = join(to, "mod.xml");
+        switch (fault) {
+          case "changed":
+            fs.writeFileSync(file, Buffer.from([0, 129, 255, 0]));
+            break;
+          case "extra":
+            fs.writeFileSync(join(to, "maps", "old.js"), "extra");
+            break;
+          case "missing":
+            fs.unlinkSync(file);
+            break;
+          case "symlink":
+            fs.unlinkSync(file);
+            fs.symlinkSync(join(from, "mod.xml"), file);
+            break;
+          case "hardlink":
+            fs.unlinkSync(file);
+            fs.linkSync(join(from, "mod.xml"), file);
+            break;
+          case "linked directory":
+            fs.rmSync(join(to, "maps"), { recursive: true });
+            fs.symlinkSync(join(from, "maps"), join(to, "maps"), "dir");
+            break;
+          case "linked root":
+            fs.rmSync(to, { recursive: true });
+            fs.symlinkSync(from, to, "dir");
+            break;
+        }
+        return result;
+      });
+      expect(() => deployMod({ inputDir, modsDir, modId, expectedFiles })).toThrow();
+      expect(copyDirectoryRecursive).toHaveReturnedWith({
+        copiedFiles: 2,
+        errors: 0,
+        skippedEntries: 0,
+      });
+      expect(fs.renameSync).not.toHaveBeenCalled();
+      expect(fs.readFileSync(join(inputDir, "mod.xml"))).toEqual(bytes);
+      expectPrevious();
+
+      // Retry the same request without the one-shot copy fault.
+      deployMod({ inputDir, modsDir, modId, expectedFiles });
+      expect(fs.readdirSync(target).sort()).toEqual(["maps", "mod.xml"]);
+      expect(fs.readFileSync(join(target, "mod.xml"))).toEqual(bytes);
+      expect(fs.readFileSync(join(modsDir, "untouched"), "utf8")).toBe("other");
+    });
+  });
+
+  test.each([true, false])(
+    "leaves a competing installation untouched (previous: %s)",
+    async (installed) => {
+      const actual =
+        await vi.importActual<typeof import("@civ7/plugin-files")>("@civ7/plugin-files");
+      if (!installed) fs.rmSync(target, { recursive: true });
+      vi.mocked(copyDirectoryRecursive).mockImplementationOnce((from, to, options) => {
+        const result = actual.copyDirectoryRecursive(from, to, options);
+        if (installed) fs.renameSync(target, join(root, "old"));
+        fs.mkdirSync(target);
+        fs.writeFileSync(join(target, "concurrent"), "keep");
+        return result;
+      });
+      expect(install).toThrow(/changed/);
+      expect(fs.readFileSync(join(target, "concurrent"), "utf8")).toBe("keep");
+      if (installed)
+        expect(fs.readFileSync(join(root, "old", "previous"), "utf8")).toBe("installed");
+      expect(fs.readdirSync(root).filter((name) => name.includes(modId))).toEqual([]);
+    }
+  );
+
+  test("does not create a missing destination inside the input", () => {
+    const nested = join(inputDir, "new", "Mods");
+    expect(() => deployMod({ inputDir, modsDir: nested, modId })).toThrow(/overlap/);
+    expect(fs.readdirSync(inputDir).sort()).toEqual(["maps", "mod.xml"]);
+    expectPrevious();
+  });
+
+  test("restores the old directory when promotion fails", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    vi.mocked(fs.renameSync)
+      .mockImplementationOnce(actual.renameSync)
+      .mockImplementationOnce(() => {
+        throw new Error("promotion failed");
+      });
+    expect(install).toThrow("promotion failed");
+    expectPrevious();
+  });
+
+  test.each(["Mods", "claim"])("keeps the backup if %s moves before promotion", async (kind) => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    vi.mocked(fs.renameSync).mockImplementationOnce((from, to) => {
+      actual.renameSync(from, to);
+      const lock = fs.readdirSync(root).find((name) => name.endsWith(".lock"));
+      if (!lock) throw new Error("Missing installation lock.");
+      const displaced = kind === "Mods" ? modsDir : join(root, lock);
+      actual.renameSync(displaced, join(root, "displaced"));
+      fs.mkdirSync(displaced);
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(install).toThrow(/Recover it from .*previous/);
+      expect(warn).toHaveBeenCalledTimes(kind === "claim" ? 1 : 0);
+    } finally {
+      warn.mockRestore();
+    }
+    expect(fs.existsSync(target)).toBe(false);
+    const backup = fs.readdirSync(root).find((name) => name.includes(modId));
+    expect(fs.readFileSync(join(root, backup!, "previous", "previous"), "utf8")).toBe("installed");
+  });
+
+  test("keeps the backup available if another install appears during recovery", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    vi.mocked(fs.renameSync)
+      .mockImplementationOnce(actual.renameSync)
+      .mockImplementationOnce(() => {
+        fs.mkdirSync(target);
+        fs.writeFileSync(join(target, "concurrent"), "keep");
+        throw new Error("occupied");
+      });
+    // The competing directory must never be recursively removed during rollback.
+    expect(install).toThrow(/previous/);
+    expect(fs.readFileSync(join(target, "concurrent"), "utf8")).toBe("keep");
+    const backup = fs.readdirSync(root).find((name) => name.includes(modId));
+    expect(fs.readFileSync(join(root, backup!, "previous", "previous"), "utf8")).toBe("installed");
+  });
+
+  test("does not turn a completed install into a failure when backup cleanup fails", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      vi.mocked(fs.rmSync).mockImplementationOnce(() => {
+        throw new Error("busy");
+      });
+      expect(install().filesCopied).toBe(2);
+      expect(fs.readFileSync(join(target, "mod.xml"), "utf8")).toBe("payload");
+      expect(warn).toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test("compares the staged files with the caller's original snapshot before promotion", () => {
+    const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+    const expectedFiles = [
+      { path: "mod.xml", sha256: digest("payload") },
+      { path: "maps/map.js", sha256: digest("script") },
+    ];
+    fs.writeFileSync(join(inputDir, "mod.xml"), "different");
+    expect(() => deployMod({ inputDir, modsDir, modId, expectedFiles })).toThrow();
+    expectPrevious();
+    fs.writeFileSync(join(inputDir, "mod.xml"), "payload");
+    expect(() =>
+      deployMod({ inputDir, modsDir, modId, expectedFiles: expectedFiles.slice(1) })
+    ).toThrow();
+    expectPrevious();
+    fs.rmSync(join(inputDir, "maps", "map.js"));
+    expect(() => deployMod({ inputDir, modsDir, modId, expectedFiles })).toThrow();
+    expectPrevious();
+  });
+
+  test("refuses aliasing and nested sources without modifying them", () => {
+    const alias = join(root, "link");
+    fs.symlinkSync(modsDir, alias, "dir");
+    expect(() => deployMod({ inputDir: target, modsDir: alias, modId })).toThrow();
+    fs.rmSync(alias);
+    expect(() => deployMod({ inputDir: root, modsDir, modId })).toThrow();
+    expect(() => deployMod({ inputDir: modsDir, modsDir, modId })).toThrow();
+    const child = join(target, "nested");
+    fs.mkdirSync(child);
+    fs.writeFileSync(join(child, "keep"), "nested");
+    expect(() => deployMod({ inputDir: child, modsDir, modId })).toThrow();
+    expect(fs.readFileSync(join(child, "keep"), "utf8")).toBe("nested");
+    fs.rmSync(child, { recursive: true });
+    expectPrevious();
+  });
+
+  test("keeps a dangling link at the target untouched", () => {
+    fs.rmSync(target, { recursive: true });
+    fs.symlinkSync("missing", target, "dir");
+    expect(install).toThrow();
+    expect(fs.readlinkSync(target)).toBe("missing");
+  });
+
+  test("will not replace a file or linked target", () => {
+    fs.rmSync(target, { recursive: true });
+    fs.writeFileSync(target, "not a mod");
+    expect(install).toThrow();
+    expect(fs.readFileSync(target, "utf8")).toBe("not a mod");
+    fs.rmSync(target);
+    fs.symlinkSync(inputDir, target, "dir");
+    expect(install).toThrow();
+    expect(fs.lstatSync(target).isSymbolicLink()).toBe(true);
+  });
+});

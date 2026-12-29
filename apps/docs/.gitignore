@@ -5,4 +5,4 @@ out
 build
 dist
 node_modules
-
+/public/civ7-official/civ7-official-resources.zip

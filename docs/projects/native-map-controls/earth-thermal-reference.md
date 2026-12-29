@@ -14,7 +14,7 @@ The source is NOAA PSL's NCEP-NCAR Reanalysis 1 monthly 2 m air-temperature
 climatology for 1991-2020, plus its matching Gaussian surface geopotential
 height and land mask. The three files total 1,046,482 bytes. Their exact URLs,
 byte sizes, and SHA-256 hashes are retained in
-`plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/earth-thermal/noaa-low-relief-land.json`.
+`packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/earth-thermal/noaa-low-relief-land.json`.
 
 - [Temperature metadata](https://www.psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis/Monthlies/surface_gauss/air.2m.mon.ltm.1991-2020.nc.html)
 - [Source catalog, including height and mask](https://psl.noaa.gov/thredds/catalog/Datasets/ncep.reanalysis/Monthlies/surface_gauss/catalog.html)
@@ -110,8 +110,8 @@ consumers and Bun checks. It does not own a Python environment, extraction
 runtime, package cache or Python test target. Ordinary development and CI use:
 
 ```sh
-bun test plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/stages/hydrology/earth-thermal-reference.test.ts
-bun test plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/stages/hydrology/earth-monthly-reference.test.ts
+bun test packages/swooper-physics/test/recipes/swooper-physics-standard/stages/hydrology/earth-thermal-reference.test.ts
+bun test packages/swooper-physics/test/recipes/swooper-physics-standard/stages/hydrology/earth-monthly-reference.test.ts
 ```
 
 The one-off extraction tools, their source-backed checks and reference copies
@@ -249,8 +249,8 @@ See `earth-height-owning-proof-20260929.log` in the external evidence root.
 Run from the repository root after the owning dependency build:
 
 ```sh
-bun test plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/stages/hydrology/earth-height-reference.test.ts
-bun plugins/mod/map/swooper-physics/test/recipes/swooper-physics-standard/fixtures/earth-thermal/height-capture.ts "$HOME/Library/Application Support/Civ7Tools/VisualAtlas/huge-1018/earth-calibration/fixed-earth-height-20260929"
+bun test packages/swooper-physics/test/recipes/swooper-physics-standard/stages/hydrology/earth-height-reference.test.ts
+bun packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/earth-thermal/height-capture.ts "$HOME/Library/Application Support/Civ7Tools/VisualAtlas/huge-1018/earth-calibration/fixed-earth-height-20260929"
 ```
 
 The capture requires an explicit external destination, creates a fresh run,

@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as controller from "@civ7/controller/client";
+
+test("the compiled client exposes only the direct constructor", () => {
+  assert.deepEqual(Object.keys(controller), ["createClient"]);
+});
+
+test("the local client checks the current document inside the handler", async () => {
+  let reads = 0;
+  let document: ReturnType<controller.CreateClientOptions["deps"]["instance"]> = {
+    realm: "game",
+    boot: "A",
+    manager: {
+      isGameActive() {
+        reads++;
+        return false;
+      },
+    },
+  };
+  const client = controller.createClient({ deps: { instance: () => document } });
+  const input = { realm: "game", expectedBoot: "A" } as const;
+  assert.deepEqual(await client.instance.ping(input), {
+    realm: "game",
+    boot: "A",
+    gameActive: false,
+  });
+  const pending = client.instance.ping(input);
+  document = { ...document, boot: "B" };
+  await assert.rejects(pending, { code: "REPLACED", data: { actualBoot: "B" } });
+  assert.equal(reads, 1);
+  document = { realm: "game", boot: "A" };
+  await assert.rejects(client.instance.ping(input), { code: "ACTIVITY_UNAVAILABLE" });
+  document = undefined;
+  await assert.rejects(client.instance.ping(input), { code: "WRONG_DOCUMENT" });
+});

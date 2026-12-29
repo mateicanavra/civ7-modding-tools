@@ -17,12 +17,7 @@ type VizScalarSourceBase = Readonly<{
 
 /** Exact typed arrays accepted after the visualization kernel admits a binary source. */
 export type VizBinarySource =
-  | Uint8Array
-  | Int8Array
-  | Uint16Array
-  | Int16Array
-  | Int32Array
-  | Float32Array;
+  Uint8Array | Int8Array | Uint16Array | Int16Array | Int32Array | Float32Array;
 
 /**
  * Observation surface accepted while a visualization projection is being described.
@@ -83,10 +78,7 @@ export type VizGridFieldsProjection = VizProjectionIdentity &
 
 /** Closed, environment-neutral description of spatial evidence awaiting binary materialization. */
 export type VizProjection =
-  | VizGridProjection
-  | VizPointsProjection
-  | VizSegmentsProjection
-  | VizGridFieldsProjection;
+  VizGridProjection | VizPointsProjection | VizSegmentsProjection | VizGridFieldsProjection;
 
 /**
  * Admits a declared scalar format and its exact typed-array representation.

@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "civ7-controller-wire"
+ownerProject = "civ7-controller-wire"
+blueprint = "package"
+blueprintVersion = 3
+
+[roots]
+project = "packages/civ7-controller-wire"
+
+[selections]
+contract = ["public-surface"]
+semantics = ["codec"]

@@ -18,28 +18,51 @@ reusable `@swooper/swooper-physics` definition owns domains, the Standard
 recipe, authored configs/catalog, metrics, visualization authorship, and
 product diagnostics. The `@swooper/swooper-physics-mod` application owns Civ7
 entry generation, mod files, bundling, deployment, and live proof for its own
-production realization. The qualified MapGen Studio
-`swooper-map-realization` adapter independently composes the public definition
-with pure run-workspace and mod-install capabilities for ephemeral Studio
-materialization; it neither imports nor invokes the production app. The
-application depends on the definition, and the definition never imports either
-application. Both realization paths preserve the existing `mod-swooper-maps`
-runtime namespace and Civ7 mod identity where that identity is part of the
-result they materialize.
+production realization. The application depends on the definition, and the
+definition never imports either application. Today Run in Game invokes
+`swooper-physics-mod:gen:run-manifest` for a separate, request-local mod.
+It does not replace the installed catalog. Moving this build to the
+daemon's own adapter is a migration target, not current behavior.
 
 Canonical JSON map configs plus recipe selection let shipped variants share
 one product definition while keeping each selectable world's identity and full
 recipe config in one source file.
 
 Shipped map variants are authored only as
-`plugins/mod/map/swooper-physics/src/maps/configs/*.config.json`. Each file contains the
+`packages/swooper-physics/src/maps/configs/*.config.json`. Each file contains the
 map id, display name, description, recipe id, sort order, optional latitude
 bounds, and the full flat standard-recipe config payload.
-`nx run swooper-physics-mod:build` consumes and validates that directory, bundles
-each virtual map entrypoint, and materializes the complete Civ7 mod tree under
-`dist/mod`. `nx run swooper-physics:gen:studio-map-catalog` separately
-projects the same source index into Studio's built-in catalog. Do not
-hand-author shipped map wrappers or shipped `.config.ts` files. Generated
+The shipped catalog explicitly selects its JSON imports in
+`src/maps/configs/shipped.ts` and orders them by `MAP_CONFIG_CATALOG_IDS`.
+Putting an extra file in the directory does not publish it.
+`nx run swooper-physics-mod:build` validates this selection, bundles each
+virtual map entrypoint and writes the release to `dist/mod`.
+`nx run swooper-physics:gen:studio-map-catalog` projects the same selection
+into Studio's built-in catalog.
+
+Studio Save writes a validated config to the daemon's source directory.
+It sends the ID and SHA-256 of the serialized bytes to Nx.
+`swooper-physics-mod:deploy:studio` depends on an uncached
+`build:studio-deploy` that verifies the source before parsing the same bytes.
+It replaces or appends the selected config
+in the shipped catalog for this build and stages it in `dist/studio-deploy`.
+A Studio build without a selection is for inspection only. Editing a shipped
+config changes the next release. Adding a new ID does not.
+
+Each build records its intended paths and byte digests beside its tree
+(`dist/mod.json` or `dist/studio-deploy.json`). The build refuses unexpected
+files. Inspect unexpected output before removing it and rebuilding. Do not
+copy an inventory from another build. Nx restores the release inventory
+and tree together. Neither inventory ships in the mod.
+
+`nx run swooper-physics-mod:deploy` installs the ordinary release. For a
+saved revision use Studio Save & Deploy. Both install as `mod-swooper-maps`.
+The installer requires the requested mode, the saved revision for Studio
+and an exact staged copy before it replaces the prior installation.
+This verifies the build, not game activation. Run in Game uses a separate
+temporary mod, `mod-swooper-studio-run`.
+
+Do not hand-author shipped map wrappers or shipped `.config.ts` files. Generated
 TypeScript entrypoints and a tracked deployment tree are intentionally absent:
 the build plan derives the deployable output directly from admitted definition
 data.
@@ -110,12 +133,12 @@ without claiming per-tile reconciliation that Civ7 does not expose.
 
 ## Current code pointers
 
-- Definition owner: `plugins/mod/map/swooper-physics/`
-- Map config authority: `plugins/mod/map/swooper-physics/src/maps/configs/*.config.json`
-- Recipes and domains: `plugins/mod/map/swooper-physics/src/{recipes,domain}/*`
-- Civ7 realization owner: `apps/mods/map/swooper-physics/`
-- Map realization compiler: `apps/mods/map/swooper-physics/src/runtime/map-script/*`
-- Generated Civ7 mod tree: `apps/mods/map/swooper-physics/dist/mod/*`
+- Definition owner: `packages/swooper-physics/`
+- Map config authority: `packages/swooper-physics/src/maps/configs/*.config.json`
+- Recipes and domains: `packages/swooper-physics/src/{recipes,domain}/*`
+- Civ7 realization owner: `apps/swooper-physics-map-mod/`
+- Map realization compiler: `apps/swooper-physics-map-mod/src/runtime/map-script/*`
+- Generated Civ7 mod tree: `apps/swooper-physics-map-mod/dist/mod/*`
 
 ## Legacy TypeScript Architecture (M6)
 

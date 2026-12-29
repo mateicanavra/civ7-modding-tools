@@ -37,9 +37,9 @@ and later ecology. Each arrow is proposed, not a measured improvement.
 | Absorptance anomaly | `(1-a) - (1-a_ref)` relative to one declared reference surface | Thermal consumes one property, not a bundled replacement climate field |
 | Annual response | Candidate `k * meanQ * absorptanceAnomaly`, with `k` in C per dimensionless input | Private rule inside `compute-thermal-state`; `k` is unresolved, not inherited automatically from the solar fit |
 
-The [solar producer](../../../plugins/mod/map/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-radiative-forcing/contract.ts)
+The [solar producer](../../../packages/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-radiative-forcing/contract.ts)
 currently provides dimensionless rowwise astronomical forcing, not net W/m2.
-The [substrate schema](../../../plugins/mod/map/swooper-physics/src/domain/morphology/model/atoms/substrate-fields.schema.ts)
+The [substrate schema](../../../packages/swooper-physics/src/domain/morphology/model/atoms/substrate-fields.schema.ts)
 provides erodibility and sediment depth, not reflectance. Neither quantity is
 an optical substitute. Existing material ownership is a possible home, not
 proof that its current inputs define the represented optical surface.
@@ -109,17 +109,17 @@ parameter search, deployment or game action is selected by this document.
 Read-only source review reaches disposition **B: refuse the optical proposal
 as specified**. Actual producers, rather than schema names, establish why:
 
-- Foundation's [initial lid](../../../plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-crust/strategies/basaltic-lid/index.ts)
+- Foundation's [initial lid](../../../packages/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-crust/strategies/basaltic-lid/index.ts)
   initializes bulk maturity, effective thickness, damage and support. Its
-  [crust evolution](../../../plugins/mod/map/swooper-physics/src/domain/foundation/modules/orogeny/ops/compute-crust-evolution/strategies/tectonic-differentiation/index.ts)
+  [crust evolution](../../../packages/swooper-physics/src/domain/foundation/modules/orogeny/ops/compute-crust-evolution/strategies/tectonic-differentiation/index.ts)
   changes these normalized properties from tectonic events, not mineral or
   exposed-material inventories.
-- [Provenance](../../../plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-provenance/rules/index.ts)
+- [Provenance](../../../packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-provenance/rules/index.ts)
   tracks origin/reset labels and normalized model age. Neither is weathering
   age, soil color or exposed lithology.
-- [Substrate rules](../../../plugins/mod/map/swooper-physics/src/domain/morphology/modules/terrain/ops/compute-substrate/rules/index.ts)
+- [Substrate rules](../../../packages/swooper-physics/src/domain/morphology/modules/terrain/ops/compute-substrate/rules/index.ts)
   combine crust type/age and tectonic drivers into erodibility and sediment
-  proxies. [Hillslope diffusion](../../../plugins/mod/map/swooper-physics/src/domain/morphology/modules/erosion/ops/compute-geomorphic-cycle/rules/hillslope-diffusion.ts)
+  proxies. [Hillslope diffusion](../../../packages/swooper-physics/src/domain/morphology/modules/erosion/ops/compute-geomorphic-cycle/rules/hillslope-diffusion.ts)
   changes ground height and copies those proxies unchanged; it does not
   resolve optical exposure or a surface-material mixture.
 
@@ -134,7 +134,7 @@ and the existing solar gain do not supply the missing response law.
 
 The relevant failure is inadequate useful regional land-temperature response,
 not an inaccurate ocean solver in isolation. The current
-[thermal rule](../../../plugins/mod/map/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-thermal-state/rules/periodic-response.ts)
+[thermal rule](../../../packages/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-thermal-state/rules/periodic-response.ts)
 gives equal solar rows and equal heights identical land responses before later
 feedback. That establishes a representation limitation, not the unique cause
 of the remaining errors or proof that temperature alone cures biome banding.
@@ -158,7 +158,7 @@ Neither supplies a universal annual air-temperature coefficient for this model.
 | Annual land-air correction | Celsius relative to a declared reference regime; magnitude and supported domain unresolved | Existing thermal operation; one lapse and consistent sampled/dense annual application |
 | Corrected final weather | Pressure/winds, rainfall and demand recomputed from corrected thermal output with the same prescribed SST | Existing climate orchestration publishes the final consumer vintage |
 
-The [baseline](../../../plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/steps/climate-baseline/step.ts)
+The [baseline](../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/steps/climate-baseline/step.ts)
 currently computes moisture only after the final atmosphere. Its land
 evaporation source has no water-availability input; transported humidity is a
 proxy, not a conserved water budget. Moving that source earlier or renaming
@@ -189,7 +189,7 @@ published artifact; no new stage or SDK abstraction is inherently required.
 
 This empirical design consumes no stored water and calculates no actual ET.
 It therefore adds no water debit. The existing
-[basin accounting law](../../../plugins/mod/map/swooper-physics/src/domain/hydrology/modules/hydrography/model/policy/basin-water-budget.ts)
+[basin accounting law](../../../packages/swooper-physics/src/domain/hydrology/modules/hydrography/model/policy/basin-water-budget.ts)
 can remain unchanged, while its rainfall/demand inputs, resulting lake heads,
 discharge, incision and ecology may change. If an actual supply-limited
 evaporation model is selected later, its storage and once-only debit need a

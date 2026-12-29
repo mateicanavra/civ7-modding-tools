@@ -1,6 +1,8 @@
 import { createServer as createHttpServer, type RequestListener, type Server } from "node:http";
 import { createServer as createViteServer, type ViteDevServer } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
+import { studioProxy } from "../../src/proxy";
+import { editorModule } from "../../web";
 
 const openHttpServers: Server[] = [];
 const openViteServers: ViteDevServer[] = [];
@@ -11,11 +13,23 @@ afterEach(async () => {
 });
 
 describe("Vite /rpc dev proxy streaming", () => {
+  it("selects the editor module and refuses a remote or incorrectly based daemon", async () => {
+    expect(await editorModule()).toEqual("@civ7/web-mapgen-studio/browser");
+    for (const url of [
+      "https://example.org/rpc",
+      "http://localhost/not-rpc",
+      "http://localhost:5174/rpc?other",
+    ]) {
+      expect(() => studioProxy({ CIV7_LOCAL_API_URL: url })).toThrow(/loopback/);
+    }
+  });
   it("passes event-stream chunks through before the upstream response closes", async () => {
     const secondChunkWritten = deferred<void>();
     const releaseUpstream = deferred<void>();
+    const requests: string[] = [];
     const upstream = await listenHttpServer((req, res) => {
-      if (!req.url?.startsWith("/rpc")) {
+      requests.push(req.headers.authorization ?? "none");
+      if (!req.url?.startsWith("/rpc") || req.headers.cookie) {
         res.writeHead(404);
         res.end("not found");
         return;
@@ -41,14 +55,26 @@ describe("Vite /rpc dev proxy streaming", () => {
         port: 0,
         strictPort: false,
         proxy: {
-          "/rpc": { target: upstream.origin },
+          "^/rpc(?:/|\\?|$)": studioProxy({
+            CIV7_LOCAL_API_TOKEN: "server-test",
+            CIV7_LOCAL_API_URL: upstream.origin + "/rpc",
+          }),
         },
       },
     });
     openViteServers.push(vite);
     await vite.listen();
 
-    const response = await fetch(`${viteOrigin(vite)}/rpc/stream`);
+    const origin = viteOrigin(vite);
+    const url = origin + "/rpc/studio/eventsWatch";
+    const denied = await fetch(url, { method: "POST", headers: { origin: "https://example.org" } });
+    expect(denied.status).toBe(403);
+    expect(requests).toEqual([]);
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { origin, authorization: "Bearer forged", cookie: "sensitive" },
+    });
+    expect(requests).toEqual(["Bearer server-test"]);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     expect(response.body).not.toBeNull();

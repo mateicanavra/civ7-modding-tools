@@ -40,7 +40,7 @@ Owner-layer legend (frame hard core #2): `nx-boundaries` (tags + enforce-module-
 | eslint-empty-schema-defaults | ~237–250 | no `{ default: {} }` in contract schemas | grit-check | port |
 
 Note (frame hard core #2): after H6, root `eslint.config.js` is deleted. ESLint
-survives only in `eslint.boundaries.config.mjs`, whose sole rule is
+survives only in `eslint.config.mjs`, whose sole rule is
 `@nx/enforce-module-boundaries`.
 
 ## C. Architecture tests (stay as tests)

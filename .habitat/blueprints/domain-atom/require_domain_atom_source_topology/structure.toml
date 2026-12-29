@@ -2,7 +2,7 @@ schemaVersion = 1
 
 [[scopes]]
 name = "mapgen-domain-root-atoms"
-root = "plugins/mod/map/*/src/domain/!(*.*)/model/atoms"
+root = "packages/swooper-physics/src/domain/!(*.*)/model/atoms"
 kind = "directory"
 mode = "closed"
 allowEmpty = true
@@ -15,7 +15,7 @@ allowed = [
 
 [[scopes]]
 name = "mapgen-domain-module-atoms"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules/!(*.*)/model/atoms"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules/!(*.*)/model/atoms"
 kind = "directory"
 mode = "closed"
 allowEmpty = true

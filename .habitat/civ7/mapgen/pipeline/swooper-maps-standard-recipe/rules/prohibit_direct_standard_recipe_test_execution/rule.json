@@ -20,8 +20,8 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/swooper-physics/test/**/*.ts",
-        "plugins/mod/map/swooper-physics/test/**/*.tsx"
+        "packages/swooper-physics/test/**/*.ts",
+        "packages/swooper-physics/test/**/*.tsx"
       ]
     }
   ],
@@ -37,7 +37,7 @@
     "patternName": "prohibit_direct_standard_recipe_test_execution",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map/swooper-physics/test"]
+      "roots": ["packages/swooper-physics/test"]
     }
   }
 }

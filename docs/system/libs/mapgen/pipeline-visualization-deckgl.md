@@ -126,7 +126,7 @@ are meaningful only to one stage or step remain local to that owner.
 
 Implemented sinks:
 
-- **Studio worker sink**: `apps/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
+- **Studio worker sink**: `plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
   - requests one host-owned byte copy from each Viz kernel snapshot,
   - materializes `VizLayerEmissionV2`,
   - posts `viz.layer.upsert` with Transferables.
@@ -193,9 +193,9 @@ capture, admission, binary reads, inventory, and neutral comparison belong to
 
 MapGen Studio’s live v2 ingestion + renderer:
 - manifest contract: `packages/mapgen-viz/src/index.ts`
-- live manifest ingestion/state: `apps/mapgen-studio/src/features/viz/ingest.ts` and `apps/mapgen-studio/src/features/viz/vizStore.ts`
-- binary reference resolution: `apps/mapgen-studio/src/features/viz/deckgl/render.ts`
-- deck.gl rendering: `apps/mapgen-studio/src/features/viz/deckgl/render.ts`
+- live manifest ingestion/state: `plugins/web/app/mapgen-studio/src/features/viz/ingest.ts` and `plugins/web/app/mapgen-studio/src/features/viz/vizStore.ts`
+- binary reference resolution: `plugins/web/app/mapgen-studio/src/features/viz/deckgl/render.ts`
+- deck.gl rendering: `plugins/web/app/mapgen-studio/src/features/viz/deckgl/render.ts`
 
 ---
 
@@ -279,12 +279,12 @@ Replay and comparison:
 - Execution identity and plan fingerprint: `packages/mapgen-core/src/engine/observability.ts`
 - Step facet contracts and dispatch: `packages/mapgen-core/src/engine/step-facets.ts`
 - Portable projections and materialization: `packages/mapgen-viz/src/index.ts`
-- Standard recipe semantic styles: `plugins/mod/map/swooper-physics/src/recipes/standard/viz.ts`
-- Studio visualization facet sink: `apps/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
-- Studio progress trace sink: `apps/mapgen-studio/src/browser-runner/worker-trace-sink.ts`
-- Studio worker protocol: `apps/mapgen-studio/src/browser-runner/protocol.ts`
+- Standard recipe semantic styles: `packages/swooper-physics/src/recipes/standard/viz.ts`
+- Studio visualization facet sink: `plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
+- Studio progress trace sink: `plugins/web/app/mapgen-studio/src/browser-runner/worker-trace-sink.ts`
+- Studio worker protocol: `plugins/web/app/mapgen-studio/src/browser-runner/protocol.ts`
 - Viz manifest contract: `packages/mapgen-viz/src/index.ts`
-- Studio viz manifest state: `apps/mapgen-studio/src/features/viz/vizStore.ts`
-- Deck.gl renderer: `apps/mapgen-studio/src/features/viz/deckgl/render.ts`
+- Studio viz manifest state: `plugins/web/app/mapgen-studio/src/features/viz/vizStore.ts`
+- Deck.gl renderer: `plugins/web/app/mapgen-studio/src/features/viz/deckgl/render.ts`
 - Node diagnostic capability: `packages/mapgen-diagnostics/src/index.ts`
 - Viz contract routing: `docs/system/libs/mapgen/reference/VISUALIZATION.md`

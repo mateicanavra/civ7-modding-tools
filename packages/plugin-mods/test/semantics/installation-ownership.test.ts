@@ -1,0 +1,103 @@
+import * as fs from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, onTestFinished, test } from "vitest";
+import { deployMod, listMods, tryAcquireInstallation } from "../../src/index.js";
+
+function fixture() {
+  const root = fs.mkdtempSync(join(tmpdir(), "install-owner-"));
+  onTestFinished(() => fs.rmSync(root, { recursive: true, force: true }));
+  const modsDir = join(root, "Mods");
+  const alias = join(root, "alias");
+  const inputDir = join(root, "build");
+  fs.mkdirSync(inputDir);
+  fs.writeFileSync(join(inputDir, "content"), "one");
+  fs.mkdirSync(modsDir);
+  fs.symlinkSync(modsDir, alias, "dir");
+  const owner = tryAcquireInstallation(alias);
+  if (!owner) throw new Error("Missing first owner");
+  return { root, modsDir, alias, owner, options: { inputDir, modId: "example" } };
+}
+
+test("only the current owner can install, including through a directory alias", () => {
+  const { modsDir, owner, options } = fixture();
+  const standalone = () => deployMod({ ...options, modsDir });
+  expect(standalone).toThrow(/Another operation owns/);
+  expect(listMods(modsDir)).toEqual([]);
+  const receipt = owner.deploy(options);
+  const installed = join(receipt.targetDir, "content");
+  fs.writeFileSync(join(options.inputDir, "content"), "two");
+  expect(standalone).toThrow(/Another operation owns/);
+  expect(fs.readFileSync(installed, "utf8")).toBe("one");
+  owner.release();
+  expect(() => owner.deploy(options)).toThrow(/released/);
+  expect(standalone().filesCopied).toBe(1);
+  expect(fs.readFileSync(installed, "utf8")).toBe("two");
+});
+
+test.each(["link", "directory"])("refuses a changed %s between claim and deployment", (kind) => {
+  const { root, modsDir, alias, owner, options } = fixture();
+  const other = join(root, "other");
+  if (kind === "link") {
+    fs.mkdirSync(other);
+    fs.unlinkSync(alias);
+    fs.symlinkSync(other, alias, "dir");
+  } else {
+    fs.renameSync(modsDir, other);
+    fs.mkdirSync(modsDir);
+  }
+  expect(() => owner.deploy(options)).toThrow(/Mods directory changed/);
+  owner.release();
+  expect(listMods(modsDir)).toEqual([]);
+  expect(listMods(other)).toEqual([]);
+});
+
+test("claims one physical installation without listing the lease as a mod", () => {
+  const root = fs.mkdtempSync(join(tmpdir(), "install-owner-"));
+  onTestFinished(() => fs.rmSync(root, { recursive: true, force: true }));
+  const mods = join(root, "Mods"),
+    alias = join(root, "alias");
+  const lease = tryAcquireInstallation(mods);
+  if (!lease) throw new Error("Expected the first claim to succeed.");
+  fs.symlinkSync(mods, alias, "dir");
+  expect(tryAcquireInstallation(alias)).toBeUndefined();
+  expect(listMods(alias)).toEqual([]);
+  lease.release();
+  const replacement = tryAcquireInstallation(alias);
+  expect(replacement).toBeDefined();
+  lease.release();
+  expect(tryAcquireInstallation(mods)).toBeUndefined();
+  replacement?.release();
+  expect(fs.readdirSync(root).sort()).toEqual(["Mods", "alias"]);
+});
+
+test("an existing-only claim neither recreates a missing destination nor adopts its replacement", () => {
+  const { root, modsDir, alias, owner } = fixture();
+  owner.release();
+  const { dev, ino } = fs.statSync(modsDir, { bigint: true });
+  const requireExisting = { path: fs.realpathSync.native(modsDir), dev, ino };
+  const claim = () => tryAcquireInstallation(alias, { requireExisting });
+  const original = claim();
+  if (!original) throw new Error("Expected a claim on the selected directory");
+  expect(tryAcquireInstallation(modsDir)).toBeUndefined();
+  original.release();
+  fs.renameSync(modsDir, join(root, "original"));
+  expect(() => tryAcquireInstallation(modsDir, { requireExisting })).toThrow();
+  expect(fs.existsSync(modsDir)).toBe(false);
+  fs.mkdirSync(modsDir);
+  expect(claim).toThrow(/changed before acquisition/);
+  expect(fs.readdirSync(root).filter((entry) => entry.endsWith(".lock"))).toEqual([]);
+});
+
+test("never releases a replacement owner after lock displacement", () => {
+  const { root, modsDir: mods, owner, options } = fixture();
+  const lock = fs.readdirSync(root).find((entry) => entry.endsWith(".lock"));
+  if (!lock) throw new Error("Missing lock");
+  fs.renameSync(join(root, lock), join(root, "displaced"));
+  const replacement = tryAcquireInstallation(mods);
+  expect(() => owner.deploy(options)).toThrow(/ownership changed/);
+  expect(() => owner.release()).toThrow();
+  expect(tryAcquireInstallation(mods)).toBeUndefined();
+  expect(listMods(mods)).toEqual([]);
+  replacement?.release();
+});

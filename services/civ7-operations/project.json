@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-operations",
+  "projectType": "library",
+  "sourceRoot": "services/civ7-operations/src",
+  "tags": ["type:service", "role:servicepackage", "role:civ7-operations"],
+  "targets": {
+    "build": {
+      "inputs": ["default", "^default", "typescriptRuntime"],
+      "outputs": ["{projectRoot}/dist/**"]
+    },
+    "diagnostics:effect": {},
+    "diagnostics:effect:test": {},
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:test", "test", "diagnostics:effect", "diagnostics:effect:test"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

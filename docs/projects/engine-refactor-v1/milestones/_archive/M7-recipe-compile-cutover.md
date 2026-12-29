@@ -54,12 +54,12 @@ spec_package:
     - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/05-file-reconciliation.md
     - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/06-enforcement.md
   ts_surfaces:
-    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/env.ts
-    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/ops.ts
-    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/steps.ts
-    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/stages.ts
-    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/recipes.ts
-    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/compiler.ts
+    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/env.ts.md
+    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/ops.ts.md
+    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/steps.ts.md
+    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/stages.ts.md
+    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/recipes.ts.md
+    - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/architecture/ts/compiler.ts.md
   examples:
     - docs/projects/engine-refactor-v1/resources/spec/recipe-compile/examples/EXAMPLES.md
 ```

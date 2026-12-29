@@ -1,24 +1,18 @@
-import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
-import type { LaunchEnvelope, LaunchEnvelopeDigest } from "@civ7/studio-contract";
-import {
-  freezeSnapshot,
-  isPortableJsonValue,
-  launchEnvelope,
-  snapshotLaunchEnvelope,
-} from "@civ7/studio-contract";
+import { freezeSnapshot, isPortableJsonValue } from "@swooper/mapgen-config";
 import { type Static, Type } from "typebox";
 import { Value } from "typebox/value";
 import { type RunCorrelation, runCorrelationForManifest } from "./correlation.js";
+import { sha256Hex } from "./digest.js";
+import type { LaunchEnvelope, LaunchEnvelopeDigest } from "./launch-envelope.js";
+import { launchEnvelope, snapshotLaunchEnvelope } from "./launch-envelope.js";
 import {
   createRunArtifactId,
   logicalRunRequestRoot,
+  RUN_GENERATED_MOD_DIRECTORY,
   RUN_GENERATION_MANIFEST_FILE,
   type RunArtifactId,
   SAFE_RUN_ARTIFACT_ID,
   SAFE_RUN_REQUEST_ID,
-  studioRunWorkspacePaths,
 } from "./paths.js";
 
 const SHA256_HEX = /^[a-f0-9]{64}$/;
@@ -33,7 +27,7 @@ export const studioRunGenerationManifestPayloadSchema = Type.Object(
       {
         requestRoot: Type.String(),
         generationManifestPath: Type.Literal(RUN_GENERATION_MANIFEST_FILE),
-        generatedModRoot: Type.Literal("generated-mod"),
+        generatedModRoot: Type.Literal(RUN_GENERATED_MOD_DIRECTORY),
       },
       { additionalProperties: false }
     ),
@@ -65,7 +59,7 @@ export type StudioRunGenerationManifestPayload = Readonly<{
   readonly workspace: Readonly<{
     requestRoot: string;
     generationManifestPath: typeof RUN_GENERATION_MANIFEST_FILE;
-    generatedModRoot: "generated-mod";
+    generatedModRoot: typeof RUN_GENERATED_MOD_DIRECTORY;
   }>;
   readonly launchEnvelope: LaunchEnvelope;
   readonly canonicalConfigDigest: string;
@@ -102,7 +96,7 @@ export function buildStudioRunGenerationManifestPayload(
     workspace: {
       requestRoot: logicalRunRequestRoot(input.requestId),
       generationManifestPath: RUN_GENERATION_MANIFEST_FILE,
-      generatedModRoot: "generated-mod",
+      generatedModRoot: RUN_GENERATED_MOD_DIRECTORY,
     },
     launchEnvelope: snapshot,
     canonicalConfigDigest: canonicalValueDigest(snapshot.canonicalConfig),
@@ -170,43 +164,37 @@ export function parseStudioRunGenerationManifest(value: unknown): StudioRunGener
   return manifest;
 }
 
-/** Reads and fully verifies generation evidence before returning an owned snapshot. */
-export async function readStudioRunGenerationManifest(
-  path: string
-): Promise<StudioRunGenerationManifest> {
-  return parseStudioRunGenerationManifest(JSON.parse(await readFile(path, "utf8")));
+/** Identifies the admitted input of a bundled map without parsing its JavaScript. */
+export function studioRunMapScriptHeader(generationManifestDigest: string): string {
+  if (!SHA256_HEX.test(generationManifestDigest)) {
+    throw new Error("Expected a Studio run manifest digest.");
+  }
+  return `// Civ7 run manifest: ${generationManifestDigest}\n`;
 }
 
-/** Exclusively creates generation evidence without overwriting an existing request manifest. */
-export async function writeStudioRunGenerationManifest(
-  args: Readonly<{
-    manifestInput: StudioRunGenerationManifestInput;
-    workspaceRoot?: string;
-    signal?: AbortSignal;
-  }>
-): Promise<StudioRunGenerationManifestReference> {
-  const paths = studioRunWorkspacePaths(args.manifestInput.requestId, {
-    workspaceRoot: args.workspaceRoot,
-  });
-  const payload = buildStudioRunGenerationManifestPayload(args.manifestInput);
-  const manifest = buildStudioRunGenerationManifest(payload);
-  const serialized = `${JSON.stringify(manifest, null, 2)}\n`;
-  await mkdir(dirname(paths.generationManifestPath), { recursive: true });
-  await writeFile(paths.generationManifestPath, serialized, {
-    encoding: "utf8",
-    flag: "wx",
-    signal: args.signal,
-  });
+/** Verifies that evidence also belongs to the request directory supplied by the reader. */
+export function parseStudioRunManifestFile(
+  text: string,
+  requestId: string
+): StudioRunGenerationManifest {
+  const manifest = parseStudioRunGenerationManifest(JSON.parse(text));
+  if (requestId !== manifest.payload.requestId) {
+    throw new Error("The generation manifest belongs to a different request workspace.");
+  }
+  return manifest;
+}
+
+/** Capture the immutable manifest and its persisted bytes before the first filesystem await. */
+export function prepareStudioRunManifestFile(input: StudioRunGenerationManifestInput) {
+  const manifest = buildStudioRunGenerationManifest(buildStudioRunGenerationManifestPayload(input));
   return {
-    path: paths.generationManifestPath,
-    generationManifestDigest: manifest.generationManifestDigest,
-    runArtifactId: manifest.payload.runArtifactId,
-    correlation: runCorrelationForManifest(manifest),
+    text: `${JSON.stringify(manifest, null, 2)}\n`,
+    reference: {
+      runArtifactId: manifest.payload.runArtifactId,
+      generationManifestDigest: manifest.generationManifestDigest,
+      correlation: runCorrelationForManifest(manifest),
+    },
   };
-}
-
-function sha256Hex(input: string): string {
-  return createHash("sha256").update(input, "utf8").digest("hex");
 }
 
 function canonicalize(value: unknown): unknown {

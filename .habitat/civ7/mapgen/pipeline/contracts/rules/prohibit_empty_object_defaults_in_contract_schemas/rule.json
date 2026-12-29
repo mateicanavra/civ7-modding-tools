@@ -20,9 +20,9 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "plugins/mod/map/*/src/domain/**/ops/**/contract.ts",
-        "plugins/mod/map/*/src/domain/**/ops/**/*.contract.ts",
-        "plugins/mod/map/*/src/recipes/*/stages/**/steps/*/config.ts"
+        "packages/swooper-physics/src/domain/**/ops/**/contract.ts",
+        "packages/swooper-physics/src/domain/**/ops/**/*.contract.ts",
+        "packages/swooper-physics/src/recipes/*/stages/**/steps/*/config.ts"
       ]
     }
   ],
@@ -38,7 +38,7 @@
     "patternName": "prohibit_empty_object_defaults_in_contract_schemas",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

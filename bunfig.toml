@@ -10,5 +10,4 @@ minimumReleaseAgeExcludes = [
   "@orpc/client",
   "@orpc/contract",
   "@orpc/server",
-  "effect-orpc",
 ]

@@ -2,7 +2,7 @@ schemaVersion = 1
 
 [[scopes]]
 name = "mapgen-domain-root-models"
-root = "plugins/mod/map/*/src/domain/!(*.*)/model"
+root = "packages/swooper-physics/src/domain/!(*.*)/model"
 kind = "directory"
 mode = "closed"
 allowEmpty = true
@@ -14,7 +14,7 @@ allowed = [
 
 [[scopes]]
 name = "mapgen-domain-module-models"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules/!(*.*)/model"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules/!(*.*)/model"
 kind = "directory"
 mode = "closed"
 allowEmpty = true
@@ -26,7 +26,7 @@ allowed = [
 
 [[scopes]]
 name = "mapgen-domain-root-model-rules"
-root = "plugins/mod/map/*/src/domain/!(*.*)/model/rules"
+root = "packages/swooper-physics/src/domain/!(*.*)/model/rules"
 kind = "directory"
 mode = "closed"
 allowEmpty = true
@@ -44,7 +44,7 @@ forbidden = [
 
 [[scopes]]
 name = "mapgen-domain-module-model-rules"
-root = "plugins/mod/map/*/src/domain/!(*.*)/modules/!(*.*)/model/rules"
+root = "packages/swooper-physics/src/domain/!(*.*)/modules/!(*.*)/model/rules"
 kind = "directory"
 mode = "closed"
 allowEmpty = true

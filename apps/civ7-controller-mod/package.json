@@ -1,0 +1,14 @@
+{
+  "name": "@civ7/controller-mod",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@civ7/api": "workspace:*",
+    "@civ7/controller": "workspace:*",
+    "@civ7/controller-wire": "workspace:*",
+    "@civ7/mod-format": "workspace:*",
+    "@orpc/server": "2.0.0-beta.54",
+    "esbuild": "0.28.1"
+  }
+}

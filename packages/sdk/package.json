@@ -17,21 +17,22 @@
     "dist"
   ],
   "scripts": {
-    "build": "rimraf dist && tsup --config tsup.config.ts",
+    "build": "rimraf dist && tsup --config src/tools/tsup.config.ts",
     "check:test": "tsc -p test/tsconfig.json --noEmit",
-    "check:tools": "tsc -p tsconfig.tools.json --noEmit",
+    "check:tools": "tsc -p src/tools/tsconfig.json --noEmit",
     "clean": "rimraf dist",
-    "dev": "rimraf dist && tsup --config tsup.config.ts --watch",
+    "dev": "rimraf dist && tsup --config src/tools/tsup.config.ts --watch",
     "prepublishOnly": "node -e \"\"",
     "test": "vitest run --project sdk",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@types/jstoxml": "^5.0.0",
     "jstoxml": "^7.0.1",
     "lodash-es": "^4.17.23"
   },
   "devDependencies": {
-    "@types/jstoxml": "^5.0.0"
+    "fast-xml-parser": "^5.3.3"
   },
   "engines": {
     "node": "26.15.1"

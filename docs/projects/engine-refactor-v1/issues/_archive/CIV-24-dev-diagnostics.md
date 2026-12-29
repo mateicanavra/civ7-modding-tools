@@ -78,7 +78,7 @@ grep -r "base-standard" packages/mapgen-core/src/dev/ && echo "FAIL" || echo "PA
 
 - **Blocked by**: CIV-19 (needs adapter biomes/features methods for summaries)
 - **Related to**: CIV-23 (integration tests may want dev logging)
-- **Reference**: `docs/projects/engine-refactor-v1/resources/_archive/original-mod-swooper-maps-js/bootstrap/dev.js`
+- **Reference**: `a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/bootstrap/dev.js`
 
 ### Scope Notes
 

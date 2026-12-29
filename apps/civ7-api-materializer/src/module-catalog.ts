@@ -47,9 +47,7 @@ export interface CompiledImportBarrelModule {
 }
 
 export type DeclarationModule =
-  | EmbeddedDeclarationModule
-  | CompiledBarrelModule
-  | CompiledImportBarrelModule;
+  EmbeddedDeclarationModule | CompiledBarrelModule | CompiledImportBarrelModule;
 
 interface SolidTypeEvidence {
   readonly packageName: "solid-js";

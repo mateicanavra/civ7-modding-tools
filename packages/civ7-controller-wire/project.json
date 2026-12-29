@@ -1,0 +1,49 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-controller-wire",
+  "tags": ["role:controller-wire", "runtime:civ7-v8"],
+  "targets": {
+    "build": {
+      "command": "tsc -p tsconfig.json",
+      "options": {
+        "cwd": "packages/civ7-controller-wire"
+      },
+      "dependsOn": ["^build"],
+      "outputs": ["{projectRoot}/dist/**"]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json --noEmit",
+      "options": {
+        "cwd": "packages/civ7-controller-wire"
+      },
+      "dependsOn": ["^build"]
+    },
+    "check:contract": {
+      "command": "tsc --ignoreConfig --types node --strict --skipLibCheck --noEmit --module NodeNext --target ES2022 test/contract/public-surface.typecheck.ts",
+      "options": {
+        "cwd": "packages/civ7-controller-wire"
+      },
+      "dependsOn": ["build"]
+    },
+    "check:test": {
+      "command": "tsc --ignoreConfig --types node --strict --skipLibCheck --noEmit --module NodeNext --target ES2022 test/semantics/codec.test.ts",
+      "options": {
+        "cwd": "packages/civ7-controller-wire"
+      },
+      "dependsOn": ["build"]
+    },
+    "test": {
+      "command": "node --experimental-strip-types --test test/semantics/codec.test.ts",
+      "options": {
+        "cwd": "packages/civ7-controller-wire"
+      },
+      "dependsOn": ["build"]
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:contract", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

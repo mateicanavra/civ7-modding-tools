@@ -4,6 +4,8 @@
 
 - `contract.ts` owns provider-neutral named-state execution, lifecycle status,
   and typed failure vocabulary for one ready Civ7 Tuner session.
+- `@civ7/tuner/runtime` owns the shared process resource identity. Import
+  its descriptor for both requirements and provider selection.
 - `providers/` contains concrete acquisition and release mechanics.
 
 ## Boundary

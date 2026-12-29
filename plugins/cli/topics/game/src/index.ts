@@ -1,1 +1,68 @@
-export {};
+import type { Civ7LocalClient } from "@civ7/local-api/client";
+import type { Play } from "@civ7/play/client";
+import { defineCliTopicPlugin } from "@habitat-ai/sdk/plugins/cli";
+import autoplay from "./commands/game/autoplay.js";
+import health from "./commands/game/health.js";
+import localData from "./commands/game/local-data/inspect.js";
+import grid from "./commands/game/map/grid.js";
+import visibility from "./commands/game/map/visibility.js";
+import current from "./commands/game/operations/current.js";
+import endTurn from "./commands/game/play/end-turn.js";
+import notifications from "./commands/game/play/notifications/list.js";
+import priorities from "./commands/game/play/priorities.js";
+import readyCity from "./commands/game/play/ready-city.js";
+import rehydrate from "./commands/game/play/rehydrate.js";
+import topics from "./commands/game/play/topics.js";
+import movePreview from "./commands/game/play/unit/move-preview.js";
+import readyUnit from "./commands/game/play/unit/ready.js";
+import status from "./commands/game/status.js";
+import watch from "./commands/game/watch.js";
+import {
+  connection,
+  type Endpoint,
+  gameServices,
+  type Identify,
+  type Observe,
+} from "./services.js";
+
+type Inputs = {
+  play: Play;
+  identify: Identify;
+  observe: Observe;
+  endpoint: Endpoint;
+  appendObservation: Parameters<typeof watch>[1];
+  localApi: () => Promise<Pick<Civ7LocalClient, "autoplay" | "operations">>;
+};
+
+export function gameTopic({
+  play,
+  identify,
+  observe,
+  endpoint,
+  localApi,
+  appendObservation,
+}: Inputs) {
+  return defineCliTopicPlugin({
+    capability: "game",
+    services: gameServices(play),
+    resourceRequirements: [connection],
+    commands: [
+      autoplay(localApi),
+      current(localApi),
+      health(endpoint, observe),
+      status(observe),
+      watch(identify, appendObservation),
+      localData,
+      grid(identify),
+      visibility(identify),
+      topics,
+      endTurn(identify),
+      notifications(identify),
+      priorities(identify),
+      readyCity(identify),
+      rehydrate(identify),
+      movePreview(identify),
+      readyUnit(identify),
+    ],
+  });
+}

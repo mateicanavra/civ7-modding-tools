@@ -53,6 +53,7 @@ packages/
   civ7-api/                    generated official API authority
   civ7-map-policy/             generated map policy
   mapgen-*/ sdk/               portable authoring and execution substrate
+  swooper-physics/             portable Swooper product definition
   civ7-mod-install/            pure planning, validation, digest, receipt data
 
 resources/
@@ -68,13 +69,12 @@ services/
 
 plugins/
   mod/ui/civ7-controller/      portable controller mod definition
-  mod/map/swooper-physics/     portable Swooper product definition
   cli/topics/.../              command projections
   server/api/mapgen-studio/    Studio caller contract and projection
 
 apps/
   mods/ui/civ7-controller/     controller bundle, install, loader and live proof
-  mods/map/swooper-physics/    Swooper Civ7 realization
+  swooper-physics-map-mod/     Swooper Civ7 realization
   cli/                         local composition and command host
   mapgen-studio/               browser, API, providers and run composition
 ```

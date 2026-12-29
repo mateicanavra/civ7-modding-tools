@@ -31,8 +31,8 @@ module contracts and executable routers.
 
 **Ground truth anchors**
 - `docs/system/libs/mapgen/architecture.md` (section “Causal spine”, “Foundation” summary)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/contract.ts`
-- `plugins/mod/map/swooper-physics/src/domain/foundation/router.ts`
+- `packages/swooper-physics/src/domain/foundation/contract.ts`
+- `packages/swooper-physics/src/domain/foundation/router.ts`
 
 ## Target Architecture (Truth vs Projection)
 
@@ -45,8 +45,8 @@ FOUNDATION is **mesh-first**: the canonical domain model is authored and compute
 
 **Ground truth anchors**
 - `docs/system/libs/mapgen/architecture.md` (section “Modeling posture: mesh-first (not tile-first)”)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/contract.ts` (`ComputePlatesTensorsContract`, output field description for `tileToCellIndex`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `tileToCellIndex` construction)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/contract.ts` (`ComputePlatesTensorsContract`, output field description for `tileToCellIndex`)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `tileToCellIndex` construction)
 
 ## Contract
 
@@ -57,9 +57,9 @@ FOUNDATION does not require upstream domain artifacts. It requires only:
 - **a deterministic seed source** (steps derive per-op `rngSeed` and pass it as pure data to ops)
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/mantle/steps/mesh/step.ts` (`ctxRandom`, `ctxRandomLabel`, `context.setup.dimensions`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/mantle/steps/mesh/step.ts` (`ctxRandom`, `ctxRandomLabel`, `context.setup.dimensions`)
 - `packages/mapgen-core/src/core/map-setup.ts` (`admitMapSetup`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/contract.ts` (`ComputeMeshContract.input`)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/contract.ts` (`ComputeMeshContract.input`)
 
 ### Model vocabulary ownership
 
@@ -78,8 +78,8 @@ Foundation keeps vocabulary at its lowest common semantic owner:
   are not promoted into a model directory for convenience.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/model/policy/crust-buoyancy.ts`
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/model/atoms/tectonic-event.schema.ts`
+- `packages/swooper-physics/src/domain/foundation/model/policy/crust-buoyancy.ts`
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/model/atoms/tectonic-event.schema.ts`
 
 ### Provides (artifacts)
 
@@ -107,13 +107,13 @@ runtime and diagnostic ids use the `artifact:*` namespace.
 - `artifact:foundation.plateTopology`
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/*/artifacts/index.ts` (the six producing-module artifact catalogs)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/mantle/steps/mesh/config.ts` (`config.provides`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/steps/crust/config.ts` (`config.requires/provides`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/steps/plate-graph/config.ts` (`config.requires/provides`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/config.ts` (`config.requires/provides`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/projection/steps/projection/config.ts` (`config.requires/provides`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/projection/steps/plate-topology/config.ts` (`config.requires/provides`)
+- `packages/swooper-physics/src/domain/foundation/modules/*/artifacts/index.ts` (the six producing-module artifact catalogs)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/mantle/steps/mesh/config.ts` (`config.provides`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/steps/crust/config.ts` (`config.requires/provides`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/steps/plate-graph/config.ts` (`config.requires/provides`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/config.ts` (`config.requires/provides`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/projection/steps/projection/config.ts` (`config.requires/provides`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/projection/steps/plate-topology/config.ts` (`config.requires/provides`)
 
 ### Value domains (enums / ranges)
 
@@ -143,9 +143,9 @@ Shape highlights:
 - `bbox`: mesh-space bounding box
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/artifacts/mesh.artifact.ts` (`artifact.schema`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/contract.ts` (`ComputeMeshContract`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`computeMesh`, call to `buildDelaunayMesh`)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/artifacts/mesh.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/contract.ts` (`ComputeMeshContract`)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`computeMesh`, call to `buildDelaunayMesh`)
 - `packages/mapgen-core/src/lib/mesh/delaunay.ts` (`buildDelaunayMesh`, `DelaunayMesh`)
 
 ### `artifact:foundation.mantlePotential` (truth; mesh space)
@@ -159,7 +159,7 @@ Shape highlights:
 
 **Ground truth anchors**
 - `docs/projects/pipeline-realism/resources/spec/sections/mantle-forcing.md` (schema + derivation rules)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mantle/artifacts/mantle-potential.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/mantle/artifacts/mantle-potential.artifact.ts` (`artifact.schema`)
 
 ### `artifact:foundation.mantleForcing` (truth; mesh space)
 
@@ -174,7 +174,7 @@ Shape highlights:
 
 **Ground truth anchors**
 - `docs/projects/pipeline-realism/resources/spec/sections/mantle-forcing.md` (schema + derivation rules)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mantle/artifacts/mantle-forcing.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/mantle/artifacts/mantle-forcing.artifact.ts` (`artifact.schema`)
 
 ### `artifact:foundation.initialCrust` (initial truth; mesh space)
 
@@ -187,9 +187,9 @@ state at different causal vintages. Their artifact identities and publication po
 distinct; consumers must request the vintage they actually require.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-crust/contract.ts` (`ComputeCrustContract`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/steps/crust/step.ts` (t0 publication)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/initial-crust.artifact.ts` (`artifact.schema`, artifact identity)
+- `packages/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-crust/contract.ts` (`ComputeCrustContract`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/steps/crust/step.ts` (t0 publication)
+- `packages/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/initial-crust.artifact.ts` (`artifact.schema`, artifact identity)
 
 ### `artifact:foundation.crust` (evolved truth; mesh space)
 
@@ -210,9 +210,9 @@ Derived drivers (all per mesh cell):
 - `strength` (f32): `0..1` lithospheric strength proxy
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/orogeny/ops/compute-crust-evolution/contract.ts` (`ComputeCrustEvolutionContract`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/orogeny/steps/crust-evolution/step.ts` (evolved publication)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/orogeny/artifacts/crust.artifact.ts` (`artifact.schema`, artifact identity)
+- `packages/swooper-physics/src/domain/foundation/modules/orogeny/ops/compute-crust-evolution/contract.ts` (`ComputeCrustEvolutionContract`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/orogeny/steps/crust-evolution/step.ts` (evolved publication)
+- `packages/swooper-physics/src/domain/foundation/modules/orogeny/artifacts/crust.artifact.ts` (`artifact.schema`, artifact identity)
 
 ### `artifact:foundation.plateMotion` (truth; mesh space)
 
@@ -230,7 +230,7 @@ Mapping notes:
 
 **Ground truth anchors**
 - `docs/projects/pipeline-realism/resources/spec/sections/plate-motion.md` (schema + derivation rules)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/plate-motion.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/plate-motion.artifact.ts` (`artifact.schema`)
 
 ### `artifact:foundation.plateGraph` (truth; mesh space)
 
@@ -241,9 +241,9 @@ Shape highlights:
 - `plates[]`: per-plate metadata (`role`, `kind`, `seedX/Y`)
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/plate-graph.artifact.ts` (`artifact.schema`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/contract.ts` (`ComputePlateGraphContract`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/index.ts` (`computePlateGraph`, polar caps/microplates handling)
+- `packages/swooper-physics/src/domain/foundation/modules/lithosphere/artifacts/plate-graph.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/contract.ts` (`ComputePlateGraphContract`)
+- `packages/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/index.ts` (`computePlateGraph`, polar caps/microplates handling)
 
 ### `artifact:foundation.tectonicSegments` (truth; mesh space)
 
@@ -256,9 +256,9 @@ Key fields:
 - drift direction: `driftU`, `driftV` (i8; `-127..127`) used by history drift
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/tectonic-segments.artifact.ts` (`artifact.schema`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-segments/contract.ts` (`ComputeTectonicSegmentsContract`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-segments/index.ts` (`computeTectonicSegments`, `boundaryRegimeFromIntensities`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/tectonic-segments.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-segments/contract.ts` (`ComputeTectonicSegmentsContract`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-segments/index.ts` (`computeTectonicSegments`, `boundaryRegimeFromIntensities`)
 
 ### `artifact:foundation.tectonicHistory` (truth; mesh space)
 
@@ -272,10 +272,10 @@ Key fields:
 - rollups: `upliftTotal`, `fractureTotal`, `volcanismTotal`, `upliftRecentFraction`, `lastActiveEra`
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/tectonic-history.artifact.ts` (`artifact.schema`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-history-rollups/contract.ts` (`ComputeTectonicHistoryRollupsContract`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-history-rollups/index.ts` (`computeTectonicHistoryRollups`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/step.ts` (`historyResult` publication)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/tectonic-history.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-history-rollups/contract.ts` (`ComputeTectonicHistoryRollupsContract`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-history-rollups/index.ts` (`computeTectonicHistoryRollups`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/step.ts` (`historyResult` publication)
 
 ### `artifact:foundation.tectonicProvenance` (truth; mesh space)
 
@@ -287,7 +287,7 @@ Shape highlights:
 
 **Ground truth anchors**
 - `docs/projects/pipeline-realism/resources/spec/sections/history-and-provenance.md` (schema + invariants)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/tectonic-provenance.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/tectonic-provenance.artifact.ts` (`artifact.schema`)
 
 ### `artifact:foundation.tectonics` (truth; mesh space)
 
@@ -299,10 +299,10 @@ Key fields (all u8 per mesh cell; `0..255`):
 - `cumulativeUplift`
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/current-tectonics.artifact.ts` (`artifact.schema`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonics-current/contract.ts` (`ComputeTectonicsCurrentContract`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonics-current/index.ts` (`computeTectonicsCurrent`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `baseUplift = tectonics.cumulativeUplift ?? tectonics.upliftPotential`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/artifacts/current-tectonics.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonics-current/contract.ts` (`ComputeTectonicsCurrentContract`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonics-current/index.ts` (`computeTectonicsCurrent`)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `baseUplift = tectonics.cumulativeUplift ?? tectonics.upliftPotential`)
 
 ### `artifact:foundation.crustTiles` (projection; tile space)
 
@@ -310,8 +310,8 @@ Per-tile crust drivers sampled via the projection op's invocation-local
 `tileToCellIndex` cross-walk.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/artifacts/crust-tiles.artifact.ts` (`artifact.schema`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (crust sampling loop)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/artifacts/crust-tiles.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (crust sampling loop)
 
 ### `artifact:foundation.tectonicHistoryTiles` (projection; tile space)
 
@@ -324,7 +324,7 @@ Shape highlights:
 **Ground truth anchors**
 - `docs/projects/pipeline-realism/resources/spec/sections/morphology-contract.md` (tile contract)
 - `docs/projects/pipeline-realism/resources/spec/sections/history-and-provenance.md` (mesh truth → projection posture)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/artifacts/tectonic-history-tiles.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/artifacts/tectonic-history-tiles.artifact.ts` (`artifact.schema`)
 
 ### `artifact:foundation.tectonicProvenanceTiles` (projection; tile space)
 
@@ -338,7 +338,7 @@ Shape highlights:
 **Ground truth anchors**
 - `docs/projects/pipeline-realism/resources/spec/sections/morphology-contract.md` (tile contract)
 - `docs/projects/pipeline-realism/resources/spec/sections/history-and-provenance.md` (mesh truth → projection posture)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/artifacts/tectonic-provenance-tiles.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/artifacts/tectonic-provenance-tiles.artifact.ts` (`artifact.schema`)
 
 ### `artifact:foundation.plates` (projection; tile space)
 
@@ -353,17 +353,17 @@ Key fields (per tile):
 - `movementU`, `movementV`, `rotation` (i8; `-127..127`) scaled from plate kinematics
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/artifacts/plates.artifact.ts` (`artifact.schema`, identity, and complete validator)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `boundaryCloseness`, `tectonicStress`, motion scaling)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/artifacts/plates.artifact.ts` (`artifact.schema`, identity, and complete validator)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `boundaryCloseness`, `tectonicStress`, motion scaling)
 
 ### `artifact:foundation.plateTopology` (derived; currently tile-derived)
 
 Plate adjacency + centroid/area derived from the tile-space `foundation.plates.id` field.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/artifacts/plate-topology.artifact.ts` (`artifact.schema`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/contract.ts` (`ComputePlateTopologyContract`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/strategies/wrapped-hex-adjacency/index.ts` (wrapped-hex-adjacency implementation)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/artifacts/plate-topology.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/contract.ts` (`ComputePlateTopologyContract`)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/strategies/wrapped-hex-adjacency/index.ts` (wrapped-hex-adjacency implementation)
 - `packages/mapgen-core/src/lib/plates/topology.ts` (`buildPlateTopology`) (see `@swooper/mapgen-core/lib/plates` re-export)
 
 ## Operations
@@ -397,11 +397,11 @@ FOUNDATION ops are the domain’s compute units. The standard recipe wires them 
 Legacy `foundation/compute-tectonic-history` used to act as a monolithic history + tectonics op. It has been removed so the `tectonics` step bonds only to the focused ops above; do not reintroduce an aggregate compatibility op.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/contract.ts` (aggregate contract composed from six direct modules)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/router.ts` (aggregate executable router)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/*/contract.ts` (module contracts directly composing leaf operation contracts)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/*/router.ts` (module routers directly binding leaf implementations)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/*/ops/*/contract.ts` (`defineOp` contracts listed above)
+- `packages/swooper-physics/src/domain/foundation/contract.ts` (aggregate contract composed from six direct modules)
+- `packages/swooper-physics/src/domain/foundation/router.ts` (aggregate executable router)
+- `packages/swooper-physics/src/domain/foundation/modules/*/contract.ts` (module contracts directly composing leaf operation contracts)
+- `packages/swooper-physics/src/domain/foundation/modules/*/router.ts` (module routers directly binding leaf implementations)
+- `packages/swooper-physics/src/domain/foundation/modules/*/ops/*/contract.ts` (`defineOp` contracts listed above)
 
 ## Knobs & Normalization
 
@@ -422,13 +422,13 @@ operation envelopes in `foundation-mantle` and `foundation-lithosphere`; it is
 not a shared stage knob or a second stage-owned schema.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/tectonics/index.ts` (`FoundationPlateActivityKnobSchema`, `knobsSchema` ownership)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/step.ts` (`normalize` applying `plateActivity` to `computeEraTectonicFields.orogenyActivityGain`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/model/policy/plate-activity.ts` (`applyPlateActivityOrogenyGain`)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/projection/index.ts` (configurationless projection ownership)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/mantle/steps/mesh/config.ts` and `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/steps/plate-graph/config.ts` (operation-derived plate-count authoring)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`normalize` clamping authored `plateCount`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/index.ts` (`normalize` clamping authored `plateCount`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/tectonics/index.ts` (`FoundationPlateActivityKnobSchema`, `knobsSchema` ownership)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/step.ts` (`normalize` applying `plateActivity` to `computeEraTectonicFields.orogenyActivityGain`)
+- `packages/swooper-physics/src/domain/foundation/modules/tectonics/model/policy/plate-activity.ts` (`applyPlateActivityOrogenyGain`)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/projection/index.ts` (configurationless projection ownership)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/mantle/steps/mesh/config.ts` and `packages/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/steps/plate-graph/config.ts` (operation-derived plate-count authoring)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`normalize` clamping authored `plateCount`)
+- `packages/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/index.ts` (`normalize` clamping authored `plateCount`)
 
 ### Setup-owned dimensions
 
@@ -439,8 +439,8 @@ normalizers do not validate dimensions or derive map-size policy. They only
 clamp authored `plateCount` to the operation minimum.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`normalize` in the sole semantic strategy)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/index.ts` (`normalize` in the sole semantic strategy)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`normalize` in the sole semantic strategy)
+- `packages/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/index.ts` (`normalize` in the sole semantic strategy)
 - `packages/mapgen-core/src/core/map-setup.ts` (`admitMapSetup`)
 
 ## Current Mapping (Standard Recipe)
@@ -474,14 +474,14 @@ single `computePlateMotion` envelope: it publishes the current plate-motion
 vintage, then reuses the same operation config for each historical era.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/mantle/index.ts` (`createStage`, mantle steps, operation-derived configuration)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/index.ts` (`createStage`, crust + plate-graph steps, operation-derived configuration)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/tectonics/index.ts` (`createStage`, `plateActivity` knob, tectonics step)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/step.ts` (single plate-motion config, current-motion publication, era recomputation, and activity normalization)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/orogeny/index.ts` (`createStage`, crust-evolution)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/projection/index.ts` (`createStage`, projection + plate-topology, inferred configurationless surface)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/artifacts/index.ts` and `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/viz.ts` (representative module-owned artifact catalog plus recipe visualization helpers)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/contract-manifest.ts` (`standardStageContractManifest` canonical stage and step order)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/mantle/index.ts` (`createStage`, mantle steps, operation-derived configuration)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/index.ts` (`createStage`, crust + plate-graph steps, operation-derived configuration)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/tectonics/index.ts` (`createStage`, `plateActivity` knob, tectonics step)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/step.ts` (single plate-motion config, current-motion publication, era recomputation, and activity normalization)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/orogeny/index.ts` (`createStage`, crust-evolution)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/projection/index.ts` (`createStage`, projection + plate-topology, inferred configurationless surface)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/artifacts/index.ts` and `packages/swooper-physics/src/recipes/standard/stages/foundation/viz.ts` (representative module-owned artifact catalog plus recipe visualization helpers)
+- `packages/swooper-physics/src/recipes/standard/contract-manifest.ts` (`standardStageContractManifest` canonical stage and step order)
 
 ### Downstream consumption (today)
 
@@ -489,8 +489,8 @@ Downstream domains in the standard recipe primarily consume **tile projections**
 - Morphology reads `artifact:foundation.plates` and `artifact:foundation.crustTiles`
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/morphology/coasts/steps/landmass-plates/step.ts` (reading projected Foundation crust, history, and provenance evidence)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/morphology/features/steps/volcanoes/step.ts` (`deps.artifacts.plates.read`)
+- `packages/swooper-physics/src/recipes/standard/stages/morphology/coasts/steps/landmass-plates/step.ts` (reading projected Foundation crust, history, and provenance evidence)
+- `packages/swooper-physics/src/recipes/standard/stages/morphology/features/steps/volcanoes/step.ts` (`deps.artifacts.plates.read`)
 
 ### Drift notes (target vs current)
 
@@ -499,8 +499,8 @@ This is the minimal drift worth calling out in a domain reference:
 - **Tectonic history is not consumed cross-domain today**, even though it exists as a truth artifact.
 
 **Ground truth anchors**
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/strategies/wrapped-hex-adjacency/index.ts` (`buildPlateTopology` delegation)
-- `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/step.ts` (publishes history; no downstream reads in standard recipe)
+- `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/strategies/wrapped-hex-adjacency/index.ts` (`buildPlateTopology` delegation)
+- `packages/swooper-physics/src/recipes/standard/stages/foundation/tectonics/steps/tectonics/step.ts` (publishes history; no downstream reads in standard recipe)
 
 ## Open Questions
 
@@ -512,36 +512,36 @@ Marking these explicitly avoids “silent drift” in canonical docs.
 ## Ground truth anchors
 
 This section is a navigation aid: concrete file paths that back the contract claims in this domain reference.
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/artifacts/mesh.artifact.ts` (`artifact.schema`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/contract.ts` (`ComputeMeshContract`)
-- `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`computeMesh`, call to `buildDelaunayMesh`)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/artifacts/mesh.artifact.ts` (`artifact.schema`)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/contract.ts` (`ComputeMeshContract`)
+- `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`computeMesh`, call to `buildDelaunayMesh`)
 - `packages/mapgen-core/src/lib/mesh/delaunay.ts` (`buildDelaunayMesh`, `DelaunayMesh`)
 
 This page contains many inline “Ground truth anchors” callouts. This section collects the canonical entrypoints:
 
-- Domain contract + executable router: `plugins/mod/map/swooper-physics/src/domain/foundation/contract.ts`, `plugins/mod/map/swooper-physics/src/domain/foundation/router.ts`
-- Standard recipe stage definitions (five sibling stages): `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/mantle/index.ts`, `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/index.ts`, `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/tectonics/index.ts`, `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/orogeny/index.ts`, and `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/projection/index.ts`; canonical stage/step ordering: `plugins/mod/map/swooper-physics/src/recipes/standard/contract-manifest.ts`
-- Foundation artifact authority catalogs start at `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/artifacts/index.ts`; each producing module owns the same local artifact-catalog surface.
+- Domain contract + executable router: `packages/swooper-physics/src/domain/foundation/contract.ts`, `packages/swooper-physics/src/domain/foundation/router.ts`
+- Standard recipe stage definitions (five sibling stages): `packages/swooper-physics/src/recipes/standard/stages/foundation/mantle/index.ts`, `packages/swooper-physics/src/recipes/standard/stages/foundation/lithosphere/index.ts`, `packages/swooper-physics/src/recipes/standard/stages/foundation/tectonics/index.ts`, `packages/swooper-physics/src/recipes/standard/stages/foundation/orogeny/index.ts`, and `packages/swooper-physics/src/recipes/standard/stages/foundation/projection/index.ts`; canonical stage/step ordering: `packages/swooper-physics/src/recipes/standard/contract-manifest.ts`
+- Foundation artifact authority catalogs start at `packages/swooper-physics/src/domain/foundation/modules/mesh/artifacts/index.ts`; each producing module owns the same local artifact-catalog surface.
 
 - Mesh construction (truth root):
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/artifacts/mesh.artifact.ts` (`artifact.schema`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/contract.ts` (`ComputeMeshContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`computeMesh`)
+  - `packages/swooper-physics/src/domain/foundation/modules/mesh/artifacts/mesh.artifact.ts` (`artifact.schema`)
+  - `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/contract.ts` (`ComputeMeshContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/index.ts` (`computeMesh`)
   - `packages/mapgen-core/src/lib/mesh/delaunay.ts` (`buildDelaunayMesh`, `DelaunayMesh`)
 
 - Plates + tectonics (truth + projection):
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/contract.ts` (`ComputePlateGraphContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-segments/contract.ts` (`ComputeTectonicSegmentsContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-era-plate-membership/contract.ts` (`ComputeEraPlateMembershipContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-segment-events/contract.ts` (`ComputeSegmentEventsContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-hotspot-events/contract.ts` (`ComputeHotspotEventsContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-era-tectonic-fields/contract.ts` (`ComputeEraTectonicFieldsContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-history-rollups/contract.ts` (`ComputeTectonicHistoryRollupsContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonics-current/contract.ts` (`ComputeTectonicsCurrentContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tracer-advection/contract.ts` (`ComputeTracerAdvectionContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-provenance/contract.ts` (`ComputeTectonicProvenanceContract`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/contract.ts` (`ComputePlatesTensorsContract`, `tileToCellIndex`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `tileToCellIndex`)
-  - `plugins/mod/map/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/contract.ts` (`ComputePlateTopologyContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/lithosphere/ops/compute-plate-graph/contract.ts` (`ComputePlateGraphContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-segments/contract.ts` (`ComputeTectonicSegmentsContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-era-plate-membership/contract.ts` (`ComputeEraPlateMembershipContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-segment-events/contract.ts` (`ComputeSegmentEventsContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-hotspot-events/contract.ts` (`ComputeHotspotEventsContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-era-tectonic-fields/contract.ts` (`ComputeEraTectonicFieldsContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-history-rollups/contract.ts` (`ComputeTectonicHistoryRollupsContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonics-current/contract.ts` (`ComputeTectonicsCurrentContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tracer-advection/contract.ts` (`ComputeTracerAdvectionContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/tectonics/ops/compute-tectonic-provenance/contract.ts` (`ComputeTectonicProvenanceContract`)
+  - `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/contract.ts` (`ComputePlatesTensorsContract`, `tileToCellIndex`)
+  - `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `tileToCellIndex`)
+  - `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plate-topology/contract.ts` (`ComputePlateTopologyContract`)
 
 - Policy (truth vs projection posture): `docs/system/libs/mapgen/policies/TRUTH-VS-PROJECTION.md`

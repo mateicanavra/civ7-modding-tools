@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "civ7-cli"
+ownerProject = "civ7-cli"
+blueprint = "app"
+blueprintVersion = 2
+
+[roots]
+project = "apps/cli"
+
+[selections]

@@ -22,15 +22,16 @@ import {
   UnitBuilder,
   YIELD,
 } from "@mateicanavra/civ7-sdk";
+import { exampleAsset } from "./asset.js";
 
-let mod = new Mod({
+const mod = new Mod({
   id: "mod-test",
   version: "1",
 });
 
 const civilizationIcon = new ImportFileBuilder({
   actionGroupBundle: ACTION_GROUP_BUNDLE.AGE_ANTIQUITY,
-  content: "../assets/civ-icon.png",
+  content: exampleAsset("civ-icon.png"),
   name: "civ_sym_gondor",
 });
 const civilization = new CivilizationBuilder({
@@ -76,7 +77,7 @@ const civilization = new CivilizationBuilder({
 
 const unitIcon = new ImportFileBuilder({
   actionGroupBundle: ACTION_GROUP_BUNDLE.AGE_ANTIQUITY,
-  content: "../assets/unit-icon.png",
+  content: exampleAsset("unit-icon.png"),
   name: "scout.png",
 });
 

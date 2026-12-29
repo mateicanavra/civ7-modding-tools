@@ -1,0 +1,243 @@
+import { runInGameWorldSettings, setupConfig } from "@civ7/studio-run-workspace/launch-envelope";
+import { mapConfigEnvelopeSchema } from "@swooper/mapgen-config";
+import { type Static, type TSchema, Type } from "typebox";
+
+const closed = { additionalProperties: false } as const;
+const id = Type.String({ pattern: "^(?!\\.{1,2}$)[A-Za-z0-9._:-]{1,191}$" });
+export const Invocation = Type.Object({ actor: Type.String({ pattern: "\\S" }) }, closed);
+export type Invocation = Static<typeof Invocation>;
+export const Empty = Type.Object({}, closed);
+export const Lookup = Type.Object({ requestId: id }, closed);
+export const DiagnosticsLookup = Type.Object({ diagnosticsId: id }, closed);
+const savePayload = {
+  intent: Type.Union([Type.Literal("create"), Type.Literal("current")]),
+  canonicalConfig: mapConfigEnvelopeSchema,
+};
+export const SaveInput = Type.Object({ requestId: id, ...savePayload }, closed);
+export type SaveInput = Static<typeof SaveInput>;
+// ID-only reads support display. Send the original submission before adopting
+// a recovered receipt as the baseline for an edited draft.
+export const SaveLookup = Type.Object(
+  {
+    requestId: id,
+    expected: Type.Optional(Type.Object(savePayload, closed)),
+  },
+  closed
+);
+export type SaveLookup = Static<typeof SaveLookup>;
+const seed = Type.Union([
+  Type.Integer({ minimum: -2147483648, maximum: 2147483647 }),
+  Type.String({ pattern: "^-?[0-9]{1,10}$" }),
+]);
+export const RunInput = Type.Object(
+  {
+    canonicalConfig: mapConfigEnvelopeSchema,
+    seed,
+    gameSeed: seed,
+    worldSettings: runInGameWorldSettings,
+    setupConfig,
+  },
+  closed
+);
+export type RunInput = Static<typeof RunInput>;
+
+const recoveryActions = Type.Array(
+  Type.Union([
+    Type.Literal("retry-status"),
+    Type.Literal("edit-config"),
+    Type.Literal("copy-diagnostics"),
+    Type.Literal("inspect-deploy-output"),
+    Type.Literal("check-dev-server"),
+    Type.Literal("retry-run"),
+    Type.Literal("retry-save-deploy"),
+  ])
+);
+const shared = { requestId: id, recoveryActions };
+const failures = [
+  Type.Literal("request-validation"),
+  Type.Literal("ownership"),
+  Type.Literal("dependency-unavailable"),
+  Type.Literal("deployment"),
+  Type.Literal("cleanup"),
+  Type.Literal("internal-defect"),
+] as const;
+const saveCategory = Type.Union([...failures, Type.Literal("save"), Type.Literal("config-exists")]);
+export const Refusal = Type.Object(
+  {
+    requestId: id,
+    beforeWrite: Type.Literal(true),
+    safeFailureCategory: saveCategory,
+    recoveryActions,
+  },
+  closed
+);
+export const SaveReceipt = Type.Union([
+  Type.Object(
+    {
+      requestId: id,
+      ok: Type.Literal(false),
+      status: Type.Literal("uncertain"),
+      phase: Type.Literal("unknown"),
+      safeFailureCategory: Type.Literal("ownership"),
+      recoveryActions: Type.Tuple([Type.Literal("retry-status")]),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...shared,
+      ok: Type.Literal(true),
+      status: Type.Literal("running"),
+      phase: Type.Union([
+        Type.Literal("queued"),
+        Type.Literal("saving"),
+        Type.Literal("deploying"),
+      ]),
+      saved: Type.Optional(Type.Boolean()),
+      deployed: Type.Optional(Type.Boolean()),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...shared,
+      ok: Type.Literal(true),
+      status: Type.Literal("complete"),
+      phase: Type.Literal("complete"),
+      saved: Type.Literal(true),
+      deployed: Type.Literal(true),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...shared,
+      ok: Type.Literal(false),
+      status: Type.Literal("failed"),
+      phase: Type.Literal("failed"),
+      saved: Type.Optional(Type.Boolean()),
+      deployed: Type.Optional(Type.Boolean()),
+      safeFailureCategory: saveCategory,
+    },
+    closed
+  ),
+]);
+export type SaveReceipt = Static<typeof SaveReceipt>;
+const run = { ...shared, diagnosticsId: id };
+const runCategory = Type.Union([
+  ...failures,
+  Type.Literal("artifact-generation"),
+  Type.Literal("runtime-control"),
+  Type.Literal("runtime-observation"),
+  Type.Literal("attribution"),
+  Type.Literal("operation-cancelled"),
+]);
+export const RunReceipt = Type.Union([
+  Type.Object(
+    {
+      ...run,
+      status: Type.Literal("running"),
+      phase: Type.Union([
+        Type.Literal("admitting-config"),
+        Type.Literal("generating-artifacts"),
+        Type.Literal("deploying"),
+        Type.Literal("starting-game"),
+        Type.Literal("observing-runtime"),
+      ]),
+    },
+    closed
+  ),
+  Type.Object(
+    { ...run, status: Type.Literal("completed"), phase: Type.Literal("completed") },
+    closed
+  ),
+  Type.Object(
+    {
+      ...run,
+      status: Type.Literal("cancelled"),
+      phase: Type.Literal("cancelled"),
+      safeFailureCategory: Type.Literal("operation-cancelled"),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...run,
+      status: Type.Literal("failed"),
+      phase: Type.Literal("failed"),
+      safeFailureCategory: runCategory,
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...run,
+      recoveryActions: Type.Array(
+        Type.Union([Type.Literal("copy-diagnostics"), Type.Literal("retry-status")])
+      ),
+      status: Type.Literal("uncertain"),
+      phase: Type.Literal("uncertain"),
+      safeFailureCategory: runCategory,
+    },
+    closed
+  ),
+]);
+export type RunReceipt = Static<typeof RunReceipt>;
+function registry<S extends TSchema>(schema: S) {
+  return Type.Object(
+    { active: Type.Union([schema, Type.Null()]), recent: Type.Array(schema) },
+    closed
+  );
+}
+export const Current = Type.Object(
+  {
+    ok: Type.Literal(true),
+    serverInstanceId: Type.String(),
+    serverStartedAt: Type.String(),
+    observedAt: Type.String(),
+    saveDeploy: registry(SaveReceipt),
+    runInGame: registry(RunReceipt),
+  },
+  closed
+);
+export type Current = Static<typeof Current>;
+
+export const Diagnostics = Type.Union([
+  Type.Object(
+    {
+      ok: Type.Literal(true),
+      diagnostics: Type.Object(
+        {
+          diagnosticsId: id,
+          requestId: id,
+          createdAt: Type.String(),
+          updatedAt: Type.String(),
+          sections: Type.Object(
+            {
+              operation: RunReceipt,
+              dispatch: Type.Optional(
+                Type.Union([
+                  Type.Literal("sent"),
+                  Type.Literal("refused"),
+                  Type.Literal("indeterminate"),
+                ])
+              ),
+            },
+            closed
+          ),
+        },
+        closed
+      ),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ok: Type.Literal(false),
+      diagnosticsId: id,
+      reason: Type.Union([Type.Literal("not-found"), Type.Literal("unavailable")]),
+    },
+    closed
+  ),
+]);
+export type Diagnostics = Static<typeof Diagnostics>;

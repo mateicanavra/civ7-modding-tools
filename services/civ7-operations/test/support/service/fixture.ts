@@ -1,0 +1,342 @@
+import { type Controller, createClient } from "@civ7/play/client";
+import {
+  prepareStudioRunManifestFile,
+  STUDIO_RUN_MAP_ROW_ID,
+  STUDIO_RUN_MAP_SCRIPT_PATH,
+  STUDIO_RUN_MOD_ID,
+} from "@civ7/studio-run-workspace";
+import { createEffectClient } from "@orpc/effect";
+import { Context, Effect } from "effect";
+import {
+  type Client,
+  createClient as createOperationsClient,
+  type OperationsAdapters,
+} from "../../../src/client.js";
+import type { Context as OperationsContext } from "../../../src/service/base.js";
+import { Operations } from "../../../src/service/model/policy/index.js";
+import type {
+  GeneratedRun,
+  InstalledRun,
+  MapRealization,
+  OperationKey,
+  StoredOperation,
+} from "../../../src/service/model/ports/index.js";
+
+type SaveInput = Parameters<Client["saveDeploy"]["start"]>[0];
+type RunInput = Parameters<Client["runInGame"]["start"]>[0];
+
+export const config = {
+  id: "studio-current",
+  name: "Current",
+  description: "Authored map",
+  recipe: "standard",
+  sortIndex: 1,
+  latitudeBounds: { topLatitude: 80, bottomLatitude: -80 },
+  config: { water: 0.42 },
+};
+export const save: SaveInput = { requestId: "save-1", intent: "current", canonicalConfig: config };
+export const run: RunInput = {
+  canonicalConfig: config,
+  seed: "43",
+  gameSeed: "47",
+  worldSettings: { mapSize: "MAPSIZE_STANDARD" },
+  setupConfig: { gameOptions: {}, mapOptions: {}, playerOptions: [{ playerId: 0, options: {} }] },
+};
+
+export function barrier() {
+  let open!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { open, wait };
+}
+export async function until<T>(read: () => Promise<T>, ready: (value: T) => boolean) {
+  for (let i = 0; i < 100; i++) {
+    const value = await read();
+    if (ready(value)) return value;
+    await Bun.sleep(1);
+  }
+  throw new Error("Operation did not settle");
+}
+
+function installation(generated: GeneratedRun): InstalledRun {
+  const {
+    requestId,
+    canonicalConfigDigest,
+    launchEnvelopeDigest,
+    generationManifestDigest,
+    runArtifactId,
+  } = generated.correlation;
+  const script = {
+    path: "script",
+    sha256: "script-hash",
+    sizeBytes: 4,
+    mtimeMs: 0,
+    mtimeIso: "epoch",
+  };
+  const content = {
+    path: "script",
+    markers: [
+      { id: "run-request-id", marker: requestId, present: true },
+      { id: "run-canonical-config-digest", marker: canonicalConfigDigest, present: true },
+      { id: "run-launch-envelope-digest", marker: launchEnvelopeDigest, present: true },
+    ],
+  };
+  return {
+    correlation: generated.correlation,
+    deployedModId: STUDIO_RUN_MOD_ID,
+    deployedModDigest: generated.generatedModDigest,
+    materialization: {
+      canonicalConfigDigest,
+      launchEnvelopeDigest,
+      generationManifestDigest,
+      runArtifactId,
+      mapScript: "{" + STUDIO_RUN_MOD_ID + "}/" + STUDIO_RUN_MAP_SCRIPT_PATH,
+      mapRowId: STUDIO_RUN_MAP_ROW_ID,
+      generatedModRoot: "generated-mod",
+      generatedModDigest: generated.generatedModDigest,
+      generatedModFileCount: 1,
+      localModScript: script,
+      deployedModScript: script,
+      localModScriptContent: content,
+      deployedModScriptContent: content,
+    },
+  };
+}
+
+type FixtureGame = {
+  readonly [K in "turnObserve" | "turnSend" | "autoplayObserve" | "autoplayStart"]: NonNullable<
+    Controller["game"][K]
+  >;
+};
+
+export function fixture() {
+  const disk = new Map<string, StoredOperation>();
+  const id = (key: OperationKey) => key.kind + "/" + key.requestId;
+  const calls: string[] = [];
+  let busy = false;
+  let drain!: () => Promise<void>;
+  const realization: MapRealization = {
+    async prepareSource(input) {
+      calls.push("prepare");
+      return {
+        configId: input.canonicalConfig.id,
+        sourceSha256: "source",
+        async write() {
+          calls.push("write");
+          return "written";
+        },
+        async rollback() {
+          calls.push("rollback");
+          return { restored: true };
+        },
+      };
+    },
+    async deployStable() {
+      calls.push("stable");
+      return { deployed: true };
+    },
+    async writeManifest(input) {
+      calls.push("manifest");
+      const { reference } = prepareStudioRunManifestFile(input);
+      return { ...reference, path: "manifest" };
+    },
+    async generate(manifest) {
+      calls.push("generate");
+      return {
+        correlation: manifest.correlation,
+        generatedModDigest: "tree",
+        generatedModRoot: "generated-mod",
+        generatedModFileCount: 1,
+        async cleanup() {
+          calls.push("cleanup");
+        },
+      };
+    },
+    async deployTemporary(generated) {
+      calls.push("temporary");
+      return installation(generated);
+    },
+  };
+  const host: OperationsAdapters & { observation: NonNullable<OperationsAdapters["observation"]> } =
+    {
+      identity: { serverInstanceId: "server", serverStartedAt: "boot" },
+      target: { game: "game", installation: "mods", source: "repo-a" },
+      allowedActors: ["editor"],
+      onShutdown(stop) {
+        drain = stop;
+      },
+      ownership: {
+        async tryAcquire(_target, key) {
+          calls.push("acquire");
+          if (busy) return { acquired: false };
+          busy = true;
+          return {
+            acquired: true,
+            tryBindInstallation:
+              key.kind === "autoplay"
+                ? null
+                : () => ({
+                    realization: { ...realization },
+                    async release() {},
+                  }),
+            async release() {
+              calls.push("release");
+              busy = false;
+            },
+          };
+        },
+      },
+      records: {
+        async read(key) {
+          return disk.get(id(key)) ?? null;
+        },
+        async list() {
+          return [...disk.values()];
+        },
+        async write(record, revision) {
+          const name = id(record.key);
+          if ((disk.get(name)?.revision ?? null) !== revision) return false;
+          disk.set(name, record);
+          return true;
+        },
+        async remove(key, revision) {
+          if (disk.get(id(key))?.revision !== revision) return false;
+          return disk.delete(id(key));
+        },
+      },
+      observation: {
+        async prepare({ installation }) {
+          const { requestId, canonicalConfigDigest, launchEnvelopeDigest } =
+            installation.correlation;
+          return {
+            async launch() {
+              calls.push("launch");
+              return "sent";
+            },
+            async readSetup() {
+              return {
+                mapScript: installation.materialization.mapScript ?? "",
+                mapSize: "MAPSIZE_STANDARD",
+                mapSeed: 43,
+                gameSeed: 47,
+                rowCount: 4,
+              };
+            },
+            async readRuntime() {
+              return {
+                seed: 43,
+                width: 8,
+                height: 4,
+                plotCount: 32,
+                turn: 1,
+                gameHash: 42,
+                sourceSnapshotId: "game",
+                snapshotHash: "snapshot",
+              };
+            },
+            async readFreshLog() {
+              return {
+                requestId,
+                canonicalConfigDigest,
+                launchEnvelopeDigest,
+                seed: 43,
+                dimensions: { width: 8, height: 4 },
+                evidencePayload: {
+                  ...installation.correlation,
+                  seed: 43,
+                  dimensions: { width: 8, height: 4 },
+                },
+                completionPayload: {
+                  ...installation.correlation,
+                  seed: 43,
+                  dimensions: { width: 8, height: 4 },
+                },
+                matched: [
+                  "[mapgen-evidence]",
+                  requestId,
+                  canonicalConfigDigest,
+                  launchEnvelopeDigest,
+                  "[mapgen-complete]",
+                ],
+              };
+            },
+          };
+        },
+      },
+      async playContext() {
+        calls.push("play");
+        return {
+          target: { realm: "game", boot: "instance", epoch: 1 },
+          permissions: ["read", "autoplay"],
+          playerId: 0,
+        };
+      },
+      publish() {
+        calls.push("event");
+      },
+    };
+  const game: FixtureGame = {
+    turnObserve: () => {
+      throw new Error("Unexpected turn read");
+    },
+    turnSend: () => {
+      throw new Error("Unexpected turn send");
+    },
+    autoplayObserve: (call) =>
+      Effect.succeed({
+        status: "matched",
+        ...call,
+        value: {
+          kind: "observed",
+          evidence: {
+            turn: 1,
+            playerId: 0,
+            isActive: false,
+            isPaused: false,
+            isPausedOrPending: false,
+            turns: 1,
+            returnAsPlayer: 0,
+            observeAsPlayer: 0,
+          },
+        },
+      }),
+    autoplayStart: () => {
+      calls.push("activate");
+      return Effect.succeed({ status: "indeterminate" });
+    },
+  };
+  const play: OperationsContext["deps"]["play"] = {
+    kind: "service.client.construction-bound",
+    serviceId: "civ7-play",
+    withInvocation: ({ invocation }) =>
+      createEffectClient(createClient({ deps: { controller: { game } }, invocation })),
+  };
+  function boot(adapters: OperationsAdapters = host) {
+    const operations = new Operations(adapters);
+    return (actor = "editor") =>
+      createOperationsClient({
+        context: {
+          deps: { play },
+          provided: { operations },
+          scope: undefined,
+          config: undefined,
+          invocation: { actor },
+          "effect/context": Context.empty(),
+        },
+      });
+  }
+  const connect = boot();
+  return {
+    host,
+    realization,
+    calls,
+    game,
+    play,
+    disk,
+    boot,
+    connect,
+    client: connect(),
+    shutdown: drain,
+  };
+}

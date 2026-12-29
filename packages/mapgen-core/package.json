@@ -85,9 +85,9 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsup",
+    "build": "tsup --config src/tools/tsup.config.ts",
     "check:test": "tsc -p test/tsconfig.json --noEmit",
-    "check:tools": "tsc -p tsconfig.tsup.json --noEmit",
+    "check:tools": "tsc -p src/tools/tsconfig.json --noEmit",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
@@ -100,7 +100,6 @@
     "typebox": "catalog:"
   },
   "devDependencies": {
-    "@civ7/map-policy": "workspace:*",
     "@types/d3-delaunay": "^6.0.4"
   }
 }

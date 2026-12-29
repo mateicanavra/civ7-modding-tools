@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "plugin-files"
+ownerProject = "plugin-files"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/plugin-files"
+
+[selections]
+contract = ["file-operations"]
+semantics = ["archives", "directory-copy", "generated-file-plan"]

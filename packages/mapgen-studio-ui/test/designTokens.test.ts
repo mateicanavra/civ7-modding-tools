@@ -14,7 +14,7 @@ import themeContract from "./fixtures/token-contract.json" with { type: "json" }
 // The claude.ai/design app's check_design_system cannot classify compiled
 // Tailwind v4 output — its recurring "unclassified tokens" / "selector-scoped
 // custom properties" findings over this package are permanent framework noise
-// (see .design-sync/NOTES.md and docs/design-tokens.md). This test is the
+// (see .design-sync/NOTES.md and src/docs/design-tokens.md). This test is the
 // signal that check cannot give us. Every custom property in the built
 // stylesheet must fall into exactly one of three buckets:
 //
@@ -38,7 +38,7 @@ import themeContract from "./fixtures/token-contract.json" with { type: "json" }
 
 const css = readFileSync(fileURLToPath(new URL("../dist/styles.css", import.meta.url)), "utf8");
 const guidelinesDoc = readFileSync(
-  fileURLToPath(new URL("../docs/design-tokens.md", import.meta.url)),
+  fileURLToPath(new URL("../src/docs/design-tokens.md", import.meta.url)),
   "utf8"
 );
 
@@ -331,12 +331,12 @@ describe("design token surface (dist/styles.css)", () => {
   });
 
   it("keeps the synced guidelines doc's vocabulary in step with the fixture", () => {
-    // docs/design-tokens.md ships to the claude.ai/design project on every
+    // src/docs/design-tokens.md ships to the claude.ai/design project on every
     // re-sync (cfg.guidelinesGlob); its table must name every authored token.
     const missing = Object.keys(authoredTokens).filter((name) => !guidelinesDoc.includes(name));
     expect(
       missing,
-      `Authored tokens missing from docs/design-tokens.md (the synced vocabulary table): ${missing.join(", ")}`
+      `Authored tokens missing from src/docs/design-tokens.md (the synced vocabulary table): ${missing.join(", ")}`
     ).toEqual([]);
   });
 });

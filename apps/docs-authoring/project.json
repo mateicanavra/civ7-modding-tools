@@ -1,0 +1,45 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-docs",
+  "tags": ["kind:app"],
+  "namedInputs": {
+    "site": ["{workspaceRoot}/apps/docs/**/*"]
+  },
+  "targets": {
+    "check": {
+      "executor": "nx:noop",
+      "inputs": ["default", "^default", "site"],
+      "dependsOn": ["...", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    },
+    "test": {
+      "inputs": ["...", "site"]
+    },
+    "dev": {
+      "command": "bun run src/dev-staged.ts",
+      "dependsOn": ["^build", "sync"],
+      "cache": false,
+      "continuous": true,
+      "options": {
+        "cwd": "apps/docs-authoring"
+      }
+    },
+    "build": {
+      "executor": "nx:noop",
+      "inputs": ["default", "^default", "site"],
+      "cache": false,
+      "outputs": [],
+      "dependsOn": ["sync", "test"]
+    },
+    "sync": {
+      "command": "bun run src/sync-resources.ts",
+      "dependsOn": ["^build"],
+      "cache": false,
+      "outputs": [],
+      "options": {
+        "cwd": "apps/docs-authoring"
+      }
+    }
+  }
+}

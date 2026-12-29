@@ -1,51 +1,29 @@
 ---
 level: error
 ---
-# Enforce Swooper Map-Script-Only Base-Standard Imports
+# Restrict base-standard imports to map scripts
 
-Runtime `/base-standard/` imports belong only in the deployable Swooper
-map-script realization. Generated `@civ7/api` declarations remain static
-evidence rather than a runtime owner.
+Only the game loads `/base-standard/` modules. Keep these imports inside
+the map-script runtime of a map release. Generated `@civ7/api` declarations
+record the game surface but do not run it. Habitat excludes generated
+sources before running Grit. Grit receives absolute paths. A matching map
+runtime nested inside another source or test tree is not a release app.
 
 ```grit
 language js(typescript)
 
 or {
-  `import $imports from $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `import $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `export { $exports } from $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `export type { $exports } from $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `export * from $source` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
-  },
-  `import($source)` where {
-    $filename <: r".*(?:apps/.*|packages/.*|plugins/.*)\.tsx?$",
-    ! $filename <: includes "apps/mods/map/swooper-physics/src/runtime/map-script/",
-    ! $filename <: includes "packages/civ7-api/src/generated/",
-    $source <: r".*/base-standard/.+"
+  `import $imports from $source`,
+  `import $source`,
+  `export { $exports } from $source`,
+  `export type { $exports } from $source`,
+  `export * from $source`,
+  `import($source)`
+} where {
+  $source <: r".*/base-standard/.+",
+  or {
+    ! $filename <: r"^(?:.*/)?apps/[^/]+-map-mod/src/runtime/map-script/.*\.tsx?$",
+    $filename <: r"^(?:.*/)?(?:apps|packages|plugins)/.+/(?:src|test|tools)/(?:.*/)?apps/.*"
   }
 }
 ```
@@ -53,6 +31,18 @@ or {
 ## Matches fixture
 
 ```typescript
+// @filename: packages/example/src/apps/demo-map-mod/src/runtime/map-script/demo.ts
+import "/base-standard/maps/map-globals.js";
+
+// @filename: apps/example-map-mod/src/runtime/map-script-extra/demo.ts
+import "/base-standard/maps/map-globals.js";
+
+// @filename: apps/example/src/runtime/map-script/demo.ts
+import "/base-standard/maps/map-globals.js";
+
+// @filename: apps/example-map-mod/src/build.ts
+import "/base-standard/maps/map-globals.js";
+
 // @filename: packages/example/src/runtime.ts
 import { GameplayMap } from "/base-standard/maps/map-globals.js";
 
@@ -93,11 +83,8 @@ await import("/base-standard/maps/map-globals.js");
 ## Ignores fixture
 
 ```typescript
-// @filename: apps/mods/map/swooper-physics/src/runtime/map-script/demo.ts
+// @filename: apps/example-map-mod/src/runtime/map-script/demo.ts
 import "/base-standard/maps/map-globals.js";
-
-// @filename: packages/civ7-api/src/generated/modules/map-globals.d.ts
-import type { MapLike } from "/base-standard/maps/map-like.js";
 
 // @filename: plugins/cli/topics/example/test/commands/example/runtime.test.ts
 const source = "/base-standard/maps/map-globals.js";

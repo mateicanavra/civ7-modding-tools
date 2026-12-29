@@ -1,133 +1,87 @@
 import { formatMapConfigSaveDeployPhaseLabel } from "@swooper/mapgen-studio-ui";
 import { describe, expect, it } from "vitest";
-
 import {
-  createMapConfigSaveDeployStatus,
   isSaveDeployTerminal,
-  kindForMapConfigSaveDeployPhase,
-  saveDeployResultFromTerminalStatus,
-  updateMapConfigSaveDeployStatus,
-} from "../../src/features/mapConfigSave/status";
+  saveDeployFailureMessage,
+  saveDisplay,
+} from "@/features/mapConfigSave/status";
+import { completeStatus, failedStatus, runningStatus } from "./fixtures";
 
-describe("Map config save/deploy safe status projection", () => {
-  it("classifies save/deploy phases without implying Civ lifecycle work", () => {
-    expect(kindForMapConfigSaveDeployPhase("saving")).toBe("running");
-    expect(kindForMapConfigSaveDeployPhase("queued")).toBe("running");
-    expect(kindForMapConfigSaveDeployPhase("deploying")).toBe("running");
-    expect(kindForMapConfigSaveDeployPhase("complete")).toBe("complete");
+describe("Save progress in the Game bar", () => {
+  it("distinguishes local submission, daemon admission and a deployed config", () => {
+    expect(saveDisplay(null)).toBeNull();
+    expect(saveDisplay(null, "A")).toEqual({ requestId: "A", phase: "submitting", active: true });
+    expect(saveDisplay(completeStatus("old"), "A")?.phase).toBe("submitting");
+    expect(formatMapConfigSaveDeployPhaseLabel("submitting")).toBe("Submitting");
     expect(formatMapConfigSaveDeployPhaseLabel("queued")).toBe("Queued");
     expect(formatMapConfigSaveDeployPhaseLabel("failed")).toBe("Save Failed");
   });
 
-  it("preserves only public operation fields while advancing status", () => {
-    const status = createMapConfigSaveDeployStatus({
-      requestId: "studio-save-deploy-test",
-      phase: "saving",
-      recoveryActions: ["retry-status"],
-    });
-    const next = updateMapConfigSaveDeployStatus(status, {
-      phase: "complete",
-      recoveryActions: ["copy-diagnostics"],
-    });
+  it.each(["queued", "saving", "deploying"] as const)(
+    "displays the daemon's %s row ahead of a pending request",
+    (phase) => {
+      expect(saveDisplay(runningStatus("C", phase), "A")).toEqual({
+        requestId: "C",
+        phase,
+        active: true,
+      });
+    }
+  );
 
-    expect(next).toEqual({
-      ok: true,
-      requestId: "studio-save-deploy-test",
-      phase: "complete",
-      status: "complete",
-      saved: true,
+  it("only considers daemon completion and failure terminal", () => {
+    expect(isSaveDeployTerminal(runningStatus("r", "queued"))).toBe(false);
+    expect(isSaveDeployTerminal(runningStatus("r", "saving"))).toBe(false);
+    expect(isSaveDeployTerminal(completeStatus("r"))).toBe(true);
+    expect(isSaveDeployTerminal(failedStatus("r"))).toBe(true);
+  });
+
+  it("displays completion without exposing host path, timestamps or diagnostics", () => {
+    const row = {
+      ...completeStatus("A"),
+      path: "private",
+      startedAt: "earlier",
+      updatedAt: "later",
+      deploy: {},
+      details: {},
+      error: "secret",
+    };
+    expect(saveDisplay(row)).toStrictEqual({ requestId: "A", phase: "complete", active: false });
+  });
+
+  it("shows confirmed deployment with a warning, never a false Save failure", () => {
+    const row = saveDisplay({
+      ...failedStatus("A"),
       deployed: true,
-      recoveryActions: ["copy-diagnostics"],
+      safeFailureCategory: "cleanup",
     });
-    expect(next).not.toHaveProperty("path");
-    expect(next).not.toHaveProperty("startedAt");
-    expect(next).not.toHaveProperty("updatedAt");
-    expect(next).not.toHaveProperty("deploy");
-    expect(next).not.toHaveProperty("details");
-    expect(next).not.toHaveProperty("error");
-  });
-
-  it("requires a safe category and fixed recovery data for failed state", () => {
-    const status = createMapConfigSaveDeployStatus({
-      requestId: "failed-save",
-      phase: "failed",
-      saved: true,
-      deployed: false,
-      safeFailureCategory: "deployment",
-      recoveryActions: ["retry-save-deploy", "copy-diagnostics"],
+    expect(row).toStrictEqual({
+      requestId: "A",
+      phase: "saved-with-warning",
+      active: false,
+      safeFailureCategory: "cleanup",
     });
-
-    expect(status).toEqual({
-      ok: false,
-      requestId: "failed-save",
-      phase: "failed",
-      status: "failed",
-      saved: true,
-      deployed: false,
-      safeFailureCategory: "deployment",
-      recoveryActions: ["retry-save-deploy", "copy-diagnostics"],
-    });
-  });
-});
-
-describe("isSaveDeployTerminal", () => {
-  it("treats only complete and failed status as terminal", () => {
-    const idle = createMapConfigSaveDeployStatus({ requestId: "r", phase: "idle" });
-    const running = createMapConfigSaveDeployStatus({ requestId: "r", phase: "saving" });
-    const complete = createMapConfigSaveDeployStatus({ requestId: "r", phase: "complete" });
-    const failed = createMapConfigSaveDeployStatus({
-      requestId: "r",
-      phase: "failed",
-      safeFailureCategory: "save",
-    });
-
-    expect(isSaveDeployTerminal(idle)).toBe(false);
-    expect(isSaveDeployTerminal(running)).toBe(false);
-    expect(isSaveDeployTerminal(complete)).toBe(true);
-    expect(isSaveDeployTerminal(failed)).toBe(true);
-  });
-});
-
-describe("saveDeployResultFromTerminalStatus", () => {
-  it("projects success without recreating a host path or deploy details", () => {
-    const result = saveDeployResultFromTerminalStatus(
-      createMapConfigSaveDeployStatus({ requestId: "r", phase: "complete" })
+    if (!row) throw new Error("Missing saved receipt");
+    expect(formatMapConfigSaveDeployPhaseLabel(row.phase)).toBe("Saved with warning");
+    expect(saveDisplay({ ...runningStatus("A"), saved: true, deployed: true })?.phase).toBe(
+      "deploying"
     );
-
-    expect(result).toEqual({
-      ok: true,
-      requestId: "r",
-      phase: "complete",
-      status: "complete",
-      saved: true,
-      deployed: true,
-      recoveryActions: [],
-    });
-    expect(result).not.toHaveProperty("path");
-    expect(result).not.toHaveProperty("deploy");
   });
 
-  it("projects failure using only the safe category and recovery actions", () => {
-    const result = saveDeployResultFromTerminalStatus(
-      createMapConfigSaveDeployStatus({
-        requestId: "r",
-        phase: "failed",
-        saved: true,
-        deployed: false,
-        safeFailureCategory: "deployment",
-        recoveryActions: ["retry-save-deploy"],
-      })
-    );
-
-    expect(result).toEqual({
-      ok: false,
-      requestId: "r",
+  it("displays only a safe category without changing the partial receipt or its guidance", () => {
+    const row = failedStatus("A");
+    expect(saveDisplay(row)).toStrictEqual({
+      requestId: "A",
       phase: "failed",
-      status: "failed",
+      active: false,
+      safeFailureCategory: "deployment",
+    });
+    expect(saveDeployFailureMessage(row.safeFailureCategory)).toBe(
+      "Deploying the map configuration failed."
+    );
+    expect(row).toMatchObject({
       saved: true,
       deployed: false,
-      safeFailureCategory: "deployment",
-      recoveryActions: ["retry-save-deploy"],
+      recoveryActions: ["inspect-deploy-output", "copy-diagnostics"],
     });
   });
 });

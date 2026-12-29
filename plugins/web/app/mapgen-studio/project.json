@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "web-mapgen-studio",
+  "tags": ["role:web-plugin"],
+  "targets": {
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "dependsOn": ["^build", "check:worker"],
+      "options": {
+        "cwd": "plugins/web/app/mapgen-studio"
+      }
+    },
+    "check:worker": {
+      "command": "tsc -p src/browser-runner/tsconfig.json --noEmit",
+      "dependsOn": ["^build"],
+      "options": {
+        "cwd": "plugins/web/app/mapgen-studio"
+      }
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "typecheck", "check:worker"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

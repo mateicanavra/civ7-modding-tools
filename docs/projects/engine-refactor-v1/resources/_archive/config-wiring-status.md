@@ -16,7 +16,7 @@ being in the schema (because many schemas allow `additionalProperties: true`).
 
 - **Wired**: read in current TS stages and affects output.
 - **Partially wired**: read only in certain modes, or as a legacy alias to another field.
-- **Legacy-only**: used only in archived JS (`docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js/**`)
+- **Legacy-only**: used only in archived JS (`a1418d209:docs/system/libs/mapgen/_archive/original-mod-swooper-maps-js`)
   and has no effect in current TS pipeline.
 - **Reserved / no-op**: present in schema but not currently read in TS.
 - **Untyped but consumed**: not in schema, but read by TS due to `additionalProperties: true`.

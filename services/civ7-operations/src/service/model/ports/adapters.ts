@@ -1,0 +1,118 @@
+import type {
+  RunCorrelation,
+  StudioRunGenerationManifestInput,
+  StudioRunGenerationManifestReference,
+} from "@civ7/studio-run-workspace";
+import type { RunInGameExactAuthorshipEvidence } from "@civ7/studio-run-workspace/authorship-evidence";
+import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
+import type { RunInGameMaterializationStatus } from "@civ7/studio-run-workspace/materialization-evidence";
+import type { MapConfigEnvelope, MapConfigId } from "@swooper/mapgen-config";
+
+// The daemon selects these opaque identities. Source scopes map recovery only.
+// Switching source never grants another writer on the same installation or game.
+export type Target = Readonly<{ game: string; installation?: string; source?: string }>;
+export type OperationKey = Readonly<{
+  kind: "run-in-game" | "save-deploy" | "autoplay" | "mod-deploy";
+  requestId: string;
+}>;
+export type Revision = Readonly<{ configId: MapConfigId; sourceSha256: string }>;
+export type PreparedSource = Revision & {
+  write(): Promise<"written" | "exists">;
+  rollback(): Promise<{ restored?: boolean; deleted?: boolean }>;
+};
+export interface MapRealization {
+  prepareSource(input: {
+    canonicalConfig: MapConfigEnvelope;
+    intent: "create" | "current";
+  }): Promise<PreparedSource>;
+  deployStable(revision: Revision): Promise<{ deployed: true }>;
+  writeManifest(
+    input: StudioRunGenerationManifestInput,
+    signal: AbortSignal
+  ): Promise<StudioRunGenerationManifestReference>;
+  generate(
+    manifest: StudioRunGenerationManifestReference,
+    signal: AbortSignal
+  ): Promise<GeneratedRun>;
+  deployTemporary(generated: GeneratedRun, signal: AbortSignal): Promise<InstalledRun>;
+}
+export type GeneratedRun = Readonly<{
+  correlation: RunCorrelation;
+  generatedModRoot: string; // Opaque host location passed back only to the deployment adapter.
+  generatedModDigest: string;
+  generatedModFileCount: number;
+  cleanup(): Promise<void>;
+}>;
+export type InstalledRun = Readonly<{
+  correlation: RunCorrelation;
+  deployedModId: string;
+  deployedModDigest: string;
+  materialization: RunInGameMaterializationStatus;
+}>;
+export type SetupRequest = Readonly<{ launchEnvelope: LaunchEnvelope; installation: InstalledRun }>;
+
+// The daemon owns the game writer through drain. The service serializes operations.
+// Delivery excludes competing installers. Installation and release share that claim.
+export type InstallationLease = {
+  readonly realization: MapRealization;
+  release(): Promise<void>;
+};
+export type TargetLease = {
+  readonly acquired: true;
+  // Absent for game-only work. A map writer binds once after checking durable history.
+  // A null result means the installer is busy. Reject unavailable access.
+  readonly tryBindInstallation: (() => InstallationLease | null) | null;
+  release(): Promise<void>;
+};
+export interface TargetOwnership {
+  tryAcquire(
+    target: Target,
+    key: OperationKey
+  ): Promise<{ acquired: false; owner?: OperationKey } | TargetLease>;
+}
+
+// The host stores opaque service JSON. Key filenames must safely encode both fields.
+// Each write supplies a fresh revision token, even on reuse of a removed key.
+export type StoredOperation = Readonly<{
+  key: OperationKey;
+  revision: string;
+  content: string;
+}>;
+export interface OperationRecords {
+  // Only absence returns null. Reject unreadable or malformed storage, including on list.
+  read(key: OperationKey): Promise<StoredOperation | null>;
+  list(): Promise<readonly StoredOperation[]>;
+  // Atomic across writers. Null requires absence. False means conflict only.
+  write(record: StoredOperation, expectedRevision: string | null): Promise<boolean>;
+  remove(key: OperationKey, expectedRevision: string): Promise<boolean>;
+}
+
+type Complete = Extract<RunInGameExactAuthorshipEvidence, { status: "complete" }>;
+export interface RunObservation {
+  // Read-only preflight, including fresh log baseline. All setup writes belong
+  // to launch. Only a proven zero-write refusal may return refused.
+  prepare(request: SetupRequest): Promise<{
+    launch(): Promise<"sent" | "refused" | "indeterminate">;
+    readSetup(): Promise<Complete["civSetup"] | null>;
+    readRuntime(): Promise<Complete["runtime"] | null>;
+    readFreshLog(): Promise<Complete["log"] | null>;
+  }>;
+}
+export type OperationsAdapters = Readonly<{
+  target: Target;
+  identity: { serverInstanceId: string; serverStartedAt: string };
+  allowedActors: readonly string[];
+  /** Register once during service construction with the selected host's stop hook. */
+  onShutdown?(drain: () => Promise<void>): void;
+  ownership: TargetOwnership;
+  records: OperationRecords;
+  // Null until the host has qualified shell control and loaded-game observations.
+  observation: RunObservation | null;
+  playContext(actor: string): Promise<{
+    playerId: number;
+    target: { realm: "game" | "shell"; boot: string; epoch: number };
+    permissions: readonly ("read" | "turn" | "autoplay")[];
+  } | null>;
+  // Invalidate the caller's view. Only the service supplies authoritative receipts.
+  publish(event: { type: "operation"; key: OperationKey; observedAt: string }): void;
+}>;

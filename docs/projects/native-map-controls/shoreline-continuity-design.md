@@ -27,7 +27,7 @@ not that logical ID. From the repository root, the equivalent command is:
 
 ```sh
 bun apps/cli/bin/run.js mod manage deploy \
-  --input apps/mods/map/swooper-physics/dist/river-contract-probe \
+  --input apps/swooper-physics-map-mod/dist/river-contract-probe \
   --id mod-swooper-river-contract-v1
 ```
 

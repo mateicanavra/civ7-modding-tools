@@ -1,250 +1,359 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Config, type Interfaces, toStandardizedId } from "@oclif/core";
+import { tryAcquireInstallation } from "@civ7/plugin-mods";
+import { Config, type Interfaces } from "@oclif/core";
 import { describe, expect, test } from "vitest";
+import { artifacts, sourceBundle } from "../cli.js";
+import baseline from "./pre-migration.json";
 
-const packageRoot = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
-const topicRoot = join(packageRoot, "../../plugins/cli/topics");
+const root = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
+const plugins = join(root, "../../plugins/cli/topics");
+const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const manifest: Interfaces.Manifest = JSON.parse(
+  readFileSync(join(root, "oclif.manifest.json"), "utf8")
+);
 
-interface PackageManifest {
-  bin?: unknown;
-  dependencies?: Record<string, string>;
-  name?: unknown;
-  oclif?: {
-    commands?: unknown;
-    hooks?: unknown;
-    plugins?: string[];
-    topics?: Record<string, unknown>;
-  };
+function commandIds(topic: string) {
+  const dir = join(plugins, topic, "src/commands");
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
+    .map((entry) =>
+      relative(dir, join(entry.parentPath, entry.name))
+        .replace(/\.ts$/, "")
+        .split(sep)
+        .join(":")
+        .replace(/:index$/, "")
+    )
+    .sort();
 }
 
-interface CommandIdentityClaim {
-  canonicalId: string;
-  id: string;
-  kind: "alias" | "canonical" | "hiddenAlias";
-  pluginName: string;
-}
-
-interface TopicPackage {
-  manifest: PackageManifest;
-  name: string;
-  root: string;
-}
-
-interface RegisteredTopicPackage extends TopicPackage {
-  commandManifest: Interfaces.Manifest;
-}
-
-function readManifest(path: string): PackageManifest {
-  return JSON.parse(readFileSync(path, "utf8")) as PackageManifest;
-}
-
-function runShell(executable: string, args: readonly string[], home: string) {
-  return spawnSync(executable, args, {
-    cwd: packageRoot,
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      HOME: home,
-      XDG_CACHE_HOME: join(home, ".cache"),
-      XDG_CONFIG_HOME: join(home, ".config"),
-      XDG_DATA_HOME: join(home, ".local/share"),
-    },
-  });
-}
-
-const shellManifest = readManifest(join(packageRoot, "package.json"));
-const shellTopics = readShellTopics(shellManifest);
-
-describe("civ7 CLI shell", () => {
-  test("keeps every registered topic's source, manifest, and shell identities exact", async () => {
-    for (const topic of shellTopics.registered) {
-      const commandRoot = join(topic.root, "src/commands");
-      const sourceIds = commandFiles(commandRoot).map((path) =>
-        commandIdFromPath(commandRoot, path)
-      );
-      expect(new Set(sourceIds).size, `${topic.name} source ids`).toBe(sourceIds.length);
-
-      const commandRows = topic.commandManifest.commands;
-      const manifestIds = Object.keys(commandRows);
-      expect(manifestIds.sort(), `${topic.name} manifest ids`).toEqual(sourceIds.sort());
-      for (const manifestId of manifestIds) {
-        expect(commandRows[manifestId].id, `${topic.name} row ${manifestId}`).toBe(manifestId);
-      }
-    }
-
-    const config = await Config.load({
-      devPlugins: false,
-      root: packageRoot,
-      userPlugins: false,
-    });
-    const claims = shellTopics.registered.flatMap((topic) =>
-      commandIdentityClaims(topic.name, topic.commandManifest, config)
-    );
-    const claimsById = new Map<string, CommandIdentityClaim[]>();
-    for (const claim of claims) {
-      const owners = claimsById.get(claim.id) ?? [];
-      owners.push(claim);
-      claimsById.set(claim.id, owners);
-    }
-
-    const collisions = [...claimsById.entries()]
-      .filter(([, owners]) => owners.length > 1)
-      .map(([id, owners]) => ({
-        id,
-        owners: owners
-          .map((owner) => `${owner.pluginName}:${owner.canonicalId} (${owner.kind})`)
-          .sort(),
-      }))
-      .sort((left, right) => left.id.localeCompare(right.id));
+describe("managed Civ7 CLI", () => {
+  // Evidence paths refer to cb93c27fa:plugins/cli/topics/<topic>/test/<evidence>,
+  // except new tests. The scope distinguishes direct command coverage from workflow tests.
+  // A gap is not a retirement. Do not advertise an operation until its owner supplies it.
+  test("the complete comparison inventory distinguishes gaps from retired commands", () => {
+    const rows = Object.entries(baseline);
+    expect(rows).toHaveLength(96);
+    expect(rows.flatMap(([, row]) => row.aliases)).toHaveLength(9);
+    expect(rows.flatMap(([, row]) => row.hiddenAliases)).toHaveLength(16);
     expect(
-      collisions,
-      "oclif silently resolves shell-wide command collisions by plugin priority"
-    ).toEqual([]);
+      new Set(["help", ...rows.flatMap(([id, row]) => [id, ...row.aliases, ...row.hiddenAliases])])
+        .size
+    ).toBe(122);
+    expect(rows.filter(([, row]) => row.state === "retired").map(([id]) => id)).toEqual([
+      "game:exec",
+    ]);
+    expect(rows.filter(([, row]) => row.state === "gap")).toHaveLength(48);
+    for (const [, row] of rows) {
+      expect(row.owner).toBeTruthy();
+      expect(row.evidence).toBeTruthy();
+    }
+  });
 
-    const assembledIds = new Set(config.commandIDs);
-    for (const claim of claims) {
-      expect(assembledIds.has(claim.id), `${claim.kind} ${claim.id} is exposed`).toBe(true);
-      const resolved = config.findCommand(claim.id);
-      expect(resolved, `${claim.kind} ${claim.id} resolves`).toBeDefined();
-      expect(resolved?.id, `${claim.kind} ${claim.id} resolved id`).toBe(claim.id);
-      expect(resolved?.pluginName, `${claim.kind} ${claim.id} owner`).toBe(claim.pluginName);
-
-      if (claim.kind === "alias") {
-        expect(
-          resolved?.aliases.map((alias) => toStandardizedId(alias, config)),
-          `${claim.id} public alias owner`
-        ).toContain(claim.id);
-      } else if (claim.kind === "hiddenAlias") {
-        expect(
-          resolved?.hiddenAliases.map((alias) => toStandardizedId(alias, config)),
-          `${claim.id} hidden alias owner`
-        ).toContain(claim.id);
+  test("the managed app publishes only selected source commands, their aliases and the new operation read", async () => {
+    const config = await Config.load({ root, devPlugins: false, userPlugins: false });
+    const owner = new Map(artifacts.graph.plugins.map((p) => [p.ownerId, p.capability]));
+    const inventory = Object.entries(baseline).filter(([, row]) => row.state === "selected");
+    inventory.push([
+      "game:operations:current",
+      {
+        topic: "game",
+        aliases: [],
+        hiddenAliases: [],
+        enableJsonFlag: false,
+        explicitJson: true,
+        state: "selected",
+        owner: "Map Operations",
+        need: "Read active and recent operations.",
+        evidence: "commands/game/operations/current.test.ts",
+      },
+    ]);
+    expect(inventory).toHaveLength(48);
+    const expected = inventory.map(([id]) => id).sort();
+    expect(Object.keys(manifest.commands).sort()).toEqual(expected);
+    expect(sourceBundle.entries.map(({ ref }) => ref.commandId).sort()).toEqual(expected);
+    const topicNames = readdirSync(plugins, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort();
+    expect([...owner.values()].sort()).toEqual(topicNames);
+    const packages = [];
+    for (const topic of topicNames) {
+      expect(commandIds(topic)).toEqual(
+        inventory
+          .filter(([, row]) => row.topic === topic)
+          .map(([id]) => id)
+          .sort()
+      );
+      const pkg = JSON.parse(readFileSync(join(plugins, topic, "package.json"), "utf8"));
+      packages.push(pkg.name);
+      expect(packageJson.dependencies[pkg.name]).toBe("workspace:*");
+      expect(pkg).not.toHaveProperty("bin");
+      expect(Object.keys(pkg.oclif)).toEqual(["topics"]);
+      for (const [key, metadata] of Object.entries<{ description: string }>(pkg.oclif.topics)) {
+        expect(config.findTopic(key)?.description).toBe(metadata.description);
       }
     }
+    expect([...packageJson.oclif.plugins].sort()).toEqual(
+      ["@oclif/plugin-help", ...packages].sort()
+    );
+    expect(packageJson.oclif.commands).toEqual({
+      strategy: "explicit",
+      target: "./dist/cli.js",
+      identifier: "COMMANDS",
+    });
+    expect(packageJson.oclif.hooks).toEqual({
+      finally: { target: "./dist/cli.js", identifier: "FINALLY_HOOK" },
+    });
+    const ids = ["help"];
+    for (const [id, row] of inventory) {
+      const selected = sourceBundle.entries.find(({ ref }) => ref.commandId === id);
+      expect(selected && owner.get(selected.ref.ownerId), id).toBe(row.topic);
+      const command = manifest.commands[id];
+      expect(command.id).toBe(id);
+      expect(command.aliases).toEqual(row.aliases);
+      expect(command.hiddenAliases).toEqual(row.hiddenAliases);
+      expect(!!command.enableJsonFlag).toBe(row.enableJsonFlag);
+      expect(!!command.flags.json).toBe(row.enableJsonFlag || row.explicitJson);
+      for (const key of [id, ...row.aliases, ...row.hiddenAliases]) {
+        ids.push(key);
+        const resolved = config.findCommand(key);
+        expect(resolved?.pluginName, key).toBe(packageJson.name);
+        expect(resolved?.id, key).toBe(key);
+      }
+    }
+    expect(ids).toHaveLength(61);
+    expect([...new Set(ids)].sort()).toEqual(ids.sort());
+    expect([...config.commandIDs].sort()).toEqual(ids);
   });
 
-  test("registers each topic once and preserves development-production command parity", () => {
-    const topicPackageNames = shellTopics.available.map((topic) => topic.name);
+  function isolatedShell(onTestFinished: (handler: () => void) => void) {
+    const home = mkdtempSync(join(tmpdir(), "civ7-managed-shell-"));
+    onTestFinished(() => rmSync(home, { recursive: true, force: true }));
+    const binary = join(root, packageJson.bin.civ7);
+    const linked = join(home, "civ7");
+    symlinkSync(binary, linked);
+    const execute = (executable: string, argv: string[], input?: string) => {
+      const child = spawnSync(executable, argv, {
+        cwd: home,
+        encoding: "utf8",
+        input,
+        timeout: 60000,
+        env: {
+          PATH: process.env.PATH,
+          HOME: home,
+          TMPDIR: home,
+          CI: "1",
+          NO_COLOR: "1",
+          OCLIF_SKIP_NEW_VERSION_CHECK: "true",
+          CIV7_TUNER_PORT: "not-a-port",
+          XDG_CACHE_HOME: join(home, ".cache"),
+          XDG_CONFIG_HOME: join(home, ".config"),
+          XDG_DATA_HOME: join(home, ".local/share"),
+        },
+      });
+      expect(child.error).toBeUndefined();
+      expect(child.signal).toBeNull();
+      return { status: child.status, stdout: child.stdout, stderr: child.stderr };
+    };
+    return { home, binary, linked, execute };
+  }
 
-    expect(shellManifest.oclif).not.toHaveProperty("commands");
-    const registeredPlugins = shellManifest.oclif?.plugins ?? [];
-    expect([...registeredPlugins].sort()).toEqual(
-      ["@oclif/plugin-help", ...topicPackageNames].sort()
+  test("built, linked and development entrypoints agree before selecting live services", ({
+    onTestFinished,
+  }) => {
+    const { binary, linked, execute } = isolatedShell(onTestFinished);
+    const help = execute(binary, ["--help"]);
+    expect(help.status, help.stderr).toBe(0);
+    expect(help.stdout).toContain("USAGE");
+    expect(execute(binary, [])).toEqual(help);
+    expect(execute(linked, ["--help"])).toEqual(help);
+    const mapHelp = execute(linked, ["game", "map", "visibility", "--help"]);
+    expect(mapHelp.status, mapHelp.stderr).toBe(0);
+    expect(mapHelp.stdout).toContain("--bounds");
+    expect(mapHelp.stdout).toContain("512");
+    const gridHelp = execute(linked, ["game", "map", "grid", "--help"]);
+    expect(gridHelp.status, gridHelp.stderr).toBe(0);
+    expect(gridHelp.stdout).toContain("--bounds 1,5,1,1");
+    expect(gridHelp.stdout).toContain("512");
+    expect(gridHelp.stdout).not.toMatch(/--include-hidden|--player-id|--fields|--reveal/);
+    const pathHelp = execute(linked, ["game", "play", "unit", "move-preview", "--help"]);
+    expect(pathHelp.status, pathHelp.stderr).toBe(0);
+    expect(pathHelp.stdout).toContain("--unit-id");
+    expect(pathHelp.stdout).toContain("--destination");
+    expect(pathHelp.stdout).not.toMatch(/--send|--force|--include-hidden/);
+    expect(execute("bun", [join(root, "src/index.ts"), "--help"])).toEqual(help);
+    const version = execute(binary, ["--version"]);
+    expect(version.status, version.stderr).toBe(0);
+    expect(version.stdout).toContain(packageJson.name + "/" + packageJson.version);
+    expect(execute(linked, ["--version"])).toEqual(version);
+    for (const argv of [["unknown-command"], ["game", "exec"]]) {
+      const unknown = execute(binary, argv);
+      expect(unknown.status).toBe(2);
+      expect(unknown.stdout).toBe("");
+      expect(unknown.stderr).toContain("command " + argv.join(":") + " not found");
+    }
+  }, 45000);
+
+  test("a malformed Tuner port does not prevent JSON diagnostics or offline inspection", ({
+    onTestFinished,
+  }) => {
+    const { linked, execute } = isolatedShell(onTestFinished);
+    const status = execute(linked, ["game", "status", "--json"]);
+    expect(status.status, status.stderr).toBe(1);
+    expect(JSON.parse(status.stdout)).toEqual({
+      ok: false,
+      status: { observed: false, reason: "CIV7_TUNER_PORT must be a valid port." },
+    });
+    for (const [argv, key] of [
+      [["game", "health", "--json"], "health"],
+      [["game", "play", "end-turn", "--json"], "result"],
+      [["game", "map", "visibility", "--bounds", "1,5,1,1", "--json"], "result"],
+      [["game", "map", "grid", "--bounds", "1,5,1,1", "--json"], "result"],
+      [
+        [
+          "game",
+          "play",
+          "unit-move-preview",
+          "--unit-id",
+          '{"owner":0,"id":7,"type":26}',
+          "--destination",
+          "1,5",
+          "--json",
+        ],
+        "result",
+      ],
+    ] as const) {
+      const child = execute(linked, [...argv]);
+      expect(child.status, child.stderr).toBe(1);
+      expect(JSON.parse(child.stdout)).toMatchObject({
+        ok: false,
+        [key]: { reason: "CIV7_TUNER_PORT must be a valid port." },
+      });
+    }
+    const topics = execute(linked, ["game", "play", "topics", "-f", "end-turn", "--json"]);
+    expect(topics.status, topics.stderr).toBe(0);
+    expect(JSON.parse(topics.stdout)).toMatchObject({
+      ok: true,
+      topics: [{ family: "blockers", boundary: expect.stringMatching(/--send is refused/) }],
+    });
+    const missing = execute(linked, ["mod", "git", "status", "unknown", "--json"]);
+    expect(missing.status, missing.stderr).toBe(1);
+    expect(JSON.parse(missing.stdout).error.message).toContain("Not inside a Git repository");
+    const git = execute(linked, ["git", "subtree", "status", "--json"]);
+    expect(git.status, git.stderr).toBe(0);
+    expect(JSON.parse(git.stdout)).toEqual({});
+  }, 45000);
+
+  test("offline play shortcuts resolve and parse against the packaged commands", ({
+    onTestFinished,
+  }) => {
+    const { linked, execute } = isolatedShell(onTestFinished);
+    const listing = execute(linked, ["game", "play", "topics", "--json"]);
+    expect(listing.status, listing.stderr).toBe(0);
+    // registered.load() imports the entire packaged command bundle under the caller's runtime.
+    // Use the same Bun loader as bin/run.js, including for workspace TypeScript exports.
+    const helper = fileURLToPath(new URL("./support/play-shortcuts.ts", import.meta.url));
+    const parsed = execute("bun", [helper], listing.stdout);
+    expect(parsed.status, parsed.stderr).toBe(0);
+    const { topics }: { topics: { commands: string[] }[] } = JSON.parse(listing.stdout);
+    const shortcuts = new Set(topics.flatMap((topic) => topic.commands));
+    expect(shortcuts.size).toBeGreaterThan(0);
+    expect(JSON.parse(parsed.stdout)).toEqual([...shortcuts]);
+
+    // A broken shortcut at the end of a valid listing must still fail in the packaged parser.
+    topics[topics.length - 1].commands.push("game watch --invalid-shortcut-flag");
+    const invalid = execute("bun", [helper], JSON.stringify({ topics }));
+    expect(invalid.status).not.toBe(0);
+    expect(invalid.stderr).toContain("--invalid-shortcut-flag");
+  }, 45000);
+
+  test("data and docs run offline in the caller's workspace", ({ onTestFinished }) => {
+    const { home, linked, execute } = isolatedShell(onTestFinished);
+    writeFileSync(join(home, "package.json"), JSON.stringify({ workspaces: [] }));
+    const site = join(home, "docs");
+    mkdirSync(site);
+    writeFileSync(join(site, "index.html"), "fixture");
+    const docs = execute(linked, ["docs", "serve", "--engine", "docsify", "--no-open"]);
+    expect(docs.status, docs.stderr).toBe(0);
+    expect(docs.stdout).toContain("preview server not started in CI");
+    const archive = join(home, "fixture.zip");
+    const data = execute(linked, ["data", "zip", "default", archive, "--installDir", site]);
+    expect(data.status, data.stderr).toBe(0);
+    expect(data.stdout).toContain("Successfully created archive");
+    expect(readFileSync(archive).subarray(0, 2).toString()).toBe("PK");
+  }, 45000);
+
+  test("the installer refuses a competing CLI deployment without changing Mods", ({
+    onTestFinished,
+  }) => {
+    const { home, linked, execute } = isolatedShell(onTestFinished);
+    const mods = join(home, "Mods");
+    const input = join(home, "input");
+    expect(dirname(mods)).toBe(home);
+    mkdirSync(mods);
+    mkdirSync(input);
+    writeFileSync(join(input, "fixture.txt"), "fixture");
+    const lease = tryAcquireInstallation(mods);
+    if (!lease) throw new Error("Could not claim fixture Mods directory");
+    try {
+      const child = execute(linked, [
+        "mod",
+        "manage",
+        "deploy",
+        "--id",
+        "fixture",
+        "--dir",
+        mods,
+        "--input",
+        input,
+      ]);
+      expect(child.status).not.toBe(0);
+      expect(child.stderr).toContain("Another operation owns this Mods installation.");
+      expect(readdirSync(mods)).toEqual([]);
+    } finally {
+      lease.release();
+    }
+  }, 45000);
+
+  test("the linked offline dump and list produce complete JSON documents", ({ onTestFinished }) => {
+    const { home, linked, execute } = isolatedShell(onTestFinished);
+    const diagnostics = (...args: string[]) => {
+      const child = execute(linked, ["mapgen", "diagnostics", ...args]);
+      expect(child.status, child.stderr).toBe(0);
+      return JSON.parse(child.stdout);
+    };
+    const dump = diagnostics(
+      "dump",
+      "--map-size",
+      "MAPSIZE_TINY",
+      "--map-seed",
+      "1337",
+      "--game-seed",
+      "7331",
+      "--players",
+      "0,1",
+      "--label",
+      "managed",
+      "--output-root",
+      home
     );
-    for (const topicPackageName of topicPackageNames) {
-      expect(shellManifest.dependencies?.[topicPackageName]).toBe("workspace:*");
-    }
-
-    for (const topic of shellTopics.available) {
-      expect(topic.manifest).not.toHaveProperty("bin");
-      expect(topic.manifest.oclif).not.toHaveProperty("hooks");
-    }
-
-    const home = mkdtempSync(join(tmpdir(), "civ7-cli-shell-"));
-    const production = runShell(join(packageRoot, "bin/run.js"), ["--help"], home);
-    const development = runShell("bun", [join(packageRoot, "civ7.ts"), "--help"], home);
-    rmSync(home, { force: true, recursive: true });
-
-    expect(production.status, production.stderr).toBe(0);
-    expect(development.status, development.stderr).toBe(0);
-    expect(development.stdout).toBe(production.stdout);
-    const topLevelTopics = new Set(
-      shellTopics.available.flatMap((topicPackage) =>
-        Object.keys(topicPackage.manifest.oclif?.topics ?? {}).map(
-          (topic) => topic.split(":", 1)[0]
-        )
-      )
-    );
-    for (const topic of topLevelTopics) {
-      const topicRows = production.stdout.match(new RegExp(`^  ${topic}\\s`, "gm")) ?? [];
-      expect(topicRows, `expected one ${topic} topic row`).toHaveLength(1);
-    }
-  });
+    expect(dump.execution.source).toBe("headless");
+    expect(dump.outputDir).toBe(join(home, "managed", dump.runId));
+    const listed = diagnostics("list", dump.outputDir, "--prefix", "foundation.");
+    expect(listed.runId).toBe(dump.runId);
+    expect(listed.layers.length).toBeGreaterThan(0);
+    for (const layer of listed.layers) expect(layer.dataTypeKey).toMatch(/^foundation\./);
+  }, 75000);
 });
-
-function commandFiles(root: string): string[] {
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(root, entry.name);
-    if (entry.isDirectory()) return commandFiles(path);
-    if (!entry.isFile() || !entry.name.endsWith(".ts")) return [];
-    return [path];
-  });
-}
-
-function commandIdFromPath(commandRoot: string, path: string): string {
-  const segments = relative(commandRoot, path).replace(/\.ts$/, "").split(sep);
-  if (segments.at(-1) === "index") segments.pop();
-  return segments.join(":");
-}
-
-function commandIdentityClaims(
-  pluginName: string,
-  manifest: Interfaces.Manifest,
-  config: Config
-): CommandIdentityClaim[] {
-  return Object.entries(manifest.commands).flatMap(([canonicalId, command]) => [
-    {
-      canonicalId,
-      id: toStandardizedId(canonicalId, config),
-      kind: "canonical",
-      pluginName,
-    },
-    ...command.aliases.map((alias) => ({
-      canonicalId,
-      id: toStandardizedId(alias, config),
-      kind: "alias" as const,
-      pluginName,
-    })),
-    ...command.hiddenAliases.map((alias) => ({
-      canonicalId,
-      id: toStandardizedId(alias, config),
-      kind: "hiddenAlias" as const,
-      pluginName,
-    })),
-  ]);
-}
-
-function readOclifManifest(path: string): Interfaces.Manifest {
-  return JSON.parse(readFileSync(path, "utf8")) as Interfaces.Manifest;
-}
-
-function readShellTopics(manifest: PackageManifest): {
-  available: TopicPackage[];
-  registered: RegisteredTopicPackage[];
-} {
-  const available = readdirSync(topicRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => {
-      const root = join(topicRoot, entry.name);
-      const topicManifest = readManifest(join(root, "package.json"));
-      if (typeof topicManifest.name !== "string") {
-        throw new TypeError("CLI topic packages must declare a package name");
-      }
-
-      return {
-        manifest: topicManifest,
-        name: topicManifest.name,
-        root,
-      };
-    });
-  const topicsByName = new Map(available.map((topic) => [topic.name, topic]));
-  const registered = (manifest.oclif?.plugins ?? [])
-    .filter((pluginName) => pluginName !== "@oclif/plugin-help")
-    .map((pluginName) => {
-      const topic = topicsByName.get(pluginName);
-      if (!topic) {
-        throw new TypeError(`Registered CLI topic ${pluginName} has no topic package`);
-      }
-
-      return {
-        ...topic,
-        commandManifest: readOclifManifest(join(topic.root, "oclif.manifest.json")),
-      };
-    });
-
-  return { available, registered };
-}

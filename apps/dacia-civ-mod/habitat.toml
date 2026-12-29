@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "mod-dacia"
+ownerProject = "mod-dacia"
+blueprint = "app"
+blueprintVersion = 1
+
+[roots]
+project = "apps/dacia-civ-mod"
+
+[selections]

@@ -132,7 +132,7 @@ semantics, HTTP projection, or app startup.
 - `plugins/web/app/mapgen-studio` owns browser views and interactions over
   public API and definition clients. It does not own the retained Studio
   component package.
-- `plugins/mod/map/swooper-physics` owns portable domains, recipe,
+- `packages/swooper-physics` owns portable domains, recipe,
   configuration, diagnostics, metrics, trace, visualization, and cold
   authoring metadata. It performs no filesystem, deployment, provider, or
   live-runtime work.
@@ -167,7 +167,7 @@ result.
 
 ### Swooper Production Realization App
 
-`apps/mods/map/swooper-physics` owns finite production build/deploy
+`apps/swooper-physics-map-mod` owns finite production build/deploy
 entrypoints, the deployable artifact, realization-local engine-global code,
 its qualified install adapter, and its own deployment/loader/live proof. It
 consumes the portable definition but never becomes its owner or a reusable

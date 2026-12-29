@@ -52,6 +52,7 @@ overview does not present target containers as shipped.
 - [Testing](system/TESTING.md)
 - [Architecture Decisions](system/ADR.md)
 - [Deferrals](system/DEFERRALS.md)
-- [SDK](system/sdk/)
+- [Mod authoring SDK](system/sdk/overview.md)
 - [CLI](system/cli/)
+- [Dacia release](system/mods/dacia.md)
 - [Swooper Physics](system/mods/swooper-maps/)

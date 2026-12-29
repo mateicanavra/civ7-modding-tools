@@ -12,6 +12,8 @@
 ## Boundary
 
 - `index.ts` is the only consumer face.
+- Managed acquisition starts disconnected. Only a query or command opens
+  the socket. Explicit scoped acquisition connects before it returns.
 - This provider owns no gameplay meaning, command-output decoding, retry
   policy, readiness threshold, or application selection.
 - The framing protocol remains private until a second independent consumer

@@ -1,0 +1,74 @@
+import { createRealmEntry, type ReadDocument } from "./entry.js";
+
+type DocumentState = NonNullable<ReturnType<ReadDocument>>;
+const installed = Symbol.for("civ7.controller.document.v1");
+type Entry = ReturnType<typeof createRealmEntry> & {
+  [installed]?: { document: Document; realm: DocumentState["realm"] };
+};
+type RealmGlobal = typeof globalThis & {
+  Civ7ControllerV1?: Entry;
+  Game?: unknown;
+  UI?: unknown;
+  Units?: unknown;
+  Cities?: unknown;
+  GameInfo?: unknown;
+  EndTurnBlockingTypes?: unknown;
+  IgnoreNotificationType?: unknown;
+  GameContext?: unknown;
+  Autoplay?: unknown;
+  GameplayMap?: unknown;
+  Players?: unknown;
+  PlayerIds?: unknown;
+  RevealedStates?: unknown;
+};
+
+export function install(realm: DocumentState["realm"], manager?: DocumentState["manager"]) {
+  const host: RealmGlobal = globalThis;
+  const document = host.document;
+  if (!document) throw new Error("Controller requires an App UI document");
+  const existing = host.Civ7ControllerV1;
+  if (existing !== undefined) {
+    const origin = existing[installed];
+    if (!origin) throw new Error("Controller global already in use");
+    if (origin.document === document && origin.realm === realm) return;
+  }
+  const boot = [realm, Date.now().toString(36), Math.random().toString(36).slice(2)].join("-");
+  const enter: Entry = createRealmEntry(() => {
+    if (host.document !== document || host.Civ7ControllerV1 !== enter) return;
+    if (realm === "shell") return { realm, boot };
+    return {
+      realm,
+      boot,
+      manager,
+      game: host.Game,
+      ui: host.UI,
+      units: host.Units,
+      cities: host.Cities,
+      gameInfo: host.GameInfo,
+      blockingTypes: host.EndTurnBlockingTypes,
+      ignoreNotificationType: host.IgnoreNotificationType,
+      gameContext: host.GameContext,
+      autoplay: host.Autoplay,
+      // Optional map bindings may throw on access in an unrelated game document.
+      visibility: () => ({
+        gameplayMap: host.GameplayMap,
+        players: host.Players,
+        playerIds: host.PlayerIds,
+        revealedStates: host.RevealedStates,
+      }),
+      actionPanel: () => {
+        const panel = document.querySelector<Element & { maybeComponent?: unknown }>(
+          ".action-panel"
+        );
+        return {
+          component: panel?.maybeComponent,
+          disabled: panel
+            ?.querySelector(".action-panel__button-next-action")
+            ?.classList.contains("disabled"),
+        };
+      },
+    };
+  });
+  Object.defineProperty(enter, installed, { value: { document, realm } });
+  Object.defineProperty(host, "Civ7ControllerV1", { value: enter, configurable: true });
+}

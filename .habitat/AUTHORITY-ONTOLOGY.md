@@ -287,7 +287,7 @@ provider = "clerk"
 authorityRoots = ["apps/mapgen-studio/src/auth"]
 
 [capability.generated-artifact-consumer]
-artifactRoots = ["plugins/mod/map/swooper-physics/dist/recipes"]
+artifactRoots = ["packages/swooper-physics/dist/recipes"]
 producerTarget = "swooper-physics:build:standard"
 ```
 
@@ -577,24 +577,25 @@ apps/mapgen-studio/
 ### Multi-Root Example
 
 ```text
-plugins/mod/map/swooper-physics/
+packages/swooper-physics/
   habitat.toml
   package.json
   src/
 
-apps/mods/map/swooper-physics/
+apps/swooper-physics-map-mod/
+  habitat.toml
   package.json
   src/
-  mod/
+  dist/mod/       (generated)
 
 docs/system/mods/swooper-maps/
   OVERVIEW.md
   AUTHORING.md
 ```
 
-The realization and docs roots are part of the instance, but the reusable
-definition identity lives at the blueprint-defined anchor under
-`plugins/mod/map/swooper-physics/`.
+The portable definition selects package@2 at `packages/swooper-physics/`.
+The release application and documentation have separate owners. Neither is
+part of the package instance.
 
 ### Composite Anchor Example
 

@@ -55,12 +55,12 @@ command = "nx run mapgen-studio:dev"
 [[actions]]
 name = "Build MapGen diagnostic dump"
 icon = "debug"
-command = "nx run mod-swooper-maps:diag:dump"
+command = "nx run civ7-cli:build && bun apps/cli/bin/run.js mapgen diagnostics dump --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7"
 
 [[actions]]
 name = "Deploy Swooper Maps"
 icon = "run"
-command = "nx run mod-swooper-maps:deploy"
+command = "nx run swooper-physics-mod:deploy"
 platform = "darwin"
 
 [[actions]]

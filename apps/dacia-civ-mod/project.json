@@ -1,0 +1,51 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "mod-dacia",
+  "tags": ["kind:app"],
+  "targets": {
+    "docs": {
+      "command": "bun apps/cli/bin/run.js docs serve --engine docsify --port 3000 --no-open",
+      "dependsOn": [
+        {
+          "projects": ["civ7-cli"],
+          "target": "build"
+        }
+      ],
+      "cache": false,
+      "continuous": true
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "build", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    },
+    "deploy": {
+      "command": "bun ../../apps/cli/bin/run.js mod manage deploy --input \"$PWD/dist/mod\" --id mod-swooper-civ-dacia",
+      "dependsOn": [
+        "build",
+        {
+          "projects": ["civ7-cli"],
+          "target": "build"
+        }
+      ],
+      "cache": false,
+      "options": {
+        "cwd": "apps/dacia-civ-mod"
+      }
+    },
+    "build:deploy": {
+      "executor": "nx:noop",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": ["deploy"]
+    },
+    "build": {
+      "outputs": ["{projectRoot}/dist/mod"]
+    },
+    "test": {
+      "dependsOn": ["...", "build"],
+      "cache": false
+    }
+  }
+}

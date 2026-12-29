@@ -34,7 +34,7 @@ This tutorial uses the Standard recipe visualization harness, which emits the cu
 ### 1) Run the existing trace+viz dump harness
 
 This harness runs the complete Standard recipe and writes a dump under
-`dist/visualization/<label>/<runId>/`.
+`.civ7/outputs/mapgen/visualization/<label>/<runId>/`.
 
 Preferred CLI path:
 
@@ -122,15 +122,15 @@ supply their own facet sink; trace verbosity is unrelated to whether the project
 
 ## Verification
 
-- A new directory is created under `dist/visualization/`.
+- A new directory is created under `.civ7/outputs/mapgen/visualization/`.
 - The directory contains `trace.jsonl` and `manifest.json`.
 - `manifest.json` contains at least one `layers[]` entry.
 - You can load the dump in the deck.gl viewer and see layers rendered.
 
 ## Ground truth anchors
 
-- Standard recipe wiring: `plugins/mod/map/swooper-physics/src/recipes/standard/recipe.ts`
-- Foundation projection step (source of many viz layer dumps): `plugins/mod/map/swooper-physics/src/recipes/standard/stages/foundation/projection/steps/projection/step.ts`
+- Standard recipe wiring: `packages/swooper-physics/src/recipes/standard/recipe.ts`
+- Foundation projection step (source of many viz layer dumps): `packages/swooper-physics/src/recipes/standard/stages/foundation/projection/steps/projection/step.ts`
 - Trace+viz dump capability (writes `trace.jsonl`, `manifest.json`, and `data/*`): `packages/mapgen-diagnostics/src/dump.ts`
 - Standard capture command: `plugins/cli/topics/mapgen/src/commands/mapgen/diagnostics/dump.ts`
 - Trace core contract: `packages/mapgen-core/src/trace/index.ts`

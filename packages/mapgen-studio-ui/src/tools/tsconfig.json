@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../..",
+    "types": []
+  },
+  "include": ["../**/*.stories.ts", "../**/*.stories.tsx", "tsup.config.ts"],
+  "exclude": []
+}

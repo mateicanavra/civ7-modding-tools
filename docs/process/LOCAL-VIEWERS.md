@@ -48,7 +48,7 @@ overlap or horizontal overflow. Visually inspect the intended panels, not just
 the first thumbnail. Record native capture, generated render and publication
 checks separately so a working URL cannot be mistaken for fresh game evidence.
 
-The definition-owned `scripts/compare-coherence.ts` regenerates portable network
+The definition-owned `src/tools/compare-coherence.ts` regenerates portable network
 comparisons; see its owning study for configuration and source requirements.
 Native screenshots use the existing CLI camera/capture workflow rather than
 reconstructed map artwork. Workspace setup and useful game operations live

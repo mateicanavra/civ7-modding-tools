@@ -11,11 +11,11 @@ description: |
 Take a Swooper Physics request from symptom to an honestly proven outcome while
 preserving the destination ownership model:
 
-- `plugins/mod/map/swooper-physics` owns the portable map product: domains,
+- `packages/swooper-physics` owns the portable map product: domains,
   recipe, authored configuration, diagnostics, metrics, trace, and
   visualization semantics.
 - `packages/mapgen-core` owns reusable MapGen authoring and execution mechanics.
-- `apps/mods/map/swooper-physics` owns the deployable Civ7 realization produced
+- `apps/swooper-physics-map-mod` owns the deployable Civ7 realization produced
   by its own Nx targets, including engine-bound map-script code and deployment.
 - `services/mapgen-runs` owns Save & Deploy and Run in Game intent, operation
   state, ordering, correlation, reconciliation, and semantic outcomes.
@@ -130,7 +130,7 @@ not a remembered script path.
 ## Invariants
 
 <invariants>
-<invariant name="definition-realization-split">Portable Swooper truth stays in `plugins/mod/map/swooper-physics`; engine-bound generation, generated artifacts, deployment, loader behavior, and live proof stay with qualified realization owners.</invariant>
+<invariant name="definition-realization-split">Portable Swooper truth stays in `packages/swooper-physics`; engine-bound generation, generated artifacts, deployment, loader behavior, and live proof stay with qualified realization owners.</invariant>
 <invariant name="mapgen-runs-owns-operations">MapGen-runs owns operation intent, ordering, state, correlation, reconciliation, and semantic outcome. Qualified app adapters own physical host effects and receipts.</invariant>
 <invariant name="truth-before-projection">A deterministic artifact is MapGen truth; Studio pixels and Civ7 readback are projections. Neither silently replaces the other.</invariant>
 <invariant name="source-before-snapshot">Re-derive paths, stage order, operation keys, target names, and command flags from current source, Nx, and CLI discovery.</invariant>

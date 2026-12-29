@@ -1,0 +1,135 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Civ7 Modding Tools Configuration",
+  "description": "Configuration for the Civ7 Modding Tools CLI, controlling inputs, outputs, and command profiles.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The JSON schema for this file."
+    },
+    "src_path": {
+      "type": "string",
+      "description": "Fallback when inputs.installDir is absent.",
+      "minLength": 1
+    },
+    "inputs": {
+      "type": "object",
+      "description": "Global settings for where to FIND source files.",
+      "properties": {
+        "installDir": {
+          "type": "string",
+          "description": "The absolute or home-relative path to the game's installation directory (e.g., '.../Contents/Resources'). This is the primary input for the 'zip' command.",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputs": {
+      "type": "object",
+      "description": "Global settings for WHERE to SAVE generated files. These can be overridden by profiles.",
+      "properties": {
+        "baseDir": {
+          "type": "string",
+          "description": "The root directory for all outputs. Defaults to '.civ7/outputs'.",
+          "minLength": 1
+        },
+        "zip": {
+          "$ref": "#/definitions/outputTarget"
+        },
+        "unzip": {
+          "$ref": "#/definitions/outputTarget"
+        },
+        "graph": {
+          "$ref": "#/definitions/outputTarget"
+        }
+      },
+      "additionalProperties": false
+    },
+    "profiles": {
+      "type": "object",
+      "description": "Named filters and output overrides for data commands.",
+      "patternProperties": {
+        "^[a-zA-Z0-9_-]+$": {
+          "$ref": "#/definitions/profile"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "definitions": {
+    "outputTarget": {
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "A subdirectory relative to the effective 'baseDir'.",
+          "minLength": 1,
+          "pattern": "^(?![/\\\\~]|[A-Za-z]:|(?:.*[/\\\\])?\\.{1,2}(?:[/\\\\]|$)).+"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the output file (e.g., for a zip archive).",
+          "minLength": 1,
+          "pattern": "^(?!\\.{1,2}$|~|[A-Za-z]:)[^/\\\\]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "An optional description of what this profile is for."
+        },
+        "zip": {
+          "type": "object",
+          "description": "Behavioral settings for the 'zip' command.",
+          "properties": {
+            "include": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "A list of file patterns to include in the zip archive. When nonempty, only matching files are included."
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "A list of file patterns to exclude from the zip archive. Used when 'include' is empty or absent."
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputs": {
+          "type": "object",
+          "description": "Profile-specific overrides for output paths.",
+          "properties": {
+            "baseDir": {
+              "type": "string",
+              "description": "Overrides the global 'outputs.baseDir' for this profile.",
+              "minLength": 1
+            },
+            "zip": {
+              "$ref": "#/definitions/outputTarget"
+            },
+            "unzip": {
+              "$ref": "#/definitions/outputTarget"
+            },
+            "graph": {
+              "$ref": "#/definitions/outputTarget"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

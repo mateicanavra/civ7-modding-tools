@@ -1,5 +1,8 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "declaration": false,
+    "sourceMap": false,
     "module": "NodeNext",
     "noEmit": true,
     "strict": true,
@@ -12,5 +15,5 @@
     "resolveJsonModule": true,
     "types": ["bun-types"]
   },
-  "include": ["civ7.ts"]
+  "include": ["src/**/*.ts", "*.ts", "runtime/**/*.ts"]
 }

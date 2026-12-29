@@ -1,0 +1,14 @@
+# design-sync (claude.ai/design). The converter scripts (.ds-sync/*.mjs, lib/,
+# storybook/, package-lock.json) are a committed REQUIREMENT of the documented
+# resync routine — vendored so any worktree can run it. Only their installed deps
+# (reproducible via `npm ci` from the committed lockfile) and the uploaded bundle
+# output are ignored.
+.ds-sync/node_modules/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules
+# Light-canary screenshots are regenerated observations; the token result is
+# the durable checked-in record.
+.design-sync/*__light-*.png
+.design-sync/light-canary/

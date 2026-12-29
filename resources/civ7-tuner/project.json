@@ -30,8 +30,12 @@
       "cache": true,
       "outputs": []
     },
+    "diagnostics:effect": {
+      "inputs": ["...", "{workspaceRoot}/resources/civ7-tuner/providers/**/*.ts"]
+    },
     "check": {
       "executor": "nx:noop",
+      "dependsOn": ["...", "diagnostics:effect"],
       "cache": false,
       "outputs": []
     }

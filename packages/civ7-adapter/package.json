@@ -1,7 +1,7 @@
 {
   "name": "@civ7/adapter",
   "version": "0.1.0",
-  "description": "Reusable Civ7 MapGen adapter contract, map metadata, and deterministic test double",
+  "description": "Reusable Civ7 MapGen adapter contract, map metadata, headless simulation, and recording test double",
   "keywords": [
     "civ7",
     "civilization",
@@ -15,6 +15,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/mock-adapter.d.ts",
+      "import": "./dist/mock-adapter.js"
     }
   },
   "main": "./dist/index.js",

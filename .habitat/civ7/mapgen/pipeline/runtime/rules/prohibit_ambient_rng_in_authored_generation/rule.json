@@ -19,7 +19,10 @@
   "pathCoverage": [
     {
       "kind": "exact-path",
-      "patterns": ["plugins/mod/map/*/src/domain/**/*.ts", "plugins/mod/map/*/src/recipes/**/*.ts"]
+      "patterns": [
+        "packages/swooper-physics/src/domain/**/*.ts",
+        "packages/swooper-physics/src/recipes/**/*.ts"
+      ]
     }
   ],
   "hookCheck": true,
@@ -34,7 +37,7 @@
     "patternName": "prohibit_ambient_rng_in_authored_generation",
     "acquisition": {
       "kind": "check",
-      "roots": ["plugins/mod/map"]
+      "roots": ["packages/swooper-physics"]
     }
   }
 }

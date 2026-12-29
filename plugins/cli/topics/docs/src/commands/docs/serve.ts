@@ -1,28 +1,35 @@
-import * as fssync from "node:fs";
-import { promises as fs } from "node:fs";
+import { once } from "node:events";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import * as path from "node:path";
-import { findProjectRoot } from "@civ7/config";
-import { unzipResources } from "@civ7/plugin-files";
-import { Command, Flags } from "@oclif/core";
+import { fileURLToPath } from "node:url";
+import { findProjectRoot, stageResourceFiles } from "@civ7/plugin-files";
+import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
+import { Errors, Flags, ux } from "@oclif/core";
+import { Data, Effect } from "effect";
+import openBrowser from "open";
+import { startDocsifyPreview } from "../../docsify-preview.js";
 
-export default class DocsServe extends Command {
-  static summary = "Serve the Mintlify documentation (apps/docs) with synced resources.";
-  static description = `
-  Synchronizes documentation resources from central outputs (if available) and serves the Mintlify site.
+export class DocsPreviewFailure extends Data.TaggedError("DocsPreviewFailure")<{
+  readonly engine: string;
+  readonly cause: unknown;
+  readonly message: string;
+}> {}
 
-  By default, serves the directory apps/docs under the project root. You can override with --siteDir.
-  `;
-
-  static examples = [
+export default createOclifCommand({
+  id: "docs:serve",
+  summary: "Preview the Mintlify site or the Docsify project reader.",
+  description: `Paths are relative to the workspace root. Mintlify and custom reference sites
+  use local resources when available. The project reader in docs/ never syncs game data.`,
+  examples: [
     "<%= config.bin %> docs serve",
     "<%= config.bin %> docs serve --port 4000",
     "<%= config.bin %> docs serve --siteDir ./apps/docs --no-open",
     "<%= config.bin %> docs serve --engine docsify",
-  ];
-
-  static flags = {
+  ],
+  args: {},
+  flags: {
     siteDir: Flags.string({
-      description: "Path to docs directory (Mintlify: apps/docs, Docsify: apps/docs/site)",
+      description: "Path to docs directory (Mintlify: apps/docs, Docsify: docs)",
       required: false,
     }),
     engine: Flags.string({
@@ -30,7 +37,7 @@ export default class DocsServe extends Command {
       options: ["mint", "docsify"],
       default: "mint",
     }),
-    port: Flags.integer({ description: "Port to serve on", default: 4000 }),
+    port: Flags.integer({ description: "Port to serve on", default: 4000, min: 1, max: 65535 }),
     host: Flags.string({
       description: "Host/interface to bind (docsify only)",
       default: "127.0.0.1",
@@ -38,224 +45,95 @@ export default class DocsServe extends Command {
     open: Flags.boolean({
       description: "Open the server URL in your default browser",
       default: true,
+      allowNo: true,
     }),
     skipSync: Flags.boolean({
       description: "Skip syncing documentation resources before serving",
       default: false,
     }),
-  } as const;
+  } as const,
+  effect: ({ flags }) =>
+    Effect.tryPromise({
+      try: async (signal) => {
+        const projectRoot = findProjectRoot(process.cwd());
+        const docsify = flags.engine === "docsify";
+        const siteRoot = path.resolve(
+          projectRoot,
+          flags.siteDir || (docsify ? "docs" : "apps/docs")
+        );
+        const entry = docsify ? "index.html" : "docs.json";
+        if (!statSync(siteRoot, { throwIfNoEntry: false })?.isDirectory()) {
+          ux.error(`Docs site directory not found: ${siteRoot}`);
+        }
+        if (!statSync(path.join(siteRoot, entry), { throwIfNoEntry: false })?.isFile()) {
+          ux.error(`Missing ${entry} in ${siteRoot}`);
+        }
 
-  public async run(): Promise<void> {
-    const { flags } = await this.parse(DocsServe);
+        const projectDocs = path.join(projectRoot, "docs");
+        const isProjectReader =
+          docsify &&
+          existsSync(projectDocs) &&
+          realpathSync(siteRoot) === realpathSync(projectDocs);
+        if (!flags.skipSync && !isProjectReader) {
+          const source = await stageResourceFiles({
+            projectRoot,
+            siteRoot,
+            source: path.join(projectRoot, ".civ7/outputs/resources"),
+            archive: path.join(projectRoot, ".civ7/outputs/archives/civ7-official-resources.zip"),
+            publicDir: path.join(siteRoot, docsify ? "" : "public", "civ7-official"),
+          });
+          ux.stdout(
+            source === "missing"
+              ? "No local documentation resources found."
+              : `Prepared resources from ${source}.`
+          );
+        }
 
-    const projectRoot = findProjectRoot(process.cwd());
-    const engine = flags.engine as "mint" | "docsify";
-    const defaultDir =
-      engine === "docsify" ? path.join("apps", "docs", "site") : path.join("apps", "docs");
-    const siteDir = path.resolve(projectRoot, flags.siteDir ? flags.siteDir : defaultDir);
+        if (process.env.CI) {
+          ux.stdout(`Prepared ${siteRoot}; preview server not started in CI.`);
+          return;
+        }
+        const open = flags.open && process.stdout.isTTY;
 
-    if (!fssync.existsSync(siteDir)) {
-      this.error(`Docs site directory not found: ${siteDir}`);
-    }
-
-    if (!flags.skipSync) {
-      await this.syncResourcesForEngine(engine, projectRoot, siteDir);
-    }
-
-    if (engine === "docsify") {
-      const { proc, url } = await this.startDocsifyServer(
-        projectRoot,
-        siteDir,
-        flags.port!,
-        flags.host!,
-        flags.open!
-      );
-      this.log(`Serving docs (Docsify) from ${siteDir} at ${url}`);
-      if (process.env.CI) {
-        try {
-          proc.kill();
-        } catch {}
-        return;
-      }
-      await proc.exited;
-      return;
-    }
-
-    const { proc, url } = await this.startMintlifyServer(
-      projectRoot,
-      siteDir,
-      flags.port!,
-      flags.open!
-    );
-    this.log(`Serving docs (Mintlify) from ${siteDir} at ${url}`);
-
-    if (process.env.CI) {
-      // Do not block in CI; shut down immediately
-      try {
-        proc.kill();
-      } catch {}
-      return;
-    }
-
-    // Block until the docsify process exits (Ctrl+C to stop)
-    await proc.exited;
-  }
-
-  private async syncResourcesForEngine(
-    engine: "mint" | "docsify",
-    projectRoot: string,
-    siteDir: string
-  ): Promise<void> {
-    const SOURCE_DIR = path.resolve(projectRoot, ".civ7/outputs/resources");
-    const SOURCE_ZIP = path.resolve(
-      projectRoot,
-      ".civ7/outputs/archives/civ7-official-resources.zip"
-    );
-    const mintPublicDir = path.resolve(
-      siteDir,
-      engine === "docsify" ? path.join("..") : ".",
-      "public",
-      "civ7-official",
-      "resources"
-    );
-    const mintZipDest = path.resolve(
-      siteDir,
-      engine === "docsify" ? path.join("..") : ".",
-      "public",
-      "civ7-official",
-      "civ7-official-resources.zip"
-    );
-    const docsifyResourcesDir =
-      engine === "docsify" ? path.resolve(siteDir, "civ7-official", "resources") : null;
-    const docsifyZipDest =
-      engine === "docsify"
-        ? path.resolve(siteDir, "civ7-official", "civ7-official-resources.zip")
-        : null;
-
-    this.log("Syncing documentation resources...");
-    await fs.mkdir(path.dirname(mintPublicDir), { recursive: true });
-    await fs.mkdir(path.dirname(mintZipDest), { recursive: true });
-    if (docsifyResourcesDir) {
-      await fs.mkdir(path.dirname(docsifyResourcesDir), { recursive: true });
-      await fs.mkdir(path.dirname(docsifyZipDest!), { recursive: true });
-    }
-
-    const zipExists = await fs
-      .stat(SOURCE_ZIP)
-      .then(() => true)
-      .catch(() => false);
-    const dirExists = await fs
-      .stat(SOURCE_DIR)
-      .then(() => true)
-      .catch(() => false);
-
-    if (zipExists) {
-      this.log(`  > Using archive. Extracting to ${mintPublicDir}`);
-      await unzipResources({ zip: SOURCE_ZIP, dest: mintPublicDir });
-      if (docsifyResourcesDir) {
-        this.log(`  > Also extracting for Docsify to ${docsifyResourcesDir}`);
-        await unzipResources({ zip: SOURCE_ZIP, dest: docsifyResourcesDir });
-      }
-      this.log("  ✅ Resources extracted successfully.");
-    } else if (dirExists) {
-      this.log(`  > Archive not found. Copying pre-extracted resources from ${SOURCE_DIR}`);
-      await fs.rm(mintPublicDir, { recursive: true, force: true });
-      await fs.cp(SOURCE_DIR, mintPublicDir, { recursive: true });
-      if (docsifyResourcesDir) {
-        await fs.rm(docsifyResourcesDir, { recursive: true, force: true });
-        await fs.cp(SOURCE_DIR, docsifyResourcesDir, { recursive: true });
-      }
-      this.log("  ✅ Resources synced successfully (fallback).");
-    } else {
-      this.log(
-        "  > Neither archive nor pre-extracted resources found. Run `bun run refresh:data` at repo root."
-      );
-    }
-
-    if (zipExists) {
-      this.log(`  > Copying archive to ${mintZipDest}`);
-      await fs.copyFile(SOURCE_ZIP, mintZipDest);
-      if (docsifyZipDest) {
-        this.log(`  > Also copying archive to ${docsifyZipDest}`);
-        await fs.copyFile(SOURCE_ZIP, docsifyZipDest);
-      }
-      this.log("  ✅ Archive synced successfully.");
-    }
-
-    this.log("✅ Sync complete.");
-  }
-
-  private async startMintlifyServer(
-    projectRoot: string,
-    siteDir: string,
-    port: number,
-    open: boolean
-  ): Promise<{ proc: any; url: string }> {
-    const docsAppDir = path.resolve(projectRoot, "apps", "docs");
-    const url = `http://localhost:${port || 4000}`;
-    const args = ["mint", "dev", "-p", String(port || 4000), "--no-open"];
-    const proc = Bun.spawn({
-      cmd: ["bunx", ...args],
-      cwd: docsAppDir,
-      stdin: "inherit",
-      stdout: "inherit",
-      stderr: "inherit",
-    });
-
-    const shouldOpen = Boolean(open) && Boolean(process.stdout.isTTY) && !process.env.CI;
-    if (shouldOpen) {
-      setTimeout(() => {
-        this.openUrl(url).catch(() => {});
-      }, 500);
-    }
-
-    return { proc, url };
-  }
-
-  private async startDocsifyServer(
-    projectRoot: string,
-    siteDir: string,
-    port: number,
-    host: string,
-    open: boolean
-  ): Promise<{ proc: any; url: string }> {
-    const docsAppDir = path.resolve(projectRoot, "apps", "docs");
-    const url = `http://${host === "127.0.0.1" ? "localhost" : host}:${port || 4000}`;
-    const args = [
-      "docsify-cli",
-      "serve",
-      "./site",
-      "-p",
-      String(port || 4000),
-      "-h",
-      host,
-      "--no-open",
-    ];
-    const proc = Bun.spawn({
-      cmd: ["bunx", ...args],
-      cwd: docsAppDir,
-      stdin: "inherit",
-      stdout: "inherit",
-      stderr: "inherit",
-    });
-
-    const shouldOpen = Boolean(open) && Boolean(process.stdout.isTTY) && !process.env.CI;
-    if (shouldOpen) {
-      setTimeout(() => {
-        this.openUrl(url).catch(() => {});
-      }, 500);
-    }
-
-    return { proc, url };
-  }
-
-  private async openUrl(url: string): Promise<void> {
-    const platform = process.platform;
-    const command = platform === "darwin" ? "open" : platform === "win32" ? "cmd" : "xdg-open";
-    const args = platform === "win32" ? ["/c", "start", "", url] : [url];
-    // Use Bun.spawn to avoid Node child_process
-    const proc = Bun.spawn({ cmd: [command, ...args], stdout: "ignore", stderr: "ignore" });
-    // Don't await; best-effort fire-and-forget
-    void proc;
-  }
-}
+        if (docsify) {
+          const { url, server } = await startDocsifyPreview(siteRoot, flags.host, flags.port);
+          ux.stdout(`Serving Docsify from ${siteRoot} at ${url}`);
+          if (open) void openBrowser(url).catch(() => ux.warn(`Open ${url} in your browser.`));
+          try {
+            await once(server, "close", { signal });
+          } finally {
+            if (server.listening) server.close();
+          }
+          return;
+        }
+        ux.stdout(`Starting Mintlify in ${siteRoot}`);
+        const args = [
+          fileURLToPath(import.meta.resolve("mintlify/index.js")),
+          "dev",
+          "-p",
+          String(flags.port),
+          ...(open ? [] : ["--no-open"]),
+        ];
+        const proc = Bun.spawn({
+          signal,
+          cmd: ["node", ...args],
+          cwd: siteRoot,
+          stdin: "inherit",
+          stdout: "inherit",
+          stderr: "inherit",
+        });
+        const exit = await proc.exited;
+        if (exit !== 0) ux.error(`Docs preview exited with code ${exit}.`, { exit });
+      },
+      catch: (cause) => {
+        if (cause instanceof Errors.CLIError || (cause instanceof Error && "code" in cause))
+          return cause;
+        return new DocsPreviewFailure({
+          engine: flags.engine,
+          cause,
+          message:
+            cause instanceof Error ? cause.message : `Could not serve the ${flags.engine} preview.`,
+        });
+      },
+    }),
+});

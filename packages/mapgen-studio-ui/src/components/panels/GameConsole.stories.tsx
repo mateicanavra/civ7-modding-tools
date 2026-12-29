@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 /**
  * Adapted from `.design-sync/previews/GameConsole.tsx`. The live-Civ7 command
- * cluster (live status chip + autoplay / explore / Run-in-Game controls) as
+ * cluster (live status chip + autoplay / live connection / Run-in-Game controls) as
  * composed into the header's Game bar. Tooltips come from the global decorator's
  * `TooltipProvider`.
  */
@@ -24,7 +24,7 @@ const base = {
   liveGameStudioRelation: "current",
   onSyncFromLiveGame: noop,
   onToggleAutoplay: noop,
-  onExplore: noop,
+  onToggleLive: noop,
   operationControlsDisabled: false,
   isRunInGameRunning: false,
   runInGameStatus: null,

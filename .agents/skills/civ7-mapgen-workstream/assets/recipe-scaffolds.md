@@ -3,10 +3,10 @@
 > Open when you are about to *author* a new op, strategy, step, stage, or artifact in the recipe — and want a minimal-correct skeleton plus the exact registration points so the recipe still compiles and runs. This is the technical-arm copy-paste surface; the conceptual map of how these pieces relate lives in `references/pipeline-map.md`.
 
 These skeletons are distilled from live definition source (the reference op is
-`plugins/mod/map/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/`;
+`packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/`;
 the reference stage is `.../recipes/standard/stages/morphology/projection/`). They are not invented —
 re-derive any detail from those files if a skeleton looks stale. **Recipe-domain
-authoring lands in `plugins/mod/map/swooper-physics/src/{domain,recipes}` — never in
+authoring lands in `packages/swooper-physics/src/{domain,recipes}` — never in
 `packages/mapgen-core`** (that is engine substrate). See `references/pipeline-map.md`
 for the truth-vs-projection stage split and the vocabulary.
 

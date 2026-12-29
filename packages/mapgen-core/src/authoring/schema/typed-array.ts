@@ -4,13 +4,7 @@ declare const typedArraySchemaMetadata: unique symbol;
 
 /** Typed-array values admitted by MapGen schemas and exact runtime guards. */
 export type SupportedTypedArray =
-  | Uint8Array
-  | Int8Array
-  | Uint16Array
-  | Int16Array
-  | Int32Array
-  | Uint32Array
-  | Float32Array;
+  Uint8Array | Int8Array | Uint16Array | Int16Array | Int32Array | Uint32Array | Float32Array;
 
 /** Constructor surface needed to allocate and identify a supported typed array. */
 export type TypedArrayConstructor<T extends SupportedTypedArray> = Readonly<{

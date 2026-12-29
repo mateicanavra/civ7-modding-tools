@@ -1,0 +1,30 @@
+{
+  "name": "@civ7/local-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/api.d.ts",
+      "bun-source": "./src/api.ts",
+      "default": "./dist/api.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "bun-source": "./src/client.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "dependencies": {
+    "@civ7/map-policy": "workspace:*",
+    "@civ7/operations": "workspace:*",
+    "@civ7/studio-run-workspace": "workspace:*",
+    "@habitat-ai/sdk": "0.38.0",
+    "@orpc/client": "2.0.0-beta.54",
+    "@orpc/contract": "2.0.0-beta.54",
+    "@orpc/server": "2.0.0-beta.54",
+    "@swooper/mapgen-config": "workspace:*",
+    "@swooper/mapgen-core": "workspace:*",
+    "typebox": "1.4.9"
+  }
+}

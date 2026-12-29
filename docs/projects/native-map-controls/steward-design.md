@@ -91,10 +91,10 @@ add another physical process. The parent owns cross-role reconciliation and
 adoption, not either reviewer.
 
 The motivating source distinction is concrete: the
-[network step](../../../plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/steps/network/step.ts)
+[network step](../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/steps/network/step.ts)
 uses baseline rainfall and potential demand in its wet-footprint basin solve,
 whose discharge participates in incision and the final network solve. The
-[later refinement](../../../plugins/mod/map/swooper-physics/src/recipes/standard/stages/hydrology/climate/refine/steps/climate-refine/step.ts)
+[later refinement](../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/refine/steps/climate-refine/step.ts)
 computes another demand/water-budget product for ecological consumers. A later
 PET readback cannot establish what forced the earlier lakes and rivers. The
 steward must derive current paths rather than memorize this example forever.

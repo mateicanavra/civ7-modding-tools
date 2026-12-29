@@ -29,9 +29,7 @@ export interface NaturalWonderCatalogEntry {
 }
 
 export type ResourcePlacementRejectionReason =
-  | "out-of-bounds"
-  | "invalid-resource-type"
-  | "cannot-have-resource";
+  "out-of-bounds" | "invalid-resource-type" | "cannot-have-resource";
 
 export type ResourcePlacementMismatchReason = "wrong-resource-type";
 

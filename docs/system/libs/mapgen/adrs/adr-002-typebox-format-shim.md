@@ -19,7 +19,7 @@ concern: typebox
 ## Decision
 
 - The deployable Swooper application owns final map-script compatibility in
-  `apps/mods/map/swooper-physics/src/runtime/map-script/compiler.ts`.
+  `apps/swooper-physics-map-mod/src/runtime/map-script/compiler.ts`.
 - Its esbuild plugin provides a minimal, regex-free `typebox/format` registry and
   replaces only TypeBox's Unicode identifier-regex declaration in the guard
   emitter. The edit fails closed if a TypeBox upgrade changes that declaration.
@@ -38,7 +38,7 @@ concern: typebox
 
 ## Implementation Notes
 
-- Build support: `apps/mods/map/swooper-physics/src/runtime/map-script/compiler.ts`.
+- Build support: `apps/swooper-physics-map-mod/src/runtime/map-script/compiler.ts`.
 - The same surface owns the pre-evaluation `TextEncoder` banner required before
   TypeBox initializes in Civ7's embedded V8.
 - Final-bundle tests cover both shipped maps and the generated Studio-run map.

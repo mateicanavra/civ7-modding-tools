@@ -34,6 +34,7 @@ Core contract references:
 - Visualization (contract + routing): [`docs/system/libs/mapgen/reference/VISUALIZATION.md`](/system/libs/mapgen/reference/VISUALIZATION.md)
 
 Additional reference pages:
+- Civ 7 map policy: [resource facts and generation](/system/libs/mapgen/reference/CIV7-MAP-POLICY.md)
 - Standard recipe: [`docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`](/system/libs/mapgen/reference/STANDARD-RECIPE.md)
 - Domains: [`docs/system/libs/mapgen/reference/domains/DOMAINS.md`](/system/libs/mapgen/reference/domains/DOMAINS.md)
 - Studio integration seam: [`docs/system/libs/mapgen/reference/STUDIO-INTEGRATION.md`](/system/libs/mapgen/reference/STUDIO-INTEGRATION.md)

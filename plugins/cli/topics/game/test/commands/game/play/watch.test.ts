@@ -1,227 +1,216 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, test, vi } from "vitest";
-import GameWatch from "../../../../src/commands/game/watch";
-import { expectNormalPlayPayloadToOmitDebugInternals } from "../../../support/normal-output-boundary";
-import { type FakeTunerServer, startFakeTunerServer } from "../../../support/tuner-socket-server";
+import { ux } from "@oclif/core";
+import { Effect } from "effect";
+import { expect, test, vi } from "vitest";
+import watch from "../../../../src/commands/game/watch";
+import type { Invocation } from "../../../../src/services";
+import { run } from "../../../run";
 
-describe("game watch command", () => {
-  test("watches live play as JSONL without sending operations", async () => {
-    const server = await startWatchTunerServer();
-    const writes: string[] = [];
-    const log = vi.spyOn(GameWatch.prototype, "log").mockImplementation((message?: string) => {
-      if (message) writes.push(message);
-    });
-    try {
-      const { port } = server.address();
-      await GameWatch.run([
-        "--host",
-        "127.0.0.1",
-        "--port",
-        String(port),
+const cityId = { owner: 0, id: 33, type: 1 };
+const blocking = { owner: 0, id: 11, type: 20 };
+const foreign = { ...blocking, owner: 1 };
+const untyped = { ...blocking, type: 0 };
+const decision = { isEndTurnBlocking: true, notificationId: blocking, target: cityId };
+
+function observer(
+  hud: {
+    selectedCityId: typeof cityId | null;
+    blockingNotificationId?: typeof blocking;
+    nextDecision?: typeof decision;
+  } = { selectedCityId: cityId }
+) {
+  const actor: Invocation = {
+    actor: "fixture",
+    playerId: 0,
+    target: { realm: "game", boot: "first", epoch: 4 },
+    permissions: ["read"],
+  };
+  const identify = vi.fn(() => Effect.succeed({ invocation: actor, observedTurn: 5 }));
+  const unitId = { owner: 0, id: 101, type: 26 };
+  const shared = { playerId: 0, turn: 5, truncated: false };
+  const current = vi.fn(() =>
+    Effect.succeed({
+      status: "confirmed",
+      value: { ...shared, ...hud, firstReadyUnitId: unitId, notifications: [] },
+    })
+  );
+  const unit = vi.fn(() =>
+    Effect.succeed({ status: "confirmed", value: { ...shared, unitId, legalOperations: null } })
+  );
+  const city = vi.fn(() =>
+    Effect.succeed({
+      status: "confirmed",
+      value: { ...shared, cityId, legalOperations: null },
+    })
+  );
+  const withInvocation = vi.fn(() => ({
+    notifications: { current },
+    unit: { ready: unit },
+    city: { ready: city },
+  }));
+  const bindings = { clients: { play: { withInvocation } }, resources: { get: () => ({}) } };
+  const append = vi.fn(async (_path: string, _line: string) => {});
+  return {
+    command: watch(identify, append),
+    bindings,
+    append,
+    identify,
+    current,
+    unit,
+    city,
+    unitId,
+    withInvocation,
+  };
+}
+
+test("every streamed sample verifies its actor and appends exactly what was printed", async () => {
+  const { command, bindings, append, identify, current, unit, city, unitId } = observer();
+  const output = vi.spyOn(ux, "stdout").mockImplementation(() => {});
+  try {
+    const result = await run(
+      command,
+      [
         "--count",
         "2",
         "--interval-ms",
-        "1",
+        "0",
         "--include-ready-unit",
         "--include-ready-city",
         "--jsonl",
-      ]);
-
-      const observations = writes.map((line) => JSON.parse(line)) as Array<{
-        ok: boolean;
-        schema: string;
-        mode: string;
-        wrapper: string;
-        firstReadyUnitId: unknown;
-        readyUnit: {
-          legalOperationScope: string;
-          legalNoTargetOperationCount: number;
-          legalOperationCount: number;
-        } | null;
-        readyCity: unknown;
-      }>;
-      expect(observations).toHaveLength(2);
-      for (const observation of observations)
-        expectNormalPlayPayloadToOmitDebugInternals(observation);
-      expect(observations[0].schema).toBe("civ7-watcher-observation.v1");
-      expect(observations[0].mode).toBe("human-turn-watch");
-      expect(observations[0].wrapper).toBe(
-        "getCiv7PlayNotificationView+getCiv7ReadyUnitView+getCiv7ReadyCityView"
-      );
-      expect(observations[0]).not.toHaveProperty("cli");
-      expect(JSON.stringify(observations[0])).not.toContain("game watch");
-      expect(observations[0].ok).toBe(true);
-      expect(observations[0].firstReadyUnitId).toEqual({ owner: 0, id: 458752, type: 26 });
-      expect(observations[0].readyUnit).not.toBeNull();
-      expect(observations[0].readyUnit?.legalOperationScope).toBe("no-target");
-      expect(observations[0].readyUnit?.legalNoTargetOperationCount).toBe(
-        observations[0].readyUnit?.legalOperationCount
-      );
-      expect(observations[0].readyCity).not.toBeNull();
-      expect(server.received.some((message) => message.includes("readPlayNotifications"))).toBe(
-        true
-      );
-      expect(server.received.some((message) => message.includes("readReadyUnitView"))).toBe(true);
-      expect(server.received.some((message) => message.includes("readReadyCityView"))).toBe(true);
-      expect(server.received.some((message) => message.includes("sendRequest"))).toBe(false);
-    } finally {
-      log.mockRestore();
-      await server.close();
-    }
-  });
-
-  test("appends watch observations to an artifact file", async () => {
-    const server = await startWatchTunerServer();
-    const tempDir = await mkdtemp(join(tmpdir(), "civ7-watch-"));
-    const artifact = join(tempDir, "watcher.jsonl");
-    try {
-      const { port } = server.address();
-      await GameWatch.run([
-        "--host",
-        "127.0.0.1",
-        "--port",
-        String(port),
-        "--count",
-        "2",
-        "--interval-ms",
-        "1",
         "--artifact",
-        artifact,
-        "--json",
-      ]);
-
-      const lines = (await readFile(artifact, "utf8")).trim().split("\n");
-      expect(lines).toHaveLength(2);
-      for (const line of lines) expectNormalPlayPayloadToOmitDebugInternals(JSON.parse(line));
-      expect(JSON.parse(lines[0])).toMatchObject({
-        schema: "civ7-watcher-observation.v1",
+        "requested.jsonl",
+      ],
+      bindings
+    );
+    expect(result).toEqual({ ok: true, observations: [] });
+    expect(output).toHaveBeenCalledTimes(2);
+    expect(append).toHaveBeenCalledTimes(2);
+    expect(identify).toHaveBeenCalledTimes(2);
+    expect(identify).toHaveBeenCalledWith(expect.anything(), "read");
+    expect(current).toHaveBeenCalledTimes(2);
+    expect(unit).toHaveBeenCalledWith(expect.objectContaining({ unitId }));
+    expect(city).toHaveBeenCalledTimes(2);
+    for (const [i, [line]] of output.mock.calls.entries()) {
+      expect(append.mock.calls[i]).toEqual(["requested.jsonl", line]);
+      expect(JSON.parse(String(line))).toMatchObject({
+        index: i + 1,
+        turn: 5,
         ok: true,
-        stateRole: "app-ui",
+        risk: "read",
+        target: { boot: "first" },
+        readyUnit: { unitId, legalOperations: null },
       });
-      expect(JSON.parse(lines[0])).not.toHaveProperty("cli");
-      expect(lines[0]).not.toContain("game watch");
-      expect(server.received.some((message) => message.includes("sendRequest"))).toBe(false);
-    } finally {
-      await rm(tempDir, { force: true, recursive: true });
-      await server.close();
     }
+  } finally {
+    output.mockRestore();
+  }
+});
+
+test("a failed artifact append retains the write error and stops collection", async () => {
+  const { command, bindings, append, current } = observer();
+  const failure = Object.assign(new Error("volume full"), { code: "ENOSPC" });
+  append.mockRejectedValueOnce(failure);
+  await expect(
+    run(command, ["--count", "2", "--json", "--artifact", "requested.jsonl"], bindings)
+  ).rejects.toBe(failure);
+  expect(current).toHaveBeenCalledTimes(1);
+  expect(append).toHaveBeenCalledTimes(1);
+});
+
+test("records an error, never a composed success, across a turn change", async () => {
+  const { command, bindings, city } = observer();
+  city.mockReturnValueOnce(
+    Effect.succeed({
+      status: "confirmed",
+      value: {
+        playerId: 0,
+        turn: 6,
+        truncated: false,
+        cityId,
+        legalOperations: null,
+      },
+    })
+  );
+  const result = await run(command, ["--json", "--include-ready-city"], bindings);
+  expect(result).toMatchObject({
+    ok: false,
+    observations: [
+      { ok: false, staleGuard: "error", turn: null, error: expect.stringMatching(/changed/) },
+    ],
+  });
+});
+test("matches an unselected city to the same blocking decision without overriding selection", async () => {
+  const { command, bindings, city } = observer({
+    selectedCityId: null,
+    blockingNotificationId: blocking,
+    nextDecision: decision,
+  });
+  const result = await run(command, ["--json", "--include-ready-city"], bindings);
+  expect(result).toMatchObject({ ok: true, observations: [{ readyCity: { cityId } }] });
+  expect(city).toHaveBeenCalledExactlyOnceWith({
+    requestId: expect.any(String),
+    maxOperations: 96,
   });
 });
 
-async function startWatchTunerServer(): Promise<FakeTunerServer> {
-  return startFakeTunerServer({
-    handle({ message }) {
-      if (message.includes("readPlayNotifications")) {
-        return [JSON.stringify(playNotificationView())];
-      }
-      if (message.includes("readReadyUnitView")) {
-        return [JSON.stringify(readyUnitView())];
-      }
-      if (message.includes("readReadyCityView")) {
-        return [JSON.stringify(readyCityView())];
-      }
-      return undefined;
-    },
+test.each([
+  {
+    selectedCityId: { ...cityId, id: 34 },
+    blockingNotificationId: blocking,
+    nextDecision: decision,
+  },
+  { selectedCityId: { ...cityId, type: 4 } },
+  {
+    selectedCityId: null,
+    blockingNotificationId: foreign,
+    nextDecision: { ...decision, notificationId: foreign },
+  },
+  {
+    selectedCityId: null,
+    blockingNotificationId: untyped,
+    nextDecision: { ...decision, notificationId: untyped },
+  },
+  { selectedCityId: null, blockingNotificationId: { ...blocking, id: 12 }, nextDecision: decision },
+  {
+    selectedCityId: null,
+    blockingNotificationId: { ...blocking, type: 10 },
+    nextDecision: decision,
+  },
+  {
+    selectedCityId: null,
+    blockingNotificationId: blocking,
+    nextDecision: { ...decision, target: { ...cityId, id: 34 } },
+  },
+  {
+    selectedCityId: null,
+    blockingNotificationId: blocking,
+    nextDecision: { ...decision, isEndTurnBlocking: false },
+  },
+  { selectedCityId: null },
+])("withholds a same-turn city inconsistent with the HUD %j", async (hud) => {
+  const { command, bindings } = observer(hud);
+  const result = await run(command, ["--json", "--include-ready-city"], bindings);
+  expect(result).toMatchObject({
+    ok: false,
+    observations: [{ ok: false, staleGuard: "error", error: expect.stringMatching(/city/) }],
   });
-}
+  expect(result).not.toHaveProperty("observations.0.readyCity");
+});
 
-function playNotificationView() {
-  const unitId = { owner: 0, id: 458752, type: 26 };
-  return {
-    localPlayerId: 0,
-    turn: { ok: true, value: 80 },
-    turnDate: { ok: true, value: "2025 BCE" },
-    hasSentTurnComplete: { ok: true, value: false },
-    canEndTurn: { ok: true, value: false },
-    blocker: { ok: true, value: 0 },
-    blockingNotificationId: { ok: true, value: null },
-    selectedUnitId: { ok: true, value: null },
-    selectedCityId: { ok: true, value: null },
-    firstReadyUnitId: { ok: true, value: unitId },
-    notifications: [],
-    decisions: [],
-    hud: {
-      nextDecision: null,
-      decisionQueue: [],
-    },
-    limits: { maxNotifications: 25, truncated: false },
-  };
-}
-
-function readyUnitView() {
-  const unitId = { owner: 0, id: 458752, type: 26 };
-  return {
-    localPlayerId: 0,
-    requestedUnitId: null,
-    selectedUnitId: { ok: true, value: null },
-    firstReadyUnitId: { ok: true, value: unitId },
-    unitId,
-    unit: {
-      ok: true,
-      value: {
-        id: unitId,
-        owner: 0,
-        type: 111,
-        typeName: "UNIT_ARMY_COMMANDER",
-        location: { x: 22, y: 31 },
-        movementMovesRemaining: 2,
-        attacksRemaining: 0,
-        damage: 0,
-        hitPoints: 100,
-      },
-    },
-    legalOperations: [
-      {
-        family: "unit-operation",
-        operationType: "SKIP_TURN",
-        enumValue: 1,
-        valid: true,
-        result: { Success: true },
-      },
-    ],
-    promotionReadiness: {
-      ok: true,
-      value: {
-        canPurchase: false,
-        availablePromotions: [],
-      },
-    },
-    nearby: { ok: true, value: [] },
-    notes: ["Read-only ready-unit view. Use operation validation before mutation."],
-  };
-}
-
-function readyCityView() {
-  const cityId = { owner: 0, id: 131073, type: 1 };
-  return {
-    localPlayerId: 0,
-    requestedCityId: null,
-    selectedCityId: { ok: true, value: cityId },
-    blockingCityId: { ok: true, value: cityId },
-    cityId,
-    city: {
-      ok: true,
-      value: {
-        id: cityId,
-        name: "Dur-Sharrukin",
-        population: 4,
-        isTown: true,
-      },
-    },
-    legalOperations: [
-      {
-        family: "city-operation",
-        operationType: "CONSIDER_TOWN_PROJECT",
-        enumValue: 1,
-        valid: true,
-        result: { Success: true },
-      },
-    ],
-    productionCandidates: { ok: true, value: [] },
-    townFocusOptions: { ok: true, value: [] },
-    populationPlacement: { ok: true, value: null },
-    notes: ["Read-only ready-city view."],
-  };
-}
+test("bounded JSON reports stale samples separately from failures", async () => {
+  const { command, bindings } = observer();
+  const result = await run(command, ["--json", "--stale-ms", "0"], bindings);
+  expect(result).toMatchObject({
+    ok: true,
+    observations: [{ staleGuard: "stale-risk", mode: "human-turn-watch" }],
+  });
+});
+test.each([
+  ["--json", "--jsonl"],
+  ["--json", "--count", "0"],
+  ["--count", "-1"],
+  ["--port", "4319"],
+])("rejects ambiguous collection before observing: %s", async (...args) => {
+  const { command, bindings, identify } = observer();
+  await expect(run(command, args, bindings)).rejects.toThrow();
+  expect(identify).not.toHaveBeenCalled();
+});

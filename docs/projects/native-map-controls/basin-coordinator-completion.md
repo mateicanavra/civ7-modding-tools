@@ -10,7 +10,7 @@ build selects the coordinator; no new native execution is claimed here.
 This completes the demonstrated missing cases in [basin design](basin-design.md)
 and [integration](basin-integration.md). It replaces the bounded
 [all-open operation](basin-open-network.md), not the geometry or climate model.
-The source prefix used below is `plugins/mod/map/swooper-physics/src/`.
+The source prefix used below is `packages/swooper-physics/src/`.
 
 ## Decisions And Holds
 

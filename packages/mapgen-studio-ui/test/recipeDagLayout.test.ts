@@ -1,5 +1,5 @@
-import type { RecipeDagResult } from "@civ7/studio-contract";
 import { describe, expect, it } from "vitest";
+import type { RecipeDagView } from "../src/components/panels/recipe-dag/layout.js";
 import {
   buildArtifactEdgeLabels,
   buildRecipeDagLayout,
@@ -201,11 +201,8 @@ function routedEdge(
   };
 }
 
-function recipeDag(): RecipeDagResult {
+function recipeDag(): RecipeDagView {
   return {
-    recipeId: "standard",
-    recipeKey: "mod-swooper-maps/standard",
-    namespace: "mod-swooper-maps",
     title: "Swooper Maps / Standard",
     stages: [
       stage("shape-source", 0, [], ["seed-grid"]),
@@ -214,20 +211,17 @@ function recipeDag(): RecipeDagResult {
       stage("finish", 3, ["coast-grid", "height-grid"], []),
     ],
     edges: [
-      edge("shape-source", "seed", "shape-branch-a", "coast", "seed-grid"),
-      edge("shape-source", "seed", "shape-branch-b", "height", "seed-grid"),
-      edge("shape-branch-a", "coast", "finish", "finalize", "coast-grid"),
-      edge("shape-branch-b", "height", "finish", "finalize", "height-grid"),
+      edge("shape-source", "shape-branch-a", "seed-grid"),
+      edge("shape-source", "shape-branch-b", "seed-grid"),
+      edge("shape-branch-a", "finish", "coast-grid"),
+      edge("shape-branch-b", "finish", "height-grid"),
     ],
     diagnostics: [],
   };
 }
 
-function crowdedRecipeDag(): RecipeDagResult {
+function crowdedRecipeDag(): RecipeDagView {
   return {
-    recipeId: "crowded",
-    recipeKey: "mod-swooper-maps/crowded",
-    namespace: "mod-swooper-maps",
     title: "Crowded DAG",
     stages: [
       stage("shape-source", 0, [], ["seed-a", "seed-b", "seed-c", "seed-d"]),
@@ -237,10 +231,10 @@ function crowdedRecipeDag(): RecipeDagResult {
       stage("shape-branch-d", 4, ["seed-d"], []),
     ],
     edges: [
-      edge("shape-source", "seed", "shape-branch-a", "step", "seed-a"),
-      edge("shape-source", "seed", "shape-branch-b", "step", "seed-b"),
-      edge("shape-source", "seed", "shape-branch-c", "step", "seed-c"),
-      edge("shape-source", "seed", "shape-branch-d", "step", "seed-d"),
+      edge("shape-source", "shape-branch-a", "seed-a"),
+      edge("shape-source", "shape-branch-b", "seed-b"),
+      edge("shape-source", "shape-branch-c", "seed-c"),
+      edge("shape-source", "shape-branch-d", "seed-d"),
     ],
     diagnostics: [],
   };
@@ -251,52 +245,27 @@ function stage(
   order: number,
   requires: readonly string[],
   provides: readonly string[]
-): RecipeDagResult["stages"][number] {
+): RecipeDagView["stages"][number] {
   return {
     stageId,
     order,
     steps: [
       {
-        stageId,
         stepId: "step",
         fullStepId: `mod-swooper-maps.standard.${stageId}.step`,
-        order,
         orderInStage: 0,
-        artifactRequires: requires.map((id) => ({ id, name: id })),
-        artifactProvides: provides.map((id) => ({ id, name: id })),
-        completionRequires: [],
-        completionProvides: [],
+        artifactRequires: requires.map((id) => ({ id })),
+        artifactProvides: provides.map((id) => ({ id })),
       },
     ],
-    artifactRequires: requires.map((id) => ({ id, name: id })),
-    artifactProvides: provides.map((id) => ({ id, name: id })),
+    artifactRequires: requires.map((id) => ({ id })),
+    artifactProvides: provides.map((id) => ({ id })),
     inboundArtifactEdgeCount: requires.length,
     outboundArtifactEdgeCount: provides.length,
     internalArtifactEdgeCount: 0,
-    diagnosticCount: 0,
   };
 }
 
-function edge(
-  fromStageId: string,
-  fromStepId: string,
-  toStageId: string,
-  toStepId: string,
-  artifactId: string
-): RecipeDagResult["edges"][number] {
-  return {
-    id: `${fromStageId}->${toStageId}:${artifactId}`,
-    artifact: { id: artifactId, name: artifactId },
-    from: {
-      stageId: fromStageId,
-      stepId: fromStepId,
-      fullStepId: `mod-swooper-maps.standard.${fromStageId}.${fromStepId}`,
-    },
-    to: {
-      stageId: toStageId,
-      stepId: toStepId,
-      fullStepId: `mod-swooper-maps.standard.${toStageId}.${toStepId}`,
-    },
-    internal: false,
-  };
+function edge(from: string, to: string, id: string): RecipeDagView["edges"][number] {
+  return { artifact: { id }, from: { stageId: from }, to: { stageId: to }, internal: false };
 }

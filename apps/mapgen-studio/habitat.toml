@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "mapgen-studio"
+ownerProject = "mapgen-studio"
+blueprint = "app"
+blueprintVersion = 2
+
+[roots]
+project = "apps/mapgen-studio"
+
+[selections]

@@ -20,6 +20,21 @@ describe("schema admission", () => {
     ]);
   });
 
+  it("keeps an independent false schema at the same path in another union branch", () => {
+    const admit = compileSchemaAdmission(
+      Type.Union([
+        Type.Unsafe({ type: "object", properties: { shadow: false } }),
+        Type.Object({}, { additionalProperties: false }),
+      ])
+    );
+
+    expect(admit({ shadow: true })).toEqual([
+      expect.objectContaining({ code: "schema", keyword: "boolean", path: "/shadow" }),
+      expect.objectContaining({ code: "schema", keyword: "additionalProperties", path: "/" }),
+      expect.objectContaining({ code: "schema", keyword: "anyOf", path: "/" }),
+    ]);
+  });
+
   it("fails closed when a stateful refinement yields no diagnostic after refusal", () => {
     let calls = 0;
     const admit = compileSchemaAdmission(Type.Refine(Type.Number(), () => ++calls > 1));

@@ -19,11 +19,11 @@ Physics request.
 Hold these boundaries throughout the work:
 
 - Swooper portable definition:
-  `plugins/mod/map/swooper-physics`.
+  `packages/swooper-physics`.
 - Reusable MapGen mechanics: `packages/mapgen-*` by named package authority.
 - Static Civ7 map policy: `packages/civ7-map-policy`.
 - Deployable Swooper realization and engine-bound map script:
-  `apps/mods/map/swooper-physics`.
+  `apps/swooper-physics-map-mod`.
 - Save & Deploy / Run in Game intent, state, ordering, correlation,
   reconciliation, and semantic outcome: `services/mapgen-runs`.
 - Exact physical host effects and receipts: qualified app adapters.

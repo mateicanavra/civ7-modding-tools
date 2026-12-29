@@ -5,16 +5,13 @@ import type {
   VizScalarField,
 } from "@swooper/mapgen-viz";
 import { describe, expect, it } from "vitest";
-import {
-  renderDeckLayers,
-  renderDeckLayersForSelection,
-} from "../../src/features/viz/deckgl/render";
+import { renderDeckLayers, renderDeckLayersForSelection } from "@/features/viz/deckgl/render";
 import {
   legendForLayer,
   resolveVizPalettePresentation,
   type VizPalettePresentation,
   writeColorForScalarValue,
-} from "../../src/features/viz/presentation";
+} from "@/features/viz/presentation";
 
 function renderColor(
   rawValue: number,

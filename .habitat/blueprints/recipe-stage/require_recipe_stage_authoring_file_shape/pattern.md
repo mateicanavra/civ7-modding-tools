@@ -15,10 +15,6 @@ parallel configuration assembly. The kind law rejects only syntactically
 obvious no-op compilers; review remains responsible for judging whether a
 nontrivial transform earns a full public override.
 
-The recursive glob selects index files below the stage collection at any
-depth. The filename guard excludes step, artifact, model and dotted
-directories anywhere below that collection.
-
 ```grit
 language js(typescript)
 
@@ -97,26 +93,24 @@ or {
     `export type { $exports } from $source`,
     `export * from $source`
   }
-} where {
-  not { $filename <: r".*/src/recipes/[^/]+/stages/(?:[^/]+/)*(?:steps|artifacts|model|[^/]*\.[^/]*)/.*" }
 }
 ```
 
 ## Matches Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/weather/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/weather/index.ts
 import { createStage } from "@swooper/mapgen-core/authoring";
 
 export const WeatherStage = createStage({ id: "atmosphere-weather", steps: {} });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/surface/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/surface/index.ts
 import { createStage } from "@swooper/mapgen-core/authoring";
 
 const shadow = createStage({ id: "shadow", steps: {} });
 export default createStage({ id: "terrain-surface", steps: { shadow } });
 
-// @filename: plugins/mod/map/alternate-mod/src/recipes/alternate-recipe/stages/output/render/index.ts
+// @filename: packages/alternate-mod/src/recipes/alternate-recipe/stages/output/render/index.ts
 import { createStage } from "@swooper/mapgen-core/authoring";
 import { OutputPublicConfig } from "./public.config.js";
 
@@ -126,18 +120,18 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/nonliteral/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/nonliteral/index.ts
 import { createStage } from "@swooper/mapgen-core/authoring";
 
 const STAGE_ID = "terrain-nonliteral";
 export default createStage({ id: STAGE_ID, steps: {} });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/aliased-constructor/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/aliased-constructor/index.ts
 import { createStage as declareStage } from "@swooper/mapgen-core/authoring";
 
 export default declareStage({ id: "terrain-aliased-constructor", steps: {} });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/local-public/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/local-public/index.ts
 import { createStage, Type } from "@swooper/mapgen-core/authoring";
 
 const TerrainPublicConfig = Type.Object({});
@@ -148,7 +142,7 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/empty-public-compiler/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/empty-public-compiler/index.ts
 import { createStage, Type } from "@swooper/mapgen-core/authoring";
 
 export default createStage({
@@ -158,7 +152,7 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/continental/relief/baseline/identity-public-compiler/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/identity-public-compiler/index.ts
 import { createStage, Type } from "@swooper/mapgen-core/authoring";
 
 export default createStage({
@@ -168,7 +162,7 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/aliased-identity-public-compiler/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/aliased-identity-public-compiler/index.ts
 import { createStage, Type } from "@swooper/mapgen-core/authoring";
 
 export default createStage({
@@ -178,7 +172,7 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/spread-public-compiler/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/spread-public-compiler/index.ts
 import { createStage, Type } from "@swooper/mapgen-core/authoring";
 
 export default createStage({
@@ -188,7 +182,7 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/compiler-without-boundary/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/terrain/compiler-without-boundary/index.ts
 import { createStage } from "@swooper/mapgen-core/authoring";
 
 export default createStage({
@@ -197,7 +191,7 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/geology/tectonics/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/geology/tectonics/index.ts
 import { createStage } from "@swooper/mapgen-core/authoring";
 
 declare const geology: {
@@ -210,7 +204,7 @@ export default createStage({
   steps: {},
 });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/geology/runtime-authority/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/geology/runtime-authority/index.ts
 import { createStage } from "@swooper/mapgen-core/authoring";
 
 export async function loadStageState() {}
@@ -218,7 +212,7 @@ export function* iterateStageState() {}
 export class StageRuntimeAuthority {}
 export default createStage({ id: "geology-runtime-authority", steps: {} });
 
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/geology/reexported-type/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/geology/reexported-type/index.ts
 import { createStage } from "@swooper/mapgen-core/authoring";
 
 export type { ExternalStageEvidence } from "./evidence.js";
@@ -228,7 +222,7 @@ export default createStage({ id: "geology-reexported-type", steps: {} });
 ## Ignores Fixture
 
 ```typescript
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/atmosphere/weather/index.ts
+// @filename: packages/example-mod/src/recipes/sample-recipe/stages/atmosphere/weather/index.ts
 import { createStage, Type } from "@swooper/mapgen-core/authoring";
 import { SimulateWeatherStep } from "./steps/simulate-weather/step.js";
 
@@ -253,17 +247,5 @@ export default createStage({
   steps: { simulateWeather: SimulateWeatherStep },
   metadata: { label: stageLabel } satisfies WeatherStageMetadata,
 });
-
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/relief/steps/uplift/index.ts
-export const step = {};
-
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/relief/artifacts/index.ts
-export const artifacts = {};
-
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/relief/model/policy/index.ts
-export const policy = {};
-
-// @filename: plugins/mod/map/example-mod/src/recipes/sample-recipe/stages/terrain/relief/v1.0/output/index.ts
-export const versioned = {};
 
 ```

@@ -5,8 +5,12 @@
   "targets": {
     "check": {
       "executor": "nx:noop",
+      "dependsOn": ["...", "build", "check:test", "check:tools", "test"],
       "cache": false,
       "outputs": []
+    },
+    "test": {
+      "dependsOn": ["...", "build"]
     },
     "publish:npm": {
       "command": "bun publish --access public",

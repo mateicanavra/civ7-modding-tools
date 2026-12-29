@@ -16,7 +16,7 @@
     },
     "check": {
       "executor": "nx:noop",
-      "dependsOn": ["typecheck", "check:contract", "check:policy", "^check"],
+      "dependsOn": ["...", "check:contract", "test"],
       "cache": false,
       "outputs": []
     }

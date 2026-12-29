@@ -1,15 +1,10 @@
-import { Args } from '@oclif/core';
-import SubtreePushBase from '../../../adapters/subtree/subtree-push-base.js';
-
-export default class ModGitPush extends SubtreePushBase {
-  static summary = 'Push mods/<slug> to its configured remote';
-  static description = 'Push local mod subtree changes back to the mirror repository.';
-  static args = { slug: Args.string({ description: 'Mod slug', required: true }) } as const;
-  static aliases = ['link:push'];
-
-  protected domain = 'mod';
-
-  protected getPrefix(slug: string): string {
-    return `mods/${slug}`;
-  }
-}
+import type { Git } from "../../../operations.js";
+import { subtreePush } from "../../../subtree-push.js";
+export default (git: Git) =>
+  subtreePush(git, {
+    id: "mod:git:push",
+    domain: "mod",
+    summary: "Push mods/<slug> to its configured remote",
+    description: "Push local mod subtree changes back to the mirror repository.",
+    aliases: ["link:push"],
+  });

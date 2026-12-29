@@ -119,6 +119,9 @@ packages/
   mapgen-{core,diagnostics,metrics,viz}/
   sdk/
   studio-run-workspace/
+  swooper-physics/
+    src/mod-definition.ts
+    src/{domain,recipes,authoring,maps}/
 
 resources/
   civ7-tuner/
@@ -142,8 +145,6 @@ services/
 plugins/
   mod/ui/civ7-controller/
     src/{mod-definition,controller-config,bootstrap,global-ingress}/
-  mod/map/swooper-physics/
-    src/{mod-definition,domain,recipes,authoring}/
   cli/topics/{data,docs,game,mapgen,mod}/
   server/api/mapgen-studio/
     src/{api,client,service}/
@@ -153,8 +154,8 @@ apps/
   mods/ui/civ7-controller/
     src/{build,deploy}/
     test/live/realm-proof.test.ts
-  mods/map/swooper-physics/
-    src/{build,deploy}/
+  swooper-physics-map-mod/
+    src/{build,deploy}.ts
     src/runtime/map-script/
   cli/
     src/runtime/{tuner,controller-link,clients,diagnostics}/
@@ -176,6 +177,7 @@ and workflow layers appear only where actors and lifetimes earn them.
 | `packages/civ7-adapter` | Portable MapGen engine contract, static metadata, and mock | MapGen maintainers | MapGen SDK and previews | No concrete Civ7 globals or loader behavior |
 | `packages/civ7-mod-install` | Pure path grammar, supplied-tree validation, replacement plan, digest and receipt data | Generic mod tooling | Qualified app adapters | No filesystem discovery or mutation |
 | `packages/mapgen-*`, `sdk` | Portable authoring and deterministic execution | MapGen platform | Swooper and other map products | No Civ7 host effects |
+| `packages/swooper-physics` | Product domains, Standard recipe, catalog and authored evidence | Swooper authors | Map release, Studio and CLI diagnostics | No installation or concrete engine globals |
 
 ### Resource Cards
 
@@ -198,7 +200,6 @@ and workflow layers appear only where actors and lifetimes earn them.
 | Plugin | Authority | Realized by | Refusal |
 | --- | --- | --- | --- |
 | Controller mod definition | Portable identity, shell/game UIScript registrations, realm-local bootstrap, versioned global ingress and controller compatibility declaration | Controller mod app | No host transport, build/install effect or live proof |
-| Swooper definition | Product domains, recipe, config and authored evidence | Swooper mod app and previews | No installation or concrete engine globals |
 | CLI topics | Commands, flags, help and presentation | CLI app | No provider acquisition or semantic implementation |
 | Studio API | Caller contract, transport/auth policy and response projection | Studio app | No run state or private service routers |
 

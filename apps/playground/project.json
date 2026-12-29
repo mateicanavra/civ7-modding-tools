@@ -5,8 +5,16 @@
   "targets": {
     "check": {
       "executor": "nx:noop",
+      "dependsOn": ["...", "build", "check:test", "test"],
       "cache": false,
       "outputs": []
+    },
+    "build": {
+      "outputs": ["{projectRoot}/example-generated-mod"]
+    },
+    "test": {
+      "dependsOn": ["...", "build"],
+      "cache": false
     }
   }
 }

@@ -1,9 +1,6 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "civ7-map-policy",
-  "namedInputs": {
-    "default": ["{projectRoot}/**/*", "!{projectRoot}/scripts/**/*", "sharedGlobals"]
-  },
   "tags": ["kind:library"],
   "targets": {
     "build": {
@@ -34,7 +31,7 @@
       "executor": "nx:noop",
       "cache": false,
       "outputs": [],
-      "dependsOn": ["generated:check", "typecheck", "check:policy", "^check"]
+      "dependsOn": ["...", "generated:check", "check:test", "test"]
     }
   }
 }

@@ -11,18 +11,30 @@
   },
   "files": [
     "bin",
+    "dist",
     "oclif.manifest.json"
   ],
   "scripts": {
     "check:test": "tsc -p test/tsconfig.json --noEmit",
     "pack": "bun pm pack",
-    "run": "bun run civ7.ts",
+    "run": "bun run src/index.ts",
     "test": "vitest run --project cli",
     "typecheck": "tsc -p tsconfig.json"
   },
   "oclif": {
     "bin": "civ7",
+    "commands": {
+      "identifier": "COMMANDS",
+      "strategy": "explicit",
+      "target": "./dist/cli.js"
+    },
     "dirname": "cli",
+    "hooks": {
+      "finally": {
+        "identifier": "FINALLY_HOOK",
+        "target": "./dist/cli.js"
+      }
+    },
     "plugins": [
       "@oclif/plugin-help",
       "@civ7/cli-data",
@@ -39,7 +51,17 @@
     "@civ7/cli-game": "workspace:*",
     "@civ7/cli-git-mod": "workspace:*",
     "@civ7/cli-mapgen": "workspace:*",
-    "@oclif/core": "^4.11.4",
-    "@oclif/plugin-help": "^6.2.50"
+    "@civ7/controller-link": "workspace:*",
+    "@civ7/local-api": "workspace:*",
+    "@civ7/play": "workspace:*",
+    "@civ7/plugin-git": "workspace:*",
+    "@civ7/plugin-mods": "workspace:*",
+    "@civ7/tuner": "workspace:*",
+    "@habitat-ai/cli": "0.38.0",
+    "@habitat-ai/sdk": "0.38.0",
+    "@oclif/core": "5.1.18",
+    "@oclif/plugin-help": "7.0.13",
+    "@swooper/mapgen-diagnostics": "workspace:*",
+    "effect": "4.2.2"
   }
 }

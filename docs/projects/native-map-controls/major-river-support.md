@@ -87,7 +87,7 @@ sources make that distinction concrete; they do not explain every visual
 disconnection or prove that the selected thresholds are physically calibrated.
 
 Owner:
-`plugins/mod/map/swooper-physics/src/domain/hydrology/modules/hydrography/ops/project-river-network/strategies/discharge-percentiles/index.ts`.
+`packages/swooper-physics/src/domain/hydrology/modules/hydrography/ops/project-river-network/strategies/discharge-percentiles/index.ts`.
 
 ## Historical Tile-Level Discriminator
 

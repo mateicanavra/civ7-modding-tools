@@ -359,8 +359,7 @@ type ObjectProperty = ObjectFieldTemplateProps<
 >["properties"][number];
 
 type PropertyRun =
-  | { kind: "fields"; items: ObjectProperty[] }
-  | { kind: "section"; item: ObjectProperty };
+  { kind: "fields"; items: ObjectProperty[] } | { kind: "section"; item: ObjectProperty };
 
 /**
  * True when a child property renders as its own disclosure section (object or

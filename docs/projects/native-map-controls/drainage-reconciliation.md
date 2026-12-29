@@ -22,7 +22,7 @@ remain the baseline. Native qualification is in [rivers.md](rivers.md).
    with aesthetic validation disabled. Dropping those segments would fragment
    our network; adapter-local rerouting would create a second network owner.
 
-Relevant definition sources (under `plugins/mod/map/swooper-physics/src`):
+Relevant definition sources (under `packages/swooper-physics/src`):
 
 - `domain/hydrology/modules/hydrography/ops/compute-drainage-routing/rules/index.ts`
 - `domain/morphology/modules/erosion/ops/compute-geomorphic-cycle/rules/index.ts`

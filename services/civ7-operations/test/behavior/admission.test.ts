@@ -1,0 +1,206 @@
+import { expect, test } from "bun:test";
+import { config, fixture, run, save, until } from "../support/service/fixture.js";
+
+test("closed Save and Run inputs reject lifecycle flags, paths, forged identities and incomplete envelopes before ownership", async () => {
+  const { client, calls } = fixture();
+  for (const injected of [
+    { restart: true },
+    { verifyRestart: true },
+    { sourcePath: "../config" },
+    { intent: "overwrite" },
+    { intent: undefined },
+    { launchEnvelopeDigest: "a" },
+    { canonicalConfigDigest: "b" },
+    { runArtifactId: "c" },
+    { runCorrelation: {} },
+    { generationManifestDigest: "d" },
+    { canonicalConfig: { ...config, latitudeBounds: undefined } },
+    { requestId: "../request" },
+    { actor: "editor" },
+  ]) {
+    await expect(
+      client.saveDeploy.start({ ...save, ...injected } as typeof save)
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  }
+  await expect(client.runInGame.start({ ...run, seed: "2147483648" })).rejects.toMatchObject({
+    code: "BAD_REQUEST",
+  });
+  await expect(
+    client.runInGame.start({ ...run, requestId: "forged" } as typeof run)
+  ).rejects.toThrow();
+  expect(calls).toEqual([]);
+});
+
+test("nonportable canonical data never runs accessors or acquires ownership", async () => {
+  let reads = 0;
+  const trap = {
+    get value() {
+      reads++;
+      return 3;
+    },
+  };
+  const hostile = new Proxy(
+    {},
+    {
+      getPrototypeOf() {
+        throw new Error("hostile");
+      },
+    }
+  );
+  for (const configValue of [trap, hostile, new Date(), NaN, Infinity, undefined, 1n]) {
+    const { client } = fixture();
+    const canonicalConfig = { ...config, config: { configValue } };
+    await expect(
+      client.saveDeploy.start({ ...save, canonicalConfig } as typeof save)
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      client.runInGame.start({ ...run, canonicalConfig } as typeof run)
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  }
+  expect(reads).toBe(0);
+});
+
+test("trusted actor checked before any adapter, including reads", async () => {
+  const { connect, calls } = fixture();
+  const denied = connect("other");
+  await expect(denied.saveDeploy.start(save)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(denied.operations.current({})).rejects.toMatchObject({ code: "FORBIDDEN" });
+  await expect(denied.autoplay.status({ requestId: "read" })).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  expect(calls).toEqual([]);
+});
+
+test("signed string seeds and portable snapshots round trip through independently generated evidence", async () => {
+  const { client, calls } = fixture();
+  const receipt = await client.runInGame.start(run);
+  expect(receipt.status).toBe("running");
+  const result = await until(
+    () => client.runInGame.status({ requestId: receipt.requestId }),
+    (v) => v.status !== "running"
+  );
+  expect(result.status).toBe("completed");
+  expect(JSON.stringify(result)).not.toContain("script-hash");
+  const detail = await client.runInGame.diagnostics({ diagnosticsId: receipt.diagnosticsId });
+  expect(detail.ok && detail.diagnostics.sections).toEqual({ operation: result, dispatch: "sent" });
+  expect(JSON.stringify(detail)).not.toContain("script-hash");
+  expect(JSON.stringify(detail)).not.toContain("sourceSnapshotId");
+  expect(calls.filter((v) => v !== "event")).toEqual([
+    "acquire",
+    "manifest",
+    "generate",
+    "temporary",
+    "launch",
+    "cleanup",
+    "release",
+  ]);
+});
+test("an unavailable native surface refuses before writing any artifacts", async () => {
+  const { host, boot, calls, disk } = fixture();
+  const client = boot({ ...host, observation: null })();
+  await expect(client.runInGame.start(run)).rejects.toMatchObject({
+    code: "SERVICE_UNAVAILABLE",
+    data: { beforeWrite: true, safeFailureCategory: "dependency-unavailable" },
+  });
+  expect(calls).toEqual([]);
+  expect(disk.size).toBe(0);
+  expect((await client.saveDeploy.start(save)).status).toBe("running");
+  await until(
+    () => client.saveDeploy.status({ requestId: save.requestId }),
+    (r) => r.status === "complete"
+  );
+});
+const staleIdentity = {
+  requestId: "other-run",
+  runArtifactId: "run-00000000000000000000",
+  canonicalConfigDigest: "a".repeat(64),
+  launchEnvelopeDigest: "b".repeat(64),
+  generationManifestDigest: "c".repeat(64),
+};
+for (const [field, wrong] of Object.entries(staleIdentity)) {
+  for (const side of ["evidencePayload", "completionPayload", "both"]) {
+    test("reject wrong " + field + " in " + side + " and retain private evidence", async () => {
+      const { host, client, calls, disk } = fixture();
+      const prepare = host.observation.prepare;
+      host.observation.prepare = async (request) => {
+        const session = await prepare(request);
+        return {
+          ...session,
+          async readFreshLog() {
+            const log = await session.readFreshLog();
+            if (!log) throw new Error("Expected sample log");
+            const stale = {
+              ...request.installation.correlation,
+              [field]: wrong,
+              seed: 43,
+              dimensions: log.dimensions,
+            };
+            return {
+              ...log,
+              evidencePayload: side === "completionPayload" ? log.evidencePayload : { ...stale },
+              completionPayload: side === "evidencePayload" ? log.completionPayload : { ...stale },
+            };
+          },
+        };
+      };
+      const { requestId, diagnosticsId } = await client.runInGame.start(run);
+      const receipt = await until(
+        () => client.runInGame.status({ requestId }),
+        (r) => r.status !== "running"
+      );
+      expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+      expect(receipt.recoveryActions).not.toContain("retry-run");
+      expect(calls.filter((c) => c === "launch")).toHaveLength(1);
+      const record = disk.get("run-in-game/" + requestId);
+      if (!record) throw new Error("Missing terminal record");
+      const { authorship } = JSON.parse(record.content).sections;
+      const affected = side === "both" ? ["evidencePayload", "completionPayload"] : [side];
+      expect(authorship.status).toBe("unresolved");
+      expect(authorship.unresolvedLinks).toEqual(
+        affected.map((name) => "log." + name + "." + field)
+      );
+      for (const name of affected) expect(authorship.log[name][field]).toBe(wrong);
+      expect(JSON.stringify(await client.runInGame.diagnostics({ diagnosticsId }))).not.toContain(
+        wrong
+      );
+    });
+  }
+}
+
+test("two markers referring to one payload cannot establish independent observations", async () => {
+  const { host, client } = fixture();
+  const prepare = host.observation.prepare;
+  host.observation.prepare = async (request) => {
+    const session = await prepare(request);
+    return {
+      ...session,
+      async readFreshLog() {
+        const log = await session.readFreshLog();
+        return log && { ...log, completionPayload: log.evidencePayload };
+      },
+    };
+  };
+  const { requestId } = await client.runInGame.start(run);
+  const receipt = await until(
+    () => client.runInGame.status({ requestId }),
+    (r) => r.status !== "running"
+  );
+  expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+});
+
+test("reject an unverified installed tree before starting the game", async () => {
+  const { realization, client, calls } = fixture();
+  const install = realization.deployTemporary;
+  realization.deployTemporary = async (...args) => {
+    const actual = await install(...args);
+    return { ...actual, materialization: { ...actual.materialization, envelopeHash: "retired" } };
+  };
+  const { requestId } = await client.runInGame.start(run);
+  const receipt = await until(
+    () => client.runInGame.status({ requestId }),
+    (r) => r.status !== "running"
+  );
+  expect(receipt).toMatchObject({ status: "failed", safeFailureCategory: "attribution" });
+  expect(calls).not.toContain("launch");
+  expect(calls).toContain("cleanup");
+});

@@ -3,6 +3,7 @@ import type { TSchema } from "typebox";
 import { Value } from "typebox/value";
 import type { OperationRegistry } from "../authoring/operation/bindings.js";
 import { bindOperations, OpBindingError } from "../authoring/operation/bindings.js";
+import { propertyPath, schemaDiagnostics } from "../authoring/schema/diagnostics.js";
 import type { StepOpsDecl } from "../authoring/step/ops.js";
 import type { CompileErrorItem } from "./errors.js";
 
@@ -21,21 +22,17 @@ function joinPath(basePath: string, rawPath: string): string {
   return `${basePath}${rawPath}`;
 }
 
-function escapeJsonPointerSegment(value: string): string {
-  return value.replaceAll("~", "~0").replaceAll("/", "~1");
-}
-
 function formatErrors(
   schema: TSchema,
   value: unknown,
   basePath: string
 ): Array<{ path: string; message: string }> {
   const formatted: Array<{ path: string; message: string }> = [];
-  for (const err of Value.Errors(schema, value)) {
+  for (const err of schemaDiagnostics(Value.Errors(schema, value))) {
     if (err.keyword === "additionalProperties") {
       for (const key of err.params.additionalProperties) {
         formatted.push({
-          path: joinPath(basePath, `${err.instancePath}/${escapeJsonPointerSegment(key)}`),
+          path: joinPath(basePath, propertyPath(err.instancePath, key)),
           message: "Unknown key",
         });
       }

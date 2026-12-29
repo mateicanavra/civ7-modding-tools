@@ -1,6 +1,36 @@
-import type { RecipeDagResult } from "@civ7/studio-contract";
 import { formatArtifactGroupLabel, formatArtifactLabel } from "./artifactPresentation.js";
 import { normalizeRecipeDagDomainId } from "./domainPresentation.js";
+
+type Artifact = Readonly<{ id: string }>;
+type Step = Readonly<{
+  fullStepId: string;
+  stepId: string;
+  orderInStage: number;
+  artifactRequires: readonly Artifact[];
+  artifactProvides: readonly Artifact[];
+}>;
+
+/** The graph that the pipeline panel can display, independent of the recipe compiler and API. */
+export type RecipeDagView = Readonly<{
+  title: string;
+  stages: readonly Readonly<{
+    stageId: string;
+    order: number;
+    steps: readonly Step[];
+    artifactRequires: readonly Artifact[];
+    artifactProvides: readonly Artifact[];
+    inboundArtifactEdgeCount: number;
+    outboundArtifactEdgeCount: number;
+    internalArtifactEdgeCount: number;
+  }>[];
+  edges: readonly Readonly<{
+    internal: boolean;
+    from: Readonly<{ stageId: string }>;
+    to: Readonly<{ stageId: string }>;
+    artifact: Artifact;
+  }>[];
+  diagnostics: readonly Readonly<{ kind: string; artifact: Artifact }>[];
+}>;
 
 export type DagPoint = Readonly<{
   x: number;
@@ -83,7 +113,7 @@ const EDGE_LABEL_DESTINATION_X_OFFSET = 128;
 const EDGE_LABEL_COLLISION_GAP = 30;
 
 /** Builds a deterministic recipe graph layout with presentation domains derived from stage ids. */
-export function buildRecipeDagLayout(dag: RecipeDagResult): RecipeDagLayout {
+export function buildRecipeDagLayout(dag: RecipeDagView): RecipeDagLayout {
   const edgeGroups = groupStageEdges(dag);
   const orderedDomainIds = collectOrderedDomainIds(dag);
   const rankByStageId = assignDependencyRanks(dag, edgeGroups);
@@ -120,7 +150,7 @@ export function buildRecipeDagLayout(dag: RecipeDagResult): RecipeDagLayout {
 }
 
 /** Collapses artifact edges with the same stage endpoints into one routed edge group. */
-export function groupStageEdges(dag: RecipeDagResult): StageEdgeGroup[] {
+export function groupStageEdges(dag: RecipeDagView): StageEdgeGroup[] {
   const groups = new Map<
     string,
     { fromStageId: string; toStageId: string; artifacts: Set<string> }
@@ -145,7 +175,7 @@ export function groupStageEdges(dag: RecipeDagResult): StageEdgeGroup[] {
 }
 
 function assignDependencyRanks(
-  dag: RecipeDagResult,
+  dag: RecipeDagView,
   edgeGroups: readonly StageEdgeGroup[]
 ): ReadonlyMap<string, number> {
   const rankByStageId = new Map(dag.stages.map((stage) => [stage.stageId, 0]));
@@ -174,7 +204,7 @@ function assignDependencyRanks(
 }
 
 function measureDomainLanes(
-  dag: RecipeDagResult,
+  dag: RecipeDagView,
   orderedDomainIds: readonly string[],
   domainRowByStageId: ReadonlyMap<string, number>
 ): {
@@ -210,7 +240,7 @@ function measureDomainLanes(
 }
 
 function positionStages(
-  dag: RecipeDagResult,
+  dag: RecipeDagView,
   domainMetrics: ReturnType<typeof measureDomainLanes>,
   rankByStageId: ReadonlyMap<string, number>,
   domainRowByStageId: ReadonlyMap<string, number>
@@ -239,7 +269,7 @@ function positionStages(
   return positions;
 }
 
-function assignDomainRows(dag: RecipeDagResult): ReadonlyMap<string, number> {
+function assignDomainRows(dag: RecipeDagView): ReadonlyMap<string, number> {
   const rowByStageId = new Map<string, number>();
   const nextRowByDomainId = new Map<string, number>();
   for (const stage of [...dag.stages].sort(
@@ -253,7 +283,7 @@ function assignDomainRows(dag: RecipeDagResult): ReadonlyMap<string, number> {
   return rowByStageId;
 }
 
-function collectOrderedDomainIds(dag: RecipeDagResult): readonly string[] {
+function collectOrderedDomainIds(dag: RecipeDagView): readonly string[] {
   return Array.from(
     new Set(
       [...dag.stages]

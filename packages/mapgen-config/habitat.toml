@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "mapgen-config"
+ownerProject = "mapgen-config"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/mapgen-config"
+
+[selections]
+contract = ["envelope"]
+semantics = ["envelope"]

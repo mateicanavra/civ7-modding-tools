@@ -60,7 +60,11 @@ overlay adds only Civ7-specific ownership and composition constraints.
    a facade or compatibility wrapper the destination.
 6. **Resolve external authority.** Take generic kind structure from upstream
    Habitat and generic vendor mechanics from the global skills plus exact
-   installed source. Keep only qualified Civ7 facts local.
+   installed source. Keep only qualified Civ7 facts local. Before adding,
+   changing, or retiring a blueprint or Grit rule, use the
+   [Civ7 rule design guide](../../../.habitat/AUTHORITY-TOOL-SEPARATION.md#review-a-proposed-rule).
+   Identify the next valid implementation it must admit and the specific
+   defect that only this check can catch.
 7. **Preflight the slice.** Copy
    `assets/structural-slice-preflight.md` and close the applicable gates in
    `references/implementation-gates.md`.
