@@ -181,31 +181,46 @@ describe("Run scripting log continuity", () => {
     });
   });
 
-  it.each(["completion", "extra start"])("includes a concurrent append of %s", async (change) => {
-    const { path, prepare, start, finish } = await fixture();
-    await writeFile(path, "baseline\n");
-    const observe = await prepare();
-    await appendFile(path, change === "completion" ? start : start + finish);
-    const handle = await open(path, "r");
-    const prototype = Object.getPrototypeOf(handle) as FileHandle;
-    await handle.close();
-    const read = prototype.readFile;
-    const spy = vi.spyOn(prototype, "readFile").mockImplementationOnce(async function (
-      this: FileHandle
-    ) {
-      const bytes = await read.call(this, null);
-      await appendFile(path, change === "completion" ? finish : start);
-      return bytes;
-    });
-    try {
-      const observed = await observe();
-      expect(spy).toHaveBeenCalled();
-      if (change === "completion") expect(observed).toMatchObject({ seed: 12345 });
-      else expect(observed).toBeNull();
-    } finally {
-      spy.mockRestore();
+  it.each(["completion", "extra start", "erased start", "lost baseline"])(
+    "checks growth during capture: %s",
+    async (change) => {
+      const { path, prepare, start, finish } = await fixture();
+      const baseline = "prévious\n";
+      await writeFile(path, baseline);
+      const observe = await prepare();
+      await appendFile(path, change === "extra start" ? start + finish : start);
+      const handle = await open(path, "r");
+      const prototype = Object.getPrototypeOf(handle) as FileHandle;
+      await handle.close();
+      const read = prototype.readFile;
+      const spy = vi.spyOn(prototype, "readFile").mockImplementationOnce(async function (
+        this: FileHandle
+      ) {
+        const bytes = await read.call(this, null);
+        if (change === "erased start") {
+          const filler = " ".repeat(Buffer.byteLength(start) - 1) + "\n";
+          await writeFile(path, baseline + filler + finish);
+        } else if (change === "lost baseline") {
+          await writeFile(path, "X" + baseline.slice(1) + start + finish);
+        } else {
+          await appendFile(path, change === "completion" ? finish : start);
+        }
+        return bytes;
+      });
+      try {
+        const observed = await observe();
+        expect(spy).toHaveBeenCalled();
+        if (change === "completion") expect(observed).toMatchObject({ seed: 12345 });
+        else expect(observed).toBeNull();
+        if (change === "erased start" || change === "lost baseline") {
+          await writeFile(path, baseline + start + finish);
+          expect(await observe()).toBeNull();
+        }
+      } finally {
+        spy.mockRestore();
+      }
     }
-  });
+  );
 
   it("rejects an older file moved to a previously absent path", async () => {
     const { path, prepare, pair } = await fixture();

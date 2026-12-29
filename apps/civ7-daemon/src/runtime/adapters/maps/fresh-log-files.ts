@@ -43,15 +43,19 @@ async function snapshot(path: string, directory: BigIntStats) {
       BigInt(bytes.length) > after.size
     )
       throw new Error("Scripting log changed during capture.");
-    // Include any append already visible at the post-read stat. Bound this sample
-    // there so a busy writer cannot keep extending the read indefinitely.
-    if (after.size > BigInt(bytes.length)) {
-      const tail = Buffer.alloc(Number(after.size) - bytes.length);
-      const { bytesRead } = await file.read(tail, 0, tail.length, bytes.length);
+    // Growth can be a longer rewrite. Read through the sampled boundary in
+    // one pass so a vanished start cannot be joined to a later completion.
+    if (after.size > stat.size) {
+      const sample = Buffer.alloc(Number(after.size));
+      const { bytesRead } = await file.read(sample, 0, sample.length, 0);
       const end = await lstat(path, { bigint: true });
-      if (bytesRead !== tail.length || !stillAppending(after, end))
+      if (
+        bytesRead !== sample.length ||
+        !stillAppending(after, end) ||
+        !sample.subarray(0, bytes.length).equals(bytes)
+      )
         throw new Error("Scripting log changed during append.");
-      return { stat, bytes: Buffer.concat([bytes, tail]) };
+      return { stat, bytes: sample };
     }
     return { stat, bytes };
   } finally {
