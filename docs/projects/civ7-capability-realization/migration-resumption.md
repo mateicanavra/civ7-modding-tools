@@ -39,7 +39,8 @@ check](#6o-deliver-the-requested-dump) on `agent-civ7-dump-completion` at
 `cea1509ae`. Neither diagnostics change altered the verified editor.
 [Habitat 0.40.0](#6p-qualify-the-service-upgrade) on `agent-civ7-platform-400`
 at `fecc3fe8e` preserves the same editor files and service calls.
-The passive preview serves that editor without a daemon.
+[Studio import](#6q-protect-a-newer-draft) on `agent-civ7-import-draft`
+at `e57b43972` is the editor in the passive preview. It runs without a daemon.
 
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
@@ -108,6 +109,7 @@ flowchart LR
   Water --> Grids["6n. Check the selected grid"]
   Grids --> Dump["6o. Report missing dump evidence"]
   Dump --> Pins["6p. Qualify service v9 with its callers"]
+  Pins --> Import["6q. Protect a newer draft"]
   Local --> Scope["Decide on the live feature gaps"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
   Checkout --> Inputs["Verify hosted configuration"]
@@ -123,7 +125,7 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins proof
+  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import proof
   class Scope,Inputs,Review control
   class T,J,G live
 ```
@@ -601,6 +603,14 @@ changing callers. Testing Design predicted the check graph and policy
 independently. [The corrected tip](workspace-qualification.md#habitat-0400-on-the-author-workflow)
 passed the hook, uncached CI locally, built Studio and shared Save.
 Narrowing a caller's authority is a separate change.
+
+### 6q. Protect a newer draft
+
+Studio [replayed two delayed file reads](workspace-qualification.md#studio-import-order)
+in the built editor. A late response can no longer replace a later
+selection, an edit or another document. A failed read is local to the
+browser. It does not restart Save, look up a file on the host or change
+which version a Save can replace.
 
 ### 7. Later: close one retained player workflow at a time
 

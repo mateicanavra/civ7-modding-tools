@@ -1203,6 +1203,33 @@ JavaScript or CLI command manifest changed.
 This proves the toolchain change locally. It does not prove a narrower
 managed caller, a hosted run or which map the game loaded.
 
+### Studio import order
+
+At `fecc3fe8e` a delayed file A replaced B even after B had opened.
+An older read could also replace an edit or become the persisted map
+after a later invalid choice. Two rejected reads escaped as unhandled
+errors. The same store tests failed in 11 cases before the correction.
+
+At `e57b43972`, run the built editor in an isolated browser. Select real
+files with the same filename and map ID, different names and distinct
+river settings. Delay only completion of the file reads. Check the
+header and complete persisted config, not just a notification.
+
+| Order | Observed after correction |
+| --- | --- |
+| Finish B, then A | B stays open. |
+| Change seed while a file is pending | The newer draft and seed survive. |
+| Reject the current file, retry, reject an older file | A readable error, a successful retry and no unhandled rejection. |
+| Reject a later invalid config, finish the older read, reload | Retry remains open with seed 5030 and dense river settings. |
+
+Three ordinary startup reads repeated on reload; Import itself sent
+no RPC. All 412 Studio tests and uncached `mapgen-studio:check` and
+`verify:browser` passed, including Storybook and exact restoration of
+both preview grids. Of 80 built files, 77 were byte-identical, including
+the worker. The other three were the main script, its source map and
+the HTML pointing at it. Only the browser hook changed among 1,489
+mapped sources. All 78 files served without source maps matched.
+
 ### Hosted checkout and preview
 
 **Observed 2026-12-29, not an instruction to activate anything.** The

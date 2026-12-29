@@ -548,6 +548,14 @@ disconnect, dismissal, edit or document replacement. A pending Save keeps
 its original **Check status** action. Neither Save action can submit
 again while unresolved; a late receipt cannot replace another draft.
 
+**Importing a file.** In the same hook, only a real selection supersedes
+a pending read. After `File.text()`, compare the selection with the latest
+one and the store's revision and document generation with the ones at
+selection. Retire pending reads on unmount. A later choice wins even if
+invalid. A current read error allows retry; an edit keeps the newer work.
+[The browser trial](workspace-qualification.md#studio-import-order)
+covers a shared filename and map ID. No server or worker is involved.
+
 **Protecting the open copy.** In the web plugin, `stores/authoringStore.ts`
 captures the complete document digest and whether the file must exist.
 `app/hooks/useSaveDeploy.ts` snapshots these with the edits. Local API
