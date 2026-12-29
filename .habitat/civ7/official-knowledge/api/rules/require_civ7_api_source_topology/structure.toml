@@ -8,6 +8,7 @@ mode = "closed"
 allowEmpty = false
 required = [
   "app-ui-game.d.ts",
+  "app-ui-game-resolution.json",
   "app-ui-shell.d.ts",
   "catalog.ts",
   "generated",
