@@ -37,6 +37,8 @@ on `agent-civ7-preview-water` at `967de8b72` and the [saved-grid reader](#6n-che
 on `agent-civ7-grid-integrity` at `23d42bb7c` precede the [dump delivery
 check](#6o-deliver-the-requested-dump) on `agent-civ7-dump-completion` at
 `cea1509ae`. Neither diagnostics change altered the verified editor.
+[Habitat 0.40.0](#6p-qualify-the-service-upgrade) on `agent-civ7-platform-400`
+at `fecc3fe8e` preserves the same editor files and service calls.
 The passive preview serves that editor without a daemon.
 
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
@@ -59,7 +61,8 @@ Platform ran the cold hook and uncached local CI; Delivery captured the
 files the readers use. The director verified the graph and actual files.
 
 [HAB-252](https://linear.app/mateic/issue/HAB-252) established the Play-to-CLI client
-boundary. The integrated build includes [service v8](habitat-migration-design.md#service-and-caller-contracts)
+boundary. The integrated build used v8. The local proposal now selects
+[service v9](habitat-migration-design.md#service-and-caller-contracts)
 for Play, Controller and Operations. Test these services through their
 public clients. Keep independent required-policy approval outside the candidate.
 
@@ -104,6 +107,7 @@ flowchart LR
   Local --> Water["6m. Read preview measurements"]
   Water --> Grids["6n. Check the selected grid"]
   Grids --> Dump["6o. Report missing dump evidence"]
+  Dump --> Pins["6p. Qualify service v9 with its callers"]
   Local --> Scope["Decide on the live feature gaps"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
   Checkout --> Inputs["Verify hosted configuration"]
@@ -119,7 +123,7 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump proof
+  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins proof
   class Scope,Inputs,Review control
   class T,J,G live
 ```
@@ -339,7 +343,7 @@ Local acceptance does not authorize changing hosted checks or releasing.
 | Issue | Evidence and limit |
 | --- | --- |
 | [CIV-80](https://linear.app/mateic/issue/CIV-80) | Shipping changes through [#2396](https://github.com/mateicanavra/civ7-modding-tools/pull/2396) do not qualify the replacement. |
-| [CIV-81](https://linear.app/mateic/issue/CIV-81) | Distinguish the pinned control at `812f13336` from [0.38.0 on the integrated stack](workspace-qualification.md#integrated-build-at-632c6341b) and the [current pair](workspace-qualification.md#habitat-0390-on-the-author-workflow). |
+| [CIV-81](https://linear.app/mateic/issue/CIV-81) | Distinguish the pinned control at `812f13336` from [0.38.0 on the integrated stack](workspace-qualification.md#integrated-build-at-632c6341b) and the [current pair](workspace-qualification.md#habitat-0400-on-the-author-workflow). |
 | [CIV-82](https://linear.app/mateic/issue/CIV-82) | Preserve [independently approved requirements and refusal tests](workspace-qualification.md#proving-the-graph-can-fail). A locally executed CI graph is not a hosted run. |
 | [CIV-83](https://linear.app/mateic/issue/CIV-83) | [Preview, Save and recovery](workspace-qualification.md#one-shared-save-at-632c6341b) establish the local author workflow. Distinguish the [installed Controller](workspace-qualification.md#river-trial-in-the-installed-game) from a managed Run and general command parity. |
 
@@ -589,6 +593,14 @@ declare those checks. Unsupported layers have no comparison result.
 during otherwise successful generation. An explicit dump must fail
 without a receipt if its trace or visualizations are incomplete. A real
 generation error takes precedence. Optional instrumentation stays optional.
+
+### 6p. Qualify the service upgrade
+
+Platform moved Controller, Play and Operations to service v9 without
+changing callers. Testing Design predicted the check graph and policy
+independently. [The corrected tip](workspace-qualification.md#habitat-0400-on-the-author-workflow)
+passed the hook, uncached CI locally, built Studio and shared Save.
+Narrowing a caller's authority is a separate change.
 
 ### 7. Later: close one retained player workflow at a time
 

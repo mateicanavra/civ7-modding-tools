@@ -17,10 +17,11 @@ Do not compose both.
 Shipping at `ac8b3dde4` uses resources 1.5.1.38 and Habitat 0.38.0.
 The comparison build at `812f13336` retains resources 1.5.0.43 and Habitat
 0.37.1. The [integration stack](migration-resumption.md#integration-boundaries)
-uses the shipping resources (`9cca6c652`) with [service v8 clients](habitat-migration-design.md#service-and-caller-contracts).
-The [integrated toolchain](workspace-qualification.md#habitat-0390-on-the-author-workflow)
-uses Habitat CLI and SDK 0.39.0. The [0.38.1 patch](workspace-qualification.md#habitat-0381-on-the-replacement)
-remains the comparison point for the two-editor workflow.
+uses the shipping resources (`9cca6c652`). The [local proposal](workspace-qualification.md#habitat-0400-on-the-author-workflow)
+uses the matched Habitat 0.40.0 CLI and SDK with [service v9](habitat-migration-design.md#service-and-caller-contracts).
+Compare it to [0.39.0](workspace-qualification.md#habitat-0390-on-the-author-workflow)
+for authoring and [0.38.1](workspace-qualification.md#habitat-0381-on-the-replacement)
+for the earlier two-editor workflow.
 Neither a source snapshot nor a generated declaration proves the running
 game loaded it. These dispositions apply to individual claims, not entire
 domains. **Implemented and verified** refers only to the named revision
@@ -355,7 +356,7 @@ for launch attribution.
 
 ### Failure ownership
 
-A service owns its expected failures. In [Habitat service v8](https://github.com/rawr-ai/rawr-hq-template/blob/2747acd71efaa5b20e13a33c043d23784e0fd05a/.habitat/blueprints/service/versions/8/structure.toml),
+A service owns its expected failures. In Habitat service v9,
 put a module's errors in `src/service/modules/<module>/model/errors/`.
 Use `src/service/model/errors/` for failures shared across the service.
 Handle them in [Effect's typed error channel](https://effect.website/docs/v4/error-management/expected-errors).

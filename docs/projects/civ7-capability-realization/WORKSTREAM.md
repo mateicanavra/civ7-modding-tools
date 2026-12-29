@@ -4,7 +4,8 @@
 at `1458fe03b`, with [Water stats](migration-resumption.md#6m-read-preview-measurements)
 at `967de8b72`, [grid comparisons](migration-resumption.md#6n-check-the-selected-grid)
 at `23d42bb7c`, and [dump delivery](migration-resumption.md#6o-deliver-the-requested-dump)
-at `cea1509ae`. Local only. Main stays at `ac8b3dde4`. Review the
+at `cea1509ae`. The [0.40.0 service upgrade](migration-resumption.md#6p-qualify-the-service-upgrade)
+at `fecc3fe8e` preserves that workflow. Local only. Main stays at `ac8b3dde4`. Review the
 [remaining CLI gaps](habitat-migration-design.md#cli-comparison) and
 [hosted configuration](workspace-qualification.md#hosted-checkout-and-preview)
 before submission. Run in Game remains unavailable.
@@ -44,8 +45,8 @@ and [qualification record](workspace-qualification.md) for current owners,
 dependencies and test results. The August plan below records the original
 acceptance questions. Its service version, staffing, transitional code and
 delivery order are historical. In particular, the 0.5.5 hold does not apply
-to the current service blueprint. Qualify `service@8` on the replacement,
-not by changing the pinned control.
+to the current service blueprint. Qualify changes on the replacement;
+keep the earlier control pinned.
 
 ## Objective
 

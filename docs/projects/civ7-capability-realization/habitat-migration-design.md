@@ -61,7 +61,7 @@ See [the qualification record](workspace-qualification.md) for the isolated
 toolchain stack, checks already run and the remaining product and release gates.
 
 **Session 05.** Use Node 26.15.1, Bun 1.5.0 and native Nx 24.2.1.
-Use [Habitat CLI and SDK 0.39.0 together](workspace-qualification.md#habitat-0390-on-the-author-workflow).
+Use [Habitat CLI and SDK 0.40.0 together](workspace-qualification.md#habitat-0400-on-the-author-workflow).
 Compare against the [0.38.1 pair](workspace-qualification.md#habitat-0381-on-the-replacement)
 on the same two-editor implementation. The [paired 0.37.1 builds](workspace-qualification.md#shipping-boundaries-and-the-paired-upgrade)
 are comparison inputs only. Shipping at `ac8b3dde4` has the 0.38.0
@@ -169,10 +169,10 @@ no additional service, resource or plugin.
    during method lookup. Fixtures prove refusal behavior. Native availability
    still requires independent evidence in the intended build and realm.
 
-**Service shape.** Select [service v8](https://github.com/rawr-ai/rawr-hq-template/tree/2747acd71efaa5b20e13a33c043d23784e0fd05a/.habitat/blueprints/service/versions/8)
+**Service shape.** Select `service@9`
 in `services/{civ7-controller,civ7-play,civ7-operations}/habitat.toml`.
 Move the [client surfaces and consumers](#service-and-caller-contracts)
-together. Updating the CLI alone leaves each existing v7 selection intact.
+together. Updating the CLI alone does not change the service descriptors.
 Recheck generated layout, version and policy independently. Each root has
 `AGENTS.md`, `habitat.toml`, `package.json`, `project.json`, `tsconfig{,.build}.json`,
 public `src/client.ts` and private `src/service/{base,contract,impl,router}.ts`.
@@ -237,7 +237,7 @@ instance. A test of this path must exercise the real composed graph.
 **Why the projection is necessary.** On 0.36.0 both forms of the v7
 service contract re-export retained or loaded the handler in all eight
 Node/Bun build variants. The host does not need the aggregate. Adding an
-internal operation must not publish it over the wire. Service v8 keeps
+internal operation must not publish it over the wire. Service v9 keeps
 the aggregate private; the separate allowlist still controls exposure.
 [HAB-247](https://linear.app/mateic/issue/HAB-247) needs no new platform API.
 Test both the emitted bundle and the resolved runtime imports.
@@ -993,6 +993,13 @@ they do not inspect the runtime definition or construct a sealed service.
 Exercise managed composition through the runtime in tests.
 A real shared value, such as the authored map configuration, has a domain
 owner outside either service. Do not create a package to share a router.
+
+[Service v9](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.40.0/packages/core/sdk/README.md#give-managed-callers-different-operations)
+keeps this boundary and lets a managed caller receive selected operations.
+Play and Operations each declare `@orpc/client` directly for exported
+types. Direct-only Controller does not. Changing which operations a
+caller can use needs its own proof; the upgrade at `fecc3fe8e` did not
+restrict any caller.
 
 | Change in Play | Required result |
 | --- | --- |

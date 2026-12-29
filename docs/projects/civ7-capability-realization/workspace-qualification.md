@@ -1155,6 +1155,54 @@ delivery. The [selected grid reader](#compare-saved-grids) checks the
 payload at read time. Local CI passed all 390 tasks uncached. The same
 351 product files matched `23d42bb7c` across the six comparison roots.
 
+### Habitat 0.40.0 on the author workflow
+
+[The local candidate](https://linear.app/mateic/issue/CIV-81#comment-edd8cb98)
+at `fecc3fe8e` takes the published CLI and SDK together. Controller,
+Play and Operations select service v9. No caller, implementation, route
+or live permission changed from `cea1509ae`.
+
+**Why the first hook failed.** At `8a5fe81b7`, Knip flagged the new
+direct `@orpc/client` dependencies in Play and Operations. The SDK
+requires them for managed exports. A consumer could pass a strict type
+check even with eight unresolved declaration references in Operations.
+Checking resolution per file caught them. With direct dependencies
+restored, all 701 references resolved. Play has the same managed
+contract, though its current declarations do not need that import yet.
+The corrected tip scopes the Knip exception to these two workspaces.
+On a cold tree the two findings cleared. Adding an unrelated unused
+dependency in both services and the client in direct-only Controller
+still produced three findings. Removing those additions restored zero.
+
+**What actually ran.** Testing Design predicted the owners, required
+targets, dependencies, selectors and locks independently of the new
+output. The change affected 27 unlocked selectors. No requirement was
+lost. The director compared the planned and executed tasks, dependency
+order and policy identities on the corrected tree.
+
+| Local check | Evidence |
+| --- | --- |
+| Project graph | 49 projects, 123 edges |
+| Ordinary pre-push hook, empty cache | 383 tasks, 1,019 dependencies |
+| CI with cache bypassed | 390 tasks, 1,025 dependencies |
+| Required policy | 47 owners, 134 required targets, 160 applications including 80 locked |
+| Storybook and Studio | Toggle restored; changing then restoring the seed changed 89 river-class and 37 mask cells, then restored the 4,536-byte grid. Run stayed disabled. |
+| Shared operation | Real Studio Save survived restart with one write. The CLI queried the same daemon. Start and Stop used a fixture. |
+
+**Product comparison.** All 351 selected files matched the preceding
+0.39.0 workflow byte for byte. A wider comparison against the earlier
+proposal at `1458fe03b` covered 1,375 files per build across 38 output
+trees, excluding Storybook. Of those, 1,356 were identical. The other
+19 per build were six prior editor changes, three prior diagnostics
+changes, two Dacia XML files with six regenerated but consistently
+referenced IDs, and eight Operations declarations. In those declarations
+294 references to `FriendlyClientOptions` moved from `@orpc/contract`
+to `@orpc/client`. TypeScript resolved the same symbol. No service
+JavaScript or CLI command manifest changed.
+
+This proves the toolchain change locally. It does not prove a narrower
+managed caller, a hosted run or which map the game loaded.
+
 ### Hosted checkout and preview
 
 **Observed 2026-12-29, not an instruction to activate anything.** The
