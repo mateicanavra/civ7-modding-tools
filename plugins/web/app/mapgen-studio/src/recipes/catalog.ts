@@ -113,13 +113,3 @@ export function getRecipeDagId(recipeId: StudioRecipeId): string {
   const { namespace, recipeId: authoredRecipeId } = getRecipeArtifacts(recipeId).uiMeta;
   return `${namespace}/${authoredRecipeId}`;
 }
-
-/** Finds one recipe-owned canonical catalog entry without fabricating a cross-recipe fallback. */
-export function findCatalogConfig(
-  recipeId: StudioRecipeId,
-  configId: string
-): MapConfigEnvelope | null {
-  return (
-    findRecipeArtifacts(recipeId)?.catalogConfigs.find((config) => config.id === configId) ?? null
-  );
-}

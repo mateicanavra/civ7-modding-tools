@@ -24,10 +24,6 @@ type Story = StoryObj<typeof meta>;
 const noop = () => {};
 
 const recipeOptions: SelectOption[] = [{ value: "standard", label: "Standard" }];
-const configOptions: SelectOption[] = [
-  { value: "studio-current", label: "Studio Current" },
-  { value: "swooper-earthlike", label: "Swooper Earthlike" },
-];
 
 // A small but real RJSF schema + matching config so the editor renders.
 const configSchema = {
@@ -65,12 +61,14 @@ const base = {
   configSchema,
   onConfigChange: noop,
   recipeOptions,
-  configOptions,
+  mapPicker: {
+    draft: { id: "studio-current", name: "Studio Current" },
+    dialog: null,
+    onOpenChange: noop,
+  },
   selectedStep: "",
   recipeId: "standard",
   onRecipeChange: noop,
-  configId: "studio-current",
-  onConfigSelect: noop,
   onSaveToCurrent: noop,
   onSaveAsNew: noop,
   onImportConfig: noop,

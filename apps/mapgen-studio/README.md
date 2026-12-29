@@ -9,6 +9,20 @@ which Civ VII operations were unavailable. The button appears only when the
 worker reports unavailable operations. Starting another preview clears the
 list. A completed preview reports local simulation results only.
 
+## Open a map
+
+**Map** shows your current draft. Select it to see bundled maps, available
+offline. Choose **Open project maps** to read the local daemon’s map sources
+once. If some files cannot be read, Studio shows a warning and lists the maps
+it could load. Check the group, name, ID and description before choosing a map.
+Two maps can share a name, and a bundled map can differ from its project copy.
+
+**Replace draft** opens the displayed copy and discards unsaved map edits.
+Setup and seeds stay the same. Cancel to keep editing. Open the list again
+to see newer files. Opening a copy writes nothing and does not link it to a
+file. A later **Save & Deploy** targets the current map ID. If an earlier Save
+timed out, use **Check status** for that request before saving again.
+
 ## UI components and Storybook
 
 The studio's presentational surface is

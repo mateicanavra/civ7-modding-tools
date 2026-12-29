@@ -83,10 +83,6 @@ const gameConsoleProps = {
 
 // ── RecipePanel fixtures (panels/RecipePanel `RecipeAndConfig`) ──────────────
 const recipeOptions: SelectOption[] = [{ value: "standard", label: "Standard" }];
-const configOptions: SelectOption[] = [
-  { value: "studio-current", label: "Studio Current" },
-  { value: "swooper-earthlike", label: "Swooper Earthlike" },
-];
 const configSchema = {
   type: "object",
   properties: {
@@ -121,12 +117,14 @@ const recipePanelProps = {
   configSchema,
   onConfigChange: noop,
   recipeOptions,
-  configOptions,
+  mapPicker: {
+    draft: { id: "studio-current", name: "Studio Current" },
+    dialog: null,
+    onOpenChange: noop,
+  },
   selectedStep: "",
   recipeId: "standard",
   onRecipeChange: noop,
-  configId: "studio-current",
-  onConfigSelect: noop,
   onSaveToCurrent: noop,
   onSaveAsNew: noop,
   onImportConfig: noop,

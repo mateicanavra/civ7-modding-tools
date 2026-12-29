@@ -68,7 +68,7 @@ function capture(message: IncomingMessage, bodies: string[]) {
 async function readyConfig(page: Page, expected?: string) {
   return page.waitForFunction(
     (name: string | null) => {
-      const trigger = document.querySelector('button[aria-label="Config"]');
+      const trigger = document.querySelector('button[aria-label^="Open map: "]');
       const selected = trigger?.textContent?.trim();
       const save = Array.from(document.querySelectorAll<HTMLButtonElement>("button:enabled")).find(
         (button) => button.textContent?.trim() === "Save & Deploy"
@@ -165,7 +165,7 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           const issuer = { serverInstanceId, serverStartedAt };
           const name = "River Trial";
           const original = await readyConfig(page);
-          assert(original && original !== name, "Expected the original Config selection");
+          assert(original && original !== name, "Expected the original draft name");
           await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
           assert(await page.waitForSelector('[role="menuitem"]', { timeout: 5000 }));
           const create = page.getByRole("menuitem", { name: "Save & Deploy As…", exact: true });
@@ -207,7 +207,7 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           );
           assert.equal(
             await page.evaluate(() => {
-              const trigger = document.querySelector('button[aria-label="Config"]');
+              const trigger = document.querySelector('button[aria-label^="Open map: "]');
               return trigger?.getClientRects().length ? trigger.textContent?.trim() : null;
             }),
             original,

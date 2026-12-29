@@ -33,6 +33,16 @@ function importEvent(text: string): ChangeEvent<HTMLInputElement> {
   } as unknown as ChangeEvent<HTMLInputElement>;
 }
 
+function selectBundled(result: ReturnType<typeof setup>["result"], id: string) {
+  act(() => result.current.mapPicker.onOpenChange(true));
+  const list = result.current.mapPicker.dialog;
+  if (list?.kind !== "choose") throw new Error("Missing bundled maps");
+  act(() => list.bundled.find((map) => map.id === id)!.select());
+  const confirmation = result.current.mapPicker.dialog;
+  if (confirmation?.kind !== "confirm") throw new Error("Missing replacement confirmation");
+  act(() => confirmation.confirm());
+}
+
 describe("useConfigAuthoring", () => {
   it("reports unsupported saved values without installing defaults, and allows explicit catalog recovery", () => {
     const current = getRecipeArtifacts("standard").catalogConfigs[0];
@@ -53,7 +63,7 @@ describe("useConfigAuthoring", () => {
     act(() => result.current.setPipelineConfig(current.config));
     expect(args.setCanonicalConfig).not.toHaveBeenCalled();
 
-    act(() => result.current.selectConfig(current.id));
+    selectBundled(result, current.id);
     expect(args.installCanonicalConfig).toHaveBeenCalledWith(current);
     expect(args.setCanonicalConfig).not.toHaveBeenCalled();
   });
@@ -64,7 +74,7 @@ describe("useConfigAuthoring", () => {
     if (catalogConfig === undefined) throw new Error("Standard catalog fixture is missing");
     const { result, args } = setup();
 
-    act(() => result.current.selectConfig(catalogConfig.id));
+    selectBundled(result, catalogConfig.id);
     expect(args.installCanonicalConfig).toHaveBeenLastCalledWith(catalogConfig);
 
     act(() => result.current.selectRecipe("standard"));

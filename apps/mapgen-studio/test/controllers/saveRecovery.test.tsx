@@ -10,6 +10,7 @@ const fetchRpc = vi.hoisted(() => {
   return fetch;
 });
 
+import { useMapPicker } from "@/app/hooks/useMapPicker";
 import { useSaveDeploy } from "@/app/hooks/useSaveDeploy";
 import { useStudioEvents } from "@/app/hooks/useStudioEvents";
 import { useStudioOperations } from "@/app/hooks/useStudioOperations";
@@ -87,7 +88,7 @@ it("renders a declared refusal without adding a daemon row or exposing transport
   unmount();
 });
 
-it.each(["retained", "restart", "same reader"])(
+it.each(["retained", "restart", "same reader", "opened copy"])(
   "recovers the original Save through the RPC stream (%s)",
   async (scenario) => {
     let stream!: ReadableStreamDefaultController<Uint8Array>;
@@ -131,6 +132,10 @@ it.each(["retained", "restart", "same reader"])(
         case "/rpc/operations/current":
           reads++;
           return Response.json({ json: current });
+        case "/rpc/authoring/mapConfigs":
+          return Response.json({
+            json: { configs: [{ ...draft, name: "Project copy" }], incomplete: false },
+          });
         case "/rpc/saveDeploy/start": {
           const start = (await req.json()).json;
           starts.push(start.requestId);
@@ -181,6 +186,11 @@ it.each(["retained", "restart", "same reader"])(
     const { result, unmount } = renderHook(() => {
       const editor = useAuthoringStore();
       const ops = useStudioOperations();
+      const { mapPicker, invalidateProjectMaps } = useMapPicker(
+        editor.canonicalConfig,
+        [],
+        editor.installCanonicalConfig
+      );
       const save = useSaveDeploy({
         getDocument: useAuthoringStore.getState,
         installCanonicalConfig: editor.installCanonicalConfig,
@@ -194,6 +204,7 @@ it.each(["retained", "restart", "same reader"])(
         toast,
       });
       useStudioEvents({
+        invalidateProjectMaps,
         setSaveDeployOperation: ops.setSaveDeployOperation,
         setRunInGameOperation: ops.setRunInGameOperation,
         markRunInGameToastHandled: onRun,
@@ -201,7 +212,7 @@ it.each(["retained", "restart", "same reader"])(
         clearLocalError: ops.clearLocalErrorIfCurrent,
         reconcileSaveDeploy: save.reconcileSaveDeploy,
       });
-      return { ops, save, editor };
+      return { ops, save, editor, mapPicker };
     });
     await waitFor(() => expect(reads).toBe(1));
     if (scenario !== "retained") vi.useFakeTimers();
@@ -247,6 +258,25 @@ it.each(["retained", "restart", "same reader"])(
       expect(result.current.ops.saveDeployRunning).toBe(false);
       expect(result.current.save.canSaveToCurrent).toBe(false);
       expect(adopt).not.toHaveBeenCalled();
+      if (scenario === "opened copy") {
+        act(() => result.current.mapPicker.onOpenChange(true));
+        const choose = result.current.mapPicker.dialog;
+        if (choose?.kind !== "choose") throw new Error("Expected a map picker");
+        await act(async () => {
+          await choose.readProject();
+        });
+        const loaded = result.current.mapPicker.dialog;
+        if (loaded?.kind !== "choose" || typeof loaded.project === "string")
+          throw new Error("Expected project maps");
+        const copy = loaded.project.maps[0]!;
+        act(() => copy.select());
+        const confirm = result.current.mapPicker.dialog;
+        if (confirm?.kind !== "confirm") throw new Error("Expected confirmation");
+        act(() => confirm.confirm());
+        expect(result.current.editor.canonicalConfig.name).toBe("Project copy");
+        expect(result.current.save.canSaveToCurrent).toBe(false);
+        expect(result.current.save.checkSaveStatus).toBeDefined();
+      }
       await act(async () => {
         await result.current.save.handleSaveToCurrent();
         await result.current.save.handleSaveDialogConfirm({ name: "Other" });
@@ -263,6 +293,14 @@ it.each(["retained", "restart", "same reader"])(
       );
       expect(result.current.save.checkSaveStatus).toBeUndefined();
       expect(result.current.ops.saveDeployOperation).toEqual(receipt);
+      if (scenario === "opened copy") {
+        expect(result.current.editor.canonicalConfig).toEqual({ ...draft, name: "Project copy" });
+        expect(result.current.editor.baselineConfig).toEqual(draft.config);
+        expect(adopt).not.toHaveBeenCalled();
+        expect(starts).toEqual([requestId]);
+        unmount();
+        return;
+      }
       expect(result.current.editor.baselineConfig).toBe(initial.config);
       expect(result.current.editor.canonicalConfig).toBe(draft);
       expect(result.current.editor.canonicalConfig.config).not.toEqual(

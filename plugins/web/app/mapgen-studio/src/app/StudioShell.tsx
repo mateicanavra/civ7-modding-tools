@@ -148,11 +148,11 @@ export function StudioShell(props: StudioShellProps) {
   const {
     recipeArtifacts,
     recipeOptions,
-    configOptions,
+    mapPicker,
+    invalidateProjectMaps,
     pipelineConfig,
     setPipelineConfig,
     selectRecipe,
-    selectConfig,
     configIsAdmitted,
     importInputRef,
     openImport,
@@ -351,6 +351,7 @@ export function StudioShell(props: StudioShellProps) {
   }, []);
 
   useStudioEvents({
+    invalidateProjectMaps,
     currentRunInGameOperation: runInGameOperation,
     setRunInGameOperation,
     setSaveDeployOperation,
@@ -464,12 +465,10 @@ export function StudioShell(props: StudioShellProps) {
       configSchema={recipeArtifacts.configSchema}
       onConfigChange={setPipelineConfig}
       recipeOptions={recipeOptions}
-      configOptions={configOptions}
+      mapPicker={mapPicker}
       selectedStep={selectedStageId}
       recipeId={canonicalConfig.recipe}
       onRecipeChange={selectRecipe}
-      configId={configIsAdmitted ? canonicalConfig.id : ""}
-      onConfigSelect={selectConfig}
       onSaveToCurrent={handleSaveToCurrent}
       onSaveAsNew={handleSaveAsNew}
       onCheckSaveStatus={checkSaveStatus}

@@ -38,6 +38,7 @@ import {
 } from "../ui/dropdown-menu.js";
 import { IconButton } from "../ui/icon-button.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
+import { MapPicker, type MapPickerProps } from "./MapPicker.js";
 import { formatMapConfigSaveDeployPhaseLabel, type SaveDisplay } from "./statusLabels.js";
 // ============================================================================
 // Props
@@ -58,18 +59,13 @@ export interface RecipePanelProps {
   onConfigChange: (next: PipelineConfig) => void;
   /** Available recipe options */
   recipeOptions: ReadonlyArray<SelectOption>;
-  /** Available complete config options */
-  configOptions: ReadonlyArray<SelectOption>;
+  mapPicker: MapPickerProps;
   /** Currently selected step (for focus mode) */
   selectedStep: string;
   /** Active recipe identity */
   recipeId: string;
   /** Installs the selected recipe's complete default config. */
   onRecipeChange: (recipeId: string) => void;
-  /** Active complete config identity. */
-  configId: string;
-  /** Installs a complete catalog config. */
-  onConfigSelect: (configId: string) => void;
   /** Callback to save the active config to its current identity */
   onSaveToCurrent: () => void;
   /** Callback to save the active config under a new identity */
@@ -110,12 +106,10 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   configSchema,
   onConfigChange,
   recipeOptions,
-  configOptions,
+  mapPicker,
   selectedStep,
   recipeId,
   onRecipeChange,
-  configId,
-  onConfigSelect,
   onSaveToCurrent,
   onSaveAsNew,
   onCheckSaveStatus,
@@ -289,18 +283,9 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                   textMuted
                 )}
               >
-                Config
+                Map
               </span>
-              <OptionSelect
-                value={configId}
-                onValueChange={onConfigSelect}
-                ariaLabel="Config"
-                options={configOptions.map((opt) => ({
-                  value: opt.value,
-                  label: opt.label,
-                }))}
-                className="flex-1"
-              />
+              <MapPicker {...mapPicker} />
             </div>
           </div>
         )}

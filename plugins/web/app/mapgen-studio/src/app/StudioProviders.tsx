@@ -1,4 +1,4 @@
-import { Toaster, TooltipProvider } from "@civ7/mapgen-studio-ui";
+import { LAYOUT, Toaster, TooltipProvider } from "@civ7/mapgen-studio-ui";
 import { useEffect } from "react";
 import { useThemePreference } from "../ui/hooks";
 
@@ -33,7 +33,10 @@ export function StudioProviders() {
   return (
     <TooltipProvider delayDuration={300}>
       <StudioShell themePreference={preference} cyclePreference={cyclePreference} />
-      <Toaster />
+      <Toaster
+        offset={{ bottom: LAYOUT.FOOTER_HEIGHT + 2 * LAYOUT.SPACING }}
+        mobileOffset={{ bottom: LAYOUT.FOOTER_HEIGHT + 2 * LAYOUT.SPACING }}
+      />
     </TooltipProvider>
   );
 }

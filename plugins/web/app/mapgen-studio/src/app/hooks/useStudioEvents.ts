@@ -150,6 +150,7 @@ export async function consumeStudioEventStream<Event>(args: {
 /** Invalidation is not a receipt. Read active and retained operations atomically, in stream order. */
 export function useStudioEvents(
   args: StudioOperationAdoptionTargets & {
+    invalidateProjectMaps?(): void;
     reconcileSaveDeploy?(current: StudioOperationsCurrent | null): void;
     currentRunInGameOperation?: RunInGameOperationStatus | null;
     setLocalError(message: string | null): void;
@@ -157,6 +158,7 @@ export function useStudioEvents(
   }
 ) {
   const {
+    invalidateProjectMaps,
     reconcileSaveDeploy,
     currentRunInGameOperation,
     setRunInGameOperation,
@@ -181,6 +183,7 @@ export function useStudioEvents(
       },
       receive: async (event) => {
         if (event.type === "hello") {
+          invalidateProjectMaps?.();
           reconcileSaveDeploy?.(null);
           identity = event;
         }
@@ -193,6 +196,7 @@ export function useStudioEvents(
           targets: { setRunInGameOperation, setSaveDeployOperation, markRunInGameToastHandled },
           getCurrentRunInGameOperation: () => currentRun.current,
           onRecoveryError: (message) => {
+            invalidateProjectMaps?.();
             reconcileSaveDeploy?.(null);
             errors.set("current", message);
           },
@@ -204,6 +208,7 @@ export function useStudioEvents(
         return matched ? "continue" : "reopen";
       },
       onUnexpectedEnd: () => {
+        invalidateProjectMaps?.();
         reconcileSaveDeploy?.(null);
         errors.set("stream", STUDIO_EVENT_STREAM_ERROR);
       },
@@ -215,6 +220,7 @@ export function useStudioEvents(
     markRunInGameToastHandled,
     reconcileSaveDeploy,
     setLocalError,
+    invalidateProjectMaps,
     setRunInGameOperation,
     setSaveDeployOperation,
   ]);

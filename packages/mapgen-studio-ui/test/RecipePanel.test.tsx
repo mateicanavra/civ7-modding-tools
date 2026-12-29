@@ -17,12 +17,14 @@ describe("RecipePanel overrides toggle", () => {
           configSchema={{ type: "object", properties: {} }}
           onConfigChange={vi.fn()}
           recipeOptions={[{ value: "standard", label: "Standard" }]}
-          configOptions={[{ value: "studio-current", label: "Studio Current" }]}
+          mapPicker={{
+            draft: { id: "studio-current", name: "Studio Current" },
+            dialog: null,
+            onOpenChange: vi.fn(),
+          }}
           selectedStep=""
           recipeId="standard"
           onRecipeChange={vi.fn()}
-          configId="studio-current"
-          onConfigSelect={vi.fn()}
           onSaveToCurrent={vi.fn()}
           onSaveAsNew={vi.fn()}
           onImportConfig={vi.fn()}
@@ -99,12 +101,14 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
           configSchema={configSchema}
           onConfigChange={onConfigChange}
           recipeOptions={[{ value: "standard", label: "Standard" }]}
-          configOptions={[{ value: "studio-current", label: "Studio Current" }]}
+          mapPicker={{
+            draft: { id: "studio-current", name: "Studio Current" },
+            dialog: null,
+            onOpenChange: vi.fn(),
+          }}
           selectedStep=""
           recipeId="standard"
           onRecipeChange={vi.fn()}
-          configId="studio-current"
-          onConfigSelect={vi.fn()}
           onSaveToCurrent={vi.fn()}
           onSaveAsNew={vi.fn()}
           onImportConfig={vi.fn()}

@@ -12,12 +12,12 @@ import {
   serializeMapConfigFile,
 } from "../../features/configAuthoring/importExport";
 import {
-  findCatalogConfig,
   findRecipeArtifacts,
   getRecipeArtifacts,
   STUDIO_RECIPE_OPTIONS,
 } from "../../recipes/catalog";
 import type { AuthoringState } from "../../stores/authoringStore";
+import { useMapPicker } from "./useMapPicker";
 import type { ToastFn } from "./useToast";
 
 export type UseConfigAuthoringArgs = Readonly<{
@@ -32,17 +32,16 @@ export type UseConfigAuthoringArgs = Readonly<{
 export type UseConfigAuthoringResult = Readonly<{
   recipeArtifacts: ReturnType<typeof getRecipeArtifacts>;
   recipeOptions: ReadonlyArray<SelectOption>;
-  configOptions: ReadonlyArray<SelectOption>;
   pipelineConfig: PipelineConfig;
   configIsAdmitted: boolean;
   setPipelineConfig: (next: PipelineConfig) => void;
   selectRecipe: (recipeId: string) => void;
-  selectConfig: (configId: string) => void;
   importInputRef: React.RefObject<HTMLInputElement | null>;
   openImport: () => void;
   importFile: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
   exportConfig: () => void;
-}>;
+}> &
+  ReturnType<typeof useMapPicker>;
 
 /** Coordinates recipe selection plus canonical config import, export, and replacement actions. */
 export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAuthoringResult {
@@ -69,15 +68,11 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
     () => STUDIO_RECIPE_OPTIONS.map((recipe) => ({ value: recipe.id, label: recipe.label })),
     []
   );
-  const configOptions = useMemo(() => {
-    const catalog = recipeArtifacts.catalogConfigs.map((config) => ({
-      value: config.id,
-      label: config.name,
-    }));
-    return catalog.some((option) => option.value === canonicalConfig.id)
-      ? catalog
-      : [{ value: canonicalConfig.id, label: canonicalConfig.name }, ...catalog];
-  }, [canonicalConfig.id, canonicalConfig.name, recipeArtifacts.catalogConfigs]);
+  const picker = useMapPicker(
+    canonicalConfig,
+    recipeArtifacts.catalogConfigs,
+    installCanonicalConfig
+  );
 
   // Whole-envelope installs (recipe select, config select, import) refresh
   // the working-change baseline; pipeline edits below go through
@@ -114,19 +109,6 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
     [install, toast]
   );
 
-  const selectConfig = useCallback(
-    (configId: string) => {
-      if (configId === canonicalConfig.id && configIsAdmitted) return;
-      const next = findCatalogConfig(canonicalConfig.recipe, configId);
-      if (next === null) {
-        toast(`Config is not available: ${configId}`, { variant: "error" });
-        return;
-      }
-      install(next);
-    },
-    [canonicalConfig.id, canonicalConfig.recipe, configIsAdmitted, install, toast]
-  );
-
   const exportConfig = useCallback(() => {
     const file = serializeMapConfigFile(canonicalConfig);
     downloadMapConfigFile(file.filename, file.json);
@@ -153,12 +135,11 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
   return {
     recipeArtifacts,
     recipeOptions,
-    configOptions,
+    ...picker,
     pipelineConfig,
     configIsAdmitted,
     setPipelineConfig,
     selectRecipe,
-    selectConfig,
     importInputRef,
     openImport,
     importFile,
