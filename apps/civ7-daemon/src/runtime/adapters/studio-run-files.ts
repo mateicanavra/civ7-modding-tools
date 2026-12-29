@@ -77,25 +77,39 @@ export async function writeStudioRunGenerationManifest(
   });
   const checkRoot = await bindRunDirectory(paths.requestRoot);
   const path = paths.generationManifestPath;
-  await writeFile(path, text, {
-    encoding: "utf8",
+  const expected = Buffer.from(text);
+  await writeFile(path, expected, {
     flag: "wx",
     mode: 0o600,
     signal: args.signal,
   });
-  async function read() {
+  async function verify() {
     await checkRoot();
-    return readStudioRunGenerationManifest(path, text);
+    const bytes = await readManifestBytes(path);
+    if (!bytes.equals(expected)) throw new Error("Run generation input changed after admission.");
   }
-  await read();
-  return { path, ...reference, read };
+  await verify();
+  // The parser freezes the full snapshot. Only the directory and bytes can change between checks.
+  const manifest = parseStudioRunManifestFile(text, basename(paths.requestRoot));
+  return {
+    path,
+    ...reference,
+    async read() {
+      await verify();
+      return manifest;
+    },
+  };
 }
 
 /** Read only the supplied request's manifest, never a sibling or a link. */
 export async function readStudioRunGenerationManifest(
-  path: string,
-  expectedText?: string
+  path: string
 ): Promise<StudioRunGenerationManifest> {
+  const bytes = await readManifestBytes(path);
+  return parseStudioRunManifestFile(bytes.toString("utf8"), basename(dirname(path)));
+}
+
+async function readManifestBytes(path: string) {
   const requestRoot = dirname(path);
   const info = await lstat(path, { bigint: true });
   if (
@@ -115,10 +129,7 @@ export async function readStudioRunGenerationManifest(
       (file.mode & 0o077n) !== 0n
     )
       throw new Error("Expected a private manifest in the request workspace.");
-    const bytes = await handle.readFile();
-    if (expectedText !== undefined && !bytes.equals(Buffer.from(expectedText)))
-      throw new Error("Run generation input changed after admission.");
-    return parseStudioRunManifestFile(bytes.toString("utf8"), basename(requestRoot));
+    return await handle.readFile();
   } finally {
     await handle.close();
   }

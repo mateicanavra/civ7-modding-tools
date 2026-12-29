@@ -158,6 +158,35 @@ describe("Studio Run manifest storage", () => {
     }
   });
 
+  test("reuses the frozen request only while its directory and bytes still match", async () => {
+    const workspaceRoot = await mkdtemp(join(await realpath(tmpdir()), "studio-run-check-"));
+    try {
+      const input = manifestInput({ config: { nested: { value: 1 } } });
+      const written = await writeStudioRunGenerationManifest({
+        manifestInput: input,
+        workspaceRoot,
+      });
+      const original = await readFile(written.path, "utf8");
+      const admitted = await written.read();
+      const nested = admitted.payload.launchEnvelope.canonicalConfig.config.nested;
+      expect(nested).toEqual({ value: 1 });
+      expect(Object.isFrozen(nested)).toBe(true);
+
+      await writeFile(written.path, original + " ");
+      await expect(written.read()).rejects.toThrow("changed after admission");
+      await writeFile(written.path, original);
+      expect(await written.read()).toBe(admitted);
+
+      const { requestRoot } = studioRunWorkspacePaths(input.requestId, { workspaceRoot });
+      await rename(requestRoot, requestRoot + ".old");
+      await mkdir(requestRoot, { mode: 0o700 });
+      await writeFile(written.path, original, { mode: 0o600 });
+      await expect(written.read()).rejects.toThrow("workspace was replaced");
+    } finally {
+      await rm(workspaceRoot, { recursive: true, force: true });
+    }
+  });
+
   test("rejects a linked manifest even with byte-identical content", async () => {
     const workspaceRoot = await mkdtemp(join(await realpath(tmpdir()), "studio-run-link-"));
     try {
