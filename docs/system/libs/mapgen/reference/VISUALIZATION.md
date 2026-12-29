@@ -55,6 +55,10 @@ typed VizProjection
 - `admitPathVizManifest` is the single runtime admission boundary for untrusted path-backed v2
   manifests. Viz owns the closed TypeBox schema and exact stage/step execution relation; the
   diagnostics package owns filesystem reads and supplies the parsed JSON value.
+- When reading a scalar grid, diagnostics verifies both the slot and the payload
+  against the dump writer’s exact `data/slot-<slot>__sha256-<payload>.bin` path.
+  Both digests use 64 lowercase hexadecimal digits. Other portable paths remain
+  valid. Listing layers reads only the manifest and does not verify file contents.
 - Materialization does not render, persist, emit trace events, or synthesize evidence; it serializes
   the projection it receives. Explicitly selected projection helpers may derive visualization-only
   evidence such as vector magnitude from completed semantic sources before materialization.

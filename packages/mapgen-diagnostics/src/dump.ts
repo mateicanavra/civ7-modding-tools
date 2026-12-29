@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   closeSync,
   constants,
@@ -20,12 +19,12 @@ import {
   assertUniqueVizLayerKeys,
   materializeVizProjection,
   type VizBinaryMaterializer,
-  type VizBinarySlot,
   type VizLayerEntryV2,
   type VizManifestV2,
   type VizPathRef,
 } from "@civ7/mapgen-viz";
 import { writeFileAtomically } from "./internal/atomic-file.js";
+import { binaryPath } from "./internal/binary-path.js";
 import { publishJsonEvidence } from "./publication.js";
 
 function writeBinaryAtomic(path: string, view: ArrayBufferView): void {
@@ -295,25 +294,13 @@ function createTraceDumpSinkWithState(
   return { emit };
 }
 
-function binaryPath(slot: VizBinarySlot, bytes: Uint8Array): string {
-  // Bound the filename while retaining full slot identity and atomic-write suffix headroom.
-  const identity = JSON.stringify([
-    slot.layerKey,
-    slot.kind,
-    slot.kind === "grid-field-values" ? slot.fieldKey : null,
-  ]);
-  const identityDigest = createHash("sha256").update(identity).digest("hex");
-  const digest = createHash("sha256").update(bytes).digest("hex");
-  return `data/slot-${identityDigest}__sha256-${digest}.bin`;
-}
-
 type StagedVizBinary = Readonly<{ path: string; bytes: Uint8Array }>;
 
 function createStagedPathMaterializer(
   stagedBinaries: StagedVizBinary[]
 ): VizBinaryMaterializer<VizPathRef> {
   return (slot) => {
-    const path = binaryPath(slot, slot.bytes);
+    const path = binaryPath(slot);
     stagedBinaries.push({ path, bytes: slot.bytes });
     return { kind: "path", path };
   };
