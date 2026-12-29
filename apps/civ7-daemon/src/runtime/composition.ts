@@ -85,7 +85,7 @@ export async function composeDaemon(config: DaemonConfig, produce?: typeof runPr
   const app = daemonApp({
     operations,
     authenticate,
-    reads: createHostReads(config),
+    reads: createHostReads({ ...config, repoRoot }),
     events: watch.events,
     live: watch.live,
   });

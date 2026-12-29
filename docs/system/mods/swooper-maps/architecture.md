@@ -45,6 +45,19 @@ catalog plan and writes the release to `dist/mod`.
 `nx run swooper-physics:gen:studio-map-catalog` projects the same selection
 into Studio's built-in catalog.
 
+An explicit authenticated `authoring.mapConfigs({})` request reads the
+checkout directory used by Save. It returns complete Standard map
+envelopes in ID order. Display names can repeat and a local copy can
+differ from the bundled preset with the same ID. Each read stands alone.
+Opening a copy grants no write access and cannot settle a pending Save.
+
+If a direct `*.config.json` entry is unreadable, redirected, invalid or
+misnamed, the response keeps valid siblings and sets `incomplete` to
+`true`. An empty, readable directory yields an empty list with
+`incomplete` set to `false`. A missing, unreadable or redirected directory
+makes the read unavailable. Neither case substitutes bundled presets or
+discloses filesystem paths.
+
 Studio sends the verified daemon identity (`serverInstanceId` and
 `serverStartedAt`) as `origin` with the request ID, intent and canonical
 draft. Only that daemon can admit a new write. After a lost reply,

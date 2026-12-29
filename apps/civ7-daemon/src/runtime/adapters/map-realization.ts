@@ -29,7 +29,7 @@ import {
   studioRunWorkspacePaths,
   writeStudioRunGenerationManifest,
 } from "./studio-run-files.js";
-import { createSwooperMapConfigSource } from "./swooper-map-config-source.js";
+import { createSwooperMapConfigSource, mapConfigDirectory } from "./swooper-map-config-source.js";
 import type { MapRealization } from "./target-ownership.js";
 
 type Options = Readonly<{
@@ -101,7 +101,7 @@ export function createMapRealization({
 }: Options): MapRealization {
   if (![repoRoot, workspaceRoot].every(isAbsolute))
     throw new Error("Expected absolute map realization paths.");
-  const catalog = join(repoRoot, "packages/swooper-physics/src/maps/configs");
+  const catalog = mapConfigDirectory(repoRoot);
   const prepare = createSwooperMapConfigSource(catalog);
   const environment = producerEnvironment(env);
 

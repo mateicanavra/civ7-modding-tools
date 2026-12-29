@@ -6,10 +6,12 @@ import { createLocalClient } from "@civ7/local-api/client";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
+import { verifyMapConfigs } from "./map-configs.js";
 import { sharedFixture } from "./shared.js";
 import { expectBusy } from "./sibling.js";
 import { verifyLocalTrace } from "./telemetry.js";
 
+await verifyMapConfigs();
 const f = await sharedFixture();
 const { client, daemon } = f;
 const requestId = randomUUID();
@@ -110,6 +112,10 @@ try {
     assert.notEqual(after.serverInstanceId, state.serverInstanceId);
     const complete = await restored.saveDeploy.status({ requestId, expected });
     assert.equal(complete.status, "complete");
+    assert.deepEqual(await restored.authoring.mapConfigs({}), {
+      configs: [canonicalConfig],
+      incomplete: false,
+    });
     await assert.rejects(
       restored.saveDeploy.status({
         requestId,

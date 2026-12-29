@@ -104,6 +104,13 @@ export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
           }),
         },
         authoring: {
+          mapConfigs: impl.authoring.mapConfigs.handler(async ({ errors }) => {
+            try {
+              return await reads.mapConfigs();
+            } catch {
+              throw errors.SERVICE_UNAVAILABLE();
+            }
+          }),
           recipeDag: impl.authoring.recipeDag.handler(async ({ input, errors }) => {
             try {
               return await reads.recipeDag(input);

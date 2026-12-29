@@ -9,6 +9,7 @@ import type { Static } from "typebox";
 import { Check } from "typebox/value";
 import { readRecipeDag } from "./recipe-dag.js";
 import { loadCiv7SetupCatalog } from "./setup-catalog.js";
+import { mapConfigDirectory, readMapConfigs } from "./swooper-map-config-source.js";
 
 type HostReadRoots = Readonly<{
   repoRoot: string;
@@ -36,6 +37,9 @@ type SavedSetup = RunInGameSavedSetupConfigRef &
 /** Only the daemon composition selects the filesystem roots. No read implicitly opens a game connection. */
 export function createHostReads({ repoRoot, appResourcesRoot, savedConfigsRoot }: HostReadRoots) {
   return {
+    mapConfigs() {
+      return readMapConfigs(mapConfigDirectory(repoRoot));
+    },
     async recipeDag({ recipeId }: { recipeId: string }) {
       return readRecipeDag(recipeId);
     },

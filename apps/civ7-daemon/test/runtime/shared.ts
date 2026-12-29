@@ -14,7 +14,7 @@ import { invokeCli } from "./cli.js";
 const sourceRoot = fileURLToPath(new URL("../../../../", import.meta.url));
 
 // Save-only acceptance needs no Controller build. Count any unexpected Tuner connection.
-async function offlinePeer() {
+export async function offlinePeer() {
   let connections = 0;
   const peer = createServer((socket) => {
     connections++;
