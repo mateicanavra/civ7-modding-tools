@@ -10,7 +10,7 @@ import {
 import { TooltipProvider } from "../src/components/ui/tooltip.js";
 
 // Water stats pins: the ExplorePanel surface is a STATS section — semantic
-// counts (plan vs engine, divergence emphasis) plus layer-jump chips. Proof
+// counts (plan vs preview, warning emphasis) plus layer-jump chips. Proof
 // vocabulary (claim words, lane eyebrows, acceptance rows) must NOT render:
 // claim bookkeeping lives in the semantic module and project docs, not in
 // product chrome. Fixtures are typed against the package-owned NARROW
@@ -109,19 +109,94 @@ describe("WaterStatsSection (water stats)", () => {
     expect(html).not.toContain("Product closure");
   });
 
-  it("emphasizes nonzero divergence counts and reports them in the collapsed summary", () => {
-    const diverged = renderSection({
-      expanded: false,
-      summary: makeSummary([makeRow({ counts: { mismatch: 3, terrain: 9 } })]),
-    });
-    expect(diverged).toContain("3 mismatched");
-    expect(diverged).toContain("text-warning");
+  it("counts distinct layer keys even when rows share a layer or a type has two steps", () => {
+    const summary = makeSummary([
+      makeRow(),
+      makeRow({ rowKey: "other", layerRefs: [makeRef(), makeRef({ layerKey: "step-b" })] }),
+    ]);
+    expect(renderSection({ summary, expanded: false })).toContain("2 layers");
+  });
 
-    const clean = renderSection({
-      expanded: false,
-      summary: makeSummary([makeRow({ counts: { mismatch: 0, terrain: 9 } })]),
+  it("makes no comparison for a layer with absent or zero measurements", () => {
+    const cases: WaterStatsRow["counts"][] = [{ layers: 1 }, { layers: 1, mismatch: 0 }];
+    for (const counts of cases) {
+      const summary = makeSummary([makeRow({ counts })]);
+      const header = renderSection({ summary, expanded: false });
+      expect(header).toContain("1 layer<");
+      expect(header).not.toMatch(/baseline|mismatched|text-warning|Water warnings/);
+      const details = renderSection({ summary });
+      expect(details.includes("mismatch 0")).toBe("mismatch" in counts);
+      expect(details).not.toContain("text-warning");
+    }
+  });
+
+  it("flags overlapping masks without adding their counts", () => {
+    const summary = makeSummary([
+      makeRow({ counts: { mismatch: 1 } }),
+      makeRow({
+        rowKey: "apply",
+        counts: { "fp rejected": 1, "all feature rejects": 2 },
+        layerRefs: [makeRef({ layerKey: "fp" }), makeRef({ layerKey: "all" })],
+      }),
+    ]);
+    const header = renderSection({ summary, expanded: false });
+    expect(header).toContain("3 layers");
+    expect(header).toContain('aria-label="Water warnings"');
+    expect(header).toContain("text-warning");
+    expect(header).not.toMatch(/mismatched|4 (warnings|tiles|plots)/);
+    const details = renderSection({ summary });
+    expect(details).toContain("Preview tiles");
+    expect(details.match(/text-warning/g)).toHaveLength(3);
+    expect(details).toContain("mismatch 1");
+    expect(details).toContain("fp rejected 1");
+    expect(details).toContain("all feature rejects 2");
+  });
+
+  it("distinguishes plan and apply input jumps even for equal counts", () => {
+    const html = renderSection({
+      summary: makeSummary([
+        makeRow({
+          label: "Floodplain intent",
+          counts: { plan: 14, "apply input": 14 },
+          layerRefs: [
+            makeRef({
+              layerKey: "plan",
+              dataTypeKey: "ecology.features.floodplainIntentMask",
+              label: "Plan Floodplains",
+            }),
+            makeRef({
+              layerKey: "apply",
+              dataTypeKey: "map.ecology.features.floodplainIntentMask",
+              label: "Features Apply input",
+            }),
+          ],
+        }),
+      ]),
     });
-    expect(clean).toContain("matches baseline");
+    expect(html).toContain("plan 14");
+    expect(html).toContain("apply input 14");
+    expect(html).toContain(">plan<");
+    expect(html).toContain(">apply input<");
+    expect(html).toContain('aria-label="Plan Floodplains ·');
+    expect(html).toContain('aria-label="Features Apply input ·');
+  });
+
+  it("keeps each repeated mask jump paired with its own warning badge", () => {
+    const layerRefs = [1, 2, 3, 4, 5].map((layerNumber) =>
+      makeRef({
+        layerNumber,
+        layerKey: `step-${layerNumber}`,
+        dataTypeKey: "map.rivers.riverMismatchMask",
+        label: "River mismatch mask",
+      })
+    );
+    const counts = Object.fromEntries(layerRefs.map((ref) => [`#${ref.layerNumber} mismatch`, 1]));
+    const summary = makeSummary([makeRow({ counts, layerRefs })]);
+    const details = renderSection({ summary });
+    expect(details.match(/text-warning/g)).toHaveLength(5);
+    expect(details).toContain("#5 mismatch 1");
+    expect(details).toContain(">#5 mismatch<");
+    expect(details).toContain('aria-label="#5 River mismatch mask ·');
   });
 
   it("renders nothing when the summary is null or has no informative rows", () => {

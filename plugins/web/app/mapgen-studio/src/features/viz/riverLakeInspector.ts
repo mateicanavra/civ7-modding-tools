@@ -82,6 +82,8 @@ type RiverLakeInspectorDisplayStatus =
 export type RiverLakeInspectorLayerRef = Readonly<{
   dataTypeKey: string;
   layerKey: string;
+  /** One-based position among layers of a repeated type, in step and layer-key order. */
+  layerNumber?: number;
   stageId: string;
   stepId: string;
   stepIndex: number;
@@ -179,7 +181,7 @@ const LANE_SPECS: readonly LaneSpec[] = [
     rowKey: "terrain-readback",
     lane: "terrain-readback",
     laneLabel: "Terrain",
-    label: "Engine terrain readback",
+    label: "Preview river terrain",
     evidenceClass: "terrain-readback",
     dataTypeKeys: ["map.rivers.engineRiverMask", "map.rivers.riverMismatchMask"],
     requiredDataTypeKeys: ["map.rivers.engineRiverMask"],
@@ -194,12 +196,12 @@ const LANE_SPECS: readonly LaneSpec[] = [
     rowKey: "metadata-readback",
     lane: "metadata-readback",
     laneLabel: "Metadata",
-    label: "Civ river metadata",
+    label: "Preview river metadata",
     evidenceClass: "metadata-readback",
+    // The mismatch mask compares planned navigable tiles with terrain only.
     dataTypeKeys: [
       "map.rivers.engineNavigableRiverMetadataMask",
       "map.rivers.engineMinorRiverMask",
-      "map.rivers.riverMismatchMask",
     ],
     requiredDataTypeKeys: ["map.rivers.engineNavigableRiverMetadataMask"],
     presentStatus: "metadata-readback-present",
@@ -212,7 +214,7 @@ const LANE_SPECS: readonly LaneSpec[] = [
     rowKey: "lake-plan-readback",
     lane: "lakes",
     laneLabel: "Lakes",
-    label: "Lake plan/readback",
+    label: "Lake tiles",
     evidenceClass: "lake-final",
     dataTypeKeys: [
       "hydrology.lakes.lakePlan",
@@ -345,14 +347,25 @@ const COUNT_LABEL_BY_DATA_TYPE_KEY: Readonly<Record<string, string>> = {
   "map.rivers.engineMinorRiverMask": "minor meta",
   "map.rivers.riverMismatchMask": "mismatch",
   "map.hydrology.lakes.plannedLakeMask": "planned lakes",
-  "map.hydrology.lakes.engineLakeMask": "engine lakes",
+  "map.hydrology.lakes.engineLakeMask": "preview lakes",
   "map.hydrology.lakes.rejectedLakeMask": "rejected lakes",
-  "map.ecology.features.floodplainIntentMask": "fp intent",
-  "ecology.features.floodplainIntentMask": "fp intent",
+  "ecology.features.floodplainIntentMask": "plan",
+  "map.ecology.features.floodplainIntentMask": "apply input",
   "map.ecology.features.floodplainAppliedMask": "fp applied",
   "map.ecology.features.floodplainRejectedMask": "fp rejected",
   "map.ecology.featureType": "features",
-  "map.ecology.features.rejectionMask": "feature rejects",
+  "map.ecology.features.rejectionMask": "all feature rejects",
+};
+
+// The Studio worker uses the preview adapter. Keep the producer's keys and
+// roles for selection, but name the preview and the two intent stages here.
+const INSPECTOR_LAYER_LABELS: Readonly<Record<string, string>> = {
+  "map.rivers.engineRiverMask": "Preview navigable river terrain",
+  "map.rivers.engineNavigableRiverMetadataMask": "Preview navigable river metadata",
+  "map.rivers.engineMinorRiverMask": "Preview minor rivers",
+  "map.hydrology.lakes.engineLakeMask": "Preview lake mask",
+  "ecology.features.floodplainIntentMask": "Plan Floodplains",
+  "map.ecology.features.floodplainIntentMask": "Features Apply input",
 };
 
 const MASK_PRESENTATIONS: Readonly<
@@ -558,7 +571,7 @@ function toLayerRef(layer: VizLayerEntryV2): RiverLakeInspectorLayerRef {
     role: layer.meta?.role ?? null,
     variantKey: layer.variantKey ?? null,
     visibility: resolveLayerVisibility(layer),
-    label: layer.meta?.label ?? layer.dataTypeKey,
+    label: INSPECTOR_LAYER_LABELS[layer.dataTypeKey] ?? layer.meta?.label ?? layer.dataTypeKey,
     renderModeId: renderModeIdFor(layer),
     nonZeroCount: samples?.nonZeroCount ?? null,
     sampleCount: samples?.sampleCount ?? null,
@@ -573,7 +586,10 @@ function collectRefs(
   const refs: RiverLakeInspectorLayerRef[] = [];
   for (const dataTypeKey of dataTypeKeys) {
     const layers = layersByDataTypeKey.get(dataTypeKey) ?? [];
-    for (const layer of layers) refs.push(toLayerRef(layer));
+    for (const [index, layer] of layers.entries()) {
+      const ref = toLayerRef(layer);
+      refs.push(layers.length > 1 ? { ...ref, layerNumber: index + 1 } : ref);
+    }
   }
   return refs.sort((a, b) => {
     if (a.stepIndex !== b.stepIndex) return a.stepIndex - b.stepIndex;
@@ -601,7 +617,9 @@ function countByVisibility(refs: readonly RiverLakeInspectorLayerRef[]): Record<
   for (const ref of refs) {
     const label = COUNT_LABEL_BY_DATA_TYPE_KEY[ref.dataTypeKey];
     if (!label || ref.nonZeroCount == null) continue;
-    counts[label] = (counts[label] ?? 0) + ref.nonZeroCount;
+    // Each mask has its own count, even when steps cover identical tiles.
+    const key = ref.layerNumber ? `#${ref.layerNumber} ${label}` : label;
+    counts[key] = ref.nonZeroCount;
   }
   return counts;
 }

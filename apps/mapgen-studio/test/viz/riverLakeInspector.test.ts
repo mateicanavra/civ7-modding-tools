@@ -101,7 +101,15 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
           stepIndex: 2,
           dataTypeKey: "map.rivers.engineRiverMask",
           role: "engine",
-          values: [0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+          values: [1, 1, 0, 1],
+        }),
+        gridLayer({
+          stageId: "map-rivers",
+          stepId: mapRiverStep,
+          stepIndex: 2,
+          dataTypeKey: "map.rivers.riverMismatchMask",
+          visibility: "debug",
+          values: [1],
         }),
         gridLayer({
           stageId: "map-rivers",
@@ -132,9 +140,17 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
           stageId: "ecology-features",
           stepId: floodplainPlanStep,
           stepIndex: 4,
+          dataTypeKey: "ecology.features.floodplainIntentMask",
+          role: "intent",
+          values: [1, 0, 1, 0, 0, 1, 1],
+        }),
+        gridLayer({
+          stageId: "map-ecology",
+          stepId: featuresStep,
+          stepIndex: 5,
           dataTypeKey: "map.ecology.features.floodplainIntentMask",
           role: "intent",
-          values: [0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+          values: [1, 0, 1, 0, 0, 1],
         }),
         gridLayer({
           stageId: "map-ecology",
@@ -150,7 +166,15 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
           stepIndex: 5,
           dataTypeKey: "map.ecology.features.floodplainRejectedMask",
           visibility: "debug",
-          values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          values: [1],
+        }),
+        gridLayer({
+          stageId: "map-ecology",
+          stepId: featuresStep,
+          stepIndex: 5,
+          dataTypeKey: "map.ecology.features.rejectionMask",
+          visibility: "debug",
+          values: [1, 1],
         }),
       ],
     });
@@ -181,6 +205,8 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
 
     const terrain = byRowKey.get("terrain-readback");
     expect(terrain).toMatchObject({
+      label: "Preview river terrain",
+      counts: { mismatch: 1, terrain: 3 },
       evidenceClass: "terrain-readback",
       claimStatus: "available",
       displayStatus: "terrain-readback-present",
@@ -197,6 +223,8 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
       },
     });
     const metadata = byRowKey.get("metadata-readback");
+    expect(metadata?.label).toBe("Preview river metadata");
+    expect(metadata?.counts).not.toHaveProperty("mismatch");
     expect(metadata?.counts).toMatchObject({ layers: 1, debug: 1, metadata: 1 });
     expect(
       metadata?.layerRefs.find(
@@ -218,7 +246,7 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
     });
     expect(byRowKey.get("lake-plan-readback")?.counts).toMatchObject({
       "planned lakes": 2,
-      "engine lakes": 2,
+      "preview lakes": 2,
     });
     expect(
       byRowKey
@@ -243,7 +271,13 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
       claimStatus: "available",
       displayStatus: "floodplain-apply-present",
     });
-    expect(byRowKey.get("floodplain-intent")?.counts).toMatchObject({ "fp intent": 2 });
+    expect(byRowKey.get("floodplain-intent")).toMatchObject({
+      counts: { plan: 4, "apply input": 3 },
+      layerRefs: [
+        { label: "Plan Floodplains", stepId: floodplainPlanStep, nonZeroCount: 4 },
+        { label: "Features Apply input", stepId: featuresStep, nonZeroCount: 3 },
+      ],
+    });
     expect(
       byRowKey
         .get("floodplain-intent")
@@ -262,7 +296,11 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
       claimStatus: "available",
       displayStatus: "floodplain-apply-present",
     });
-    expect(byRowKey.get("floodplain-apply")?.counts).toMatchObject({ "fp applied": 2 });
+    expect(byRowKey.get("floodplain-apply")?.counts).toMatchObject({
+      "fp applied": 2,
+      "fp rejected": 1,
+      "all feature rejects": 2,
+    });
     expect(
       byRowKey
         .get("floodplain-apply")
@@ -291,6 +329,28 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
       claimStatus: "unresolved",
       displayStatus: "acceptance-evidence-missing",
     });
+  });
+
+  it("keeps overlapping mismatch masks from two steps separately addressable", () => {
+    const mismatch = (stepIndex: number) =>
+      gridLayer({
+        stageId: "map-rivers",
+        stepId: `rivers.step-${stepIndex}`,
+        stepIndex,
+        dataTypeKey: "map.rivers.riverMismatchMask",
+        visibility: "debug",
+        values: [1],
+      });
+    const first = mismatch(30);
+    const second = mismatch(31);
+    const summary = buildRiverLakeFloodplainInspectorSummary({ layers: [second, first] });
+    const terrain = summary?.rows.find((row) => row.rowKey === "terrain-readback");
+    expect(terrain?.counts).toEqual({ layers: 2, debug: 2, "#1 mismatch": 1, "#2 mismatch": 1 });
+    expect(terrain?.layerRefs).toMatchObject([
+      { layerNumber: 1, stepIndex: 30, layerKey: first.layerKey },
+      { layerNumber: 2, stepIndex: 31, layerKey: second.layerKey },
+    ]);
+    expect(summary?.rows.find((row) => row.rowKey === "metadata-readback")?.layerRefs).toEqual([]);
   });
 
   it("refuses malformed inline grid bytes before counting inspector samples", () => {
@@ -409,9 +469,19 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
       ])
     );
     expect(byRowKey.get("lake-exact-counters")?.claimStatus).toBe("unresolved");
-    expect(byRowKey.get("floodplain-intent")?.layerRefs.map((ref) => ref.dataTypeKey)).toContain(
-      "map.ecology.features.floodplainIntentMask"
-    );
+    const intent = byRowKey.get("floodplain-intent");
+    const [planRef, applyRef] = intent?.layerRefs ?? [];
+    expect(planRef?.dataTypeKey).toBe("ecology.features.floodplainIntentMask");
+    expect(applyRef?.dataTypeKey).toBe("map.ecology.features.floodplainIntentMask");
+    expect(intent?.counts).toMatchObject({
+      plan: planRef?.nonZeroCount,
+      "apply input": applyRef?.nonZeroCount,
+    });
+    for (const row of summary?.rows ?? []) {
+      for (const ref of row.layerRefs) {
+        expect(ref.label).not.toMatch(/\b(engine|civ)\b/i);
+      }
+    }
     expect(byRowKey.get("floodplain-apply")?.layerRefs.map((ref) => ref.dataTypeKey)).toContain(
       "map.ecology.features.floodplainAppliedMask"
     );
