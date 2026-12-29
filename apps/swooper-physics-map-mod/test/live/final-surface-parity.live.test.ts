@@ -2,7 +2,6 @@
 
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
-import type { createLocalClient } from "@civ7/local-api/client";
 import {
   type RunCorrelation,
   runCorrelationForManifest,
@@ -27,8 +26,6 @@ import {
 import { readStudioRunGenerationManifest } from "../runtime/run-manifest.fixture.js";
 
 type ParsedOptions = {
-  requestId?: string;
-  diagnosticsId?: string;
   evidenceFile: string;
   manifest: string;
   output?: string;
@@ -36,15 +33,11 @@ type ParsedOptions = {
 };
 export type FinalSurfaceParityArgs = Readonly<ParsedOptions>;
 const usage = `Usage:
- nx run swooper-physics-mod:verify:final-surface-parity -- --evidence-file <saved-operation.json> --manifest <generation-manifest.json> [--request-id <id> | --diagnostics-id <id>] [--output <path>]
+ nx run swooper-physics-mod:verify:final-surface-parity -- --evidence-file <saved-operation.json> --manifest <generation-manifest.json> [--output <path>]
 
-The evidence file is the private run snapshot, not a public receipt. Select an
-ID to corroborate the completion with the local daemon. Full-grid Controller
-observation is unqualified; replay alone cannot prove live parity.`;
-
-type RunReads = Pick<ReturnType<typeof createLocalClient>["runInGame"], "status" | "diagnostics">;
-export type RunInGameOperationStatus = Awaited<ReturnType<RunReads["status"]>>;
-export type RunDiagnosticsLookupResult = Awaited<ReturnType<RunReads["diagnostics"]>>;
+Replay a completed, archived Run snapshot against its generation manifest offline.
+A public receipt alone is insufficient. Without a separate full-grid observation,
+a successful replay reports observation-unqualified and exits with code 2.`;
 
 /** Raw private authorship evidence paired with its validated generation manifest. */
 export type FinalSurfaceParityEvidence = Readonly<{
@@ -94,7 +87,6 @@ export type FinalSurfaceParityOutput =
   CorrelationFailedOutput | CorrelationBlockedOutput | UnqualifiedOutput | ParityReportOutput;
 
 export type FinalSurfaceParityCommandDependencies = Readonly<{
-  readPublic?: RunReads;
   observeMapSurface?: (correlation: RunCorrelation) => Promise<StandardLiveObservation>;
   publish: (options: PublishJsonEvidenceOptions) => PublishJsonEvidenceResult;
   stdout: (message: string) => void;
@@ -116,6 +108,10 @@ export function parseFinalSurfaceParityArgs(argv: string[]): FinalSurfaceParityA
       args.help = true;
       continue;
     }
+    const [option] = key.split("=", 1);
+    if (option === "--request-id" || option === "--diagnostics-id") {
+      throw new Error(`${option} is retired. Supply --evidence-file and --manifest for offline replay.`);
+    }
     if (seen.has(key)) throw new Error("Duplicate option: " + key);
     seen.add(key);
     const value = argv[++i];
@@ -127,12 +123,6 @@ export function parseFinalSurfaceParityArgs(argv: string[]): FinalSurfaceParityA
       case "--manifest":
         args.manifest = value;
         break;
-      case "--request-id":
-        args.requestId = value;
-        break;
-      case "--diagnostics-id":
-        args.diagnosticsId = value;
-        break;
       case "--output":
         args.output = value;
         break;
@@ -140,62 +130,18 @@ export function parseFinalSurfaceParityArgs(argv: string[]): FinalSurfaceParityA
         throw new Error("Unknown argument: " + key);
     }
   }
-  if (args.requestId && args.diagnosticsId) throw new Error("Choose only one public identifier.");
   if (!args.help && (!args.evidenceFile || !args.manifest))
     throw new Error("--evidence-file and --manifest are required.");
   return args;
 }
 
-/** Never take a filesystem location from a receipt or a remotely returned object. */
+/** Read only explicit local paths. Archived completion is independent of current Run status. */
 export async function loadFinalSurfaceParityEvidence(
-  args: FinalSurfaceParityArgs,
-  readPublic?: RunReads
+  args: FinalSurfaceParityArgs
 ): Promise<FinalSurfaceParityEvidence> {
   const snapshot: unknown = JSON.parse(readFileSync(args.evidenceFile, "utf8"));
   const manifest = await readStudioRunGenerationManifest(args.manifest);
-  const evidence = extractFinalSurfaceParityEvidence(snapshot, manifest);
-  const { requestId, diagnosticsId } = evidence;
-  if (args.requestId && args.requestId !== requestId)
-    throw new Error("Expected request id mismatch.");
-  if (args.diagnosticsId && args.diagnosticsId !== diagnosticsId)
-    throw new Error("Expected diagnostics id mismatch.");
-  if (args.requestId || args.diagnosticsId) {
-    let status: RunInGameOperationStatus;
-    let lookup: RunDiagnosticsLookupResult;
-    try {
-      const client = readPublic ?? (await localReads());
-      status = await client.status({ requestId });
-      if (
-        status.requestId !== requestId ||
-        status.diagnosticsId !== diagnosticsId ||
-        status.status !== "completed" ||
-        status.phase !== "completed"
-      )
-        throw new Error();
-      lookup = await client.diagnostics({ diagnosticsId });
-    } catch {
-      // A transport error may include credentials or the original response body.
-      throw new Error("Local API completion could not be confirmed.");
-    }
-    if (
-      !lookup.ok ||
-      lookup.diagnostics.diagnosticsId !== diagnosticsId ||
-      lookup.diagnostics.requestId !== requestId
-    ) {
-      throw new Error("Local API diagnostics unavailable or mismatched.");
-    }
-  }
-  return evidence;
-}
-
-async function localReads(): Promise<RunReads> {
-  const token = process.env.CIV7_LOCAL_API_TOKEN;
-  if (!token?.trim()) throw new Error("Local credential unavailable.");
-  const { createLocalClient } = await import("@civ7/local-api/client");
-  return createLocalClient({
-    url: "http://127.0.0.1:5174/rpc",
-    headers: { Authorization: "Bearer " + token },
-  }).runInGame;
+  return extractFinalSurfaceParityEvidence(snapshot, manifest);
 }
 
 export function extractFinalSurfaceParityEvidence(
@@ -230,12 +176,12 @@ export function extractFinalSurfaceParityEvidence(
   return { requestId, diagnosticsId, manifest, exactAuthorshipEvidence: sections.authorship };
 }
 
-/** Runs correlation, replay, one coherent live observation, and report composition. */
+/** Replay the archive and compare it only when an independent observation is supplied. */
 async function runFinalSurfaceParity(
   args: FinalSurfaceParityArgs,
-  dependencies: Pick<FinalSurfaceParityCommandDependencies, "readPublic" | "observeMapSurface">
+  dependencies: Pick<FinalSurfaceParityCommandDependencies, "observeMapSurface">
 ): Promise<FinalSurfaceParityOutput> {
-  const evidence = await loadFinalSurfaceParityEvidence(args, dependencies.readPublic);
+  const evidence = await loadFinalSurfaceParityEvidence(args);
   const correlation = runCorrelationForManifest(evidence.manifest);
   const resolution = resolveStandardParityReplayInput({
     exactAuthorship: evidence.exactAuthorshipEvidence,
@@ -302,8 +248,8 @@ export function finalSurfaceParityExitCode(status: FinalSurfaceParityOutput["sta
 }
 
 /**
- * Executes the CLI boundary. Acquisition or transport failures return one;
- * honest correlation/product blockers return two.
+ * Invalid arguments or unreadable evidence return one. Unresolved correlation,
+ * missing observation or a failed comparison returns two.
  */
 export async function executeFinalSurfaceParityCommand(
   argv: string[],
@@ -347,7 +293,7 @@ function requiredString(value: unknown, label: string): string {
 }
 
 function nonEmptyString(value: unknown): string | undefined {
-  return typeof value === "string" && value.length > 0 ? value : undefined;
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {

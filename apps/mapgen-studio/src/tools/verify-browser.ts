@@ -39,6 +39,9 @@ async function checkGameBar(page: Page) {
     ]).flat();
     return {
       panel: dialog?.innerText ?? "",
+      canCopy: Boolean(
+        dialog?.querySelector('button[aria-label="Copy Run in Game diagnostics"]:enabled')
+      ),
       launch: actions.find((label) =>
         /^(?:Play|Run in Game|Run Current|Retry Run)(?:\n|$)|Launches the current config/i.test(
           label ?? ""
@@ -49,6 +52,7 @@ async function checkGameBar(page: Page) {
   assert.equal(status.launch, undefined, "Unexpected Run in Game action");
   assert.match(status.panel, /Run in Game\s*Unavailable/i);
   await page.keyPress("Escape");
+  return status;
 }
 
 async function checkStory(page: Page) {
@@ -71,6 +75,18 @@ async function checkStory(page: Page) {
     );
     await checkGameBar(page);
     console.log("Storybook: connected Game bar shows Run in Game as unavailable");
+
+    await page.goto(`${origin}/iframe.html?id=panels-gameconsole--uncertain-run&viewMode=story`);
+    const { panel, canCopy } = await checkGameBar(page);
+    assert.match(panel, /Turn 42/);
+    assert.match(panel, /Run status unknown/);
+    assert.match(panel, /Draft edited/i);
+    assert.match(panel, /run-sent/);
+    assert.match(panel, /Diagnostics: details-sent/);
+    assert.equal(canCopy, true);
+    assert.match(panel, /Saved\s*save-new/);
+    assert.doesNotMatch(panel, /\bComplete\b|Retry Run|Run Current/i);
+    console.log("Storybook: uncertain Run retains diagnostics alongside a separate Save");
   });
 }
 

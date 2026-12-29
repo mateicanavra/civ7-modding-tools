@@ -42,7 +42,7 @@ async function launch() {
 it("does not disclose transport details, retry or invent a run when the reply is lost", async () => {
   request.mockRejectedValueOnce(new Error("private-sentinel"));
   const props = await launch();
-  const message = "Run in Game status unknown. Check the Game bar before starting another run.";
+  const message = "Run in Game status unknown. Check the Game bar for updates.";
   expect(props.setLocalError.mock.calls).toEqual([[null], [message]]);
   expect(props.toast.mock.calls).toEqual([[message, { variant: "error" }]]);
   expect(props.setRunInGameSnapshot).not.toHaveBeenCalled();
@@ -82,6 +82,7 @@ it("retains exactly what was sent, paired only with the accepted identity", asyn
         status: "running",
         phase: "deploying",
         requestId: "accepted",
+        diagnosticsId: "details-accepted",
         recoveryActions: [],
       },
     })

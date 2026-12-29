@@ -50,7 +50,7 @@ function renderWithStatus(
   relation: "current" | "stale" | "unknown" = "unknown"
 ) {
   return renderConsole({
-    isRunInGameRunning: !["completed", "failed", "cancelled"].includes(status.phase),
+    isRunInGameRunning: !["uncertain", "failed", "cancelled"].includes(status.phase),
     runInGameStatus: status,
     runInGameCurrentRelation: relation,
     onCopyRunInGameDiagnostics: vi.fn(),
@@ -329,9 +329,9 @@ describe("GameConsole Run in Game status", () => {
   it("marks a previous operation stale when the authored Studio state has changed", () => {
     const html = renderWithStatus(
       {
-        requestId: "studio-run-in-game-complete",
-        phase: "completed",
-
+        requestId: "studio-run-in-game-sent",
+        phase: "uncertain",
+        safeFailureCategory: "attribution",
         canRetry: false,
       },
       "stale"
@@ -339,6 +339,11 @@ describe("GameConsole Run in Game status", () => {
 
     expect(html).toContain("Draft edited");
     expect(html).toContain("Studio state: Draft edited");
+    expect(html).toContain("Run status unknown");
+    expect(html).not.toContain("Run Current");
+    expect(html).not.toContain("Playing...");
+    const runDot = screen.getByText("Run status unknown").previousElementSibling;
+    expect(runDot?.classList.contains("bg-warning")).toBe(true);
   });
 });
 
@@ -353,13 +358,18 @@ describe("GameConsole live runtime and save/deploy", () => {
     "partial",
     "failed",
     "proven-studio-run",
-  ])("keeps a completed Run separate from a live game with binding %s", (bindingStatus) => {
+  ])("keeps an uncertain Run separate from a live game with binding %s", (bindingStatus) => {
     const liveRuntime = { status: "ok" as const, turn: 41, seed: 123, bindingStatus };
     renderConsole({
       liveRuntime,
       onRunInGame: undefined,
       runInGameCurrentRelation: "current",
-      runInGameStatus: { phase: "completed", requestId: "old-run", canRetry: false },
+      runInGameStatus: {
+        phase: "uncertain",
+        requestId: "old-run",
+        safeFailureCategory: "attribution",
+        canRetry: false,
+      },
     });
     const chip = screen.getByRole("button", { name: /Live: Turn 41/ });
     expect(chip.getAttribute("aria-label")).toContain(bindingNote);
@@ -367,6 +377,8 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(screen.getByText(bindingNote)).toBeTruthy();
     expect(screen.getByText("Draft unchanged")).toBeTruthy();
     expect(screen.getByText("old-run")).toBeTruthy();
+    expect(screen.getByText("Run status unknown")).toBeTruthy();
+    expect(screen.queryByText("Complete")).toBeNull();
     expect(screen.queryByText("Apply to Studio")).toBeNull();
   });
 
@@ -461,12 +473,21 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(html).not.toContain("Explore");
   });
 
-  it("does not offer retry when the launch outcome is unknown", () => {
-    const html = renderConsole({
+  it("keeps diagnostics usable without authorizing replay after a draft edit", () => {
+    const launch = vi.fn();
+    const copy = vi.fn();
+    renderConsole({
+      onRunInGame: launch,
+      onCopyRunInGameDiagnostics: copy,
       runInGameStatus: { phase: "uncertain", requestId: "unknown", canRetry: false },
+      runInGameCurrentRelation: "stale",
     });
-    expect(html).toContain("Run status unknown");
-    expect(html).not.toContain("Retry Run");
+    const play = screen.getByRole("button", { name: /^Run status unknown/ });
+    expect(play).toHaveProperty("disabled", true);
+    fireEvent.click(play);
+    expect(launch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Copy Run in Game diagnostics" }));
+    expect(copy).toHaveBeenCalledOnce();
   });
 
   it("shows the shared busy reason on disabled Autoplay controls", () => {
@@ -506,8 +527,8 @@ describe("GameConsole combined status chip + hang-off (Z-wave)", () => {
       defaultStatusOpen: false,
       runInGameStatus: {
         requestId: "studio-run-in-game-closed",
-        phase: "completed",
-
+        phase: "uncertain",
+        safeFailureCategory: "attribution",
         canRetry: false,
       },
       onCopyRunInGameDiagnostics: vi.fn(),
@@ -548,8 +569,8 @@ describe("GameConsole combined status chip + hang-off (Z-wave)", () => {
     renderConsole({
       runInGameStatus: {
         requestId: "studio-run-in-game-aria",
-        phase: "completed",
-
+        phase: "cancelled",
+        safeFailureCategory: "operation-cancelled",
         canRetry: false,
       },
       onCopyRunInGameDiagnostics: vi.fn(),

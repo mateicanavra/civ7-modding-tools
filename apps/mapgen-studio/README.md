@@ -65,11 +65,14 @@ check and does not verify a live game or use a game profile.
 The offline browser check owns short-lived loopback previews and a fresh headless
 Chrome profile. It needs no model key, running game, daemon or dev server.
 It toggles and restores Show grid in Storybook, then edits and restores
-the generation seed in Studio. Both the connected Storybook fixture and
-the offline editor must show Run in Game as unavailable with no launch
-action. The check runs the built preview, verifies that a binary grid reaches the
-editor and waits for the editor to return to Ready. It then compares the
-displayed preview limits with the worker's report. The same shipped worker
+the generation seed in Studio. The connected Game bar and the offline
+editor must show Run in Game as unavailable with no launch action. A
+second Game bar story pairs an uncertain Run with a later successful Save.
+The check verifies that the Run still shows its own request and diagnostics
+with **Draft edited** visible. In Studio, the check runs the built preview,
+verifies that a binary grid reaches the editor and waits for the editor
+to return to Ready. It compares the displayed preview limits with the
+worker's report. The same shipped worker
 must change both river-class and projected-mask grids for Earthlike Tiny at
 dense river settings, then recover the original grids at normal density.
 This tests the offline path, not native equivalence. Missing worker and RPC
@@ -87,7 +90,10 @@ it refuses launch requests before writing a manifest, generating files,
 installing a mod or launching the game.
 
 If a previous run exists, the expanded Game bar keeps its status, request ID
-and diagnostics accessible. Studio reads the current snapshot after the
+and diagnostics accessible. **Run status unknown** means Studio cannot
+confirm the outcome. A live turn, a saved config and a finished browser
+preview cannot establish which map loaded. Failed and cancelled requests
+keep their own labels. Studio reads the current snapshot after the
 initial handshake and each operation invalidation. It never retries the
 launch. Copying diagnostics includes only public receipt details for a
 matching record.

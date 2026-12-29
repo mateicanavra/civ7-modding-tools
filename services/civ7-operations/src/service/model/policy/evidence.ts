@@ -44,8 +44,10 @@ export function verifiedInstall(
     m.canonicalConfigDigest !== expected.canonicalConfigDigest ||
     m.launchEnvelopeDigest !== expected.launchEnvelopeDigest ||
     m.generationManifestDigest !== expected.generationManifestDigest ||
-    !m.localModScript?.sha256 ||
-    m.localModScript.sha256 !== m.deployedModScript?.sha256 ||
+    !m.localModScript?.path ||
+    !m.deployedModScript?.path ||
+    !m.localModScript.sha256 ||
+    m.localModScript.sha256 !== m.deployedModScript.sha256 ||
     m.localModScript.sizeBytes !== m.deployedModScript.sizeBytes ||
     m.localModScript.sizeBytes <= 0
   )
@@ -59,6 +61,7 @@ export function verifiedInstall(
     (content, i) =>
       content &&
       content.path === (i === 0 ? m.localModScript : m.deployedModScript)?.path &&
+      content.markers.length === markers.length &&
       markers.every(([id, marker]) =>
         content.markers.some((item) => item.id === id && item.marker === marker && item.present)
       )
@@ -96,48 +99,78 @@ export async function observe(
   installed: InstalledRun,
   input: LaunchEnvelope
 ) {
-  const civSetup = await session.readSetup();
-  const runtime = await session.readRuntime();
-  const log = await session.readFreshLog();
+  // Each source gets one independent read. A failed read changes the receipt
+  // category, but it cannot invalidate facts returned by the other sources.
+  let readFailed = false;
+  let civSetup;
+  try {
+    civSetup = await session.readSetup();
+  } catch {
+    readFailed = true;
+  }
+  let runtime;
+  try {
+    runtime = await session.readRuntime();
+  } catch {
+    readFailed = true;
+  }
+  let log;
+  try {
+    log = await session.readFreshLog();
+  } catch {
+    readFailed = true;
+  }
   const { requestId, canonicalConfigDigest, launchEnvelopeDigest } = expected;
   const { seed, gameSeed, worldSettings } = input;
-  const unresolvedLinks: string[] = [];
+  // Neither runtime snapshot identity nor matching seed and dimensions link
+  // the loaded game to the artifact identified by the two producer messages.
+  const unresolvedLinks = ["runtime.loadedArtifact"];
   if (!matches(expected, installed.correlation)) unresolvedLinks.push("installation.correlation");
-  if (
-    !civSetup ||
-    civSetup.mapScript !== installed.materialization.mapScript ||
-    civSetup.matchingRowCount !== 1 ||
-    !Number.isSafeInteger(civSetup.rowCount) ||
-    civSetup.rowCount < 1 ||
-    civSetup.mapSize !== worldSettings.mapSize ||
-    civSetup.mapSeed !== seed ||
-    civSetup.gameSeed !== gameSeed ||
-    (worldSettings.playerCount !== undefined && civSetup.playerCount !== worldSettings.playerCount)
-  )
+  if (!civSetup) {
     unresolvedLinks.push("civSetup");
-  if (
-    !runtime ||
-    runtime.seed !== seed ||
-    runtime.width <= 0 ||
-    runtime.height <= 0 ||
-    runtime.plotCount !== runtime.width * runtime.height ||
-    !runtime.sourceSnapshotId ||
-    !runtime.snapshotHash
-  )
+  } else {
+    if (civSetup.mapScript !== installed.materialization.mapScript)
+      unresolvedLinks.push("civSetup.mapScript");
+    if (civSetup.matchingRowCount !== 1) unresolvedLinks.push("civSetup.matchingRowCount");
+    if (!Number.isSafeInteger(civSetup.rowCount) || civSetup.rowCount < 1)
+      unresolvedLinks.push("civSetup.rowCount");
+    if (civSetup.mapSize !== worldSettings.mapSize) unresolvedLinks.push("civSetup.mapSize");
+    if (civSetup.mapSeed !== seed) unresolvedLinks.push("civSetup.mapSeed");
+    if (civSetup.gameSeed !== gameSeed) unresolvedLinks.push("civSetup.gameSeed");
+    if (
+      worldSettings.playerCount !== undefined &&
+      civSetup.playerCount !== worldSettings.playerCount
+    )
+      unresolvedLinks.push("civSetup.playerCount");
+  }
+  if (!runtime) {
     unresolvedLinks.push("runtime");
+  } else {
+    if (runtime.seed !== seed) unresolvedLinks.push("runtime.seed");
+    if (runtime.width <= 0 || runtime.height <= 0) unresolvedLinks.push("runtime.dimensions");
+    if (runtime.plotCount !== runtime.width * runtime.height)
+      unresolvedLinks.push("runtime.plotCount");
+    if (!Number.isFinite(runtime.turn)) unresolvedLinks.push("runtime.turn");
+    if (!Number.isFinite(runtime.gameHash)) unresolvedLinks.push("runtime.gameHash");
+    if (!runtime.sourceSnapshotId) unresolvedLinks.push("runtime.sourceSnapshotId");
+    if (!runtime.snapshotHash) unresolvedLinks.push("runtime.snapshotHash");
+  }
   if (!log) {
     unresolvedLinks.push("log");
   } else {
+    if (log.requestId !== requestId) unresolvedLinks.push("log.requestId");
+    if (log.canonicalConfigDigest !== canonicalConfigDigest)
+      unresolvedLinks.push("log.canonicalConfigDigest");
+    if (log.launchEnvelopeDigest !== launchEnvelopeDigest)
+      unresolvedLinks.push("log.launchEnvelopeDigest");
+    if (log.seed !== seed) unresolvedLinks.push("log.seed");
+    if (log.mapSize !== undefined && log.mapSize !== worldSettings.mapSize)
+      unresolvedLinks.push("log.mapSize");
     if (
-      log.requestId !== requestId ||
-      log.canonicalConfigDigest !== canonicalConfigDigest ||
-      log.launchEnvelopeDigest !== launchEnvelopeDigest ||
-      log.seed !== seed ||
-      (log.mapSize !== undefined && log.mapSize !== worldSettings.mapSize) ||
-      log.dimensions.width !== runtime?.width ||
-      log.dimensions.height !== runtime?.height
+      runtime &&
+      (log.dimensions.width !== runtime.width || log.dimensions.height !== runtime.height)
     )
-      unresolvedLinks.push("log.summary");
+      unresolvedLinks.push("log.dimensions");
     const start = log.matched.indexOf("[mapgen-evidence]");
     if (
       start < 0 ||
@@ -149,8 +182,8 @@ export async function observe(
       unresolvedLinks.push(...payloadMismatches(name, log[name], expected, seed, log.dimensions));
     }
   }
-  return snapshotRunInGameExactAuthorshipEvidence({
-    status: unresolvedLinks.length ? "unresolved" : "complete",
+  const evidence = snapshotRunInGameExactAuthorshipEvidence({
+    status: "unresolved",
     requestId,
     createdAt: new Date().toISOString(),
     canonicalConfigDigest,
@@ -162,4 +195,5 @@ export async function observe(
     ...(log && { log }),
     unresolvedLinks,
   });
+  return { evidence, readFailed };
 }

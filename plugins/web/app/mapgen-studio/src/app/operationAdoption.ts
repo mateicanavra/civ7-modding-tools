@@ -17,7 +17,7 @@ export function mergeRunInGameOperation(
   current: RunInGameOperationStatus | null,
   incoming: RunInGameOperationStatus
 ): RunInGameOperationStatus {
-  if (current?.requestId === incoming.requestId && isTerminalRunInGameOperation(current)) {
+  if (current?.requestId === incoming.requestId && current.status !== "running") {
     return current;
   }
   return incoming;
@@ -48,14 +48,13 @@ export function adoptStudioOperationsCurrent(
 ): void {
   const runInGame = current.runInGame.active ?? current.runInGame.recent[0] ?? null;
   if (runInGame) {
-    const currentRunInGameOperation = options.currentRunInGameOperation ?? null;
-    const operation = runInGame;
-    targets.setRunInGameOperation(operation);
+    targets.setRunInGameOperation((local) => mergeRunInGameOperation(local, runInGame));
+    // A new terminal for the active request still needs its first notification.
     if (
-      isTerminalRunInGameOperation(operation) &&
-      shouldMarkTerminalRunInGameHandled(operation, currentRunInGameOperation)
+      runInGame.status !== "running" &&
+      runInGame.requestId !== options.currentRunInGameOperation?.requestId
     ) {
-      targets.markRunInGameToastHandled(operation.requestId);
+      targets.markRunInGameToastHandled(runInGame.requestId);
     }
   } else {
     targets.setRunInGameOperation(null);
@@ -89,19 +88,4 @@ export async function readAndAdoptStudioOperationsCurrent(
     if (args.isCancelled?.()) return;
     args.onError("Unable to read current Studio operations");
   }
-}
-
-type TerminalRunInGameOperationStatus = Exclude<RunInGameOperationStatus, { status: "running" }>;
-
-function isTerminalRunInGameOperation(
-  operation: RunInGameOperationStatus
-): operation is TerminalRunInGameOperationStatus {
-  return operation.status !== "running";
-}
-
-function shouldMarkTerminalRunInGameHandled(
-  incoming: TerminalRunInGameOperationStatus,
-  local: RunInGameOperationStatus | null
-): boolean {
-  return local === null || incoming.requestId !== local.requestId;
 }

@@ -99,11 +99,14 @@ export async function executeRun(
     } else {
       category = "runtime-observation";
       await progress("observing-runtime");
-      const evidence = await observe(session, expected, installation, launchEnvelope);
+      const { evidence, readFailed } = await observe(
+        session,
+        expected,
+        installation,
+        launchEnvelope
+      );
       if (evidence) sections = { ...sections, authorship: evidence };
-      if (evidence?.status === "complete") {
-        receipt = { ...base, status: "completed", phase: "completed", recoveryActions: [] };
-      } else receipt = failed("attribution");
+      receipt = failed(readFailed ? "runtime-observation" : "attribution");
     }
   } catch {
     receipt =

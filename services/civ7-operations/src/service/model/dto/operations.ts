@@ -155,10 +155,6 @@ export const RunReceipt = Type.Union([
     closed
   ),
   Type.Object(
-    { ...run, status: Type.Literal("completed"), phase: Type.Literal("completed") },
-    closed
-  ),
-  Type.Object(
     {
       ...run,
       status: Type.Literal("cancelled"),

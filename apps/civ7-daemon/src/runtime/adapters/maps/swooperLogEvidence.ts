@@ -4,15 +4,22 @@ import {
   BOUNDED_JSON_LOG_VERSION,
   decodeBoundedJsonLogSeries,
 } from "@swooper/mapgen-core/lib/log";
-import type { RunInGameDetailedExactAuthorshipEvidence } from "./evidenceTypes.js";
+import type { SwooperLogEvidence } from "./evidenceTypes.js";
+
+type WonderPlan = NonNullable<SwooperLogEvidence["naturalWonderPlan"]>;
+type WonderPlacement = NonNullable<SwooperLogEvidence["naturalWonderPlacement"]>;
+type WonderCoordinates = NonNullable<WonderPlacement["coordinateRows"]>;
+type ResourcePlacement = NonNullable<SwooperLogEvidence["resourcePlacement"]>;
+type ResourceStats = NonNullable<ResourcePlacement["stats"]>;
 
 const BOUNDED_JSON_LOG_TOKEN = `[${BOUNDED_JSON_LOG_PROTOCOL}/v${BOUNDED_JSON_LOG_VERSION}]`;
 
 /**
- * Reconstructs one correlated Swooper run from complete lifecycle and product log evidence.
+ * Matches Swooper payloads by request, digests and seed. These markers alone
+ * cannot identify the loaded game.
  *
- * Bounded series must pass protocol, sequence, length, and digest admission before correlation;
- * historical one-line markers remain readable so existing run records do not lose provenance.
+ * Bounded series must pass protocol, sequence, length and digest checks.
+ * Historical one-line markers remain readable for offline comparison.
  */
 export function parseSwooperMapgenLogEvidence(args: {
   text: string;
@@ -22,7 +29,7 @@ export function parseSwooperMapgenLogEvidence(args: {
   canonicalConfigDigest: string;
   launchEnvelopeDigest: string;
   seed: number;
-}): RunInGameDetailedExactAuthorshipEvidence["log"] | undefined {
+}): SwooperLogEvidence | undefined {
   const lines = args.text.split(/\r?\n/);
   const completionLine = lastSwooperPayloadLine(lines, "[mapgen-complete]", args);
   const evidenceLine = completionLine
@@ -192,9 +199,7 @@ function parseResourcePlacementTelemetryBetween(
   lines: readonly string[],
   evidenceIndex: number,
   completionIndex: number
-):
-  | NonNullable<NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["resourcePlacement"]>
-  | undefined {
+): SwooperLogEvidence["resourcePlacement"] {
   for (const { payload } of payloadOccurrencesBetween(
     lines,
     "RESOURCE_PLACEMENT_V1",
@@ -217,9 +222,7 @@ function parsePlacementParityTelemetryBetween(
   lines: readonly string[],
   evidenceIndex: number,
   completionIndex: number
-):
-  | NonNullable<NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["placementParity"]>
-  | undefined {
+): SwooperLogEvidence["placementParity"] {
   for (const { payload } of payloadOccurrencesBetween(
     lines,
     "PLACEMENT_PARITY_V1",
@@ -261,9 +264,7 @@ function parseFeatureApplyTelemetryBetween(
   lines: readonly string[],
   evidenceIndex: number,
   completionIndex: number
-):
-  | NonNullable<NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["featureApply"]>
-  | undefined {
+): SwooperLogEvidence["featureApply"] {
   for (const { payload } of payloadOccurrencesBetween(
     lines,
     "FEATURE_APPLY_V1",
@@ -285,11 +286,7 @@ function parseNaturalWonderPlacementTelemetryBetween(
   lines: readonly string[],
   evidenceIndex: number,
   completionIndex: number
-):
-  | NonNullable<
-      NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlacement"]
-    >
-  | undefined {
+): SwooperLogEvidence["naturalWonderPlacement"] {
   for (const { payload } of payloadOccurrencesBetween(
     lines,
     "NATURAL_WONDER_PLACEMENT_V1",
@@ -313,9 +310,7 @@ function parseNaturalWonderPlanTelemetryBetween(
   lines: readonly string[],
   evidenceIndex: number,
   completionIndex: number
-):
-  | NonNullable<NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlan"]>
-  | undefined {
+): SwooperLogEvidence["naturalWonderPlan"] {
   for (const { payload } of payloadOccurrencesBetween(
     lines,
     "NATURAL_WONDER_PLAN_V1",
@@ -339,11 +334,7 @@ function parseNaturalWonderPlanInputTelemetryBetween(
   lines: readonly string[],
   evidenceIndex: number,
   completionIndex: number
-):
-  | NonNullable<
-      NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlanInput"]
-    >
-  | undefined {
+): SwooperLogEvidence["naturalWonderPlanInput"] {
   for (const { payload } of payloadOccurrencesBetween(
     lines,
     "NATURAL_WONDER_PLAN_INPUT_V4",
@@ -362,9 +353,7 @@ function parseNaturalWonderPlanInputTelemetryBetween(
 
 function featureApplyStats(payload: Record<string, unknown>):
   | {
-      stats: NonNullable<
-        NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["featureApply"]
-      >["stats"];
+      stats: NonNullable<SwooperLogEvidence["featureApply"]>["stats"];
     }
   | undefined {
   const attempted = numberValue(payload.attempted);
@@ -394,11 +383,7 @@ function featureApplyStats(payload: Record<string, unknown>):
 
 function naturalWonderPlanStats(payload: Record<string, unknown>):
   | {
-      stats: NonNullable<
-        NonNullable<
-          NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlan"]
-        >["stats"]
-      >;
+      stats: NonNullable<WonderPlan["stats"]>;
     }
   | undefined {
   const version = numberValue(payload.version);
@@ -425,11 +410,7 @@ function naturalWonderPlanStats(payload: Record<string, unknown>):
 
 function naturalWonderPlacementStats(payload: Record<string, unknown>):
   | {
-      stats: NonNullable<
-        NonNullable<
-          NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlacement"]
-        >["stats"]
-      >;
+      stats: NonNullable<WonderPlacement["stats"]>;
     }
   | undefined {
   const version = numberValue(payload.version);
@@ -476,11 +457,7 @@ function naturalWonderPlacementStats(payload: Record<string, unknown>):
 
 function naturalWonderPlanCoordinateEvidence(payload: Record<string, unknown>):
   | {
-      coordinateEvidence: NonNullable<
-        NonNullable<
-          NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlan"]
-        >["coordinateEvidence"]
-      >;
+      coordinateEvidence: NonNullable<WonderPlan["coordinateEvidence"]>;
     }
   | undefined {
   const coordinateEvidence = isRecord(payload.coordinateEvidence)
@@ -503,11 +480,7 @@ function naturalWonderPlanCoordinateEvidence(payload: Record<string, unknown>):
 
 function naturalWonderPlanRows(payload: Record<string, unknown>):
   | {
-      planRows: NonNullable<
-        NonNullable<
-          NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlan"]
-        >["planRows"]
-      >;
+      planRows: NonNullable<WonderPlan["planRows"]>;
     }
   | undefined {
   if (!Array.isArray(payload.planRows)) return undefined;
@@ -550,11 +523,7 @@ function naturalWonderPlanRows(payload: Record<string, unknown>):
 
 function resourcePlacementStats(payload: Record<string, unknown>):
   | {
-      stats: NonNullable<
-        NonNullable<
-          NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["resourcePlacement"]
-        >["stats"]
-      >;
+      stats: ResourceStats;
     }
   | undefined {
   const version = numberValue(payload.version);
@@ -594,13 +563,7 @@ function resourcePlacementStats(payload: Record<string, unknown>):
 
 function resourcePlacementRejectionRows(
   payload: Record<string, unknown>
-): NonNullable<
-  NonNullable<
-    NonNullable<
-      NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["resourcePlacement"]
-    >["stats"]
-  >["rejectionRows"]
-> {
+): NonNullable<ResourceStats["rejectionRows"]> {
   if (!Array.isArray(payload.rejectionRows)) return [];
   return payload.rejectionRows
     .flatMap((value) => {
@@ -671,11 +634,7 @@ function resourcePlacementRejectionRows(
 
 function naturalWonderPlacementCoordinateEvidence(payload: Record<string, unknown>):
   | {
-      coordinateEvidence: NonNullable<
-        NonNullable<
-          NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlacement"]
-        >["coordinateEvidence"]
-      >;
+      coordinateEvidence: NonNullable<WonderPlacement["coordinateEvidence"]>;
     }
   | undefined {
   const coordinateEvidence = isRecord(payload.coordinateEvidence)
@@ -702,11 +661,7 @@ function naturalWonderPlacementCoordinateEvidence(payload: Record<string, unknow
 
 function naturalWonderPlacementCoordinateRows(payload: Record<string, unknown>):
   | {
-      coordinateRows: NonNullable<
-        NonNullable<
-          NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlacement"]
-        >["coordinateRows"]
-      >;
+      coordinateRows: WonderCoordinates;
     }
   | undefined {
   const coordinateRows = [
@@ -716,13 +671,7 @@ function naturalWonderPlacementCoordinateRows(payload: Record<string, unknown>):
   return coordinateRows.length === 0 ? undefined : { coordinateRows };
 }
 
-function naturalWonderVerboseCoordinateRows(
-  value: unknown
-): NonNullable<
-  NonNullable<
-    NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlacement"]
-  >["coordinateRows"]
-> {
+function naturalWonderVerboseCoordinateRows(value: unknown): WonderCoordinates {
   if (!Array.isArray(value)) return [];
   return value.flatMap((value) => {
     if (!isRecord(value)) return [];
@@ -774,13 +723,7 @@ function naturalWonderVerboseCoordinateRows(
   });
 }
 
-function naturalWonderCompactRejectedRows(
-  value: unknown
-): NonNullable<
-  NonNullable<
-    NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["naturalWonderPlacement"]
-  >["coordinateRows"]
-> {
+function naturalWonderCompactRejectedRows(value: unknown): WonderCoordinates {
   if (!Array.isArray(value)) return [];
   return value.flatMap((row) => {
     if (!Array.isArray(row)) return [];
@@ -852,11 +795,7 @@ function naturalWonderFootprintReadbackStatus(
 
 function resourcePlacementCoordinateEvidence(payload: Record<string, unknown>):
   | {
-      coordinateEvidence: NonNullable<
-        NonNullable<
-          NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]>["resourcePlacement"]
-        >["coordinateEvidence"]
-      >;
+      coordinateEvidence: NonNullable<ResourcePlacement["coordinateEvidence"]>;
     }
   | undefined {
   const coordinateEvidence = isRecord(payload.coordinateEvidence)

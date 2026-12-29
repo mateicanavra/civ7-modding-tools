@@ -20,6 +20,8 @@ import {
 import type { MapConfigSaveDeployStatus } from "@/features/mapConfigSave/status";
 import type { RunInGameOperationStatus } from "@/features/runInGame/status";
 import type { StudioEvent, StudioOperationsCurrent } from "@/lib/orpc";
+import { completeStatus } from "../mapConfigSave/fixtures";
+import { uncertainRun } from "../runInGame/fixtures";
 
 describe("Studio event operation adoption", () => {
   test("adopts active daemon current operations without marking terminal toasts", () => {
@@ -61,7 +63,7 @@ describe("Studio event operation adoption", () => {
       currentOperations({
         runInGame: {
           active: null,
-          recent: [completedRunStatus({ requestId: "run-terminal" })],
+          recent: [uncertainRun("run-terminal")],
         },
       }),
       state.targets
@@ -125,7 +127,7 @@ describe("Studio event operation adoption", () => {
         observedAt: "2026-06-13T00:00:04.000Z",
         runInGame: {
           active: null,
-          recent: [completedRunStatus({ requestId: "run-reload-terminal" })],
+          recent: [uncertainRun("run-reload-terminal")],
         },
       }),
     ];
@@ -156,8 +158,9 @@ describe("Studio event operation adoption", () => {
 
     expect(state.readRunInGame()).toMatchObject({
       requestId: "run-reload-terminal",
-      status: "completed",
-      phase: "completed",
+      status: "uncertain",
+      phase: "uncertain",
+      safeFailureCategory: "attribution",
     });
     expect(readIndex).toBe(2);
     expect(state.handledRunInGameToasts).toEqual(["run-reload-terminal"]);
@@ -178,11 +181,7 @@ describe("Studio event operation adoption", () => {
           observedAt: "2026-06-13T00:00:05.000Z",
           runInGame: {
             active: null,
-            recent: [
-              completedRunStatus({
-                requestId: "run-reconnect",
-              }),
-            ],
+            recent: [uncertainRun("run-reconnect")],
           },
         }),
       targets: state.targets,
@@ -201,11 +200,7 @@ describe("Studio event operation adoption", () => {
           observedAt: "2026-06-13T00:00:06.000Z",
           runInGame: {
             active: null,
-            recent: [
-              completedRunStatus({
-                requestId: "run-reconnect",
-              }),
-            ],
+            recent: [uncertainRun("run-reconnect")],
           },
         }),
       targets: state.targets,
@@ -220,8 +215,9 @@ describe("Studio event operation adoption", () => {
 
     expect(state.readRunInGame()).toMatchObject({
       requestId: "run-reconnect",
-      status: "completed",
-      phase: "completed",
+      status: "uncertain",
+      phase: "uncertain",
+      safeFailureCategory: "attribution",
     });
     expect(adopted).toBe(2);
     expect(state.handledRunInGameToasts).toEqual([]);
@@ -274,7 +270,7 @@ describe("Studio event operation adoption", () => {
         observedAt: "2026-06-13T00:00:06.000Z",
         runInGame: {
           active: null,
-          recent: [completedRunStatus({ requestId: "daemon-terminal" })],
+          recent: [uncertainRun("daemon-terminal")],
         },
       }),
       state.targets,
@@ -418,8 +414,24 @@ describe("Studio event operation adoption", () => {
     expect(cleared).toEqual(["current daemon identity mismatched"]);
   });
 
+  test("a delayed current read cannot reopen the same Run or hide an independent Save", () => {
+    const terminal = uncertainRun("run-late");
+    const state = adoptionState({ runInGame: terminal });
+    adoptStudioOperationsCurrent(
+      currentOperations({
+        runInGame: { active: runningRunStatus({ requestId: terminal.requestId }), recent: [] },
+        saveDeploy: { active: null, recent: [completeStatus("save-late")] },
+      }),
+      state.targets
+    );
+
+    expect(state.readRunInGame()).toEqual(terminal);
+    expect(state.readSaveDeploy()?.status).toBe("complete");
+    expect(state.handledRunInGameToasts).toEqual([]);
+  });
+
   test("same-request terminal operations cannot regress to older running observations", () => {
-    const runTerminal = completedRunStatus({ requestId: "run-monotonic" });
+    const runTerminal = uncertainRun("run-monotonic");
     const saveTerminal: MapConfigSaveDeployStatus = {
       ok: true,
       requestId: "save-monotonic",
@@ -557,29 +569,16 @@ function applyOperationUpdate<Operation>(
 }
 
 type RunInGameRunningStatus = Extract<RunInGameOperationStatus, { status: "running" }>;
-type RunInGameCompletedStatus = Extract<RunInGameOperationStatus, { status: "completed" }>;
 type RunInGameFailedStatus = Extract<RunInGameOperationStatus, { status: "failed" }>;
 
 function runningRunStatus(
   overrides: Partial<RunInGameRunningStatus> & Pick<RunInGameRunningStatus, "requestId">
 ): RunInGameRunningStatus {
   return {
-    diagnosticsId: "diag",
+    diagnosticsId: `details-${overrides.requestId}`,
     status: "running",
     phase: "observing-runtime",
     recoveryActions: ["retry-status"],
-    ...overrides,
-  };
-}
-
-function completedRunStatus(
-  overrides: Partial<RunInGameCompletedStatus> & Pick<RunInGameCompletedStatus, "requestId">
-): RunInGameCompletedStatus {
-  return {
-    diagnosticsId: "diag",
-    status: "completed",
-    phase: "completed",
-    recoveryActions: ["copy-diagnostics"],
     ...overrides,
   };
 }
@@ -588,11 +587,11 @@ function failedRunStatus(
   overrides: Partial<RunInGameFailedStatus> & Pick<RunInGameFailedStatus, "requestId">
 ): RunInGameFailedStatus {
   return {
-    diagnosticsId: "diag",
+    diagnosticsId: `details-${overrides.requestId}`,
     status: "failed",
     phase: "failed",
     safeFailureCategory: "runtime-control",
-    recoveryActions: ["copy-diagnostics", "retry-status", "retry-run"],
+    recoveryActions: ["copy-diagnostics"],
     ...overrides,
   };
 }

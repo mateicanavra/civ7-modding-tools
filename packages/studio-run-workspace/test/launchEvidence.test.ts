@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { snapshotRunInGameExactAuthorshipEvidence } from "../src/authorship-evidence.js";
 import { snapshotLaunchEnvelope } from "../src/launch-envelope.js";
+import {
+  createRunArtifactId,
+  STUDIO_RUN_MAP_ROW_ID,
+  STUDIO_RUN_MAP_SCRIPT_PATH,
+  STUDIO_RUN_MOD_ID,
+} from "../src/paths.js";
 
 function launchInput() {
   return {
@@ -108,6 +114,108 @@ describe("Run in Game exact Civ7 setup seed evidence", () => {
       undefined
     );
   });
+});
+
+it("copies and deeply freezes a complete packet for offline comparison", () => {
+  const { seed, gameSeed, worldSettings } = launchInput();
+  const { mapSize } = worldSettings;
+  const requestId = "run-standard";
+  const createdAt = "2026-07-27T00:00:00.000Z";
+  const canonicalConfigDigest = "a".repeat(64);
+  const launchEnvelopeDigest = "b".repeat(64);
+  const mapScript = `{${STUDIO_RUN_MOD_ID}}/${STUDIO_RUN_MAP_SCRIPT_PATH}`;
+  const identity = { requestId, canonicalConfigDigest, launchEnvelopeDigest };
+  const script = (root: string) => {
+    const path = `${root}/${STUDIO_RUN_MAP_SCRIPT_PATH}`;
+    return {
+      file: {
+        path,
+        sha256: "c".repeat(64),
+        sizeBytes: 512,
+        mtimeMs: Date.parse(createdAt),
+        mtimeIso: createdAt,
+      },
+      content: {
+        path,
+        markers: [
+          { id: "run-request-id", marker: requestId, present: true },
+          { id: "run-canonical-config-digest", marker: canonicalConfigDigest, present: true },
+          { id: "run-launch-envelope-digest", marker: launchEnvelopeDigest, present: true },
+        ],
+      },
+    };
+  };
+  const local = script("generated-mod");
+  const deployed = script(`Mods/${STUDIO_RUN_MOD_ID}`);
+  const dimensions = { width: 84, height: 54 };
+  const payload = () => ({ ...identity, seed, dimensions: { ...dimensions } });
+  const packet = {
+    status: "complete",
+    ...identity,
+    createdAt,
+    request: { recipeId: "standard", seed, gameSeed, mapSize },
+    materialization: {
+      mapScript,
+      canonicalConfigDigest,
+      launchEnvelopeDigest,
+      generationManifestDigest: "d".repeat(64),
+      runArtifactId: createRunArtifactId(requestId),
+      generatedModRoot: "generated-mod",
+      generatedModFileCount: 4,
+      generatedModDigest: "e".repeat(64),
+      mapRowId: STUDIO_RUN_MAP_ROW_ID,
+      localModScript: local.file,
+      localModScriptContent: local.content,
+      deployedModScript: deployed.file,
+      deployedModScriptContent: deployed.content,
+    },
+    civSetup: { mapScript, mapSize, mapSeed: seed, gameSeed, rowCount: 1 },
+    runtime: {
+      seed,
+      ...dimensions,
+      plotCount: dimensions.width * dimensions.height,
+      turn: 1,
+      gameHash: 123456,
+      sourceSnapshotId: "runtime-1",
+      snapshotHash: "f".repeat(64),
+    },
+    log: {
+      ...payload(),
+      evidencePayload: payload(),
+      completionPayload: payload(),
+      matched: ["[mapgen-evidence]", "[mapgen-complete]"],
+    },
+    unresolvedLinks: [],
+  };
+  const evidence = snapshotRunInGameExactAuthorshipEvidence(packet);
+  if (evidence?.status !== "complete") throw new Error("Expected a complete packet");
+  expect(evidence).toEqual(packet);
+  expect(
+    snapshotRunInGameExactAuthorshipEvidence({ ...packet, unresolvedLinks: ["runtime.seed"] })
+  ).toBeUndefined();
+  const markers = evidence.materialization.deployedModScriptContent.markers;
+  for (const part of [
+    evidence,
+    evidence.request,
+    evidence.materialization,
+    markers,
+    markers[0],
+    evidence.civSetup,
+    evidence.runtime,
+    evidence.log,
+    evidence.log.dimensions,
+    evidence.log.evidencePayload,
+    evidence.log.completionPayload,
+    evidence.log.matched,
+    evidence.unresolvedLinks,
+  ]) {
+    expect(Object.isFrozen(part)).toBe(true);
+  }
+
+  deployed.content.markers.pop();
+  packet.log.evidencePayload.dimensions.width = 1;
+  expect(markers).toHaveLength(3);
+  expect(evidence.log.evidencePayload).toEqual(payload());
 });
 
 function unresolvedExactAuthorship(civSetup: Readonly<Record<string, unknown>>) {

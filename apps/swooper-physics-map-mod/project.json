@@ -3,36 +3,6 @@
   "name": "swooper-physics-mod",
   "tags": ["kind:app"],
   "targets": {
-    "verify:river-contract-probe-live": {
-      "command": "bun ./test/live/studio-run-in-game.live.test.ts",
-      "dependsOn": [
-        {
-          "target": "build",
-          "projects": ["civ7-local-api"]
-        }
-      ],
-      "cache": false,
-      "options": {
-        "cwd": "apps/swooper-physics-map-mod"
-      }
-    },
-    "verify:elevation-contract-probe-live": {
-      "command": "bun ./test/live/studio-run-in-game.live.test.ts",
-      "dependsOn": [
-        {
-          "projects": ["swooper-map-realization"],
-          "target": "build:elevation-contract-probe"
-        },
-        {
-          "target": "build",
-          "projects": ["civ7-local-api"]
-        }
-      ],
-      "cache": false,
-      "options": {
-        "cwd": "apps/swooper-physics-map-mod"
-      }
-    },
     "build": {
       "command": "bun ./src/build.ts --release",
       "dependsOn": ["^build"],

@@ -74,15 +74,27 @@ test("trusted actor checked before any adapter, including reads", async () => {
   expect(calls).toEqual([]);
 });
 
-test("signed string seeds and portable snapshots round trip through independently generated evidence", async () => {
-  const { client, calls } = fixture();
+test("signed string seeds and both producer payloads survive without claiming the loaded game", async () => {
+  const { client, calls, disk } = fixture();
   const receipt = await client.runInGame.start(run);
   expect(receipt.status).toBe("running");
   const result = await until(
     () => client.runInGame.status({ requestId: receipt.requestId }),
     (v) => v.status !== "running"
   );
-  expect(result.status).toBe("completed");
+  expect(result).toMatchObject({
+    status: "uncertain",
+    safeFailureCategory: "attribution",
+    recoveryActions: ["copy-diagnostics", "retry-status"],
+  });
+  const record = disk.get("run-in-game/" + receipt.requestId);
+  if (!record) throw new Error("Missing terminal record");
+  const { authorship, correlation } = JSON.parse(record.content).sections;
+  expect(authorship.request).toMatchObject({ seed: 43, gameSeed: 47 });
+  expect(authorship.unresolvedLinks).toEqual(["runtime.loadedArtifact"]);
+  const payload = { ...correlation, seed: 43, dimensions: { width: 8, height: 4 } };
+  expect(authorship.log.evidencePayload).toEqual(payload);
+  expect(authorship.log.completionPayload).toEqual(payload);
   expect(JSON.stringify(result)).not.toContain("script-hash");
   const detail = await client.runInGame.diagnostics({ diagnosticsId: receipt.diagnosticsId });
   expect(detail.ok && detail.diagnostics.sections).toEqual({ operation: result, dispatch: "sent" });
@@ -99,14 +111,14 @@ test("signed string seeds and portable snapshots round trip through independentl
   ]);
 });
 
-for (const [scenario, total, matches, valid] of [
-  ["one match among five", 5, 1, true],
-  ["one unrelated row", 1, 0, false],
-  ["duplicate matching rows", 5, 2, false],
-  ["unique wrong selection", 5, 1, false],
-  ["count unavailable", 5, null, false],
-  ["legacy total only", 4, undefined, false],
-  ["contradictory total", 0, 1, false],
+for (const [scenario, total, matches, mismatch] of [
+  ["one match among five", 5, 1, null],
+  ["one unrelated row", 1, 0, "matchingRowCount"],
+  ["duplicate matching rows", 5, 2, "matchingRowCount"],
+  ["unique wrong selection", 5, 1, "mapScript"],
+  ["count unavailable", 5, null, "matchingRowCount"],
+  ["legacy total only", 4, undefined, "matchingRowCount"],
+  ["contradictory total", 0, 1, "rowCount"],
 ] as const) {
   test("Run setup checks exact installed Maps.File and selection: " + scenario, async () => {
     const { host, client, calls, disk, boot } = fixture();
@@ -135,16 +147,18 @@ for (const [scenario, total, matches, valid] of [
       () => client.runInGame.status({ requestId }),
       (r) => r.status !== "running"
     );
-    if (valid) expect(receipt.status).toBe("completed");
-    else expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
-    expect(receipt.recoveryActions).toEqual(valid ? [] : ["copy-diagnostics", "retry-status"]);
+    expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+    expect(receipt.recoveryActions).toEqual(["copy-diagnostics", "retry-status"]);
     expect(await boot()().runInGame.status({ requestId })).toEqual(receipt);
     expect(calls.filter((c) => c === "launch")).toHaveLength(1);
     const record = disk.get("run-in-game/" + requestId);
     if (!record) throw new Error("Missing terminal record");
     const { authorship } = JSON.parse(record.content).sections;
-    expect(authorship.status).toBe(valid ? "complete" : "unresolved");
-    expect(authorship.unresolvedLinks).toEqual(valid ? [] : ["civSetup"]);
+    expect(authorship.status).toBe("unresolved");
+    expect(authorship.unresolvedLinks).toEqual([
+      "runtime.loadedArtifact",
+      ...(mismatch ? ["civSetup." + mismatch] : []),
+    ]);
     expect(authorship.civSetup.matchingRowCount).toBe(matches);
     expect(authorship.civSetup.rowCount).toBe(total);
     expect(JSON.stringify(await client.runInGame.diagnostics({ diagnosticsId }))).not.toContain(
@@ -168,14 +182,16 @@ test("an unavailable native surface refuses before writing any artifacts", async
     (r) => r.status === "complete"
   );
 });
-const staleIdentity = {
+const staleFields = {
   requestId: "other-run",
   runArtifactId: "run-00000000000000000000",
   canonicalConfigDigest: "a".repeat(64),
   launchEnvelopeDigest: "b".repeat(64),
   generationManifestDigest: "c".repeat(64),
+  seed: 44,
+  dimensions: { width: 8, height: 5 },
 };
-for (const [field, wrong] of Object.entries(staleIdentity)) {
+for (const [field, wrong] of Object.entries(staleFields)) {
   for (const side of ["evidencePayload", "completionPayload", "both"]) {
     test("reject wrong " + field + " in " + side + " and retain private evidence", async () => {
       const { host, client, calls, disk } = fixture();
@@ -189,9 +205,9 @@ for (const [field, wrong] of Object.entries(staleIdentity)) {
             if (!log) throw new Error("Expected sample log");
             const stale = {
               ...request.installation.correlation,
-              [field]: wrong,
               seed: 43,
               dimensions: log.dimensions,
+              [field]: wrong,
             };
             return {
               ...log,
@@ -214,19 +230,23 @@ for (const [field, wrong] of Object.entries(staleIdentity)) {
       const { authorship } = JSON.parse(record.content).sections;
       const affected = side === "both" ? ["evidencePayload", "completionPayload"] : [side];
       expect(authorship.status).toBe("unresolved");
-      expect(authorship.unresolvedLinks).toEqual(
-        affected.map((name) => "log." + name + "." + field)
-      );
-      for (const name of affected) expect(authorship.log[name][field]).toBe(wrong);
-      expect(JSON.stringify(await client.runInGame.diagnostics({ diagnosticsId }))).not.toContain(
-        wrong
-      );
+      expect(authorship.unresolvedLinks).toEqual([
+        "runtime.loadedArtifact",
+        ...affected.map((name) => "log." + name + "." + field),
+      ]);
+      for (const name of affected) expect(authorship.log[name][field]).toEqual(wrong);
+      const detail = await client.runInGame.diagnostics({ diagnosticsId });
+      expect(detail.ok && detail.diagnostics.sections).toEqual({
+        operation: receipt,
+        dispatch: "sent",
+      });
+      if (typeof wrong === "string") expect(JSON.stringify(detail)).not.toContain(wrong);
     });
   }
 }
 
 test("two markers referring to one payload cannot establish independent observations", async () => {
-  const { host, client } = fixture();
+  const { host, client, disk } = fixture();
   const prepare = host.observation.prepare;
   host.observation.prepare = async (request) => {
     const session = await prepare(request);
@@ -244,6 +264,12 @@ test("two markers referring to one payload cannot establish independent observat
     (r) => r.status !== "running"
   );
   expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+  const record = disk.get("run-in-game/" + requestId);
+  if (!record) throw new Error("Missing terminal record");
+  expect(JSON.parse(record.content).sections.authorship.unresolvedLinks).toEqual([
+    "runtime.loadedArtifact",
+    "log.markers",
+  ]);
 });
 
 for (const change of ["root", "retired field", "readback failure"]) {

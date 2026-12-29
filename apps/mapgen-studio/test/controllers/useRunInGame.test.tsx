@@ -26,6 +26,7 @@ import { snapshotRunInGameInputs } from "@/features/runInGame/clientState";
 import { orpcClient } from "@/lib/orpc";
 import { useRunStore } from "@/stores/runStore";
 import { DEFAULT_WORLD_SETTINGS } from "@/ui/constants/defaults";
+import { uncertainRun } from "../runInGame/fixtures";
 
 const canonicalConfig = getRecipeDefaultCanonicalConfig("standard");
 const runRpc = vi.mocked(orpcClient.runInGame.start);
@@ -42,16 +43,6 @@ function runningStatus(requestId = "run-request"): RunInGameOperationStatus {
     phase: "deploying",
     status: "running",
     recoveryActions: [],
-  };
-}
-
-function completedStatus(requestId: string): RunInGameOperationStatus {
-  return {
-    requestId,
-    diagnosticsId: "details-" + requestId,
-    phase: "completed",
-    status: "completed",
-    recoveryActions: ["copy-diagnostics"],
   };
 }
 
@@ -223,7 +214,7 @@ describe("useRunInGame config handoff", () => {
     const { result } = renderHook(() =>
       useRunInGame({
         ...props,
-        runInGameOperation: completedStatus(requestId),
+        runInGameOperation: uncertainRun(requestId),
         runInGameSnapshot: { ...snapshotRunInGameInputs(props), requestId },
         liveRuntime: {
           status: "ok",
@@ -405,7 +396,7 @@ describe("useRunInGame config handoff", () => {
       launch = result.current.handleRunInGame();
       await Promise.resolve();
     });
-    operation = completedStatus(requestId);
+    operation = uncertainRun(requestId);
     toastStamp.current = requestId;
     await act(async () => result.current.handleRunInGame());
     expect(runRpc).toHaveBeenCalledTimes(1);
@@ -418,14 +409,49 @@ describe("useRunInGame config handoff", () => {
       await launch;
     });
 
-    expect(operation).toEqual(completedStatus(requestId));
+    expect(operation).toEqual(uncertainRun(requestId));
     expect(toastStamp.current).toBe(requestId);
     expect(props.toast).not.toHaveBeenCalledWith(expect.stringContaining("started"), {
       variant: "info",
     });
   });
 
-  it("toasts a newly pushed terminal once and suppresses retained historical terminals", () => {
+  it("reports cancellation and refused launch separately", () => {
+    const toast = vi.fn();
+    const toastStamp = { current: null as string | null };
+    const { rerender } = renderHook(
+      (operation: RunInGameOperationStatus) =>
+        useRunInGameTerminalToast({
+          runInGameOperation: operation,
+          lastRunInGameToastRef: toastStamp,
+          toast,
+        }),
+      { initialProps: runningStatus("cancelled-run") }
+    );
+
+    rerender({
+      requestId: "cancelled-run",
+      diagnosticsId: "details-cancelled-run",
+      status: "cancelled",
+      phase: "cancelled",
+      safeFailureCategory: "operation-cancelled",
+      recoveryActions: [],
+    });
+    rerender({
+      requestId: "refused-run",
+      diagnosticsId: "details-refused-run",
+      status: "failed",
+      phase: "failed",
+      safeFailureCategory: "runtime-control",
+      recoveryActions: ["copy-diagnostics"],
+    });
+    expect(toast.mock.calls).toEqual([
+      ["Run in Game cancelled: operation-cancelled", { variant: "error" }],
+      ["Run in Game failed: runtime-control", { variant: "error" }],
+    ]);
+  });
+
+  it("announces uncertainty once and suppresses retained historical terminals", () => {
     const requestId = "run-terminal-toast";
     const toast = vi.fn();
     const toastStamp = { current: null as string | null };
@@ -439,19 +465,20 @@ describe("useRunInGame config handoff", () => {
       { initialProps: { operation: runningStatus(requestId) } }
     );
 
-    view.rerender({ operation: completedStatus(requestId) });
-    expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith(`Run in Game complete: ${requestId}`, {
-      variant: "success",
-    });
-    view.rerender({ operation: completedStatus(requestId) });
+    expect(toast).not.toHaveBeenCalled();
+    view.rerender({ operation: uncertainRun(requestId) });
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      "Run in Game status unknown. Check the Game bar for diagnostics.",
+      { variant: "error" }
+    );
+    view.rerender({ operation: uncertainRun(requestId) });
     expect(toast).toHaveBeenCalledTimes(1);
     view.unmount();
 
     const historicalToast = vi.fn();
     renderHook(() =>
       useRunInGameTerminalToast({
-        runInGameOperation: completedStatus(requestId),
+        runInGameOperation: uncertainRun(requestId),
         lastRunInGameToastRef: { current: requestId },
         toast: historicalToast,
       })
@@ -461,7 +488,7 @@ describe("useRunInGame config handoff", () => {
 });
 
 describe("copying Run in Game diagnostics", () => {
-  const operation = { ...completedStatus("run-1"), diagnosticsId: "details-1" };
+  const operation = uncertainRun("run-1");
   const lookup = vi.mocked(orpcClient.runInGame.diagnostics);
   const diagnostics = {
     diagnosticsId: operation.diagnosticsId,
@@ -539,6 +566,7 @@ describe("copying Run in Game diagnostics", () => {
           phase: operation.phase,
           status: operation.status,
           dispatch: "sent",
+          safeFailureCategory: "attribution",
         },
         null,
         2

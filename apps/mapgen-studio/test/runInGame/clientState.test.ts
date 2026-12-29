@@ -5,7 +5,7 @@ import {
   relationForRunInGameOperation,
   snapshotRunInGameInputs,
 } from "@/features/runInGame/clientState";
-import type { RunInGameOperationStatus } from "@/features/runInGame/status";
+import { uncertainRun } from "./fixtures";
 
 const worldSettings = {
   mapSize: "MAPSIZE_STANDARD" as const,
@@ -17,13 +17,7 @@ const setupConfig = {
   mapOptions: {},
   playerOptions: [{ playerId: 0, options: {} }],
 };
-const status: RunInGameOperationStatus = {
-  requestId: "studio-run-in-game-test",
-  diagnosticsId: "details",
-  phase: "completed",
-  status: "completed",
-  recoveryActions: ["copy-diagnostics"],
-};
+const status = uncertainRun("studio-run-in-game-test");
 
 describe("Run in Game client state", () => {
   it("correlates only a server request id and local authoring revision", () => {

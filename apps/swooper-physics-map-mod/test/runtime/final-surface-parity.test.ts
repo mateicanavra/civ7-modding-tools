@@ -25,8 +25,6 @@ import {
   finalSurfaceParityExitCode,
   loadFinalSurfaceParityEvidence,
   parseFinalSurfaceParityArgs,
-  type RunDiagnosticsLookupResult,
-  type RunInGameOperationStatus,
 } from "../live/final-surface-parity.live.test.js";
 import { TEST_GAME_SEED, TEST_MAP_SEED, TEST_MAP_SIZE } from "../setup.js";
 import type { StandardLiveObservation } from "./live-observation.fixture.js";
@@ -108,41 +106,44 @@ afterAll(async () => {
 });
 
 describe("Standard final-surface parity command", () => {
-  test("requires both explicit local artifacts and at most one public selector", () => {
-    expect(() => parseFinalSurfaceParityArgs([])).toThrow("--evidence-file and --manifest");
-    expect(() =>
-      parseFinalSurfaceParityArgs(["--request-id", REQUEST_ID, "--diagnostics-id", DIAGNOSTICS_ID])
-    ).toThrow("only one");
+  test("requires both explicit local artifacts", () => {
+    for (const args of [[], ["--manifest", "manifest.json"], ["--evidence-file", "snapshot.json"]]) {
+      expect(() => parseFinalSurfaceParityArgs(args)).toThrow("--evidence-file and --manifest");
+    }
     expect(() => parseFinalSurfaceParityArgs(["--studio-url", "http://example.invalid"])).toThrow(
       "Unknown argument"
     );
   });
 
   test.each(["--request-id", "--diagnostics-id"])(
-    "corroborates %s with public IDs only",
+    "rejects retired %s before reading evidence or publishing",
     async (flag) => {
-      const path = await writeSnapshotFixture("lookup", exactAuthorshipFixture());
-      const calls: string[] = [];
-      const args = parseFinalSurfaceParityArgs([
-        ...privateArgs(path),
-        flag,
-        flag === "--request-id" ? REQUEST_ID : DIAGNOSTICS_ID,
-      ]);
-      const evidence = await loadFinalSurfaceParityEvidence(args, {
-        async status({ requestId }) {
-          calls.push(requestId);
-          return completion();
-        },
-        async diagnostics({ diagnosticsId }) {
-          calls.push(diagnosticsId);
-          return publicDiagnostics();
-        },
-      });
-      expect(evidence.exactAuthorshipEvidence).toEqual(exactAuthorshipFixture());
-      expect(evidence.manifest).toEqual(manifest);
-      expect(calls).toEqual([REQUEST_ID, DIAGNOSTICS_ID]);
+      const harness = commandHarness();
+      const args = privateArgs(join(workspaceRoot, "missing.json"));
+      const code = await executeFinalSurfaceParityCommand(
+        [...args, "--output", "out.json", flag, "private-id"],
+        harness.dependencies
+      );
+      expect(code).toBe(1);
+      expect(harness.stderr.join("")).toContain(`${flag} is retired`);
+      expect(harness.stderr.join("")).not.toContain("private-id");
+      expect(() => parseFinalSurfaceParityArgs([...args, `${flag}=private-id`])).toThrow(
+        `${flag} is retired`
+      );
+      expect(harness.stdout).toEqual([]);
+      expect(harness.observations).toEqual([]);
+      expect(harness.published).toEqual([]);
     }
   );
+
+  test("loads exact authorship from the archived snapshot and the supplied manifest", async () => {
+    const authorship = exactAuthorshipFixture();
+    const path = await writeSnapshotFixture("archived", authorship);
+    const args = parseFinalSurfaceParityArgs(privateArgs(path));
+    const evidence = await loadFinalSurfaceParityEvidence(args);
+    expect(evidence.exactAuthorshipEvidence).toEqual(authorship);
+    expect(evidence.manifest).toEqual(manifest);
+  });
 
   test("rejects conflicting private completion, dispatch and manifest evidence", () => {
     const saved = runSnapshot();
@@ -152,6 +153,8 @@ describe("Standard final-surface parity command", () => {
       { ...saved, receipt: { ...saved.receipt, status: "uncertain" } },
       { ...saved, receipt: { ...saved.receipt, phase: "cancelled" } },
       { ...saved, receipt: { ...saved.receipt, diagnosticsId: "" } },
+      { ...saved, receipt: { ...saved.receipt, diagnosticsId: " " } },
+      { ...saved, receipt: { ...saved.receipt, status: "sent", phase: "sent" } },
       { ...saved, sections: { ...saved.sections, dispatch: "indeterminate" } },
       {
         ...saved,
@@ -169,55 +172,11 @@ describe("Standard final-surface parity command", () => {
       expect(() => extractFinalSurfaceParityEvidence(snapshot, manifest)).toThrow();
   });
 
-  test("rejects mismatched public identity, incomplete receipts and unavailable diagnostics", async () => {
-    const path = await writeSnapshotFixture("unavailable", exactAuthorshipFixture());
-    const args = parseFinalSurfaceParityArgs([...privateArgs(path), "--request-id", REQUEST_ID]);
-    const status = async () => completion();
-    const diagnostics = async () => publicDiagnostics();
-    await expect(
-      loadFinalSurfaceParityEvidence({ ...args, requestId: "wrong" }, { status, diagnostics })
-    ).rejects.toThrow("request id mismatch");
-    await expect(
-      loadFinalSurfaceParityEvidence({ ...args, diagnosticsId: "wrong" }, { status, diagnostics })
-    ).rejects.toThrow("diagnostics id mismatch");
-    await expect(
-      loadFinalSurfaceParityEvidence(args, {
-        status: async () => ({ ...completion(), diagnosticsId: "other" }),
-        diagnostics,
-      })
-    ).rejects.toThrow("could not be confirmed");
-    await expect(
-      loadFinalSurfaceParityEvidence(args, {
-        status,
-        diagnostics: async () => ({
-          ok: false as const,
-          diagnosticsId: DIAGNOSTICS_ID,
-          reason: "unavailable" as const,
-        }),
-      })
-    ).rejects.toThrow("diagnostics unavailable");
-    await expect(
-      loadFinalSurfaceParityEvidence(args, {
-        status,
-        diagnostics: async () => publicDiagnostics("other"),
-      })
-    ).rejects.toThrow("diagnostics unavailable");
-    const harness = commandHarness();
-    const code = await executeFinalSurfaceParityCommand(
-      [...privateArgs(path), "--request-id", REQUEST_ID],
-      {
-        ...harness.dependencies,
-        readPublic: {
-          status: async () => {
-            throw new Error("sensitive provider response");
-          },
-          diagnostics,
-        },
-      }
+  test("a completed receipt alone cannot substitute for the archived evidence", () => {
+    const { kind, receipt } = runSnapshot();
+    expect(() => extractFinalSurfaceParityEvidence({ kind, receipt }, manifest)).toThrow(
+      "Missing confirmed dispatch"
     );
-    expect(code).toBe(1);
-    expect(harness.stderr.join("")).not.toContain("sensitive");
-    expect(harness.published).toHaveLength(0);
   });
 
   test("reports an unqualified Controller after local replay and never a live pass", async () => {
@@ -353,6 +312,7 @@ describe("Standard final-surface parity command", () => {
     expect(finalSurfaceParityExitCode("blocked-unresolved")).toBe(2);
     expect(finalSurfaceParityExitCode("correlation-failed")).toBe(2);
     expect(finalSurfaceParityExitCode("correlation-blocked")).toBe(2);
+    expect(finalSurfaceParityExitCode("observation-unqualified")).toBe(2);
   });
 });
 
@@ -452,41 +412,21 @@ function privateArgs(path: string) {
   return ["--evidence-file", path, "--manifest", manifestReference.path];
 }
 
-function completion(): RunInGameOperationStatus {
-  return {
-    requestId: REQUEST_ID,
-    diagnosticsId: DIAGNOSTICS_ID,
-    recoveryActions: [],
-    status: "completed",
-    phase: "completed",
-  };
-}
-
 function runSnapshot(args: { exactAuthorshipEvidence?: unknown } = {}) {
   return {
     kind: "run-in-game",
-    receipt: completion(),
+    receipt: {
+      requestId: REQUEST_ID,
+      diagnosticsId: DIAGNOSTICS_ID,
+      recoveryActions: [],
+      status: "completed",
+      phase: "completed",
+    },
     sections: {
       correlation: manifestReference.correlation,
       dispatch: "sent",
       materialization: exactAuthorshipFixture().materialization,
       authorship: args.exactAuthorshipEvidence ?? exactAuthorshipFixture(),
-    },
-  };
-}
-
-function publicDiagnostics(requestId = REQUEST_ID): RunDiagnosticsLookupResult {
-  return {
-    ok: true,
-    diagnostics: {
-      requestId,
-      diagnosticsId: DIAGNOSTICS_ID,
-      createdAt: CREATED_AT,
-      updatedAt: CREATED_AT,
-      sections: {
-        operation: { ...completion(), requestId },
-        dispatch: "sent",
-      },
     },
   };
 }

@@ -128,7 +128,7 @@ export function useRunInGameLaunch({
     try {
       const result = await safe(orpcClient.runInGame.start(wire));
       if (!result.isSuccess) {
-        let message = "Run in Game status unknown. Check the Game bar before starting another run.";
+        let message = "Run in Game status unknown. Check the Game bar for updates.";
         // A mapped internal defect is not proof that the launch was refused.
         if (
           result.definedError?.data?.beforeWrite &&

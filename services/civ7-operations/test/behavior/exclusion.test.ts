@@ -277,7 +277,7 @@ test("successive Save and Run installations use only their own live acquisition"
   const { requestId } = await client.runInGame.start(run);
   await until(
     () => client.runInGame.status({ requestId }),
-    (r) => r.status === "completed"
+    (r) => r.status === "uncertain" && r.safeFailureCategory === "attribution"
   );
   expect(events).toEqual([
     "claim " + save.requestId,

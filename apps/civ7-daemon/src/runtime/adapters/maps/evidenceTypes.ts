@@ -1,5 +1,3 @@
-import type { RunInGameExactAuthorshipEvidence as PublicRunInGameExactAuthorshipEvidence } from "@civ7/studio-run-workspace/authorship-evidence";
-
 type RunInGameDetailedResourcePlacementRejectionRow = Readonly<{
   status: "rejected" | "mismatch";
   resourceType: number;
@@ -49,11 +47,8 @@ type RunInGameDetailedNaturalWonderPlanRow = Readonly<{
   priorityPpm?: number;
 }>;
 
-/**
- * Studio's parsed run evidence, preserving raw product payloads while projecting
- * only the bounded summaries the Run in Game workflow directly consumes.
- */
-type RunInGameDetailedEvidenceLog = Readonly<{
+/** Raw Swooper payloads and bounded summaries observed between the two lifecycle markers. */
+export type SwooperLogEvidence = Readonly<{
   logPath?: string;
   observedAt?: string;
   requestId: string;
@@ -149,16 +144,3 @@ type RunInGameDetailedEvidenceLog = Readonly<{
   }>;
   matched: string[];
 }>;
-
-/**
- * Refines the public exact-authorship result with Studio's detailed log evidence
- * while preserving the public complete-versus-unresolved state contract.
- */
-export type RunInGameDetailedExactAuthorshipEvidence =
-  PublicRunInGameExactAuthorshipEvidence extends infer Evidence
-    ? Evidence extends Readonly<{ status: "complete" }>
-      ? Omit<Evidence, "log"> & Readonly<{ log: RunInGameDetailedEvidenceLog }>
-      : Evidence extends Readonly<{ status: "unresolved" }>
-        ? Omit<Evidence, "log"> & Readonly<{ log?: RunInGameDetailedEvidenceLog }>
-        : never
-    : never;

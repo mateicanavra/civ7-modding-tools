@@ -7,43 +7,8 @@ import type { MapConfigSaveDeployStatus } from "@/features/mapConfigSave/status"
 import type { RunInGameOperationStatus } from "@/features/runInGame/status";
 import "./_setup";
 
-const runOp = (status: RunInGameOperationStatus["status"]): RunInGameOperationStatus => {
-  const base = {
-    requestId: `run-${status}`,
-    diagnosticsId: `details-${status}`,
-    recoveryActions: [] as RunInGameOperationStatus["recoveryActions"],
-  };
-  switch (status) {
-    case "running":
-      return { ...base, status, phase: "observing-runtime" };
-    case "completed":
-      return { ...base, status, phase: "completed" };
-    case "failed":
-      return {
-        ...base,
-        status,
-        phase: "failed",
-        safeFailureCategory: "internal-defect",
-      };
-    case "uncertain":
-      return {
-        ...base,
-        status,
-        phase: "uncertain",
-        safeFailureCategory: "runtime-control",
-        recoveryActions: ["retry-status"],
-      };
-    case "cancelled":
-      return {
-        ...base,
-        status,
-        phase: "cancelled",
-        safeFailureCategory: "operation-cancelled",
-      };
-  }
-};
-
 import { runningStatus } from "../mapConfigSave/fixtures";
+import { uncertainRun } from "../runInGame/fixtures";
 
 describe("useStudioOperations — synchronous busy gate (BG-1 / ADD-3)", () => {
   it("derives busy controls without a one-render lag", () => {
@@ -67,12 +32,18 @@ describe("useStudioOperations — synchronous busy gate (BG-1 / ADD-3)", () => {
       return ops;
     });
 
-    const running = runOp("running");
-    const complete = runOp("completed");
+    const terminal = uncertainRun("run-1");
+    const running: RunInGameOperationStatus = {
+      requestId: terminal.requestId,
+      diagnosticsId: terminal.diagnosticsId,
+      status: "running",
+      phase: "observing-runtime",
+      recoveryActions: ["retry-status"],
+    };
     const savingNow = runningStatus("saving");
     act(() => result.current.setRunInGameOperation(running));
     act(() => result.current.setSaveDeployOperation(savingNow));
-    act(() => result.current.setRunInGameOperation(complete));
+    act(() => result.current.setRunInGameOperation(terminal));
 
     expect(frames.length).toBeGreaterThanOrEqual(4); // initial + 3 commits
 
@@ -83,7 +54,7 @@ describe("useStudioOperations — synchronous busy gate (BG-1 / ADD-3)", () => {
     }
 
     // End state sanity.
-    expect(result.current.runInGameRunning).toBe(false); // last set = complete
+    expect(result.current.runInGameRunning).toBe(false);
     expect(result.current.saveDeployRunning).toBe(true);
   });
 

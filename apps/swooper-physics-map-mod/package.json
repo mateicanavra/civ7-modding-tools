@@ -19,7 +19,6 @@
   },
   "devDependencies": {
     "@civ7/adapter": "workspace:*",
-    "@civ7/local-api": "workspace:*",
     "@civ7/map-policy": "workspace:*",
     "@swooper/mapgen-core": "workspace:*",
     "@swooper/mapgen-diagnostics": "workspace:*",

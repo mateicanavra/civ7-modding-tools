@@ -16,7 +16,6 @@ const runLabels = {
   deploying: "Deploying",
   "starting-game": "Starting Game",
   "observing-runtime": "Observing Runtime",
-  completed: "Complete",
   failed: "Failed",
   cancelled: "Cancelled",
   uncertain: "Run status unknown",
@@ -54,7 +53,7 @@ export function runInGamePrimaryActionLabel(
   run?: RunDisplay | null,
   relation: RunInGameRelation = "unknown"
 ): string {
-  if (!run || run.phase === "completed") return "Run in Game";
+  if (!run) return "Run in Game";
   if (run.phase !== "failed" && run.phase !== "cancelled")
     return formatRunInGamePhaseLabel(run.phase);
   if (relation === "stale") return "Run Current";

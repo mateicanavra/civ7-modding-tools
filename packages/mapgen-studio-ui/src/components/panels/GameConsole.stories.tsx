@@ -64,6 +64,29 @@ export const LiveReady: Story = {
   ),
 };
 
+/** A live game and a successful Save leave the earlier launch unresolved. */
+export const UncertainRun: Story = {
+  args: {
+    ...base,
+    isWatching: true,
+    liveRuntime: { status: "ok", turn: 42, autoplayActive: false },
+    runInGameCurrentRelation: "stale",
+    runInGameStatus: {
+      phase: "uncertain",
+      requestId: "run-sent",
+      diagnosticsId: "details-sent",
+      safeFailureCategory: "attribution",
+      canRetry: false,
+    },
+    saveDeployStatus: { phase: "complete", requestId: "save-new", active: false },
+  },
+  render: (args) => (
+    <Bar>
+      <GameConsole {...args} />
+    </Bar>
+  ),
+};
+
 /** Exercises the command cluster's unavailable state before a live Civ7 runtime is observed. */
 export const NoLiveGame: Story = {
   args: { ...base, liveRuntime: undefined },

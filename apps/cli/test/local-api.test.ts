@@ -73,12 +73,16 @@ async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
     expect(signal).toBeNull();
     expect(code).toBe(expectedCode);
     expect(stdout + stderr).not.toContain("only-this-fixture");
+    if (args[0] === "operations" && expectedCode === 0) {
+      expect(stderr).toBe("");
+      expect(stdout).toMatch(/^[^\r\n]+\n$/);
+    }
     return JSON.parse(stdout);
   }
   return { invoke, requests, replies };
 }
 
-test("authenticated shared actions use the daemon once even when its reply is lost", async ({
+test("linked CLI reports Run uncertainty without replaying a start after reply loss", async ({
   onTestFinished,
 }) => {
   const { invoke, requests, replies } = await sharedCli(onTestFinished);
@@ -87,8 +91,34 @@ test("authenticated shared actions use the daemon once even when its reply is lo
     serverInstanceId: "daemon-fixture",
     serverStartedAt: "2026-01-01T00:00:00Z",
     observedAt: "2026-01-01T00:00:01Z",
-    saveDeploy: { active: null, recent: [] },
-    runInGame: { active: null, recent: [] },
+    saveDeploy: {
+      active: null,
+      recent: [
+        {
+          requestId: "save-deployed",
+          ok: true,
+          status: "complete",
+          phase: "complete",
+          saved: true,
+          deployed: true,
+          recoveryActions: [],
+        },
+      ],
+    },
+    runInGame: {
+      active: null,
+      // Current identifies the diagnostics for an unattributed Run. Only diagnostics show dispatch.
+      recent: [
+        {
+          requestId: "run-unattributed",
+          diagnosticsId: "run-diagnostics",
+          status: "uncertain",
+          phase: "uncertain",
+          safeFailureCategory: "attribution",
+          recoveryActions: ["copy-diagnostics", "retry-status"],
+        },
+      ],
+    },
   } satisfies Awaited<ReturnType<Civ7LocalClient["operations"]["current"]>>;
   const args = ["autoplay", "--action", "start", "--turns", "2"];
   expect(await invoke(["play", "end-turn", "--send"])).toMatchObject({

@@ -97,10 +97,9 @@ const completeExactAuthorshipMaterializationEvidence = Type.Object(
 );
 
 /**
- * Exact authorship is a closed state space. Complete evidence has every
- * manifest-backed launch, materialization, setup, runtime, and log fact and no
- * unresolved links. Unresolved evidence retains partial evidence and at least one
- * explicit missing or mismatched link.
+ * Standard uses this packet for offline comparison. A complete packet contains
+ * all required observations and no reported gaps. An unresolved packet records
+ * at least one gap. Neither shape proves which game loaded or settles a Run.
  */
 export const exactAuthorshipEvidence = Type.Union([
   Type.Object(
@@ -138,7 +137,7 @@ export const exactAuthorshipEvidence = Type.Union([
 ]);
 export type RunInGameExactAuthorshipEvidence = DeepReadonly<Static<typeof exactAuthorshipEvidence>>;
 
-/** Parses and freezes the single exact-authorship shape shared by builders and readers. */
+/** Copies and deeply freezes a structurally valid observation packet. */
 export function snapshotRunInGameExactAuthorshipEvidence(
   value: unknown
 ): DeepReadonly<RunInGameExactAuthorshipEvidence> | undefined {

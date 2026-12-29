@@ -340,8 +340,11 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   `Play` triangle inside the clockwise `RotateCw` loop — "keep playing
   forward"). Stop uses `Square`. Connect and disconnect use `Plug` and `Unplug`.
 - In expanded status, **Run in Game** shows **Unavailable** alongside any
-  prior run and its diagnostics. Connecting to the game leaves launch and
-  retry unavailable. The footer’s **Run** generates a browser preview.
+  prior run and its diagnostics. **Run status unknown** keeps a warning
+  dot even when live observations resume. **Failed** and **Cancelled**
+  identify distinct terminal outcomes. Connecting to the game leaves
+  launch and retry unavailable. **Saved** belongs to Save & Deploy.
+  The footer’s **Run** generates a browser preview.
   `SlidersHorizontal` retired from the header (gear owns setup).
 
 ## P7 amendment (2026-06-12, user-grounded): config explorer v2 — flat nested accordion + responsive chip + Water proof + Custom precedence

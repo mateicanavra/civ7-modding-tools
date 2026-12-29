@@ -8,7 +8,7 @@ import type {
   RunInGameFileIdentity,
 } from "@civ7/studio-run-workspace/materialization-evidence";
 
-export type RunInGameRequiredContentMarker = Readonly<{
+type RunInGameRequiredContentMarker = Readonly<{
   id: string;
   marker: string;
 }>;
@@ -82,8 +82,8 @@ async function listFiles(root: string): Promise<string[]> {
   return files.sort((a, b) => relative(root, a).localeCompare(relative(root, b)));
 }
 
-/** Defines the request and config identities that generated materialization must embed. */
-export function runInGameRequiredMaterializationMarkers(args: {
+/** Identifies the three strings to look for in the script bytes. */
+function runInGameRequiredMaterializationMarkers(args: {
   requestId: string;
   canonicalConfigDigest: string;
   launchEnvelopeDigest: string;

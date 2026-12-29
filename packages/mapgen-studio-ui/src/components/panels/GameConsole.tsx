@@ -170,15 +170,13 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   const runInGameFailed =
     runInGameStatus?.phase === "failed" || runInGameStatus?.phase === "cancelled";
   const runInGameDotClass =
-    runInGameCurrentRelation === "stale"
+    runInGameCurrentRelation === "stale" || runInGameStatus?.phase === "uncertain"
       ? "bg-warning"
-      : runInGameStatus?.phase === "completed"
-        ? "bg-success"
-        : runInGameFailed
-          ? "bg-destructive"
-          : isRunInGameRunning
-            ? "bg-warning"
-            : "bg-muted-foreground";
+      : runInGameFailed
+        ? "bg-destructive"
+        : isRunInGameRunning
+          ? "bg-warning"
+          : "bg-muted-foreground";
   const runInGameButtonText = runInGamePrimaryActionLabel(
     runInGameStatus,
     runInGameCurrentRelation

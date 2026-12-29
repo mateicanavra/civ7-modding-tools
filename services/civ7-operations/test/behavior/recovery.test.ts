@@ -43,6 +43,140 @@ test("a lost Save reply recovers the original receipt beside a newer writer, wit
   );
 });
 
+test("a lost Run reply cannot credit A's log to game B or replay the launch on recovery", async () => {
+  const { host, client, calls, disk, boot } = fixture();
+  const gameB = {
+    seed: 43,
+    width: 8,
+    height: 4,
+    plotCount: 32,
+    turn: 1,
+    gameHash: 73,
+    sourceSnapshotId: "other-game",
+    snapshotHash: "other-snapshot",
+  };
+  const prepare = host.observation.prepare;
+  host.observation.prepare = async (options) => ({
+    ...(await prepare(options)),
+    async readRuntime() {
+      return gameB;
+    },
+  });
+  const lost = client.runInGame.start(run).then(() => {
+    throw new Error("reply lost after admission");
+  });
+  await expect(lost).rejects.toThrow("reply lost after admission");
+  const view = await until(
+    () => client.operations.current({}),
+    (result) => result.runInGame.recent.length === 1
+  );
+  const [receipt] = view.runInGame.recent;
+  if (!receipt) throw new Error("Missing recovered Run");
+  const { requestId, diagnosticsId } = receipt;
+  expect(receipt).toEqual({
+    requestId,
+    diagnosticsId,
+    status: "uncertain",
+    phase: "uncertain",
+    safeFailureCategory: "attribution",
+    recoveryActions: ["copy-diagnostics", "retry-status"],
+  });
+  const key = "run-in-game/" + requestId;
+  const record = disk.get(key);
+  if (!record) throw new Error("Missing terminal record");
+  const snapshot = JSON.parse(record.content);
+  const { authorship, correlation, materialization } = snapshot.sections;
+  expect(correlation.requestId).toBe(requestId);
+  expect(authorship.materialization).toEqual(materialization);
+  expect(authorship.civSetup).toMatchObject({
+    mapScript: materialization.mapScript,
+    matchingRowCount: 1,
+    mapSeed: 43,
+    gameSeed: 47,
+  });
+  expect(authorship.runtime).toEqual(gameB);
+  const payload = { ...correlation, seed: 43, dimensions: { width: 8, height: 4 } };
+  expect(authorship.log.evidencePayload).toEqual(payload);
+  expect(authorship.log.completionPayload).toEqual(payload);
+  expect(authorship.status).toBe("unresolved");
+  expect(authorship.unresolvedLinks).toEqual(["runtime.loadedArtifact"]);
+
+  // Unlike a proven refusal, an uncertain dispatch stays visible past normal expiry.
+  const aged = { ...record, content: JSON.stringify({ ...snapshot, createdAt: 1, updatedAt: 2 }) };
+  disk.set(key, aged);
+  const replacement = boot({
+    ...host,
+    identity: { serverInstanceId: "replacement", serverStartedAt: "later" },
+    observation: null,
+  })();
+  expect((await replacement.operations.current({})).runInGame.recent).toEqual([receipt]);
+  expect(await replacement.runInGame.status({ requestId })).toEqual(receipt);
+  expect(await replacement.runInGame.cancel({ requestId })).toEqual(receipt);
+  const detail = await replacement.runInGame.diagnostics({ diagnosticsId });
+  expect(detail.ok && detail.diagnostics.sections).toEqual({ operation: receipt, dispatch: "sent" });
+  expect(JSON.stringify(detail)).not.toContain(gameB.sourceSnapshotId);
+  expect(JSON.stringify(detail)).not.toContain(gameB.snapshotHash);
+  expect(disk.get(key)).toEqual(aged);
+  expect(calls.filter((c) => c !== "event")).toEqual([
+    "acquire",
+    "manifest",
+    "generate",
+    "temporary",
+    "launch",
+    "cleanup",
+    "release",
+  ]);
+});
+
+test("an unsupported Run verdict fails closed without invalidating the same-ID Save", async () => {
+  const { client, host, disk, calls, boot } = fixture();
+  const { requestId, diagnosticsId } = await client.runInGame.start(run);
+  const terminal = await until(
+    () => client.runInGame.status({ requestId }),
+    (v) => v.status === "uncertain" && v.safeFailureCategory === "attribution"
+  );
+  await client.saveDeploy.start({ ...save, requestId });
+  const saved = await until(
+    () => client.saveDeploy.status({ requestId }),
+    (v) => v.status === "complete"
+  );
+  expect(await client.operations.current({})).toMatchObject({
+    saveDeploy: { active: null, recent: [saved] },
+    runInGame: { active: null, recent: [terminal] },
+  });
+
+  const key = "run-in-game/" + requestId;
+  const record = disk.get(key);
+  if (!record) throw new Error("Missing terminal record");
+  const receipt = {
+    requestId,
+    diagnosticsId,
+    status: "completed",
+    phase: "completed",
+    recoveryActions: [],
+  };
+  disk.set(key, { ...record, content: JSON.stringify({ ...JSON.parse(record.content), receipt }) });
+  const before = structuredClone([...disk]);
+  const effects = [...calls];
+  const reader = boot({ ...host, observation: null })();
+  const invalid = { code: "INTERNAL_SERVER_ERROR" };
+  await expect(reader.runInGame.status({ requestId })).rejects.toMatchObject(invalid);
+  await expect(reader.runInGame.cancel({ requestId })).rejects.toMatchObject(invalid);
+  await expect(reader.operations.current({})).rejects.toMatchObject(invalid);
+  expect(await reader.runInGame.diagnostics({ diagnosticsId })).toEqual({
+    ok: false,
+    diagnosticsId,
+    reason: "unavailable",
+  });
+  expect(await reader.saveDeploy.status({ requestId })).toEqual(saved);
+  await expect(reader.runInGame.start(run)).rejects.toMatchObject({
+    code: "SERVICE_UNAVAILABLE",
+    data: { beforeWrite: true },
+  });
+  expect([...disk]).toEqual(before);
+  expect(calls).toEqual(effects);
+});
+
 test("a competing Save cannot wait behind a writer while its record lookup is delayed", async () => {
   const { host, client, calls } = fixture();
   const reading = barrier(),
@@ -60,7 +194,7 @@ test("a competing Save cannot wait behind a writer while its record lookup is de
   const { requestId } = await client.runInGame.start(run);
   await until(
     () => client.runInGame.status({ requestId }),
-    (r) => r.status === "completed"
+    (r) => r.status === "uncertain" && r.safeFailureCategory === "attribution"
   );
   resume.open();
   await expect(delayed).rejects.toMatchObject({ code: "CONFLICT" });
@@ -172,13 +306,57 @@ test("a lost terminal write survives restart as uncertainty even if durable evid
   expect(calls.filter((c) => c === "launch")).toHaveLength(1);
 });
 
-test("expired Run keeps private diagnostics without disturbing a live Save using the same ID", async () => {
-  const { realization, client, disk } = fixture();
+test("a failed final write keeps the confirmed dispatch without repeating it", async () => {
+  const { client, host, boot, calls } = fixture();
+  const write = host.records.write;
+  host.records.write = async (record, revision) => {
+    if (JSON.parse(record.content).receipt.status === "uncertain") throw new Error("disk full");
+    return write(record, revision);
+  };
   const { requestId, diagnosticsId } = await client.runInGame.start(run);
-  await until(
+  const local = await until(
     () => client.runInGame.status({ requestId }),
-    (v) => v.status === "completed"
+    (r) => r.status !== "running"
   );
+  expect(local).toMatchObject({ status: "uncertain", safeFailureCategory: "cleanup" });
+  const replacement = boot({ ...host, observation: null })();
+  const recovered = await replacement.runInGame.cancel({ requestId });
+  expect(recovered).toMatchObject({
+    status: "uncertain",
+    safeFailureCategory: "ownership",
+    recoveryActions: ["copy-diagnostics", "retry-status"],
+  });
+  const detail = await replacement.runInGame.diagnostics({ diagnosticsId });
+  expect(detail.ok && detail.diagnostics.sections).toEqual({
+    operation: recovered,
+    dispatch: "sent",
+  });
+  expect(calls.filter((c) => ["launch", "cleanup", "release"].includes(c))).toEqual([
+    "launch",
+    "cleanup",
+    "release",
+  ]);
+});
+
+test("expired Run keeps private diagnostics without disturbing a live Save using the same ID", async () => {
+  const { host, realization, client, disk } = fixture();
+  const prepare = host.observation.prepare;
+  host.observation.prepare = async (options) => ({
+    ...(await prepare(options)),
+    async launch() {
+      return "refused" as const;
+    },
+  });
+  const { requestId, diagnosticsId } = await client.runInGame.start(run);
+  const refused = await until(
+    () => client.runInGame.status({ requestId }),
+    (v) => v.status !== "running"
+  );
+  expect(refused).toMatchObject({
+    status: "failed",
+    safeFailureCategory: "runtime-control",
+    recoveryActions: ["copy-diagnostics"],
+  });
   const record = disk.get("run-in-game/" + requestId);
   if (!record) throw new Error("Missing Run");
   disk.set("run-in-game/" + requestId, {
@@ -193,7 +371,11 @@ test("expired Run keeps private diagnostics without disturbing a live Save using
   await client.saveDeploy.start({ ...save, requestId });
   expect((await client.operations.current({})).runInGame.recent).toEqual([]);
   await expect(client.runInGame.status({ requestId })).rejects.toMatchObject({ code: "GONE" });
-  expect((await client.runInGame.diagnostics({ diagnosticsId })).ok).toBe(true);
+  const detail = await client.runInGame.diagnostics({ diagnosticsId });
+  expect(detail.ok && detail.diagnostics.sections).toEqual({
+    operation: refused,
+    dispatch: "refused",
+  });
   expect((await client.saveDeploy.status({ requestId })).status).toBe("running");
   await expect(client.runInGame.start(run)).rejects.toMatchObject({ code: "CONFLICT" });
   hold.open();
@@ -303,7 +485,7 @@ for (const scenario of ["different source", "legacy record without source"]) {
     const { requestId, diagnosticsId } = await client.runInGame.start(run);
     await until(
       () => client.runInGame.status({ requestId }),
-      (v) => v.status === "completed"
+      (v) => v.status === "uncertain" && v.safeFailureCategory === "attribution"
     );
     if (scenario === "legacy record without source") {
       for (const [id, record] of disk) {

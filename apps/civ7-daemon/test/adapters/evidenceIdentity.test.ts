@@ -2,31 +2,16 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { STUDIO_RUN_MAP_SCRIPT_PATH } from "@civ7/studio-run-workspace";
-import type {
-  RunInGameFileContentEvidence,
-  RunInGameFileIdentity,
-  RunInGameMaterializationStatus,
-} from "@civ7/studio-run-workspace/materialization-evidence";
-
 import { encodeBoundedJsonLogLines } from "@swooper/mapgen-core/lib/log";
 import { describe, expect, it } from "vitest";
-import {
-  buildRunInGameExactAuthorshipEvidence,
-  runInGameMaterializationScriptUnresolvedLinks,
-} from "../../src/runtime/adapters/maps/authorshipEvidence.js";
-import type { RunInGameDetailedExactAuthorshipEvidence } from "../../src/runtime/adapters/maps/evidenceTypes.js";
-import {
-  runInGameRequiredMaterializationMarkers,
-  snapshotRunMod,
-} from "../../src/runtime/adapters/maps/fileEvidence.js";
+import { snapshotRunMod } from "../../src/runtime/adapters/maps/fileEvidence.js";
 import { parseSwooperMapgenLogEvidence } from "../../src/runtime/adapters/maps/swooperLogEvidence.js";
 
 const requestId = "studio-run-in-game-test";
 const configHash = "config-hash";
 const launchEnvelopeDigest = "envelope-hash";
-const mapScript = "{swooper-maps}/maps/studio-current.js";
 
-describe("Run in Game exact authorship evidence identity", () => {
+describe("Run in Game script and log observations", () => {
   it("takes file identity, manifest selection and correlation from the same script", async () => {
     const dir = await mkdtemp(join(tmpdir(), "studio-evidence-"));
     try {
@@ -40,12 +25,13 @@ describe("Run in Game exact authorship evidence identity", () => {
         launchEnvelopeDigest,
       ].join("\n");
       await writeFile(path, script);
-      const tree = await snapshotRunMod(dir, {
+      const input = {
         requestId,
         canonicalConfigDigest: configHash,
         launchEnvelopeDigest,
         generationManifestDigest,
-      });
+      };
+      const tree = await snapshotRunMod(dir, input);
       const current = tree.script!;
       expect(current.matchesManifest).toBe(true);
       expect(current.identity.path).toBe(path);
@@ -60,11 +46,21 @@ describe("Run in Game exact authorship evidence identity", () => {
       ]);
       const evidence = current.content;
       expect(evidence.path).toBe(path);
-      expect(evidence.markers.map((marker) => [marker.id, marker.present])).toEqual([
-        ["run-request-id", true],
-        ["run-canonical-config-digest", true],
-        ["run-launch-envelope-digest", true],
+      expect(evidence.markers).toEqual([
+        { id: "run-request-id", marker: requestId, present: true },
+        { id: "run-canonical-config-digest", marker: configHash, present: true },
+        { id: "run-launch-envelope-digest", marker: launchEnvelopeDigest, present: true },
       ]);
+
+      for (const missing of [requestId, configHash, launchEnvelopeDigest]) {
+        await writeFile(path, script.replace(missing, ""));
+        const changed = (await snapshotRunMod(dir, input)).script!;
+        expect(changed.matchesManifest).toBe(true);
+        expect(changed.identity.sha256).not.toBe(current.identity.sha256);
+        expect(changed.content.markers).toEqual(
+          evidence.markers.map(({ id, marker }) => ({ id, marker, present: marker !== missing }))
+        );
+      }
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -713,294 +709,4 @@ describe("Run in Game exact authorship evidence identity", () => {
     expect(logEvidence?.naturalWonderPlan).toBeUndefined();
     expect(logEvidence?.naturalWonderPlacement).toBeUndefined();
   });
-
-  it("marks exact authorship complete only when every required identity and equality link resolves", () => {
-    const evidence = buildRunInGameExactAuthorshipEvidence(completeEvidenceArgs());
-
-    expect(evidence.status).toBe("complete");
-    expect(evidence.unresolvedLinks).toEqual([]);
-    expect(evidence.request).toMatchObject({ seed: 42, gameSeed: 84 });
-    expect(evidence.civSetup).toMatchObject({ mapSeed: 42, gameSeed: 84 });
-    expect(evidence.runtime).toMatchObject({
-      seed: 42,
-      width: 84,
-      height: 54,
-      gameHash: 123456,
-      sourceSnapshotId: "live-runtime:abc",
-    });
-    expect(evidence).toMatchObject({
-      canonicalConfigDigest: configHash,
-      launchEnvelopeDigest: launchEnvelopeDigest,
-    });
-    expect(Object.isFrozen(evidence)).toBe(true);
-    expect(Object.isFrozen(evidence.request)).toBe(true);
-    expect(Object.isFrozen(evidence.materialization)).toBe(true);
-    expect(Object.isFrozen(evidence.log)).toBe(true);
-    expect(Object.isFrozen(evidence.unresolvedLinks)).toBe(true);
-  });
-
-  it("requires the complete request-generated mod identity for exact authorship", () => {
-    const args = completeEvidenceArgs();
-    const evidence = buildRunInGameExactAuthorshipEvidence({
-      ...args,
-      materialization: {
-        path: args.materialization.path,
-        mapScript: args.materialization.mapScript,
-        canonicalConfigDigest: args.materialization.canonicalConfigDigest,
-        launchEnvelopeDigest: args.materialization.launchEnvelopeDigest,
-        localModScript: args.materialization.localModScript,
-        deployedModScript: args.materialization.deployedModScript,
-        localModScriptContent: args.materialization.localModScriptContent,
-        deployedModScriptContent: args.materialization.deployedModScriptContent,
-      },
-    });
-
-    expect(evidence.status).toBe("unresolved");
-    expect(evidence.unresolvedLinks).toEqual(
-      expect.arrayContaining([
-        "materialization.generation-manifest-digest",
-        "materialization.run-artifact-id",
-        "materialization.generated-mod-root",
-        "materialization.generated-mod-file-count",
-        "materialization.generated-mod-digest",
-        "materialization.map-row-id",
-      ])
-    );
-  });
-
-  it("keeps exact authorship unresolved when setup, runtime, log, or deployed content differs", () => {
-    const args = completeEvidenceArgs();
-    const evidence = buildRunInGameExactAuthorshipEvidence({
-      ...args,
-      lifecycleSetup: { ...args.lifecycleSetup, mapSeed: 43 },
-      lifecycleRuntime: { ...args.lifecycleRuntime, seed: 43 },
-      logEvidence: {
-        ...args.logEvidence!,
-        seed: 43,
-        dimensions: { width: 84, height: 55 },
-      },
-      materialization: {
-        ...args.materialization,
-        deployedModScript: fileEvidence("deployed.js", "different-deployed-hash"),
-      },
-    });
-
-    expect(evidence.status).toBe("unresolved");
-    expect(evidence.unresolvedLinks).toEqual(
-      expect.arrayContaining([
-        "civ-setup.map-seed-mismatch",
-        "runtime.seed-mismatch",
-        "swooper-log.seed-mismatch",
-        "runtime.log-height-mismatch",
-        "materialization.deployed-mod-script-hash-mismatch",
-      ])
-    );
-  });
-
-  it("keeps exact authorship unresolved when only the map-seed readback differs", () => {
-    const args = completeEvidenceArgs();
-    const evidence = buildRunInGameExactAuthorshipEvidence({
-      ...args,
-      lifecycleSetup: { ...args.lifecycleSetup, mapSeed: 43 },
-    });
-
-    expect(evidence.status).toBe("unresolved");
-    expect(evidence.unresolvedLinks).toContain("civ-setup.map-seed-mismatch");
-    expect(evidence.unresolvedLinks).not.toContain("civ-setup.game-seed-mismatch");
-  });
-
-  it("keeps exact authorship unresolved when only the game-seed readback differs", () => {
-    const args = completeEvidenceArgs();
-    const evidence = buildRunInGameExactAuthorshipEvidence({
-      ...args,
-      lifecycleSetup: { ...args.lifecycleSetup, gameSeed: 85 },
-    });
-
-    expect(evidence.status).toBe("unresolved");
-    expect(evidence.unresolvedLinks).toContain("civ-setup.game-seed-mismatch");
-    expect(evidence.unresolvedLinks).not.toContain("civ-setup.map-seed-mismatch");
-  });
-
-  it.each(["run-request-id", "run-canonical-config-digest", "run-launch-envelope-digest"])(
-    "keeps exact authorship unresolved when the deployed script lacks %s",
-    (markerId) => {
-      const args = completeEvidenceArgs();
-      const evidence = buildRunInGameExactAuthorshipEvidence({
-        ...args,
-        materialization: {
-          ...args.materialization,
-          deployedModScriptContent: contentEvidence(
-            "/Users/test/Civ Mods/Swooper Maps/maps/studio-current.js",
-            { [markerId]: false }
-          ),
-        },
-      });
-
-      expect(evidence.status).toBe("unresolved");
-      expect(evidence.unresolvedLinks).toContain(
-        `materialization.deployed-mod-script-marker.${markerId}`
-      );
-    }
-  );
-
-  it("reports materialization script evidence gaps before starting Civ", () => {
-    const args = completeEvidenceArgs();
-    const links = runInGameMaterializationScriptUnresolvedLinks({
-      materialization: {
-        ...args.materialization,
-        localModScriptContent: contentEvidence("different.js"),
-        deployedModScriptContent: contentEvidence(
-          "/Users/test/Civ Mods/Swooper Maps/maps/studio-current.js",
-          { "run-request-id": false }
-        ),
-      },
-      requiredMarkers: runInGameRequiredMaterializationMarkers({
-        requestId,
-        canonicalConfigDigest: configHash,
-        launchEnvelopeDigest,
-      }),
-    });
-
-    expect(links).toEqual(
-      expect.arrayContaining([
-        "materialization.local-mod-script-content-path-mismatch",
-        "materialization.deployed-mod-script-marker.run-request-id",
-      ])
-    );
-  });
-
-  it("uses canonical lifecycle player count as exact-authorship readback", () => {
-    const evidence = buildRunInGameExactAuthorshipEvidence(completeEvidenceArgs());
-
-    expect(evidence.status).toBe("complete");
-    expect(evidence.civSetup.playerCount).toBe(8);
-    expect(evidence.unresolvedLinks).not.toContain("civ-setup.player-count-readback");
-  });
 });
-
-function completeEvidenceArgs(): Parameters<typeof buildRunInGameExactAuthorshipEvidence>[0] {
-  const request = {
-    recipeId: "standard",
-    seed: 42,
-    gameSeed: 84,
-    mapSize: "MAPSIZE_STANDARD",
-    playerCount: 8,
-    resources: "balanced",
-    canonicalConfigDigest: configHash,
-    launchEnvelopeDigest: launchEnvelopeDigest,
-  };
-  const materialization: RunInGameMaterializationStatus = {
-    path: "maps/studio-current.config.json",
-    mapScript,
-    canonicalConfigDigest: configHash,
-    launchEnvelopeDigest,
-    generationManifestDigest: "generation-manifest-digest",
-    runArtifactId: "run-artifact-id",
-    generatedModRoot: ".mapgen-studio/run-in-game/run-test/generated-mod",
-    generatedModFileCount: 4,
-    generatedModDigest: "generated-mod-digest",
-    mapRowId: "MAP_STUDIO_RUN",
-  };
-  const localModScript = fileEvidence("mod/maps/studio-current.js", "same-deployed-js-hash");
-  const deployedModScript = fileEvidence(
-    "/Users/test/Civ Mods/Swooper Maps/maps/studio-current.js",
-    localModScript.sha256
-  );
-  return {
-    requestId,
-    request,
-    materialization: {
-      ...materialization,
-      localModScript,
-      deployedModScript,
-      localModScriptContent: contentEvidence(localModScript.path),
-      deployedModScriptContent: contentEvidence(deployedModScript.path),
-    },
-    lifecycleSetup: {
-      mapScript,
-      mapSize: "MAPSIZE_STANDARD",
-      mapSeed: 42,
-      gameSeed: 84,
-      playerCount: 8,
-      mapRowFiles: [mapScript],
-    },
-    lifecycleRuntime: {
-      seed: 42,
-      width: 84,
-      height: 54,
-      plotCount: 4536,
-      turn: 1,
-      gameHash: 123456,
-    },
-    logEvidence: logEvidence(),
-    liveRuntimeSnapshot: {
-      snapshotId: "live-runtime:abc",
-      snapshotHash: "live-runtime-hash",
-      turn: 1,
-      gameHash: 123456,
-    },
-    createdAt: "2026-06-06T00:00:00.000Z",
-  };
-}
-
-function contentEvidence(
-  path: string,
-  overrides: Partial<Record<string, boolean>> = {}
-): RunInGameFileContentEvidence {
-  return {
-    path,
-    markers: runInGameRequiredMaterializationMarkers({
-      requestId,
-      canonicalConfigDigest: configHash,
-      launchEnvelopeDigest,
-    }).map((marker) => ({
-      id: marker.id,
-      marker: marker.marker,
-      present: overrides[marker.id] ?? true,
-    })),
-  };
-}
-
-function fileEvidence(path: string, sha256: string): RunInGameFileIdentity {
-  return {
-    path,
-    sha256,
-    sizeBytes: 100,
-    mtimeMs: 1_780_704_000_000,
-    mtimeIso: "2026-06-06T00:00:00.000Z",
-  };
-}
-
-function logEvidence(): NonNullable<RunInGameDetailedExactAuthorshipEvidence["log"]> {
-  return {
-    logPath: "/tmp/Scripting.log",
-    observedAt: "2026-06-06T00:00:00.000Z",
-    requestId,
-    canonicalConfigDigest: configHash,
-    launchEnvelopeDigest,
-    seed: 42,
-    mapSize: "MAPSIZE_STANDARD",
-    dimensions: { width: 84, height: 54 },
-    evidencePayload: {
-      requestId,
-      canonicalConfigDigest: configHash,
-      launchEnvelopeDigest,
-      seed: 42,
-      dimensions: { width: 84, height: 54 },
-    },
-    completionPayload: {
-      requestId,
-      canonicalConfigDigest: configHash,
-      launchEnvelopeDigest,
-      seed: 42,
-      dimensions: { width: 84, height: 54 },
-    },
-    matched: [
-      "[mapgen-evidence]",
-      requestId,
-      configHash,
-      launchEnvelopeDigest,
-      "[mapgen-complete]",
-    ],
-  };
-}

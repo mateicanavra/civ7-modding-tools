@@ -1,36 +1,35 @@
-// The formatters/predicate moved to the package with the B5 statusLabels
-// split; their pins stay here (this suite covers the whole run-in-game status
-// vocabulary the app consumes) and exercise the package's public surface.
 import { formatRunInGamePhaseLabel, runInGamePrimaryActionLabel } from "@swooper/mapgen-studio-ui";
 import { describe, expect, it } from "vitest";
-import type { RunInGameOperationStatus } from "@/features/runInGame/status";
-import {
-  isRunInGameTerminalPhase,
-  kindForRunInGamePhase,
-  runDisplay,
-} from "@/features/runInGame/status";
+import { type RunInGameOperationStatus, runDisplay } from "@/features/runInGame/status";
+import { uncertainRun } from "./fixtures";
 
 describe("Run in Game status helpers", () => {
-  it("classifies running and terminal phases", () => {
-    expect(kindForRunInGamePhase("starting-game")).toBe("running");
-    expect(kindForRunInGamePhase("completed")).toBe("completed");
-    expect(isRunInGameTerminalPhase("observing-runtime")).toBe(false);
-    expect(isRunInGameTerminalPhase("failed")).toBe(true);
+  it("keeps an uncertain launch status-only even after a draft edit", () => {
+    const display = runDisplay(uncertainRun("sent"));
+    expect(display).toEqual({
+      requestId: "sent",
+      diagnosticsId: "details-sent",
+      phase: "uncertain",
+      safeFailureCategory: "attribution",
+      canRetry: false,
+    });
+    expect(runInGamePrimaryActionLabel(display, "current")).toBe("Run status unknown");
+    expect(runInGamePrimaryActionLabel(display, "stale")).toBe("Run status unknown");
   });
 
-  it("formats compact phase labels for footer controls", () => {
+  it("formats compact phase labels for the Game bar", () => {
     expect(formatRunInGamePhaseLabel("starting-game")).toBe("Starting Game");
     expect(formatRunInGamePhaseLabel("observing-runtime")).toBe("Observing Runtime");
   });
 
-  it("keeps status recovery as a diagnostic suggestion, not the Play action", () => {
+  it("requires an explicit retry offer for a failed Run on the same draft", () => {
     const status: RunInGameOperationStatus = {
       requestId: "studio-run-in-game-reload",
       diagnosticsId: "details",
       phase: "failed",
       status: "failed",
       safeFailureCategory: "runtime-control",
-      recoveryActions: ["retry-status", "copy-diagnostics"],
+      recoveryActions: ["copy-diagnostics"],
     };
 
     const withPrivateData = { ...status, privateDetails: "not for rendering" };
