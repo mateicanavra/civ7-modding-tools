@@ -1294,6 +1294,30 @@ page still open. This is not proof that a pending submission survives
 a page reload. All 134 required tasks and 160 policy evaluations
 remained in scope.
 
+### Bundled Pipeline
+
+At `d55bdf7d9` on `9bf8be917`, the diagram describes the Standard recipe
+that shipped with Studio. It cannot silently follow a different checkout
+on the daemon. Swooper's existing `gen:studio-recipes-types` target calls
+Core's `buildRecipeDag` and emits `dist/recipes/standard-dag.js` and its
+declaration. The public `@swooper/swooper-physics/standard/dag` entry
+exports only `standardRecipeDag`. Studio's local lazy module keeps the
+projection out of startup without treating the whole Swooper package
+as a lazy dependency. There is no new platform rule or compatibility route.
+
+| Question | Evidence |
+| --- | --- |
+| Is it the authored graph? | 22 stages, 53 steps, 200 edges and three existing diagnostics. Removing one parallel lake-plan dependency and restoring it produced 200, 199 and 200 edges. The step IDs stayed fixed; the restored data matched exactly. Compare the dependencies, not just the lines the UI groups together. |
+| Does the static build work? | All 79 HTTP files matched the accepted local build. Cold start, reload, a delayed import, opening a bundled map and an offline worker preview made zero RPCs. Two Pipeline visits loaded one data chunk (7,332 bytes gzip) and kept the selection, edited seed, preview and zoom. |
+| What about shared editing? | Both a healthy proxy and one recovering after setup failures restored the saved choices. Pipeline made no extra RPCs. No Tuner connections. The authenticated retired graph path returned HTTP 404. Project maps still use `authoring.mapConfigs`. |
+| Did a required check disappear? | Removing Local API's direct Core dependency took the project graph from 123 to 122 edges across 49 projects. Check and CI lost four dependency edges each as predicted, not tasks. The same 134 protected targets remained. All 383 checks and 390 local CI tasks ran fresh, plus the browser (29) and shared (60) selections. |
+
+MapGen supplied `c65cd67ee`, Studio `3b80cb2b2` on it and Map Operations
+`a3e77cb2d` on the common base. The integrated tree matches their combined
+changes. The 108-file private index `pipeline-6t.sha256` covers the
+producer, consumers, graph changes and browser checks. This proves neither
+the live game's behavior nor a hosted deployment.
+
 ### Hosted checkout and preview
 
 **Observed 2026-12-29, not an instruction to activate anything.** The

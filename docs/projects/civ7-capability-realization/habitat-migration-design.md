@@ -453,7 +453,7 @@ Explore once. These are historical names, not a list of routes to restore.
 | Evidence | Paths | Recommendation |
 | --- | ---: | --- |
 | Browser and CLI | 1 | Review `civ7.display.explore.request` against the native result. Preserve the intended outcome, not the queue workaround. |
-| Other browser calls | 11 | Keep `civ7.{setupConfig,autoplay,savedConfigs,setupCatalog}`, `mapConfigs.saveDeploy`, `runInGame.{start,diagnostics}`, `recipeDag.get` and `studio.{events.watch,operations.current}`. The old `civ7.live.snapshot` call is now daemon-only. |
+| Other browser calls | 11 | Assess `civ7.{setupConfig,autoplay,savedConfigs,setupCatalog}`, `mapConfigs.saveDeploy`, `runInGame.{start,diagnostics}` and `studio.{events.watch,operations.current}`. Replace `recipeDag.get` with bundled Pipeline data, not another endpoint. The old `civ7.live.snapshot` call is now daemon-only. |
 | CLI control calls without a browser match | 67 | Move required behavior to the owning service or host. CLI use does not require a corresponding Studio route. |
 | Studio workflow, not a direct command | 1 | Keep `civ7.lifecycle.singlePlayer.start` behind [Run](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/studio-server/src/ports/Civ7WorkflowControl.ts). Preserve the [refusal](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/studio-server/src/handler.ts) for direct Studio requests. |
 | Neither client matched | 1 | Consolidate the underlying reads for `civ7.attention.current` and priorities. Check API consumers and readiness hints before retiring the former. |
@@ -525,14 +525,14 @@ which service owns the behavior.
 | Work | Where it runs | How the caller reaches it |
 | --- | --- | --- |
 | Draft edits, schema feedback, preview and trace display | Studio browser and preview worker | Local pure imports and worker messages. No service or daemon needed for these computations. Revalidate privileged requests on the host. |
-| Pipeline diagram | The daemon's `src/runtime/adapters/recipe-dag.ts` replaces the [server reader](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/recipeDag/service.ts) | Request `authoring.recipeDag` lazily over internal RPC. [Building the DAG](../../../packages/mapgen-core/src/authoring/recipe/dag.ts) is pure, but the host selects the sources. Do not bundle recipe implementations in the browser or create a new service for this. |
+| Pipeline diagram | Swooper's `src/authoring/targets.ts` uses [Core's builder](../../../packages/mapgen-core/src/authoring/recipe/dag.ts) at build time. | Studio's `src/recipes/catalog.ts` loads `./standard-dag` lazily. `src/features/recipeDag/useRecipeDagQuery.ts` selects the bundled graph. No daemon or recipe code in the graph import. [Evidence](workspace-qualification.md#bundled-pipeline). |
 | Saved game setups and installed setup catalog | Civ 7 daemon | `control.savedConfigs` reads game setup files, not authored map configurations. `control.setupCatalog` reads installed content. Neither needs a game connection. |
 | Open a project map | Daemon: `swooper-map-config-source.ts` reads from Save's binding. Local API: `reads.ts` exposes the authenticated `authoring.mapConfigs({})` snapshot. | Studio's `useMapPicker.ts` retains the chosen copy until confirmation. The UI's `MapPicker.tsx` distinguishes project and bundled choices. No caller path, status lookup or second read by name. See [opening a map source](habitat-architecture.md#opening-a-map-source). |
 | Current game observation | Civ 7 daemon to game | Only explicit `studio.liveWatch` demand starts polling. A healthy sample can carry the target, turn and autoplay state. It does not bind a Studio run, supply a setup snapshot or enable Explore. |
 | Save, Run, cancellation, diagnostics, operation status, events and conflicting autoplay | One Civ 7 daemon for the shared targets | Use that daemon's projection from other processes. Its local Civ 7 Operations instance owns admission and records. The browser owns draft adoption, not execution. |
 | CLI health, diagnostics and independent reads | CLI process | Local adapters or managed service clients. A live command still crosses Tuner. Neither help nor offline file diagnostics require Studio. |
 
-**Opening a source.** Keep the read beside `authoring.recipeDag`
+**Opening a source.** Expose `authoring.mapConfigs`
 in the Local API's `src/reads.ts` and `src/api.ts`. Bind the same resolved
 root in daemon `src/runtime/composition.ts`. The host reader admits
 direct, regular files through Swooper's `validateCanonicalMapConfig`,
@@ -831,8 +831,8 @@ The host advertises a route, not a healthy daemon. The serve-only
 for `/rpc`. Neither the marker nor a credential is in the static build.
 The marker only selects UI features. It grants no permission.
 
-Without the marker, `StudioShell` keeps local files, bundled maps and
-worker preview. It does not subscribe to events, fetch project data,
+Without the marker, `StudioShell` keeps local files, bundled maps, worker
+preview and Pipeline. It does not subscribe to events, fetch project data,
 offer a project Save or try to connect to a game. With the marker, a
 temporary failure remains recoverable. Once the hello and
 `operations.current` identify the same daemon, `useSetupDataQueries`
@@ -867,8 +867,9 @@ those outcomes without exposing native diagnostics or retrying.
   one authority. `observations.ts` serves passive hello and operation
   events separately from demand-driven live samples. Only live subscribers
   share a poller. Leaving the last subscription aborts the pending sample.
-  Reconnect an idle editor and open Pipeline. Require DAG loading and
-  operation adoption with zero Tuner requests. The retired
+  Open Pipeline twice in each mode. Expect one local graph import and no
+  extra RPCs. Reconnect an idle shared editor and verify operation adoption
+  without any Tuner requests. The retired
   [event replay](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/studio-server/src/services/StudioEventHub.ts)
   could start [setup reads](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/app/hooks/useLiveRuntime.ts)
   even with polling stopped. Never replay an old sample as a new target.

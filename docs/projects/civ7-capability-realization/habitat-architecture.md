@@ -169,14 +169,17 @@ flowchart LR
     W --> D["Editor and offline draft"]
     D -->|"Start or cancel"| P["Dedicated preview worker"]
     P -->|"Progress and transferred layers"| D
-    P --> R["Standard recipe and headless adapter"]
+    P --> R["Headless adapter and recipe program"]
+    B["Authored Standard recipe"] -->|"Worker build"| R
+    B -->|"Core at build time"| G["Bundled Pipeline data"]
+    D -->|"First Pipeline view"| G
     D -->|"Shared host: Save or project reads"| C
     C -->|"/rpc"| A["Civ 7 Local API"]
     A --> S["Civ 7 Operations"]
     S --> F["Configured file and game resources"]
     classDef local fill:#155b46,color:#fff,stroke:#62ce9e
     classDef host fill:#234f82,color:#fff,stroke:#83b8f4
-    class W,D,P,R local
+    class W,D,P,R,B,G local
     class C,A,S,F host
 ```
 
@@ -189,6 +192,12 @@ owns route and view state, storage recovery, query integration and the worker
 lifetime. A worker needs a separate TypeScript program and browser proof,
 not an independent deployment. Reconsider if a second product must select,
 version or run it independently.
+
+Pipeline describes the bundled recipe, not the daemon's checkout. Swooper
+builds its graph while the authored dependencies are available. Studio
+[loads only the graph data](workspace-qualification.md#bundled-pipeline)
+and checks the selected recipe identity. A missing or mismatched graph is a
+local view error, not a reason to contact the host or discard the draft.
 See [execution proof](KIND-LAW-MATRIX.md#web-projection-authority) and the [oRPC MessagePort adapter](https://orpc.dev/docs/adapters/message-port).
 
 | Boundary | What to check |

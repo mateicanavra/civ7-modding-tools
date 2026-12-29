@@ -11,6 +11,8 @@ at `e5973a84e` separate independent map reads from shared autoplay.
 [Studio hosting](migration-resumption.md#6s-distinguish-the-host-from-the-daemon)
 at `9bf8be917` keeps static editing local and recovers project choices
 when an attached daemon starts late.
+[Pipeline](workspace-qualification.md#bundled-pipeline) at `d55bdf7d9`
+loads the bundled recipe graph on demand in either host.
 Local only. Main stays at `ac8b3dde4`. Review the
 [remaining CLI gaps](habitat-migration-design.md#cli-comparison) and
 [hosted configuration](workspace-qualification.md#hosted-checkout-and-preview)

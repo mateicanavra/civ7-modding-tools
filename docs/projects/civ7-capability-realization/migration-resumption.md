@@ -46,6 +46,8 @@ at `e57b43972` protects newer drafts during slow local file reads.
 [Studio hosting](#6s-distinguish-the-host-from-the-daemon) on
 `agent-civ7-setup-recovery` at `9bf8be917` distinguishes a static page
 from a missing daemon on a host with shared operations.
+[Bundled Pipeline](#6t-show-the-graph-that-shipped) on
+`agent-civ7-pipeline` at `d55bdf7d9` works in both modes.
 
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
@@ -117,6 +119,8 @@ flowchart LR
   Pins --> Import["6q. Protect a newer draft"]
   Pins --> Views["6r. Limit Play by caller"]
   Import -->|"Verify together"| Views
+  Views --> HostMode["6s. Distinguish static and shared hosts"]
+  HostMode --> Diagram["6t. Bundle the authored Pipeline"]
   Local --> Scope["Decide on the live feature gaps"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
   Checkout --> Inputs["Verify hosted configuration"]
@@ -132,7 +136,7 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import,Views proof
+  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import,Views,HostMode,Diagram proof
   class Scope,Inputs,Review control
   class T,J,G live
 ```
@@ -633,6 +637,13 @@ Keep file import, bundled maps, editing and preview independent of the
 daemon. On a shared host, test late startup with a known saved map.
 Recover the missing choices on the same page without a live subscription,
 a second Save or a draft reset.
+
+### 6t. Show the graph that shipped
+
+**MapGen, Studio and Map Operations.** [Bundled Pipeline](workspace-qualification.md#bundled-pipeline)
+replaces the host reader. Generate from the same recipe as the worker,
+compare every dependency and verify the view loads only on demand.
+The daemon still owns the selected project source, not the recipe diagram.
 
 ### 7. Later: close one retained player workflow at a time
 
