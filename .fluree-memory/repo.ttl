@@ -689,6 +689,21 @@ mem:decision-01mb1aenwnw7ypvw6fyfxjspfv a mem:Decision ;
     mem:createdAt "2026-12-29T16:34:36.565075+00:00"^^xsd:dateTime ;
     mem:rationale "A blocked output root returned success for a nonexistent directory. A missing middle event can still leave a successful run.finish. A real generation error takes precedence; layer totals and individual probes do not define completeness." .
 
+mem:decision-01mb1g3nbxs4kf257msy5x9382 a mem:Decision ;
+    mem:content "Studio discovers a shared Local API only when its host supplies the same-origin proxy and serve-time marker. A static editor uses local content without probing. A marked host can recover if the daemon starts late. Match hello and current before retrying failed setup reads; replace setup data, not the draft, on daemon change." ;
+    mem:tag "host" ;
+    mem:tag "local-api" ;
+    mem:tag "offline" ;
+    mem:tag "recovery" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "9bf8be917" ;
+    mem:artifactRef "apps/mapgen-studio/src/proxy.ts" ;
+    mem:artifactRef "plugins/web/app/mapgen-studio/src/app/hooks/useSetupDataQueries.ts" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-29T18:13:27.037889+00:00"^^xsd:dateTime ;
+    mem:rationale "Connection failures do not distinguish a static site from a late daemon. With only the event stream restored, the saved configuration was still missing. The marker selects UI, not authentication or authority." .
+
 mem:fact-01mate5w73xnw792x0wn13vqs4 a mem:Fact ;
     mem:content "Zed's tsgo extension registers typescript-ls as the server. Use workspace selection for the Effect compiler; do not pin a project executable globally." ;
     mem:tag "effect" ;
