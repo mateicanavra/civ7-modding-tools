@@ -677,6 +677,18 @@ mem:decision-01mb18jqjz4f93rhcc4s6arga3 a mem:Decision ;
     mem:updatedAt "2026-12-29T16:03:55.939523+00:00"^^xsd:dateTime ;
     mem:rationale "Equal dimensions or even identical bytes do not establish the correct layer. The file check establishes consistency, not run provenance." .
 
+mem:decision-01mb1aenwnw7ypvw6fyfxjspfv a mem:Decision ;
+    mem:content "An explicit mapgen diagnostics dump succeeds only after successful generation and delivery. The diagnostic sink remembers trace, projection and emission failures per run and requires persisted start and successful finish. The CLI checks before printing a receipt. Optional diagnostics do not interrupt ordinary generation." ;
+    mem:tag "cli" ;
+    mem:tag "diagnostics" ;
+    mem:tag "evidence" ;
+    mem:tag "mapgen" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:branch "codex/civ7-project-memory" ;
+    mem:createdAt "2026-12-29T16:34:36.565075+00:00"^^xsd:dateTime ;
+    mem:rationale "A blocked output root returned success for a nonexistent directory. A missing middle event can still leave a successful run.finish. A real generation error takes precedence; layer totals and individual probes do not define completeness." .
+
 mem:fact-01mate5w73xnw792x0wn13vqs4 a mem:Fact ;
     mem:content "Zed's tsgo extension registers typescript-ls as the server. Use workspace selection for the Effect compiler; do not pin a project executable globally." ;
     mem:tag "effect" ;
