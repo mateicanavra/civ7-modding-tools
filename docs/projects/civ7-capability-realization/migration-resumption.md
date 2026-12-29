@@ -2,8 +2,9 @@
 
 **Next: [protect the source during Save As](#6v-separate-pending-save-as-from-the-draft).**
 [The baseline](workspace-qualification.md#game-ui-declarations-on-main) is on
-main. The replacement is local. Decide [which capabilities must ship](#6i-review-the-offline-workflow-against-main)
-before promoting it. Do not treat a local check as a hosted result.
+main. Land the [offline workflow](#6i-review-the-offline-workflow-against-main)
+only after the interrupted Save As case and integrated checks pass.
+A local check is not a hosted result.
 The live Controller read passed and the director restored the original
 profile. [Selection passed on fixtures](workspace-qualification.md#selection-and-studio-at-e7658ac54).
 The [installed draft](workspace-qualification.md#catalog-and-temporary-map-installation)
@@ -130,10 +131,10 @@ flowchart LR
   Diagram --> Restore["6u. Keep the opening document"]
   Restore --> Pending["6v. Separate pending Save As from the draft"]
   Pending --> Review
-  Local --> Scope["Decide on the live feature gaps"]
+  Local --> Scope["Offline authoring and inspection only"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
-  Checkout --> Inputs["Verify hosted configuration"]
-  Scope --> Review["Request approval before submission"]
+  Checkout --> Inputs["Verify pinned resources and game declarations"]
+  Scope --> Review["Check and deliver the offline workflow"]
   Inputs --> Review
   T --> G["Prove Run in Game with approval"]
   J --> G
@@ -564,15 +565,14 @@ is a historical comparison. The [delivery stack](#integration-order) keeps
 the implementation commits. Review the writer and its callers together:
 Operations requires the starting copy, and Studio supplies it.
 
-Two questions remain independent of authoring correctness:
-
-1. **Product scope.** The [CLI comparison](habitat-migration-design.md#cli-comparison)
-   accounts for 96 legacy commands. Forty-seven remain selected, 48
-   have gaps and `game:exec` is retired. The new operation read does
-   not restore those gaps. Authors can inspect a saved map offline but
-   cannot repeat a live camera audit, confirm native starts or automate
-   a verified restart. Decide whether to accept that scope before
-   replacing main. For any required outcome, test its real caller.
+1. **Accepted scope.** Replace the legacy hosts for offline preview, Open,
+   guarded Save and Save As, installation and CLI inspection. Do not enable
+   Run or setup sync. The [CLI comparison](habitat-migration-design.md#cli-comparison)
+   accounts for 96 legacy commands: 47 selected, 48 unavailable, one
+   retired (`game:exec`). The operation read does not restore the missing
+   commands. In particular, camera audits, native starts and restart
+   automation are not part of this delivery. Prove each retained outcome
+   with its actual caller.
 2. **Delivery.** Keep the external policy approval and pinned resources.
    Use normal Graphite checks on the selected scope, then verify main
    and restack any remaining work. [Hosting](workspace-qualification.md#hosted-checkout-and-preview)
@@ -671,12 +671,17 @@ not overwriting a project file.
 
 ### 6v. Separate pending Save As from the draft
 
-**Open.** Studio owns the submitting tab. Operations owns the admitted
-request and its status. Reload with a real reply withheld, edit in another
-tab, then recover or explicitly choose a different target. Demonstrate
-one write, no overwrite of the original, and no false success if the
-daemon or its store changed. A local draft alone must not authorize
-a replay, select a different source or cancel another tab's request.
+**Open.** Studio must retain the exact Save submission in the submitting
+tab before dispatch. Operations owns the admitted request and its status.
+After reload, verify the connection and read that submission's status only.
+Do not infer success from the latest operation, shared draft or map ID.
+
+Withhold the reply for Save As from A to B. Reload twice and edit C in a
+second tab. Show B's outcome separately, keep later edits and prove one
+write to B with no changes to A or C. A missing receipt or changed store
+must never look like success. Explicitly reopening a source can establish
+a new target. Keeping the draft instead permits Save As only, even after
+another reload. Leaving review never replays or cancels a write.
 
 ### 7. Later: close one retained player workflow at a time
 

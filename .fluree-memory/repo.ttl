@@ -3,6 +3,32 @@
 @prefix mem: <https://ns.flur.ee/memory#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
+    mem:content "Replace the legacy hosts for the offline map workflow once interrupted Save As and integrated checks pass. Keep preview, project Open, guarded Save and Save As, installation and CLI inspection. Withhold live Run and setup sync. Treat the 48 unavailable legacy commands as explicit gaps, not parity; retire game:exec." ;
+    mem:tag "cli" ;
+    mem:tag "migration" ;
+    mem:tag "operations" ;
+    mem:tag "scope" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/migration-resumption.md" ;
+    mem:branch "agent-civ7-workflow-guide" ;
+    mem:createdAt "2026-12-29T20:06:28.616359+00:00"^^xsd:dateTime ;
+    mem:rationale "An author can edit, install and inspect a map without a live launch. Keeping the previous hosts would split authority. A generation receipt cannot identify the active game, and the missing player commands need outcome-specific decisions." .
+
+mem:decision-01mb1pjm637qt3jg53rkg8et42 a mem:Decision ;
+    mem:content "The submitting tab retains the exact pending Save submission before dispatch. Reload queries its status through a verified connection without resending or changing the restored document. Review the submitted target separately. Keeping the draft after uncertainty permits Save As, not an implicit overwrite or cancellation." ;
+    mem:tag "operations" ;
+    mem:tag "recovery" ;
+    mem:tag "save" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/migration-resumption.md" ;
+    mem:branch "agent-civ7-workflow-guide" ;
+    mem:createdAt "2026-12-29T20:06:28.803085+00:00"^^xsd:dateTime ;
+    mem:rationale "A restored draft may identify the original A although the user saved to B. A second tab may reference C or have submitted the same document under another name. Shared draft identity and latest operation are not receipts." .
+
 mem:constraint-01mate5tfjmq4p0f5wmtgjv5ft a mem:Constraint ;
     mem:content "Reconcile the original request after a lost Save response, cancellation or reconnect. Never repeat an accepted mutation or discard edits made after submission." ;
     mem:tag "cli" ;
@@ -572,18 +598,18 @@ mem:decision-01maztg86b61n59bx3q4fyk86p a mem:Decision ;
     mem:rationale "At 632c6341b the linked CLI could load source and built copies together. Nine matching output grids proved the observed calculation, not interchangeable module or schema identities. Verify the emitted consumer as well as the import graph." .
 
 mem:decision-01mazwcvfg1hc9pybhdnbc65jm a mem:Decision ;
-    mem:content "Only Save starts the catalog staging build with a restricted environment: NX_DAEMON=false, NX_NO_CLOUD=true, selected ID and source digest. Keep credentials and ambient schedulers out of that process. Temporary Run installs a plan from the prebuilt renderer in the daemon without starting Nx, a compiler or the release app. See b8e0e64b2." ;
+    mem:content "Neither Save nor temporary Run starts Nx, a compiler or the release app. Under the installation claim, the daemon renders Save from the complete fresh project catalog and the selected revision. Run uses its own verified manifest and isolated mod tree. A built or installed tree does not establish what the game loaded." ;
     mem:tag "mapgen" ;
     mem:tag "nx" ;
     mem:tag "operations" ;
     mem:tag "producer" ;
     mem:tag "save" ;
     mem:scope mem:repo ;
+    mem:artifactRef "apps/civ7-daemon/src/runtime/adapters/map-realization.ts" ;
     mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T03:09:42.256648+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-29T09:10:48.193014+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-29T20:06:28.404059+00:00"^^xsd:dateTime ;
     mem:rationale "Filtering the parent environment also dropped its Nx controls. One successful Save left an Nx process attached to its temporary home. A daemon request must not depend on an ambient scheduler or forward its credentials to a child." .
 
 mem:decision-01mb0607nzvxpvpsewpebscdbd a mem:Decision ;

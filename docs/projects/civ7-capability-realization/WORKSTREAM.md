@@ -8,9 +8,10 @@ recipe, open a project source, save under the writer's guard and inspect the
 result from the CLI. [Reload](workspace-qualification.md#reopening-a-draft-after-reload)
 preserves the starting document, not a pending Save receipt.
 
-Do not enable Run in Game on generation evidence. Resolve the mid-Save
-reload case and decide the [live and CLI scope](migration-resumption.md#6i-review-the-offline-workflow-against-main)
-before promoting the replacement. Hosting is not a migration prerequisite.
+Land the [offline scope](migration-resumption.md#6i-review-the-offline-workflow-against-main)
+after [interrupted Save As](migration-resumption.md#6v-separate-pending-save-as-from-the-draft)
+and integrated checks pass. Keep Run and setup sync disabled. Generation
+does not prove which map loaded. Hosting is not a migration prerequisite.
 
 **Updated:** 2026-12-29
 **Owner:** Civ 7 migration director
