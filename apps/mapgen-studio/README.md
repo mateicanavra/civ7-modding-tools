@@ -219,8 +219,9 @@ HTML together. The static build contains the same editor without that
 marker. The marker tells the editor which controls to offer and grants
 no access. Never expose the token in a Vite client variable.
 If the daemon goes away, Studio keeps the shared controls and reconnects
-to recover operations. A connection error never switches the editor to
-offline mode.
+to recover operations. Once the event stream and operation snapshot agree
+on the daemon, Studio retries failed saved configuration and setup catalog
+reads. A replacement daemon refreshes both lists. Your draft stays intact.
 Leave `CIV7_LOCAL_API_URL` unset or use `http://127.0.0.1:5174/rpc`.
 The daemon cannot switch ports if that listener is busy.
 

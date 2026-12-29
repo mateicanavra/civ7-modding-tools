@@ -189,11 +189,7 @@ export function StudioShell(props: StudioShellProps) {
   // daemon-owned through `studio.operations.current`.
   const lastRunInGameToastRef = useRef<string | null>(null);
 
-  // Saved configs + setup catalog are READ through oRPC-native TanStack Query
-  // (architecture/10 §2). The query layer owns retry + refetch-on-focus (query client
-  // defaults), replacing the prior hand-rolled load/retry/focus effect; the derived view
-  // shapes are unchanged so `setupControlOptions` below consumes them as before.
-  const { savedSetupConfigs, setupCatalog } = useSetupDataQueries(hasLocalApi);
+  const { savedSetupConfigs, setupCatalog, recoverSetupData } = useSetupDataQueries(hasLocalApi);
 
   // Viz selection/exploration fixpoint (slice 2.7): owns `useVizState` + the full
   // stage/step/dataType/space/mode/variant/era/overlay cascade and is the sole
@@ -239,10 +235,6 @@ export function StudioShell(props: StudioShellProps) {
   const { handleFitView } = useDeckAutofit({ deckApiRef, viewportSize, deckApiReadyTick, viz });
 
   const error = localError ?? browserRunner.state.error;
-
-  // Saved configs + setup catalog now load via `useSetupDataQueries` (TanStack Query);
-  // the prior hand-rolled load/retry/focus-refetch effect is replaced by the query
-  // client's `retry` + `refetchOnWindowFocus` defaults.
 
   // Selected stage/step are part of the view surface — owned by `viewStore`
   // (single owner; no App-local mirror), per architecture/10 §3.
@@ -356,6 +348,7 @@ export function StudioShell(props: StudioShellProps) {
 
   useStudioEvents({
     enabled: hasLocalApi,
+    onDaemonReady: recoverSetupData,
     invalidateProjectMaps,
     currentRunInGameOperation: runInGameOperation,
     setRunInGameOperation,

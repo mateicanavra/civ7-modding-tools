@@ -117,6 +117,7 @@ describe("Studio event-driven live-runtime composition", () => {
       })();
     });
     const targets = {
+      onDaemonReady: vi.fn(),
       setRunInGameOperation: vi.fn(),
       setSaveDeployOperation: vi.fn(),
       markRunInGameToastHandled: vi.fn(),
@@ -132,8 +133,13 @@ describe("Studio event-driven live-runtime composition", () => {
     );
     expect(studioClientMocks.watch).not.toHaveBeenCalled();
     expect(studioClientMocks.current).not.toHaveBeenCalled();
+    expect(targets.onDaemonReady).not.toHaveBeenCalled();
     rerender({ enabled: true, watching: false });
     await waitFor(() => expect(studioClientMocks.current).toHaveBeenCalledTimes(2));
+    expect(targets.onDaemonReady).toHaveBeenCalledExactlyOnceWith({
+      serverInstanceId: "instance",
+      serverStartedAt: "start",
+    });
     expect(studioClientMocks.liveWatch).not.toHaveBeenCalled();
     expect(setupFetch).not.toHaveBeenCalled();
     rerender({ enabled: true, watching: true });
@@ -144,6 +150,7 @@ describe("Studio event-driven live-runtime composition", () => {
     expect(closed).toHaveBeenCalledOnce();
     expect(result.current.liveRuntime.status).toBe("idle");
     expect(studioClientMocks.watch).toHaveBeenCalledOnce();
+    expect(targets.onDaemonReady).toHaveBeenCalledOnce();
     unmount();
   });
 });

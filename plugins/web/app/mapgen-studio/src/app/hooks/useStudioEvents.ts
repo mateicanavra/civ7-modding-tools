@@ -151,6 +151,7 @@ export async function consumeStudioEventStream<Event>(args: {
 export function useStudioEvents(
   args: StudioOperationAdoptionTargets & {
     enabled: boolean;
+    onDaemonReady?(daemon: StudioDaemonIdentity): void;
     invalidateProjectMaps?(): void;
     reconcileSaveDeploy?(current: StudioOperationsCurrent | null): void;
     currentRunInGameOperation?: RunInGameOperationStatus | null;
@@ -160,6 +161,7 @@ export function useStudioEvents(
 ) {
   const {
     enabled,
+    onDaemonReady,
     invalidateProjectMaps,
     reconcileSaveDeploy,
     currentRunInGameOperation,
@@ -204,6 +206,8 @@ export function useStudioEvents(
             errors.set("current", message);
           },
           onRecovered(current) {
+            if (event.type === "hello")
+              onDaemonReady?.(identityFromStudioOperationsCurrent(current));
             reconcileSaveDeploy?.(current);
             errors.clear("current");
           },
@@ -222,6 +226,7 @@ export function useStudioEvents(
     clearLocalError,
     currentRun,
     markRunInGameToastHandled,
+    onDaemonReady,
     reconcileSaveDeploy,
     setLocalError,
     invalidateProjectMaps,

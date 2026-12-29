@@ -1,8 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useRef } from "react";
 import type { Civ7SetupCatalog } from "../../features/civ7Setup/api";
 import type { Civ7SavedSetupConfigFile } from "../../features/civ7Setup/setupConfig";
 import { orpc } from "../../lib/orpc";
+import { type StudioDaemonIdentity, sameStudioDaemonIdentity } from "../studioEventRecovery";
 
 export type SavedSetupConfigsView = {
   status: "idle" | "ok" | "error";
@@ -22,12 +23,41 @@ export type SetupCatalogView = {
 export function useSetupDataQueries(enabled: boolean): {
   savedSetupConfigs: SavedSetupConfigsView;
   setupCatalog: SetupCatalogView;
+  recoverSetupData(daemon: StudioDaemonIdentity): void;
 } {
+  const client = useQueryClient();
+  const lastDaemon = useRef<StudioDaemonIdentity | null>(null);
   const savedConfigsQuery = useQuery(
     orpc.control.savedConfigs.queryOptions({ input: {}, enabled })
   );
   const setupCatalogQuery = useQuery(
     orpc.control.setupCatalog.queryOptions({ input: {}, enabled })
+  );
+
+  // A late hello can follow exhausted startup retries. Only a replacement daemon
+  // invalidates healthy choices and outstanding reads from the previous instance.
+  const recoverSetupData = useCallback(
+    (daemon: StudioDaemonIdentity) => {
+      if (!enabled) return;
+      const replaced = lastDaemon.current && !sameStudioDaemonIdentity(lastDaemon.current, daemon);
+      lastDaemon.current = daemon;
+      for (const queryKey of [
+        orpc.control.savedConfigs.queryKey({ input: {} }),
+        orpc.control.setupCatalog.queryKey({ input: {} }),
+      ]) {
+        const filter = { queryKey, exact: true };
+        if (replaced) {
+          void client.resetQueries(filter);
+        } else {
+          void client.refetchQueries({
+            ...filter,
+            type: "active",
+            predicate: ({ state }) => state.status === "error" && state.fetchStatus === "idle",
+          });
+        }
+      }
+    },
+    [client, enabled]
   );
 
   const savedSetupConfigs = useMemo<SavedSetupConfigsView>(() => {
@@ -70,5 +100,5 @@ export function useSetupDataQueries(enabled: boolean): {
     };
   }, [setupCatalogQuery.data, setupCatalogQuery.errorUpdatedAt, setupCatalogQuery.isError]);
 
-  return { savedSetupConfigs, setupCatalog };
+  return { savedSetupConfigs, setupCatalog, recoverSetupData };
 }
