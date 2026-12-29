@@ -734,7 +734,9 @@ rejected. This test stops before the step runs in the game.
 
 **CLI and analysis.** The existing three captures each retained 413 layers
 and 125 trace events. The typed reader rejected a wrong scalar and space.
-Comparing bytes detected swapped grids of identical shape. The linked CLI
+An independent byte comparison, not the typed reader, detected swapped
+grids of identical shape. See the [later reader fix](#compare-saved-grids).
+The linked CLI
 reported 89 changed river cells and zero after restoration. For an unsupported
 `list --json`, the initial probe expected empty stdout. Replaying the same
 command on `632c6341b` confirmed exit 2, one newline on stdout and identical
@@ -1033,6 +1035,99 @@ matched the [previous build](#habitat-0390-on-the-author-workflow).
 All 351 files across six outputs matched after the hook, browser test,
 shared workflow and CI. The preview still served the 78 public files
 from `3ff5e7a67` byte for byte. It does not host the Local API.
+
+### Reinstall a saved map without editing
+
+**At `1458fe03b`.** In Studio, use **Save & Deploy As** to create
+River Trial A (29 plates), then B (30). With a fresh editor and a new
+daemon with empty receipt storage, open A from the project by its map ID.
+Opening did not write. **Save & Deploy** without an edit sent A's starting
+digest and required the source to exist. There were three requests and
+three matching receipts, not a fourth request when A reopened.
+
+Both project files survived alongside the three shipped sources. The
+installed catalog contained only those three plus the selected map.
+Compare the menu rows, manifest imports and actual scripts, not just the
+number of files. The nine-file installation changed for B and returned
+byte for byte to A. Swapping scripts failed the independent comparison.
+A's source was rewritten with identical bytes. B was untouched. All
+writes were to a disposable project and Mods directory. No Tuner
+connection or game load was involved.
+
+### What Water stats measures
+
+**Control at `1458fe03b`.** The offline worker published the same 14
+floodplain positions during planning and as input to feature application
+(Standard, generation seed 123). Studio reported 28. At seed 42 it
+reported 84 for the same 42 positions. The partial preview could say "matches baseline"
+without measurements. No comparison had been selected.
+
+**At `967de8b72`.** Count distinct layer keys in the header, then show
+the number of marked tiles per measured mask, even when it is zero. Keep both
+floodplain jumps. A missing grid supplies no value. The river mismatch
+is planned navigable terrain versus preview terrain, not river metadata.
+All feature rejects include floodplain rejects. Mark positive warnings
+individually; never sum these masks as different tiles.
+
+The inspector and built UI replayed the three saved Tiny runs. Plan and
+apply input separately showed 19, 29, then 19 on restoration. Changing
+only apply input to zero preserved the plan. Four masks on one position
+remained separate warnings. Two steps with one mismatch each kept two
+distinct jump targets. These checks exercise preview measurements, not
+native river placement or proof of a loaded map.
+
+Testing Design compared the built editor with the original worker
+outputs for seeds 123, 42, 123 and a new browser at 123. All 23 layer
+keys, counts and recorded tile positions matched. All 24 buttons reached
+their intended layers in the 260 px dock. Two buttons share a lake layer.
+The worker supplied no positive rejection cases; the overlap and
+repeated-step checks above supplied those controls.
+
+Studio and UI passed 400 and 237 tests respectively. The ordinary
+383-task check plan stayed intact. The independent local CI run executed
+390 tasks uncached. The 29-task browser check exercised the editor and
+Storybook. All 351 files across six outputs matched between those runs.
+Only Studio and its UI changed relative to the proposal. All 78 public
+files in the local preview matched the accepted build.
+
+### Compare saved grids
+
+**Before: `1458fe03b`.** A different grid of the same size passed the
+typed reader. The CLI then compared valid river data with a projected
+mask and reported 213 changes. Changing one byte without updating
+the recorded digest also produced a plausible result.
+
+**After: `23d42bb7c`.** Keep the original dump format. The writer's
+exact filename declares a slot (layer key, binary role and field) and
+a digest of the bytes. The shared diagnostics reader checks both for
+a selected scalar grid after containment and length. Metadata listing
+does not open payloads. Ordinary portable paths still work. A consistent
+name does not authenticate a run.
+
+| Linked CLI comparison | Result |
+| --- | --- |
+| Normal and dense river class | 89 changed cells |
+| Projected mask in the river class slot | Exit 1, no result |
+| Changed bytes under the old name | Exit 1, no result |
+| Same change in an ordinary file or under its correct new name | 1 changed cell in each comparison |
+| Normal and restored river class | 0 changed cells |
+
+The four successful results matched the original command output after
+accounting for different fixture directories. Only the diagnostics
+implementation changed among the six CLI files checked.
+
+For each of the three retained Tiny runs, compare the 124 unsigned byte,
+8 signed 16-bit and 118 float grids directly with the original bytes.
+The independent comparison found 38 of 250 grids changed with density
+and none after restoration. The other 163 layers per run were unsupported,
+not equal. A second grid with identical bytes but a different slot failed
+on all three runs. An unreadable unselected grid did not prevent a
+selected comparison.
+
+All 48 package tests and all 390 uncached local CI tasks passed. The
+383-task check plan and the CI plan matched the approved comparison.
+The six outputs [checked for Studio](#what-water-stats-measures)
+matched across all 351 files. No new public preview was needed.
 
 ### Hosted checkout and preview
 

@@ -1041,6 +1041,15 @@ the run ID or worker generation. Preserve unavailable discovery counts
 through placement metrics. Keep comparison reports separate from
 corrections and safeguards that actually run during generation.
 
+**Reading evidence.** Studio shows [counts per preview layer](workspace-qualification.md#what-water-stats-measures).
+The water rows can share layers, and masks from different steps may
+mark the same tile. Producer labels such as "Engine" refer to the
+adapter used for that run. They do not identify a running game.
+`@civ7/mapgen-viz` owns layer identity. For CLI dumps,
+`@civ7/mapgen-diagnostics` [checks the selected binary](workspace-qualification.md#compare-saved-grids).
+The river contract probe under `packages/swooper-map-realization/test`
+is a test fixture, not a production instrumentation source or a release gate.
+
 Vary only river density on Earthlike Tiny with map/game seeds 1780185340
 and 1780185341, players 0 and 1. Compare the built hosts' river class and
 projected mask for normal, dense and normal again. Require change and
@@ -1133,17 +1142,16 @@ A. Reject a stale A, mixed or duplicate series and a lost log prefix.
 This tests whether B executed, not first-time discovery in a running shell
 or [which game is current](native-execution.md#which-launch-produced-this-map).
 
-**Keep Save stable and Run ephemeral.** The baseline
-[Save](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/mapConfigs/deploy.ts)
-invoked a stable deployment. The daemon passes the saved ID and
-SHA-256 of the serialized bytes to both the build and the installer. A
-[matching plan](habitat-architecture.md#source-and-build-outputs) establishes
-the selected inputs and expected files, not the result of a lost request.
-Do not switch Save to the ephemeral target, silently add catalog membership,
-or let Studio import a realization app. Hold removal of that invocation
-until the stable producer has an approved external invocation and receipt,
-or the product promise changes. Run uses only `mod-swooper-studio-run`;
-it depends on, but must not overwrite, `mod-swooper-maps`.
+**Keep Save stable and Run ephemeral.** An interactive Save renders the
+[complete current catalog](habitat-architecture.md#source-and-build-outputs)
+in memory. Swooper selects the shipped members and one saved extra if
+necessary. The daemon checks the selected revision, reads fresh sources
+and installs the verified tree. [Reinstalling A after B](workspace-qualification.md#reinstall-a-saved-map-without-editing)
+does not require a release build. A standalone catalog build is a separate
+caller, not a prerequisite for Save. Neither a file plan nor a receipt
+from a previous installation proves the current state. Run uses only
+`mod-swooper-studio-run`; it depends on, but must not overwrite,
+`mod-swooper-maps`.
 
 ### One map program, two producers
 

@@ -32,6 +32,12 @@ Its code tree exactly reproduces the [0.39.0 workflow](workspace-qualification.m
 from `3ff5e7a67`. The last commit changes only documentation and decisions.
 Use the original 38 branches for source review, not for submission.
 
+**Local follow-ups.** The [Water stats correction](#6m-read-preview-measurements)
+on `agent-civ7-preview-water` at `967de8b72` and the [saved-grid reader](#6n-check-the-selected-grid)
+on `agent-civ7-grid-integrity` at `23d42bb7c` sit above the unchanged
+proposal. The passive preview serves the verified editor without a daemon.
+The second change did not alter that build.
+
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
 on this revision. Check [package resolution and staging](workspace-qualification.md#package-resolution-and-staging)
@@ -93,6 +99,9 @@ flowchart LR
   Join --> Protect["6g. Protect an intervening Save"]
   Protect --> Pair["6h. Qualify the CLI and SDK together"]
   Pair --> Local["6i. Review the offline workflow against main"]
+  Local --> Reinstall["6L. Reinstall an earlier saved map"]
+  Local --> Water["6m. Read preview measurements"]
+  Water --> Grids["6n. Check the selected grid"]
   Local --> Scope["Decide on the live feature gaps"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
   Checkout --> Inputs["Verify hosted configuration"]
@@ -108,7 +117,7 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local,Checkout proof
+  class Pair,Local,Checkout,Reinstall,Water,Grids proof
   class Scope,Inputs,Review control
   class T,J,G live
 ```
@@ -550,6 +559,27 @@ at `8d0124f33` belongs on main independently of the map changes.
 Keep the unchanged Bun guard and the scoped resource initialization
 together. Trigger checks, deployment configuration and permission to
 submit are separate from the code fix.
+
+### 6L. Reinstall an earlier saved map
+
+**Verified on the proposal.** Studio and Operations [saved A, saved B
+and reinstalled A](workspace-qualification.md#reinstall-a-saved-map-without-editing).
+Open is read-only. Explicit Save can restore the selected installation
+without editing the source. This does not prove which map a game loaded.
+
+### 6m. Read preview measurements
+
+**Verified locally.** [Water stats](workspace-qualification.md#what-water-stats-measures)
+reports each measured layer, including zeros. It claims neither a
+comparison to an absent baseline nor a count of distinct tiles across
+layers. Keep the planning and application jumps independent.
+
+### 6n. Check the selected grid
+
+**Verified locally.** Map Studies and CLI [compared the retained dumps](workspace-qualification.md#compare-saved-grids)
+through the SDK and linked command. Reject a writer-named grid whose
+identity or bytes disagree. A different portable filename does not
+declare those checks. Unsupported layers have no comparison result.
 
 ### 7. Later: close one retained player workflow at a time
 
