@@ -16,7 +16,6 @@ import {
   isPlainObject,
 } from "../../features/configAuthoring/canonicalConfig";
 import {
-  type RunInGameCurrentRelation,
   relationForRunInGameOperation,
   serializeRunInGameInputs,
   snapshotRunInGameInputs,
@@ -30,120 +29,39 @@ import { useRunInGameTerminalToast } from "./useRunInGameTerminalToast";
 import type { StudioOperations } from "./useStudioOperations";
 import type { ToastFn } from "./useToast";
 
-export type UseRunInGameArgs = {
-  /** Current generation seed. */
-  seed: string;
-  /** Stable Civ7 game seed; map rerolls do not modify it. */
-  gameSeed: string;
-  /** Authoring world settings (map size / player count / resources). */
-  worldSettings: WorldSettings;
-  /** The sole complete config authoring value. */
-  canonicalConfig: MapConfigEnvelope;
-  /** Monotonic local revision used only to mark an admitted run as edited since launch. */
+type RunContext = {
   authoringRevision: number;
-  /** Current authoring setup config. */
-  setupConfig: Civ7StudioSetupConfig;
-  setSeed: AuthoringState["setSeed"];
-  setGameSeed: AuthoringState["setGameSeed"];
-  setSetupConfig: AuthoringState["setSetupConfig"];
-  /** Live runtime status (from `useLiveRuntime`) — sync-back gating + suggestions. */
-  liveRuntime: UseLiveRuntimeResult["liveRuntime"];
-  /** Live runtime sync-back suggestion records (from `useLiveRuntime`). */
-  liveRuntimeSuggestions: UseLiveRuntimeResult["liveRuntimeSuggestions"];
-  /** Live run-in-game operation status (owned by `useStudioOperations`). */
-  runInGameOperation: StudioOperations["runInGameOperation"];
-  /** Setter for the run-in-game operation status (owned by `useStudioOperations`). */
-  setRunInGameOperation: StudioOperations["setRunInGameOperation"];
-  /** Synchronous busy flag for run-in-game (busy-gate). */
   runInGameRunning: StudioOperations["runInGameRunning"];
-  /** Synchronous busy flag for save/deploy (busy-gate). */
   saveDeployRunning: StudioOperations["saveDeployRunning"];
-  /** Synchronous busy flag for browser map generation (sync-back busy-gate). */
-  browserRunning: boolean;
-  /** Session-only run-in-game client snapshot (relation source). */
-  runInGameSnapshot: RunState["runInGameSnapshot"];
-  setRunInGameSnapshot: RunState["setRunInGameSnapshot"];
-  /**
-   * Host-owned toast-dedupe ref shared with operation recovery. Request IDs are
-   * unique, so a new launch never resets a terminal notification already observed.
-   */
-  lastRunInGameToastRef: MutableRefObject<string | null>;
-  /** Single-owner error-channel writer (from `useStudioOperations`). */
-  setLocalError: StudioOperations["setLocalError"];
   toast: ToastFn;
 };
 
-export type UseRunInGameResult = {
-  /** Current run-in-game relation (current/stale/unknown) consumed by the Game console. */
-  runInGameCurrentRelation: RunInGameCurrentRelation;
-  /** Launch handler for the current admitted config. */
-  handleRunInGame: () => Promise<void>;
-  /** Sync-back handler — applies only live map-seed, game-seed, and setup suggestions. */
-  syncStudioFromLiveGame: () => void;
-  /** Copies run-in-game diagnostics to the clipboard. */
-  copyRunInGameDiagnostics: () => Promise<void>;
-  /** Whether the current config prevents a Run in Game request. */
-  isRunInGameBlocked: boolean;
+export type RunLaunchArgs = RunContext & {
+  seed: string;
+  gameSeed: string;
+  worldSettings: WorldSettings;
+  canonicalConfig: MapConfigEnvelope;
+  setupConfig: Civ7StudioSetupConfig;
+  setRunInGameOperation: StudioOperations["setRunInGameOperation"];
+  setRunInGameSnapshot: RunState["setRunInGameSnapshot"];
+  setLocalError: StudioOperations["setLocalError"];
 };
 
-type RunInGameLaunchDecision = Readonly<
-  | { kind: "ready"; canonicalConfig: MapConfigEnvelope }
-  | {
-      kind: "blocked";
-      message: string;
-    }
->;
-
-/** Coordinates Run in Game admission, operation state, and live-game sync-back. */
-export function useRunInGame(args: UseRunInGameArgs): UseRunInGameResult {
-  const {
-    seed,
-    gameSeed,
-    worldSettings,
-    canonicalConfig,
-    authoringRevision,
-    setupConfig,
-    setSeed,
-    setGameSeed,
-    setSetupConfig,
-    liveRuntime,
-    liveRuntimeSuggestions,
-    runInGameOperation,
-    setRunInGameOperation,
-    runInGameRunning,
-    saveDeployRunning,
-    browserRunning,
-    runInGameSnapshot,
-    setRunInGameSnapshot,
-    lastRunInGameToastRef,
-    setLocalError,
-    toast,
-  } = args;
-
-  const runInGameLaunchDecision = useMemo<RunInGameLaunchDecision>(() => {
-    const admitted = admitCanonicalConfig(canonicalConfig);
-    if (admitted === undefined) {
-      return { kind: "blocked", message: "Run in Game failed: config is invalid for this recipe." };
-    }
-    return { kind: "ready", canonicalConfig: admitted };
-  }, [canonicalConfig]);
-
-  const runInGameCurrentRelation = useMemo<RunInGameCurrentRelation>(
-    () =>
-      relationForRunInGameOperation({
-        status: runInGameOperation,
-        snapshot: runInGameSnapshot,
-        authoringRevision,
-      }),
-    [authoringRevision, runInGameOperation, runInGameSnapshot]
-  );
-
-  useRunInGameTerminalToast({
-    runInGameOperation,
-    lastRunInGameToastRef,
-    toast,
-  });
-
+/** Submission is separate from observing a run. Studio mounts only the observer. */
+export function useRunInGameLaunch({
+  seed,
+  gameSeed,
+  worldSettings,
+  canonicalConfig,
+  authoringRevision,
+  setupConfig,
+  setRunInGameOperation,
+  runInGameRunning,
+  saveDeployRunning,
+  setRunInGameSnapshot,
+  setLocalError,
+  toast,
+}: RunLaunchArgs) {
   const launchInFlightRef = useRef(false);
 
   const handleRunInGame = useCallback(async () => {
@@ -175,8 +93,9 @@ export function useRunInGame(args: UseRunInGameArgs): UseRunInGameResult {
       toast(message, { variant: "error" });
       return;
     }
-    if (runInGameLaunchDecision.kind === "blocked") {
-      const message = runInGameLaunchDecision.message;
+    const admitted = admitCanonicalConfig(canonicalConfig);
+    if (admitted === undefined) {
+      const message = "Run in Game failed: config is invalid for this recipe.";
       setLocalError(message);
       toast(message, { variant: "error" });
       return;
@@ -186,7 +105,7 @@ export function useRunInGame(args: UseRunInGameArgs): UseRunInGameResult {
     try {
       submitted = snapshotRunInGameInputs({
         authoringRevision,
-        canonicalConfig: runInGameLaunchDecision.canonicalConfig,
+        canonicalConfig: admitted,
         seed,
         gameSeed,
         worldSettings: {
@@ -232,7 +151,7 @@ export function useRunInGame(args: UseRunInGameArgs): UseRunInGameResult {
       launchInFlightRef.current = false;
     }
   }, [
-    runInGameLaunchDecision,
+    canonicalConfig,
     seed,
     gameSeed,
     runInGameRunning,
@@ -248,6 +167,62 @@ export function useRunInGame(args: UseRunInGameArgs): UseRunInGameResult {
     worldSettings.playerCount,
     worldSettings.resources,
   ]);
+
+  return { handleRunInGame };
+}
+
+export type UseRunInGameArgs = RunContext & {
+  setSeed: AuthoringState["setSeed"];
+  setGameSeed: AuthoringState["setGameSeed"];
+  setSetupConfig: AuthoringState["setSetupConfig"];
+  /** Live runtime status (from `useLiveRuntime`) — sync-back gating + suggestions. */
+  liveRuntime: UseLiveRuntimeResult["liveRuntime"];
+  /** Live runtime sync-back suggestion records (from `useLiveRuntime`). */
+  liveRuntimeSuggestions: UseLiveRuntimeResult["liveRuntimeSuggestions"];
+  /** Live run-in-game operation status (owned by `useStudioOperations`). */
+  runInGameOperation: StudioOperations["runInGameOperation"];
+  /** Synchronous busy flag for browser map generation (sync-back busy-gate). */
+  browserRunning: boolean;
+  /** Session-only run-in-game client snapshot (relation source). */
+  runInGameSnapshot: RunState["runInGameSnapshot"];
+  /**
+   * Host-owned toast-dedupe ref shared with operation recovery. Request IDs are
+   * unique, so a new launch never resets a terminal notification already observed.
+   */
+  lastRunInGameToastRef: MutableRefObject<string | null>;
+};
+
+/** Display retained operations and apply explicitly selected live suggestions. */
+export function useRunInGame({
+  authoringRevision,
+  setSeed,
+  setGameSeed,
+  setSetupConfig,
+  liveRuntime,
+  liveRuntimeSuggestions,
+  runInGameOperation,
+  runInGameRunning,
+  saveDeployRunning,
+  browserRunning,
+  runInGameSnapshot,
+  lastRunInGameToastRef,
+  toast,
+}: UseRunInGameArgs) {
+  const runInGameCurrentRelation = useMemo(
+    () =>
+      relationForRunInGameOperation({
+        status: runInGameOperation,
+        snapshot: runInGameSnapshot,
+        authoringRevision,
+      }),
+    [authoringRevision, runInGameOperation, runInGameSnapshot]
+  );
+
+  useRunInGameTerminalToast({
+    runInGameOperation,
+    lastRunInGameToastRef,
+    toast,
+  });
 
   const syncStudioFromLiveGame = useCallback(() => {
     if (liveRuntime.status !== "ok") return;
@@ -374,9 +349,7 @@ export function useRunInGame(args: UseRunInGameArgs): UseRunInGameResult {
 
   return {
     runInGameCurrentRelation,
-    handleRunInGame,
     syncStudioFromLiveGame,
     copyRunInGameDiagnostics,
-    isRunInGameBlocked: runInGameLaunchDecision.kind === "blocked",
   };
 }

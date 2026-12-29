@@ -24,6 +24,33 @@ async function inspect(directory: string, check: (origin: string) => Promise<voi
   }
 }
 
+async function checkGameBar(page: Page) {
+  const chip = 'button[aria-label*="expand game status"]';
+  assert(await page.waitForSelector(chip, { timeout: 15000 }));
+  await page.locator(chip).click();
+  const panel = '[role="dialog"][aria-label="Expanded game status"]';
+  assert(await page.waitForSelector(panel, { timeout: 5000 }));
+  const status = await page.evaluate((selector) => {
+    const dialog = document.querySelector<HTMLElement>(selector);
+    const actions = Array.from(document.querySelectorAll("button"), (button) => [
+      button.textContent?.trim(),
+      button.getAttribute("aria-label"),
+      button.title,
+    ]).flat();
+    return {
+      panel: dialog?.innerText ?? "",
+      launch: actions.find((label) =>
+        /^(?:Play|Run in Game|Run Current|Retry Run)(?:\n|$)|Launches the current config/i.test(
+          label ?? ""
+        )
+      ),
+    };
+  }, panel);
+  assert.equal(status.launch, undefined, "Unexpected Run in Game action");
+  assert.match(status.panel, /Run in Game\s*Unavailable/i);
+  await page.keyPress("Escape");
+}
+
 async function checkStory(page: Page) {
   await inspect("../../packages/mapgen-studio-ui/dist/storybook", async (origin) => {
     await page.goto(`${origin}/iframe.html?id=primitives-switch--with-label&viewMode=story`);
@@ -36,6 +63,14 @@ async function checkStory(page: Page) {
       assert.equal(await toggle.isChecked(), !checked);
     }
     console.log("Storybook: Show grid toggled and restored");
+    await page.goto(`${origin}/iframe.html?id=panels-gameconsole--live-ready&viewMode=story`);
+    assert(
+      await page.waitForSelector('button[aria-label="Disconnect from live game"]', {
+        timeout: 15000,
+      })
+    );
+    await checkGameBar(page);
+    console.log("Storybook: connected Game bar shows Run in Game as unavailable");
   });
 }
 
@@ -215,6 +250,12 @@ async function checkStudio(page: Page) {
       "Displayed preview limits differ from worker evidence"
     );
     await page.keyPress("Escape");
+    await checkGameBar(page);
+    assert.equal(
+      await page.getByRole("button", { name: "Connect to live game", exact: true }).count(),
+      1
+    );
+    console.log("Studio: Run in Game unavailable after preview, live connection remains opt-in");
     await checkRiverDensity(page);
     console.log(
       `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`

@@ -144,7 +144,6 @@ export function StudioShell(props: StudioShellProps) {
 
   const lastRunSnapshot = useRunStore((s) => s.lastRunSnapshot);
   const runInGameSnapshot = useRunStore((s) => s.runInGameSnapshot);
-  const setRunInGameSnapshot = useRunStore((s) => s.setRunInGameSnapshot);
 
   const {
     recipeArtifacts,
@@ -295,36 +294,22 @@ export function StudioShell(props: StudioShellProps) {
 
   const status: GenerationStatus = browserRunning ? "running" : error ? "error" : "ready";
 
-  // Run admission follows save/live setup so the shared operation state is available.
-  const {
-    runInGameCurrentRelation,
-    handleRunInGame,
-    syncStudioFromLiveGame,
-    copyRunInGameDiagnostics,
-    isRunInGameBlocked,
-  } = useRunInGame({
-    seed,
-    gameSeed,
-    worldSettings,
-    canonicalConfig,
-    authoringRevision,
-    setupConfig,
-    setSeed,
-    setGameSeed,
-    setSetupConfig,
-    liveRuntime,
-    liveRuntimeSuggestions,
-    runInGameOperation,
-    setRunInGameOperation,
-    runInGameRunning,
-    saveDeployRunning,
-    browserRunning,
-    runInGameSnapshot,
-    setRunInGameSnapshot,
-    lastRunInGameToastRef,
-    setLocalError,
-    toast,
-  });
+  const { runInGameCurrentRelation, syncStudioFromLiveGame, copyRunInGameDiagnostics } =
+    useRunInGame({
+      authoringRevision,
+      setSeed,
+      setGameSeed,
+      setSetupConfig,
+      liveRuntime,
+      liveRuntimeSuggestions,
+      runInGameOperation,
+      runInGameRunning,
+      saveDeployRunning,
+      browserRunning,
+      runInGameSnapshot,
+      lastRunInGameToastRef,
+      toast,
+    });
 
   const liveGameStudioRelation = useMemo<"current" | "stale" | "unknown">(() => {
     if (liveRuntime.status !== "ok" || liveRuntime.bindingStatus === "unbound-runtime")
@@ -489,13 +474,6 @@ export function StudioShell(props: StudioShellProps) {
           isRunInGameRunning={runInGameRunning}
           runInGameStatus={runDisplay(runInGameOperation)}
           runInGameCurrentRelation={runInGameCurrentRelation}
-          onRunInGame={() => {
-            void handleRunInGame();
-          }}
-          runInGameDisabled={isRunInGameBlocked}
-          runInGameDisabledReason={
-            isRunInGameBlocked ? "The active config is invalid for this recipe." : undefined
-          }
           onCopyRunInGameDiagnostics={copyRunInGameDiagnostics}
           saveDeployStatus={saveProgress}
         />

@@ -67,11 +67,11 @@ const gameConsoleProps = {
   onSyncFromLiveGame: noop,
   onToggleAutoplay: noop,
   onToggleLive: noop,
+  isWatching: true,
   operationControlsDisabled: false,
   isRunInGameRunning: false,
   runInGameStatus: null,
   runInGameCurrentRelation: "current",
-  onRunInGame: noop,
   onCopyRunInGameDiagnostics: noop,
   saveDeployStatus: null,
   liveRuntime: {

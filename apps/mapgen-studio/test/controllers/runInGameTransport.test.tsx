@@ -10,7 +10,7 @@ const request = vi.hoisted(() => {
   return fetch;
 });
 
-import { type UseRunInGameArgs, useRunInGame } from "@/app/hooks/useRunInGame";
+import { type RunLaunchArgs, useRunInGameLaunch } from "@/app/hooks/useRunInGame";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import { DEFAULT_WORLD_SETTINGS } from "@/ui/constants/defaults";
 
@@ -25,23 +25,14 @@ async function launch() {
     canonicalConfig: getRecipeDefaultCanonicalConfig("standard"),
     authoringRevision: 2,
     setupConfig: { gameOptions: {}, mapOptions: {}, playerOptions: [{ playerId: 0, options: {} }] },
-    setSeed: vi.fn(),
-    setGameSeed: vi.fn(),
-    setSetupConfig: vi.fn(),
-    liveRuntime: { status: "idle" },
-    liveRuntimeSuggestions: [],
-    runInGameOperation: null,
     setRunInGameOperation: vi.fn(),
     runInGameRunning: false,
     saveDeployRunning: false,
-    browserRunning: false,
-    runInGameSnapshot: null,
     setRunInGameSnapshot: vi.fn(),
-    lastRunInGameToastRef: { current: null },
     setLocalError: vi.fn(),
     toast: vi.fn(),
-  } satisfies UseRunInGameArgs;
-  const { result } = renderHook(() => useRunInGame(props));
+  } satisfies RunLaunchArgs;
+  const { result } = renderHook(() => useRunInGameLaunch(props));
   await act(async () => result.current.handleRunInGame());
   expect(request).toHaveBeenCalledOnce();
   expect(request.mock.calls[0]?.[0].url).toContain("/rpc/runInGame/start");

@@ -121,6 +121,34 @@ function terminalStatusWithPrivateSentinels(
 }
 
 describe("GameConsole Run in Game status", () => {
+  it("keeps prior diagnostics without offering a launch or retry while connected", () => {
+    const copy = vi.fn();
+    renderConsole({
+      onRunInGame: undefined,
+      isWatching: true,
+      liveRuntime: { status: "ok", turn: 42, autoplayActive: false },
+      runInGameStatus: {
+        phase: "failed",
+        requestId: "previous-run",
+        diagnosticsId: "previous-diagnostics",
+        safeFailureCategory: "runtime-observation",
+        canRetry: true,
+      },
+      onCopyRunInGameDiagnostics: copy,
+    });
+
+    expect(screen.getByRole("button", { name: "Disconnect from live game" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /^(Play|Retry Run|Run Current|Run in Game)\b/ })
+    ).toBeNull();
+    expect(screen.queryByText("Play")).toBeNull();
+    expect(screen.getByText("Unavailable")).toBeTruthy();
+    expect(screen.getByText("previous-run")).toBeTruthy();
+    expect(screen.getByText("runtime-observation")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy Run in Game diagnostics" }));
+    expect(copy).toHaveBeenCalledOnce();
+  });
+
   it("wires the rendered Play control to the Run in Game callback", () => {
     const onRunInGame = vi.fn();
     render(

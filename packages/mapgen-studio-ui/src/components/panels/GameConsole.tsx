@@ -74,8 +74,8 @@ export interface GameConsoleProps {
   runInGameStatus?: RunDisplay | null;
   /** Whether the recorded operation matches the current authored Studio state */
   runInGameCurrentRelation?: RunInGameRelation;
-  /** Callback to launch the current map config in Civ7 */
-  onRunInGame: () => void;
+  /** Omit when the host only displays Run in Game history. */
+  onRunInGame?: () => void;
   /** Whether the current config must be corrected before Run in Game can start. */
   runInGameDisabled?: boolean;
   /** User-facing explanation for a disabled Run in Game action. */
@@ -404,25 +404,22 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
           <TooltipContent>{liveTitle}</TooltipContent>
         </Tooltip>
 
-        {/* The Game CTA mirrors the World console's Run: the one filled action
-          in its bar, same Button size, verb label. Rocket = launch Civ7 (the
-          action leaves the studio — the old external-launch semantic). It
-          rides the same Radix tooltip surface as the other commands (the
-          operation story stays in the accessible name). */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              onClick={onRunInGame}
-              disabled={operationControlsDisabled || runInGameDisabled || runInGameRetryRefused}
-              aria-label={runInGameTitle}
-              className={isRunInGameRunning ? "shrink-0 opacity-70 cursor-wait" : "shrink-0"}
-            >
-              <Rocket className="w-3 h-3" />
-              <span>{isRunInGameRunning ? "Playing..." : "Play"}</span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent className="whitespace-pre-line">{runInGameTitle}</TooltipContent>
-        </Tooltip>
+        {onRunInGame ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                onClick={onRunInGame}
+                disabled={operationControlsDisabled || runInGameDisabled || runInGameRetryRefused}
+                aria-label={runInGameTitle}
+                className={isRunInGameRunning ? "shrink-0 opacity-70 cursor-wait" : "shrink-0"}
+              >
+                <Rocket className="w-3 h-3" />
+                <span>{isRunInGameRunning ? "Playing..." : "Play"}</span>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent className="whitespace-pre-line">{runInGameTitle}</TooltipContent>
+          </Tooltip>
+        ) : null}
 
         {/* The expanded status panel — Radix renders it (portaled) only while
           open, anchored under the chip trigger; the className overrides the
@@ -512,6 +509,9 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className={eyebrowClass}>Run in Game</span>
                 <div className="flex items-center gap-1">
+                  {!onRunInGame ? (
+                    <span className={cn("text-data", textMuted)}>Unavailable</span>
+                  ) : null}
                   {runInGameStatus && onCopyRunInGameDiagnostics ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -565,9 +565,9 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                     </p>
                   ) : null}
                 </>
-              ) : (
+              ) : onRunInGame ? (
                 <span className={cn("text-data", textMuted)}>No run yet</span>
-              )}
+              ) : null}
             </div>
 
             {/* Save & deploy operation */}

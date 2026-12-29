@@ -64,8 +64,10 @@ check and does not verify a live game or use a game profile.
 
 The offline browser check owns short-lived loopback previews and a fresh headless
 Chrome profile. It needs no model key, running game, daemon or dev server.
-It toggles and restores Show grid, then edits and restores the generation
-seed. It runs the built preview, checks that a binary grid reaches the
+It toggles and restores Show grid in Storybook, then edits and restores
+the generation seed in Studio. Both the connected Storybook fixture and
+the offline editor must show Run in Game as unavailable with no launch
+action. The check runs the built preview, verifies that a binary grid reaches the
 editor and waits for the editor to return to Ready. It then compares the
 displayed preview limits with the worker's report. The same shipped worker
 must change both river-class and projected-mask grids for Earthlike Tiny at
@@ -77,20 +79,18 @@ explicit and uncached; it is not a dependency of the ordinary check.
 
 ### Editor and daemon
 
-**Run in Game is unavailable in this version.** Use the browser preview
-to generate a map offline. The [local daemon](../civ7-daemon/src/runtime/composition.ts)
-has no way to verify which map the game loaded. Even with a live connection
-and a Mods directory, it refuses Run before writing a manifest, generating
-files, installing a mod or launching the game. Studio reports “Game controls
-are unavailable” for this refusal.
+Use **Run** in the footer to preview the map offline. Expand the Game bar
+to see **Run in Game** marked **Unavailable**. The
+[local daemon](../civ7-daemon/src/runtime/composition.ts) cannot verify
+which map the game loaded. Even with a live connection and a Mods directory,
+it refuses launch requests before writing a manifest, generating files,
+installing a mod or launching the game.
 
-Studio snapshots the draft before sending Run. Only an accepted response
-links it to a daemon request ID. If the reply is lost, Studio reports an
-unknown outcome. Check the Game bar before starting another run. Studio
-never repeats the request automatically.
-The Game bar reads the current snapshot after the initial handshake and
-each operation invalidation. The clipboard receives only public receipt
-details for a matching diagnostics record.
+If a previous run exists, the expanded Game bar keeps its status, request ID
+and diagnostics accessible. Studio reads the current snapshot after the
+initial handshake and each operation invalidation. It never retries the
+launch. Copying diagnostics includes only public receipt details for a
+matching record.
 
 Use **Connect to live game** in the Game bar to request observations.
 Disconnect to release that subscription and clear suggestions. The passive

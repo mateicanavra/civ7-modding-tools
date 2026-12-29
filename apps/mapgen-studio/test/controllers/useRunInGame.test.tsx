@@ -13,7 +13,12 @@ vi.mock("@/lib/orpc", () => ({
   },
 }));
 
-import { type UseRunInGameArgs, useRunInGame } from "@/app/hooks/useRunInGame";
+import {
+  type RunLaunchArgs,
+  type UseRunInGameArgs,
+  useRunInGame,
+  useRunInGameLaunch,
+} from "@/app/hooks/useRunInGame";
 import { useRunInGameTerminalToast } from "@/app/hooks/useRunInGameTerminalToast";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import { buildLiveRuntimeSuggestionRecords } from "@/features/liveRuntime/model";
@@ -49,7 +54,9 @@ function completedStatus(requestId: string): RunInGameOperationStatus {
   };
 }
 
-function makeArgs(over: Partial<UseRunInGameArgs> = {}): UseRunInGameArgs {
+type FixtureArgs = UseRunInGameArgs & RunLaunchArgs;
+
+function makeArgs(over: Partial<FixtureArgs> = {}): FixtureArgs {
   return {
     seed: "123",
     gameSeed: "456",
@@ -76,12 +83,15 @@ function makeArgs(over: Partial<UseRunInGameArgs> = {}): UseRunInGameArgs {
   };
 }
 
-function setup(over: Partial<UseRunInGameArgs> = {}) {
-  const setRunInGameSnapshot = vi.fn<UseRunInGameArgs["setRunInGameSnapshot"]>();
+function setup(over: Partial<FixtureArgs> = {}) {
+  const setRunInGameSnapshot = vi.fn<FixtureArgs["setRunInGameSnapshot"]>();
   const props = makeArgs({ ...over, setRunInGameSnapshot });
-  const view = renderHook((current: UseRunInGameArgs) => useRunInGame(current), {
-    initialProps: props,
-  });
+  const view = renderHook(
+    (current: FixtureArgs) => ({ ...useRunInGame(current), ...useRunInGameLaunch(current) }),
+    {
+      initialProps: props,
+    }
+  );
   return { ...view, props, setRunInGameSnapshot };
 }
 
@@ -323,7 +333,7 @@ describe("useRunInGame config handoff", () => {
     const response = deferred<RunInGameOperationStatus>();
     const toastStamp = { current: null as string | null };
     let operation: RunInGameOperationStatus | null = null;
-    const setRunInGameOperation: UseRunInGameArgs["setRunInGameOperation"] = (update) => {
+    const setRunInGameOperation: FixtureArgs["setRunInGameOperation"] = (update) => {
       operation = typeof update === "function" ? update(operation) : update;
     };
     runRpc.mockReturnValue(response.promise);

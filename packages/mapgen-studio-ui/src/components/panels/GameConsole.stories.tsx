@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 /**
  * Adapted from `.design-sync/previews/GameConsole.tsx`. The live-Civ7 command
- * cluster (live status chip + autoplay / live connection / Run-in-Game controls) as
+ * cluster (live status chip + autoplay / live connection / Run in Game history) as
  * composed into the header's Game bar. Tooltips come from the global decorator's
  * `TooltipProvider`.
  */
@@ -18,8 +18,6 @@ type Story = StoryObj<typeof meta>;
 
 const noop = () => {};
 
-// Shared GameConsole props common to both stories; each story differs only by
-// `liveRuntime` (present vs absent) supplied in its own `args`.
 const base = {
   liveGameStudioRelation: "current",
   onSyncFromLiveGame: noop,
@@ -29,7 +27,6 @@ const base = {
   isRunInGameRunning: false,
   runInGameStatus: null,
   runInGameCurrentRelation: "current",
-  onRunInGame: noop,
   onCopyRunInGameDiagnostics: noop,
   saveDeployStatus: null,
 } satisfies Omit<GameConsoleProps, "liveRuntime">;
@@ -51,6 +48,7 @@ function Bar({ children }: { children: ReactNode }) {
 export const LiveReady: Story = {
   args: {
     ...base,
+    isWatching: true,
     // `seed` is numeric on GameConsoleLiveRuntime (the preview's string was a
     // loose mock); corrected to the real type here.
     liveRuntime: {

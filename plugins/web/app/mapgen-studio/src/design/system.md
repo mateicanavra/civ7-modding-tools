@@ -190,7 +190,7 @@ v4's `@layer utilities`, zeroing every padding/margin utility app-wide. Decision
   FORM constant in `rjsfTemplates.tsx`.
 - **Footer = two consoles.** A centered **Studio console** (status, last run,
   seed, reroll, auto-run, Run) and a right-docked, named **Game console**
-  (live Civ7 status/sync, autoplay, Run in Game + status, save-deploy chip).
+  (live Civ7 status/sync, autoplay, Run in Game status, save-deploy chip).
   Studio↔game relation chips (Current/Stale/Previous, stale sync ring) live on
   the Game console; studio dirty state stays on the Studio console.
 - **Explore toolbar groups by target:** VIEW (camera fit, edges overlay) and
@@ -211,11 +211,8 @@ Decisions (see `docs/projects/mapgen-studio-redesign/pass-4-design-fixes.md`):
 - **Icon-only contract for consoles:** secondary repeated-use actions in dense
   consoles are icon-only and MUST carry `aria-label` + `title` + Tooltip.
   Primary CTAs (Run, Save & Deploy) and disclosures (Setup) keep labels.
-  Console glyphs: autoplay start `FastForward` / stop `Square`; Run in Game
-  `SquareArrowOutUpRight` (launches the external app); Explore `Binoculars`
-  (tile visibility). `Eye` stays reserved for layer-visibility toggles.
-  *(Glyph assignments superseded by the Z-wave registry v3 below; the
-  icon-only contract itself is unchanged.)*
+  See the Z-wave registry below for current console glyphs. `Eye` stays
+  reserved for layer visibility toggles.
 - **Config objects collapse:** every config object renders a per-object header
   row (chevron + title + trailing action zone — future home of object-local
   Reset/Show-JSON); collapsed by default, manual expand; optional sticky
@@ -318,14 +315,14 @@ Decisions (see `openspec/changes/mapgen-studio-dag-tab/design.md`):
   as drift. The game-setup dropdowns may never silently supersede a selected
   saved config.
 
-## Z-wave amendment (2026-06-12, user-grounded): Game bar v3 — one status, one popup, launch CTA
+## Z-wave amendment (2026-06-12, user-grounded): Game bar v3 — one status, one popup
 
 Rearranges the Game bar (supersedes the Pass-4/5 console glyph registry and
 the trailing-disclosure placement; keeps the icon-only contract + zoning):
 
 - **Bar order:** `Gamepad2` Game · │ · Config select + Modified pill +
   **gear** (`Settings`, icon-only Button) · │ · signal chip · autoplay ·
-  explore · **Play** CTA. The game-setup disclosure rides the CONFIG cluster
+  live connection. The game-setup disclosure rides the CONFIG cluster
   (the setup it opens is exactly what drifts a saved config); open state =
   `ring-1 ring-ring border-primary text-primary` (the footer auto-run idiom).
 - **ONE status, held by the signal chip.** The chip's dot folds live runtime
@@ -341,12 +338,10 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   status (`RotateCw`), copy diagnostics (**`Bug`** — it's the debug action).
 - **Console glyph registry (v3):** autoplay idle = composed glyph (one
   `Play` triangle inside the clockwise `RotateCw` loop — "keep playing
-  forward"); stop `Square` unchanged. Explore = **`ScanEye`** (reveal/vision
-  without the toy binoculars; bare `Eye` stays reserved for layer-visibility
-  toggles). Run in Game = labeled **`Play`** CTA, filled primary, SAME
-  Button size as the World console's Run (the two bars mirror: World "Run"
-  authors the map, Game "Play" launches it) with a **`Rocket`** glyph —
-  launch-the-external-app semantics, replacing `SquareArrowOutUpRight`.
+  forward"). Stop uses `Square`. Connect and disconnect use `Plug` and `Unplug`.
+- In expanded status, **Run in Game** shows **Unavailable** alongside any
+  prior run and its diagnostics. Connecting to the game leaves launch and
+  retry unavailable. The footer’s **Run** generates a browser preview.
   `SlidersHorizontal` retired from the header (gear owns setup).
 
 ## P7 amendment (2026-06-12, user-grounded): config explorer v2 — flat nested accordion + responsive chip + Water proof + Custom precedence
