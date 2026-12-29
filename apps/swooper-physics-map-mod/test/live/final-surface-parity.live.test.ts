@@ -110,7 +110,9 @@ export function parseFinalSurfaceParityArgs(argv: string[]): FinalSurfaceParityA
     }
     const [option] = key.split("=", 1);
     if (option === "--request-id" || option === "--diagnostics-id") {
-      throw new Error(`${option} is retired. Supply --evidence-file and --manifest for offline replay.`);
+      throw new Error(
+        `${option} is retired. Supply --evidence-file and --manifest for offline replay.`
+      );
     }
     if (seen.has(key)) throw new Error("Duplicate option: " + key);
     seen.add(key);

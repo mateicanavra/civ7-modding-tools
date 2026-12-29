@@ -113,7 +113,10 @@ test("a lost Run reply cannot credit A's log to game B or replay the launch on r
   expect(await replacement.runInGame.status({ requestId })).toEqual(receipt);
   expect(await replacement.runInGame.cancel({ requestId })).toEqual(receipt);
   const detail = await replacement.runInGame.diagnostics({ diagnosticsId });
-  expect(detail.ok && detail.diagnostics.sections).toEqual({ operation: receipt, dispatch: "sent" });
+  expect(detail.ok && detail.diagnostics.sections).toEqual({
+    operation: receipt,
+    dispatch: "sent",
+  });
   expect(JSON.stringify(detail)).not.toContain(gameB.sourceSnapshotId);
   expect(JSON.stringify(detail)).not.toContain(gameB.snapshotHash);
   expect(disk.get(key)).toEqual(aged);

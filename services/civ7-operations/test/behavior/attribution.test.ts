@@ -69,7 +69,11 @@ for (const side of ["localModScript", "deployedModScript"] as const) {
     if (!content) throw new Error("Expected script content");
     m[field] = { ...content, path: "another-script" };
   });
-  for (const id of ["run-request-id", "run-canonical-config-digest", "run-launch-envelope-digest"]) {
+  for (const id of [
+    "run-request-id",
+    "run-canonical-config-digest",
+    "run-launch-envelope-digest",
+  ]) {
     for (const fault of ["absent", "false", "wrong value", "contradictory duplicate"]) {
       rejectBeforeLaunch([side, id, fault].join(" "), (m) => {
         const content = m[field];

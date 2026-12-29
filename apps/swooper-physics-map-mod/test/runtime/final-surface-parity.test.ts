@@ -107,7 +107,11 @@ afterAll(async () => {
 
 describe("Standard final-surface parity command", () => {
   test("requires both explicit local artifacts", () => {
-    for (const args of [[], ["--manifest", "manifest.json"], ["--evidence-file", "snapshot.json"]]) {
+    for (const args of [
+      [],
+      ["--manifest", "manifest.json"],
+      ["--evidence-file", "snapshot.json"],
+    ]) {
       expect(() => parseFinalSurfaceParityArgs(args)).toThrow("--evidence-file and --manifest");
     }
     expect(() => parseFinalSurfaceParityArgs(["--studio-url", "http://example.invalid"])).toThrow(
