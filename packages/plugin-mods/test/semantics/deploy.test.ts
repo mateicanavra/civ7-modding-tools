@@ -75,6 +75,120 @@ function installGenerated() {
 }
 
 describe("Installation.deployFiles", () => {
+  test("refuses source drift during staging before touching the installed directory", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    const owner = acquire();
+    const source = join(inputDir, "mod.xml");
+    const original = fs.readFileSync(source);
+    const previous = fs.statSync(target).ino;
+    const assertFresh = vi.fn(() => {
+      if (!fs.readFileSync(source).equals(original)) throw new Error("Source changed");
+      return undefined;
+    });
+    vi.mocked(fs.writeFileSync).mockImplementationOnce((...args) => {
+      actual.writeFileSync(...args);
+      actual.writeFileSync(source, "changed");
+    });
+    expect(() => owner.deployFiles({ modId, files, assertFresh })).toThrow("Source changed");
+    expect(assertFresh).toHaveBeenCalledTimes(1);
+    expect(fs.renameSync).not.toHaveBeenCalled();
+    expect(fs.statSync(target).ino).toBe(previous);
+    expect(fs.readFileSync(source, "utf8")).toBe("changed");
+    owner.release();
+    expectPrevious();
+  });
+
+  test("checks once under the busy claim without exposing the installer", () => {
+    const owner = acquire();
+    const assertFresh = vi.fn(() => {
+      owner.assertOwned();
+      expect(() => owner.release()).toThrow(/busy/);
+      expect(() => owner.deployFiles({ modId, files })).toThrow(/busy/);
+      expect(fs.renameSync).not.toHaveBeenCalled();
+      return undefined;
+    });
+    expect(owner.deployFiles({ modId, files, assertFresh }).filesCopied).toBe(files.length);
+    expect(assertFresh.mock.calls).toEqual([[]]);
+    expect(assertFresh.mock.contexts).toEqual([undefined]);
+    owner.release();
+  });
+
+  test.each(["resolved", "rejected", "false"])("refuses a %s result from untyped code", (kind) => {
+    const owner = acquire();
+    const assertFresh = () => {
+      if (kind === "false") return false;
+      return kind === "resolved" ? Promise.resolve() : Promise.reject(new Error("late"));
+    };
+    // @ts-expect-error Exercise the runtime boundary for callers without type checking.
+    expect(() => owner.deployFiles({ modId, files, assertFresh })).toThrow(/synchronously/);
+    expect(fs.renameSync).not.toHaveBeenCalled();
+    owner.release();
+    expectPrevious();
+  });
+
+  test("rechecks staged bytes after the final source read", () => {
+    const owner = acquire();
+    function assertFresh(): undefined {
+      const stage = fs.readdirSync(root).find((name) => name.startsWith(`.civ7-${modId}-`));
+      if (!stage) throw new Error("Missing stage");
+      fs.writeFileSync(join(root, stage, "incoming", "maps", "a.js"), "β");
+    }
+    expect(() => owner.deployFiles({ modId, files, assertFresh })).toThrow(/expected files/);
+    expect(fs.renameSync).not.toHaveBeenCalled();
+    owner.release();
+    expectPrevious();
+  });
+
+  test("refuses claim loss during the source read before moving the old install", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    const owner = acquire();
+    const lock = fs.readdirSync(root).find((name) => name.endsWith(".lock"));
+    if (!lock) throw new Error("Missing installation lock.");
+    const lockPath = join(root, lock);
+    function assertFresh(): undefined {
+      actual.renameSync(lockPath, join(root, "displaced"));
+      fs.mkdirSync(lockPath);
+    }
+    expect(() => owner.deployFiles({ modId, files, assertFresh })).toThrow(/ownership changed/);
+    expect(() => owner.release()).toThrow(/ownership changed/);
+    expect(fs.renameSync).not.toHaveBeenCalled();
+    expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+  });
+
+  test("rechecks the selected Mods alias after the source read", () => {
+    const alias = join(root, "alias");
+    fs.symlinkSync(modsDir, alias, "dir");
+    const owner = tryAcquireInstallation(alias);
+    if (!owner) throw new Error("Missing installation claim.");
+    function assertFresh(): undefined {
+      fs.unlinkSync(alias);
+      fs.symlinkSync(inputDir, alias, "dir");
+    }
+    expect(() => owner.deployFiles({ modId, files, assertFresh })).toThrow(
+      /Mods directory changed/
+    );
+    expect(fs.renameSync).not.toHaveBeenCalled();
+    expect(fs.existsSync(join(inputDir, modId))).toBe(false);
+    owner.release();
+    fs.unlinkSync(alias);
+    expectPrevious();
+  });
+
+  test("restores on failed promotion without consulting the owner again", async () => {
+    const actual = await vi.importActual<typeof fs>("node:fs");
+    const owner = acquire();
+    const assertFresh = vi.fn(() => undefined);
+    vi.mocked(fs.renameSync)
+      .mockImplementationOnce(actual.renameSync)
+      .mockImplementationOnce(() => {
+        throw new Error("promotion failed");
+      });
+    expect(() => owner.deployFiles({ modId, files, assertFresh })).toThrow("promotion failed");
+    expect(assertFresh).toHaveBeenCalledTimes(1);
+    owner.release();
+    expectPrevious();
+  });
+
   test("writes one private snapshot under the same synchronous claim", async () => {
     const actual = await vi.importActual<typeof fs>("node:fs");
     const owner = acquire();
@@ -172,7 +286,9 @@ describe("Installation.deployFiles", () => {
       actual.renameSync(join(root, lock), join(root, "displaced"));
       fs.mkdirSync(join(root, lock));
     });
-    expect(() => owner.deployFiles({ modId, files })).toThrow(/ownership changed/);
+    const assertFresh = vi.fn(() => undefined);
+    expect(() => owner.deployFiles({ modId, files, assertFresh })).toThrow(/ownership changed/);
+    expect(assertFresh).not.toHaveBeenCalled();
     expect(() => owner.release()).toThrow(/ownership changed/);
     expect(fs.renameSync).not.toHaveBeenCalled();
     expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");

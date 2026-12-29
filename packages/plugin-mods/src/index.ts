@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { isPromise } from "node:util/types";
 import { type ModFile, planModInstallation } from "@civ7/mod-install";
 import { copyDirectoryRecursive, ensureDirectory } from "@civ7/plugin-files";
 import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
@@ -138,7 +139,15 @@ function resolveDestination(dir: string): string {
   return path.join(fs.realpathSync.native(current), path.relative(current, absolute));
 }
 
-type GeneratedInput = Readonly<{ modId: string; files: GeneratedFilePlan["files"] }>;
+type GeneratedInput = Readonly<{
+  modId: string;
+  files: GeneratedFilePlan["files"];
+  /**
+   * Synchronously reread the owner's inputs once after staging. Throw on drift.
+   * The installation claim cannot exclude external edits after this last read.
+   */
+  assertFresh?: () => undefined;
+}>;
 
 export interface Installation {
   /** Confirm the original claim and Mods destination after an asynchronous readback. */
@@ -271,7 +280,7 @@ function directoryInput(options: Omit<DeployOptions, "modsDir">) {
   return { inputDir, source, plan };
 }
 
-function generatedInput({ modId, files }: GeneratedInput) {
+function generatedInput({ modId, files, assertFresh }: GeneratedInput) {
   // Admit exactly the bytes we will write, including a private copy of mutable views.
   const snapshot = Array.from(files, ({ relativePath, content }) => ({
     path: relativePath,
@@ -284,7 +293,7 @@ function generatedInput({ modId, files }: GeneratedInput) {
       sha256: createHash("sha256").update(bytes).digest("hex"),
     })),
   });
-  return { snapshot, plan };
+  return { snapshot, plan, assertFresh };
 }
 
 function prepareDeployment(
@@ -354,6 +363,19 @@ function replaceMod(
     }
     // Individual writes cannot prove the final staged tree.
     const { filesCopied } = plan.verifyStaged(inventory(incoming, true));
+    if ("snapshot" in input && input.assertFresh !== undefined) {
+      verifyDestination();
+      // Invoke unbound so the owner receives neither the snapshot nor the plan.
+      const { assertFresh } = input;
+      const result: unknown = assertFresh();
+      if (result !== undefined) {
+        // An untyped caller may return a rejected promise. Refuse synchronously either way.
+        if (isPromise(result)) void result.catch(() => undefined);
+        throw new TypeError("assertFresh must synchronously return undefined.");
+      }
+      // The first inventory predates the owner's read. Verify the bytes we will promote.
+      plan.verifyStaged(inventory(incoming, true));
+    }
     verifyDestination();
     const current = fs.lstatSync(target, { throwIfNoEntry: false });
     if (

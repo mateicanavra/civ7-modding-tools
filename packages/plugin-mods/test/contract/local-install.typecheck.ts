@@ -24,6 +24,13 @@ if (claim) {
   // @ts-expect-error Only the claimed destination may be deployed to.
   claim.deploy({ inputDir, modId: "example", modsDir });
   const generated: DeployResult = claim.deployFiles({ modId: "example", files });
+  claim.deployFiles({ modId: "example", files, assertFresh: () => undefined });
+  // @ts-expect-error A Promise cannot authorize synchronous promotion.
+  claim.deployFiles({ modId: "example", files, assertFresh: async () => undefined });
+  // @ts-expect-error The owner gets no staging capability.
+  claim.deployFiles({ modId: "example", files, assertFresh: (path: string) => undefined });
+  // @ts-expect-error Only generated inputs have a freshness check.
+  claim.deploy({ modId: "example", inputDir, assertFresh: () => undefined });
   // @ts-expect-error Generated files share the original destination.
   claim.deployFiles({ modId: "example", files, modsDir });
   // @ts-expect-error The installation derives its own inventory from the supplied bytes.
