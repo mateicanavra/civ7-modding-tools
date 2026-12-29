@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
+import { readFile, symlink } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
@@ -11,7 +12,9 @@ const code = await readFile(
   new URL("../../../civ7-controller-mod/dist/mod/ui/game.js", import.meta.url),
   "utf8"
 );
-const bin = fileURLToPath(new URL("../../bin/run.js", import.meta.url));
+const home = process.cwd();
+const bin = join(home, "civ7");
+await symlink(fileURLToPath(new URL("../../bin/run.js", import.meta.url)), bin);
 const blocking = { owner: 0, id: 11, type: 10 };
 const unitId = { owner: 0, id: 7, type: 26 };
 let nativeUnitId = unitId;
@@ -75,24 +78,32 @@ const context = createContext({
     },
   },
 });
-const script = new SourceTextModule(code, { context });
-await script.link((specifier) => {
-  assert.equal(specifier, "/core/ui/context-manager/context-manager.js");
-  return new SyntheticModule(
-    ["ContextManager"],
-    function () {
-      this.setExport("ContextManager", { isGameActive: () => gameActive });
-    },
-    { context }
-  );
-});
-await script.evaluate();
-const enter = context.Civ7ControllerV1 as (request: unknown) => Promise<unknown>;
-assert.equal(typeof enter, "function");
+async function loadGame() {
+  const script = new SourceTextModule(code, { context });
+  await script.link((specifier) => {
+    assert.equal(specifier, "/core/ui/context-manager/context-manager.js");
+    return new SyntheticModule(
+      ["ContextManager"],
+      function () {
+        this.setExport("ContextManager", { isGameActive: () => gameActive });
+      },
+      { context }
+    );
+  });
+  await script.evaluate();
+  assert.equal(typeof context.Civ7ControllerV1, "function");
+}
+await loadGame();
 
 const operations: string[] = [];
 let readRequestId: string | undefined;
-let replaceOnNextMapRead = false;
+let replaceBefore:
+  | "game.turnObserve"
+  | "game.mapVisibility"
+  | "game.mapGrid"
+  | "game.unitPath"
+  | undefined;
+let discoveredBoot: string | undefined;
 let alterGridReply: ((serialized: string) => string) | undefined;
 const sockets = new Set<Socket>();
 let connections = 0;
@@ -131,26 +142,28 @@ async function serve(socket: Socket) {
           request.operation === "game.mapGrid" ||
           request.operation === "game.unitPath";
         if (mapRead) readRequestId = request.requestId;
-        if (mapRead && replaceOnNextMapRead) {
-          replaceOnNextMapRead = false;
-          const { version, requestId, realm, operation, expectedBoot } = request;
-          assert.ok(expectedBoot && expectedBoot !== "replacement");
-          parts.push(
-            JSON.stringify({
-              version,
-              requestId,
-              realm,
-              operation,
-              boot: "replacement",
-              result: { kind: "replaced" },
-            })
-          );
-        } else {
-          const reply = JSON.stringify(await enter(request));
-          parts.push(
-            request.operation === "game.mapGrid" && alterGridReply ? alterGridReply(reply) : reply
-          );
+        assert.equal(request.realm, "game");
+        if (mapRead || request.operation === "game.turnObserve") {
+          assert.ok(discoveredBoot);
+          assert.equal(request.expectedBoot, discoveredBoot);
         }
+        const replace = replaceBefore === request.operation;
+        if (replace) {
+          // Replace only the App UI document. Keep the socket, player and turn fixed.
+          replaceBefore = undefined;
+          context.document = { ...context.document };
+          await loadGame();
+        }
+        const result = await context.Civ7ControllerV1(request);
+        if (request.operation === "instance.ping") discoveredBoot = result.boot;
+        if (replace) {
+          assert.notEqual(result.boot, request.expectedBoot);
+          assert.equal(result.result.kind, "replaced");
+        }
+        const reply = JSON.stringify(result);
+        parts.push(
+          request.operation === "game.mapGrid" && alterGridReply ? alterGridReply(reply) : reply
+        );
       }
       const payload = Buffer.from(parts.join("\0") + "\0");
       const frame = Buffer.alloc(payload.length + 8);
@@ -172,11 +185,11 @@ await once(server, "listening");
 const address = server.address();
 assert(address && typeof address !== "string");
 const port = String(address.port);
-const home = process.cwd();
 
 async function invoke(argv: string[], expected: boolean | number = true, host = "127.0.0.1") {
   operations.length = 0;
   readRequestId = undefined;
+  discoveredBoot = undefined;
   const child = spawn(bin, argv, {
     timeout: 15000,
     env: {
@@ -210,6 +223,10 @@ async function invoke(argv: string[], expected: boolean | number = true, host = 
     [argv.join(" "), status, stdout, stderr].join("\n")
   );
   assert.equal(sockets.size, 0, "Tuner socket outlived CLI finalization");
+  if (argv[2] === "grid" && (expected === 0 || expected === 1)) {
+    assert.equal(stderr, "");
+    assert.match(stdout, /^[^\r\n]+\n$/);
+  }
   return stdout;
 }
 const visibility = ["game", "map", "visibility", "--json"];
@@ -220,7 +237,9 @@ async function readMap(
   argv: string[],
   expected: 0 | 1
 ) {
+  const before = connections;
   const output = JSON.parse(await invoke(argv, expected));
+  assert.equal(connections, before + 1);
   assert.deepEqual(operations, ["instance.ping", "game.turnObserve", operation]);
   assert.ok(readRequestId);
   assert.equal(output.result.requestId, readRequestId);
@@ -232,6 +251,8 @@ async function readMap(
     });
   } else {
     assert.equal(output.result.status, "confirmed");
+    assert.equal(output.result.value.target.realm, "game");
+    assert.equal(output.result.value.target.boot, discoveredBoot);
   }
   return output.result.value;
 }
@@ -244,9 +265,25 @@ function readGrid(bounds: string, expected: 0 | 1) {
   return readMap("game.mapGrid", [...grid, "--bounds", bounds], expected);
 }
 
-async function checkGrid(target: unknown) {
-  const { VISIBLE, REVEALED, HIDDEN } = context.RevealedStates;
-  const original = context.GameplayMap;
+const states = { VISIBLE: 0, REVEALED: 7, HIDDEN: 3 };
+const playerIds = { NO_PLAYER: -1, OBSERVER_ID: 99 };
+
+async function checkGrid() {
+  await invoke([...grid, "--help"]);
+  assert.equal(await invoke(grid, 2), "");
+  await invoke([...grid, "--bounds", "1,5"], false);
+  await invoke([...grid, "--bounds", "0,0,27,19"], false);
+  await invoke([...grid, "--bounds", "1,5,1,1", "--include-hidden"], false);
+  assert.equal(connections, 0, "grid usage errors must stay disconnected");
+
+  context.RevealedStates = states;
+  context.PlayerIds = playerIds;
+  const { VISIBLE, REVEALED, HIDDEN } = states;
+  // A fixed player zero would pass the other CLI reads.
+  const viewer = 7;
+  context.GameContext = { ...gameContext, localPlayerID: viewer, localObserverID: viewer };
+  context.Players = { isParticipant: (id: number) => id === viewer };
+  const samples: number[][] = [];
   const details: [string, number, number][] = [];
   const terrainType = "TERRAIN_COAST";
   const biomeType = "BIOME_MARINE";
@@ -259,8 +296,10 @@ async function checkGrid(target: unknown) {
   context.GameplayMap = {
     getGridWidth: () => 32,
     getGridHeight: () => 16,
-    getRevealedState: (player: number, x: number, y: number) =>
-      player === 0 && y === 5 ? sight[x - 1] : undefined,
+    getRevealedState(player: number, x: number, y: number) {
+      samples.push([player, x, y]);
+      return player === viewer && y === 5 ? sight[x - 1] : undefined;
+    },
     getTerrainType(x: number, y: number) {
       details.push(["terrain", x, y]);
       afterTerrain?.();
@@ -279,11 +318,36 @@ async function checkGrid(target: unknown) {
     biomeType,
   });
   const hidden = { x: 3, y: 5, visibility: "hidden" };
-  const one = await readGrid("1,5,1,1", 0);
+  // A replacement during identification prevents even a grid envelope. After identification
+  // the envelope arrives, but the new Controller must refuse it before the first plot read.
+  const cell = "1,5,1,1";
+  replaceBefore = "game.turnObserve";
+  const stale = JSON.parse(await invoke([...grid, "--bounds", cell], 1));
+  assert.equal(replaceBefore, undefined);
+  assert.deepEqual(operations, ["instance.ping", "game.turnObserve"]);
+  assert.deepEqual(stale, {
+    ok: false,
+    result: {
+      source: "cli",
+      status: "not-dispatched",
+      reason: "Cannot identify the local player on the verified target.",
+    },
+  });
+  replaceBefore = "game.mapGrid";
+  await readGrid(cell, 1);
+  assert.equal(replaceBefore, undefined);
+  const oldBoot = discoveredBoot;
+  assert.deepEqual(samples, []);
+  assert.deepEqual(details, []);
+
+  const one = await readGrid(cell, 0);
+  assert.notEqual(one.target.boot, oldBoot);
+  assert.ok(samples.length > 0);
+  for (const sample of samples) assert.deepEqual(sample, [viewer, 1, 5]);
   assert.deepEqual(one, {
-    target,
-    playerId: 0,
-    observerId: 0,
+    target: { realm: "game", boot: discoveredBoot, epoch: 1 },
+    playerId: viewer,
+    observerId: viewer,
     turn: 41,
     mapSize: { width: 32, height: 16 },
     bounds: { x: 1, y: 5, width: 1, height: 1 },
@@ -330,7 +394,13 @@ async function checkGrid(target: unknown) {
   afterTerrain = undefined;
 
   // Corrupt an otherwise valid reply after the emitted Controller has produced it.
-  for (const fault of ["missing plot", "extra hidden details", "cut JSON"]) {
+  for (const fault of [
+    "wrong boot",
+    "wrong viewer",
+    "missing plot",
+    "extra hidden details",
+    "cut JSON",
+  ]) {
     let injected = false;
     alterGridReply = (serialized) => {
       const reply = JSON.parse(serialized);
@@ -339,7 +409,10 @@ async function checkGrid(target: unknown) {
       assert.equal(plots[0].visibility, "hidden");
       injected = true;
       if (fault === "cut JSON") return serialized.slice(0, -1);
-      if (fault === "missing plot") plots.pop();
+      if (fault === "wrong boot") reply.boot = oldBoot;
+      else if (fault === "wrong viewer")
+        Object.assign(reply.result.evidence, { playerId: 1, observerId: 1 });
+      else if (fault === "missing plot") plots.pop();
       else plots[0].terrainType = terrainType;
       return JSON.stringify(reply);
     };
@@ -373,12 +446,9 @@ async function checkGrid(target: unknown) {
       biomeType: `BIOME_${i}`.padEnd(128, "_"),
     }))
   );
-  alterGridReply = undefined;
-  context.GameplayMap = original;
-  delete context.GameInfo;
 }
 
-try {
+async function checkSession() {
   await invoke(["--help"]);
   await invoke(["--version"]);
   await invoke(["game", "exec"], false);
@@ -386,10 +456,6 @@ try {
   await invoke([...visibility, "--bounds", "0,0,27,19"], false);
   await invoke([...visibility, "--bounds", "1,5,1,1", "--player-id", "0"], false);
   await invoke([...visibility, "--bounds", "1,5,1,1", "--explore"], false);
-  await invoke([...grid, "--help"]);
-  await invoke([...grid, "--bounds", "1,5"], false);
-  await invoke([...grid, "--bounds", "0,0,27,19"], false);
-  await invoke([...grid, "--bounds", "1,5,1,1", "--include-hidden"], false);
   await invoke([...preview, "--destination", "1,5"], false);
   await invoke(
     [...preview, "--unit-id", JSON.stringify(unitId), "--destination", "1,5", "--send"],
@@ -420,7 +486,7 @@ try {
   // The same listener advertises both states even when the game is inactive.
   const health = ["game", "health", "--json"];
   const probeTurn = [...health, "--tuner"];
-  const endpoint = { host: "127.0.0.1", port: address.port };
+  const endpoint = { host: "127.0.0.1", port: Number(port) };
   const tunerStates = [
     { id: "65535", name: "App UI" },
     { id: "1", name: "Tuner" },
@@ -531,10 +597,9 @@ try {
   assert.deepEqual(sibling.view.unitId, unitId);
   const viewer = Object.assign(gameContext, { localObserverID: 0 });
   const reads: number[][] = [];
-  const states = { VISIBLE: 0, REVEALED: 7, HIDDEN: 3 };
   Object.assign(context, {
     Players: { isParticipant: (player: number) => player === 0 },
-    PlayerIds: { NO_PLAYER: -1, OBSERVER_ID: 99 },
+    PlayerIds: playerIds,
     RevealedStates: states,
     GameplayMap: {
       getGridWidth: () => 9,
@@ -548,10 +613,12 @@ try {
     },
   });
   // The game changed after identification. Only a new CLI invocation may sample again.
-  replaceOnNextMapRead = true;
+  replaceBefore = "game.mapVisibility";
   await readVisibility(unitBounds, 1);
-  assert.equal(replaceOnNextMapRead, false);
+  assert.equal(replaceBefore, undefined);
   assert.deepEqual(reads, []);
+  const target = JSON.parse(await invoke(statusArgs)).status.target;
+  assert.notEqual(target.boot, status.status.target.boot);
   // Change only the reported position between calls. Both coordinates are visible.
   const readyArgs = ["game", "play", "unit", "ready", "--json"];
   const beforeMove = JSON.parse(await invoke(readyArgs)).view;
@@ -562,7 +629,7 @@ try {
   unitLocation = { x: 8, y: 5 };
   const single = await readVisibility([saved.x, saved.y, 1, 1].join(","), 0);
   assert.deepEqual(single, {
-    target: status.status.target,
+    target,
     playerId: 0,
     observerId: 0,
     turn: 41,
@@ -597,7 +664,6 @@ try {
   viewer.localObserverID = 0;
   await readVisibility("8,5,2,1", 1);
   assert.deepEqual(reads, []);
-  await checkGrid(status.status.target);
 
   // Use only the ID from the earlier read. The current origin is across the map edge.
   const pathArgs = [
@@ -637,7 +703,7 @@ try {
     [0, 5, 1, 5],
   ]);
   assert.deepEqual(path, {
-    target: status.status.target,
+    target,
     playerId: 0,
     observerId: 0,
     turn: 41,
@@ -659,9 +725,9 @@ try {
   nativeUnitId = { ...unitId, type: 2 };
   await readMap("game.unitPath", pathArgs, 1);
   nativeUnitId = unitId;
-  replaceOnNextMapRead = true;
+  replaceBefore = "game.unitPath";
   await readMap("game.unitPath", pathArgs, 1);
-  assert.equal(replaceOnNextMapRead, false);
+  assert.equal(replaceBefore, undefined);
   assert.equal(
     paths.length,
     3,
@@ -726,7 +792,13 @@ try {
   assert.deepEqual(observations[1].nextDecision.target, cityId);
   assert.deepEqual(observations[1].readyCity.cityId, cityId);
   assert.equal(operations.filter((x) => x === "instance.ping").length, 2);
+}
 
+try {
+  const scenario = process.argv[2];
+  if (scenario === "grid") await checkGrid();
+  else if (scenario === "session") await checkSession();
+  else assert.fail("Expected a grid or session fixture");
   assert.equal(nativeActions, 0);
 } finally {
   for (const socket of sockets) socket.destroy();

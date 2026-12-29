@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
@@ -120,20 +120,36 @@ function setup() {
   };
 }
 
-test("registered scripts expose one versioned entry per document without host services", async () => {
+test("the emitted mod registers both UI bundles unconditionally in their own realms", async () => {
   const xml = await readFile(new URL("civ7-controller.modinfo", artifacts), "utf8");
-  const groups = Array.from(
-    xml
-      .replace(/>\s+</g, "><")
-      .matchAll(
-        /<ActionGroup [^>]*scope="([^"]+)"[^>]*>\s*<Actions><UIScripts><Item>([^<]+)<\/Item><\/UIScripts><\/Actions>\s*<\/ActionGroup>/g
-      ),
-    (m) => [m[1], m[2]]
+  // Direct module evaluation bypasses both the loader criterion and the action type.
+  const compact = (text: string) => text.trim().replace(/>\s+</g, "><");
+  const registration = xml
+    .slice(xml.indexOf("<Mod "))
+    .replace(/<Properties>[\s\S]*?<\/Properties>/, "");
+  assert.equal(
+    compact(registration),
+    compact(`
+    <Mod id="civ7-controller" version="1" xmlns="ModInfo">
+      <ActionCriteria>
+        <Criteria id="always"><AlwaysMet></AlwaysMet></Criteria>
+      </ActionCriteria>
+      <ActionGroups>
+        <ActionGroup id="civ7-controller-shell" scope="shell" criteria="always">
+          <Actions><UIScripts><Item>ui/shell.js</Item></UIScripts></Actions>
+        </ActionGroup>
+        <ActionGroup id="civ7-controller-game" scope="game" criteria="always">
+          <Actions><UIScripts><Item>ui/game.js</Item></UIScripts></Actions>
+        </ActionGroup>
+      </ActionGroups>
+    </Mod>`)
   );
-  assert.deepEqual(groups, [
-    ["shell", "ui/shell.js"],
-    ["game", "ui/game.js"],
-  ]);
+  // Opening a path alone can hide a case mismatch on a case-insensitive filesystem.
+  assert.deepEqual((await readdir(artifacts)).sort(), ["civ7-controller.modinfo", "ui"]);
+  assert.deepEqual((await readdir(new URL("ui/", artifacts))).sort(), ["game.js", "shell.js"]);
+});
+
+test("registered scripts expose one versioned entry per document without host services", async () => {
   const fixture = setup();
   const shell = await fixture.load("shell");
   const fixtureShell = JSON.parse(JSON.stringify(await shell({ ...ping, realm: "shell" })));
