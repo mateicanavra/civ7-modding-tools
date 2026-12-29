@@ -1,6 +1,8 @@
 # Civ 7 migration: restart goals
 
-**Next: [review the offline workflow against main](#6i-review-the-offline-workflow-against-main).**
+**Local only: [the offline workflow against main](#6i-review-the-offline-workflow-against-main).**
+Review what authors gain and which live capabilities they lose before
+requesting submission. Do not treat a local check as a hosted result.
 The live Controller read passed and the director restored the original
 profile. [Selection passed on fixtures](workspace-qualification.md#selection-and-studio-at-e7658ac54).
 The [installed draft](workspace-qualification.md#catalog-and-temporary-map-installation)
@@ -25,9 +27,10 @@ If they differ, reconcile the differences with the owner first. Never
 regenerate an approval from the candidate. Do not substitute a temporary
 owner for a paused steward.
 
-**Current offline candidate: `3ff5e7a67`.** [Habitat 0.39.0](workspace-qualification.md#habitat-0390-on-the-author-workflow)
-passed on the two-editor workflow. The preserved evidence below
-distinguishes earlier proofs from that result.
+**Review branch: `agent-civ7-author-workflow` at `1458fe03b`.**
+Its code tree exactly reproduces the [0.39.0 workflow](workspace-qualification.md#habitat-0390-on-the-author-workflow)
+from `3ff5e7a67`. The last commit changes only documentation and decisions.
+Use the original 38 branches for source review, not for submission.
 
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
@@ -90,6 +93,10 @@ flowchart LR
   Join --> Protect["6g. Protect an intervening Save"]
   Protect --> Pair["6h. Qualify the CLI and SDK together"]
   Pair --> Local["6i. Review the offline workflow against main"]
+  Local --> Scope["Decide on the live feature gaps"]
+  Local --> Inputs["Verify CI inputs and hosted deployment settings"]
+  Scope --> Review["Request approval before submission"]
+  Inputs --> Review
   T --> G["Prove Run in Game with approval"]
   J --> G
   classDef control fill:#244e83,color:#fff,stroke:#82bafa
@@ -100,7 +107,8 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local control
+  class Pair,Local proof
+  class Scope,Inputs,Review control
   class T,J,G live
 ```
 
@@ -509,19 +517,30 @@ Run remains unavailable.
 
 ### 6i. Review the offline workflow against main
 
-**Director and Delivery.** Prepare one local branch directly on
-`ac8b3dde4` with two review points: the complete two-editor workflow
-and the matched Habitat upgrade. Compare the full trees, including
-file modes and resource pins, with `873716dd0` and `3ff5e7a67`.
-Keep the original review branches and the mapping back to owner commits.
-Do not land the intermediate writer by itself. Operations requires
-`startingCopy` at `67d5584d4` but Studio supplies it only at `cebcef0bf`.
+**Prepared locally, not submitted.** Director and Delivery verified
+the [proposal](workspace-qualification.md#offline-proposal-against-main)
+on `ac8b3dde4`. Review the complete workflow first, then the matched
+Habitat upgrade. Operations requires `startingCopy` at `67d5584d4`, but
+Studio supplies it only at `cebcef0bf`. Do not land the intermediate
+writer or replay the original stack.
 
-Review the difference from main as a product change. The [CLI comparison](habitat-migration-design.md#cli-comparison)
-identifies live features that the offline map path does not replace.
-Keep those losses visible when requesting a decision. A local branch
-does not authorize submission, publishing, hosted configuration changes
-or another game session.
+Two questions remain independent of authoring correctness:
+
+1. **Product scope.** The [CLI comparison](habitat-migration-design.md#cli-comparison)
+   accounts for 96 legacy commands. Forty-seven remain selected, 48
+   have gaps and `game:exec` is retired. The new operation read does
+   not restore those gaps. Authors can inspect a saved map offline but
+   cannot repeat a live camera audit, confirm native starts or automate
+   a verified restart. Decide whether to accept that scope before
+   replacing main. For any required outcome, test its real caller.
+2. **Delivery.** Check the [actual triggers](workspace-qualification.md#hosted-checkout-and-preview)
+   and the service's selected config. Preserve the external policy
+   approval and pinned game resources. Do not enable a workflow,
+   publish, submit or merge without authorization.
+
+Keep the verified offline preview available. A new game trial needs
+a [discriminating observation](native-execution.md#which-launch-produced-this-map)
+and separate approval. Do not repeat a same-seed start for more logs.
 
 ### 7. Later: close one retained player workflow at a time
 

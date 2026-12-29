@@ -999,6 +999,67 @@ inventories matched the earlier build and remained unchanged through
 CI (351 files). The static preview served all 78 distributable files
 byte for byte. Neither a hosted check nor a new game trial ran.
 
+### Offline proposal against main
+
+`agent-civ7-author-workflow` is one local Graphite branch on
+`ac8b3dde4`. The director and Delivery verified both complete code
+trees, their parents, file modes and gitlinks. The publication unit is
+the whole workflow. Use the 38 [original branches](migration-resumption.md#integration-boundaries)
+and their 46 commits for inspection, not as a landing sequence.
+
+| Revision | Review | Independent comparison |
+| --- | --- | --- |
+| `5626ac2b1` | Studio, daemon, CLI, tools and services, including both sides of Current Save | Identical to `873716dd0`. |
+| `1744f8b95` | Habitat CLI and SDK together | Identical to `3ff5e7a67`; the delta matches the reviewed 16-file platform change. |
+| `1458fe03b` | Product, system and architecture guides, packet, decisions | Fourteen files from `57dfd3c27` and `1b7ed5dce`; no product changes. |
+
+On the proposal checkout, compare each of the first two revisions with
+its source using `git diff --exit-code <source> <revision>` and compare
+the tree IDs with `git rev-parse '<revision>^{tree}'`. Check the last
+commit separately. Preserve game resources at `9cca6c652` and the optional
+Effect reference at `3f0ccc047`. A different base or code tree needs a
+new comparison.
+
+The fresh checkout used the pinned resources and a frozen Bun install.
+All 383 pre-push tasks executed uncached. The browser verified the
+4,536-byte grid, changed and restored the same two river layers, and
+kept Run in Game unavailable. Studio and the CLI confirmed a single named
+Save across restart in isolation. The [two-author trial](#habitat-0390-on-the-author-workflow)
+was on the matching code tree, not a second live trial.
+
+The independent policy caller ran all 390 local CI tasks uncached.
+The hook and CI task sets, dependency order and policy coverage
+matched the [previous build](#habitat-0390-on-the-author-workflow).
+All 351 files across six outputs matched after the hook, browser test,
+shared workflow and CI. The preview still served the 78 public files
+from `3ff5e7a67` byte for byte. It does not host the Local API.
+
+### Hosted checkout and preview
+
+**Observed 2026-12-29, not an instruction to activate anything.** The
+GitHub workflow states differ from the events in the checked-in YAML.
+Recheck both before requesting approval.
+
+- CI and Railway Preview were manually disabled. The active preview
+  reconciler can delete stale or misdirected previews on same-repository
+  PR events, including draft open and close, when authorized. It does
+  not create a new preview. A draft is not a no-effects test.
+- At `ac8b3dde4` and `1458fe03b`, CI would check out both submodules.
+  Delivery replayed the Bun-only guard against the pinned file lists.
+  Only the Effect reference contains `pnpm-lock.yaml` and
+  `pnpm-workspace.yaml`. That checkout fails before installation.
+  Checking just Civ sources and resources passes, but introducing
+  an app lockfile still fails. This was a local check of the guard,
+  not a GitHub run. Initialize the [game snapshot](../../process/resources-submodule.md)
+  explicitly; [Effect source](../../process/effect-source-submodule.md)
+  is for source research, not an application dependency.
+- The tracked publisher targets SDK tags and manual dispatch, not a
+  push to main. No tracked workflow publishes a map on merge. This
+  does not rule out Railway's own deployment trigger. Verify the
+  selected branch, repository root, watches and config path
+  `apps/mapgen-studio/src/railway.json` in Railway before promotion.
+  The static editor does not provide a daemon or game access.
+
 ### Proving the graph can fail
 
 On `632c6341b`, the cold pre-push hook executed all 374 tasks without

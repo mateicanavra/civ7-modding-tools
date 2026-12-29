@@ -1,10 +1,10 @@
 # Civ7 Capability Realization Workstream
 
-**Status:** Offline authoring accepted at `632c6341b`. Catalog and
-temporary draft installation verified in isolation at `b8e0e64b2`.
-[Run refusal and recovery](workspace-qualification.md#run-receipts-and-offline-replay)
-verified against controlled observations at `16c3a4157`.
-The live Controller read passed. Run in Game remains unavailable.
+**Status:** [Offline map authoring proposal](migration-resumption.md#6i-review-the-offline-workflow-against-main)
+at `1458fe03b`, local only. Main stays at `ac8b3dde4`. Review the
+[remaining CLI gaps](habitat-migration-design.md#cli-comparison) and
+[hosted configuration](workspace-qualification.md#hosted-checkout-and-preview)
+before submission. Run in Game remains unavailable.
 **Updated:** 2026-12-29
 **Owner:** Civ 7 migration director
 
@@ -27,7 +27,8 @@ a receipt, installed mod or game. [Direct installation](workspace-qualification.
 at `39d3bccca` kept the release separate. [Two authors](workspace-qualification.md#two-editors-one-map)
 at `873716dd0` kept both versions without overwriting each other.
 The [matched 0.39.0 pair](workspace-qualification.md#habitat-0390-on-the-author-workflow)
-at `3ff5e7a67` passed on that workflow. Next, [review the complete offline change against main](migration-resumption.md#6i-review-the-offline-workflow-against-main).
+at `3ff5e7a67` passed on that workflow. The [local proposal](workspace-qualification.md#offline-proposal-against-main)
+preserves that exact code and the earlier [refusal of ambiguous launches](workspace-qualification.md#run-receipts-and-offline-replay).
 Before enabling Run, establish [which launch produced this map](native-execution.md#which-launch-produced-this-map).
 Gameplay-only decisions do not gate the map pipeline.
 
