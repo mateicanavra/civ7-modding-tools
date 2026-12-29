@@ -18,6 +18,7 @@ import {
   getRecipeDefaultCanonicalConfig,
   replaceCanonicalConfig,
 } from "@/features/configAuthoring/canonicalConfig";
+import type { MapConfigSaveDeployStatus } from "@/features/mapConfigSave/status";
 import { STUDIO_AUTHORING_STATE_KEY } from "@/features/studioState/persistence";
 import type { StudioEvent, StudioOperationsCurrent } from "@/lib/orpc";
 import { getRecipeArtifacts } from "@/recipes/catalog";
@@ -43,7 +44,7 @@ it("renders a declared refusal without adding a daemon row or exposing transport
             beforeWrite: true,
             requestId: (await req.json()).json.requestId,
             safeFailureCategory: "ownership",
-            recoveryActions: ["retry-status"],
+            recoveryActions: [],
           },
         },
       },
@@ -82,7 +83,7 @@ it("renders a declared refusal without adding a daemon row or exposing transport
   expect(result.current.ops.saveDeployRunning).toBe(false);
   expect(adopt).not.toHaveBeenCalled();
   expect(toast).toHaveBeenCalledExactlyOnceWith(
-    "Save/Deploy is blocked by another Studio operation.",
+    "Studio could not confirm exclusive access to this installation.",
     { variant: "error" }
   );
   unmount();
@@ -362,7 +363,7 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
   }
 );
 
-it.each(["edit", "import"])(
+it.each(["edit", "import", "edit before deployment failure"])(
   "protects a same-ID %s when Save As settles before the next render",
   async (change) => {
     const submitted = getRecipeDefaultCanonicalConfig("standard");
@@ -409,21 +410,43 @@ it.each(["edit", "import"])(
     expect(start.canonicalConfig.config).toEqual(submitted.config);
     const { requestId: sentId, ...expected } = start;
     expect(sentId).toBe(requestId);
-    fetchRpc.mockResolvedValueOnce(Response.json({ json: completeStatus(requestId) }));
+    const receipt: MapConfigSaveDeployStatus =
+      change === "edit before deployment failure"
+        ? {
+            requestId,
+            ok: false,
+            status: "failed",
+            phase: "failed",
+            safeFailureCategory: "deployment",
+            saved: false,
+            recoveryActions: ["inspect-deploy-output"],
+          }
+        : completeStatus(requestId);
+    fetchRpc.mockResolvedValueOnce(Response.json({ json: receipt }));
     await act(async () => {
       if (change === "import") result.current.editor.installCanonicalConfig(next);
       else result.current.editor.setCanonicalConfig(next);
       result.current.ops.setSaveDeployOperation(active);
       result.current.save.reconcileSaveDeploy({
         ...current,
-        saveDeploy: { active, recent: [completeStatus(requestId)] },
+        saveDeploy: { active, recent: [receipt] },
       });
       await saving;
     });
     expect(result.current.ops.saveDeployOperation).toEqual(active);
     expect(result.current.ops.pendingSaveId).toBeNull();
     const { canonicalConfig, baselineConfig } = result.current.editor;
-    expect(canonicalConfig.id).toBe(change === "import" ? next.id : "river-trial");
+    if (receipt.status === "failed") {
+      expect(canonicalConfig).toBe(next);
+      expect(baselineConfig).toBe(submitted.config);
+      expect(toast).toHaveBeenLastCalledWith(
+        "Config not saved. Deployment status unknown. Check the deployment output and installed files before saving again.",
+        { variant: "error" }
+      );
+      expect(toast).not.toHaveBeenCalledWith(expect.any(String), { variant: "success" });
+    } else {
+      expect(canonicalConfig.id).toBe(change === "import" ? next.id : "river-trial");
+    }
     expect(baselineConfig).toEqual(change === "import" ? next.config : submitted.config);
     expect(canonicalConfig.config).toEqual(next.config);
     expect(fetchRpc).toHaveBeenCalledTimes(2);

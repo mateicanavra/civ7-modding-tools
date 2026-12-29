@@ -122,13 +122,18 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
             : status.saved
               ? "Config saved"
               : "Config not saved";
+        // Restoring the source cannot tell us which files the installer copied.
         const deployed =
           status.deployed === undefined
-            ? "deployment status unknown"
+            ? "Deployment status unknown"
             : status.deployed
-              ? "deployed"
-              : "not deployed";
-        toast(`${saved}; ${deployed}. Check the result before saving again.`, { variant: "error" });
+              ? "Deployed"
+              : "Not deployed";
+        const guidance =
+          status.deployed === undefined && status.recoveryActions.includes("inspect-deploy-output")
+            ? "Check the deployment output and installed files before saving again."
+            : "Check the result before saving again.";
+        toast(`${saved}. ${deployed}. ${guidance}`, { variant: "error" });
         return;
       }
       if (!status.saved || !status.deployed) {

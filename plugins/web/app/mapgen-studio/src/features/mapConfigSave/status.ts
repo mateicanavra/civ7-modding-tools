@@ -24,7 +24,7 @@ export function saveDeployFailureMessage(category: SaveDeploySafeFailureCategory
     case "request-validation":
       return "Save/Deploy request could not be accepted.";
     case "ownership":
-      return "Save/Deploy is blocked by another Studio operation.";
+      return "Studio could not confirm exclusive access to this installation.";
     case "dependency-unavailable":
       return "Save/Deploy dependency is unavailable.";
     case "config-exists":
