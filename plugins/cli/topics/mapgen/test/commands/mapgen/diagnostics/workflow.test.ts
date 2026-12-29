@@ -113,19 +113,62 @@ describe.sequential("MapGen diagnostic command workflow", () => {
     expect(messages).toEqual([]);
   });
 
-  test("diff proves an exact run is identical to itself", async () => {
+  async function diffAgainst(otherDir: string, ...filter: string[]) {
     messages.length = 0;
-    await run(MapgenDiagnosticsDiff(diagnostics), [runDir, runDir, "--prefix", "foundation."]);
-    const comparison = JSON.parse(messages.at(-1) ?? "null") as {
-      diffs: Array<{ hammingDistance?: number; maxAbsDiff?: number }>;
-      unmatched: { left: unknown[]; right: unknown[] };
-    };
-    expect(comparison.diffs.length).toBeGreaterThan(0);
+    await run(MapgenDiagnosticsDiff(diagnostics), [runDir, otherDir, ...filter]);
+    expect(messages).toHaveLength(1);
+    const comparison: files.PathVizRunDiff = JSON.parse(messages[0]);
     expect(comparison.unmatched).toEqual({ left: [], right: [] });
-    expect(
-      comparison.diffs.every(
-        (diff) => (diff.hammingDistance ?? 0) === 0 && (diff.maxAbsDiff ?? 0) === 0
-      )
-    ).toBe(true);
+    return comparison.diffs;
+  }
+
+  test("diff finds no changes in comparable foundation grids of the same run", async () => {
+    const diffs = await diffAgainst(runDir, "--prefix", "foundation.");
+    let compared = 0;
+    for (const row of diffs) {
+      expect(row.dataTypeKey).toMatch(/^foundation\./);
+      if (row.outcome === "unsupported") {
+        expect(["non-grid", "scalar-format"]).toContain(row.reason);
+        continue;
+      }
+      if (row.outcome !== "integer-comparison" && row.outcome !== "f32-comparison") {
+        throw new Error(`Unexpected self-diff outcome for ${row.layerKey}: ${row.outcome}`);
+      }
+      expect(row.hamming).toBe(0);
+      expect(row.hammingPct).toBe(0);
+      if (row.outcome === "f32-comparison") {
+        expect(row.nonFiniteMismatchCount).toBe(0);
+        expect(row.maxAbsDiff).toBeNull();
+      }
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(0);
+  });
+
+  test("diff detects one changed plate boundary cell by data type", async () => {
+    const dataTypeKey = "foundation.plates.tileBoundaryType";
+    const manifest = files.readPathVizManifest(runDir);
+    const layer = files.pickLatestGridLayer(manifest, { dataTypeKey });
+    const { values } = files.readU8Grid(runDir, layer);
+    values[0] = values[0] === 0 ? 1 : 0;
+
+    const changed = mkdtempSync(join(outputRoot, "changed-"));
+    const field = { format: "u8", data: { kind: "path", path: "changed.bin" } };
+    writeFileSync(join(changed, field.data.path), values);
+    writeFileSync(
+      join(changed, "manifest.json"),
+      JSON.stringify({ ...manifest, runId: "changed", layers: [{ ...layer, field }] })
+    );
+
+    const diffs = await diffAgainst(changed, "--data-type-key", dataTypeKey);
+    expect(diffs).toHaveLength(1);
+    expect(diffs[0]).toMatchObject({
+      layerKey: layer.layerKey,
+      dataTypeKey,
+      outcome: "integer-comparison",
+      format: "u8",
+      hamming: 1,
+      hammingPct: 1 / values.length,
+    });
   });
 });
