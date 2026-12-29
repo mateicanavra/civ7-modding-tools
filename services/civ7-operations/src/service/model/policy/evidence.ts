@@ -104,10 +104,12 @@ export async function observe(
   if (
     !civSetup ||
     civSetup.mapScript !== installed.materialization.mapScript ||
+    civSetup.matchingRowCount !== 1 ||
+    !Number.isSafeInteger(civSetup.rowCount) ||
+    civSetup.rowCount < 1 ||
     civSetup.mapSize !== worldSettings.mapSize ||
     civSetup.mapSeed !== seed ||
     civSetup.gameSeed !== gameSeed ||
-    civSetup.rowCount <= 0 ||
     (worldSettings.playerCount !== undefined && civSetup.playerCount !== worldSettings.playerCount)
   )
     unresolvedLinks.push("civSetup");

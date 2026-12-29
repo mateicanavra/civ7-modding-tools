@@ -98,6 +98,61 @@ test("signed string seeds and portable snapshots round trip through independentl
     "release",
   ]);
 });
+
+for (const [scenario, total, matches, valid] of [
+  ["one match among five", 5, 1, true],
+  ["one unrelated row", 1, 0, false],
+  ["duplicate matching rows", 5, 2, false],
+  ["unique wrong selection", 5, 1, false],
+  ["count unavailable", 5, null, false],
+  ["legacy total only", 4, undefined, false],
+  ["contradictory total", 0, 1, false],
+] as const) {
+  test("Run setup checks exact installed Maps.File and selection: " + scenario, async () => {
+    const { host, client, calls, disk, boot } = fixture();
+    const prepare = host.observation.prepare;
+    host.observation.prepare = async (request) => {
+      const session = await prepare(request);
+      return {
+        ...session,
+        async readSetup() {
+          const setup = await session.readSetup();
+          if (!setup) throw new Error("Expected setup");
+          const sample = {
+            ...setup,
+            mapScript:
+              scenario === "unique wrong selection" ? setup.mapScript + ".bak" : setup.mapScript,
+            rowCount: total,
+            matchingRowCount: matches ?? null,
+          };
+          if (matches === undefined) Reflect.deleteProperty(sample, "matchingRowCount");
+          return sample;
+        },
+      };
+    };
+    const { requestId, diagnosticsId } = await client.runInGame.start(run);
+    const receipt = await until(
+      () => client.runInGame.status({ requestId }),
+      (r) => r.status !== "running"
+    );
+    if (valid) expect(receipt.status).toBe("completed");
+    else expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+    expect(receipt.recoveryActions).toEqual(valid ? [] : ["copy-diagnostics", "retry-status"]);
+    expect(await boot()().runInGame.status({ requestId })).toEqual(receipt);
+    expect(calls.filter((c) => c === "launch")).toHaveLength(1);
+    const record = disk.get("run-in-game/" + requestId);
+    if (!record) throw new Error("Missing terminal record");
+    const { authorship } = JSON.parse(record.content).sections;
+    expect(authorship.status).toBe(valid ? "complete" : "unresolved");
+    expect(authorship.unresolvedLinks).toEqual(valid ? [] : ["civSetup"]);
+    expect(authorship.civSetup.matchingRowCount).toBe(matches);
+    expect(authorship.civSetup.rowCount).toBe(total);
+    expect(JSON.stringify(await client.runInGame.diagnostics({ diagnosticsId }))).not.toContain(
+      "matchingRowCount"
+    );
+  });
+}
+
 test("an unavailable native surface refuses before writing any artifacts", async () => {
   const { host, boot, calls, disk } = fixture();
   const client = boot({ ...host, observation: null })();

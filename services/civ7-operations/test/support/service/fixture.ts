@@ -226,6 +226,7 @@ export function fixture() {
                 mapSeed: 43,
                 gameSeed: 47,
                 rowCount: 4,
+                matchingRowCount: 1,
               };
             },
             async readRuntime() {

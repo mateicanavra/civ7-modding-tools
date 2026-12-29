@@ -88,12 +88,19 @@ type OperationRecords = {
 };
 
 type Complete = Extract<RunInGameExactAuthorshipEvidence, { status: "complete" }>;
+type ObservedSetup = Complete["civSetup"] & {
+  // rowCount is the raw total. In the same sample, count effective Maps.File
+  // rows exactly equal to the selected mapScript before deduplication.
+  // Null means unavailable. This observation cannot authorize a launch.
+  readonly matchingRowCount: number | null;
+};
+
 export interface RunObservation {
   // Read-only preflight, including fresh log baseline. All setup writes belong
   // to launch. Only a proven zero-write refusal may return refused.
   prepare(request: SetupRequest): Promise<{
     launch(): Promise<"sent" | "refused" | "indeterminate">;
-    readSetup(): Promise<Complete["civSetup"] | null>;
+    readSetup(): Promise<ObservedSetup | null>;
     readRuntime(): Promise<Complete["runtime"] | null>;
     readFreshLog(): Promise<Complete["log"] | null>;
   }>;
