@@ -1,6 +1,6 @@
 # Civ 7 workspace qualification
 
-**Shipping and replacement are distinct.** Shipping at `ac8b3dde4`
+**Shipping and replacement are distinct.** The shipping baseline
 uses Node 26.15.1, Bun 1.5.0, Nx 24.2.1 and Habitat CLI and SDK 0.38.0.
 Its policy checks do not qualify the new product. The isolated migration
 started at `a1418d209` with Habitat CLI 0.5.5. Previous versions below
@@ -1318,6 +1318,29 @@ changes. The 108-file private index `pipeline-6t.sha256` covers the
 producer, consumers, graph changes and browser checks. This proves neither
 the live game's behavior nor a hosted deployment.
 
+### Reopening a draft after reload
+
+At `df91c889d` the built Studio used an isolated browser and the existing
+daemon with temporary source and Mods directories. In the previous build
+an edit from 28 to 29 plates became its own starting copy after reload.
+That rejected an unchanged source and could recreate a deleted one.
+
+| After reopening the edited draft | Required result | Observed |
+| --- | --- | --- |
+| Original project file still has 28 plates | Compare against 28, not 29 | One Current request saved and installed 29. |
+| Only metadata changed, or the file was deleted | Preserve draft and refuse replacement | One request, no installation or source write. |
+| Earlier snapshot or damaged opening copy | Keep edits, export and Save As; deny Current | No writes across two reloads. Explicitly reopening a source restored Current. |
+| Static host | Editing, Pipeline and preview stay local | No RPC or game connection. |
+
+The browser stores one draft per origin, not a history or proof of the
+original project. The writer compares content, not revisions. In a
+separate interrupted Save As, reloading while the daemon was still
+deploying left the former map selected and marked saved. There was no
+automatic second write, but a later explicit Current changed the former
+map. **Open defect:** retain the submitted intent separately from the
+draft. Do not adopt an outcome or resubmit on reload. Prove recovery or
+a safe unknown result before allowing an ambiguous overwrite.
+
 ### Hosted checkout and preview
 
 **Observed 2026-12-29, not an instruction to activate anything.** The
@@ -1346,8 +1369,9 @@ Recheck both before requesting approval.
 
 ### CI resource checkout
 
-`agent-civ7-ci-resources` at `8d0124f33` is a separate local child
-of `ac8b3dde4`. It changes only `.github/workflows/ci.yml`. The
+[PR #2397](https://github.com/mateicanavra/civ7-modding-tools/pull/2397)
+landed on `4e7b394d7` with the exact tree tested at `8d0124f33`.
+It changed only `.github/workflows/ci.yml`. The
 checkout uses the action's default, then the unchanged Bun guard runs
 on Civ sources. Before installation, the existing
 `scripts/civ7-resources/init-submodule.sh` fetches only the pinned game
@@ -1361,11 +1385,12 @@ preserved. The remote advertised that same main revision. Effect
 remained uninitialized. The frozen install on macOS passed with Husky
 disabled for that install. This checks the inputs, not runner access.
 
-Compare `git merge-tree --write-tree 1458fe03b 8d0124f33` against
-`1458fe03b`: only the workflow differs. Neither branch has absorbed
-the other. Keep the proposal's independent CI result separate from
-this workflow-only check. Recheck the actual landing base and
-approval before enabling or submitting anything.
+A fresh checkout initialized the pinned resources from the public remote
+without Effect. The frozen install, 237 uncached local CI tasks and 190
+pre-push tasks passed. This did not enable hosted CI. The independent
+[preview reconciler](https://github.com/mateicanavra/civ7-modding-tools/actions/runs/52595680014)
+stopped at startup with zero jobs. Do not count that as preview cleanup
+or a check of the changed workflow.
 
 ### Proving the graph can fail
 

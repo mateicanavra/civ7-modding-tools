@@ -1,22 +1,16 @@
 # Civ7 Capability Realization Workstream
 
-**Status:** [Offline map authoring proposal](migration-resumption.md#6i-review-the-offline-workflow-against-main)
-at `1458fe03b`, with [Water stats](migration-resumption.md#6m-read-preview-measurements)
-at `967de8b72`, [grid comparisons](migration-resumption.md#6n-check-the-selected-grid)
-at `23d42bb7c`, and [dump delivery](migration-resumption.md#6o-deliver-the-requested-dump)
-at `cea1509ae`. The [0.40.0 service upgrade](migration-resumption.md#6p-qualify-the-service-upgrade)
-at `fecc3fe8e` preserves that workflow. [Studio import](migration-resumption.md#6q-protect-a-newer-draft)
-at `e57b43972` protects newer edits. [Managed Play clients](migration-resumption.md#6r-limit-managed-play-callers)
-at `e5973a84e` separate independent map reads from shared autoplay.
-[Studio hosting](migration-resumption.md#6s-distinguish-the-host-from-the-daemon)
-at `9bf8be917` keeps static editing local and recovers project choices
-when an attached daemon starts late.
-[Pipeline](workspace-qualification.md#bundled-pipeline) at `d55bdf7d9`
-loads the bundled recipe graph on demand in either host.
-Local only. Main stays at `ac8b3dde4`. Review the
-[remaining CLI gaps](habitat-migration-design.md#cli-comparison) and
-[hosted configuration](workspace-qualification.md#hosted-checkout-and-preview)
-before submission. Run in Game remains unavailable.
+**Start with the [delivery sequence](migration-resumption.md#integration-order).**
+Main carries the [resource checkout fix](workspace-qualification.md#ci-resource-checkout).
+The Habitat replacement is local. It lets authors preview the shipped
+recipe, open a project source, save under the writer's guard and inspect the
+result from the CLI. [Reload](workspace-qualification.md#reopening-a-draft-after-reload)
+preserves the starting document, not a pending Save receipt.
+
+Do not enable Run in Game on generation evidence. Resolve the mid-Save
+reload case, the [live and CLI scope](migration-resumption.md#6i-review-the-offline-workflow-against-main)
+and [deployment configuration](workspace-qualification.md#hosted-checkout-and-preview)
+before promoting the replacement.
 **Updated:** 2026-12-29
 **Owner:** Civ 7 migration director
 
@@ -44,9 +38,9 @@ preserves that exact code and the earlier [refusal of ambiguous launches](worksp
 Before enabling Run, establish [which launch produced this map](native-execution.md#which-launch-produced-this-map).
 Gameplay-only decisions do not gate the map pipeline.
 
-The maintained packet is on `codex/civ7-project-memory`, not shipping
-main. The private director handoff, **Civ-7-Migration-Restart.md**,
-indexes the local evidence, branch snapshot and recovery inputs.
+The maintained packet travels with the migration. The private director
+handoff, **Civ-7-Migration-Restart.md**, indexes the local evidence,
+branch snapshots and recovery inputs.
 
 Use the [architecture](habitat-architecture.md), [file-level design](habitat-migration-design.md)
 and [qualification record](workspace-qualification.md) for current owners,

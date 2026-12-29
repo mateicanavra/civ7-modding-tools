@@ -14,7 +14,7 @@ Do not compose both.
 
 ## Where the implementation stands
 
-Shipping at `ac8b3dde4` uses resources 1.5.1.38 and Habitat 0.38.0.
+The shipping baseline uses resources 1.5.1.38 and Habitat 0.38.0.
 The comparison build at `812f13336` retains resources 1.5.0.43 and Habitat
 0.37.1. The [integration stack](migration-resumption.md#integration-boundaries)
 uses the shipping resources (`9cca6c652`). The [local proposal](workspace-qualification.md#habitat-0400-on-the-author-workflow)
@@ -911,10 +911,17 @@ flowchart LR
 **Save to current** compares the complete starting document, including
 metadata, with the source protected by the writer. Compare admitted
 values, not JSON key order. A project file opened or saved in this
-editor must still exist. Bundled, imported and restored drafts can create
-their first file. None can replace a different version. The browser
-keeps the starting copy through edits. A confirmed Save advances it to
-the submitted version, not to any later edits.
+editor must still exist, including after an ordinary reload. Only an
+explicitly standalone draft (new, bundled or imported) can create its
+first file with Current. An unknown origin is not a new document.
+Keep the starting copy independent of edits; a confirmed Save advances
+it to the submitted version, not to any later edits.
+
+[Restoring a draft](workspace-qualification.md#reopening-a-draft-after-reload)
+is not recovery of a pending operation. The browser holds a single local
+draft per origin. The writer checks the connected project, not an
+assumed checkout or historical identity. A matching file cannot prove
+a pending Save As succeeded, failed or targeted that file.
 
 A [source conflict](workspace-qualification.md#two-editors-one-map)
 ends that request. The author can export the draft or use **Save As**

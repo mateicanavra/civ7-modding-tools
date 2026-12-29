@@ -27,27 +27,29 @@ If they differ, reconcile the differences with the owner first. Never
 regenerate an approval from the candidate. Do not substitute a temporary
 owner for a paused steward.
 
-**Review branch: `agent-civ7-author-workflow` at `1458fe03b`.**
-Its code tree exactly reproduces the [0.39.0 workflow](workspace-qualification.md#habitat-0390-on-the-author-workflow)
-from `3ff5e7a67`. The last commit changes only documentation and decisions.
-Use the original 38 branches for source review, not for submission.
+**One product stack.** Use `gt log short --stack` at the workflow guide.
+The rows below are review boundaries, not independently authorized
+releases. Read from the accepted main upward. The identifiers in the
+evidence sections are pre-restack comparisons, not branches to recreate.
 
-**Local follow-ups.** The [Water stats correction](#6m-read-preview-measurements)
-on `agent-civ7-preview-water` at `967de8b72` and the [saved-grid reader](#6n-check-the-selected-grid)
-on `agent-civ7-grid-integrity` at `23d42bb7c` precede the [dump delivery
-check](#6o-deliver-the-requested-dump) on `agent-civ7-dump-completion` at
-`cea1509ae`. Neither diagnostics change altered the verified editor.
-[Habitat 0.40.0](#6p-qualify-the-service-upgrade) on `agent-civ7-platform-400`
-at `fecc3fe8e` preserves the same editor files and service calls.
-[Studio import](#6q-protect-a-newer-draft) on `agent-civ7-import-draft`
-at `e57b43972` protects newer drafts during slow local file reads.
-[Play](#6r-limit-managed-play-callers) on `agent-civ7-play-views` at
-`e5973a84e` integrates that editor with separate managed callers.
-[Studio hosting](#6s-distinguish-the-host-from-the-daemon) on
-`agent-civ7-setup-recovery` at `9bf8be917` distinguishes a static page
-from a missing daemon on a host with shared operations.
-[Bundled Pipeline](#6t-show-the-graph-that-shipped) on
-`agent-civ7-pipeline` at `d55bdf7d9` works in both modes.
+| Review in order | What must hold together |
+| --- | --- |
+| `agent-civ7-habitat-owners` | Replace the old owners with services, resources, apps and real callers. Include cold startup repairs and the honest refusal of an unproven Run. |
+| `agent-civ7-mapgen-tooling` | Share the MapGen SDK and verify the public diagnostic comparison. |
+| `agent-civ7-map-authoring` | Open the actual source, install the whole catalog, protect Current and keep both authors' edits. Never expose the picker without the guarded writer and its client. |
+| `agent-civ7-platform-390` | Keep the matched CLI and SDK with the verified workflow and user guides. |
+| `agent-civ7-map-evidence` | Verify preview measurements, saved grids and complete requested dumps. |
+| `agent-civ7-platform-400` | Qualify service v9 and its declaration dependencies together. |
+| `agent-civ7-import-draft`, then `agent-civ7-play-views` | Protect delayed imports; separate independent managed reads from shared autoplay. |
+| `agent-civ7-studio-hosts` | Both static and shared editors consume the shipped recipe graph. |
+| `agent-civ7-project-reload` | Keep an opening copy through edits and reload, not a fabricated receipt. |
+| `agent-civ7-op-check` | Reduce redundant searches without changing the operation rule's match ranges. |
+| `agent-civ7-workflow-guide` | Carry the design packet and decision snapshot with the product. |
+
+The two flattened comparison commits are not the delivery history.
+`5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.
+Keep the original commits. The guide at `1458fe03b` changed no product
+files. Compare each subsequent tree and explain base changes separately.
 
 **Offline workflow accepted at `632c6341b`.** Goals 1–5 and the
 [Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
@@ -121,6 +123,9 @@ flowchart LR
   Import -->|"Verify together"| Views
   Views --> HostMode["6s. Distinguish static and shared hosts"]
   HostMode --> Diagram["6t. Bundle the authored Pipeline"]
+  Diagram --> Restore["6u. Keep the opening document"]
+  Restore --> Pending["6v. Separate pending Save As from the draft"]
+  Pending --> Review
   Local --> Scope["Decide on the live feature gaps"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
   Checkout --> Inputs["Verify hosted configuration"]
@@ -136,8 +141,8 @@ flowchart LR
   class O,Open proof
   class Save,Join proof
   class Protect proof
-  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import,Views,HostMode,Diagram proof
-  class Scope,Inputs,Review control
+  class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import,Views,HostMode,Diagram,Restore proof
+  class Scope,Inputs,Review,Pending control
   class T,J,G live
 ```
 
@@ -221,6 +226,10 @@ Only the pinned control uses `9f6b93e`. The integrated tree uses the new
 gitlink and both projections. Replay the consumer checks for Donut sea level, Fish as a staple,
 and the changed Ivory and Hides weights. Earlier installed-game evidence
 does not qualify the new build.
+
+**Historical source map, not an active queue.** The old branch names
+below describe where each change originated. They do not describe the
+current [delivery sequence](#integration-order).
 
 The director consolidated 158 local branches into 48 on the candidate
 path plus the separate CLI leaf (49 total). Each group retained its tip
@@ -573,11 +582,10 @@ and separate approval. Do not repeat a same-seed start for more logs.
 
 ### 6j. Select the CI inputs
 
-**Verified locally, not enabled.** Delivery's [CI checkout correction](workspace-qualification.md#ci-resource-checkout)
-at `8d0124f33` belongs on main independently of the map changes.
-Keep the unchanged Bun guard and the scoped resource initialization
-together. Trigger checks, deployment configuration and permission to
-submit are separate from the code fix.
+[PR #2397](https://github.com/mateicanavra/civ7-modding-tools/pull/2397)
+landed the [scoped checkout](workspace-qualification.md#ci-resource-checkout)
+on main at `4e7b394d7`. Keep the Bun guard and pinned resources together.
+Hosted CI activation and deployment settings remain separate decisions.
 
 ### 6L. Reinstall an earlier saved map
 
@@ -644,6 +652,22 @@ a second Save or a draft reset.
 replaces the host reader. Generate from the same recipe as the worker,
 compare every dependency and verify the view loads only on demand.
 The daemon still owns the selected project source, not the recipe diagram.
+
+### 6u. Keep the opening document
+
+**Studio and Map Operations.** The [restored editor](workspace-qualification.md#reopening-a-draft-after-reload)
+retains a verified starting copy independently of edits. Safe recovery
+of an unknown draft permits editing, export, Save As or explicit reopen,
+not overwriting a project file.
+
+### 6v. Separate pending Save As from the draft
+
+**Open.** Studio owns the submitting tab. Operations owns the admitted
+request and its status. Reload with a real reply withheld, edit in another
+tab, then recover or explicitly choose a different target. Demonstrate
+one write, no overwrite of the original, and no false success if the
+daemon or its store changed. A local draft alone must not authorize
+a replay, select a different source or cancel another tab's request.
 
 ### 7. Later: close one retained player workflow at a time
 

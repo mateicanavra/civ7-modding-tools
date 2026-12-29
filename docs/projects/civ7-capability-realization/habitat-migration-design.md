@@ -840,6 +840,14 @@ retries only failed, idle reads. A replacement instance invalidates
 both setup lists, including outstanding reads, not the draft. See the
 [host checks](workspace-qualification.md#studio-host-capabilities).
 
+**Draft provenance.** Under `plugins/web/app/mapgen-studio/src`,
+`features/studioState/persistence.ts` validates the saved working draft
+and independent starting document. `stores/authoringStore.ts` keeps
+that pair through edits. `app/hooks/useSaveDeploy.ts` uses the original
+document for Current, never the edited draft as a substitute. The writer,
+not the UI, authorizes a replacement. Preserve local editing and export
+when provenance is lost. See [reload and pending Save As](workspace-qualification.md#reopening-a-draft-after-reload).
+
 The proxy forwards same-origin POSTs to a loopback `/rpc` endpoint. It
 drops cookies and replaces browser authorization with the host's bearer
 token. The daemon authenticates the caller. `test/devServer/viteProxyStream.test.ts`
