@@ -14,13 +14,12 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
-import { serializeMapConfigEnvelope, snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
+import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import {
   fileNameForConfigId,
   type SerializedSwooperMapConfig,
 } from "@swooper/swooper-physics/authoring";
-import { validateStandardMapConfigSnapshotForSchema } from "@swooper/swooper-physics/catalog";
-import { STANDARD_RECIPE_CONFIG_SCHEMA } from "@swooper/swooper-physics/standard/artifacts";
+import { validateCanonicalMapConfig } from "@swooper/swooper-physics/standard/map-config";
 
 type Revision = { bytes: Buffer; dev: bigint; ino: bigint };
 
@@ -60,16 +59,11 @@ export async function readMapConfigs(directory: string) {
   for (const name of await readdir(directory)) {
     if (!name.endsWith(".config.json")) continue;
     try {
-      const source = snapshotMapConfigEnvelope(await readSource(join(directory, name)));
-      if (!source || name !== fileNameForConfigId(source.id)) {
-        incomplete = true;
-        continue;
-      }
-      const admitted = validateStandardMapConfigSnapshotForSchema(
-        source,
-        STANDARD_RECIPE_CONFIG_SCHEMA
-      );
-      configs.push(serializeMapConfigEnvelope(admitted));
+      const { canonicalConfig } = validateCanonicalMapConfig({
+        fileName: name,
+        raw: await readSource(join(directory, name)),
+      });
+      configs.push(serializeMapConfigEnvelope(canonicalConfig));
     } catch {
       // A failed candidate must neither hide its siblings nor disclose its path.
       incomplete = true;
