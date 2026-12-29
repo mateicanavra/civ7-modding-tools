@@ -72,6 +72,13 @@ export interface RecipePanelProps {
   onSaveAsNew?: () => void;
   /** An unresolved save permits status reads, not another submission. */
   onCheckSaveStatus?: () => void;
+  /** A previous submission is separate from the editable map after a reload. */
+  saveReview?: {
+    target?: { name: string; id: string };
+    requestId?: string;
+    message: string;
+    onKeepDraft(): void;
+  };
   /** Callback to import a complete config */
   onImportConfig: () => void;
   /** Callback to export the active complete config */
@@ -113,6 +120,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   onSaveToCurrent,
   onSaveAsNew,
   onCheckSaveStatus,
+  saveReview,
   onImportConfig,
   onExportConfig,
   isSaveDeployRunning = false,
@@ -161,11 +169,11 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
     defaultValue: false,
     onChange: onConfigCollapsedChange,
   });
-  const saveActionDisabled = isSaveDisabled || isSaveDeployRunning;
+  const saveActionDisabled = !saveReview && (isSaveDisabled || isSaveDeployRunning);
   const saveLabel = saveDeployStatus
     ? formatMapConfigSaveDeployPhaseLabel(saveDeployStatus.phase)
     : "Save & Deploy Config";
-  const fileOnly = Boolean(onCheckSaveStatus || (!onSaveToCurrent && !onSaveAsNew));
+  const fileOnly = Boolean(saveReview || onCheckSaveStatus || (!onSaveToCurrent && !onSaveAsNew));
   const saveAsOnly = !fileOnly && !onSaveToCurrent;
   const saveHintId = useId();
   const saveHint = "Save a new map to keep your edits. Reopen a project map to start over.";
@@ -380,6 +388,30 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
 
         {/* Footer */}
         <div className={cn("flex-shrink-0 px-4 py-2.5 border-t", borderColor, sectionBg)}>
+          {saveReview && (
+            <section
+              aria-label="Previous Save"
+              className="mb-2 grid max-h-[32dvh] gap-1 overflow-y-auto text-data [overflow-wrap:anywhere]"
+            >
+              <div role="status">
+                <p className="font-medium">
+                  {saveReview.target
+                    ? `Submitted: ${saveReview.target.name} (${saveReview.target.id})`
+                    : "Previous Save"}
+                </p>
+                <p>{saveReview.message}</p>
+                <p>
+                  Editing: {mapPicker.draft.name} ({mapPicker.draft.id})
+                </p>
+              </div>
+              {saveReview.requestId && (
+                <span className="font-mono text-muted-foreground">{saveReview.requestId}</span>
+              )}
+              <Button variant="outline" onClick={saveReview.onKeepDraft}>
+                Keep draft for Save As
+              </Button>
+            </section>
+          )}
           <div className="flex items-center gap-2">
             {/*
               Save & Deploy menu — Radix `DropdownMenu` (role=menu/menuitem,
@@ -428,7 +460,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                     {saveHint}
                   </p>
                 )}
-                {onSaveToCurrent && (
+                {!saveReview && onSaveToCurrent && (
                   <DropdownMenuItem
                     disabled={!!onCheckSaveStatus}
                     onSelect={() => onSaveToCurrent()}
@@ -436,7 +468,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
                     Save & Deploy
                   </DropdownMenuItem>
                 )}
-                {onSaveAsNew && (
+                {!saveReview && onSaveAsNew && (
                   <DropdownMenuItem
                     aria-describedby={saveAsOnly ? saveHintId : undefined}
                     disabled={!!onCheckSaveStatus}

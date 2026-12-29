@@ -29,6 +29,7 @@ import { completeStatus, runningStatus } from "../mapConfigSave/fixtures";
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  sessionStorage.clear();
   fetchRpc.mockReset();
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -356,9 +357,20 @@ it.each(["retained", "restart", "same reader", "opened copy"])(
     expect(expectedPayloads).toEqual([
       { origin: issuer, intent: "current", canonicalConfig: initial, startingCopy },
     ]);
-    expect(fromStorage).not.toHaveBeenCalled();
-    expect(toStorage).toHaveBeenCalled();
+    expect(fromStorage.mock.contexts).not.toContain(window.localStorage);
+    expect(toStorage.mock.contexts).toContain(window.localStorage);
+    expect(toStorage.mock.contexts).toContain(window.sessionStorage);
     for (const [index, [key, value]] of toStorage.mock.calls.entries()) {
+      if (toStorage.mock.contexts[index] === window.sessionStorage) {
+        expect(JSON.parse(value)).toEqual({
+          requestId,
+          origin: issuer,
+          intent: "current",
+          canonicalConfig: initial,
+          startingCopy,
+        });
+        continue;
+      }
       expect(toStorage.mock.contexts[index]).toBe(window.localStorage);
       expect(key).toBe(STUDIO_AUTHORING_STATE_KEY);
       expect(value).not.toContain(requestId);

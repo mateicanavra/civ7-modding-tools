@@ -202,7 +202,9 @@ not tell you which map a running game loaded.
 
 ### Recover a Save
 
-Keep the editor open if Save loses its reply. Studio remembers the request
+Before sending a Save, Studio records the request in the submitting tab's
+session storage. If it cannot record the request, it sends nothing.
+The record includes the request
 ID, the original daemon instance and start time, whether you chose to create
 or update, the draft you sent and, for an update, the version you
 started from. A matching ID in the active or recent
@@ -213,13 +215,21 @@ receipt for the same caller, game endpoint, source and installation.
 That receipt records what the original Save installed. Another writer may
 have changed the files since then.
 
-A confirmed Save can update the saved baseline without overwriting later
+In the original editor, a confirmed Save can update the baseline without overwriting later
 edits, renaming an imported file or displacing another active operation.
 If Studio cannot confirm a match, the outcome stays unknown. Use **Check
 status** when available. Studio never resubmits a Save automatically.
-Reloading the page loses the pending submission held in memory, so the
-editor can no longer perform that exact check. A reload does not cancel
-the Save or make it safe to repeat.
+
+After a reload, the current draft may come from another tab. **Previous
+Save** checks the submitted map separately. It never renames the draft,
+changes its starting copy or repeats the write. Open a project map to
+edit that copy, or choose **Keep draft for Save As** to keep editing
+without updating the old file. This choice survives reloads and failed
+saves until you open a project copy or successfully save the draft as a new map.
+
+A damaged record cannot confirm a result. Closing the tab or clearing
+browser storage can discard the record altogether. Neither cancels a
+Save. Check the project and installation before deciding what to do next.
 
 ### Where the editor is served
 

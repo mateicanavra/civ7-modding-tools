@@ -77,7 +77,9 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
+  sessionStorage.clear();
 });
 
 describe("useSaveDeploy config ownership", () => {
@@ -729,6 +731,221 @@ describe("useSaveDeploy config ownership", () => {
       "Config save failed: Config is invalid for this recipe.",
       { variant: "error" }
     );
+  });
+});
+
+describe("interrupted submission in this tab", () => {
+  async function interrupt(intent: "current" | "create" = "create") {
+    let recordedAtDispatch: unknown;
+    saveRpc.mockImplementationOnce(async () => {
+      recordedAtDispatch = JSON.parse(sessionStorage.getItem(sessionStorage.key(0)!)!);
+      throw new Error("lost reply");
+    });
+    const editor = setup();
+    let result: Promise<void> | undefined;
+    await act(async () => {
+      result =
+        intent === "create"
+          ? editor.result.current.handleSaveDialogConfirm({ name: "River Trial" })
+          : editor.result.current.handleSaveToCurrent();
+    });
+    const [request] = saveRpc.mock.calls[0]!;
+    expect(sessionStorage.length).toBe(1);
+    expect(recordedAtDispatch).toEqual(request);
+    editor.unmount();
+    await result;
+    return request;
+  }
+
+  it.each(["current", "create"] as const)(
+    "reviews the exact %s receipt after two reloads without adopting it",
+    async (intent) => {
+      const { requestId, ...expected } = await interrupt(intent);
+      const next = getRecipeArtifacts("standard").catalogConfigs[0]!;
+      const reader = { ...currentOperations(), serverInstanceId: "replacement" };
+      const toast = vi.fn();
+      for (let i = 0; i < 2; i++) {
+        const { result, props, unmount } = setup(
+          {
+            getDocument: () => ({ documentGeneration: 1, canonicalConfig: next, startingCopy }),
+            toast,
+          },
+          false
+        );
+        expect(statusRpc).toHaveBeenCalledTimes(i);
+        expect(result.current.saveReview?.requestId).toBe(requestId);
+        expect(result.current.saveReview?.target).toEqual(
+          expect.objectContaining({
+            id: expected.canonicalConfig.id,
+            name: expected.canonicalConfig.name,
+          })
+        );
+        statusRpc.mockResolvedValueOnce(completeStatus(requestId));
+        const another = runningStatus("another-writer");
+        await act(async () => {
+          result.current.reconcileSaveDeploy({
+            ...reader,
+            saveDeploy: { active: another, recent: [completeStatus(requestId)] },
+          });
+        });
+        expect(statusRpc).toHaveBeenLastCalledWith({ requestId, expected });
+        expect(result.current.saveReview?.message).toMatch(/saved and deployed/i);
+        expect(result.current.checkSaveStatus).toBeUndefined();
+        await act(async () => result.current.reconcileSaveDeploy(currentOperations()));
+        expect(statusRpc).toHaveBeenCalledTimes(i + 1);
+        expect(result.current.saveReview?.message).toMatch(/saved and deployed/i);
+        expect(props.setSaveDeployOperation).not.toHaveBeenCalled();
+        expect(props.installCanonicalConfig).not.toHaveBeenCalled();
+        expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
+        await act(async () => {
+          await result.current.handleSaveToCurrent();
+          await result.current.handleSaveDialogConfirm({ name: "Other" });
+        });
+        expect(saveRpc).toHaveBeenCalledOnce();
+        unmount();
+      }
+      expect(toast).not.toHaveBeenCalledWith(expect.any(String), { variant: "success" });
+    }
+  );
+
+  it("keeps Save As only through a refused write and reload, ignoring an abandoned lookup", async () => {
+    const first = await interrupt();
+    const late = deferred<MapConfigSaveDeployStatus>();
+    statusRpc.mockReturnValueOnce(late.promise);
+    const editor = setup();
+    expect(editor.result.current.checkSaveStatus).toBeDefined();
+    act(() => editor.result.current.saveReview!.onKeepDraft());
+    expect(editor.result.current.saveAsOnly).toBe(true);
+    saveRpc.mockImplementationOnce(async ({ requestId }) => {
+      throw createORPCErrorFromJson({
+        code: "CONFLICT",
+        defined: true,
+        message: "refused",
+        data: {
+          requestId,
+          beforeWrite: true,
+          safeFailureCategory: "ownership",
+          recoveryActions: [],
+        },
+      });
+    });
+    await act(async () => {
+      await editor.result.current.handleSaveDialogConfirm({ name: "Refused" });
+      late.resolve(completeStatus(first.requestId));
+    });
+    expect(editor.result.current.saveReview).toBeUndefined();
+    expect(editor.result.current.saveAsOnly).toBe(true);
+    expect(editor.props.installCanonicalConfig).not.toHaveBeenCalled();
+    editor.unmount();
+    const { result } = setup();
+    expect(result.current.saveAsOnly).toBe(true);
+    await act(async () => result.current.handleSaveToCurrent());
+    expect(saveRpc).toHaveBeenCalledTimes(2);
+    saveRpc.mockImplementationOnce(async ({ requestId }) => completeStatus(requestId));
+    await act(async () => result.current.handleSaveDialogConfirm({ name: "Another copy" }));
+    expect(result.current.saveAsOnly).toBe(false);
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it("keeps a replacement draft Save As-only when an earlier document finishes saving", async () => {
+    await interrupt();
+    let documentGeneration = 1;
+    const { result, props, unmount } = setup({
+      getDocument: () => ({ documentGeneration, canonicalConfig, startingCopy }),
+    });
+    act(() => result.current.saveReview!.onKeepDraft());
+    const reply = deferred<MapConfigSaveDeployStatus>();
+    saveRpc.mockReturnValueOnce(reply.promise);
+    let pending: Promise<void> | undefined;
+    await act(async () => {
+      pending = result.current.handleSaveDialogConfirm({ name: "New copy" });
+    });
+    documentGeneration++;
+    await act(async () => {
+      reply.resolve(completeStatus(saveRpc.mock.calls[1]![0].requestId));
+      await pending;
+    });
+    expect(props.installCanonicalConfig).not.toHaveBeenCalled();
+    expect(result.current.saveAsOnly).toBe(true);
+    unmount();
+    expect(setup().result.current.saveAsOnly).toBe(true);
+  });
+
+  it("does not use the latest receipt as proof, or overwrite a new submission on a late response", async () => {
+    const first = await interrupt();
+    const late = deferred<MapConfigSaveDeployStatus>();
+    statusRpc.mockRejectedValueOnce(new Error("not found")).mockReturnValueOnce(late.promise);
+    const { result, props } = setup({}, false);
+    await act(async () =>
+      result.current.reconcileSaveDeploy({
+        ...currentOperations(),
+        saveDeploy: { active: null, recent: [completeStatus(first.requestId)] },
+      })
+    );
+    expect(result.current.saveReview?.message).toMatch(/unknown/i);
+    let lookup: Promise<void> | undefined;
+    act(() => {
+      lookup = result.current.checkSaveStatus!();
+    });
+    act(() => result.current.openConfig(canonicalConfig, canonicalConfig));
+    expect(props.installCanonicalConfig).toHaveBeenCalledWith(canonicalConfig, canonicalConfig);
+    expect(result.current.saveReview).toBeUndefined();
+    expect(result.current.saveAsOnly).toBe(false);
+    saveRpc.mockRejectedValueOnce(new Error("second reply lost"));
+    await act(async () => {
+      void result.current.handleSaveToCurrent();
+      late.resolve(completeStatus(first.requestId));
+      await lookup;
+    });
+    expect(saveRpc).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(sessionStorage.getItem(sessionStorage.key(0)!)!)).toEqual(
+      saveRpc.mock.calls[1]![0]
+    );
+    expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
+  });
+
+  it("does not clear a tab record it cannot read, even on explicit Open", async () => {
+    const first = await interrupt();
+    const key = sessionStorage.key(0)!;
+    const blocked = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    const { result, props } = setup();
+    act(() => result.current.openConfig(canonicalConfig, canonicalConfig));
+    expect(props.installCanonicalConfig).not.toHaveBeenCalled();
+    expect(result.current.saveReview?.message).toMatch(/unavailable/i);
+    blocked.mockRestore();
+    act(() => result.current.saveReview!.onKeepDraft());
+    expect(JSON.parse(sessionStorage.getItem(key)!)).toEqual(first);
+  });
+
+  it("does not start if the tab cannot record the request", async () => {
+    const { result, props } = setup();
+    saveRpc.mockImplementationOnce(async ({ requestId }) => completeStatus(requestId));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    await act(async () => result.current.handleSaveToCurrent());
+    expect(saveRpc).not.toHaveBeenCalled();
+    expect(props.toast).toHaveBeenCalledWith(expect.stringContaining("No Save was sent"), {
+      variant: "error",
+    });
+  });
+
+  it("keeps a malformed entry blocked, including when the choice cannot be recorded", async () => {
+    const first = await interrupt();
+    const key = sessionStorage.key(0)!;
+    sessionStorage.setItem(key, JSON.stringify({ ...first, origin: null }));
+    const { result } = setup();
+    expect(result.current.saveReview?.message).toMatch(/unavailable/i);
+    expect(statusRpc).not.toHaveBeenCalled();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    act(() => result.current.saveReview!.onKeepDraft());
+    expect(result.current.saveReview).toBeDefined();
+    await act(async () => result.current.handleSaveToCurrent());
+    expect(saveRpc).toHaveBeenCalledOnce();
   });
 });
 

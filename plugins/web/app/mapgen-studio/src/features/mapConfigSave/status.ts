@@ -18,6 +18,26 @@ export function isSaveDeployTerminal(
   return status.status === "complete" || status.status === "failed";
 }
 
+/** A recovered receipt describes the prior request, never the current draft or installation. */
+export function previousSaveMessage(status: MapConfigSaveDeployStatus | null): string {
+  if (!status || status.status === "uncertain") return "Save and deployment status unknown.";
+  if (status.status === "running") return "Save and deployment still in progress.";
+  if (status.status === "complete") return "Saved and deployed.";
+  if (status.saved && status.deployed) {
+    return status.safeFailureCategory === "cleanup"
+      ? "Saved and deployed, but cleanup failed."
+      : "Saved and deployed before the service stopped.";
+  }
+  const saved = status.saved === undefined ? "Save unknown" : status.saved ? "Saved" : "Not saved";
+  const deployed =
+    status.deployed === undefined
+      ? "deployment unknown"
+      : status.deployed
+        ? "deployed"
+        : "not deployed";
+  return `${saved}, ${deployed}. ${saveDeployFailureMessage(status.safeFailureCategory)}`;
+}
+
 /** Maps internal safe-failure categories to bounded user-facing operation messages. */
 export function saveDeployFailureMessage(category: SaveDeploySafeFailureCategory): string {
   switch (category) {

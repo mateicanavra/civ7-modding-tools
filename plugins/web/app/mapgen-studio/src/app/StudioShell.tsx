@@ -150,26 +150,6 @@ export function StudioShell(props: StudioShellProps) {
   const lastRunSnapshot = useRunStore((s) => s.lastRunSnapshot);
   const runInGameSnapshot = useRunStore((s) => s.runInGameSnapshot);
 
-  const {
-    recipeArtifacts,
-    recipeOptions,
-    mapPicker,
-    invalidateProjectMaps,
-    pipelineConfig,
-    setPipelineConfig,
-    selectRecipe,
-    configIsAdmitted,
-    importInputRef,
-    openImport,
-    importFile,
-    exportConfig,
-  } = useConfigAuthoring({
-    canonicalConfig,
-    setCanonicalConfig,
-    installCanonicalConfig,
-    toast,
-  });
-
   // Seam #1: the browser-runner → viz event sink. `useBrowserRunner` needs a STABLE
   // `onVizEvent` at construction, but the real `viz.ingest` is produced by
   // `useVizSelection` which runs LATER (it reads `browserRunning`, which depends on the
@@ -186,6 +166,53 @@ export function StudioShell(props: StudioShellProps) {
   });
 
   const browserRunning = browserRunner.state.running;
+
+  // The displayed operation may differ from the save this draft is waiting for.
+  const {
+    reconcileSaveDeploy,
+    checkSaveStatus,
+    saveReview,
+    saveAsOnly,
+    openConfig,
+    saveDialogState,
+    closeSaveDialog,
+    handleSaveDialogConfirm,
+    handleSaveAsNew,
+    handleSaveToCurrent,
+  } = useSaveDeploy({
+    enabled: hasLocalApi,
+    getDocument: useAuthoringStore.getState,
+    saveDeployOperation,
+    setPendingSaveId,
+    setSaveDeployOperation,
+    saveDeployRunning,
+    browserRunning,
+    runInGameRunning,
+    installCanonicalConfig,
+    adoptSavedBaseline,
+    toast,
+  });
+
+  const {
+    recipeArtifacts,
+    recipeOptions,
+    mapPicker,
+    invalidateProjectMaps,
+    pipelineConfig,
+    setPipelineConfig,
+    selectRecipe,
+    configIsAdmitted,
+    importInputRef,
+    openImport,
+    importFile,
+    exportConfig,
+  } = useConfigAuthoring({
+    canonicalConfig,
+    setCanonicalConfig,
+    installCanonicalConfig: openConfig,
+    toast,
+  });
+
   // Run presentation state is session-only; cross-reload operation recovery is
   // daemon-owned through `studio.operations.current`.
   const lastRunInGameToastRef = useRef<string | null>(null);
@@ -260,28 +287,6 @@ export function StudioShell(props: StudioShellProps) {
     saveDeployRunning,
     toast,
     setLocalError,
-  });
-
-  // The displayed operation may differ from the save this draft is waiting for.
-  const {
-    reconcileSaveDeploy,
-    checkSaveStatus,
-    saveDialogState,
-    closeSaveDialog,
-    handleSaveDialogConfirm,
-    handleSaveAsNew,
-    handleSaveToCurrent,
-  } = useSaveDeploy({
-    getDocument: useAuthoringStore.getState,
-    saveDeployOperation,
-    setPendingSaveId,
-    setSaveDeployOperation,
-    saveDeployRunning,
-    browserRunning,
-    runInGameRunning,
-    installCanonicalConfig,
-    adoptSavedBaseline,
-    toast,
   });
 
   // Setup suggestions follow the daemon's observations. Tile reads belong to run verification.
@@ -422,7 +427,12 @@ export function StudioShell(props: StudioShellProps) {
     return true;
   }, [showGrid, viz.effectiveLayer, viz.manifest]);
 
-  const saveProgress = saveDisplay(saveDeployOperation, pendingSaveId);
+  const saveProgress = saveDisplay(
+    (saveReview || saveAsOnly) && saveDeployOperation?.status !== "running"
+      ? null
+      : saveDeployOperation,
+    pendingSaveId
+  );
   const header = (
     <AppHeader
       themePreference={themePreference}
@@ -474,8 +484,13 @@ export function StudioShell(props: StudioShellProps) {
       selectedStep={selectedStageId}
       recipeId={canonicalConfig.recipe}
       onRecipeChange={selectRecipe}
-      onSaveToCurrent={hasLocalApi && hasStartingCopy ? handleSaveToCurrent : undefined}
-      onSaveAsNew={hasLocalApi ? handleSaveAsNew : undefined}
+      onSaveToCurrent={
+        hasLocalApi && hasStartingCopy && !saveAsOnly && !saveReview
+          ? handleSaveToCurrent
+          : undefined
+      }
+      onSaveAsNew={hasLocalApi && !saveReview ? handleSaveAsNew : undefined}
+      saveReview={saveReview}
       onCheckSaveStatus={checkSaveStatus}
       onImportConfig={openImport}
       onExportConfig={exportConfig}

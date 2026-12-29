@@ -88,7 +88,7 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
     onConfigChange: (next: unknown) => void,
     configEditingEnabled = true,
     onCheckSaveStatus?: () => void,
-    saveActions: Pick<RecipePanelProps, "onSaveToCurrent" | "onSaveAsNew"> = {
+    saveActions: Pick<RecipePanelProps, "onSaveToCurrent" | "onSaveAsNew" | "saveReview"> = {
       onSaveToCurrent: vi.fn(),
       onSaveAsNew: vi.fn(),
     }
@@ -122,6 +122,29 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
         />
       </TooltipProvider>
     );
+
+  it("separates the historical target from the editor and withholds both writes during review", () => {
+    const onKeepDraft = vi.fn();
+    renderPanel(vi.fn(), true, undefined, {
+      onSaveToCurrent: vi.fn(),
+      onSaveAsNew: vi.fn(),
+      saveReview: {
+        requestId: "first-request",
+        target: { name: "River Trial", id: "river-trial" },
+        message: "Saved and deployed.",
+        onKeepDraft,
+      },
+    });
+    const review = screen.getByRole("region", { name: "Previous Save" });
+    expect(review.textContent).toContain("Submitted: River Trial (river-trial)");
+    expect(review.textContent).toContain("Editing: Studio Current (studio-current)");
+    expect(review.textContent).toContain("first-request");
+    fireEvent.click(screen.getByRole("button", { name: "Keep draft for Save As" }));
+    expect(onKeepDraft).toHaveBeenCalledOnce();
+    fireEvent.keyDown(screen.getByRole("button", { name: "File" }), { key: "Enter" });
+    expect(screen.queryAllByRole("menuitem", { name: /Save & Deploy/ })).toHaveLength(0);
+    expect(screen.getByRole("menuitem", { name: /Export/ })).toBeTruthy();
+  });
 
   it("explains how to keep edits before offering only Save As", () => {
     const onSaveAsNew = vi.fn();

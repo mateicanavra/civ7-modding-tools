@@ -1,4 +1,5 @@
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import type { RecipePanelProps } from "@civ7/mapgen-studio-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   admitCanonicalConfig,
@@ -10,9 +11,15 @@ import {
   saveRepoBackedConfig,
   toConfigId,
 } from "../../features/mapConfigSave/api";
+import {
+  readSaveSession,
+  replaceSaveSession,
+  type SaveSession,
+} from "../../features/mapConfigSave/session";
 import type { MapConfigSaveDeployStatus } from "../../features/mapConfigSave/status";
 import {
   isSaveDeployTerminal,
+  previousSaveMessage,
   saveDeployFailureMessage,
 } from "../../features/mapConfigSave/status";
 import type { StudioOperationsCurrent } from "../../lib/orpc";
@@ -30,15 +37,20 @@ const SAVE_DEPLOY_TERMINAL_EVENT_TIMEOUT_MS = 5 * 60_000;
 
 type Terminal = Extract<MapConfigSaveDeployStatus, { status: "complete" | "failed" }>;
 
-type PendingSave = {
+type Lookup = {
   submission: SaveSubmission;
   lookup: number;
-  onSaved(): void;
+};
+
+type PendingSave = Lookup & {
+  saveAsOnly: boolean;
+  adopt(): boolean;
   stopWaiting(status?: Terminal): void;
   waiting: boolean;
 };
 
 export type UseSaveDeployArgs = {
+  enabled?: boolean;
   /** A store edit or import can precede the next React render. */
   getDocument(): Pick<AuthoringState, "documentGeneration" | "canonicalConfig" | "startingCopy">;
   saveDeployOperation: StudioOperations["saveDeployOperation"];
@@ -65,6 +77,9 @@ export type UseSaveDeployResult = {
   /** Only the validated hello/current pair can establish the source of future events. */
   reconcileSaveDeploy(current: StudioOperationsCurrent | null): void;
   checkSaveStatus?: () => Promise<void>;
+  saveReview?: RecipePanelProps["saveReview"];
+  saveAsOnly: boolean;
+  openConfig: AuthoringState["installCanonicalConfig"];
   saveDialogState: { open: boolean; name: string; description?: string };
   openSaveDialog: (seed?: { name?: string; description?: string }) => void;
   closeSaveDialog: () => void;
@@ -92,17 +107,44 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
     name: "",
     description: "",
   });
-  const pendingRef = useRef<PendingSave | null>(null);
+  const [session, setSession] = useState<SaveSession>(() =>
+    args.enabled === false ? null : readSaveSession()
+  );
+  const restored = session && typeof session === "object" ? session : null;
+  const [previousStatus, setPreviousStatus] = useState<MapConfigSaveDeployStatus | null>(null);
+  // A reloaded tab has a lookup, never the original document's adoption callback.
+  const pendingRef = useRef<Lookup | PendingSave | null>(
+    restored ? { submission: restored, lookup: 0 } : null
+  );
   const [needsStatus, setNeedsStatus] = useState(false);
   const daemonRef = useRef<StudioDaemonIdentity | null>(null);
 
   useEffect(
     () => () => {
       const pending = pendingRef.current;
-      pendingRef.current = null;
-      pending?.stopWaiting();
+      if (!pending) return;
+      pending.lookup++;
+      if ("waiting" in pending) {
+        pendingRef.current = null;
+        pending.stopWaiting();
+      }
     },
     []
+  );
+
+  const finishSubmission = useCallback(
+    (pending: PendingSave, adopted: boolean) => {
+      const next = pending.saveAsOnly && !adopted ? "save-as-only" : null;
+      if (replaceSaveSession(pending.submission, next)) {
+        setSession(next);
+      } else {
+        setSession("unavailable");
+        toast("Studio could not clear the previous Save. Reload to check its status.", {
+          variant: "error",
+        });
+      }
+    },
+    [toast]
   );
 
   const settle = useCallback(
@@ -112,6 +154,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       pendingRef.current = null;
       pending.stopWaiting(status);
       setNeedsStatus(false);
+      finishSubmission(pending, Boolean(status.saved && status.deployed && pending.adopt()));
       if (status.saved === undefined || status.deployed === undefined) {
         const saved =
           status.saved === undefined
@@ -145,7 +188,6 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         );
         return;
       }
-      pending.onSaved();
       if (status.ok) {
         toast("Config saved and deployed.", { variant: "success" });
       } else {
@@ -157,7 +199,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         );
       }
     },
-    [toast]
+    [finishSubmission, toast]
   );
 
   const checkSaveStatus = useCallback(
@@ -169,6 +211,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       const isCurrent = () =>
         pendingRef.current === pending && daemonRef.current === daemon && pending.lookup === lookup;
       const unknown = () => {
+        if (isCurrent() && !("waiting" in pending)) setPreviousStatus(null);
         if (manual && isCurrent())
           toast("Save status unknown. Check again later.", { variant: "info" });
       };
@@ -182,6 +225,12 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         return unknown();
       }
       if (!isCurrent() || status.requestId !== pending.submission.requestId) return unknown();
+      if (!("waiting" in pending)) {
+        // A terminal receipt is historical. Later events don't need to re-fetch it.
+        if (isSaveDeployTerminal(status)) pendingRef.current = null;
+        setPreviousStatus(status);
+        return;
+      }
       setSaveDeployOperation((current) =>
         current &&
         current.requestId !== pending.submission.requestId &&
@@ -209,6 +258,10 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       if (!pending || !current) return;
       const { active, recent } = current.saveDeploy;
       const { requestId, origin } = pending.submission;
+      if (!("waiting" in pending)) {
+        void checkSaveStatus(false);
+        return;
+      }
       if (active?.requestId === requestId && sameStudioDaemonIdentity(origin, daemonRef.current))
         return;
       // Hide an unverified same-ID result, keeping another active operation visible.
@@ -218,14 +271,53 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
     [checkSaveStatus, setSaveDeployOperation]
   );
 
+  const resolveReview = useCallback(
+    (next: "save-as-only" | null) => {
+      const pending = pendingRef.current;
+      if (pending && "waiting" in pending) {
+        toast("Check the pending Save before opening a project map.", { variant: "info" });
+        return false;
+      }
+      if (!replaceSaveSession(session, next)) {
+        toast("Studio could not remember your choice. Your draft is unchanged.", {
+          variant: "error",
+        });
+        return false;
+      }
+      pendingRef.current = null;
+      setPreviousStatus(null);
+      setSession(next);
+      return true;
+    },
+    [session, toast]
+  );
+
+  const openConfig = useCallback<AuthoringState["installCanonicalConfig"]>(
+    (next, project) => {
+      if (project && session && !resolveReview(null)) return;
+      installCanonicalConfig(next, project);
+    },
+    [installCanonicalConfig, resolveReview, session]
+  );
+
   const saveCanonicalConfig = useCallback(
     async (
       intent: SaveSubmission["intent"],
       value: MapConfigEnvelope,
-      onSaved: (current: MapConfigEnvelope) => void
+      adopt: (current: MapConfigEnvelope) => boolean
     ) => {
       const unresolved = pendingRef.current;
-      if (unresolved && !unresolved.waiting) {
+      if (
+        restored ||
+        session === "unavailable" ||
+        (intent === "current" && session === "save-as-only")
+      ) {
+        toast("Review the previous Save or reopen a project map. No Save was sent.", {
+          variant: "error",
+        });
+        return;
+      }
+      if (unresolved && (!("waiting" in unresolved) || !unresolved.waiting)) {
         toast("Save status unknown. Check status before saving again.", { variant: "info" });
         return;
       }
@@ -273,15 +365,22 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         canonicalConfig: value,
         ...target,
       };
+      if (!replaceSaveSession(session, submission)) {
+        toast("Studio could not record this request. No Save was sent.", { variant: "error" });
+        return;
+      }
       // Register before dispatch: the stream can win the race with the HTTP reply.
       return new Promise<Terminal | undefined>((resolve) => {
         const pending: PendingSave = {
           submission,
+          saveAsOnly: session === "save-as-only",
           lookup: 0,
           waiting: true,
-          onSaved: () => {
+          adopt: () => {
             const current = getDocument();
-            if (current.documentGeneration === documentGeneration) onSaved(current.canonicalConfig);
+            return (
+              current.documentGeneration === documentGeneration && adopt(current.canonicalConfig)
+            );
           },
           stopWaiting: (status) => {
             clearTimeout(timeoutId);
@@ -324,6 +423,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
             pendingRef.current = null;
             pending.stopWaiting();
             setNeedsStatus(false);
+            finishSubmission(pending, false);
             toast(saveDeployFailureMessage(data.safeFailureCategory), { variant: "error" });
             return;
           }
@@ -346,6 +446,9 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       browserRunning,
       runInGameRunning,
       saveDeployRunning,
+      session,
+      restored,
+      finishSubmission,
       getDocument,
       saveDeployOperation,
       setPendingSaveId,
@@ -388,17 +491,17 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       const receipt = await saveCanonicalConfig("create", next, (current) => {
         if (current === canonicalConfig) {
           installCanonicalConfig(next, next);
-        } else {
-          const renamedCurrent = createNamedCanonicalConfig({
-            current,
-            id: next.id,
-            name: next.name,
-            description: next.description,
-          });
-          if (renamedCurrent !== undefined) {
-            installCanonicalConfig(renamedCurrent, next);
-          }
+          return true;
         }
+        const renamedCurrent = createNamedCanonicalConfig({
+          current,
+          id: next.id,
+          name: next.name,
+          description: next.description,
+        });
+        if (renamedCurrent === undefined) return false;
+        installCanonicalConfig(renamedCurrent, next);
+        return true;
       });
       if (receipt?.status === "failed" && receipt.safeFailureCategory === "config-exists") return;
       closeSaveDialog();
@@ -416,14 +519,33 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
 
   const handleSaveToCurrent = useCallback(async () => {
     const { canonicalConfig } = getDocument();
-    await saveCanonicalConfig("current", canonicalConfig, () =>
-      adoptSavedBaseline(canonicalConfig)
-    );
+    await saveCanonicalConfig("current", canonicalConfig, () => {
+      adoptSavedBaseline(canonicalConfig);
+      return true;
+    });
   }, [adoptSavedBaseline, getDocument, saveCanonicalConfig]);
 
   return {
     reconcileSaveDeploy,
-    checkSaveStatus: needsStatus ? () => checkSaveStatus() : undefined,
+    checkSaveStatus:
+      needsStatus || (restored && !(previousStatus && isSaveDeployTerminal(previousStatus)))
+        ? () => checkSaveStatus()
+        : undefined,
+    saveReview:
+      restored || session === "unavailable"
+        ? {
+            requestId: restored?.requestId,
+            target: restored
+              ? { id: restored.canonicalConfig.id, name: restored.canonicalConfig.name }
+              : undefined,
+            message: restored
+              ? previousSaveMessage(previousStatus)
+              : "Previous Save unavailable. The result is unknown.",
+            onKeepDraft: () => resolveReview("save-as-only"),
+          }
+        : undefined,
+    saveAsOnly: session === "save-as-only",
+    openConfig,
     saveDialogState,
     openSaveDialog,
     closeSaveDialog,

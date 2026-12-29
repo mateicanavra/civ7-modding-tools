@@ -99,6 +99,22 @@ export const RecipeAndConfig: Story = {
   ),
 };
 
+/** A receipt belongs to the submitted map, not the restored editor. */
+export const PreviousSave: Story = {
+  ...RecipeAndConfig,
+  args: {
+    ...base,
+    recipeCollapsed: false,
+    configCollapsed: false,
+    saveReview: {
+      target: { name: "River Trial", id: "river-trial" },
+      requestId: "studio-save-deploy-0c2c9b23-f6eb-4468-8baa-06857b7cfc19",
+      message: "Saved and deployed.",
+      onKeepDraft: noop,
+    },
+  },
+};
+
 /** Isolates recipe selection while the config disclosure is collapsed. */
 export const RecipeSelection: Story = {
   args: { ...base, recipeCollapsed: false, configCollapsed: true },
