@@ -33,8 +33,16 @@ const usage = `Usage:
   --map-script <script> --mods-dir <absolute-dir> [--studio-deploy]
   --log-file <saved-log> --seed <map-seed>
 
-Checks explicit deployment and completion evidence only. Live setup and
-launch are unqualified. --mutate refuses before any read or dispatch.`;
+--map-script compares one installed script with the release in dist/mod.
+--studio-deploy uses the standalone reference in dist/studio-deploy.
+Interactive Save does not refresh that directory. To stage a saved revision,
+set SWOOPER_STUDIO_DEPLOY_CONFIG_ID and SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256
+then invoke nx run swooper-physics-mod:build:studio-deploy separately.
+A match covers only the selected script's bytes. It cannot confirm a Save
+or the rest of the catalog.
+
+--log-file checks saved completion evidence for the supplied seed.
+Live setup and launch are unqualified. --mutate refuses before any read or dispatch.`;
 
 /** Stable filesystem identity used to compare a built map script with its deployed copy. */
 export type MapScriptFileIdentity = Readonly<{
@@ -56,7 +64,7 @@ export function hasMapgenCompletionForSeed(text: string, mapSeed: number): boole
   );
 }
 
-/** Report stage proving the selected Swooper map script is current in Civ7's Mods directory. */
+/** Byte comparison for one Swooper script against an explicit build output. */
 export type SwooperMapScriptDeploymentStage = Readonly<{
   name: "deployed-script-identity";
   ok: boolean;
@@ -293,7 +301,7 @@ export function buildSwooperMapScriptDeploymentStage(args: {
       ? {}
       : {
           recoveryHint: args.studioDeploy
-            ? "Repeat Save & Deploy for this map before live verification."
+            ? "Check the Mods directory and the standalone reference. Stage the intended revision with nx run swooper-physics-mod:build:studio-deploy."
             : "Build and deploy the current Swooper Maps bundle before live verification: nx run swooper-physics-mod:deploy",
         }),
   };
@@ -365,9 +373,17 @@ export async function verifyStudioRun(args: LiveVerificationArgs) {
     });
     stages.push({
       name: stage.name,
+      ...(stage.status === "not-swooper-map-script"
+        ? {}
+        : {
+            scope: "selected-script",
+            mapScript: stage.mapScript,
+            reference: args.studioDeploy ? "build:studio-deploy" : "build",
+          }),
       ok: stage.ok,
       status: stage.status,
       unresolvedLinks: stage.unresolvedLinks,
+      ...(args.studioDeploy && stage.recoveryHint ? { recoveryHint: stage.recoveryHint } : {}),
     });
     if (!stage.ok) return blocked(stage.name);
   }

@@ -18,8 +18,14 @@ This guide covers `apps/swooper-physics-map-mod/**`.
 
 - `nx run swooper-physics-mod:build` stages the release under `dist/mod/`
   with its inventory at `dist/mod.json`.
-- Studio stages a separate tree under `dist/studio-deploy/` with its inventory
-  at `dist/studio-deploy.json`. An unselected build is for inspection only.
+- `nx run swooper-physics-mod:build:studio-deploy` stages a standalone reference
+  under `dist/studio-deploy/` with its inventory at `dist/studio-deploy.json`.
+  An unselected build is for inspection only. The standalone `deploy:studio`
+  target requires a saved revision and an explicit Mods directory.
+- Interactive Save installs independently and leaves both build trees alone.
+  The verifier's `--studio-deploy` flag compares one installed script with
+  the standalone reference. A match cannot establish which Save ran or
+  whether any sibling script matches.
 - Keep generated files out of the authored tree.
 
 See [ADR-016 and ADR-019](../../docs/system/ADR.md) and the

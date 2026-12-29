@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import { validateRunInGameSetupConfig } from "@civ7/studio-run-workspace/launch-envelope";
 import {
@@ -216,7 +216,7 @@ describe("studio run-in-game live verifier", () => {
   });
 
   test.each(["swooper-earthlike", "saved-only"])(
-    "checks only Studio staging for %s after Save & Deploy",
+    "uses the explicit standalone build for %s with --studio-deploy",
     (id) => {
       const mapScript = `{swooper-maps}/maps/${id}.js`;
       const { studioDeploy } = parseStudioRunInGameLiveArgs([
@@ -239,9 +239,88 @@ describe("studio run-in-game live verifier", () => {
         deployed: identity(paths.deployedPath, "ordinary"),
       });
       expect(stage.ok).toBe(false);
-      expect(stage.recoveryHint).toContain("Save & Deploy");
+      expect(stage.recoveryHint).toContain("build:studio-deploy");
+      expect(stage.recoveryHint).not.toContain("Repeat Save");
     }
   );
+
+  test("CLI reports only the selected script even when a sibling differs", async () => {
+    const root = await mkdtemp(join(tmpdir(), "swooper-script-comparison-"));
+    try {
+      // Give the real CLI a disposable app root so no existing build can influence the result.
+      const entry = "test/live/studio-run-in-game.live.test.ts";
+      for (const file of [entry, "src/runtime/file-plan.ts"]) {
+        await mkdir(dirname(join(root, file)), { recursive: true });
+        await copyFile(join(appRoot, file), join(root, file));
+      }
+      await symlink(join(appRoot, "node_modules"), join(root, "node_modules"), "dir");
+      const mods = join(root, "Mods");
+      const installed = join(mods, "mod-swooper-maps/maps");
+      const standalone = join(root, "dist/studio-deploy/maps");
+      const release = join(root, "dist/mod/maps");
+      const script = "{swooper-maps}/maps/selected.js";
+      for (const dir of [installed, standalone, release]) {
+        await mkdir(dir, { recursive: true });
+        await writeFile(join(dir, "selected.js"), "same selected bytes");
+        await writeFile(join(dir, "sibling.js"), dir === installed ? "current" : "stale");
+      }
+      function compare(mapScript: string, ...flags: string[]) {
+        const result = Bun.spawnSync(
+          [
+            process.execPath,
+            "--no-env-file",
+            "--no-install",
+            entry,
+            "--mods-dir",
+            mods,
+            "--map-script",
+            mapScript,
+            ...flags,
+          ],
+          { cwd: root }
+        );
+        expect(result.exitCode, result.stderr.toString()).toBe(2);
+        return JSON.parse(result.stdout.toString());
+      }
+
+      expect(compare(script, "--studio-deploy")).toEqual({
+        ok: false,
+        mutationAttempted: false,
+        failureStage: "controller.setup-observation-unqualified",
+        stages: [
+          {
+            name: "deployed-script-identity",
+            scope: "selected-script",
+            mapScript: script,
+            reference: "build:studio-deploy",
+            status: "matched",
+            ok: true,
+            unresolvedLinks: [],
+          },
+        ],
+      });
+      expect(compare("{swooper-maps}/maps/sibling.js", "--studio-deploy").stages[0]).toMatchObject({
+        status: "unresolved",
+        unresolvedLinks: ["deployed-mod-script.hash-mismatch"],
+      });
+      await rm(join(standalone, "selected.js"));
+      expect(compare(script, "--studio-deploy")).toMatchObject({
+        ok: false,
+        failureStage: "deployed-script-identity",
+        stages: [
+          {
+            reference: "build:studio-deploy",
+            status: "unresolved",
+            unresolvedLinks: ["local-mod-script.missing"],
+            recoveryHint: expect.stringContaining("build:studio-deploy"),
+          },
+        ],
+      });
+      expect(compare(script).stages[0]).toMatchObject({ reference: "build", status: "matched" });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
   test("passes when the current local and deployed scripts match without legacy markers", () => {
     const stage = buildSwooperMapScriptDeploymentStage({

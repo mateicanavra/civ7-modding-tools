@@ -5,7 +5,7 @@ import { catalogStagingDirectory, savedMapRevision } from "./runtime/file-plan.j
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Standalone Studio deployment claims this directory itself. The daemon runs only the build. */
+/** Standalone deployment claims the explicitly selected installation itself. */
 export function studioModsDirectory(directory: string | undefined): string {
   if (!directory || !isAbsolute(directory)) {
     throw new Error("Studio deployment requires an absolute SWOOPER_STUDIO_DEPLOY_MODS_DIR.");
