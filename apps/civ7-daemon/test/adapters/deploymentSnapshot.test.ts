@@ -33,10 +33,7 @@ import { createFreshLogReader } from "../../src/runtime/adapters/maps/fresh-log-
 import type { ProducerInvocation } from "../../src/runtime/adapters/maps/producer.js";
 import { studioRunWorkspacePaths } from "../../src/runtime/adapters/studio-run-files.js";
 
-vi.mock(import("@civ7/plugin-files/generated-file-plan"), async (importOriginal) => {
-  const actual = await importOriginal();
-  return { ...actual, applyGeneratedFilePlan: vi.fn(actual.applyGeneratedFilePlan) };
-});
+vi.mock("@civ7/plugin-files/generated-file-plan", { spy: true });
 
 describe("Run in Game deployment snapshot", () => {
   it("reserves a single manifest before the first write yields", async () => {
