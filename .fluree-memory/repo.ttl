@@ -498,7 +498,7 @@ mem:decision-01max4z592qt2ep29em9ey4h7y a mem:Decision ;
     mem:rationale "The game can finish a turn before a lost HTTP reply is noticed, or restart between viewing the Game bar and acting." .
 
 mem:decision-01max7zdxksrxq8aj8akr62qje a mem:Decision ;
-    mem:content "Use the matched Habitat 0.39.0 CLI and SDK and service@8 for Controller, Play and Operations (HAB-252, HAB-259). Keep contract, schemas, procedure DTOs and router private. Hosts supply named ports; plugins consume bound clients via useService and services via serviceDep. The Local API owns a closed transport projection, never a second authority. Exercise the managed graph, not sealed implementation details." ;
+    mem:content "Use the matched Habitat 0.40.0 CLI and SDK with service@9 for Controller, Play and Operations on the replacement (CIV-81, HAB-252, HAB-265). Keep contracts, schemas, procedure DTOs and router private. Hosts supply named ports. Plugins use useService; services use serviceDep. Managed service owners declare @orpc/client directly for consumer types; direct-only Controller does not. The Local API is a closed projection, not a second authority. Qualify narrower managed clients separately through the runtime." ;
     mem:tag "contracts" ;
     mem:tag "habitat" ;
     mem:tag "local-api" ;
@@ -507,7 +507,7 @@ mem:decision-01max7zdxksrxq8aj8akr62qje a mem:Decision ;
     mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-28T02:34:22.003999+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-29T14:05:14.242946+00:00"^^xsd:dateTime .
+    mem:updatedAt "2026-12-29T17:16:03.517101+00:00"^^xsd:dateTime .
 
 mem:decision-01max7ze0vy0eacjwt41wt532d a mem:Decision ;
     mem:content "Recover authorized autoplay receipts by actor, game, action, request and payload without Tuner or Mods. New writes share one nonwaiting writer through cleanup; recheck a miss under exclusion before admission. Only file work needs the installation lease. A standalone installer alone must not prevent Stop; an active Save or Run must still block another game write." ;
