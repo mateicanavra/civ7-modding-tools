@@ -14,7 +14,7 @@
     "@civ7/plugin-mods": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
     "@civ7/tuner": "workspace:*",
-    "@habitat-ai/sdk": "0.43.1",
+    "@habitat-ai/sdk": "0.43.2",
     "@swooper/map-realization": "workspace:*",
     "@swooper/swooper-physics": "workspace:*",
     "effect": "4.2.2",

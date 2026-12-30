@@ -18,7 +18,7 @@
     "@civ7/studio-run-workspace": "workspace:*",
     "@deck.gl/core": "^9.0.43",
     "@deck.gl/layers": "^9.0.43",
-    "@habitat-ai/sdk": "0.43.1",
+    "@habitat-ai/sdk": "0.43.2",
     "@orpc/client": "2.0.0-beta.54",
     "@orpc/tanstack-query": "2.0.0-beta.54",
     "@swooper/swooper-physics": "workspace:*",
