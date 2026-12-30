@@ -105,6 +105,7 @@ let replaceBefore:
   | "game.unitPath"
   | undefined;
 let discoveredBoot: string | undefined;
+let watchBoots: string[] | undefined;
 let gridCollection: "pending" | "replace" | undefined;
 let alterGridReply: ((serialized: string) => string) | undefined;
 const sockets = new Set<Socket>();
@@ -148,7 +149,10 @@ function controllerPeer() {
         operation === "game.unitPath";
       if (mapRead) readRequestId = requestId;
       assert.equal(realm, "game");
-      if (mapRead || operation === "game.turnObserve") {
+      if (operation === "instance.ping") {
+        // Keep player, turn and HUD unchanged. Only the second sample's document changes.
+        if (watchBoots?.length === 1) await replaceDocument();
+      } else if (watchBoots || mapRead || operation === "game.turnObserve") {
         assert.ok(discoveredBoot);
         assert.equal(request.expectedBoot, discoveredBoot);
       }
@@ -192,7 +196,10 @@ function controllerPeer() {
     assert.deepEqual(collected.ticket, ticket);
     const { reply } = collected;
     assert.equal(reply.boot, ticket.boot);
-    if (ticket.operation === "instance.ping") discoveredBoot = reply.boot;
+    if (ticket.operation === "instance.ping") {
+      discoveredBoot = reply.boot;
+      watchBoots?.push(reply.boot);
+    }
     if (submitted.replaced) {
       assert.notEqual(reply.boot, discoveredBoot);
       assert.equal(reply.result.kind, "replaced");
@@ -267,6 +274,7 @@ async function invoke(argv: string[], expected: boolean | number = true, host = 
   const [status, signal] = await once(child, "close");
   if (failure) throw failure;
   assert.equal(signal, null, stderr);
+  if (watchBoots) assert.equal(stderr, "");
   assert.equal(
     typeof expected === "number" ? status : status === 0,
     expected,
@@ -845,6 +853,7 @@ async function checkSession() {
   ]);
   assert.deepEqual(rehydrated.snapshot.readyUnit.unitId, unitId);
   selectedCity = noSelection;
+  watchBoots = [];
   const streamed = await invoke([
     "game",
     "watch",
@@ -860,12 +869,29 @@ async function checkSession() {
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line));
+  const sampleOperations = [
+    "instance.ping",
+    "game.turnObserve",
+    "game.notificationsObserve",
+    "game.unitReady",
+    "game.cityReady",
+  ];
+  assert.deepEqual(operations, [...sampleOperations, ...sampleOperations]);
+  assert.equal(watchBoots.length, 2);
+  assert.notEqual(watchBoots[0], watchBoots[1]);
   assert.equal(observations.length, 2);
-  assert.equal(observations[1].selectedCityId, null);
-  assert.deepEqual(observations[1].nextDecision.notificationId, blocking);
-  assert.deepEqual(observations[1].nextDecision.target, cityId);
-  assert.deepEqual(observations[1].readyCity.cityId, cityId);
-  assert.equal(operations.filter((x) => x === "instance.ping").length, 2);
+  for (const [index, observation] of observations.entries()) {
+    assert.equal(observation.ok, true);
+    assert.equal(observation.target.boot, watchBoots[index]);
+    assert.equal(observation.localPlayerId, 0);
+    assert.equal(observation.turn, 41);
+    assert.deepEqual(observation.readyUnit.unitId, unitId);
+    assert.equal(observation.selectedCityId, null);
+    assert.deepEqual(observation.nextDecision.notificationId, blocking);
+    assert.deepEqual(observation.nextDecision.target, cityId);
+    assert.deepEqual(observation.readyCity.cityId, cityId);
+  }
+  watchBoots = undefined;
 }
 
 try {
