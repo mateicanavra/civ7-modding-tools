@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   createDiagnosticDumpAdapters,
@@ -11,5 +12,11 @@ export const diagnostics = {
   diffPathVizRuns,
   readDumpTrace,
   readPathVizManifest,
-  readConfig: (path: string): unknown => JSON.parse(readFileSync(path, "utf8")),
+  readConfig(path: string) {
+    const bytes = readFileSync(path);
+    // Leave a leading BOM for JSON.parse to reject, as with Buffer.toString.
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+    const value: unknown = JSON.parse(decoder.decode(bytes));
+    return { value, sha256: createHash("sha256").update(bytes).digest("hex") };
+  },
 };

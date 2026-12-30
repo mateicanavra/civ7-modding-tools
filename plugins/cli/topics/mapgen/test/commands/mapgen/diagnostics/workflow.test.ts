@@ -1,14 +1,14 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import * as files from "@civ7/mapgen-diagnostics";
-
-const diagnostics = {
-  ...files,
-  readConfig: (path: string) => JSON.parse(readFileSync(path, "utf8")),
-};
-
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as files from "@civ7/mapgen-diagnostics";
 import { ux } from "@oclif/core";
+import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
+import {
+  admitStandardMapConfig,
+  canonicalMapConfigDigest,
+} from "@swooper/swooper-physics/standard/map-config";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import MapgenDiagnosticsDiff from "../../../../src/commands/mapgen/diagnostics/diff";
 import MapgenDiagnosticsDump from "../../../../src/commands/mapgen/diagnostics/dump";
@@ -16,13 +16,25 @@ import MapgenDiagnosticsList from "../../../../src/commands/mapgen/diagnostics/l
 import MapgenDiagnosticsTrace from "../../../../src/commands/mapgen/diagnostics/trace";
 import { run } from "../../../run";
 
+const diagnostics = {
+  ...files,
+  readConfig: vi.fn((path: string) => {
+    const bytes = readFileSync(path);
+    return { value: JSON.parse(bytes.toString("utf8")), sha256: sha256(bytes) };
+  }),
+};
+
+function sha256(bytes: Buffer) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
 describe.sequential("MapGen diagnostic command workflow", () => {
   const outputRoot = mkdtempSync(join(tmpdir(), "civ7-mapgen-diagnostics-"));
   const messages: string[] = [];
   let runDir = "";
   let logSpy: ReturnType<typeof vi.spyOn>;
 
-  function dump(root: string) {
+  function dump(root: string, ...extra: string[]) {
     return run(MapgenDiagnosticsDump(diagnostics), [
       "--map-size",
       "MAPSIZE_TINY",
@@ -35,6 +47,7 @@ describe.sequential("MapGen diagnostic command workflow", () => {
       "workflow",
       "--output-root",
       root,
+      ...extra,
     ]);
   }
 
@@ -61,6 +74,67 @@ describe.sequential("MapGen diagnostic command workflow", () => {
   test("dump publishes a manifest and trace for the complete Standard recipe", () => {
     expect(existsSync(join(runDir, "manifest.json"))).toBe(true);
     expect(existsSync(join(runDir, "trace.jsonl"))).toBe(true);
+  });
+
+  test("dump distinguishes the original file from the effective recipe", async () => {
+    const original = admitStandardMapConfig(
+      standardMapConfigs.find((entry) => entry.id === "swooper-earthlike")
+    );
+    const path = join(outputRoot, "download.json");
+    const bytes = Buffer.from(JSON.stringify(original, null, 2) + "\n");
+    const edited = JSON.parse(bytes.toString("utf8"));
+    edited.config["hydrology-hydrography"].knobs.riverDensity = "dense";
+    const dense = admitStandardMapConfig(edited);
+
+    async function inspect(...extra: string[]) {
+      messages.length = 0;
+      diagnostics.readConfig.mockClear();
+      await dump(outputRoot, "--config-file", path, ...extra);
+      expect(diagnostics.readConfig).toHaveBeenCalledTimes(1);
+      expect(messages).toHaveLength(1);
+      const { runId, outputDir, inputs } = JSON.parse(messages[0]);
+      expect(files.readPathVizManifest(outputDir).runId).toBe(runId);
+      return inputs;
+    }
+
+    writeFileSync(path, bytes);
+    const unchanged = await inspect("--override", "{}");
+    expect(unchanged).toEqual({
+      mapId: original.id,
+      mapSizeId: "MAPSIZE_TINY",
+      mapSeed: 1337,
+      gameSeed: 7331,
+      aliveMajorPlayerIds: [0, 1],
+      configFileSha256: sha256(bytes),
+      effectiveConfigDigest: canonicalMapConfigDigest(original),
+      recipeOverrideProvided: true,
+    });
+    const override = JSON.stringify({
+      "hydrology-hydrography": { knobs: { riverDensity: "dense" } },
+    });
+    const overridden = await inspect("--override", override);
+    expect(overridden).toEqual({
+      ...unchanged,
+      effectiveConfigDigest: canonicalMapConfigDigest(dense),
+    });
+    expect(overridden.effectiveConfigDigest).not.toBe(unchanged.effectiveConfigDigest);
+
+    const replacement = Buffer.from(JSON.stringify(dense));
+    writeFileSync(path, replacement);
+    expect(await inspect()).toEqual({
+      ...overridden,
+      configFileSha256: sha256(replacement),
+      recipeOverrideProvided: false,
+    });
+  }, 180_000);
+
+  test("an invalid config or override cannot produce a receipt", async () => {
+    const invalid = join(outputRoot, "invalid.json");
+    writeFileSync(invalid, "{}");
+    messages.length = 0;
+    await expect(dump(outputRoot, "--config-file", invalid)).rejects.toThrow();
+    await expect(dump(outputRoot, "--override", "[]")).rejects.toThrow();
+    expect(messages).toEqual([]);
   });
 
   test("dump rejects a file as the output root without printing a receipt", async () => {

@@ -15,6 +15,7 @@ import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import { Config, type Interfaces } from "@oclif/core";
 import { describe, expect, test } from "vitest";
 import { artifacts, sourceBundle } from "../cli.js";
+import { diagnostics as mapgenFiles } from "../src/runtime/adapters/mapgen-diagnostics.js";
 import baseline from "./pre-migration.json";
 
 const root = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
@@ -327,6 +328,34 @@ describe("managed Civ7 CLI", () => {
     }
   }, 45000);
 
+  test("the linked dump refuses malformed UTF-8 inside a JSON string", ({ onTestFinished }) => {
+    const { home, linked, execute } = isolatedShell(onTestFinished);
+    const path = join(home, "download.json");
+    const valid = '{"description":"\uFFFD"}';
+    writeFileSync(path, valid);
+    expect(mapgenFiles.readConfig(path).value).toEqual({ description: "\uFFFD" });
+    writeFileSync(path, "\uFEFF" + valid);
+    expect(() => mapgenFiles.readConfig(path)).toThrow(SyntaxError);
+
+    writeFileSync(path, Buffer.from('{"description":"\xff"}', "latin1"));
+    const child = execute(linked, [
+      "mapgen",
+      "diagnostics",
+      "dump",
+      "--config-file",
+      path,
+      "--map-seed=1",
+      "--game-seed=2",
+      "--players",
+      "0,1",
+      "--output-root",
+      home,
+    ]);
+    expect(child.status).toBe(1);
+    expect(child.stdout).toBe("");
+    expect(child.stderr).toMatch(/utf-?8/i);
+  });
+
   test("the linked offline dump and list produce complete JSON documents", ({ onTestFinished }) => {
     const { home, linked, execute } = isolatedShell(onTestFinished);
     const diagnostics = (...args: string[]) => {
@@ -338,18 +367,27 @@ describe("managed Civ7 CLI", () => {
       "dump",
       "--map-size",
       "MAPSIZE_TINY",
-      "--map-seed",
-      "1337",
+      "--map-seed=-456",
       "--game-seed",
       "7331",
       "--players",
-      "0,1",
+      "1,0",
       "--label",
       "managed",
       "--output-root",
       home
     );
     expect(dump.execution.source).toBe("headless");
+    expect(dump.inputs).toEqual({
+      mapId: "swooper-earthlike",
+      mapSeed: -456,
+      gameSeed: 7331,
+      mapSizeId: "MAPSIZE_TINY",
+      aliveMajorPlayerIds: [1, 0],
+      configFileSha256: null,
+      effectiveConfigDigest: expect.stringMatching(/^[0-9a-f]{64}$/),
+      recipeOverrideProvided: false,
+    });
     expect(dump.outputDir).toBe(join(home, "managed", dump.runId));
     const listed = diagnostics("list", dump.outputDir, "--prefix", "foundation.");
     expect(listed.runId).toBe(dump.runId);
