@@ -1,22 +1,17 @@
 # Civ 7 migration: restart goals
 
-**Start from [offline authoring on main](workspace-qualification.md#offline-map-authoring-on-main).**
-[PR #2399](https://github.com/mateicanavra/civ7-modding-tools/pull/2399)
-replaced both legacy hosts. Follow the [delivery order](#integration-order)
-for the remaining changes. A local check is not a hosted result.
-The live Controller read passed and the director restored the original
-profile. [Selection passed on fixtures](workspace-qualification.md#selection-and-studio-at-e7658ac54).
-The [installed draft](workspace-qualification.md#catalog-and-temporary-map-installation)
-passed in an isolated directory. Neither result identifies a particular
-game start. Keep Run in Game unavailable. Do not launch the game, change
-mods in a player's profile, publish or alter hosted checks.
+**Start from the checked-out main revision.** Studio can edit and preview
+a map offline. For a project map, use the authenticated daemon to Open,
+Save or Save As. Inspect the same request from the CLI. If the reply
+is lost, [recover that request](habitat-migration-design.md#lost-save-reply)
+without resubmitting. [Check installation](#6w-check-a-saved-installation)
+separately to compare the saved catalog with disk.
 
-Edit a map in Studio, verify the offline preview, save it once and
-inspect the same operation from the CLI. In Studio, [check the saved
-catalog](#6w-check-a-saved-installation) separately. The eventual live
-extension must identify the game that loaded that map.
-A matching seed, a successful request or a green build
-cannot establish that identity.
+Keep Launch, Run in Game and setup sync unavailable. Do not start the
+game, change a player's profile, publish a release or alter hosted checks.
+The [live Controller read](workspace-qualification.md#river-trial-in-the-installed-game)
+passed and the director restored the original profile. [Shell selection](workspace-qualification.md#selection-and-studio-at-e7658ac54)
+passed on fixtures. Neither identifies [which start loaded a particular map](native-execution.md#which-launch-produced-this-map).
 
 ## Integration order
 
@@ -30,56 +25,45 @@ regenerate an approval from the candidate. Do not substitute a temporary
 owner for a paused steward.
 
 **Accepted on main.** Check the remote tip and `gt log short --stack`
-before starting. The earlier branches and pre-restack identifiers below
-are evidence, not additional work. Do not recreate them.
+before starting. Take the matched Habitat CLI and SDK from the
+[checked-out manifests and lockfile](habitat-migration-design.md#workspace--platform-and-testing-design).
+The older builds below are comparisons. Keep the original 52 commits
+behind [offline authoring](workspace-qualification.md#offline-map-authoring-on-main)
+as review evidence.
 
-| Main | Outcome |
+| Author or operator question | Supported answer |
 | --- | --- |
-| [#2397](https://github.com/mateicanavra/civ7-modding-tools/pull/2397) and [#2398](https://github.com/mateicanavra/civ7-modding-tools/pull/2398) | Resource checkout and game UI declarations. |
-| [#2399](https://github.com/mateicanavra/civ7-modding-tools/pull/2399) | Offline authoring, guarded Save and [interrupted Save As](#6v-separate-pending-save-as-from-the-draft). Keep the 52 original commits as review evidence. |
-| [#2400](https://github.com/mateicanavra/civ7-modding-tools/pull/2400) and [#2401](https://github.com/mateicanavra/civ7-modding-tools/pull/2401) | Habitat 0.39.0, preview measurements, saved grids and complete requested dumps. |
-| [#2402](https://github.com/mateicanavra/civ7-modding-tools/pull/2402) and [#2403](https://github.com/mateicanavra/civ7-modding-tools/pull/2403) | Habitat 0.40.0 with service v9 and [separate Play clients](workspace-qualification.md#managed-play-callers). |
-| [#2404](https://github.com/mateicanavra/civ7-modding-tools/pull/2404) | [Fewer RNG searches](workspace-qualification.md#mapgen-source-checks) with the same scope and match ranges. |
-| [#2406](https://github.com/mateicanavra/civ7-modding-tools/pull/2406) | Standard import and Core engine-cast rules skip impossible searches. Checked files, diagnostics and ranges stayed the same. |
-| [#2407](https://github.com/mateicanavra/civ7-modding-tools/pull/2407) | With Habitat CLI and SDK 0.42.0, verification failed when Grit read 59 of 60 selected Operations files and passed with all 60. The daemon kept its private HTTP listener and the services stayed on v9. |
-| [#2408](https://github.com/mateicanavra/civ7-modding-tools/pull/2408) | Studio [checks the installed catalog](#6w-check-a-saved-installation) for a saved project copy (CIV-84). |
-| [#2409](https://github.com/mateicanavra/civ7-modding-tools/pull/2409) | [Export and import checks](workspace-qualification.md#mapgen-source-checks) keep their subjects and match ranges. |
-| [#2410](https://github.com/mateicanavra/civ7-modding-tools/pull/2410) | The packaged CLI [verifies one trace attempt](#6x-inspect-one-attempt) before filtering (CIV-85). |
+| Can I compare this preview with a CLI dump? | [Copy the completed preview’s setup](../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump) from **Preview inputs and limits** and export the unchanged config. The export omits setup. If Studio warns about option overrides, the dump cannot reproduce them. |
+| Where did the preview change? | [Compare saved grids](#6n-check-the-selected-grid) for the first differing scalar in each comparable layer. [Inspect one attempt](#6x-inspect-one-attempt) for trace evidence. Neither identifies the cause. |
+| What if another editor saves? | Studio retains the opening copy. The daemon protects [a competing replacement](#6y-preserve-a-competing-edit) during publication and rollback. Recover [an interrupted Save As](#6v-separate-pending-save-as-from-the-draft) separately from the draft. |
+| What is installed now? | [Reinstall a saved map](#6l-reinstall-an-earlier-saved-map) explicitly or [compare the full catalog](#6w-check-a-saved-installation) without writing. A Save receipt describes the earlier operation. |
+| Which caller can use autoplay? | [Play gives Operations the autoplay methods](habitat-migration-design.md#service-and-caller-contracts) and the CLI a separate read client. Operations authorizes each request and owns the shared writer. The [Start fixture](#6r-limit-managed-play-callers) distinguishes shutdown from a lost response. |
+| Did faster checks drop coverage? | [MapGen checks](workspace-qualification.md#mapgen-source-checks) still require matching subjects and finding ranges. [#2412](https://github.com/mateicanavra/civ7-modding-tools/pull/2412) checked both test import families against 434 files and retained all 87 fixture ranges. One matcher's timing cannot predict total CI time. |
 
 **Next author need.** Before adding another caller, reproduce a case
-where Studio and the CLI leave an author unable to decide what to do. Identify
-the missing evidence and show how it would change that decision.
-
-A commit that exposes Current without its guard or forgets the opening
-copy is not an acceptable stopping point. Recheck the [integrated
-result](#6i-review-the-offline-workflow-against-main) including [6v](#6v-separate-pending-save-as-from-the-draft)
-and [6w](#6w-check-a-saved-installation). Challenge
-[source ownership](#6y-preserve-a-competing-edit)
-against the built callers, not only the service tests.
+where the built Studio and CLI leave an author unsure how to proceed.
+Identify the missing evidence and how it would change the author's next
+action. Recheck the [offline workflow](#6i-review-the-offline-workflow-against-main)
+where inputs changed.
 
 The two flattened comparison commits are not the delivery history.
 `5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.
 Keep the original commits. The guide at `1458fe03b` changed no product
 files. Compare each subsequent tree and explain base changes separately.
 
-**Earlier qualification, not the delivery order.** At `632c6341b`, goals 1–5 and the
-[Controller fixture](#6-qualify-the-controller-through-a-map-read) passed
-on this revision. Check [package resolution and staging](workspace-qualification.md#package-resolution-and-staging)
+**Earlier qualification.** At `632c6341b`, goals 1–5 and the
+[Controller fixture](#6-qualify-the-controller-through-a-map-read) passed.
+[Package resolution and staging](workspace-qualification.md#package-resolution-and-staging)
 and [Studio controls](workspace-qualification.md#studio-controls-at-fb78ad066)
-separately. Those results do not replace the single Save and recovery
-trial. The [live read](workspace-qualification.md#river-trial-in-the-installed-game)
-passed at `72fa6fe58`. [Two starts, Restart and reload](workspace-qualification.md#same-map-different-starts)
-distinguished reproducible map content from [the load that received it](native-execution.md#which-launch-produced-this-map).
-Neither native identifiers nor log ordering alone authorize Run.
+were separate checks. [Two starts, Restart and reload](workspace-qualification.md#same-map-different-starts)
+distinguished reproducible content from a particular load.
 
-**Base.** [#2396](https://github.com/mateicanavra/civ7-modding-tools/pull/2396)
+**Historical base.** [#2396](https://github.com/mateicanavra/civ7-modding-tools/pull/2396)
 landed the [published Habitat 0.38.0 pair](https://github.com/rawr-ai/rawr-hq-template/actions/runs/52397551560)
-on main at `ac8b3dde4`. The [pinned control](workspace-qualification.md#shipping-boundaries-and-the-paired-upgrade)
+at `ac8b3dde4`. The [pinned control](workspace-qualification.md#shipping-boundaries-and-the-paired-upgrade)
 at `812f13336` differs from the original control only by a JSDoc correction.
-Neither tree supplies the callers. Use the [integrated revision](#integration-boundaries)
-at `632c6341b` and its [verified inventory](workspace-qualification.md#what-the-readers-receive).
-Platform ran the cold hook and uncached local CI; Delivery captured the
-files the readers use. The director verified the graph and actual files.
+Neither tree supplies the callers. The [integrated revision](#integration-boundaries)
+at `632c6341b` has its own [verified inventory](workspace-qualification.md#what-the-readers-receive).
 
 [HAB-252](https://linear.app/mateic/issue/HAB-252) established the Play-to-CLI client
 boundary. The integrated build used v8. Follow the current
@@ -194,7 +178,7 @@ integrated results. Use Linear for changing status.
 
 ## What the evidence supports
 
-| State | What this means for the current build | Next evidence |
+| State | What the tested revision established | Next evidence |
 | --- | --- | --- |
 | Verified locally | At `632c6341b`, [build and policy](workspace-qualification.md#integrated-build-at-632c6341b), [two offline readers](workspace-qualification.md#offline-readers-at-632c6341b), [one shared Save](workspace-qualification.md#one-shared-save-at-632c6341b) and the [Controller fixture](workspace-qualification.md#controller-and-local-api-fixtures-at-632c6341b) passed. | Use [the staged comparison](workspace-qualification.md#package-resolution-and-staging) for the new scripts. Do not repeat the successful Save to settle a lost reply. |
 | Verified in Civ VII | At `72fa6fe58` both installed Controller realms answered, the CLI [read a grid](workspace-qualification.md#river-trial-in-the-installed-game) and Studio [read status](workspace-qualification.md#one-live-studio-read-at-72fa6fe58). | Keep these read checks separate from the identity of a launch. No gameplay mutation is implied. |
@@ -382,7 +366,7 @@ Local acceptance does not authorize changing hosted checks or releasing.
 | Issue | Evidence and limit |
 | --- | --- |
 | [CIV-80](https://linear.app/mateic/issue/CIV-80) | Shipping changes through [#2396](https://github.com/mateicanavra/civ7-modding-tools/pull/2396) do not qualify the replacement. |
-| [CIV-81](https://linear.app/mateic/issue/CIV-81) | Distinguish the pinned control at `812f13336` from [0.38.0 on the integrated stack](workspace-qualification.md#integrated-build-at-632c6341b) and the [current pair](workspace-qualification.md#habitat-0400-on-the-author-workflow). |
+| [CIV-81](https://linear.app/mateic/issue/CIV-81) | Compare the pinned control at `812f13336` with [0.38.0 on the integrated stack](workspace-qualification.md#integrated-build-at-632c6341b). Use the [workspace instructions](habitat-migration-design.md#workspace--platform-and-testing-design) for the checked-out pair. |
 | [CIV-82](https://linear.app/mateic/issue/CIV-82) | Preserve [independently approved requirements and refusal tests](workspace-qualification.md#proving-the-graph-can-fail). A locally executed CI graph is not a hosted run. |
 | [CIV-83](https://linear.app/mateic/issue/CIV-83) | [Preview, Save and recovery](workspace-qualification.md#one-shared-save-at-632c6341b) establish the local author workflow. Distinguish the [installed Controller](workspace-qualification.md#river-trial-in-the-installed-game) from a managed Run and general command parity. |
 
@@ -624,10 +608,21 @@ layers. Keep the planning and application jumps independent.
 
 ### 6n. Check the selected grid
 
-**Verified locally.** Map Studies and CLI [compared the retained dumps](workspace-qualification.md#compare-saved-grids)
-through the SDK and linked command. Reject a writer-named grid whose
-identity or bytes disagree. A different portable filename does not
-declare those checks. Unsupported layers have no comparison result.
+**Delivered in [#2415](https://github.com/mateicanavra/civ7-modding-tools/pull/2415).**
+Keep the [selected grid checks](workspace-qualification.md#compare-saved-grids).
+A writer-generated filename declares a slot and digest. Other portable
+filenames carry no such guarantee.
+
+For each comparable scalar grid, [`civ7 mapgen diagnostics diff`](../../system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#ab-diff-workflow)
+reports the lowest differing element index in storage order and both
+values. Only matching full tile layouts give coordinates. In a grid
+60 columns wide, moving a single change from index 59 to 60 preserves
+the count but moves the sample from `(59, 0)` to `(0, 1)`.
+
+Equal grids return `firstDifference: null`. Unmatched, incompatible and
+unsupported layers omit the field. An unreadable selected pair fails
+without a partial report. The location tells the author where to inspect
+the stored layer. It cannot explain the change or identify a launch.
 
 ### 6o. Deliver the requested dump
 
@@ -638,11 +633,11 @@ generation error takes precedence. Optional instrumentation stays optional.
 
 ### 6p. Qualify the service upgrade
 
-Platform moved Controller, Play and Operations to service v9 without
-changing callers. Testing Design predicted the check graph and policy
-independently. [The corrected tip](workspace-qualification.md#habitat-0400-on-the-author-workflow)
-passed the hook, uncached CI locally, built Studio and shared Save.
-Narrowing a caller's authority is a separate change.
+**Historical comparison.** The [service v9 upgrade](workspace-qualification.md#habitat-0400-on-the-author-workflow)
+preserved the callers and passed the hook, uncached local CI, built
+Studio and shared Save checks. [#2413](https://github.com/mateicanavra/civ7-modding-tools/pull/2413)
+moved Controller, Play and Operations together to [`service@11`](habitat-migration-design.md#service-and-caller-contracts).
+Check client selection and authorization independently.
 
 ### 6q. Protect a newer draft
 
@@ -654,10 +649,23 @@ which version a Save can replace.
 
 ### 6r. Limit managed Play callers
 
-Play, CLI and Map Operations [checked both managed clients](workspace-qualification.md#managed-play-callers).
-The CLI can read a player's map without taking an autoplay capability.
-Operations alone receives autoplay. Neither binding can request a turn.
-No new command or game permission follows from this separation.
+The [two managed Play clients](habitat-migration-design.md#service-and-caller-contracts)
+give the CLI eight reads and Operations five autoplay methods. Neither
+can request a turn. The [earlier selection tests](workspace-qualification.md#managed-play-callers)
+remain a comparison.
+
+The [offline fixture](../../../apps/civ7-daemon/test/runtime/interrupted-start.ts)
+in [#2414](https://github.com/mateicanavra/civ7-modding-tools/pull/2414)
+distinguished three outcomes for autoplay Start.
+
+- Daemon shutdown during discovery prevented dispatch and left no record.
+- When only the HTTP caller disconnected, the daemon completed Start
+  once. Lookup recovered the receipt without another dispatch.
+- After dispatch on Controller document A, observing an inactive
+  replacement B left A's uncertain receipt intact. Operations refused
+  a new Start without review.
+
+The fixture used a simulated peer. It provides no game launch evidence.
 
 ### 6s. Distinguish the host from the daemon
 
@@ -707,26 +715,28 @@ for a lost Save reply. Neither check identifies the loaded world.
 
 ### 6x. Inspect one attempt
 
-**CLI and Map Studies.** Two dumps can have the same plan but different
-run IDs. [Swap their traces](workspace-qualification.md#reading-one-dump-attempt).
-Require a refusal even when the mismatched event falls outside the requested
-filter. After repair, keep a valid failed generation distinguishable from
+**Delivered in [#2410](https://github.com/mateicanavra/civ7-modding-tools/pull/2410).** The packaged CLI
+[checks the whole trace](workspace-qualification.md#reading-one-dump-attempt)
+before filtering. A foreign event outside the requested prefix still
+causes refusal. A valid failed generation remains distinguishable from
 a successful run with no matching events.
 
 ### 6y. Preserve a competing edit
 
-**Map Operations, Studio and Testing Design (CIV-86).** A second editor
-can replace a file without asking Operations. Replace the project file
-after the daemon's final read, before Current publishes and before either
-Current or Create rolls back a failed installation. Repeat with identical
-bytes in a different file. Require the other file to survive. If a second
-writer takes the vacant name, [preserve both copies](habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery).
+**Delivered in [#2411](https://github.com/mateicanavra/civ7-modding-tools/pull/2411) (CIV-86).** During
+Current publication and rollback of Current or Save As, the daemon
+checks the file it moved aside, even when a replacement has identical
+bytes. If another writer takes the vacant name, the daemon
+[preserves both copies](habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery).
+This covers directory entry replacement. An open writer modifying the
+displaced file and a crash during publication remain outside that proof.
 
-Compare Studio and the CLI with the actual files after daemon restart.
-An uncontested rollback can establish that the source was not saved,
-even when deployment is unknown. A contested rollback can leave both
-unknown. Recover the original request without replay. No Tuner or live
-installation is needed.
+In two interrupted Save As trials, Studio's **Previous Save** and the CLI
+agreed after daemon restart. Each trial used one submission and one
+lookup. Removing the provisional source established that the save failed
+while deployment remained unknown. A competing replacement survived
+and left both outcomes unknown. [Export the draft and inspect the copies](../../../apps/mapgen-studio/README.md#recover-a-save)
+before cleanup. Do not repeat the write.
 
 ### 7. Later: close one retained player workflow at a time
 
