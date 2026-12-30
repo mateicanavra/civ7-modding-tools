@@ -999,9 +999,9 @@
       "instance": {
         "id": "window-capture",
         "blueprint": "resource",
-        "version": 1,
+        "version": 2,
         "source": "@habitat-ai/sdk",
-        "sha256": "c2fea5ebe8aba00e207c392daa02117cfff08b93b3a228b073c235cfe3bfb06e"
+        "sha256": "0aa7b6d44564e36893047935bb57071851c823c757c2672abf8928aade5eb081"
       }
     },
     {
