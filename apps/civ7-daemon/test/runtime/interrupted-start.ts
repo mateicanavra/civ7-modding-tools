@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createLocalClient } from "@civ7/local-api/client";
 import { startDaemon } from "../../server.js";
 import { createOperationRecords } from "../../src/runtime/adapters/operation-records.js";
+import { createTargetOwnership } from "../../src/runtime/adapters/target-ownership.js";
 import { controllerPeer } from "./controller-peer.js";
 
 type Peer = Awaited<ReturnType<typeof controllerPeer>>;
@@ -38,6 +39,110 @@ function connect(origin: string, token: string) {
   }).autoplay;
 }
 
+// Both callers reach the same discovery with the writer claimed but no Start admitted.
+export async function qualifyStartDiscovery(root: string) {
+  await mkdir(join(root, "Mods"), { recursive: true });
+  const peer = await controllerPeer();
+  const config = fixture(root, randomUUID(), peer.port);
+  const records = createOperationRecords(join(config.coordinationRoot, "operations"));
+  const probe = createTargetOwnership(config.coordinationRoot, undefined, () => {
+    throw new Error("Autoplay cannot require an installation.");
+  });
+  async function assertWriterAvailable(available: boolean) {
+    const lease = await probe.tryAcquire(
+      { game: `127.0.0.1:${peer.port}` },
+      { kind: "autoplay", requestId: randomUUID() }
+    );
+    if (lease.acquired) await lease.release();
+    assert.equal(lease.acquired, available);
+  }
+
+  try {
+    for (const cut of ["shutdown", "disconnect"] as const) {
+      const daemon = await startDaemon(config);
+      const client = connect(daemon.origin, config.token);
+      const discovery = peer.holdNextDiscovery();
+      const requestId = randomUUID();
+      const input = { requestId, turns: 1 };
+      const key = { kind: "autoplay", requestId } as const;
+      const caller = new AbortController();
+      const signal = AbortSignal.any([caller.signal, AbortSignal.timeout(10000)]);
+      const response = client.start(input, { signal });
+      try {
+        await Promise.race([
+          discovery.held,
+          response.then(() => {
+            throw new Error("Start settled before discovery.");
+          }),
+        ]);
+        await assertWriterAvailable(false);
+        assert.equal(await records.read(key), null);
+        assert.deepEqual(await records.list(), []);
+        assert.deepEqual(peer.operations, []);
+        assert.deepEqual(peer.calls, []);
+        signal.throwIfAborted();
+
+        if (cut === "shutdown") {
+          // Stop closes admission synchronously. Let the valid discovery reply race drain.
+          const stopping = daemon.stop();
+          discovery.release();
+          // Shutdown may close HTTP before it delivers the refusal.
+          const [[reply]] = await Promise.all([Promise.allSettled([response]), stopping]);
+          if (reply.status === "fulfilled") {
+            assert.equal(reply.value.requestId, requestId);
+            assert.equal(reply.value.status, "refused");
+            assert.equal(reply.value.dispatch, "not-dispatched");
+          }
+          await peer.assertReleased();
+          assert.equal(peer.connections(), 1);
+          assert.deepEqual(peer.operations, []);
+          assert.deepEqual(peer.calls, []);
+          assert.equal(await records.read(key), null);
+          assert.deepEqual(await records.list(), []);
+          await assertWriterAvailable(true);
+          continue;
+        }
+
+        // A new daemon can own the same target. Losing just its HTTP caller leaves that
+        // ownership intact. Wait for a settled receipt without issuing another Start.
+        caller.abort();
+        await assert.rejects(response);
+        await assertWriterAvailable(false);
+        assert.deepEqual(await records.list(), []);
+        discovery.release();
+        const deadline = AbortSignal.timeout(5000);
+        const lookup = () => client.startReceipt({ requestId }, { signal: deadline });
+        let { receipt } = await lookup();
+        while (!receipt || receipt.status === "uncertain") {
+          deadline.throwIfAborted();
+          await Bun.sleep(10);
+          receipt = (await lookup()).receipt;
+        }
+        assert.equal(receipt.requestId, requestId);
+        assert.equal(receipt.status, "confirmed");
+        assert.equal(receipt.reason, "activated");
+        assert.equal(receipt.dispatch, "sent");
+        const count = peer.operations.length;
+        assert.deepEqual(await client.start(input), receipt);
+        assert.equal(peer.operations.length, count);
+      } finally {
+        discovery.release();
+        await daemon.stop();
+      }
+    }
+    await peer.assertReleased();
+    await assertWriterAvailable(true);
+    assert.equal(peer.connections(), 2);
+    assert.equal(peer.operations.filter((op) => op === "game.autoplayStart").length, 1);
+    assert.deepEqual(
+      peer.calls.filter(([field]) => field === "active"),
+      [["active", true]]
+    );
+  } finally {
+    peer.close();
+  }
+}
+
 // The old document activated autoplay. The new document has no reply for its ticket.
 export async function qualifyReplacedStart(root: string) {
   await mkdir(join(root, "Mods"), { recursive: true });
@@ -65,14 +170,71 @@ export async function qualifyReplacedStart(root: string) {
     assert.equal(peer.operations.filter((op) => op === "game.autoplayStart").length, 1);
     assert.equal(peer.calls.filter(([field]) => field === "active").length, 1);
 
+    const records = createOperationRecords(join(config.coordinationRoot, "operations"));
+    const saved = await records.list();
+    assert.equal(saved.length, 1);
+    const original = peer.ticketBoots[peer.operations.indexOf("game.autoplayStart")];
+    const [row] = saved;
+    assert(original && row);
+    assert.deepEqual(row.key, { kind: "autoplay", requestId: input.requestId });
+    assert.equal(JSON.parse(row.content).start.boot, original);
+    const writes = peer.calls.length;
     const connections = peer.connections();
     const restored = await startDaemon(config);
     try {
       const client = connect(restored.origin, config.token);
       const lookup = await client.startReceipt({ requestId: input.requestId });
       assert.deepEqual(lookup.receipt, result);
+      assert.deepEqual(lookup.decisionAfter, {
+        requestId: input.requestId,
+        revision: row.revision,
+      });
       assert.deepEqual(await client.start(input), result);
       assert.equal(peer.connections(), connections);
+
+      // A's controlling player cannot fill in for an unassigned observer on B.
+      peer.clearObserver();
+      const offset = peer.operations.length;
+      const missing = await client.status({ requestId: randomUUID() });
+      assert.equal(missing.status, "refused");
+      assert.equal(missing.reason, "unavailable");
+      assert.equal(missing.dispatch, "not-dispatched");
+      assert.deepEqual(peer.operations.slice(offset), ["instance.ping", "game.autoplayObserve"]);
+      const replacement = peer.ticketBoots.at(-1);
+      assert(replacement && replacement !== original);
+
+      // Only the new observation can establish current state. It cannot settle A.
+      peer.completeTurn();
+      const afterTurn = peer.operations.length;
+      const requestId = randomUUID();
+      const status = await client.status({ requestId });
+      assert.equal(status.requestId, requestId);
+      assert.equal(status.status, "confirmed");
+      assert.equal(status.reason, "inactive");
+      assert.equal(status.dispatch, "not-dispatched");
+      assert.equal(status.before?.turn, 42);
+      assert.equal(status.before?.playerId, 0);
+      assert.equal(status.before?.isActive, false);
+      assert.deepEqual(peer.operations.slice(afterTurn), [
+        "instance.ping",
+        "game.autoplayObserve",
+        "game.autoplayObserve",
+      ]);
+      assert.deepEqual(new Set(peer.ticketBoots.slice(offset)), new Set([replacement]));
+
+      const count = peer.operations.length;
+      assert.deepEqual(await client.startReceipt({ requestId: input.requestId }), lookup);
+      const blind = await client.start({ requestId: randomUUID(), turns: 1 });
+      assert.equal(blind.status, "guarded");
+      assert.equal(blind.reason, "prior-start-review-required");
+      assert.equal(blind.dispatch, "not-dispatched");
+      assert.equal(blind.noRepeat, true);
+      assert.deepEqual(blind.priorStart, result);
+      assert.deepEqual(blind.decisionAfter, lookup.decisionAfter);
+      assert.deepEqual(await records.list(), saved);
+      assert.equal(peer.operations.length, count);
+      assert.equal(peer.calls.length, writes);
+      assert.equal(peer.connections(), connections + 1);
     } finally {
       await restored.stop();
     }

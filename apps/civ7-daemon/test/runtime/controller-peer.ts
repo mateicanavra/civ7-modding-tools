@@ -84,17 +84,24 @@ export async function controllerPeer() {
 
   let enter = await boot();
   const operations: string[] = [];
+  const ticketBoots: string[] = [];
   const sockets = new Set<Socket>();
   let connections = 0;
   let reboot = false;
   let malformedPing = false;
   let observesUntilFault = 0;
   let loseReply = false;
+  let beforeDiscoveryReply: (() => Promise<void>) | undefined;
   let beforeStartCollection: (() => Promise<void>) | undefined;
   let beforeStartReply: (() => Promise<void>) | undefined;
   let failure: unknown;
   async function answer(message: string, tickets: Map<string, unknown>) {
-    if (message === "LSQ:") return ["65535", "App UI", "1", "Tuner"].join("\0");
+    if (message === "LSQ:") {
+      const check = beforeDiscoveryReply;
+      beforeDiscoveryReply = undefined;
+      if (check) await check();
+      return ["65535", "App UI", "1", "Tuner"].join("\0");
+    }
     // App UI serializes immediately. Never await a Controller Promise or evaluate incoming code.
     const begin = "CMD:65535:globalThis.Civ7ControllerV1.begin(";
     const take = "CMD:65535:globalThis.Civ7ControllerV1.take(";
@@ -118,6 +125,7 @@ export async function controllerPeer() {
         boot: ticket.boot,
       });
       assert(ticket.boot && ticket.token && !tickets.has(ticket.token));
+      ticketBoots.push(ticket.boot);
       tickets.set(ticket.token, ticket);
       return raw;
     }
@@ -202,6 +210,7 @@ export async function controllerPeer() {
   return {
     port: address.port,
     operations,
+    ticketBoots,
     calls,
     connections: () => connections,
     setGameActive(active: boolean) {
@@ -222,6 +231,15 @@ export async function controllerPeer() {
     },
     rebootBeforeStart() {
       reboot = true;
+    },
+    holdNextDiscovery() {
+      const held = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      beforeDiscoveryReply = () => {
+        held.resolve();
+        return release.promise;
+      };
+      return { held: held.promise, release: release.resolve };
     },
     beforeNextStartCollection(check: () => Promise<void>) {
       beforeStartCollection = check;
