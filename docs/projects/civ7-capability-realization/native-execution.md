@@ -18,58 +18,178 @@ the generated map and the **current load**. A matching seed proves none of
 those links. A Controller boot identifies a document and a Tuner epoch
 identifies a connection. Neither is a launch receipt.
 
-At resource revision `9f6b93e12`, under `Base/modules/`:
+Of the four startup files below under `Base/modules/`, only the main
+menu changed between `9f6b93e12` and `9cca6c652`. Neither revision
+demonstrates a link from an accepted start to the current load.
 
 - `core/ui/shell/create-panels/create-game-model.js:125-129` calls
-  `startGame()` without consuming a result. The campaign GUID in
-  `core/ui/shell/main-menu/main-menu.js:1619-1624` exists even if the
-  player abandons setup.
+  `engine.call("startGame")` without consuming a result.
+- `core/ui/shell/main-menu/main-menu.js` issues the campaign GUID during
+  setup, even if the player abandons it (lines 1619–1624 in the earlier
+  pin, 1623–1628 in the later one).
 - `base-standard/ui/automation/automation-test-support.js:664-677`
   distinguishes starting from loading, not which request succeeded.
   The same directory's `automation-test-load-game.js:24` handles
   `GameStarted` on load as well.
-- The Swooper map entrypoint records admitted settings around generation.
-  Another launch can reuse them and a save can retain them.
+
+The Swooper map entrypoint records admitted settings around generation.
+Another launch can reuse them and a save can retain them.
 
 **Counterexample for the adapter.** Keep A's setup and fresh log. Supply
-the first runtime snapshot from an unrelated B with the same seed and
-dimensions. The Operations evidence check can match those inputs even
-when B's snapshot ID and hash differ: nothing ties either to A. No use
-of `Game.getHash()` as a launch identifier is established. Keep the
-daemon's Run observation adapter absent (`observation: null` in
-`apps/civ7-daemon/src/runtime/composition.ts`) until the test below can
-reject that substitution. Offline Save does not need this adapter.
+a first runtime snapshot from another game B with the same seed and
+dimensions, or a reload at turn 11. At `b8e0e64b2` Operations returned
+`completed` in both cases, even after recovery. At `16c3a4157` it returned
+`uncertain` and recorded the missing link, `runtime.loadedArtifact`. With
+no first runtime read it also recorded `runtime`, without discarding a
+valid log. These are [controlled substitutions](workspace-qualification.md#run-receipts-and-offline-replay),
+not a way to identify the current world. No use of `Game.getHash()` as
+a launch identifier is established.
 
-**What a fresh scripting log proves.** The daemon's
-[Run reader](../../../apps/civ7-daemon/src/runtime/adapters/maps/fresh-log-files.ts)
+Keep `observation: null` in `apps/civ7-daemon/src/runtime/composition.ts`
+until the game supplies evidence that distinguishes those cases. The
+production service refuses Run before writing. Offline Save does not
+need this adapter.
+
+**What a fresh scripting log proves.** On the migration candidate,
+`apps/civ7-daemon/src/runtime/adapters/maps/fresh-log-files.ts`
 checks one observation window. The log may initially be absent in an
 existing directory if the file's creation time shows it appeared after
 the baseline. Once seen, the file must keep its identity and every
 sampled byte. The reader includes appends visible at the post-read size check.
 Both lifecycle markers must use bounded JSON, even for one part. A gap,
 a failure marker or extra generation fragments invalidate the evidence.
-A single ordered pair supports generation
-through the last sample only. It cannot exclude a later Restart or
+A single ordered pair supports generation through the last sample only.
+It cannot exclude a later Restart or
 identify the currently loaded game.
 
-**Qualification, not live evidence.** In an authorized disposable game,
-look for a native identifier or single-use handoff spanning all three
-events. Stop if absent. With the same settings and installed script,
-start A, start B, then reload A's save as C. Skip the first readback
-in a second trial to test a missed transition.
+**Native evidence.** In [diagnostic start D](workspace-qualification.md#same-map-different-starts),
+compare the shell before and after `Network.hostGame` returned true,
+the first pre-resolution config, three map hooks (`RequestMapInitData`,
+`GenerateMap`, after execution), and the started game. All seven samples
+agreed on `GUIDHi`, `GUIDLo`, `LogFrameGUID`, `GUIDCampaignSetup`,
+`RandomSeed` and `IsSavedGame`. The map script used
+`Configuration.getGameValue(key)`; App UI used
+`Configuration.getGame().getValue(key)`. `gameGUIDHexString` was empty.
+**None of the GUIDs, even together, identifies a generation.**
 
 ```mermaid
 flowchart LR
-  req["Accepted start A"] --> gen["Generation A complete"]
-  gen --> a["Current load A: confirm only with native link"]
-  gen --> b["Start B, same seed: reject A as proof"]
-  gen --> c["Reload C from A: reject A as proof"]
+  D["D: host River Trial and save"] --> R["R: Restart, new generation"]
+  R --> B["B: fresh start, original seeds"]
+  B --> C["C: reload D, no new generation"]
+  D -.->|Same identifiers| R
+  D -.->|Same recorded map outputs| B
+  D -.->|Same identifiers and seeds| C
+  classDef anchor fill:#244e83,color:#fff,stroke:#82bafa
+  classDef other fill:#754512,color:#fff,stroke:#efbb71
+  class D anchor
+  class R,B,C other
 ```
+
+**Compare representations without guessing.** Preserve both halves in
+order and record the source and type. In B the UI's negative signed
+`bigint` low half plus 2^64 exactly equalled the map's positive `bigint`
+and the config's original UInt64 decimal token. Never round through a
+JavaScript number. Reject missing, out-of-range or all-zero pairs. In R
+both negative UI seeds plus 2^32 matched the respective config UInt32s.
+Validate the signed range first. The map hooks recorded only an
+out-of-range number for R's game seed. Its raw value is unknown.
+
+**Miss the first game read on purpose.** Hold D's accepted dispatch fixed.
+R retained the identifiers and reported a fresh game. B matched both seeds
+and the output. C retained both seeds and identifiers but was a saved game.
+Withhold the current saved flag or D's original anchor and require an
+unresolved result, not a replacement anchor from the first reconnect.
+
+The observed Restart changed seeds. A **same-seed** Restart is a test
+case, not an observation. Two generations in D's window disqualify it,
+but one visible pair cannot exclude a second buffered or omitted generation.
+Even a later end marker cannot prove a missing event never happened.
+Require a link from this accepted dispatch to its generation and the
+current unsaved load. A single-use native identity would work. So would
+a callback reserved by the dispatch for its first game document at
+creation, even if that document never becomes ready. A failed or replaced
+document must invalidate the callback. A static token in the generated
+script can be reused. Neither form of exclusive handoff is established.
+
+**Why a generic game event cannot fill the gap.** At `9cca6c652`,
+`base-standard/ui/world-input/world-input.js:61–68` handles `GameStarted`
+on UI hotload. `core/ui/component-support.js:1412–1478` can initialize the
+default scripts at several loading states. The flag in
+`base-standard/ui/automation/automation-test-load-game.js:16–25,90–111`
+belongs to the automation test, not to an ordinary host request.
+A Controller boot, a persistent flag or the next ready event could all
+refer to a replacement. No initial poll or browser session is required
+if the handoff itself survives until readback.
+
+| Change just the timing | Required outcome |
+| --- | --- |
+| Stop polling after dispatch. Resume on the original ready document. | Only an independent link to that dispatch and generation can establish success. |
+| Replace it before verification. Deliver the original reply late. | Uncertain, even for an identical seed. Do not redispatch. |
+| Replace it after verified readback but before cleanup. | On clean finalization, keep the original result as history. The new live map is unknown. |
+
+The last check must establish the three facts together. The current
+`services/civ7-operations/src/service/model/policy/evidence.ts` reads
+runtime then log. Read order does not provide that guarantee. The
+receipt lookup time (`operations.current.observedAt`) cannot renew it.
 
 Rediscover the game after the shell changes and keep the target stable
 during readback. If an accepted dispatch loses its response, report an
 uncertain outcome and do not resend it. A newer log line alone cannot
 resolve that uncertainty.
+
+### Which draft did this world use?
+
+A reload can preserve a world's origin without being the start that
+Studio requested. Answer the author's question separately:
+
+| Claim | Evidence required |
+| --- | --- |
+| A recorded generation used the draft | The admitted full configuration digest, including metadata, in the generation record. This does not identify the world on screen. |
+| This world used that draft and program | A successful generation bound both digests to the world being read. Read them from that world, not the installed files. |
+| The generation inputs match | Also compare the actual seeds and settings. Neither program identity nor the visible portion of the map establishes complete terrain equality. |
+| This Run loaded that world | The dispatch, generation and first document must also satisfy the preceding test. A valid reload cannot close a new Run. |
+
+**What to compare at `b8e0e64b2`.** The catalog's `envelopeHash` and a
+temporary map's `canonicalConfigDigest` cover the whole admitted draft.
+The catalog's `configHash` covers the recipe settings only. A metadata
+edit can change the draft without changing those settings. Compare against
+the submitted draft, not the editor's latest contents.
+
+The [two producers](habitat-migration-design.md#one-map-program-two-producers)
+embed the same game program. The build records `programSha256` in
+`packages/swooper-map-realization/dist/program.json`, not in the world.
+It excludes modules supplied by the game. The selected map's `Script`
+is a path: replacing the program at that path does not change the selection.
+Neither the build receipt nor the latest successful generation can tell
+the Controller which program created a world it reopened.
+
+**A path is a valid configuration read.** At `9cca6c652`, under
+`Base/modules`, `base-standard/ui-next/screens/pause-menu/pause-menu-model.js:340–344`
+reads `Configuration.getMap().script` in the game UI. The Controller's
+typed selection read is in the shell. The separate game UI probes in
+[A, D, Restart, B and reload](workspace-qualification.md#same-map-different-starts)
+all returned the same script path. Restart produced different terrain.
+D and its reload kept the same registration; no substitution was tested.
+Even a filename containing the draft digest would identify a configuration
+value, not prove that the selected file ran.
+
+**Candidate, not an API contract.** At `9cca6c652`, under `Base/modules`,
+`base-standard/ui/tutorial/tutorial-manager.js:1859–1880` uses
+`GameTutorial` properties for the current save. The non-player branch in
+`core/ui/utilities/utility-serialize.js:8–19` uses the same calls. The
+catalog helper can write missing metadata during initialization. Do not
+construct one to make a read. No map script in the pinned corpus shows
+that successful generation can write to this same store.
+
+Only if a new trial is justified, check for the writer at successful
+generation and the reader in the active game first. A supported path
+would have to preserve A after replacing the installed program with B
+and reloading A. Generate B with the same draft and require B, then vary
+just the seed. A world without a record, or a change of viewer or
+document during readback, must yield unknown. Never backfill from UI,
+the current catalog or the latest log. Even a positive result would be
+local provenance, not proof of launch authority.
 
 ## Explore: remove the workaround from the plan
 
@@ -252,21 +372,66 @@ the number of commands or supported signatures.
 
 ## Controller: discriminate three boundaries
 
-1. **Local invocation.** The mod creates the client inside the realm.
-   Keep one versioned global entry over the public contract. It calls
-   that client, not a second router. Execute an immediate native read or
-   send once. Await a native completion only when the operation needs it.
-2. **Host composition.** What supplies Play a Controller operation that
-   reaches the game? In Habitat 0.28.2, [serviceDep and useService](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/runtime/definition/src/service.ts)
-   refer to a service export. [Runtime construction](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/runtime/process-runtime/src/create-process-runtime.ts#L146-L182)
-   constructs the sibling in that process. The lower level accepts semantic
-   adapters, but [public startApp](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/sdk/src/app/start-app.ts)
-   does not pass that override. A local factory with supplied dependencies
-   is a control case, not proof of managed remote injection.
-3. **Engine completion.** [Tuner](../../../resources/civ7-tuner/providers/local-socket/session.ts)
-   returns response parts. It does not tell us whether Civ waits for a
-   Promise, continues after returning, or stops the continuation. Neither
-   Effect nor a successful socket reply settles that question.
+The CLI and daemon first used [service v8](habitat-migration-design.md#service-and-caller-contracts)
+at `c92b856a9`. The [separate callers](workspace-qualification.md#managed-play-callers) landed on Habitat 0.40.0
+and service v9 for [host composition](habitat-architecture.md#runtime-where-code-executes).
+
+1. **Local invocation.** Only the mod's realm entry constructs the
+   Controller client. `Civ7ControllerV1` validates the request and awaits
+   that client inside the document. Keep one entry over the public
+   contract and issue each native action once.
+2. **Host composition.** Both Play bindings declare `resourceDep` and
+   project the ready Tuner executor through `packages/civ7-controller-link`.
+   The CLI uses `makePlayReader` with `createController` for independent
+   reads. Only the daemon supplies `makePlay` with `createSharedController`
+   to Operations for autoplay. Neither binding grants `turn.request`.
+3. **Engine completion.** The App UI console serializes the return value
+   immediately. On Civ VII 1.5.1 the shell returned the direct string but
+   `{}` for a fulfilled Promise, a deferred one and a handled rejection.
+   All three callbacks left their distinct markers in the same document.
+   The old Node peers awaited a Promise that the real console did not.
+
+**One submission, one result.** The Controller remains an in-process
+service. Only its App UI entry and the host link know that
+[Tuner](../../../resources/civ7-tuner/providers/local-socket/session.ts)
+needs synchronous strings. See `apps/civ7-controller-mod/src/completion.ts`,
+`packages/civ7-controller-wire/src/completion.ts` and
+`packages/civ7-controller-link/src/index.ts` on the candidate.
+
+```mermaid
+sequenceDiagram
+    participant Host as Controller link
+    participant UI as App UI entry
+    participant Service as In-process Controller
+    Host->>UI: begin(request, fresh token) once
+    UI->>Service: Invoke typed operation
+    UI-->>Host: Ticket for this document and call
+    Service-->>UI: Settle in this document
+    Host->>UI: take(ticket)
+    alt Ready
+        UI-->>Host: Consume once, validate nested reply
+    else Matching pending
+        UI-->>Host: Permit another bounded take only
+    else Missing, replaced, interrupted or malformed
+        UI-->>Host: No result to rely on, never repeat begin
+    end
+```
+
+The ticket binds the exchange token, request, operation, realm and boot.
+The link also checks App UI state and connection epoch. It permits at most
+seven reads within two seconds. The document retains up to 128 entries
+for five seconds, including a duplicate guard after consumption. This is
+not durable idempotency or a loop waiting for gameplay. An absent result
+after submission is indeterminate. A valid reply from a different boot
+cannot authorize a new target.
+
+**Loader before transport.** The original shell script was registered
+but failed to parse a TypeBox Unicode property escape. App UI also lacks
+`TextEncoder`. The mod build at `7598e36cd` handles both locally, without
+changing globals or the host dependency. Unused hostname and IDN format
+validators fail explicitly. Check both emitted scripts against the real
+loader. Registration, an advertised Tuner state and a fixture are each
+insufficient.
 
 For example, a native turn request can return immediately. If the caller
 asked for dispatch, report that result. If the caller asked whether the turn
@@ -275,6 +440,12 @@ Do not require UI quiescence for either. A request interrupted after dispatch
 has an unknown outcome, not automatic permission to send again.
 
 ### Local experiment
+
+**Historical comparison.** In Habitat 0.28.2, [serviceDep and useService](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/runtime/definition/src/service.ts)
+selected [local service construction](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/runtime/process-runtime/src/create-process-runtime.ts#L146-L182).
+[Public startup](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.28.2/packages/core/sdk/src/app/start-app.ts)
+did not expose the lower-level semantic adapter override. The current
+resource projection needs no such override.
 
 Reproduced with Habitat templates and SDK 0.28.2, oRPC 2.0.0-beta.54,
 Effect 4.2.2, TypeBox 1.4.9, esbuild 0.28.1 and Node 24.24.0. Browser
@@ -295,22 +466,23 @@ generator yielding `Effect.promise` over a manually resolved Promise.
 Record call return, callback entry, fulfillment and rejection. Serialize
 immediately, pass one `setImmediate`, then release. Change simulated boot
 between call return and callback; compare against the original request.
-Repeat on the admitted release before selecting the integration.
 
 ### What to prove next
 
 | Owner | Smallest discriminating check | Decision |
 | --- | --- | --- |
-| Platform and Live Control | Packaged CLI and daemon each invoke a managed Play read without a host Controller implementation. Record one typed request to a test peer. Compare with ready inputs. | Require a supported public composition path. If only ready inputs work, report the minimal missing case upstream. No private override, new public binder or resource for an already owned socket. |
-| Game Knowledge and Live Control | On the real build, compare direct value, resolved Promise, deferred value and rejection with distinct tokens. Read a single completion marker separately. Repeat through the bundled client in shell and game. | Prefer direct return if the token arrives. If only the marker arrives, investigate an existing native completion signal. If neither arrives, stop. No speculative mailbox or polling framework. |
+| Delivery and Live Control | Recheck the [installed Controller](workspace-qualification.md#river-trial-in-the-installed-game) after a loader or bundle change. Match both the nested reply and realm to the expected boot. | Both realms answered in the trial. A built bundle, VM evaluation, Tuner state or ticket alone cannot establish activation. |
+| Game Knowledge and Live Control | Seek a native distinction that survives the missed-first-read test. | Restart reused the identifiers. Reload preserved them and the seeds. A new boot proves only document replacement. |
 | Play and Testing Design | Compare an immediate native action, a native rejection and an acknowledged but unfinished action. Change target between client invocation and callback. | At the last synchronous point, check the target tied to this request. Return immediate evidence. Do not make completion depend on a UI transition or silently repeat an uncertain send. |
 
-Today a static search for Effect sleep/iterate/retry/repeat, timers and
-poll calls finds 18 files under `services/civ7-control/src/service/modules`.
-Review by kind: remove display choreography; prefer direct results or
-native events for player actions; retain separate observation only for a
-caller promise the native return cannot establish. A load across realms
-or a user-requested watch is not evidence that a normal action must poll.
+Even a verified reply leaves [launch attribution](#which-launch-produced-this-map)
+open. Keep Run unavailable until the current load can be tied to the accepted start.
+
+The earlier scan for Effect sleep/iterate/retry/repeat, timers and polling
+found 18 files in the retired `services/civ7-control/src/service/modules`.
+Prefer direct results or native events for player actions. Observe separately
+only when the native return cannot establish the requested outcome.
+A load across realms or a user-requested watch does not require ordinary actions to poll.
 Timeouts bounding resource use are not gameplay completion algorithms.
 The [bounded grid read](../native-map-controls/tuner-runtime-boundary.md)
 already uses synchronous native getters. Keep its chunk limits. A host

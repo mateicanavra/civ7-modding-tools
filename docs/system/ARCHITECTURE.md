@@ -55,27 +55,41 @@ Imports are evidence of those relations, not the architecture itself.
   bodies. `services/civ7-play` owns actor-facing attention, planning, gameplay
   decisions, reconciliation, no-repeat policy, and next-action meaning while
   consuming only that public controller client.
-- Raw Tuner JavaScript is an explicit app-owned diagnostic and prototyping
-  surface, never a mature controller or Play path. Window capture remains a
-  generic managed diagnostic or app-evidence capability; it carries no
-  controller or Play semantics.
-- `services/civ7-control`, `packages/civ7-direct-control`, and aggregate
-  facades are migration corpus with no destination role. Their native findings
-  may inform reconstruction, but their containers and host-injected execution
-  model do not.
+- The former `services/civ7-control` and `packages/civ7-direct-control`
+  containers and the raw [`game exec` command](cli/OPERATIONS.md#game-commands)
+  are retired. Native camera control and window capture remain deferred
+  for map authors.
 - The CLI app owns oclif startup and topic registration only. Topic plugins own
   command UX and call public clients or qualified adapters.
-- Studio's browser, API projection, semantic run operations, cold host adapters,
-  and process realization are different responsibilities even where current
-  source still combines them.
+
+## Studio and map deployment
+
+- The [Studio app](../../apps/mapgen-studio/README.md) hosts the web plugin.
+  The plugin owns the draft, the Local API client and the
+  [offline preview worker](../../plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts).
+  **Run** executes Standard with the headless adapter.
+- The [daemon](../../apps/civ7-daemon/src/runtime/composition.ts) authenticates
+  callers. Its [Local API](../../plugins/server/internal/civ7-local/src/api.ts)
+  exposes internal oRPC procedures to Studio and the CLI.
+  [Civ 7 Operations](../../services/civ7-operations/src/client.ts) owns
+  authorization, admission and the outcome of each Save.
+- [Swooper map realization](../../packages/swooper-map-realization/src/index.ts)
+  supplies a file plan using the same game program for the standalone release
+  and **Save & Deploy**. The [release app](../../apps/swooper-physics-map-mod/src/build.ts)
+  stages the shipped catalog. During Save, the daemon holds an exclusive
+  installation claim while its
+  [daemon adapter](../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts)
+  deploys the current project versions of those maps plus the selected map.
+- **Run in Game** remains unavailable. The daemon cannot verify which map
+  Civ VII loaded, so [Operations](../../services/civ7-operations/src/service/model/policy/operations.ts)
+  refuses launch requests before writing files or starting the game.
 
 ## Construction Gate
 
-The shared Habitat platform owns generic construction grammar upstream. Civ7
-consumes the installed 0.5.2 release, selects and composes accepted kinds, and
-does not fork or approximate them. Shared shells being ready does not admit a
-missing Civ7-qualified overlay; target source moves only after its exact local
-law and proof topology are closed.
+The shared Habitat platform defines how components are constructed.
+See the [workspace manifest](../../package.json) for the CLI pin and
+the [Operations manifest](../../services/civ7-operations/package.json)
+for the matching SDK dependency.
 
 Current behavior, accepted destination ownership, constructibility, migration,
 and proof remain separate claims. The normative packet, exact source corpus,
@@ -85,8 +99,8 @@ and proof ledger are under
 ## Component Guides
 
 - [SDK](sdk/overview.md)
-- [CLI](cli/overview.md)
-- [MapGen](libs/mapgen/)
+- [CLI](cli/OPERATIONS.md)
+- [MapGen](libs/mapgen/MAPGEN.md)
 - [Swooper Physics](mods/swooper-maps/architecture.md)
 - [Civ7 Controller And Access Invariant](direct-control/GAME-DOOR-INVARIANT.md)
 - [Native Civ7 Engine Evidence](direct-control/SIEVE-ENGINE-REFERENCE.md)

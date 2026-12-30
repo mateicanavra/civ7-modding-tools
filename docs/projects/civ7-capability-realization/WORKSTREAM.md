@@ -1,26 +1,33 @@
 # Civ7 Capability Realization Workstream
 
-**Status:** Resumed for the offline map workflow. Live qualification and release remain separate.
-**Updated:** 2026-12-28
-**Owner:** Civ7 migration director
+**[Offline map authoring is on main](workspace-qualification.md#offline-map-authoring-on-main).**
+Preview the shipped recipe, open a project map, save it against its starting
+copy, install it and inspect the same operation from the CLI. A [lost
+reply](habitat-migration-design.md#lost-save-reply) does not authorize a
+second write. The submitting tab's receipt and the latest draft can refer
+to different maps.
 
-Start with the [integration order and goals](migration-resumption.md).
-Keep the pinned replacement proof, shipping check and offline Controller
-map read independent. Use one integrated build for Studio preview, shared
-Save and CLI inspection. Converge on that workflow before live map delivery.
-Defer gameplay-only decisions; they do not gate the map pipeline.
-That page is on `codex/civ7-project-memory`, not shipping main. The private
-director handoff, **Civ-7-Migration-Restart.md**, indexes the local
-evidence, branch snapshot and recovery inputs. Missing local evidence is a reason
-to recover or repeat the affected proof, not to infer a pass.
+- [Delivery order and owners](migration-resumption.md#integration-order):
+  the next author outcome is [checking a saved installation](migration-resumption.md#6w-check-a-saved-installation).
+  A successful Save cannot tell you whether a later installation replaced it.
+- [Architecture](habitat-architecture.md) and [file-level design](habitat-migration-design.md):
+  follow a request through Studio or the CLI, the Local API and Operations.
+- [Qualification](workspace-qualification.md): compare the tested tree,
+  built callers, installed files and independent expectations. The private
+  director handoff **Civ-7-Migration-Restart.md** indexes the receipts.
 
-Use the [architecture](habitat-architecture.md), [file-level design](habitat-migration-design.md)
-and [qualification record](workspace-qualification.md) for current owners,
-dependencies and test results. The August plan below records the original
-acceptance questions. Its service version, staffing, transitional code and
-delivery order are historical. In particular, the 0.5.5 hold does not apply
-to the current service blueprint. Qualify `service@8` on the replacement,
-not by changing the pinned control.
+**Run in Game and setup sync are unavailable.** The [installed Controller
+read](workspace-qualification.md#river-trial-in-the-installed-game) passed.
+[Restart and reload](workspace-qualification.md#same-map-different-starts)
+reused identifiers. Selection and generation still cannot prove
+[which launch produced the current world](native-execution.md#which-launch-produced-this-map).
+Operations owns that verdict. Gameplay-only decisions do not gate the map
+pipeline. Neither hosting nor a live trial follows from a code merge.
+
+**Owner:** Civ 7 migration director
+
+The August plan below records the original acceptance questions. Its
+0.5.5 hold, staffing, transitional code and delivery order are historical.
 
 ## Objective
 

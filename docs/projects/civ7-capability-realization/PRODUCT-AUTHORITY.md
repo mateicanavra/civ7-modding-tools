@@ -72,13 +72,13 @@ that produced it and the exact proof it carries.
 | --- | --- | --- | --- |
 | Official Civ7 knowledge | Authorized | Generated Civ7 API and policy owners | Preserve extraction; complete and consolidate generated authority |
 | Generic mod authoring | Authorized | Civ7 SDK and each portable mod definition | Preserve |
-| Mod realization | Authorized | Each qualified mod application | Repair incomplete loader and live proof |
-| Swooper map definition and generation | Authorized | Swooper definition plus reusable MapGen SDK | Preserve and finish boundary cleanup |
+| Mod realization | Authorized | Release apps for standalone builds, daemon for Save and temporary maps | Verify installation, loader behavior and live results separately |
+| Swooper map definition and generation | Authorized | Swooper definition, MapGen Core and the Swooper map renderer | Share one compiled game program across both file plans |
 | Civ7 controller | Authorized | In-engine controller service | Reconstruct from mature native behavior |
 | Live controller access | Authorized supporting capability | Host resource/provider plus app binding | Repair from the mixed direct-control estate |
 | Civ7 Play | Authorized | Play service | Reconstruct from actor-facing behavior |
 | Raw Tuner diagnostics | Authorized supporting surface | Qualified app adapter and diagnostic projection | Narrow and protect |
-| Map configuration and run operations | Authorized | Definition config authority, MapGen-runs, and qualified app adapters | Extract from Studio hybrid |
+| Map configuration and run operations | Authorized | Swooper config admission, Civ 7 Operations and daemon adapters | Keep Save available and refuse Run before writes until launch attribution is possible |
 | Product projections | Authorized | CLI, API, web, and mod projection owners | Preserve caller contracts; remove semantic ownership |
 
 ## Capability Cards
@@ -106,10 +106,13 @@ that produced it and the exact proof it carries.
 - **Actor outcome:** a mod author can express a complete portable mod, while a
   release operator can materialize and install one exact build.
 - **Definition authority:** the Civ7 SDK and the product-specific definition.
-- **Realization authority:** the matching mod app, which owns target binding,
-  bundle generation, installation, loader proof, and live proof.
-- **Boundary:** SDKs and definitions perform no host installation; generated
-  trees own no behavior; CLI commands project rather than own deployment.
+- **Realization authority:** the matching release app owns its target build,
+  standalone installation, loader proof and live proof. For Swooper, the
+  release app stages the shipped catalog. The daemon independently
+  installs the current catalog on Save or a draft under a separate
+  temporary mod identity.
+- **Boundary:** the host owns installation. SDKs and definitions supply
+  content and CLI commands present the owner's result.
 - **Honest outcome:** admitted definition, deterministic rendered plan, exact
   artifact, installation receipt, then separate loader and live results.
 
@@ -118,11 +121,17 @@ that produced it and the exact proof it carries.
 - **Actor outcome:** a map author can author, execute, inspect, compare, and
   explain deterministic Swooper maps outside Civ7, then realize the selected
   map product in Civ7.
-- **Authority:** Swooper owns its domains, recipe, configuration, diagnostics,
-  metrics, trace, visualization, and mod identity. MapGen packages own only the
-  reusable language and algorithms. The Swooper app owns Civ7 realization.
-- **Boundary:** browser preview is not live proof; engine readback is not map
-  truth; concrete Civ7 globals do not live in a reusable adapter package.
+- **Definition:** `packages/swooper-physics` owns Standard, its domains,
+  configuration, catalog, diagnostics, metrics, trace, visualization and
+  mod identity. MapGen Core supplies reusable execution machinery.
+- **Game program:** `packages/swooper-map-realization` builds the private
+  map entry, setup capture and native adapter with Standard once. Its
+  renderer returns complete file plans to two callers. The release app
+  requests the catalog plan. The daemon requests a catalog plan for Save
+  or a temporary plan for Run.
+  Both hosts treat the program as data. Civ7 runs it in the map loader.
+- **Evidence:** preview runs the same recipe headlessly. Keep deterministic
+  preview evidence separate from observations of the running game.
 
 ### Civ7 Controller
 
@@ -180,9 +189,9 @@ that produced it and the exact proof it carries.
   deliberate JavaScript while prototyping or diagnosing a missing capability.
 - **Authority:** a narrow app-owned adapter over the ready Tuner resource,
   exposed only through an explicit diagnostic projection.
-- **Boundary:** it is not imported by controller, Play, MapGen-runs, or ordinary
-  product commands. Mature operations graduate into owned controller
-  TypeScript and leave no duplicate host-injected implementation.
+- **Boundary:** it is not imported by Controller, Play, Civ 7 Operations,
+  or ordinary product commands. Mature operations graduate into owned
+  controller TypeScript and leave no duplicate host-injected implementation.
 - **Honest outcome:** qualification refusal; exact submitted source, target
   state, epoch, raw response and audit identity on success; `not-dispatched`
   when transport proves no possible execution; or `indeterminate` after
@@ -190,25 +199,32 @@ that produced it and the exact proof it carries.
 
 ### Map Configuration And Run Operations
 
-- **Actor outcome:** a map author can edit and durably save canonical config,
-  then start, observe, adopt, cancel, or diagnose one correlated realization
-  operation.
-- **Authority:** the definition owns config admission and serialization;
-  qualified Studio app adapters own source writes, per-request materialization,
-  installation under the reserved ephemeral run-mod identity, process and log
-  effects; MapGen-runs owns accepted intent, ordering, state, correlation,
-  retention, cancellation, and terminal reconciliation. Product realization
-  apps separately own stable release installation under their own mod identity.
-- **Boundary:** Studio API and web are projections. A run is service-owned state,
-  not a managed resource. Generated and installed evidence do not prove Civ7
-  startup or map behavior.
+- **Actor outcome:** a map author can save a canonical draft and inspect
+  the result. A playtester can inspect an existing Run and its diagnostics.
+  Run in Game requires a link from an accepted start to its generation
+  and first live load. Until then, refuse Run before writing.
+- **Authority:** Swooper admits and serializes the configuration. Civ 7
+  Operations owns authorization, admission, ordering, correlation, phases,
+  cancellation, receipt retention, adoption and reconciliation. A Run is
+  service state. The daemon supplies file, process and log access and
+  holds the installation claim.
+- **Save & Deploy:** the daemon writes the canonical source and reads
+  the current release members plus the saved revision. It renders and
+  installs the verified catalog under its own claim. It rechecks all
+  inputs before replacement; a source failure never selects a preset.
+- **Temporary Run:** the daemon rereads the request manifest and applies
+  the renderer's plan without invoking the release app. It verifies the
+  staged and installed files of `mod-swooper-studio-run` beside the stable
+  `swooper-maps` module. Installation and script selection alone cannot
+  establish a [successful Run](OUTCOME-MODEL.md#map-run-operation).
 
 ## Public Surfaces
 
-The CLI app, CLI topic plugins, MapGen Studio API, Studio web app, docs, and mod
-entrypoints are product surfaces. They may compose public clients and translate
-results for a caller. They do not acquire service write authority or import
-private routers.
+Studio and the CLI reach shared operations through the Civ 7 Local API
+mounted by the daemon. The API authenticates callers and returns the results
+issued by Civ 7 Operations. CLI topics, Studio web, docs and mod
+entrypoints present their owners' capabilities. Public surfaces have
+no independent service write authority or access to private routers.
 
 A standalone network Play API, an aggregate Civ7 HQ API, durable workflows,
 desktop-application resource, or generic catalog resource is admitted only by a

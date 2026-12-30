@@ -193,7 +193,7 @@ See [caller and bypass checks](habitat-migration-design.md#application-boundarie
 | CLI/API plugin | Services | Caller projection | May translate and compose, never write owner state directly |
 | Workflow | Public service clients | Durable orchestration | Admitted only when work crosses request/process lifetime |
 | Swooper map realization | Swooper definition | Product realization | The renderer takes admitted content and returns a file plan. Its private build compiles the game program, not a second recipe. |
-| Swooper mod app and Civ 7 daemon | Swooper map realization | Separate producers | The app stages the catalog. The daemon renders a temporary draft without calling the app. Neither host runs embedded game code. |
+| Swooper mod app and Civ 7 daemon | Swooper map realization | Separate producers | The app stages the release. The daemon renders either a stable catalog or a temporary draft independently. Neither host runs embedded game code. |
 
 ## Civ7 V8 Runtime Closure
 
@@ -297,8 +297,9 @@ Release app -> selected catalog -> catalog plan -> stable mod
 
 Save submission -> Local API -> Civ 7 Operations admission under the writer
   -> daemon writes the canonical source
-  -> Swooper app stages the stable catalog for that revision
-  -> daemon rechecks the saved bytes and installs under its claim
+  -> daemon reads current release members and the saved revision
+  -> built Swooper renderer supplies the complete catalog plan
+  -> installer stages files, rechecks all inputs and promotes under the daemon's claim
   -> Operations records the result -> Local API
 
 Admitted Run -> daemon rereads the request manifest -> temporary plan
@@ -315,7 +316,7 @@ seed selection. The temporary script carries the request's calculation
 seed and correlation. A matching seed is not a launch receipt.
 
 Standalone deployment claims its own installation. During Save the daemon
-holds the claim and invokes only the build. Run uses a separate temporary
+holds the claim and invokes no build. Run uses a separate temporary
 mod and request-correlated evidence. Refuse Run before writing if the host
 cannot attribute the observed game to that launch.
 
