@@ -896,9 +896,31 @@ release build nor the standalone comparison tree is an input to Save.
 A matching script from the comparison build cannot establish sibling
 freshness or identify the writer.
 
-A failed Save may restore its source only while the same file and bytes remain.
-That is not proof of restoring an installation. See the
+### If another editor saves during publication or recovery
+
+Keep the draft. After a lost reply, check the original request before
+trying another Save. If the source is uncertain, compare the project file
+with your draft and reopen the version you intend to edit. Use **Save As**
+with a new ID to keep both. Check the stable installation separately.
+Restoring the source says nothing about which mod is installed. See the
 [installation checks](workspace-qualification.md#exact-catalog-installation).
+
+Current and rollback move the entry into a private directory beside the
+source. The daemon checks the displaced file's identity, permissions and
+exact bytes. It publishes or restores by hard link only into a free name.
+Current checks hard-link support before moving the original. If the
+filesystem lacks it, keep the draft and use a compatible project volume.
+A reader can briefly see a missing file. A competing publisher keeps the
+name. Create rollback discards only its own verified file.
+
+If the daemon cannot safely return a displaced entry, keep both versions.
+In the connected project's `packages/swooper-physics/src/maps/configs/`,
+look for `.save-<map-id>-<random>/previous`. Wait for the writer to finish.
+Preserve the directory and the current source before comparing them.
+Do not follow links, replace a newer file or assume the newest directory
+is the desired version. Recover a verified regular map under a free name.
+Private paths stay out of operation receipts. An interrupted Save may
+require manual recovery.
 
 The daemon adapters in `apps/civ7-daemon/src/runtime/adapters/` own
 `swooper-map-config-source.ts` and `studio-run-files.ts`. They currently

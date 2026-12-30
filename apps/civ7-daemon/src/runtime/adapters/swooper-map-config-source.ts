@@ -4,10 +4,13 @@ import {
   closeSync,
   constants,
   fstatSync,
+  linkSync,
   lstatSync,
   openSync,
   readSync,
   realpathSync,
+  renameSync,
+  unlinkSync,
 } from "node:fs";
 import {
   chmod,
@@ -17,8 +20,8 @@ import {
   open,
   readdir,
   realpath,
-  rename,
   rm,
+  rmdir,
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
@@ -35,7 +38,7 @@ import { validateCanonicalMapConfig } from "@swooper/swooper-physics/standard/ma
 
 import type { MapRealization } from "./target-ownership.js";
 
-type Revision = { bytes: Buffer; dev: bigint; ino: bigint };
+type Revision = { bytes: Buffer; dev: bigint; ino: bigint; mode: number };
 
 /** Both Save and explicit authoring reads use the daemon's resolved checkout. */
 export function mapConfigDirectory(repoRoot: string) {
@@ -82,12 +85,15 @@ function parseSource({ bytes }: Revision): unknown {
 
 // The installer cannot yield between staging and moving the previous install.
 // Bound the last read to the admitted bytes plus one byte to detect growth.
-function assertCurrent(path: string, expected: Revision) {
+function assertCurrent(path: string, expected: Revision, checkMode = false) {
   checkRegular(lstatSync(path, { bigint: true }), expected);
   if (realpathSync.native(path) !== path) throw new Error("Map source must not redirect.");
   const fd = openSync(path, readFlags);
   try {
-    checkRegular(fstatSync(fd, { bigint: true }), expected);
+    const actual = fstatSync(fd, { bigint: true });
+    checkRegular(actual, expected);
+    if (checkMode && Number(actual.mode & 0o777n) !== expected.mode)
+      throw new Error("Map source permissions changed during Save & Deploy.");
     const bytes = Buffer.alloc(expected.bytes.length + 1);
     const size = readSync(fd, bytes);
     if (!bytes.subarray(0, size).equals(expected.bytes))
@@ -195,6 +201,27 @@ function matchesStartingCopy(fileName: string, before: Revision | null, copy: St
   }
 }
 
+// An editor can replace the path after the last read. Move that entry to a
+// fresh private name, then decide whether we may discard what actually moved.
+// Both publication and recovery must lose to a new occupant of the public name.
+function displaceSource(target: string, previous: string, expected: Revision, staged?: string) {
+  renameSync(target, previous);
+  try {
+    assertCurrent(previous, expected, true);
+    if (staged) linkSync(staged, target);
+    else if (lstatSync(target, { throwIfNoEntry: false }))
+      throw new Error("Map source changed during Save & Deploy.");
+  } catch (error) {
+    // If a successor has arrived or this is not a safe file, keep previous
+    // for recovery. Never move it back with an overwriting rename.
+    checkRegular(lstatSync(previous, { bigint: true }));
+    linkSync(previous, target);
+    unlinkSync(previous);
+    throw error;
+  }
+  unlinkSync(previous);
+}
+
 /** The daemon binds the directory once. Only Swooper-admitted config identities reach this port. */
 export function createSwooperMapConfigSource(directory: string) {
   return async (
@@ -225,23 +252,40 @@ export function createSwooperMapConfigSource(directory: string) {
         !current ||
         current.dev !== expected.dev ||
         current.ino !== expected.ino ||
+        current.mode !== expected.mode ||
         !current.bytes.equals(expected.bytes)
       ) {
         throw new Error("The map configuration changed during Save & Deploy");
       }
     }
 
-    async function publish(next: Buffer, expected: Revision | null) {
+    async function withStage<T>(use: (staged: string, previous: string) => Promise<T>) {
       await checkDirectory(directory);
-      const temp = await mkdtemp(join(directory, ".save-"));
+      const temp = await mkdtemp(join(directory, `.save-${configId}-`));
       const staged = join(temp, "config");
+      const previous = join(temp, "previous");
       try {
+        return await use(staged, previous);
+      } finally {
+        // Never recursively remove a directory that can contain a displaced edit.
+        await rm(staged, { force: true });
+        if (!lstatSync(previous, { throwIfNoEntry: false })) await rmdir(temp);
+      }
+    }
+
+    function publish(next: Buffer, expected: Revision | null) {
+      return withStage(async (staged, previous) => {
         await writeFile(staged, next);
         if (before) await chmod(staged, before.mode);
-        const { dev, ino } = await lstat(staged, { bigint: true });
+        const { dev, ino, mode } = await lstat(staged, { bigint: true });
         if (expected) {
+          // Verify hard-link support before moving an existing source.
+          // Restoration needs the same no-overwrite primitive as publication.
+          const probe = staged + ".probe";
+          linkSync(staged, probe);
+          unlinkSync(probe);
           await checkUnchanged(expected);
-          await rename(staged, target);
+          displaceSource(target, previous, expected, staged);
         } else {
           // Publish complete bytes only if the name is still free. A check
           // followed by rename would overwrite a competing creator.
@@ -253,11 +297,9 @@ export function createSwooperMapConfigSource(directory: string) {
             throw err;
           }
         }
-        written = { bytes: next, dev, ino };
+        written = { bytes: next, dev, ino, mode: Number(mode & 0o777n) };
         return "written" as const;
-      } finally {
-        await rm(temp, { recursive: true, force: true });
-      }
+      });
     }
 
     return {
@@ -277,8 +319,11 @@ export function createSwooperMapConfigSource(directory: string) {
           written = undefined;
           return { restored: true } as const;
         }
-        await checkUnchanged(written);
-        await rm(target);
+        const publication = written;
+        await withStage(async (_, previous) => {
+          await checkUnchanged(publication);
+          displaceSource(target, previous, publication);
+        });
         written = undefined;
         return { deleted: true } as const;
       },

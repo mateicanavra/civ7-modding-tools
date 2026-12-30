@@ -1,7 +1,9 @@
+import { spyOn } from "bun:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { readdir, readFile, stat } from "node:fs/promises";
-import { join } from "node:path";
+import * as fs from "node:fs";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import type { Civ7LocalClient } from "@civ7/local-api/client";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
@@ -142,5 +144,68 @@ export async function verifyStartingCopy() {
     } finally {
       await f.cleanup();
     }
+  }
+}
+
+/** The losing writer must preserve a late edit and keep the same answer after restart. */
+export async function verifyContestedRollback() {
+  const f = await saveWorkspace();
+  const target = join(f.catalog, fileNameForConfigId(id));
+  const installed = join(f.config.modsDirectory, SWOOPER_PHYSICS_MOD_ID);
+  const editor = join(f.config.repoRoot, "editor");
+  let daemon: Awaited<ReturnType<typeof startDaemon>> | undefined;
+  try {
+    daemon = await startDaemon(f.config);
+    const client = f.connect(daemon.origin);
+    const expected = await open(client, 29);
+    const peer = await open(client, 30);
+    await writeFile(editor, JSON.stringify(peer.canonicalConfig));
+    const { ino, sha256 } = await snapshot(editor);
+    const requestId = randomUUID();
+    const request = { requestId, ...expected };
+    const lookup = { requestId, expected };
+    const rename = fs.renameSync;
+    let promotions = 0;
+    let replacements = 0;
+    const fault = spyOn(fs, "renameSync").mockImplementation((from, to) => {
+      if (to === installed && basename(String(from)) === "incoming") {
+        promotions++;
+        throw new Error("failed promotion");
+      }
+      if (from === target && promotions === 1) {
+        rename(editor, target);
+        replacements++;
+      }
+      rename(from, to);
+    });
+    try {
+      await client.saveDeploy.start(request);
+      const receipt = await settledSave(client, lookup);
+      assert.deepEqual(receipt, {
+        requestId,
+        ok: false,
+        status: "failed",
+        phase: "failed",
+        safeFailureCategory: "cleanup",
+        recoveryActions: ["inspect-deploy-output"],
+      });
+      const retained = await snapshot(target);
+      assert.equal(retained.ino, ino);
+      assert.equal(retained.sha256, sha256);
+      await daemon.stop();
+      daemon = await startDaemon(f.config);
+      const next = f.connect(daemon.origin);
+      assert.deepEqual(await next.saveDeploy.status(lookup), receipt);
+      assert.deepEqual(await next.saveDeploy.start(request), receipt);
+      assert.deepEqual(await snapshot(target), retained);
+      assert.equal(promotions, 1);
+      assert.equal(replacements, 1);
+      assert.equal(f.peer.connections(), 0);
+    } finally {
+      fault.mockRestore();
+    }
+  } finally {
+    await daemon?.stop();
+    await f.cleanup();
   }
 }
