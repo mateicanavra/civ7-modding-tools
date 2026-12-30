@@ -1155,6 +1155,23 @@ delivery. The [selected grid reader](#compare-saved-grids) checks the
 payload at read time. Local CI passed all 390 tasks uncached. The same
 351 product files matched `23d42bb7c` across the six comparison roots.
 
+### Reading one dump attempt
+
+At [#2410](https://github.com/mateicanavra/civ7-modding-tools/pull/2410)
+the packaged CLI kept all 17 reportable events in the selected example,
+including a step with no visualization layer. Compare two dumps of the
+same plan with different run IDs and timings. Swap the traces, then
+restore them. Repeat with a foreign row outside the chosen prefix,
+malformed UTF-8 in either file, a conflicting step or a missing boundary.
+Each fault must exit 1 with empty stdout. Repair must recover the original
+summaries, not just a successful exit.
+
+The 55 cases included 39 refusals. An intact failed generation reported
+`success: false`. A valid empty selection on a successful run returned
+zero events. The separate salvage reader still returned three valid rows
+from damaged input. Consistency with a manifest does not authenticate it
+or prove that every interior event was recorded.
+
 ### Habitat 0.40.0 on the author workflow
 
 [The local candidate](https://linear.app/mateic/issue/CIV-81#comment-edd8cb98)
@@ -1304,6 +1321,15 @@ alone cannot rule out a missing subject. The 1,258 compared product files
 were identical. The built clients still recovered a lost Save As reply
 without a second write.
 
+At [#2409](https://github.com/mateicanavra/civ7-modding-tools/pull/2409),
+the export documentation and engine import checks kept the original
+subjects and findings. The two affected owners took 68.1 s before and
+28.2 s after in uncached runs. The total across all 47 owners fell from
+293.1 s to 262.1 s. These sums are not elapsed build time. At #2410 a
+diagnostics test was itself a Swooper policy input. Both checked pushes
+on the unchanged revision reused 46 owners. Separate a cold measurement
+from reuse before changing coverage.
+
 ### Studio host capabilities
 
 Serve the same editor twice, once as files and once through the
@@ -1370,8 +1396,9 @@ That rejected an unchanged source and could recreate a deleted one.
 | Static host | Editing, Pipeline and preview stay local | No RPC or game connection. |
 
 The browser stores one draft per origin, not a history or proof of the
-original project. The writer compares content, not revisions. This
-doesn't identify [a Save interrupted by reload](#interrupted-save-as-in-two-tabs).
+original project. The starting copy compares content. During publication
+the daemon also checks [the actual file it displaces](habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery).
+Neither identifies [a Save interrupted by reload](#interrupted-save-as-in-two-tabs).
 
 ### Interrupted Save As in two tabs
 
@@ -1494,6 +1521,11 @@ There was no automatic retry. The [two-tab trial](#interrupted-save-as-in-two-ta
 checks the repair.
 
 ### Offline map authoring on main
+
+For later changes, see [one dump attempt](#reading-one-dump-attempt),
+[a saved installation](migration-resumption.md#6w-check-a-saved-installation)
+and [competing edits](migration-resumption.md#6y-preserve-a-competing-edit).
+The table below describes the original host replacement.
 
 [PR #2399](https://github.com/mateicanavra/civ7-modding-tools/pull/2399)
 landed on `e2974becf` as `2ed119e1e`. Its tree `5dded9a61` matches the

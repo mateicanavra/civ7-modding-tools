@@ -244,8 +244,12 @@ the parts Studio could not confirm.
 
 - **Save status unknown** means the project copy needs review. Choose
   **Export…** from the Save menu (**File** during review) to keep your
-  edits. Then use **Open project maps** to look for the submitted map ID.
-  Replacing the draft discards unsaved edits.
+  edits. Export keeps only the current draft. Use **Open project maps**
+  to look for the submitted map ID, shown in **Previous Save** when
+  available. Replacing the draft discards unsaved edits. The list cannot
+  show private recovery copies. Ask the checkout owner to
+  [preserve and compare all copies](../../docs/projects/civ7-capability-realization/habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery)
+  for that ID before staging files or cleaning up.
 - **Deployment status unknown** means you should check the deployment
   output and installed files separately, even if the project copy was
   restored. Once you open a project copy, [Check installation](#check-installation)

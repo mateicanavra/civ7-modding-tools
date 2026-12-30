@@ -919,12 +919,18 @@ name. Create rollback discards only its own verified file.
 
 If the daemon cannot safely return a displaced entry, keep both versions.
 In the connected project's `packages/swooper-physics/src/maps/configs/`,
-look for `.save-<map-id>-<random>/previous`. Wait for the writer to finish.
-Preserve the directory and the current source before comparing them.
-Do not follow links, replace a newer file or assume the newest directory
-is the desired version. Recover a verified regular map under a free name.
-Private paths stay out of operation receipts. An interrupted Save may
-require manual recovery.
+wait for writers to finish, then show hidden files and look for
+`.save-<map-id>-<random>/previous`. A recovery directory can hold the
+only copy of an edit. Keep it untracked. Before staging or cleanup,
+preserve the current source and all matching directories privately outside
+the checkout. Do not follow links, replace a newer file or assume the
+newest directory is the desired version. Compare the copies and recover
+a verified regular map under a free name. Neither a receipt nor Studio's
+project list can locate or rule out a recovery copy.
+
+This protects against a competing editor replacing the named file.
+It does not make a multi-file Save atomic across a crash or prevent
+changes through a file handle another writer already has open.
 
 The daemon adapters in `apps/civ7-daemon/src/runtime/adapters/` own
 `swooper-map-config-source.ts` and `studio-run-files.ts`. They currently

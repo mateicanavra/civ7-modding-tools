@@ -1115,6 +1115,14 @@ The CLI checks `outputs.assertNoFailures(runId)` after generation, before
 printing a receipt. Require a persisted start and successful finish, not
 a fixed list of layers. This does not turn optional instrumentation into
 a condition for generating a map.
+
+When an investigator reads a dump, `readDumpTrace` checks the manifest,
+every event and the run boundaries **before** the CLI applies a filter.
+The run ID distinguishes attempts with the same plan. A trace-only step
+need not have a visualization layer. A failed run remains readable;
+[inconsistent evidence](workspace-qualification.md#reading-one-dump-attempt)
+does not. Use `readTraceEvents` only for best-effort recovery.
+
 The river contract probe under `packages/swooper-map-realization/test`
 is a test fixture, not a production instrumentation source or a release gate.
 
@@ -1450,6 +1458,16 @@ sequenceDiagram
 
 ### Rollback must still own the target
 
+**Project source.** Operations admits one Save, but an external editor
+does not share that lock. Studio's starting digest protects the opening
+copy. The daemon's `swooper-map-config-source.ts` separately checks the
+file it actually displaces, even when the bytes match. On failure,
+Studio's `incompleteSaveMessage` uses the same facts for immediate feedback
+and Previous Save. [Preserve competing edits](habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery)
+and inspect deployment separately.
+
+**Installed directory.**
+
 The [pre-migration installer](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/plugins/plugin-mods/src/index.ts)
 replaces a directory wholesale. Studio admission does not exclude a
 separate production deploy. In the stable install adapter, exclude other
@@ -1546,9 +1564,11 @@ console.log([...studio].sort().join("\n"));
    that execution. It cannot identify the current game. Keep preview and
    Save independent. A recovered Save proves a past effect, not the current
    installation or permission to write again.
-4. **Studio:** distinguish an ordinary [reopened draft](workspace-qualification.md#reopening-a-draft-after-reload)
-   from a submission with no confirmed outcome. A later Current must not
-   silently replace the source used before Save As.
+4. **Studio:** keep the [reopened draft](workspace-qualification.md#reopening-a-draft-after-reload)
+   and [interrupted Save As](workspace-qualification.md#interrupted-save-as-in-two-tabs)
+   checks when changing recovery. Both passed offline. The tab's retained
+   submission can differ from the draft. Neither identifies a displaced
+   file or proves what is installed now.
 
 The previous command and procedure inventories are comparison inputs.
 Keep offline operator guidance about shipped actions. Retire speculative
