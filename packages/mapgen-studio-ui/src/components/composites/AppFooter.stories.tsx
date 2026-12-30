@@ -25,7 +25,16 @@ const world: WorldSettings = {
   playerCount: 6,
   resources: "balanced",
 };
-const seed = "1474829";
+const seed = "-456";
+const inputs = {
+  mapId: "studio-current",
+  seed,
+  gameSeed: 123,
+  worldSettings: world,
+  playerIds: [0, 1, 2, 3, 4, 5],
+  hasOptionOverrides: false,
+};
+const unavailable = ["generateLakes", "addFeatures"];
 
 // Options + seed-range fixture args — today's exact app values (E2-A
 // options-via-props + the seedPolicy inject-props; fixture values, not policy).
@@ -44,7 +53,7 @@ const mapSizeShortLabels: Record<string, string> = {
   MAPSIZE_HUGE: "Huge",
 };
 const playerCountOptions: ReadonlyArray<number> = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const seedMin = 0;
+const seedMin = -2147483648;
 const seedMax = 2147483647;
 
 // Preview-only relative dark surface sized like the footer's dock over the
@@ -64,6 +73,7 @@ function Dock({ children }: { children: ReactNode }) {
 export const Ready: Story = {
   args: {
     status: "ready",
+    preview: { inputs, unavailable },
     lastRun: { seed, worldSettings: world },
     globalSettings: world,
     seed,
@@ -116,4 +126,24 @@ export const RunningDirty: Story = {
       <AppFooter {...args} />
     </Dock>
   ),
+};
+
+/** The same map seed can pair with a different game seed and populated setup options. */
+export const WithOverrides: Story = {
+  ...Ready,
+  args: {
+    ...Ready.args,
+    preview: { inputs: { ...inputs, gameSeed: 789, hasOptionOverrides: true }, unavailable },
+  },
+};
+
+/** A previous preview still explains its limits after the draft changes. */
+export const Edited: Story = {
+  ...Ready,
+  args: {
+    ...Ready.args,
+    seed: "457",
+    isDirty: true,
+    preview: { inputs: null, unavailable },
+  },
 };

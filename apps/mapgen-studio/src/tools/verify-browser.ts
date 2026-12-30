@@ -405,6 +405,8 @@ async function checkStudio(page: Page) {
     await seed.fill(original);
     assert.equal(await seed.inputValue(), original);
     await page.keyPress("Tab");
+    const details = page.getByRole("button", { name: "Preview inputs and limits", exact: true });
+    assert.equal(await details.count(), 0);
     await runDuringExportFeedback(page);
     const result = await page.waitForFunction(
       () => {
@@ -436,9 +438,18 @@ async function checkStudio(page: Page) {
       JSON.parse(document.documentElement.dataset.previewUnavailable ?? "[]")
     );
     assert(Array.isArray(unavailable) && unavailable.length > 0, "Expected preview limits");
-    await page.getByRole("button", { name: "Preview limits", exact: true }).click();
-    const limits = '[role="dialog"][aria-label="Preview limits"] li';
+    await details.click();
+    const dialog = '[role="dialog"][aria-label="Preview inputs and limits"]';
+    const limits = dialog + " li";
     assert(await page.waitForSelector(limits, { timeout: 10000 }));
+    assert.deepEqual(
+      await page.evaluate(
+        (selector) => Array.from(document.querySelectorAll(selector), (dd) => dd.textContent),
+        dialog + " dd"
+      ),
+      ["studio-current", original, "123", "MAPSIZE_STANDARD", "0,1,2,3,4,5"],
+      "Finished preview inputs do not match the fresh Studio draft"
+    );
     assert.deepEqual(
       await page.evaluate(
         (selector) => Array.from(document.querySelectorAll(selector), (li) => li.textContent),
@@ -456,6 +467,18 @@ async function checkStudio(page: Page) {
       assert.equal(await page.getByRole("button", { name, exact: true }).count(), 0);
     }
     await checkPipeline(page);
+    // Restoring the seed text after editing still requires a fresh preview.
+    await details.click();
+    assert(await page.waitForSelector(dialog, { timeout: 5000 }));
+    assert.equal(await page.locator(dialog + " dd").count(), 0);
+    assert.match(
+      await page.evaluate(
+        (selector) => document.querySelector(selector)?.textContent ?? "",
+        dialog
+      ),
+      /Run again/
+    );
+    await page.keyPress("Escape");
     await checkRiverDensity(page);
     console.log(
       `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`

@@ -3,7 +3,6 @@ import {
   type SetStateAction,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -60,11 +59,6 @@ export type UseBrowserRun = {
   setAutoRunEnabled: Dispatch<SetStateAction<boolean>>;
 };
 
-type BrowserRunTarget = Readonly<{
-  seed: string;
-  authoringRevision: number;
-}>;
-
 /**
  * `useBrowserRun` — the browser-run command + auto-run orchestration surface.
  *
@@ -93,20 +87,10 @@ export function useBrowserRun({
   toast,
   setLocalError,
 }: UseBrowserRunArgs): UseBrowserRun {
-  const worldSettings = useAuthoringStore((s) => s.worldSettings);
-  const seed = useAuthoringStore((s) => s.seed);
-  const gameSeed = useAuthoringStore((s) => s.gameSeed);
-  const setupConfig = useAuthoringStore((s) => s.setupConfig);
   const setSeed = useAuthoringStore((s) => s.setSeed);
-  const canonicalConfig = useAuthoringStore((s) => s.canonicalConfig);
   const authoringRevision = useAuthoringStore((s) => s.authoringRevision);
   const lastRunSnapshot = useRunStore((s) => s.lastRunSnapshot);
   const setLastRunSnapshot = useRunStore((s) => s.setLastRunSnapshot);
-
-  const currentBrowserRunSnapshot = useMemo(
-    () => buildBrowserRunSnapshot({ authoringRevision, seed, worldSettings }),
-    [authoringRevision, seed, worldSettings]
-  );
 
   const [autoRunEnabled, setAutoRunEnabled] = useState(false);
   // BR-13 invariant: the debounce timer ref MUST stay co-located with both the
@@ -116,97 +100,91 @@ export function useBrowserRun({
   const autoRunTimerRef = useRef<number | null>(null);
   const autoRunPendingRef = useRef(false);
 
-  const startBrowserRun = useCallback(
-    (target?: BrowserRunTarget) => {
-      setLocalError(null);
+  const startBrowserRun = useCallback(() => {
+    setLocalError(null);
 
-      const seedStr = target?.seed ?? seed;
-      const seedPolicy = parseCiv7StudioSeed(seedStr);
-      if (!seedPolicy.ok) {
-        const message = formatCiv7StudioSeedError(seedPolicy);
-        setLocalError(message);
-        toast(message, { variant: "error" });
-        return;
-      }
-      const admittedSeed = seedPolicy.value;
-      const gameSeedPolicy = parseCiv7StudioSeed(gameSeed);
-      if (!gameSeedPolicy.ok) {
-        const message = `Game ${formatCiv7StudioSeedError(gameSeedPolicy).toLowerCase()}`;
-        setLocalError(message);
-        toast(message, { variant: "error" });
-        return;
-      }
-      const mapSize = getCiv7MapSizePreset(worldSettings.mapSize);
-      if (admitCanonicalConfig(canonicalConfig) === undefined) {
-        const message = "Browser run failed: config is invalid for this recipe.";
-        setLocalError(message);
-        toast(message, { variant: "error" });
-        return;
-      }
-      const aliveMajorPlayerIds = materializeBrowserPlayerIds(worldSettings.playerCount);
-      const admittedPlayerIds = new Set(aliveMajorPlayerIds);
-      if (setupConfig.playerOptions.some(({ playerId }) => !admittedPlayerIds.has(playerId))) {
-        const message =
-          "Browser run failed: player setup overrides must target the requested player slots.";
-        setLocalError(message);
-        toast(message, { variant: "error" });
-        return;
-      }
-      const playerOptionsById = new Map(
-        setupConfig.playerOptions.map(({ playerId, options }) => [playerId, options] as const)
-      );
-
-      const pinned = capturePinnedSelection({
-        selectedStepId: viz.selectedStepId,
-        selectedLayerKey: viz.selectedLayerKey,
-      });
-      viz.clearStream();
-      if (!pinned.retainStep) viz.setSelectedStepId(null);
-      if (!pinned.retainLayer) viz.setSelectedLayerKey(null);
-
-      runnerActions.clearError();
-
-      setLastRunSnapshot(
-        buildBrowserRunSnapshot({
-          authoringRevision: target?.authoringRevision ?? authoringRevision,
-          seed: seedStr,
-          worldSettings,
-        })
-      );
-
-      runnerActions.start({
-        recipeId: canonicalConfig.recipe,
-        mapSeed: admittedSeed,
-        gameSeed: gameSeedPolicy.value,
-        mapSizeId: mapSize.id,
-        dimensions: mapSize.dimensions,
-        latitudeBounds: canonicalConfig.latitudeBounds,
-        aliveMajorPlayerIds,
-        options: {
-          map: setupConfig.mapOptions,
-          game: setupConfig.gameOptions,
-          player: aliveMajorPlayerIds.map((playerId) => ({
-            playerId,
-            options: playerOptionsById.get(playerId) ?? {},
-          })),
-        },
-        pipelineConfig: canonicalConfig.config,
-      });
-    },
-    [
-      runnerActions,
-      authoringRevision,
-      canonicalConfig,
-      gameSeed,
+    // A queued callback can outlive its render. Read the revision and all inputs together.
+    const {
+      authoringRevision: revision,
       seed,
-      setLastRunSnapshot,
-      setLocalError,
-      setupConfig,
-      toast,
+      gameSeed,
       worldSettings,
-      viz,
-    ]
-  );
+      setupConfig,
+      canonicalConfig,
+    } = useAuthoringStore.getState();
+    const seedPolicy = parseCiv7StudioSeed(seed);
+    if (!seedPolicy.ok) {
+      const message = formatCiv7StudioSeedError(seedPolicy);
+      setLocalError(message);
+      toast(message, { variant: "error" });
+      return;
+    }
+    const admittedSeed = seedPolicy.value;
+    const gameSeedPolicy = parseCiv7StudioSeed(gameSeed);
+    if (!gameSeedPolicy.ok) {
+      const message = `Game ${formatCiv7StudioSeedError(gameSeedPolicy).toLowerCase()}`;
+      setLocalError(message);
+      toast(message, { variant: "error" });
+      return;
+    }
+    const mapSize = getCiv7MapSizePreset(worldSettings.mapSize);
+    if (admitCanonicalConfig(canonicalConfig) === undefined) {
+      const message = "Browser run failed: config is invalid for this recipe.";
+      setLocalError(message);
+      toast(message, { variant: "error" });
+      return;
+    }
+    const aliveMajorPlayerIds = materializeBrowserPlayerIds(worldSettings.playerCount);
+    const admittedPlayerIds = new Set(aliveMajorPlayerIds);
+    if (setupConfig.playerOptions.some(({ playerId }) => !admittedPlayerIds.has(playerId))) {
+      const message =
+        "Browser run failed: player setup overrides must target the requested player slots.";
+      setLocalError(message);
+      toast(message, { variant: "error" });
+      return;
+    }
+    const playerOptionsById = new Map(
+      setupConfig.playerOptions.map(({ playerId, options }) => [playerId, options] as const)
+    );
+
+    const pinned = capturePinnedSelection({
+      selectedStepId: viz.selectedStepId,
+      selectedLayerKey: viz.selectedLayerKey,
+    });
+    viz.clearStream();
+    if (!pinned.retainStep) viz.setSelectedStepId(null);
+    if (!pinned.retainLayer) viz.setSelectedLayerKey(null);
+
+    runnerActions.clearError();
+
+    const inputs = {
+      recipeId: canonicalConfig.recipe,
+      mapSeed: admittedSeed,
+      gameSeed: gameSeedPolicy.value,
+      mapSizeId: mapSize.id,
+      dimensions: mapSize.dimensions,
+      latitudeBounds: canonicalConfig.latitudeBounds,
+      aliveMajorPlayerIds,
+      options: {
+        map: setupConfig.mapOptions,
+        game: setupConfig.gameOptions,
+        player: aliveMajorPlayerIds.map((playerId) => ({
+          playerId,
+          options: playerOptionsById.get(playerId) ?? {},
+        })),
+      },
+      pipelineConfig: canonicalConfig.config,
+    };
+    setLastRunSnapshot(
+      buildBrowserRunSnapshot({
+        authoringRevision: revision,
+        mapId: canonicalConfig.id,
+        worldSettings,
+        setup: inputs,
+      })
+    );
+    runnerActions.start(inputs);
+  }, [runnerActions, setLastRunSnapshot, setLocalError, toast, viz]);
 
   useEffect(() => {
     if (!autoRunEnabled) {
@@ -227,7 +205,7 @@ export function useBrowserRun({
       return;
     }
 
-    if (lastRunSnapshot?.authoringRevision === currentBrowserRunSnapshot.authoringRevision) return;
+    if (lastRunSnapshot?.authoringRevision === authoringRevision) return;
 
     if (autoRunTimerRef.current) window.clearTimeout(autoRunTimerRef.current);
     autoRunTimerRef.current = window.setTimeout(() => {
@@ -243,7 +221,7 @@ export function useBrowserRun({
   }, [
     autoRunEnabled,
     browserRunning,
-    currentBrowserRunSnapshot.authoringRevision,
+    authoringRevision,
     lastRunSnapshot,
     runInGameRunning,
     saveDeployRunning,
@@ -257,12 +235,12 @@ export function useBrowserRun({
     if (!autoRunPendingRef.current) return;
 
     autoRunPendingRef.current = false;
-    if (lastRunSnapshot?.authoringRevision === currentBrowserRunSnapshot.authoringRevision) return;
+    if (lastRunSnapshot?.authoringRevision === authoringRevision) return;
     startBrowserRun();
   }, [
     autoRunEnabled,
     browserRunning,
-    currentBrowserRunSnapshot.authoringRevision,
+    authoringRevision,
     lastRunSnapshot,
     runInGameRunning,
     saveDeployRunning,
@@ -274,10 +252,8 @@ export function useBrowserRun({
       toast("Finish the current Studio operation before rerolling.", { variant: "info" });
       return;
     }
-    const next = randomCiv7StudioSeed();
-    setSeed(next);
-    const targetRevision = useAuthoringStore.getState().authoringRevision;
-    startBrowserRun({ seed: next, authoringRevision: targetRevision });
+    setSeed(randomCiv7StudioSeed());
+    startBrowserRun();
   }, [runInGameRunning, saveDeployRunning, setSeed, startBrowserRun, toast]);
 
   const triggerRun = useCallback(() => {
@@ -288,8 +264,7 @@ export function useBrowserRun({
     startBrowserRun();
   }, [runInGameRunning, saveDeployRunning, startBrowserRun, toast]);
 
-  const isDirty =
-    lastRunSnapshot?.authoringRevision !== currentBrowserRunSnapshot.authoringRevision;
+  const isDirty = lastRunSnapshot?.authoringRevision !== authoringRevision;
 
   return {
     reroll,

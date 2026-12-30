@@ -21,6 +21,13 @@ const recipeId = "standard";
 const canonicalConfig = getRecipeArtifacts(recipeId).defaultCanonicalConfig;
 const config = canonicalConfig.config as PipelineConfig;
 
+const previewSetup = {
+  mapId: canonicalConfig.id,
+  gameSeed: 789,
+  playerIds: [0, 1, 2, 3, 4, 5],
+  hasOptionOverrides: false,
+};
+
 function resetStores() {
   useAuthoringStore.setState({
     worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
@@ -92,6 +99,7 @@ describe("useBrowserRun revision state", () => {
     expect(snapshot).toEqual({
       authoringRevision: 0,
       seed: "123",
+      ...previewSetup,
       worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
     });
     expect(snapshot).not.toHaveProperty("pipelineConfig");
@@ -114,8 +122,67 @@ describe("useBrowserRun revision state", () => {
     expect(useRunStore.getState().lastRunSnapshot).toEqual({
       authoringRevision: 0,
       seed: "123",
+      ...previewSetup,
       worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
     });
+  });
+
+  it("distinguishes identical map controls by admitted game seed and invalidates a same-ID replacement", () => {
+    const { result, runnerActions } = setup();
+    const { triggerRun, reroll } = result.current;
+    act(() => {
+      useAuthoringStore.getState().setSeed("-00456");
+      useAuthoringStore.getState().setGameSeed("123");
+      triggerRun();
+    });
+    expect(useRunStore.getState().lastRunSnapshot).toMatchObject({
+      ...previewSetup,
+      seed: "-456",
+      gameSeed: 123,
+    });
+    expect(result.current.isDirty).toBe(false);
+    act(() => useAuthoringStore.getState().setGameSeed("789"));
+    expect(result.current.isDirty).toBe(true);
+    act(triggerRun);
+    expect(useRunStore.getState().lastRunSnapshot).toMatchObject({ ...previewSetup, seed: "-456" });
+    expect(runnerActions.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mapSeed: -456, gameSeed: 789 })
+    );
+    expect(result.current.isDirty).toBe(false);
+    act(() =>
+      useAuthoringStore
+        .getState()
+        .installCanonicalConfig({ ...canonicalConfig, name: "Replacement" })
+    );
+    expect(result.current.isDirty).toBe(true);
+    act(() => {
+      useAuthoringStore.getState().setGameSeed("-7");
+      reroll();
+    });
+    expect(runnerActions.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mapSeed: 456, gameSeed: -7 })
+    );
+    expect(useRunStore.getState().lastRunSnapshot).toMatchObject({
+      ...previewSetup,
+      seed: "456",
+      gameSeed: -7,
+    });
+    expect(result.current.isDirty).toBe(false);
+  });
+
+  it.each([
+    { mapOptions: { StartPosition: "START_POSITION_STANDARD" } },
+    { gameOptions: { NoCivUnlocks: false } },
+    { playerOptions: [{ playerId: 2, options: { PlayerTeam: 0 } }] },
+  ])("marks populated options as unsupported by diagnostics dump %o", (options) => {
+    const { result } = setup();
+    act(() => result.current.triggerRun());
+    act(() =>
+      useAuthoringStore.getState().setSetupConfig((current) => ({ ...current, ...options }))
+    );
+    expect(result.current.isDirty).toBe(true);
+    act(() => result.current.triggerRun());
+    expect(useRunStore.getState().lastRunSnapshot?.hasOptionOverrides).toBe(true);
   });
 
   it("materializes the browser roster from player count rather than sparse overrides", () => {
@@ -216,6 +283,7 @@ describe("useBrowserRun revision state", () => {
     expect(useRunStore.getState().lastRunSnapshot).toEqual({
       authoringRevision: 1,
       seed: "456",
+      ...previewSetup,
       worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
     });
     expect(runnerActions.start).toHaveBeenCalledTimes(1);
@@ -235,6 +303,7 @@ describe("useBrowserRun revision state", () => {
     expect(useRunStore.getState().lastRunSnapshot).toEqual({
       authoringRevision: useAuthoringStore.getState().authoringRevision,
       seed: "456",
+      ...previewSetup,
       worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
     });
 

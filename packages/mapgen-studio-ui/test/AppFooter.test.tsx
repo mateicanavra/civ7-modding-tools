@@ -61,15 +61,43 @@ function renderFooter(overrides: Partial<Parameters<typeof AppFooter>[0]> = {}) 
 }
 
 describe("AppFooter world/map console", () => {
-  it("shows the last preview's limits until that preview is replaced", async () => {
-    const view = render(footer({ unavailablePreviewEffects: ["generateLakes", "addFeatures"] }));
-    fireEvent.click(screen.getByRole("button", { name: "Preview limits" }));
-    const limits = await screen.findByRole("dialog", { name: "Preview limits" });
-    expect(limits.textContent).toContain("generateLakes");
-    expect(limits.textContent).toContain("addFeatures");
-    view.rerender(footer({ unavailablePreviewEffects: [] }));
-    expect(screen.queryByRole("button", { name: "Preview limits" })).toBeNull();
-    expect(screen.queryByRole("dialog", { name: "Preview limits" })).toBeNull();
+  it("pairs selectable setup with the current export and keeps only limits after editing", async () => {
+    const inputs = {
+      mapId: "studio-current",
+      seed: "-456",
+      gameSeed: 123,
+      worldSettings,
+      playerIds: [2, 0, 1],
+      hasOptionOverrides: false,
+    };
+    const name = "Preview inputs and limits";
+    const view = render(footer({ preview: { inputs, unavailable: [] } }));
+    fireEvent.click(screen.getByRole("button", { name }));
+    const dialog = await screen.findByRole("dialog", { name });
+    expect(Array.from(dialog.querySelectorAll("dd"), (item) => item.textContent)).toEqual([
+      "studio-current",
+      "-456",
+      "123",
+      "MAPSIZE_STANDARD",
+      "2,0,1",
+    ]);
+    expect(dialog.textContent).not.toContain("option overrides");
+    const unavailable = ["generateLakes", "addFeatures"];
+    view.rerender(
+      footer({
+        preview: { inputs: { ...inputs, gameSeed: 789, hasOptionOverrides: true }, unavailable },
+      })
+    );
+    expect(dialog.textContent).toContain("789");
+    expect(dialog.textContent).toContain("option overrides");
+    view.rerender(footer({ isDirty: true, preview: { inputs: null, unavailable } }));
+    expect(dialog.querySelector("dl")).toBeNull();
+    expect(dialog.textContent).toContain("Run again");
+    expect(dialog.textContent).toContain("generateLakes");
+    expect(dialog.textContent).toContain("addFeatures");
+    view.rerender(footer());
+    expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByRole("dialog", { name })).toBeNull();
     view.unmount();
   });
   it("renders status, map settings, and run controls without any live-game markup", () => {
@@ -99,6 +127,21 @@ describe("AppFooter world/map console", () => {
     expect(html).toContain("seed 123");
     expect(html).toContain("8 players");
     expect(html).toContain("Click to copy seed");
+  });
+
+  it("copies only the last requested map seed after the draft changes", () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const view = render(
+      footer({ lastRun: { seed: "-456", worldSettings }, seed: "78", isDirty: true })
+    );
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: /Run history/ }));
+      expect(writeText).toHaveBeenCalledExactlyOnceWith("-456");
+    } finally {
+      vi.unstubAllGlobals();
+      view.unmount();
+    }
   });
 
   it("does not invent run history before the first browser generation", () => {
