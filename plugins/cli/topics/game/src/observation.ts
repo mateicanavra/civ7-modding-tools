@@ -1,11 +1,10 @@
-import type { Client } from "@civ7/play/client";
 import { Data, Effect } from "effect";
-import { connection, type GameContext, type Identify } from "./services.js";
+import { connection, type GameContext, type Identify, type Reader } from "./services.js";
 
-type Confirmed<T> = Extract<Awaited<T>, { status: "confirmed"; value: unknown }>["value"];
-type Notifications = Confirmed<ReturnType<Client["notifications"]["current"]>>;
-type City = Confirmed<ReturnType<Client["city"]["ready"]>>;
-type Unit = Confirmed<ReturnType<Client["unit"]["ready"]>>;
+type Confirmed<T> = Extract<Effect.Success<T>, { status: "confirmed"; value: unknown }>["value"];
+type Notifications = Confirmed<ReturnType<Reader["notifications"]["current"]>>;
+type City = Confirmed<ReturnType<Reader["city"]["ready"]>>;
+type Unit = Confirmed<ReturnType<Reader["unit"]["ready"]>>;
 type Component = City["cityId"];
 
 class ObservationFailed extends Data.TaggedError("ObservationFailed")<{

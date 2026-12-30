@@ -1,5 +1,5 @@
 import { createController } from "@civ7/controller-link";
-import { makePlay } from "@civ7/play/client";
+import { makePlayReader } from "@civ7/play/client";
 import type { Civ7Tuner } from "@civ7/tuner";
 import { civ7Tuner } from "@civ7/tuner/runtime";
 import { Data, Effect } from "effect";
@@ -14,7 +14,7 @@ class NoActivePlayer extends Data.TaggedError("NoActivePlayer") {
 }
 
 const controllerFor = (tuner: Civ7Tuner) => createController({ execute: tuner.execute });
-export const play = makePlay(civ7Tuner, controllerFor);
+export const play = makePlayReader(civ7Tuner, controllerFor);
 
 export function observe(tuner: Civ7Tuner) {
   return Effect.gen(function* () {

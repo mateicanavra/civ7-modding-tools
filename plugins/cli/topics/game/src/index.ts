@@ -1,5 +1,5 @@
 import type { Civ7LocalClient } from "@civ7/local-api/client";
-import type { Play } from "@civ7/play/client";
+import type { PlayReader } from "@civ7/play/client";
 import { defineCliTopicPlugin } from "@habitat-ai/sdk/plugins/cli";
 import autoplay from "./commands/game/autoplay.js";
 import health from "./commands/game/health.js";
@@ -26,7 +26,7 @@ import {
 } from "./services.js";
 
 type Inputs = {
-  play: Play;
+  play: PlayReader;
   identify: Identify;
   observe: Observe;
   endpoint: Endpoint;

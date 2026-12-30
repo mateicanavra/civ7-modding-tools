@@ -1,6 +1,7 @@
-import { expect, test } from "bun:test";
-import type { MapGridEvidence } from "@civ7/controller-wire";
+import { expect, expectTypeOf, test } from "bun:test";
+import type { MapGridEvidence, VisibilityEvidence } from "@civ7/controller-wire";
 import { defineApp, defineEntrypoint, defineProcessCatalog, startApp } from "@habitat-ai/sdk/app";
+import type { EffectContext } from "@habitat-ai/sdk/effect/context";
 import { defineCliTopicPlugin, useService } from "@habitat-ai/sdk/plugins/cli";
 import { type CommandExecutionContext, defineCommand } from "@habitat-ai/sdk/plugins/cli/effect";
 import type { LoweredCliCommand } from "@habitat-ai/sdk/runtime/harnesses";
@@ -9,39 +10,153 @@ import { defineRuntimeProvider } from "@habitat-ai/sdk/runtime/providers";
 import { providerFx } from "@habitat-ai/sdk/runtime/providers/effect";
 import { defineRuntimeResource } from "@habitat-ai/sdk/runtime/resources";
 import { RuntimeSchema } from "@habitat-ai/sdk/runtime/schema";
-import { serviceDep } from "@habitat-ai/sdk/service";
+import {
+  defineService,
+  type ServiceConstructorInput,
+  sealService,
+  serviceDep,
+} from "@habitat-ai/sdk/service";
+import { createRouterClient, os } from "@orpc/server";
 import { Effect } from "effect";
 import { Type } from "typebox";
-import { type Controller, makePlay } from "../../../src/client.js";
-import { actor, observed } from "../../support/service/recording.js";
+import {
+  type Client,
+  type Controller,
+  createClient,
+  makePlay,
+  makePlayReader,
+  type Play,
+} from "../../../src/client.js";
+import { actor, inactive, matched, observed, ready } from "../../support/service/recording.js";
 
-test("managed Play projects one ready Controller and binds each grid read to its viewer", async () => {
-  const events: string[] = [];
-  const bounds = { x: 8, y: 5, width: 1, height: 1 };
-  const sample: MapGridEvidence = {
-    playerId: 7,
-    observerId: 7,
-    turn: 42,
-    mapSize: { width: 9, height: 6 },
-    bounds,
-    plots: [{ x: 8, y: 5, visibility: "hidden" }],
-  };
-  function unexpected(): never {
-    throw new Error("Unexpected Controller operation");
+const reads = [
+  "attention.priorities",
+  "city.ready",
+  "map.grid",
+  "map.visibility",
+  "notifications.current",
+  "planning.previewPath",
+  "turn.check",
+  "unit.ready",
+] as const;
+const autoplay = [
+  "autoplay.status",
+  "autoplay.checkSettings",
+  "autoplay.configure",
+  "autoplay.start",
+  "autoplay.stop",
+] as const;
+const all = [...reads, ...autoplay, "turn.request"] as const;
+type Paths<T> = { [M in keyof T & string]: `${M}.${keyof T[M] & string}` }[keyof T & string];
+
+// The native clients resolve properties lazily. Probe each real path, including omissions.
+function checkPaths(client: object, allowed: readonly string[]) {
+  for (const path of all) {
+    const [module, operation] = path.split(".");
+    const leaf = Reflect.get(client, module)?.[operation];
+    if (allowed.includes(path)) expect(typeof leaf, path).toBe("function");
+    else expect(leaf, path).toBeUndefined();
   }
+}
+
+const bounds = { x: 8, y: 5, width: 1, height: 1 };
+const area = { playerId: 7, observerId: 7, turn: 42, mapSize: { width: 9, height: 6 }, bounds };
+const grid: MapGridEvidence = { ...area, plots: [{ x: 8, y: 5, visibility: "hidden" }] };
+const visibility: VisibilityEvidence = { ...area, counts: { hidden: 1, revealed: 0, visible: 0 } };
+const mapInput = { requestId: "grid", bounds };
+const start = { requestId: "start", turns: 1 };
+const turn = { requestId: "turn", expectedTurn: ready.turn };
+
+// Exercise serviceDep without giving the test command a direct autoplay binding.
+function operationsProbe(play: Play) {
+  const definition = defineService({ id: "test-operations", deps: { play: serviceDep(play) } });
+  type Deps = ServiceConstructorInput<typeof definition>["deps"];
+  type ProbeContext = Deps & { readonly "effect/context": EffectContext<never> };
+  const probe = {
+    inspect: os.$context<ProbeContext>().effect(function* ({ context }) {
+      const bound = context.play.withInvocation({ invocation: actor });
+      expectTypeOf<Paths<typeof bound>>().toEqualTypeOf<(typeof autoplay)[number]>();
+      // @ts-expect-error Operations may not send an end turn.
+      expect(() => bound.turn.request(turn)).toThrow(TypeError);
+      const viewer = context.play.withInvocation({ invocation: { ...actor, playerId: 7 } });
+      // @ts-expect-error Operations may not inspect a player's map.
+      expect(() => viewer.map.grid(mapInput)).toThrow(TypeError);
+      checkPaths(bound, autoplay);
+      const decision = yield* bound.autoplay.checkSettings({
+        action: "start",
+        settings: start,
+      });
+      expect(decision.status).toBe("valid");
+      return yield* bound.autoplay.start(start);
+    }),
+  };
+  return sealService(definition, {
+    contract: probe,
+    construct: ({ clients, deps }) => ({
+      kind: "service.client.construction-bound",
+      serviceId: definition.id,
+      withInvocation: () =>
+        clients.bind({
+          context: () => deps,
+          createNativeClient: (options) => createRouterClient(probe, options),
+        }),
+    }),
+  });
+}
+
+test("managed reader and autoplay clients expose only their own operations even with working senders", async () => {
+  const events: string[] = [];
+  let state = { ...inactive };
+  let current = { ...ready };
   const connection: Controller = {
     game: {
-      turnObserve: unexpected,
-      autoplayObserve: unexpected,
+      turnObserve(call) {
+        events.push("turn");
+        return observed(call, current);
+      },
+      turnSend(call) {
+        events.push("end-turn");
+        current = { ...ready, turn: ready.turn + 1 };
+        return matched(call, {
+          kind: "dispatched" as const,
+          before: ready,
+          applied: [{ field: "endTurn" as const, value: true as const }],
+        });
+      },
+      autoplayObserve(call) {
+        events.push("autoplay");
+        return observed(call, state);
+      },
+      autoplayStart(call) {
+        events.push("start");
+        expect(call.expected).toEqual(inactive);
+        const preActivation = { ...inactive, turns: 1, isPaused: false, isPausedOrPending: false };
+        state = { ...preActivation, isActive: true };
+        return matched(call, {
+          kind: "dispatched" as const,
+          before: inactive,
+          preActivation,
+          applied: [
+            { field: "turns" as const, value: 1 },
+            { field: "pause" as const, value: false },
+            { field: "active" as const, value: true },
+          ],
+        });
+      },
       mapGrid(call) {
         events.push("grid");
+        expect(call).toEqual({ ...mapInput, target: actor.target, expectedPlayerId: 7 });
+        return observed(call, grid);
+      },
+      mapVisibility(call) {
+        events.push("visibility");
         expect(call).toEqual({
-          requestId: "read",
+          requestId: "counts",
+          bounds,
           target: actor.target,
           expectedPlayerId: 7,
-          bounds,
         });
-        return observed(call, sample);
+        return observed(call, visibility);
       },
     },
   };
@@ -67,27 +182,41 @@ test("managed Play projects one ready Controller and binds each grid read to its
           }),
       }),
   });
-  const play = makePlay(resource, (ready) => {
-    expect(ready).toBe(connection);
+  function project(controller: Controller) {
+    expect(controller).toBe(connection);
     events.push("project");
-    return ready;
-  });
-  const services = { play: useService(play) };
-  expect(serviceDep(play).service).toBe(play);
-  expect(services.play.serviceId).toBe("civ7-play");
+    return controller;
+  }
+  const play = makePlay(resource, project);
+  const services = {
+    reader: useService(makePlayReader(resource, project)),
+    operations: useService(operationsProbe(play)),
+  };
+  expect(play.serviceId).toBe("civ7-play");
+  expect(services.reader.serviceId).toBe("civ7-play.reader");
 
   const command = defineCommand({
     id: "inspect",
     source: { id: "inspect" },
     input: RuntimeSchema.fromTypeBox(Type.Object({})),
     effect: function* ({ clients }: CommandExecutionContext<object, typeof services>) {
-      const denied = clients.play.withInvocation({ invocation: { ...actor, permissions: [] } });
-      const reader = clients.play.withInvocation({
+      const empowered = clients.reader.withInvocation({ invocation: actor });
+      expectTypeOf<Paths<typeof empowered>>().toEqualTypeOf<(typeof reads)[number]>();
+      // @ts-expect-error A ready player with permission still cannot send through the reader.
+      expect(() => empowered.turn.request(turn)).toThrow(TypeError);
+      // @ts-expect-error The shared operation must go through Operations.
+      expect(() => empowered.autoplay.start(start)).toThrow(TypeError);
+      checkPaths(empowered, reads);
+      expect((yield* empowered.turn.check({ requestId: "check" })).available).toBe(true);
+      const denied = clients.reader.withInvocation({ invocation: { ...actor, permissions: [] } });
+      const reader = clients.reader.withInvocation({
         invocation: { ...actor, playerId: 7, permissions: ["read"] },
       });
       return {
         denied: yield* denied.map.grid({ requestId: "denied", bounds }),
-        read: yield* reader.map.grid({ requestId: "read", bounds }),
+        grid: yield* reader.map.grid(mapInput),
+        counts: yield* reader.map.visibility({ requestId: "counts", bounds }),
+        started: yield* clients.operations.withInvocation({}).inspect(),
       };
     },
   });
@@ -133,14 +262,42 @@ test("managed Play projects one ready Controller and binds each grid read to its
     finalization: { policy: "waitForNativeStop", deadlineMs: 2000 },
   });
   try {
-    expect(events).toEqual(["acquire", "project"]);
+    expect(events).toEqual(["acquire", "project", "project"]);
     expect(commands).toHaveLength(1);
-    expect(await commands[0].invoke({})).toEqual({
+    expect(await commands[0].invoke({})).toMatchObject({
       denied: { requestId: "denied", status: "refused", reason: "permission-denied" },
-      read: { requestId: "read", status: "confirmed", value: { ...sample, target: actor.target } },
+      grid: { requestId: "grid", status: "confirmed", value: { ...grid, target: actor.target } },
+      counts: {
+        requestId: "counts",
+        status: "confirmed",
+        value: { ...visibility, target: actor.target },
+      },
+      started: { requestId: "start", status: "confirmed", reason: "activated", dispatch: "sent" },
+    });
+    // Positive control for the same omitted request, actor and sender.
+    const direct = createClient({ deps: { controller: connection }, invocation: actor });
+    expectTypeOf<Paths<Client>>().toEqualTypeOf<(typeof all)[number]>();
+    checkPaths(direct, all);
+    expect(await direct.turn.request(turn)).toMatchObject({
+      status: "confirmed",
+      reason: "turn-advanced",
     });
   } finally {
     await host.stop();
   }
-  expect(events).toEqual(["acquire", "project", "grid", "release"]);
+  expect(events).toEqual([
+    "acquire",
+    "project",
+    "project",
+    "turn",
+    "grid",
+    "visibility",
+    "autoplay",
+    "start",
+    "autoplay",
+    "turn",
+    "end-turn",
+    "turn",
+    "release",
+  ]);
 });
