@@ -10,25 +10,22 @@ code. A test path does not create a second, implicit private API.
 language js(typescript)
 
 or {
+  import_statement(source=$source),
+  `export { $exports } from $source`,
+  `export type { $exports } from $source`,
+  `export * from $source`,
+  `import($source)`
+} where {
+  $source <: includes "domain/",
   or {
-    import_statement(source=$source),
-    `export { $exports } from $source`,
-    `export type { $exports } from $source`,
-    `export * from $source`,
-    `import($source)`
-  } where {
-    $source <: r"^[\"']?@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/.+[\"']?$",
-    ! $source <: r"^[\"']?@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/(?:router(?:\.js)?|model/(?:atoms(?:/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)?|policy/[a-z0-9]+(?:-[a-z0-9]+)*\.js)|modules/[a-z0-9]+(?:-[a-z0-9]+)*/(?:artifacts(?:/index\.js)?|model/(?:atoms(?:/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)?|policy/[a-z0-9]+(?:-[a-z0-9]+)*\.js)))[\"']?$"
-  },
-  or {
-    import_statement(source=$source),
-    `export { $exports } from $source`,
-    `export type { $exports } from $source`,
-    `export * from $source`,
-    `import($source)`
-  } where {
-    $source <: r"^[\"']?(?:(?:\.\./)+(?:src/)?domain/|(?:\.\./)+(?:packages/)?[^/]+/src/domain/)[a-z0-9]+(?:-[a-z0-9]+)*/.+[\"']?$",
-    ! $source <: r"^[\"']?(?:(?:\.\./)+(?:src/)?domain/|(?:\.\./)+(?:packages/)?[^/]+/src/domain/)[a-z0-9]+(?:-[a-z0-9]+)*/(?:(?:index|router)(?:\.js)?|model/(?:atoms(?:/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)?|policy/[a-z0-9]+(?:-[a-z0-9]+)*\.js)|modules/[a-z0-9]+(?:-[a-z0-9]+)*/(?:artifacts(?:/index\.js)?|model/(?:atoms(?:/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)?|policy/[a-z0-9]+(?:-[a-z0-9]+)*\.js)))[\"']?$"
+    and {
+      $source <: r"^[\"']?@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/.+[\"']?$",
+      ! $source <: r"^[\"']?@mapgen/domain/[a-z0-9]+(?:-[a-z0-9]+)*/(?:router(?:\.js)?|model/(?:atoms(?:/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)?|policy/[a-z0-9]+(?:-[a-z0-9]+)*\.js)|modules/[a-z0-9]+(?:-[a-z0-9]+)*/(?:artifacts(?:/index\.js)?|model/(?:atoms(?:/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)?|policy/[a-z0-9]+(?:-[a-z0-9]+)*\.js)))[\"']?$"
+    },
+    and {
+      $source <: r"^[\"']?(?:(?:\.\./)+(?:src/)?domain/|(?:\.\./)+(?:packages/)?[^/]+/src/domain/)[a-z0-9]+(?:-[a-z0-9]+)*/.+[\"']?$",
+      ! $source <: r"^[\"']?(?:(?:\.\./)+(?:src/)?domain/|(?:\.\./)+(?:packages/)?[^/]+/src/domain/)[a-z0-9]+(?:-[a-z0-9]+)*/(?:(?:index|router)(?:\.js)?|model/(?:atoms(?:/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)?|policy/[a-z0-9]+(?:-[a-z0-9]+)*\.js)|modules/[a-z0-9]+(?:-[a-z0-9]+)*/(?:artifacts(?:/index\.js)?|model/(?:atoms(?:/(?:index|[a-z0-9]+(?:-[a-z0-9]+)*\.schema)\.js)?|policy/[a-z0-9]+(?:-[a-z0-9]+)*\.js)))[\"']?$"
+    }
   }
 }
 ```
