@@ -33,6 +33,7 @@ as review evidence.
 
 | Author or operator question | Supported answer |
 | --- | --- |
+| Can I compare this preview with a CLI dump? | [Copy the completed preview’s setup](../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump) from **Preview inputs and limits** and export the unchanged config. The export omits setup. If Studio warns about option overrides, the dump cannot reproduce them. |
 | Where did the preview change? | [Compare saved grids](#6n-check-the-selected-grid) for the first differing scalar in each comparable layer. [Inspect one attempt](#6x-inspect-one-attempt) for trace evidence. Neither identifies the cause. |
 | What if another editor saves? | Studio retains the opening copy. The daemon protects [a competing replacement](#6y-preserve-a-competing-edit) during publication and rollback. Recover [an interrupted Save As](#6v-separate-pending-save-as-from-the-draft) separately from the draft. |
 | What is installed now? | [Reinstall a saved map](#6l-reinstall-an-earlier-saved-map) explicitly or [compare the full catalog](#6w-check-a-saved-installation) without writing. A Save receipt describes the earlier operation. |

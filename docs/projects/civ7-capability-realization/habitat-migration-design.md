@@ -75,17 +75,16 @@ Verify both registry archives and the installed copies. Controller,
 Play and Operations select [`service@11`](#service-and-caller-contracts).
 Keep TypeScript 6.0.3 as a direct compiler dependency. The installed
 CLI uses it as a peer without a discovery override. Repeat the checks-only
-preview and verify [production placement](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.43.0/apps/habitat/README.md#check-production-project-locations)
-as well as scheduled work. Keep setup sync on hold. Skip full initialization.
+preview and verify production placement as well as scheduled work.
+Keep setup sync on hold. Skip full initialization.
 
-**Historical comparisons.** [Offline authoring](workspace-qualification.md#offline-map-authoring-on-main)
-landed with 0.38.1. [0.39.0](workspace-qualification.md#habitat-0390-on-the-author-workflow)
-and [service v9](workspace-qualification.md#habitat-0400-on-the-author-workflow)
-have separate trials. With [0.42.0](https://github.com/mateicanavra/civ7-modding-tools/pull/2407),
-verification failed when Grit read 59 of 60 selected Operations files
-and passed with all 60. Compare the loaded paths to Git on the revision
-under test. The [0.43.0 migration](https://github.com/mateicanavra/civ7-modding-tools/pull/2413)
-changed the service selections and retained the daemon's private Local API.
+**Check source coverage.** Compare the files Grit loaded with the selected
+paths in Git. In [the encoding trial](https://github.com/mateicanavra/civ7-modding-tools/pull/2416),
+0.43.0 falsely passed a selected UTF-16LE map source. With 0.43.1 both
+the focused rule and the owner check rejected the unread file. Encoding
+the same forbidden re-export as UTF-8 exposed the rule violation.
+Keep [earlier qualification](workspace-qualification.md#offline-map-authoring-on-main)
+as comparison evidence.
 
 **Qualify one workspace.** Keep the native Nx plugin, independent policy
 approval, placement verifier and product checks. Compare owner, instance,
@@ -113,10 +112,8 @@ check that the sibling still hits. Do not add a reverse project dependency.
 
 For an independent local check, use `apps/habitat/test/fixtures/required-policy.mjs`
 from the Habitat release tag `habitat-cli-v<version>` matching the installed
-CLI and SDK. On a clean revision, follow the method in the
-[0.43.0 example](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.43.0/apps/habitat/README.md#require-inherited-policy-coverage-in-ci).
-Pass the independently approved file as the sole
-argument. The caller compares it with `scripts/habitat/required-policy.json`
+CLI and SDK. On a clean revision, pass the independently approved file
+as the sole argument. The caller compares it with `scripts/habitat/required-policy.json`
 before invoking `runWorkspaceCheck` in CI mode with Nx caching disabled.
 On success it checks that the same revision is still clean. This proves
 only the local run.
@@ -1126,6 +1123,23 @@ choice unless equivalence is demonstrated. Attach execution evidence to
 the run ID or worker generation. Preserve unavailable discovery counts
 through placement metrics. Keep comparison reports separate from
 corrections and safeguards that actually run during generation.
+
+**Compare the current preview.** [Studio exports the map config](../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump).
+Keep the setup separately. `useBrowserRun` captures the draft revision
+and inputs when it starts the worker. `StudioShell` shows those inputs
+only after the current run finishes successfully and the revision still
+matches. A pending, canceled or superseded run cannot supply them.
+Run again after changing setup or replacing the draft, even if the map
+ID stays the same. Before exporting, check the map ID, both seeds, map
+size ID and player IDs in order under **Preview inputs and limits**.
+History copies only the map seed. CLI `--override` changes recipe config
+and cannot supply map, game or player setup overrides.
+
+In [the CLI comparison](https://github.com/mateicanavra/civ7-modding-tools/pull/2418),
+both exports were identical and the map seed stayed at `-456`. Repeating
+game seed `123` changed none of 238 comparable grids. After restoring
+a draft that differed only in game seed (`789`), eight start-placement
+grids differed. These CLI runs establish neither browser nor game fidelity.
 
 **Reading evidence.** Studio shows [counts per preview layer](workspace-qualification.md#what-water-stats-measures).
 The water rows can share layers, and masks from different steps may
