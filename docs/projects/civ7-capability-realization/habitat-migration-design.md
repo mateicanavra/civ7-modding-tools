@@ -70,22 +70,22 @@ See [the qualification record](workspace-qualification.md) for the isolated
 toolchain stack, checks already run and the remaining product and release gates.
 
 Use Node 26.15.1, Bun 1.5.0 and native Nx 24.2.1. Take the matched
-Habitat CLI and SDK pins from the checked-out manifests and lockfile.
-[Offline authoring](workspace-qualification.md#offline-map-authoring-on-main)
-landed with 0.38.1 and three services. [0.39.0](workspace-qualification.md#habitat-0390-on-the-author-workflow)
-and [service v9](workspace-qualification.md#habitat-0400-on-the-author-workflow)
-have separate comparisons. [#2407](migration-resumption.md#integration-order)
-paired the CLI and SDK at 0.42.0 and retained service v9. Verification
-now fails if Grit omits a selected service source.
-Older tooling and the pre-service host at
-`ac8b3dde4` are historical inputs only.
-Follow the [integration order](migration-resumption.md#integration-order).
-Verify both registry archives, the frozen lock and the installed copies.
+Habitat CLI and SDK pins from the checked-out manifests and `bun.lock`.
+Verify both registry archives and the installed copies. Controller,
+Play and Operations select [`service@11`](#service-and-caller-contracts).
 Keep TypeScript 6.0.3 as a direct compiler dependency. The installed
-CLI uses it as a peer without a discovery override.
-Use a repeated checks-only preview on the replacement, not full init.
-The [checks contract](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.37.0/apps/habitat/README.md#check-production-project-locations)
-covers production placement as well as scheduled work.
+CLI uses it as a peer without a discovery override. Repeat the checks-only
+preview and verify [production placement](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.43.0/apps/habitat/README.md#check-production-project-locations)
+as well as scheduled work. Keep setup sync on hold. Skip full initialization.
+
+**Historical comparisons.** [Offline authoring](workspace-qualification.md#offline-map-authoring-on-main)
+landed with 0.38.1. [0.39.0](workspace-qualification.md#habitat-0390-on-the-author-workflow)
+and [service v9](workspace-qualification.md#habitat-0400-on-the-author-workflow)
+have separate trials. With [0.42.0](https://github.com/mateicanavra/civ7-modding-tools/pull/2407),
+verification failed when Grit read 59 of 60 selected Operations files
+and passed with all 60. Compare the loaded paths to Git on the revision
+under test. The [0.43.0 migration](https://github.com/mateicanavra/civ7-modding-tools/pull/2413)
+changed the service selections and retained the daemon's private Local API.
 
 **Qualify one workspace.** Keep the native Nx plugin, independent policy
 approval, placement verifier and product checks. Compare owner, instance,
@@ -109,7 +109,17 @@ check that the sibling still hits. Do not add a reverse project dependency.
 | Source rules | Compare the original 16 owners, 10 shared applications and 96 local rules by identity, not count. Keep qualified Civ overlays. Verify the Tuner and window-capture providers as separate owners. A private application declaration is not a substitute for an exported package or selected web plugin. |
 | Boundaries | Preserve `requireBoundaryGraph` in `eslint.config.mjs` and exclude generated artifacts precisely. An authored source under a mod must still be evaluated. |
 | Local requirements | Keep explicit edges in `nx.json` and each owner. Require hygiene, privacy, dead code, docs, API and adapter contracts, materializer, Map Policy and `packages/civ7-map-policy-tools`, Swooper and its realization. Check the built Studio worker and UI artifacts through their owning projects. |
-| Independent approval | Check `scripts/habitat/required-policy.json` against an approval prepared outside the candidate. Use the [0.38.1 release caller](https://github.com/rawr-ai/rawr-hq-template/blob/d5183b9a8f8c0a674d421d3515d9827b834ace87/apps/habitat/test/fixtures/required-policy.mjs) on a clean revision for uncached CI. This is local evidence, not hosted enforcement. Keep pre-push on ordinary check, hosted CI disabled and the Stop hook absent. |
+| Independent approval | Protect the caller, package pins and approved `required-policy.json` outside the candidate. Keep pre-push on ordinary check, hosted CI disabled and the Stop hook absent. |
+
+For an independent local check, use `apps/habitat/test/fixtures/required-policy.mjs`
+from the Habitat release tag `habitat-cli-v<version>` matching the installed
+CLI and SDK. On a clean revision, follow the method in the
+[0.43.0 example](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.43.0/apps/habitat/README.md#require-inherited-policy-coverage-in-ci).
+Pass the independently approved file as the sole
+argument. The caller compares it with `scripts/habitat/required-policy.json`
+before invoking `runWorkspaceCheck` in CI mode with Nx caching disabled.
+On success it checks that the same revision is still clean. This proves
+only the local run.
 
 **Control tests.** Remove a required edge and then its task. Both must fail
 against the retained requirement. If the candidate also deletes the
@@ -1030,9 +1040,11 @@ Consumers use the callable client or Habitat's managed service types.
 A real shared value, such as the authored map configuration, has a domain
 owner outside either service. Do not create a package to share a router.
 
-Play and Operations each declare `@orpc/client` directly for exported
-types. Direct-only Controller does not. The 0.37.1 control required a
-public contract under v7. Habitat 0.38.0 [moved it inside the service](https://linear.app/mateic/issue/HAB-252)
+With `service@11`, Play and Operations each declare `@orpc/client` directly
+for exported types. Controller uses its direct client inside the game
+without a direct `@orpc/client` dependency.
+For comparison, the 0.37.1 control required a public contract under v7.
+Habitat 0.38.0 [moved it inside the service](https://linear.app/mateic/issue/HAB-252)
 in v8. The v9 upgrade at `fecc3fe8e` preserved the grants. The
 [managed caller tests](workspace-qualification.md#managed-play-callers)
 at `e5973a84e` checked the separate selections.
@@ -1121,6 +1133,11 @@ mark the same tile. Producer labels such as "Engine" refer to the
 adapter used for that run. They do not identify a running game.
 `@civ7/mapgen-viz` owns layer identity. For CLI dumps,
 `@civ7/mapgen-diagnostics` [checks the selected binary](workspace-qualification.md#compare-saved-grids).
+Its `diffComparableLayerPair` records [the first differing scalar](migration-resumption.md#6n-check-the-selected-grid)
+while counting differences in each comparable grid. Only matching full
+tile layouts support coordinates. Storage order cannot identify the
+causal step, a live world or the launch that produced it.
+
 For a [requested dump](workspace-qualification.md#delivering-a-diagnostic-dump),
 the same package records trace and visualization failures per run.
 The CLI checks `outputs.assertNoFailures(runId)` after generation, before
@@ -1576,11 +1593,12 @@ console.log([...studio].sort().join("\n"));
    that execution. It cannot identify the current game. Keep preview and
    Save independent. A recovered Save proves a past effect, not the current
    installation or permission to write again.
-4. **Studio:** keep the [reopened draft](workspace-qualification.md#reopening-a-draft-after-reload)
-   and [interrupted Save As](workspace-qualification.md#interrupted-save-as-in-two-tabs)
-   checks when changing recovery. Both passed offline. The tab's retained
-   submission can differ from the draft. Neither identifies a displaced
-   file or proves what is installed now.
+4. **Studio:** retain the [reopened draft](workspace-qualification.md#reopening-a-draft-after-reload),
+   [interrupted Save As](workspace-qualification.md#interrupted-save-as-in-two-tabs)
+   and [competing edit](migration-resumption.md#6y-preserve-a-competing-edit)
+   checks when changing recovery. All passed offline. Keep the submitted
+   request separate from later edits. Report source and installation
+   outcomes independently, including when either remains unknown.
 
 The previous command and procedure inventories are comparison inputs.
 Keep offline operator guidance about shipped actions. Retire speculative
