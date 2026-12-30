@@ -88,7 +88,10 @@ or {
   `createCiv7Adapter` where {
     $filename <: r".*packages/mapgen-core/src/.*\.ts$"
   },
-  contains r"engine\s+as\s+unknown" where {
+  $node where {
+    $node <: includes "engine",
+    $node <: includes "unknown",
+    $node <: contains r"engine\s+as\s+unknown",
     $filename <: r".*packages/mapgen-core/src/.*\.ts$"
   }
 }
