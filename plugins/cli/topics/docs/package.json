@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@civ7/plugin-files": "workspace:*",
-    "@habitat-ai/sdk": "0.40.0",
+    "@habitat-ai/sdk": "0.42.0",
     "@oclif/core": "5.1.18",
     "effect": "4.2.2",
     "mintlify": "4.2.651",
