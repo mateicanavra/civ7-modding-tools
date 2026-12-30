@@ -15,23 +15,34 @@ predicate standard_recipe_module($source) {
   $source <: r"^[\"']?(?:@swooper/swooper-physics/standard|(?:\.\./)+src/recipes/standard/recipe(?:\.js)?)[\"']?$"
 }
 
+predicate has_standard_recipe_path($program) {
+  or {
+    $program <: includes "@swooper/swooper-physics/standard",
+    $program <: includes "src/recipes/standard/recipe"
+  }
+}
+
 or {
   `$recipe.run($args)` where {
+    has_standard_recipe_path($program),
     $filename <: r".*packages/swooper-physics/test/.*\.tsx?$",
     not { $filename <: r".*packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
     $program <: contains `import $recipe from $source` where { standard_recipe_module($source) }
   },
   `$recipe.run($args)` where {
+    has_standard_recipe_path($program),
     $filename <: r".*packages/swooper-physics/test/.*\.tsx?$",
     not { $filename <: r".*packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
     $program <: contains `import { $imported as $recipe } from $source` where { standard_recipe_module($source) }
   },
   `$recipe.run($args)` where {
+    has_standard_recipe_path($program),
     $filename <: r".*packages/swooper-physics/test/.*\.tsx?$",
     not { $filename <: r".*packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
     $program <: contains `import { $recipe } from $source` where { standard_recipe_module($source) }
   },
   `$module.default.run($args)` where {
+    has_standard_recipe_path($program),
     $filename <: r".*packages/swooper-physics/test/.*\.tsx?$",
     not { $filename <: r".*packages/swooper-physics/test/recipes/swooper-physics-standard/fixtures/standard-recipe\.ts$" },
     $program <: contains `import * as $module from $source` where { standard_recipe_module($source) }

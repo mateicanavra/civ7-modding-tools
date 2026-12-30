@@ -846,7 +846,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "73c76f27db79a4e17f3a607a7378caa1159d22afd19f7dd4a01c6140d0cb0d87"
       },
-      "overlay": "84964f33d89575421283e6d8399495802d14ed04d1a7d69f6e4ee2669ff4dd04"
+      "overlay": "eaa7b77e16691f5eec629a0af329c3f900f1cad076d746bf210877966d5ac2db"
     },
     {
       "owner": "mapgen-diagnostics",
@@ -1037,7 +1037,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "9b5862bfdf1bc11dbe18d69d0dc99410702e99d5020861345984277a2c0a5065"
       },
-      "overlay": "4ae644372d5bde7678a6153cd5cb8cb5e42d48d386654d07f92940a6e5f6bcee"
+      "overlay": "8bd989dd34baf095dd0e5355fc806ef8c85653d8ff79f247697edb12a375a344"
     },
     {
       "owner": "swooper-physics-mod",
