@@ -176,7 +176,7 @@ no additional service, resource or plugin.
    during method lookup. Fixtures prove refusal behavior. Native availability
    still requires independent evidence in the intended build and realm.
 
-**Service shape.** Select `service@9`
+**Service shape.** Select [`service@11`](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.43.0/packages/core/sdk/README.md#migrate-a-service-and-its-consumers-to-version-11)
 in `services/{civ7-controller,civ7-play,civ7-operations}/habitat.toml`.
 Move the [client surfaces and consumers](#service-and-caller-contracts)
 together. Updating the CLI alone does not change the service descriptors.
@@ -188,12 +188,12 @@ Below, `module/operation` means
 module's `AGENTS.md`, `contract/index.ts`, `module.ts` and `router.ts`.
 Keep the router private. Do not invent a shared client factory.
 
-Controller's `createClient({ deps })` takes ready dependencies in the game.
-Play and Operations also expose sealed definitions from `src/client.ts`.
-Pass only the managed view needed by each host. The CLI topic receives
-the reader. The daemon passes its autoplay binding to `makeCiv7Operations`;
-the Local API uses Operations, never Play directly. A test of this path
-must exercise the composed graph, not just the public TypeScript types.
+Only the in-game realm entry calls Controller's `createClient({ deps })`.
+It supplies `deps.instance` to read the current document on each invocation.
+Play and Operations also expose sealed handles from `src/client.ts`.
+The CLI topic receives the Play reader. The daemon passes the autoplay
+handle to `makeCiv7Operations`. The Local API calls Operations for shared
+actions. Exercise these selections in the composed graph.
 
 1. **Game.** Start with Controller `instance/ping`, returning protocol,
    realm, boot and lifecycle evidence correlated to this request. Verify
@@ -245,8 +245,8 @@ must exercise the composed graph, not just the public TypeScript types.
 **Why the projection is necessary.** On 0.36.0 both forms of the v7
 service contract re-export retained or loaded the handler in all eight
 Node/Bun build variants. The host does not need the aggregate. Adding an
-internal operation must not publish it over the wire. Service v9 keeps
-the aggregate private; the separate allowlist still controls exposure.
+internal operation must not publish it over the wire. The service keeps
+the aggregate private. The wire allowlist controls exposure.
 [HAB-247](https://linear.app/mateic/issue/HAB-247) needs no new platform API.
 Test both the emitted bundle and the resolved runtime imports.
 
@@ -1023,38 +1023,50 @@ game action.
 
 ### Service and caller contracts
 
-**Call the client; do not take the contract.** The 0.37.1 control used
-service v7, which required a public contract. Habitat 0.38.0
-[`service@8`](https://linear.app/mateic/issue/HAB-252) keeps the aggregate
-contract, router, schemas and procedure DTOs private. Export the native
-client or sealed service and the named ports a host must implement.
-Consumers use the callable client or Habitat's managed service types;
-they do not inspect the runtime definition or construct a sealed service.
-Exercise managed composition through the runtime in tests.
+**Use the service's `./client` entry.** Keep the aggregate contract,
+router, schemas and procedure DTOs private. Export the native client,
+sealed handles where needed and the named ports a host must implement.
+Consumers use the callable client or Habitat's managed service types.
 A real shared value, such as the authored map configuration, has a domain
 owner outside either service. Do not create a package to share a router.
 
-[Service v9](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.40.0/packages/core/sdk/README.md#give-managed-callers-different-operations)
-keeps this boundary and lets a managed caller receive selected operations.
 Play and Operations each declare `@orpc/client` directly for exported
-types. Direct-only Controller does not. Changing which operations a
-caller can use needs its own proof; the upgrade at `fecc3fe8e` did not
-restrict any caller.
+types. Direct-only Controller does not. The 0.37.1 control required a
+public contract under v7. Habitat 0.38.0 [moved it inside the service](https://linear.app/mateic/issue/HAB-252)
+in v8. The v9 upgrade at `fecc3fe8e` preserved the grants. The
+[managed caller tests](workspace-qualification.md#managed-play-callers)
+at `e5973a84e` checked the separate selections.
 
-**Two selections, one private Play router.** At `e5973a84e`,
-`services/civ7-play/src/client.ts` passes the same selection to the
-sealed contract and the native router client for each use. The direct
-`createClient` still has the complete surface. Do not narrow a type
-over a full runtime client or duplicate the procedures.
+**Two selections, one private Play router.** In
+`services/civ7-play/src/client.ts`, each `sealService` call selects
+[individual procedures](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.43.0/packages/core/sdk/README.md#give-managed-callers-different-operations)
+inline from the final guarded router under their original paths.
+Habitat builds the runtime client from that same `view`. Adding a sibling
+procedure cannot expand either selection. Direct `createClient` retains
+the full router.
 
 | Caller | Construction | Actual selection |
 | --- | --- | --- |
 | CLI game topic | `apps/cli/src/runtime/adapters/play.ts` supplies `makePlayReader` to `plugins/cli/topics/game/src/services.ts` via `useService`. | `attention.priorities`, `city.ready`, `map.grid`, `map.visibility`, `notifications.current`, `planning.previewPath`, `turn.check`, `unit.ready` |
 | Operations | `apps/civ7-daemon/src/runtime/composition.ts` supplies `makePlay` to `services/civ7-operations/src/client.ts` via `serviceDep`. | `autoplay.status`, `autoplay.checkSettings`, `autoplay.configure`, `autoplay.start`, `autoplay.stop` |
 
-Neither selection includes `turn.request`. An allowed method still checks
-the invocation. A command to start autoplay must reach the same shared
-Operations instance as Studio. See [managed caller tests](workspace-qualification.md#managed-play-callers).
+Neither selection includes `turn.request`. Test that an authorized caller
+cannot reach the omitted handler while the direct client can.
+Play projects the ready connection once per binding. On each
+`withInvocation`, Play's `captureInvocation` copies the target and
+permissions along with the actor and player ID. The selected procedure
+still enforces its own policy.
+
+**One writer across calls.** `makeCiv7Operations` creates one Operations
+instance per daemon composition and registers its shutdown drain before
+`sealService`. The full `view: router` retains the service guards.
+The [ready projection](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.43.0/packages/core/sdk/README.md#choose-who-calls-the-service)
+passes that instance and the bound Play client as `deps.operations` and
+`deps.play`. Keep registration outside `project`, which runs per binding
+while assembly can still fail. Habitat supplies a fresh `provided` record
+per call. The Local API binds the authenticated actor with `withInvocation`.
+Operations captures the actor by value and authorizes each request before
+adapter access. Studio and the CLI share the same admission decision.
 
 | Change in Play | Required result |
 | --- | --- |

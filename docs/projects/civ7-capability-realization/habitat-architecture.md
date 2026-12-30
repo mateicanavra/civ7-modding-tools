@@ -421,8 +421,8 @@ for launch attribution.
 
 ### Failure ownership
 
-A service owns its expected failures. In Habitat service v9,
-put a module's errors in `src/service/modules/<module>/model/errors/`.
+A service owns its expected failures. Put a module's errors in
+`src/service/modules/<module>/model/errors/`.
 Use `src/service/model/errors/` for failures shared across the service.
 Handle them in [Effect's typed error channel](https://effect.website/docs/v4/error-management/expected-errors).
 Only errors a remote caller can act on belong in the oRPC contract. Keep
