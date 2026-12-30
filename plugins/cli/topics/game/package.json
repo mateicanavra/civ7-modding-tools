@@ -44,7 +44,7 @@
     "@civ7/local-api": "workspace:*",
     "@civ7/play": "workspace:*",
     "@civ7/tuner": "workspace:*",
-    "@habitat-ai/sdk": "0.43.0",
+    "@habitat-ai/sdk": "0.43.1",
     "@oclif/core": "5.1.18",
     "effect": "4.2.2",
     "tslib": "^2.8.1"

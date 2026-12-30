@@ -12,7 +12,7 @@
   "dependencies": {
     "@civ7/controller-wire": "workspace:*",
     "@civ7/game-api": "workspace:*",
-    "@habitat-ai/sdk": "0.43.0",
+    "@habitat-ai/sdk": "0.43.1",
     "@orpc/contract": "2.0.0-beta.54",
     "@orpc/server": "2.0.0-beta.54",
     "typebox": "1.4.9"
