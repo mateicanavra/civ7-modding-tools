@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
+type StartReplyHook = () => Promise<void | "withhold">;
+
 /** Only the App UI globals and the other end of the Tuner socket are synthetic. */
 export async function controllerPeer() {
   const code = await readFile(
@@ -85,6 +87,7 @@ export async function controllerPeer() {
   let enter = await boot();
   const operations: string[] = [];
   const ticketBoots: string[] = [];
+  const heldStartWrites: string[] = [];
   const sockets = new Set<Socket>();
   let connections = 0;
   let reboot = false;
@@ -93,7 +96,7 @@ export async function controllerPeer() {
   let loseReply = false;
   let beforeDiscoveryReply: (() => Promise<void>) | undefined;
   let beforeStartCollection: (() => Promise<void>) | undefined;
-  let beforeStartReply: (() => Promise<void>) | undefined;
+  let beforeStartReply: StartReplyHook | undefined;
   let failure: unknown;
   async function answer(message: string, tickets: Map<string, unknown>) {
     if (message === "LSQ:") {
@@ -162,7 +165,7 @@ export async function controllerPeer() {
     if (beforeStartReply && ticket.operation === "game.autoplayStart") {
       const check = beforeStartReply;
       beforeStartReply = undefined;
-      await check();
+      return { raw, requestId: ticket.requestId, disposition: await check() };
     }
     if (loseReply && ticket.operation === "game.autoplayStop") {
       loseReply = false;
@@ -186,10 +189,13 @@ export async function controllerPeer() {
           socket.destroy();
           return;
         }
-        const payload = Buffer.from(reply + "\0");
+        // Keep reading until the remote close. Unexpected socket errors still fail the fixture.
+        if (typeof reply !== "string" && reply.disposition === "withhold") continue;
+        const payload = Buffer.from((typeof reply === "string" ? reply : reply.raw) + "\0");
         const header = Buffer.alloc(8);
         header.writeUInt32LE(payload.length, 0);
         header.writeUInt32LE(listener, 4);
+        if (typeof reply !== "string") heldStartWrites.push(reply.requestId);
         socket.write(Buffer.concat([header, payload]));
       }
     }
@@ -211,6 +217,7 @@ export async function controllerPeer() {
     port: address.port,
     operations,
     ticketBoots,
+    heldStartWrites,
     calls,
     connections: () => connections,
     setGameActive(active: boolean) {
@@ -244,7 +251,7 @@ export async function controllerPeer() {
     beforeNextStartCollection(check: () => Promise<void>) {
       beforeStartCollection = check;
     },
-    beforeNextStartReply(check: () => Promise<void>) {
+    beforeNextStartReply(check: StartReplyHook) {
       beforeStartReply = check;
     },
     throwAfterNextActivation() {

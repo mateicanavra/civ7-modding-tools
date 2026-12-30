@@ -272,6 +272,8 @@ async function interrupt(config: ReturnType<typeof fixture>, peer: Peer, a: Star
     peer.beforeNextStartReply(async () => {
       accepted.resolve();
       await release.promise;
+      // The parent releases this barrier only after the writer has exited.
+      return "withhold" as const;
     });
     const response = assert.rejects(client.start(a, { signal: AbortSignal.timeout(10000) }));
     await Promise.race([
@@ -291,6 +293,7 @@ async function interrupt(config: ReturnType<typeof fixture>, peer: Peer, a: Star
     release.resolve();
   }
   await peer.assertReleased();
+  assert.deepEqual(peer.heldStartWrites, []);
 }
 
 async function rejectInvalidRequests(
@@ -447,6 +450,7 @@ export async function qualifyInterruptedStart(root: string) {
       peer.throwAfterNextActivation();
       const result = await client.start(reviewed);
       assert(checkedBusy);
+      assert.deepEqual(peer.heldStartWrites, [b.requestId]);
       assert.equal(result.status, "uncertain");
       assert.equal(result.requestId, b.requestId);
       assert.equal(result.dispatch, "indeterminate");
