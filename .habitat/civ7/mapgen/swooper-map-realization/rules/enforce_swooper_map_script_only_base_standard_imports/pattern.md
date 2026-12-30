@@ -11,19 +11,22 @@ inside another project cannot acquire the adapter's permission.
 ```grit
 language js(typescript)
 
-or {
-  `import $imports from $source`,
-  `import $source`,
-  `export { $exports } from $source`,
-  `export type { $exports } from $source`,
-  `export * from $source`,
-  `import($source)`,
-  `require($source)`
-} where {
-  $source <: r".*/base-standard/.+",
-  or {
-    ! $filename <: r"^(?:.*/)?packages/swooper-map-realization/src/map-script/adapter\.ts$",
-    $filename <: r"^(?:.*/)?(?:apps|packages|plugins|services|resources)/.+/(?:src|test|tools)/(?:.*/)?packages/.*"
+$node where {
+  $node <: includes "/base-standard/",
+  $node <: or {
+    `import $imports from $source`,
+    `import $source`,
+    `export { $exports } from $source`,
+    `export type { $exports } from $source`,
+    `export * from $source`,
+    `import($source)`,
+    `require($source)`
+  } where {
+    $source <: r".*/base-standard/.+",
+    or {
+      ! $filename <: r"^(?:.*/)?packages/swooper-map-realization/src/map-script/adapter\.ts$",
+      $filename <: r"^(?:.*/)?(?:apps|packages|plugins|services|resources)/.+/(?:src|test|tools)/(?:.*/)?packages/.*"
+    }
   }
 }
 ```

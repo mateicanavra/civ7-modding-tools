@@ -47,45 +47,46 @@ predicate follows_local_overload_signature($declaration) {
   $previous <: function_signature(name=$name)
 }
 
-or {
-  export_statement(declaration=$declaration) as $export where {
-    $declaration <: or {
-      lexical_declaration(),
-      variable_declaration(),
-      function_signature(),
-      function_declaration(),
-      class_declaration(),
-      enum_declaration()
-    },
-    ! follows_exported_overload_signature($export, $declaration),
-    lacks_declaration_jsdoc($export)
-  },
-  `export default $value` as $export where {
-    ! $value <: identifier(),
-    lacks_declaration_jsdoc($export)
-  },
-  or {
-    `export default $name`,
-    `export { $..., $name, $... }`,
-    `export { $..., $name as $_, $... }`
-  } as $export where {
-    $program <: contains or {
-      lexical_declaration() as $declaration where {
-        $declaration <: contains variable_declarator(name=$name),
-        lacks_declaration_jsdoc($declaration)
+export_statement() as $export where {
+  $export <: or {
+    export_statement(declaration=$declaration) where {
+      $declaration <: or {
+        lexical_declaration(),
+        variable_declaration(),
+        function_signature(),
+        function_declaration(),
+        class_declaration(),
+        enum_declaration()
       },
-      or {
-        function_signature(name=$name),
-        function_declaration(name=$name),
-        class_declaration(name=$name),
-        enum_declaration(name=$name)
-      } as $declaration where {
-        ! follows_local_overload_signature($declaration),
-        lacks_declaration_jsdoc($declaration)
+      ! follows_exported_overload_signature($export, $declaration),
+      lacks_declaration_jsdoc($export)
+    },
+    `export default $value` where {
+      ! $value <: identifier(),
+      lacks_declaration_jsdoc($export)
+    },
+    or {
+      `export default $name`,
+      `export { $..., $name, $... }`,
+      `export { $..., $name as $_, $... }`
+    } where {
+      $program <: contains or {
+        lexical_declaration() as $declaration where {
+          $declaration <: contains variable_declarator(name=$name),
+          lacks_declaration_jsdoc($declaration)
+        },
+        or {
+          function_signature(name=$name),
+          function_declaration(name=$name),
+          class_declaration(name=$name),
+          enum_declaration(name=$name)
+        } as $declaration where {
+          ! follows_local_overload_signature($declaration),
+          lacks_declaration_jsdoc($declaration)
+        }
       }
     }
-  }
-} where {
+  },
   not { $filename <: r".*\.gen\.[cm]?[jt]sx?$" }
 }
 ```
