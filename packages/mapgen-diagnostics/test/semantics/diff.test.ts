@@ -7,6 +7,7 @@ import {
   createVizLayerKey,
   type PathVizManifest,
   type VizScalarFormat,
+  type VizSpaceId,
 } from "@civ7/mapgen-viz";
 import { diffComparableLayerPair, diffPathVizRuns, pairComparableLayers } from "../../src/index.js";
 
@@ -15,21 +16,27 @@ const STEP = { stepId: "test.step", stageId: "foundation", stepIndex: 0 } as con
 function gridLayer(
   dataTypeKey: string,
   path: string,
-  options: Readonly<{ width?: number; height?: number; format?: VizScalarFormat }> = {}
+  options: Readonly<{
+    width?: number;
+    height?: number;
+    format?: VizScalarFormat;
+    spaceId?: VizSpaceId;
+  }> = {}
 ): Record<string, unknown> {
   const width = options.width ?? 1;
   const height = options.height ?? 1;
+  const spaceId = options.spaceId ?? "tile.hexOddQ";
   return {
     kind: "grid",
     layerKey: createVizLayerKey({
       stepId: STEP.stepId,
       dataTypeKey,
-      spaceId: "tile.hexOddQ",
+      spaceId,
       kind: "grid",
     }),
     dataTypeKey,
     ...STEP,
-    spaceId: "tile.hexOddQ",
+    spaceId,
     bounds: [0, 0, width, height],
     dims: { width, height },
     field: { format: options.format ?? "u8", data: { kind: "path", path } },
@@ -192,6 +199,50 @@ describe("diagnostic layer pairing", () => {
     ).toMatchObject({ outcome: "unsupported", reason: "scalar-format", format: "i8" });
   });
 
+  it("keeps the first swapped cell in both directions and only locates full tile grids", () => {
+    const root = mkdtempSync(join(tmpdir(), "swooper-diff-swap-"));
+    try {
+      writeFileSync(join(root, "a.bin"), new Uint8Array([0, 0, 1, 0, 0, 0]));
+      writeFileSync(join(root, "b.bin"), new Uint8Array([0, 0, 0, 1, 0, 0]));
+      function compare(a: Record<string, unknown>, b: Record<string, unknown>) {
+        const manifestA = manifest("A", [a]);
+        const manifestB = manifest("B", [b]);
+        const pairs = pairComparableLayers({ manifestA, manifestB }).pairs;
+        const [left, right] = pairs[0];
+        const row = diffComparableLayerPair({
+          runDirA: root,
+          runDirB: root,
+          manifestA,
+          manifestB,
+          left,
+          right,
+        });
+        if (row.outcome !== "integer-comparison") throw new Error("Expected a u8 comparison");
+        expect(row.hamming).toBe(2);
+        expect(row.hammingPct).toBe(2 / 6);
+        return row.firstDifference;
+      }
+      const forward = { index: 2, valueA: 1, valueB: 0 };
+      const reverse = { index: 2, valueA: 0, valueB: 1 };
+      for (const spaceId of ["tile.hexOddQ", "tile.hexOddR", "world.xy", "mesh.world"] as const) {
+        const options = { width: 3, height: 2, spaceId };
+        const a = gridLayer("test.swap", "a.bin", options);
+        const b = gridLayer("test.swap", "b.bin", options);
+        if (spaceId === "world.xy" || spaceId === "mesh.world") {
+          expect(compare(a, b)).toEqual(forward);
+          continue;
+        }
+        expect(compare(a, b)).toEqual({ ...forward, x: 2, y: 0 });
+        expect(compare(b, a)).toEqual({ ...reverse, x: 2, y: 0 });
+        const shifted = { ...b, bounds: [1, 0, 4, 2] };
+        expect(compare(a, shifted)).toEqual(forward);
+        expect(compare(shifted, a)).toEqual(reverse);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("counts NaN/finite and infinity/finite mismatches without inventing a maximum", () => {
     const root = mkdtempSync(join(tmpdir(), "swooper-diff-float-"));
     try {
@@ -229,6 +280,7 @@ describe("diagnostic layer pairing", () => {
         hammingPct: 1,
         nonFiniteMismatchCount: 2,
         maxAbsDiff: null,
+        firstDifference: { index: 0, valueA: "NaN", valueB: 1, x: 0, y: 0 },
       });
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -282,7 +334,7 @@ describe("diagnostic layer pairing", () => {
       const rightDirectory = join(root, "right");
       mkdirSync(join(leftDirectory, "data"), { recursive: true });
       mkdirSync(join(rightDirectory, "data"), { recursive: true });
-      writeFileSync(join(leftDirectory, "data", "values.bin"), new Int16Array([-2, 3]));
+      writeFileSync(join(leftDirectory, "data", "values.bin"), new Int16Array([-2, -32768]));
       writeFileSync(join(rightDirectory, "data", "values.bin"), new Int16Array([-2, 7]));
       const left = manifest("left", [
         gridLayer("test.i16", "data/values.bin", { width: 2, format: "i16" }),
@@ -307,6 +359,7 @@ describe("diagnostic layer pairing", () => {
         format: "i16",
         hamming: 1,
         hammingPct: 0.5,
+        firstDifference: { index: 1, valueA: -32768, valueB: 7, x: 1, y: 0 },
       });
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -342,6 +395,7 @@ describe("diagnostic layer pairing", () => {
             format: "u8",
             hamming: 1,
             hammingPct: 0.5,
+            firstDifference: { index: 1, valueA: 2, valueB: 9, x: 1, y: 0 },
           },
         ],
       });
