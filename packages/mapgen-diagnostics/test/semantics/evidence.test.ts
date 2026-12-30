@@ -151,6 +151,67 @@ describe("serialized diagnostic evidence", () => {
     );
   });
 
+  it("distinguishes a literal replacement character from invalid UTF-8 anywhere in a dump", () => {
+    withRunDirectory((dir) => {
+      const manifestPath = join(dir, "manifest.json");
+      const tracePath = join(dir, "trace.jsonl");
+      const identity = { runId: "\uFFFD1", planFingerprint: "plan-1" };
+      const start = { ...identity, tsMs: 1, kind: "run.start" };
+      const finish = { ...identity, tsMs: 2, kind: "run.finish", success: true };
+      const trace = [start, finish].map((row) => JSON.stringify(row)).join("\n");
+      const input = JSON.stringify(manifest(identity));
+      writeFileSync(manifestPath, input);
+      writeFileSync(tracePath, trace);
+      expect(readDumpTrace(dir).success).toBe(true);
+
+      function corrupt(text: string, token: string) {
+        const bytes = Buffer.from(text);
+        const offset = bytes.indexOf(token);
+        expect(offset).toBeGreaterThanOrEqual(0);
+        bytes[offset] = 0xff;
+        return bytes;
+      }
+      writeFileSync(manifestPath, corrupt(input.replace("\uFFFD1", "r1"), "r1"));
+      expect(() => readDumpTrace(dir)).toThrow("Invalid UTF-8 in manifest.json");
+      const unusedStep = { stepId: "unused", stageId: "foundation", stepIndex: 0 };
+      const unrelated = JSON.stringify(manifest({ ...identity, steps: [unusedStep], layers: [] }));
+      writeFileSync(manifestPath, corrupt(unrelated, "unused"));
+      expect(() => readPathVizManifest(dir)).toThrow("Invalid UTF-8 in manifest.json");
+      writeFileSync(manifestPath, '{"runId": privateToken}');
+      expect(() => readDumpTrace(dir)).toThrow(/^Invalid JSON at manifest\.json\.$/);
+      writeFileSync(manifestPath, input);
+      writeFileSync(tracePath, corrupt(trace.replace("\uFFFD1", "r1"), "r1"));
+      expect(() => readDumpTrace(dir)).toThrow("Invalid UTF-8 in trace.jsonl");
+      writeFileSync(tracePath, trace);
+      expect(readDumpTrace(dir).success).toBe(true);
+    });
+  });
+
+  it("requires safe indices even on steps absent from the manifest", () => {
+    withRunDirectory((dir) => {
+      writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest()));
+      const identity = { runId: "run-1", planFingerprint: "plan-1" };
+      const rows = [
+        { ...identity, tsMs: 1, kind: "run.start" },
+        {
+          ...identity,
+          tsMs: 2,
+          kind: "step.start",
+          stepId: "trace.only",
+          stageId: "foundation",
+          stepIndex: Number.MAX_SAFE_INTEGER,
+        },
+        { ...identity, tsMs: 3, kind: "run.finish", success: true },
+      ];
+      const path = join(dir, "trace.jsonl");
+      const text = rows.map((row) => JSON.stringify(row)).join("\n");
+      writeFileSync(path, text);
+      expect(readDumpTrace(dir).success).toBe(true);
+      writeFileSync(path, text.replace("9007199254740991", "9007199254740993"));
+      expect(() => readDumpTrace(dir)).toThrow("Unsafe step index at trace.jsonl line 2");
+    });
+  });
+
   it("binds every trace row to one framed attempt without requiring a layer per step", () => {
     withRunDirectory((dir) => {
       const identity = { runId: "run-1", planFingerprint: "plan-1" };

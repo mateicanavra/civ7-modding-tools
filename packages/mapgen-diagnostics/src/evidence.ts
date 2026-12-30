@@ -10,8 +10,22 @@ export type { PathVizGridLayer, PathVizManifest } from "@civ7/mapgen-viz";
 export type TraceDataRecordEvent = Extract<TraceEvent, { kind: "step.event" }> &
   Readonly<{ data: TraceJsonObject }>;
 
-function loadJsonFile(path: string): unknown {
-  return JSON.parse(readFileSync(path, "utf8")) as unknown;
+function readDumpText(runDirectory: string, file: "manifest.json" | "trace.jsonl"): string {
+  const bytes = readFileSync(join(runDirectory, file));
+  try {
+    // Replacing invalid bytes with U+FFFD could make different run identities match.
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new TypeError(`Invalid UTF-8 in ${file}.`);
+  }
+}
+
+function parseDumpJson(text: string, location: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new TypeError(`Invalid JSON at ${location}.`);
+  }
 }
 
 function parseTraceEvent(value: unknown): TraceEvent | null {
@@ -28,7 +42,8 @@ function parseTraceEvent(value: unknown): TraceEvent | null {
  * execution identity is absent from the manifest's admitted step inventory.
  */
 export function readPathVizManifest(runDirectory: string): PathVizManifest {
-  return admitPathVizManifest(loadJsonFile(join(runDirectory, "manifest.json")));
+  const input = parseDumpJson(readDumpText(runDirectory, "manifest.json"), "manifest.json");
+  return admitPathVizManifest(input);
 }
 
 /** Validate the whole attempt before a caller selects events. Failed runs remain inspectable. */
@@ -37,8 +52,7 @@ export function readDumpTrace(runDirectory: string): Readonly<{
   events: readonly TraceEvent[];
 }> {
   const manifest = readPathVizManifest(runDirectory);
-  const bytes = readFileSync(join(runDirectory, "trace.jsonl"));
-  const lines = new TextDecoder("utf-8", { fatal: true }).decode(bytes).split(/\r?\n/);
+  const lines = readDumpText(runDirectory, "trace.jsonl").split(/\r?\n/);
   if (lines.at(-1) === "") lines.pop();
 
   // A step can emit trace without a visualization. Shared identities must still agree.
@@ -46,12 +60,7 @@ export function readDumpTrace(runDirectory: string): Readonly<{
   const ids = new Map(manifest.steps.map((step) => [step.stepIndex, step.stepId]));
   const events = lines.map((line, index): TraceEvent => {
     const location = `trace.jsonl line ${index + 1}`;
-    let event: unknown;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      throw new TypeError(`Invalid JSON at ${location}.`);
-    }
+    const event = parseDumpJson(line, location);
     if (!Value.Check(TraceEventSchema, event)) {
       throw new TypeError(`Invalid trace event at ${location}.`);
     }
@@ -63,6 +72,9 @@ export function readDumpTrace(runDirectory: string): Readonly<{
     } else if (event.kind === "run.finish") {
       if (index !== lines.length - 1) throw new TypeError(`Nonterminal run.finish at ${location}.`);
     } else {
+      if (!Number.isSafeInteger(event.stepIndex)) {
+        throw new TypeError(`Unsafe step index at ${location}.`);
+      }
       const step = steps.get(event.stepId);
       const id = ids.get(event.stepIndex);
       if (

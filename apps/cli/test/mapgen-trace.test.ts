@@ -12,11 +12,10 @@ test("linked trace validates the attempt before selecting events", { timeout: 60
   onTestFinished(() => rmSync(home, { recursive: true, force: true }));
   const linked = join(home, "civ7");
   symlinkSync(fileURLToPath(new URL("../bin/run.js", import.meta.url)), linked);
-  const identity = { runId: "attempt-a", planFingerprint: "same-plan" };
-  writeFileSync(
-    join(home, "manifest.json"),
-    JSON.stringify({ version: 2, ...identity, steps: [], layers: [] })
-  );
+  const identity = { runId: "\uFFFD1", planFingerprint: "same-plan" };
+  const manifest = JSON.stringify({ version: 2, ...identity, steps: [], layers: [] });
+  const manifestPath = join(home, "manifest.json");
+  writeFileSync(manifestPath, manifest);
   const start = { ...identity, tsMs: 0, kind: "run.start" };
   const step = { stepId: "trace.only", stageId: "morphology" };
   const data = { kind: "morphology.summary", count: 3 };
@@ -60,6 +59,12 @@ test("linked trace validates the attempt before selecting events", { timeout: 60
     healthy.map((row) => ({ ...row, runId: "attempt-b" })),
     [start, selected, { ...excluded, runId: "attempt-b" }, finish],
     [start, selected, { ...excluded, stepIndex: "0" }, finish],
+    [
+      start,
+      selected,
+      { ...excluded, stepId: "other", stepIndex: Number.MAX_SAFE_INTEGER + 1 },
+      finish,
+    ],
     [start, selected, excluded],
   ]) {
     expect(inspect(rows)).toEqual({
@@ -69,5 +74,14 @@ test("linked trace validates the attempt before selecting events", { timeout: 60
     });
   }
   expect(inspect([start, selected, { ...finish, success: false }])).toEqual(report(events, true));
+  const damaged = Buffer.from(manifest.replace("\uFFFD1", "r1"));
+  damaged[damaged.indexOf("r1")] = 0xff;
+  writeFileSync(manifestPath, damaged);
+  expect(inspect(healthy)).toEqual({
+    status: 1,
+    stdout: "",
+    stderr: expect.stringContaining("Invalid UTF-8 in manifest.json"),
+  });
+  writeFileSync(manifestPath, manifest);
   expect(inspect(healthy)).toEqual(report(events));
 });

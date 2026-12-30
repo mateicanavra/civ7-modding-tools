@@ -91,6 +91,8 @@ civ7 mapgen diagnostics trace <runDir> --event-prefix morphology.
 ```
 
 The trace command checks the whole attempt before applying either event filter.
+Both files must be valid UTF-8. Step indices must be nonnegative safe integers,
+including those for steps that emit only trace events.
 Every row must match the manifest's `runId` and `planFingerprint`. The trace
 must begin with one `run.start` and end with one `run.finish`. A step may emit
 trace events without producing a visualization layer.
