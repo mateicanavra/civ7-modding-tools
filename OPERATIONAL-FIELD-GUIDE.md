@@ -103,8 +103,16 @@ nx run civ7-cli:build
 bun apps/cli/bin/run.js game operations current --json
 ```
 
-This reads active and recent operations. An empty list cannot resolve a
-lost Save reply. Stop each process in its own terminal with Ctrl+C.
+This reads active and recent operations. For a lost Save reply, use
+[**Check status**](apps/mapgen-studio/README.md#recover-a-save) in the submitting tab.
+
+With `CIV7_MODS_DIR` configured, open a project map in Studio and choose
+[**Map → Check installation**](apps/mapgen-studio/README.md#check-installation).
+The same check is available after a confirmed Save. It compares the full
+saved catalog with disk, excludes unsaved edits and writes nothing.
+A difference can come from the menu or another map. A match
+at the displayed time cannot confirm a Save or identify the loaded world.
+Stop each process in its own terminal with Ctrl+C.
 
 ## Civ7 Runtime Control
 
@@ -136,7 +144,7 @@ Routine `bun run lint`, `bun run test`, `bun run check`, `bun run format`, broad
 1. Inspect worktree and Graphite state: `git status --short --branch`, then `gt log short`.
 2. Inspect the owner with `nx show project <project> --json` before rerunning a failed check.
 3. For resources, use `bun run resources:status`; do not hand-edit the submodule or remove a lock speculatively.
-4. **Lost Save reply** — Keep the editor tab open. Use [**Check status**](apps/mapgen-studio/README.md#editor-and-daemon) when available. Reloading loses the submitted draft held for recovery. Only an exact receipt confirms the original result. If it is missing or mismatched, do not resubmit.
+4. **Lost Save reply** — Keep the submitting tab open. Use [**Check status**](apps/mapgen-studio/README.md#recover-a-save) when available. After a reload, **Previous Save** checks the submission separately from the current draft. If the receipt is missing or mismatched, do not resubmit.
 5. **Shared access failed** — Check the browser origin for a proxy 403 and the Vite token for a proxy 503. For an unauthorized RPC, check that the caller and daemon use the same token. If port 5174 is busy, identify its owner. The daemon cannot switch ports. Allow it to drain on shutdown.
 6. **Turn probe failed** — Check the selected port and advertised states, then verify an active game with the intended Controller. Discovery alone cannot establish readiness.
 7. For setup failure, check the [environment prerequisites](docs/process/CONTRIBUTING.md#prerequisites) and the first failed setup command.

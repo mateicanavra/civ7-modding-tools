@@ -503,9 +503,10 @@ lease. A killed process cannot supply this guarantee.
 
 ### Which work needs a writer?
 
-Reading a receipt requires no writer. An installation is a file change. Neither is a game
-command. One operations service coordinates those actions because the
-decision to admit another write and the record it consumes must agree.
+Reading a receipt and [checking the installed catalog](#checking-the-installed-catalog)
+require no writer. Installing files requires one. Operations coordinates
+write admission and request history so both agree. The diagram follows
+submissions that can change files or issue game commands.
 
 ```mermaid
 flowchart TD
@@ -813,13 +814,16 @@ grant write access, change the seeds or enroll a map for release.
 
 ### Checking the installed catalog
 
-`saveDeploy.checkInstallation({ configId, digest })` asks Operations whether the
-stable mod matched the full catalog for the opened or last confirmed project
-copy. Send the same canonical envelope digest used for Save to Current.
+In authenticated Studio, [Map → Check installation](../../../apps/mapgen-studio/README.md#check-installation)
+calls `saveDeploy.checkInstallation({ configId, digest })` through the
+Local API. Operations reports whether the stable mod matched the full
+catalog for the opened or last confirmed project copy. Send the same
+canonical envelope digest used for Save to Current.
 Exclude unsaved edits. The daemon selects both roots. Operations checks
 its writer generation before and after the read without acquiring a lease.
 
-The reply names the responding daemon and observation time. Discard it if
+The [reply](habitat-migration-design.md#check-installation) names the
+responding daemon and observation time. Discard it if
 the connection, daemon, document or saved baseline changed during the read.
 A match covered every planned file, including the menu and sibling maps.
 A difference alone cannot identify a missing map. Reopen if the selected
@@ -1331,12 +1335,12 @@ flowchart TD
     Q --> S["Identify the files every caller will use"]
     S --> O["Studio and CLI: compare preview grids"]
     S --> C["Controller: read a grid on a fixture"]
-    S --> W["One Save, lost reply and CLI recovery"]
+    S --> W["One Save, Studio recovery and CLI inspection"]
     O --> A["Accept offline authoring and delivery"]
     C --> A
     W --> A
     A --> I["Compare catalog and temporary installation"]
-    A -.->|"Designed, offline only"| D["Check the saved catalog against disk"]
+    A -->|"Authenticated Studio"| D["Compare the full saved catalog with disk"]
     C -.->|"Live approval"| L["Qualify the installed Controller"]
     L --> T["Verify the actual shell selection"]
     I -.->|"Live approval"| T
