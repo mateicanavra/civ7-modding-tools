@@ -18,23 +18,39 @@ export function isSaveDeployTerminal(
   return status.status === "complete" || status.status === "failed";
 }
 
+/** The project write and installation can each be unconfirmed, even on a terminal receipt. */
+export function incompleteSaveMessage(status: SaveDeployTerminalStatus): string | undefined {
+  if (status.saved === undefined) {
+    if (status.deployed === undefined) {
+      return "Save and deployment status unknown. Export your draft. Check the project copy and installed files separately.";
+    }
+    const deployment = status.deployed ? "Deployed" : "Not deployed";
+    return `Save status unknown. ${deployment}. Export your draft before checking the project copy.`;
+  }
+  if (status.deployed === undefined) {
+    const saved = status.saved ? "Config saved" : "Config not saved";
+    const guidance = status.recoveryActions.includes("inspect-deploy-output")
+      ? "Check the deployment output and installed files before saving again."
+      : "Check the installed files before saving again.";
+    return `${saved}. Deployment status unknown. ${guidance}`;
+  }
+  return undefined;
+}
+
 /** A recovered receipt describes the prior request, never the current draft or installation. */
 export function previousSaveMessage(status: MapConfigSaveDeployStatus | null): string {
   if (!status || status.status === "uncertain") return "Save and deployment status unknown.";
   if (status.status === "running") return "Save and deployment still in progress.";
   if (status.status === "complete") return "Saved and deployed.";
+  const incomplete = incompleteSaveMessage(status);
+  if (incomplete) return incomplete;
   if (status.saved && status.deployed) {
     return status.safeFailureCategory === "cleanup"
       ? "Saved and deployed, but cleanup failed."
       : "Saved and deployed before the service stopped.";
   }
-  const saved = status.saved === undefined ? "Save unknown" : status.saved ? "Saved" : "Not saved";
-  const deployed =
-    status.deployed === undefined
-      ? "deployment unknown"
-      : status.deployed
-        ? "deployed"
-        : "not deployed";
+  const saved = status.saved ? "Saved" : "Not saved";
+  const deployed = status.deployed ? "deployed" : "not deployed";
   return `${saved}, ${deployed}. ${saveDeployFailureMessage(status.safeFailureCategory)}`;
 }
 

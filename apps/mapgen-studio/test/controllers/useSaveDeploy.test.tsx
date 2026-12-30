@@ -757,6 +757,56 @@ describe("interrupted submission in this tab", () => {
     return request;
   }
 
+  describe.each([
+    {
+      facts: { safeFailureCategory: "save", deployed: false },
+      message:
+        "Save status unknown. Not deployed. Export your draft before checking the project copy.",
+    },
+    {
+      facts: { safeFailureCategory: "cleanup" },
+      message:
+        "Save and deployment status unknown. Export your draft. Check the project copy and installed files separately.",
+    },
+    {
+      facts: { safeFailureCategory: "deployment", saved: false },
+      message:
+        "Config not saved. Deployment status unknown. Check the deployment output and installed files before saving again.",
+    },
+  ] as const)("incomplete $facts.safeFailureCategory receipt", ({ facts, message }) => {
+    const receipt = (requestId: string): MapConfigSaveDeployStatus => ({
+      requestId,
+      status: "failed",
+      phase: "failed",
+      ok: false,
+      recoveryActions: ["inspect-deploy-output"],
+      ...facts,
+    });
+
+    it("reports only the unconfirmed checks without adopting the submission", async () => {
+      saveRpc.mockImplementationOnce(async ({ requestId }) => receipt(requestId));
+      const { result, props } = setup();
+      await act(async () => result.current.handleSaveToCurrent());
+      expect(props.toast).toHaveBeenCalledExactlyOnceWith(message, { variant: "error" });
+      expect(props.installCanonicalConfig).not.toHaveBeenCalled();
+      expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
+      expect(saveRpc).toHaveBeenCalledOnce();
+    });
+
+    it("shows the same guidance after reload without changing the draft or replaying Save", async () => {
+      const { requestId, ...expected } = await interrupt("current");
+      statusRpc.mockResolvedValueOnce(receipt(requestId));
+      const { result, props } = setup({}, false);
+      await act(async () => result.current.reconcileSaveDeploy(currentOperations()));
+      expect(statusRpc).toHaveBeenCalledExactlyOnceWith({ requestId, expected });
+      expect(result.current.saveReview).toMatchObject({ requestId, message });
+      expect(result.current.checkSaveStatus).toBeUndefined();
+      expect(props.installCanonicalConfig).not.toHaveBeenCalled();
+      expect(props.adoptSavedBaseline).not.toHaveBeenCalled();
+      expect(saveRpc).toHaveBeenCalledOnce();
+    });
+  });
+
   it.each(["current", "create"] as const)(
     "reviews the exact %s receipt after two reloads without adopting it",
     async (intent) => {

@@ -18,6 +18,7 @@ import {
 } from "../../features/mapConfigSave/session";
 import type { MapConfigSaveDeployStatus } from "../../features/mapConfigSave/status";
 import {
+  incompleteSaveMessage,
   isSaveDeployTerminal,
   previousSaveMessage,
   saveDeployFailureMessage,
@@ -157,25 +158,9 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       pending.stopWaiting(status);
       setNeedsStatus(false);
       finishSubmission(pending, Boolean(status.saved && status.deployed && pending.adopt()));
-      if (status.saved === undefined || status.deployed === undefined) {
-        const saved =
-          status.saved === undefined
-            ? "Save status unknown"
-            : status.saved
-              ? "Config saved"
-              : "Config not saved";
-        // Restoring the source cannot tell us which files the installer copied.
-        const deployed =
-          status.deployed === undefined
-            ? "Deployment status unknown"
-            : status.deployed
-              ? "Deployed"
-              : "Not deployed";
-        const guidance =
-          status.deployed === undefined && status.recoveryActions.includes("inspect-deploy-output")
-            ? "Check the deployment output and installed files before saving again."
-            : "Check the result before saving again.";
-        toast(`${saved}. ${deployed}. ${guidance}`, { variant: "error" });
+      const incomplete = incompleteSaveMessage(status);
+      if (incomplete) {
+        toast(incomplete, { variant: "error" });
         return;
       }
       if (!status.saved || !status.deployed) {
