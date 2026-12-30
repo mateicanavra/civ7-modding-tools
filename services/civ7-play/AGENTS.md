@@ -6,8 +6,10 @@ The app supplies the authenticated invocation and projects an already-ready Cont
 capability. Do not accept authority or target identity from an operation input.
 
 Use `makePlayReader` for independent CLI reads and `makePlay` for the daemon's
-autoplay dependency. Neither managed client may request an end turn. Keep each
-selection private and pass the same leaves to the seal and native factory.
+autoplay dependency. Neither managed client may request an end turn. In each
+`sealService` call, select individual procedures from the final guarded router
+at their original paths in one inline `view`. The SDK binds that view. Only
+the direct `createClient` factory calls `createRouterClient` with the full router.
 
 Only Civ 7 Operations may receive an autoplay mutation capability. Cross-client admission
 and operation records belong there, not here. Never open a connection, install a mod,
