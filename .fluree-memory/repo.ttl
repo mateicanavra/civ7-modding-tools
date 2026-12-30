@@ -4,7 +4,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
-    mem:content "Use the Habitat hosts on main for offline map preview, project Open, guarded Save and Save As, installation and CLI inspection. PR #2399 qualified interrupted Save As across two tabs and a daemon restart. Keep Run and setup sync unavailable without attributable live evidence. Of 96 legacy CLI commands, 47 were retained, 48 unavailable and game:exec retired." ;
+    mem:content "Use the Habitat hosts on main for offline map preview, Open, guarded Save and Save As, installation and CLI inspection. A Save receipt answers what happened to one request, not what is currently installed. A separate Operations read should compare the complete catalog for a verified saved copy, never unsaved edits. No write or live access. Keep Run and setup sync unavailable without attributable live evidence. Of 96 legacy CLI commands, 47 were retained, 48 unavailable and game:exec retired." ;
     mem:tag "cli" ;
     mem:tag "migration" ;
     mem:tag "operations" ;
@@ -16,7 +16,7 @@ mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
     mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:branch "agent-civ7-workflow-guide" ;
     mem:createdAt "2026-12-29T20:06:28.616359+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-29T22:17:38.805293+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-30T03:30:35.781697+00:00"^^xsd:dateTime ;
     mem:rationale "An author can edit, install and inspect a map without a live launch. Keeping the previous hosts would split authority. A generation receipt cannot identify the active game, and the missing player commands need outcome-specific decisions." .
 
 mem:decision-01mb1pjm637qt3jg53rkg8et42 a mem:Decision ;
@@ -38,11 +38,10 @@ mem:fact-01mb1v387wpjzptwhrg9dzqxnv a mem:Fact ;
     mem:tag "save" ;
     mem:tag "studio" ;
     mem:scope mem:repo ;
-    mem:artifactRef "43fe37077" ;
-    mem:artifactRef "CIV-83" ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md#interrupted-save-as-in-two-tabs" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:branch "agent-civ7-workflow-guide" ;
-    mem:createdAt "2026-12-29T21:25:27.932541+00:00"^^xsd:dateTime .
+    mem:createdAt "2026-12-29T21:25:27.932541+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-30T03:30:42.976129+00:00"^^xsd:dateTime .
 
 mem:constraint-01mate5tfjmq4p0f5wmtgjv5ft a mem:Constraint ;
     mem:content "Reconcile the original request after a lost Save response, cancellation or reconnect. Never repeat an accepted mutation or discard edits made after submission." ;
@@ -738,11 +737,12 @@ mem:decision-01mb1g3nbxs4kf257msy5x9382 a mem:Decision ;
     mem:tag "recovery" ;
     mem:tag "studio" ;
     mem:scope mem:repo ;
-    mem:artifactRef "9bf8be917" ;
     mem:artifactRef "apps/mapgen-studio/src/proxy.ts" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:artifactRef "plugins/web/app/mapgen-studio/src/app/hooks/useSetupDataQueries.ts" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T18:13:27.037889+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-30T03:30:43.632593+00:00"^^xsd:dateTime ;
     mem:rationale "Connection failures do not distinguish a static site from a late daemon. With only the event stream restored, the saved configuration was still missing. The marker selects UI, not authentication or authority." .
 
 mem:decision-01mb1j0jy0p4meapfbvxk6geb2 a mem:Decision ;
@@ -752,11 +752,12 @@ mem:decision-01mb1j0jy0p4meapfbvxk6geb2 a mem:Decision ;
     mem:tag "pipeline" ;
     mem:tag "studio" ;
     mem:scope mem:repo ;
-    mem:artifactRef "d55bdf7d9" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:artifactRef "packages/swooper-physics/src/authoring/targets.ts" ;
     mem:artifactRef "plugins/web/app/mapgen-studio/src/recipes/catalog.ts" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T18:46:43.393034+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-30T03:30:44.235673+00:00"^^xsd:dateTime ;
     mem:rationale "The worker executes the bundled recipe, not an independently deployed daemon revision. An edge-only change can leave every step ID and UI metadata unchanged. Revisit only for a real runtime-selected recipe." .
 
 mem:fact-01mate5w73xnw792x0wn13vqs4 a mem:Fact ;

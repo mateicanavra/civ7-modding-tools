@@ -1298,6 +1298,7 @@ flowchart TD
     C --> A
     W --> A
     A --> I["Compare catalog and temporary installation"]
+    A -.->|"Designed, offline only"| D["Check the saved catalog against disk"]
     C -.->|"Live approval"| L["Qualify the installed Controller"]
     L --> T["Verify the actual shell selection"]
     I -.->|"Live approval"| T
@@ -1307,7 +1308,7 @@ flowchart TD
     classDef proof fill:#784b0c,color:#fff,stroke:#efbd51
     class B,H,P baseline
     class Q,S workspace
-    class O,C,W,A,I proof
+    class O,C,W,A,I,D proof
     classDef live fill:#663d85,color:#fff,stroke:#cda0ef
     class L,T,R live
 ```

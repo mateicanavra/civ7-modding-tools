@@ -8,7 +8,8 @@ Use this file to find the implementation a change belongs to:
   and [player decisions](#player-actions--play-and-live-control)
 - [Studio and CLI](#callers--cli-and-studio), including [service clients](#service-and-caller-contracts)
 - [Map authoring and installation](#map-workflows--map-operations-mapgen-and-mod-authoring),
-  [Save recovery](#lost-save-reply) and [Run evidence](#what-a-run-can-report)
+  [installation check](#check-installation), [Save recovery](#lost-save-reply)
+  and [Run evidence](#what-a-run-can-report)
 
 Use the [source review](pre-migration-reconciliation.md#recovered-source-review)
 for earlier decisions, the [delivery sequence](migration-resumption.md#integration-order)
@@ -1298,6 +1299,73 @@ input to Standard's parity analysis, not a service receipt. The renderer's
 instrumented test maps. The generic Studio evidence reader inspects a
 catalog script or saved log. It neither runs those fixtures nor measures
 native rivers or elevations.
+
+### Check installation
+
+**Designed, not enabled.** The [two-catalog trial](workspace-qualification.md#reinstall-a-saved-map-without-editing)
+shows why a receipt cannot answer this question. A and B both saved.
+Both project files survived. Only the last selected catalog was on disk.
+
+For an opened or confirmed project copy, ask: *Would installing this saved
+copy now produce the files at the configured destination?* Exclude edits in
+the working draft. Do not use this check to resolve a lost Save, authorize
+a retry or infer which map the game loaded.
+
+```mermaid
+sequenceDiagram
+    participant Studio
+    participant API as Civ 7 Local API
+    participant Ops as Operations
+    participant Host as Daemon adapter
+    participant Mods as Installation reader
+    Studio->>API: Project ID and starting digest
+    API->>Ops: saveDeploy.checkInstallation
+    Ops->>Ops: Read idle writer generation
+    Ops->>Host: Verify saved copy and render its catalog
+    Host->>Mods: Compare the complete plan with bound files
+    Mods->>Mods: Revalidate sources, directory, lock and file evidence
+    Mods-->>Host: Match, difference or unavailable
+    Host-->>Ops: Result or changed source
+    Ops->>Ops: Recheck writer generation
+    Ops-->>Studio: Via Local API, observation time and daemon identity
+    Studio->>Studio: Discard a stale result
+```
+
+- **Operations** owns the read next to Save. Forward the authenticated
+  actor through the existing Local API. Require the same numeric
+  `Ownership.ticket()` at both ends. A writer could start and finish
+  during the read. Do not acquire a writer, publish events or add records.
+- **Daemon** binds the project and Mods directory at composition. Compare
+  the canonical envelope with the submitted starting digest. Derive the
+  file digest from those same source bytes for `readDeploymentCatalog`.
+  Render the shipped members plus the selected map in memory using the
+  same file plan as Save. No caller paths, staging, build, game or Tuner.
+  Use the existing daemon telemetry allowlist for the method name only.
+  Keep source names, digests, payloads and paths out of exported data.
+- **Delivery** compares relative file paths and bytes under the bound
+  destination.
+  `packages/civ7-mod-install` compares supplied evidence. The `packages/plugin-mods`
+  filesystem adapter checks the physical directory, lock absence,
+  safe regular files and stable inventories around source revalidation.
+  Make no changes, including locks. This is an observation, not exclusion
+  of external writers.
+- **Studio** labels the checked copy and observation time. Keep an
+  unresolved Save separate. Discard a late result after another check,
+  document replacement, starting-copy change, write, deployment notice
+  or reconnection. Verify the responding instance and start time.
+
+| Evidence | Result |
+| --- | --- |
+| All expected and installed paths and bytes agree | Matches at the time checked. |
+| A stable difference, including no mod under a verified Mods directory | Catalog differs. The selected script may still match. |
+| A different admitted project copy or confirmed removal | Source changed. Offer to reopen, never replace the draft automatically. |
+| Busy, unbound, unreadable, unsafe, incomplete or changing inputs | Unavailable. Never fall back to a previous result. |
+
+Use two saved copies, empty receipt storage and disposable roots. Check
+A, install B, check both, then reinstall A. Alter a sibling or the menu
+without changing the selected script. Test a writer between reads, a
+same-ID reopen and a responding daemon that no longer owns the connection.
+Neither a match nor a refusal may emit a Save.
 
 ### Lost Save reply
 

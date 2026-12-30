@@ -8,8 +8,8 @@ second write. The submitting tab's receipt and the latest draft can refer
 to different maps.
 
 - [Delivery order and owners](migration-resumption.md#integration-order):
-  take the next unmerged change from the accepted main. Verify each
-  consumer against the same outputs before moving up the stack.
+  the next author outcome is [checking a saved installation](migration-resumption.md#6w-check-a-saved-installation).
+  A successful Save cannot tell you whether a later installation replaced it.
 - [Architecture](habitat-architecture.md) and [file-level design](habitat-migration-design.md):
   follow a request through Studio or the CLI, the Local API and Operations.
 - [Qualification](workspace-qualification.md): compare the tested tree,

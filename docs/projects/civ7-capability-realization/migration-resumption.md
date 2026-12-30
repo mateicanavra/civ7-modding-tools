@@ -28,24 +28,32 @@ If they differ, reconcile the differences with the owner first. Never
 regenerate an approval from the candidate. Do not substitute a temporary
 owner for a paused steward.
 
-**One product stack.** Main includes #2397 (resource checkout), #2398
-(game UI declarations) and #2399 (offline authoring). Keep the original
-52 commits of #2399 as review evidence, not a second implementation.
-Inspect `gt log short --stack` and the remote main before starting a
-change. Skip merged entries. Never recreate a retired branch.
-The rows below are review boundaries, not independently authorized
-releases. Read from the accepted main upward. The identifiers in the
-evidence sections are pre-restack comparisons, not branches to recreate.
+**Accepted on main.** Check the remote tip and `gt log short --stack`
+before starting. The earlier branches and pre-restack identifiers below
+are evidence, not additional work. Do not recreate them.
 
-| Review in order | What must hold together |
+| Main | Outcome |
 | --- | --- |
-| [#2399](https://github.com/mateicanavra/civ7-modding-tools/pull/2399) | Delivered together: shared MapGen SDK and catalog, Studio Pipeline, Open, guarded Save, delayed imports, reload and [interrupted Save As](#6v-separate-pending-save-as-from-the-draft). |
-| `agent-civ7-platform-390` | Keep Habitat CLI and SDK 0.39.0 with the verified workflow and user guides. |
-| `agent-civ7-map-evidence` | Verify preview measurements, saved grids and complete requested dumps. |
-| `agent-civ7-platform-400` | Qualify service v9 and its declaration dependencies together on Habitat 0.40.0. |
-| `agent-civ7-play-views` | Separate independent managed reads from shared autoplay. |
-| `agent-civ7-op-check` | Reduce redundant searches without changing the operation rule's match ranges. |
-| `agent-civ7-workflow-guide` | Carry the design packet and decision snapshot with the product. |
+| [#2397](https://github.com/mateicanavra/civ7-modding-tools/pull/2397) and [#2398](https://github.com/mateicanavra/civ7-modding-tools/pull/2398) | Resource checkout and game UI declarations. |
+| [#2399](https://github.com/mateicanavra/civ7-modding-tools/pull/2399) | Offline authoring, guarded Save and [interrupted Save As](#6v-separate-pending-save-as-from-the-draft). Keep the 52 original commits as review evidence. |
+| [#2400](https://github.com/mateicanavra/civ7-modding-tools/pull/2400) and [#2401](https://github.com/mateicanavra/civ7-modding-tools/pull/2401) | Habitat 0.39.0, preview measurements, saved grids and complete requested dumps. |
+| [#2402](https://github.com/mateicanavra/civ7-modding-tools/pull/2402) and [#2403](https://github.com/mateicanavra/civ7-modding-tools/pull/2403) | Habitat 0.40.0 with service v9 and [separate Play clients](workspace-qualification.md#managed-play-callers). |
+| [#2404](https://github.com/mateicanavra/civ7-modding-tools/pull/2404) | [Fewer RNG searches](workspace-qualification.md#mapgen-source-checks) with the same scope and match ranges. |
+
+**Independent work.** MapGen and Testing Design can reduce unnecessary
+searches in the Standard recipe fixture and Core engine-cast rules.
+Preserve the checked files, diagnostics and ranges. Platform owns the
+matched Habitat 0.42.0 qualification, including
+a missing service subject, repair and both authenticated clients. Keep
+the private HTTP listener and CLI access. A version bump alone does not
+prove enforcement or faster scans.
+
+The next author question is [what is installed now](habitat-migration-design.md#check-installation).
+Map Operations owns the read and its integration. Delivery can prove
+file comparison while Studio proves which saved copy a result describes.
+Keep all three on one contract. Confirm A, install B, then ask about A:
+its successful receipt must survive even when its catalog no longer
+matches. Do not launch the game or reinstall during the check.
 
 A commit that exposes Current without its guard or forgets the opening
 copy is not an acceptable stopping point. Recheck the [integrated
@@ -77,7 +85,7 @@ Platform ran the cold hook and uncached local CI; Delivery captured the
 files the readers use. The director verified the graph and actual files.
 
 [HAB-252](https://linear.app/mateic/issue/HAB-252) established the Play-to-CLI client
-boundary. The integrated build used v8. The local proposal now selects
+boundary. The integrated build used v8. Main now uses
 [service v9](habitat-migration-design.md#service-and-caller-contracts)
 for Play, Controller and Operations. Test these services through their
 public clients. Keep independent required-policy approval outside the candidate.
@@ -87,6 +95,9 @@ isolated source and installation fixtures for writers. Do not let
 a new build replace the readers' files. Check those files again after
 Save. Older revisions through 6e still build during Save: serialize
 those historical trials.
+
+**Historical dependencies.** This shows the path to offline authoring,
+not the current work order. Live and release approvals remain separate.
 
 ```mermaid
 flowchart LR
@@ -679,6 +690,16 @@ it into the draft. The [two-tab trial](workspace-qualification.md#interrupted-sa
 verified one write, a changed installation, restart and explicit Open.
 Keeping the draft permits Save As only, including after another reload.
 Leaving review neither cancels nor repeats an operation.
+
+### 6w. Check a saved installation
+
+**Designed, not enabled.** Map Operations leads [Check installation](habitat-migration-design.md#check-installation).
+The question is whether the installed files match what this saved copy
+would install now. Delivery owns the read of the bound directory. Studio
+owns the checked copy, connection and result. Use disposable roots to
+install A, B and then A. Verify both copies after each replacement,
+including a sibling-only change, an intervening writer and a late reply.
+No check may write, resolve a Save, claim activation or contact the game.
 
 ### 7. Later: close one retained player workflow at a time
 

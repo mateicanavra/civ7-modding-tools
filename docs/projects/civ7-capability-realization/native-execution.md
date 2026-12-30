@@ -373,7 +373,7 @@ the number of commands or supported signatures.
 ## Controller: discriminate three boundaries
 
 The CLI and daemon first used [service v8](habitat-migration-design.md#service-and-caller-contracts)
-at `c92b856a9`. The local proposal at `e5973a84e` uses Habitat 0.40.0
+at `c92b856a9`. The [separate callers](workspace-qualification.md#managed-play-callers) landed on Habitat 0.40.0
 and service v9 for [host composition](habitat-architecture.md#runtime-where-code-executes).
 
 1. **Local invocation.** Only the mod's realm entry constructs the

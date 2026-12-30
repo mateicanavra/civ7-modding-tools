@@ -2,6 +2,7 @@
 
 Start with [offline map authoring on main](#offline-map-authoring-on-main)
 and the [delivery order](migration-resumption.md#integration-order).
+For policy results, distinguish [one matcher, an owner and the whole check](#mapgen-source-checks).
 Use the [design](habitat-migration-design.md) for ownership. The older
 shipping workspace and isolated migration starting at `a1418d209` are
 comparisons, not two products to maintain. Neither a code merge nor
@@ -1265,6 +1266,43 @@ The rest were the three Studio import outputs, 15 declaration outputs,
 the Play client and its map, the CLI client selection and two Dacia
 XML files. The XML differed only in generated IDs; the references
 still resolved to their original rows.
+
+The signed tree at `c1165a082` matched the reviewed `3f264a064`.
+The CLI reader exposed eight paths. Operations received five autoplay paths.
+Even with broader grants neither could request a turn. A direct client
+with authorization advanced a simulated turn. Which operations a client
+exposes and whether the service authorizes a request are separate checks.
+
+### MapGen source checks
+
+Compare [#2403](https://github.com/mateicanavra/civ7-modding-tools/pull/2403) with [#2404](https://github.com/mateicanavra/civ7-modding-tools/pull/2404) (`16d424269`). Only the RNG
+candidate filter and its Swooper policy fingerprint changed. The filter
+skips subtrees without any required spelling. The original matchers still
+determine the ranges, including ancestor ranges.
+
+- Check all 582 tracked subjects. Seed a violation, compare all 11 findings
+  and repair it. The 18 fixtures kept 68 findings and the challenged large
+  file kept seven. Compare paths and ranges, not just the exit status.
+- Compare the ordinary check with its predecessor using native Nx caching.
+  All 284 cacheable tasks with unchanged hashes hit. Of 47 policy owners,
+  34 hit and one was not cacheable. The 12 changed hashes belonged to the
+  owners with a workspace-wide `.habitat/**` input. Swooper alone named the
+  pattern. The other 11 owners took 140.2 s in total. This is a shared
+  [input precision question](https://linear.app/mateic/issue/HAB-264), not
+  a reason to remove tracked inputs in Civ.
+- Compare uncached runs separately. The Swooper owner took 144.6 s and
+  104.9 s respectively. All policy tasks together took 350.9 s and
+  343.9 s. These are observations under load, not the cost of the RNG
+  matcher alone, a speed guarantee or a CI threshold. The earlier
+  single-rule trial on the same subjects took 34.25 s before and 1.43 s
+  after. The full CI run took 782.3 s before and 788.3 s after.
+
+Both revisions passed 383 check tasks and 390 uncached local CI tasks.
+All 160 application results matched. Independently compare the Grit paths to
+Git: Controller 53, Operations 60 and Play 84. A green 0.40.0 report
+alone cannot rule out a missing subject. The 1,258 compared product files
+were identical. The built clients still recovered a lost Save As reply
+without a second write.
 
 ### Studio host capabilities
 
