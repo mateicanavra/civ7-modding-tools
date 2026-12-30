@@ -317,6 +317,25 @@ async function checkUnavailableProxy(page: Page) {
     async (origin) => {
       await page.goto(origin);
       assert(await page.waitForSelector('[role="alert"]', { timeout: 15000 }));
+      await page.setViewportSize(800, 600);
+      assert(
+        await page.waitForFunction(
+          () => {
+            const left = document.querySelector('aside[aria-label="Recipe and configuration"]');
+            const right = document.querySelector('aside[aria-label="Explore and inspect"]');
+            const tabs = document.querySelector('[aria-label="Stage view"]');
+            if (!left || !right || !tabs || !left.textContent?.includes("Modified")) return false;
+            const box = tabs.getBoundingClientRect();
+            return (
+              left.getBoundingClientRect().right <= box.left &&
+              box.right <= right.getBoundingClientRect().left
+            );
+          },
+          undefined,
+          { timeout: 5000 }
+        ),
+        "Stage tabs obscured a dock at 800px"
+      );
       await checkPipeline(page);
       console.log("Studio: both tabs remained usable during a proxy outage");
     },

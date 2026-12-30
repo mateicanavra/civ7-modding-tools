@@ -4,6 +4,7 @@ import {
   ErrorBanner,
   ExplorePanel,
   GameConsole,
+  LAYOUT,
   LeftDock,
   MapConfigSaveDialog,
   PipelineStage,
@@ -694,18 +695,29 @@ export function StudioShell(props: StudioShellProps) {
         </RightDock>
       ) : null}
 
-      {/* Keep both tabs reachable while a connection or generation error is visible. */}
+      {/* On narrow screens, center in the gap between unequal docks. Reserve the
+          same gap on Pipeline so the tabs stay put when Explore disappears. */}
       <div
-        className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-2"
-        style={{ top: panelTop }}
+        className="@container pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-2"
+        style={{
+          top: panelTop,
+          ...(viewportSize.width < 900 && {
+            left: LAYOUT.SPACING + LAYOUT.PANEL_WIDTH,
+            right: LAYOUT.SPACING + LAYOUT.EXPLORE_PANEL_WIDTH,
+          }),
+        }}
       >
         <StageViewTabs
           value={stageView}
           onValueChange={setStageView}
           top={0}
-          className="pointer-events-auto static translate-x-0"
+          className="pointer-events-auto static translate-x-0 @max-[10rem]:[&_span]:sr-only"
         />
-        <ErrorBanner message={error} top={0} className="pointer-events-auto static translate-x-0" />
+        <ErrorBanner
+          message={error}
+          top={0}
+          className="pointer-events-auto static translate-x-0 wrap-anywhere"
+        />
       </div>
 
       {header}
