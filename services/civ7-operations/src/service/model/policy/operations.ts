@@ -4,6 +4,8 @@ import { snapshotLaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelo
 import type {
   Current,
   Diagnostics,
+  InstallationCheck,
+  InstallationObservation,
   RunInput,
   RunReceipt,
   SaveInput,
@@ -142,6 +144,23 @@ export class Operations {
       this.owner.finish(writer, result)
     );
     return initial.receipt;
+  }
+  async checkInstallation({
+    configId,
+    digest,
+  }: InstallationCheck): Promise<InstallationObservation> {
+    const ticket = this.owner.ticket();
+    let result: InstallationObservation["result"] = "unavailable";
+    if (typeof ticket === "number" && this.host.checkInstallation) {
+      try {
+        const observed = await this.host.checkInstallation({ configId, digest });
+        // A writer can start and finish during the read. Never claim a lease to inspect it.
+        if (this.owner.ticket() === ticket) result = observed;
+      } catch {
+        // A failed inspection says nothing about differences or an earlier Save.
+      }
+    }
+    return { ...this.host.identity, observedAt: new Date().toISOString(), result };
   }
   async saveStatus(actor: string, { requestId, expected }: SaveLookup) {
     let submission;

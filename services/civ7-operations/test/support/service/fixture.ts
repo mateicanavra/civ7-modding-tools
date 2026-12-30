@@ -172,6 +172,7 @@ export function fixture() {
       identity: { serverInstanceId: "server", serverStartedAt: "boot" },
       target: { game: "game", installation: "mods", source: "repo-a" },
       allowedActors: ["editor"],
+      checkInstallation: null,
       onShutdown(stop) {
         drain = stop;
       },

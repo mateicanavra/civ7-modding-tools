@@ -811,6 +811,22 @@ failure is not an empty list. A newer edit invalidates the choice.
 Opening preserves the independent game setup. It cannot recover a Save,
 grant write access, change the seeds or enroll a map for release.
 
+### Checking the installed catalog
+
+`saveDeploy.checkInstallation({ configId, digest })` asks Operations whether the
+stable mod matched the full catalog for the opened or last confirmed project
+copy. Send the same canonical envelope digest used for Save to Current.
+Exclude unsaved edits. The daemon selects both roots. Operations checks
+its writer generation before and after the read without acquiring a lease.
+
+The reply names the responding daemon and observation time. Discard it if
+the connection, daemon, document or saved baseline changed during the read.
+A match covered every planned file, including the menu and sibling maps.
+A difference alone cannot identify a missing map. Reopen if the selected
+source changed. If the read was unavailable, check again when the writer
+is idle and both roots are accessible. The observation cannot settle an
+earlier Save or establish what the game loaded.
+
 ### Source and build outputs
 
 **Where a config is saved and where a mod is built are different questions.**

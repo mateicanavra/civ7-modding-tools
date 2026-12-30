@@ -53,6 +53,7 @@ export async function composeDaemon(config: DaemonConfig) {
       source: repoRoot,
     },
     allowedActors: [actor],
+    checkInstallation: null,
     ownership: createTargetOwnership(config.coordinationRoot, mods, (installation) =>
       createMapRealization({
         repoRoot,

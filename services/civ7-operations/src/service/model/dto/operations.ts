@@ -1,4 +1,4 @@
-import { mapConfigEnvelopeSchema } from "@civ7/mapgen-config";
+import { mapConfigEnvelopeSchema, mapConfigIdSchema } from "@civ7/mapgen-config";
 import { runInGameWorldSettings, setupConfig } from "@civ7/studio-run-workspace/launch-envelope";
 import { type Static, type TSchema, Type } from "typebox";
 
@@ -19,13 +19,27 @@ const draft = {
   ),
   canonicalConfig: mapConfigEnvelopeSchema,
 };
+const digest = Type.String({ pattern: "^[a-f0-9]{64}$" });
+export const InstallationCheck = Type.Object({ configId: mapConfigIdSchema, digest }, closed);
+export const InstallationObservation = Type.Object(
+  {
+    serverInstanceId: Type.String({ minLength: 1 }),
+    serverStartedAt: Type.String({ minLength: 1 }),
+    observedAt: Type.String({ minLength: 1 }),
+    result: Type.Enum(["matches", "differs", "source-changed", "unavailable"] as const),
+  },
+  closed
+);
+export type InstallationCheck = Static<typeof InstallationCheck>;
+export type InstallationObservation = Static<typeof InstallationObservation>;
+
 const createDraft = { ...draft, intent: Type.Literal("create") };
 const currentDraft = {
   ...draft,
   intent: Type.Literal("current"),
   startingCopy: Type.Object(
     {
-      digest: Type.String({ pattern: "^[a-f0-9]{64}$" }),
+      digest,
       mustExist: Type.Boolean(),
     },
     closed

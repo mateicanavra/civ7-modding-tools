@@ -14,6 +14,8 @@ export {
   Diagnostics,
   DiagnosticsLookup,
   Empty,
+  InstallationCheck,
+  InstallationObservation,
   Invocation,
   Lookup,
   Refusal,

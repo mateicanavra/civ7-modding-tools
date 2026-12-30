@@ -60,6 +60,12 @@ export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
         context.clients.operations.withInvocation({ invocation: { actor: context.actor } });
       const router = impl.router({
         saveDeploy: {
+          checkInstallation: impl.saveDeploy.checkInstallation.effect(function* ({
+            context,
+            input,
+          }) {
+            return yield* current(context).saveDeploy.checkInstallation(input);
+          }),
           start: impl.saveDeploy.start.effect(function* ({ context, input }) {
             return yield* current(context).saveDeploy.start(input);
           }),
