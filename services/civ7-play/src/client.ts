@@ -1,4 +1,4 @@
-import type { RuntimeResource, RuntimeResourceValue } from "@habitat-ai/sdk/runtime/resources";
+import type { RuntimeResource } from "@habitat-ai/sdk/runtime/resources";
 import { RuntimeSchema } from "@habitat-ai/sdk/runtime/schema";
 import { defineService, resourceDep, sealService } from "@habitat-ai/sdk/service";
 import type { RouterContractClient } from "@orpc/contract";
@@ -37,9 +37,9 @@ function captureInvocation(invocation: Invocation): Invocation {
 }
 
 /** Civ 7 Operations owns admission and supplies the shared Controller. */
-export function makePlay<R extends RuntimeResource>(
-  resource: R,
-  projectController: (ready: RuntimeResourceValue<R>) => Controller
+export function makePlay<Ready>(
+  resource: RuntimeResource<string, Ready>,
+  projectController: (ready: Ready) => Controller
 ) {
   const definition = defineService({
     id: "civ7-play",
@@ -67,9 +67,9 @@ export function makePlay<R extends RuntimeResource>(
 export type Play = ReturnType<typeof makePlay>;
 
 /** Independent player reads use the host's ready Controller. */
-export function makePlayReader<R extends RuntimeResource>(
-  resource: R,
-  projectController: (ready: RuntimeResourceValue<R>) => Controller
+export function makePlayReader<Ready>(
+  resource: RuntimeResource<string, Ready>,
+  projectController: (ready: Ready) => Controller
 ) {
   const definition = defineService({
     id: "civ7-play.reader",
