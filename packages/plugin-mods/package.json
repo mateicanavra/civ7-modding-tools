@@ -19,15 +19,22 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts",
+    "build": "tsup src/index.ts --format esm,cjs",
     "check:test": "tsc -p test/tsconfig.json --noEmit",
     "clean": "rimraf dist",
-    "dev": "tsup src/index.ts --format esm,cjs --dts --watch",
+    "dev": "tsup src/index.ts --format esm,cjs --watch",
     "test": "vitest run --project plugin-mods",
     "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
     "@civ7/mod-install": "workspace:*",
     "@civ7/plugin-files": "workspace:*"
+  },
+  "tsup": {
+    "dts": {
+      "compilerOptions": {
+        "composite": false
+      }
+    }
   }
 }

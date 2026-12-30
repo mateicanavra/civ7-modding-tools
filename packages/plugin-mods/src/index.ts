@@ -1,10 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { isPromise } from "node:util/types";
 import { type ModFile, planModInstallation } from "@civ7/mod-install";
 import { copyDirectoryRecursive, ensureDirectory } from "@civ7/plugin-files";
 import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
+import { observeDestination, readInstalledTree } from "./installed-tree.js";
 
 /**
  * Information about the OS-specific Civilization VII Mods directory
@@ -164,6 +166,63 @@ function sameDirectory(directory: string, expected: fs.BigIntStats): boolean {
 }
 
 type ExistingDirectory = Readonly<{ path: string; dev: bigint; ino: bigint }>;
+type InstallationBinding = ExistingDirectory & { readonly directory: string };
+
+function checkBinding({ directory, path: mods }: InstallationBinding) {
+  if (!path.isAbsolute(directory) || resolveDestination(directory) !== mods) {
+    throw new Error("The selected Mods path changed.");
+  }
+}
+
+function installationLock(mods: string, identity: Pick<ExistingDirectory, "dev" | "ino">) {
+  return path.join(path.dirname(mods), `.civ7-install-${identity.dev}-${identity.ino}.lock`);
+}
+
+function checkFreshness(assertFresh: () => undefined) {
+  const result: unknown = assertFresh();
+  if (result !== undefined) {
+    if (isPromise(result)) void result.catch(() => undefined);
+    throw new TypeError("assertFresh must synchronously return undefined.");
+  }
+}
+
+/** Point-in-time observation only. Never grants permission to write. */
+export function isInstallationIdle(binding: InstallationBinding): boolean {
+  try {
+    checkBinding(binding);
+    const observed = observeDestination(binding, installationLock(binding.path, binding));
+    checkBinding(binding);
+    observed.checkDestination();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Compare the complete generated mod at the host's original destination without claiming it.
+ * A stable absence differs. Observed contention or drift invalidates either answer. */
+export function compareInstalledFiles(
+  binding: InstallationBinding,
+  input: Required<GeneratedInput>
+): "matches" | "differs" | "unavailable" {
+  try {
+    const selected = { ...binding };
+    const { assertFresh } = input;
+    const { plan } = generatedInput(input);
+    const lock = installationLock(selected.path, selected);
+    checkBinding(selected);
+    const before = readInstalledTree(selected, lock, plan.modId);
+    const matches = plan.matches(before.files);
+    checkFreshness(assertFresh);
+    checkBinding(selected);
+    const after = readInstalledTree(selected, lock, plan.modId);
+    checkBinding(selected);
+    if (!isDeepStrictEqual(before, after)) return "unavailable";
+    return matches ? "matches" : "differs";
+  } catch {
+    return "unavailable";
+  }
+}
 
 /** A disappeared owner is not permission to take over. */
 function claimInstallation(modsDir: string, mods: string, existing?: ExistingDirectory) {
@@ -175,7 +234,7 @@ function claimInstallation(modsDir: string, mods: string, existing?: ExistingDir
     (existing.path !== mods || existing.dev !== identity.dev || existing.ino !== identity.ino)
   )
     throw new Error("The selected Mods directory changed before acquisition.");
-  const lock = path.join(path.dirname(mods), `.civ7-install-${identity.dev}-${identity.ino}.lock`);
+  const lock = installationLock(mods, identity);
   const token = path.join(lock, randomUUID());
   try {
     fs.mkdirSync(lock, { mode: 0o700 });
@@ -366,13 +425,7 @@ function replaceMod(
     if ("snapshot" in input && input.assertFresh !== undefined) {
       verifyDestination();
       // Invoke unbound so the owner receives neither the snapshot nor the plan.
-      const { assertFresh } = input;
-      const result: unknown = assertFresh();
-      if (result !== undefined) {
-        // An untyped caller may return a rejected promise. Refuse synchronously either way.
-        if (isPromise(result)) void result.catch(() => undefined);
-        throw new TypeError("assertFresh must synchronously return undefined.");
-      }
+      checkFreshness(input.assertFresh);
       // The first inventory predates the owner's read. Verify the bytes we will promote.
       plan.verifyStaged(inventory(incoming, true));
     }
