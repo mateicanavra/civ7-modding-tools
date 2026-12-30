@@ -54,6 +54,14 @@
     "services/civ7-controller": {
       "entry": ["test/mechanics/contract/*.typecheck.ts"]
     },
+    // Habitat requires a direct client dependency for managed services because
+    // their emitted declarations can reference it without a source import.
+    "services/civ7-operations": {
+      "ignoreDependencies": ["@orpc/client"]
+    },
+    "services/civ7-play": {
+      "ignoreDependencies": ["@orpc/client"]
+    },
     "packages/civ7-controller-link": {
       "entry": ["test/contract/*.typecheck.ts"]
     },

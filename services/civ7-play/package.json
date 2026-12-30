@@ -22,7 +22,8 @@
   },
   "dependencies": {
     "@civ7/controller-wire": "workspace:*",
-    "@habitat-ai/sdk": "0.39.0",
+    "@habitat-ai/sdk": "0.40.0",
+    "@orpc/client": "2.0.0-beta.54",
     "@orpc/contract": "2.0.0-beta.54",
     "@orpc/server": "2.0.0-beta.54",
     "effect": "4.2.2",
