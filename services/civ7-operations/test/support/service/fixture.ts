@@ -117,12 +117,11 @@ type FixtureGame = {
   >;
 };
 
-export function fixture() {
+export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdown"]>) {
   const disk = new Map<string, StoredOperation>();
   const id = (key: OperationKey) => key.kind + "/" + key.requestId;
   const calls: string[] = [];
   let busy = false;
-  let drain!: () => Promise<void>;
   const realization: MapRealization = {
     async prepareSource(input) {
       calls.push("prepare");
@@ -173,9 +172,7 @@ export function fixture() {
       target: { game: "game", installation: "mods", source: "repo-a" },
       allowedActors: ["editor"],
       checkInstallation: null,
-      onShutdown(stop) {
-        drain = stop;
-      },
+      onShutdown,
       ownership: {
         async tryAcquire(_target, key) {
           calls.push("acquire");
@@ -317,6 +314,14 @@ export function fixture() {
       return Effect.succeed({ status: "indeterminate" });
     },
   };
+  return { host, realization, calls, game, disk };
+}
+
+export function fixture() {
+  let drain!: () => Promise<void>;
+  const { host, realization, calls, game, disk } = offlineHost((stop) => {
+    drain = stop;
+  });
   const play: OperationsContext["deps"]["play"] = {
     kind: "service.client.construction-bound",
     serviceId: "civ7-play",
@@ -328,8 +333,8 @@ export function fixture() {
     return (actor = "editor") =>
       createOperationsClient({
         context: {
-          deps: { play },
-          provided: { operations },
+          deps: { play, operations },
+          provided: {},
           scope: undefined,
           config: undefined,
           invocation: { actor },
