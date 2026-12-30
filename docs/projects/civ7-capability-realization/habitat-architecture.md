@@ -503,9 +503,10 @@ lease. A killed process cannot supply this guarantee.
 
 ### Which work needs a writer?
 
-Reading a receipt requires no writer. An installation is a file change. Neither is a game
-command. One operations service coordinates those actions because the
-decision to admit another write and the record it consumes must agree.
+Reading a receipt and [checking the installed catalog](#checking-the-installed-catalog)
+require no writer. Installing files requires one. Operations coordinates
+write admission and request history so both agree. The diagram follows
+submissions that can change files or issue game commands.
 
 ```mermaid
 flowchart TD
@@ -813,13 +814,16 @@ grant write access, change the seeds or enroll a map for release.
 
 ### Checking the installed catalog
 
-`saveDeploy.checkInstallation({ configId, digest })` asks Operations whether the
-stable mod matched the full catalog for the opened or last confirmed project
-copy. Send the same canonical envelope digest used for Save to Current.
+In authenticated Studio, [Map → Check installation](../../../apps/mapgen-studio/README.md#check-installation)
+calls `saveDeploy.checkInstallation({ configId, digest })` through the
+Local API. Operations reports whether the stable mod matched the full
+catalog for the opened or last confirmed project copy. Send the same
+canonical envelope digest used for Save to Current.
 Exclude unsaved edits. The daemon selects both roots. Operations checks
 its writer generation before and after the read without acquiring a lease.
 
-The reply names the responding daemon and observation time. Discard it if
+The [reply](habitat-migration-design.md#check-installation) names the
+responding daemon and observation time. Discard it if
 the connection, daemon, document or saved baseline changed during the read.
 A match covered every planned file, including the menu and sibling maps.
 A difference alone cannot identify a missing map. Reopen if the selected
@@ -896,9 +900,37 @@ release build nor the standalone comparison tree is an input to Save.
 A matching script from the comparison build cannot establish sibling
 freshness or identify the writer.
 
-A failed Save may restore its source only while the same file and bytes remain.
-That is not proof of restoring an installation. See the
+### If another editor saves during publication or recovery
+
+Keep the draft. After a lost reply, check the original request before
+trying another Save. If the source is uncertain, compare the project file
+with your draft and reopen the version you intend to edit. Use **Save As**
+with a new ID to keep both. Check the stable installation separately.
+Restoring the source says nothing about which mod is installed. See the
 [installation checks](workspace-qualification.md#exact-catalog-installation).
+
+Current and rollback move the entry into a private directory beside the
+source. The daemon checks the displaced file's identity, permissions and
+exact bytes. It publishes or restores by hard link only into a free name.
+Current checks hard-link support before moving the original. If the
+filesystem lacks it, keep the draft and use a compatible project volume.
+A reader can briefly see a missing file. A competing publisher keeps the
+name. Create rollback discards only its own verified file.
+
+If the daemon cannot safely return a displaced entry, keep both versions.
+In the connected project's `packages/swooper-physics/src/maps/configs/`,
+wait for writers to finish, then show hidden files and look for
+`.save-<map-id>-<random>/previous`. A recovery directory can hold the
+only copy of an edit. Keep it untracked. Before staging or cleanup,
+preserve the current source and all matching directories privately outside
+the checkout. Do not follow links, replace a newer file or assume the
+newest directory is the desired version. Compare the copies and recover
+a verified regular map under a free name. Neither a receipt nor Studio's
+project list can locate or rule out a recovery copy.
+
+This protects against a competing editor replacing the named file.
+It does not make a multi-file Save atomic across a crash or prevent
+changes through a file handle another writer already has open.
 
 The daemon adapters in `apps/civ7-daemon/src/runtime/adapters/` own
 `swooper-map-config-source.ts` and `studio-run-files.ts`. They currently
@@ -1309,12 +1341,12 @@ flowchart TD
     Q --> S["Identify the files every caller will use"]
     S --> O["Studio and CLI: compare preview grids"]
     S --> C["Controller: read a grid on a fixture"]
-    S --> W["One Save, lost reply and CLI recovery"]
+    S --> W["One Save, Studio recovery and CLI inspection"]
     O --> A["Accept offline authoring and delivery"]
     C --> A
     W --> A
     A --> I["Compare catalog and temporary installation"]
-    A -.->|"Designed, offline only"| D["Check the saved catalog against disk"]
+    A -->|"Authenticated Studio"| D["Compare the full saved catalog with disk"]
     C -.->|"Live approval"| L["Qualify the installed Controller"]
     L --> T["Verify the actual shell selection"]
     I -.->|"Live approval"| T

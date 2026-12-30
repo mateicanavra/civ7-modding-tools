@@ -7,9 +7,12 @@ reply](habitat-migration-design.md#lost-save-reply) does not authorize a
 second write. The submitting tab's receipt and the latest draft can refer
 to different maps.
 
-- [Delivery order and owners](migration-resumption.md#integration-order):
-  the next author outcome is [checking a saved installation](migration-resumption.md#6w-check-a-saved-installation).
-  A successful Save cannot tell you whether a later installation replaced it.
+- In authenticated Studio, [Map → Check installation](migration-resumption.md#6w-check-a-saved-installation)
+  compares the full catalog for the opened or last confirmed project copy
+  with the files on disk. Unsaved edits stay out of the comparison. Use
+  **Check status** for the original Save, even if the files matched.
+- See [delivery order and owners](migration-resumption.md#integration-order)
+  for accepted changes and the evidence needed for another caller.
 - [Architecture](habitat-architecture.md) and [file-level design](habitat-migration-design.md):
   follow a request through Studio or the CLI, the Local API and Operations.
 - [Qualification](workspace-qualification.md): compare the tested tree,

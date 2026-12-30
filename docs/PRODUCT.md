@@ -27,6 +27,11 @@ game files or confusing local output with game behavior.
    the project sources through the daemon. You can reopen an earlier
    custom map by ID even after another map replaces it in the installation.
    Restore the same setup and seeds to compare previews.
+4. [Check installation](../apps/mapgen-studio/README.md#check-installation)
+   compares the saved project's full catalog with the installed files.
+   It ignores unsaved edits. If a Save reply was lost, use
+   [Check status](../apps/mapgen-studio/README.md#recover-a-save) for
+   that request instead.
 
 **Run in Game is unavailable.** Studio cannot yet verify which map Civ VII
 loaded, even after a successful preview and installation.

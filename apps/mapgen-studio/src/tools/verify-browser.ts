@@ -201,10 +201,19 @@ async function runDuringExportFeedback(page: Page) {
       const r = el.getBoundingClientRect();
       return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     };
+    const frontVisible = (messages: HTMLElement[]) => {
+      const front = messages.find((item) => item.dataset.front === "true");
+      if (!front?.closest('[aria-live="polite"]') || !front.getClientRects().length) return false;
+      const style = getComputedStyle(front);
+      return style.visibility === "visible" && Number(style.opacity) > 0;
+    };
     let peak = 0;
     const sample = () => {
       const messages = notifications();
       peak = Math.max(peak, messages.length);
+      // Sonner mounts the newest toast at zero opacity. Wait for visible
+      // feedback before Run, but sample interception throughout the transition.
+      probe.exportsReady = String(messages.length === 3 && frontVisible(messages));
       if (messages.length) {
         if (center(run)?.closest("[data-sonner-toast]")) probe.runCovered = "true";
         if (messages.some((item) => item.contains(center(item)))) probe.exportIntercepted = "true";
@@ -216,15 +225,7 @@ async function runDuringExportFeedback(page: Page) {
     };
     requestAnimationFrame(sample);
     const observe = (event: Event) => {
-      const front = notifications().find((item) => item.dataset.front === "true");
-      if (!front?.closest('[aria-live="polite"]') || !front.getClientRects().length) return;
-      const style = getComputedStyle(front);
-      if (
-        event.isTrusted &&
-        run.contains(center(run)) &&
-        style.visibility === "visible" &&
-        Number(style.opacity) > 0
-      )
+      if (event.isTrusted && run.contains(center(run)) && frontVisible(notifications()))
         probe[event.type] = "trusted";
     };
     run.addEventListener("pointerdown", observe, { once: true });
@@ -238,7 +239,8 @@ async function runDuringExportFeedback(page: Page) {
         (expected) =>
           !document.querySelector('[role="menu"]') &&
           getComputedStyle(document.body).pointerEvents !== "none" &&
-          document.querySelectorAll("[data-sonner-toast]").length >= expected,
+          document.querySelectorAll("[data-sonner-toast]").length >= expected &&
+          (expected !== 3 || document.documentElement.dataset.exportsReady === "true"),
         count,
         { timeout: 5000, polling: 25 }
       )

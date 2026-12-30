@@ -11,10 +11,11 @@ passed in an isolated directory. Neither result identifies a particular
 game start. Keep Run in Game unavailable. Do not launch the game, change
 mods in a player's profile, publish or alter hosted checks.
 
-The outcome is one author workflow: edit a map in Studio, verify the
-offline preview, save it once, and inspect the same operation from the
-CLI. The eventual live extension must identify the game that actually
-loaded that map. A matching seed, a successful request or a green build
+Edit a map in Studio, verify the offline preview, save it once and
+inspect the same operation from the CLI. In Studio, [check the saved
+catalog](#6w-check-a-saved-installation) separately. The eventual live
+extension must identify the game that loaded that map.
+A matching seed, a successful request or a green build
 cannot establish that identity.
 
 ## Integration order
@@ -39,25 +40,21 @@ are evidence, not additional work. Do not recreate them.
 | [#2400](https://github.com/mateicanavra/civ7-modding-tools/pull/2400) and [#2401](https://github.com/mateicanavra/civ7-modding-tools/pull/2401) | Habitat 0.39.0, preview measurements, saved grids and complete requested dumps. |
 | [#2402](https://github.com/mateicanavra/civ7-modding-tools/pull/2402) and [#2403](https://github.com/mateicanavra/civ7-modding-tools/pull/2403) | Habitat 0.40.0 with service v9 and [separate Play clients](workspace-qualification.md#managed-play-callers). |
 | [#2404](https://github.com/mateicanavra/civ7-modding-tools/pull/2404) | [Fewer RNG searches](workspace-qualification.md#mapgen-source-checks) with the same scope and match ranges. |
+| [#2406](https://github.com/mateicanavra/civ7-modding-tools/pull/2406) | Standard import and Core engine-cast rules skip impossible searches. Checked files, diagnostics and ranges stayed the same. |
+| [#2407](https://github.com/mateicanavra/civ7-modding-tools/pull/2407) | With Habitat CLI and SDK 0.42.0, verification failed when Grit read 59 of 60 selected Operations files and passed with all 60. The daemon kept its private HTTP listener and the services stayed on v9. |
+| [#2408](https://github.com/mateicanavra/civ7-modding-tools/pull/2408) | Studio [checks the installed catalog](#6w-check-a-saved-installation) for a saved project copy (CIV-84). |
+| [#2409](https://github.com/mateicanavra/civ7-modding-tools/pull/2409) | [Export and import checks](workspace-qualification.md#mapgen-source-checks) keep their subjects and match ranges. |
+| [#2410](https://github.com/mateicanavra/civ7-modding-tools/pull/2410) | The packaged CLI [verifies one trace attempt](#6x-inspect-one-attempt) before filtering (CIV-85). |
 
-**Independent work.** MapGen and Testing Design can reduce unnecessary
-searches in the Standard recipe fixture and Core engine-cast rules.
-Preserve the checked files, diagnostics and ranges. Platform owns the
-matched Habitat 0.42.0 qualification, including
-a missing service subject, repair and both authenticated clients. Keep
-the private HTTP listener and CLI access. A version bump alone does not
-prove enforcement or faster scans.
-
-The next author question is [what is installed now](habitat-migration-design.md#check-installation).
-Map Operations owns the read and its integration. Delivery can prove
-file comparison while Studio proves which saved copy a result describes.
-Keep all three on one contract. Confirm A, install B, then ask about A:
-its successful receipt must survive even when its catalog no longer
-matches. Do not launch the game or reinstall during the check.
+**Next author need.** Before adding another caller, reproduce a case
+where Studio and the CLI leave an author unable to decide what to do. Identify
+the missing evidence and show how it would change that decision.
 
 A commit that exposes Current without its guard or forgets the opening
 copy is not an acceptable stopping point. Recheck the [integrated
 result](#6i-review-the-offline-workflow-against-main) including [6v](#6v-separate-pending-save-as-from-the-draft)
+and [6w](#6w-check-a-saved-installation). Challenge
+[source ownership](#6y-preserve-a-competing-edit)
 against the built callers, not only the service tests.
 
 The two flattened comparison commits are not the delivery history.
@@ -143,6 +140,8 @@ flowchart LR
   Diagram --> Restore["6u. Keep the opening document"]
   Restore --> Pending["6v. Separate pending Save As from the draft"]
   Pending --> Review
+  Review --> Observe["6w. Compare the saved catalog with disk"]
+  Reinstall --> Observe
   Local --> Scope["Offline authoring and inspection only"]
   Local --> Checkout["6j. Select only Civ sources and resources"]
   Checkout --> Inputs["Verify pinned resources and game declarations"]
@@ -155,7 +154,7 @@ flowchart LR
   classDef live fill:#805311,color:#fff,stroke:#eeb85e
   class A,B,H,M,I control
   class D,P,S,R,F,V,L,X,Y,U,K proof
-  class O,Open proof
+  class O,Open,Observe proof
   class Save,Join proof
   class Protect proof
   class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import,Views,HostMode,Diagram,Restore proof
@@ -205,6 +204,7 @@ integrated results. Use Linear for changing status.
 | Verified in the built editor | At `a954cbf13`, Studio [reopened the earlier map](workspace-qualification.md#reopening-a-project-map) from the project with a fresh daemon, without Import, history or Mods. | The direct trial below supersedes the supplied staging step. |
 | Verified on isolated sources | At `39d3bccca`, Studio [installed directly](workspace-qualification.md#direct-catalog-installation), picked up a sibling edit and reopened Earthlike. CLI and worker meshes matched. | [Intervening Save](workspace-qualification.md#intervening-saves): a second editor silently replaced newer work. |
 | Verified with two editors | At `873716dd0`, a [stale Save](workspace-qualification.md#two-editors-one-map) left 29 intact. The author saved 30 separately. | This protects the starting document. It does not attribute an installed map to a game. |
+| Verified in isolation | At `6d3bd1138`, Studio [checked the full catalog](#6w-check-a-saved-installation) for a saved project copy without writing. | Check again after a replacement. The observation applies only to the displayed time. |
 | Designed, not enabled | Run needs a reliable link between the launched game and the applied map. The daemon has no production source of that evidence. | Keep Run unavailable. A matching seed, boot or CLI receipt alone is insufficient. |
 | Unresolved | Native Explore, ordinary turn completion and the selection of player-only commands. | Defer those decisions. No UI fallback, forced turn or unobserved retry. |
 
@@ -693,13 +693,40 @@ Leaving review neither cancels nor repeats an operation.
 
 ### 6w. Check a saved installation
 
-**Designed, not enabled.** Map Operations leads [Check installation](habitat-migration-design.md#check-installation).
-The question is whether the installed files match what this saved copy
-would install now. Delivery owns the read of the bound directory. Studio
-owns the checked copy, connection and result. Use disposable roots to
-install A, B and then A. Verify both copies after each replacement,
-including a sibling-only change, an intervening writer and a late reply.
-No check may write, resolve a Save, claim activation or contact the game.
+**Delivered in #2408 (CIV-84) at `6d3bd1138`.** After opening or saving
+a project map, authenticated Studio can [check installation](habitat-migration-design.md#check-installation)
+without sending draft edits. Map Operations owns the observation, Delivery
+reads the bound directory and Studio discards stale replies.
+
+In isolated directories, installing custom maps A, B and then A kept
+both project sources. After B, A's catalog differed even though its Save
+had succeeded. A sibling change alone also caused a difference. All 13
+comparisons left the files unchanged. An intervening writer made the
+result unavailable. Use [Check status](habitat-migration-design.md#lost-save-reply)
+for a lost Save reply. Neither check identifies the loaded world.
+
+### 6x. Inspect one attempt
+
+**CLI and Map Studies.** Two dumps can have the same plan but different
+run IDs. [Swap their traces](workspace-qualification.md#reading-one-dump-attempt).
+Require a refusal even when the mismatched event falls outside the requested
+filter. After repair, keep a valid failed generation distinguishable from
+a successful run with no matching events.
+
+### 6y. Preserve a competing edit
+
+**Map Operations, Studio and Testing Design (CIV-86).** A second editor
+can replace a file without asking Operations. Replace the project file
+after the daemon's final read, before Current publishes and before either
+Current or Create rolls back a failed installation. Repeat with identical
+bytes in a different file. Require the other file to survive. If a second
+writer takes the vacant name, [preserve both copies](habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery).
+
+Compare Studio and the CLI with the actual files after daemon restart.
+An uncontested rollback can establish that the source was not saved,
+even when deployment is unknown. A contested rollback can leave both
+unknown. Recover the original request without replay. No Tuner or live
+installation is needed.
 
 ### 7. Later: close one retained player workflow at a time
 

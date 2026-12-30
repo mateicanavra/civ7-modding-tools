@@ -239,6 +239,23 @@ edits, renaming an imported file or displacing another active operation.
 If Studio cannot confirm a match, the outcome stays unknown. Use **Check
 status** when available. Studio never resubmits a Save automatically.
 
+A failed Save can leave either result unknown. Before saving again, check
+the parts Studio could not confirm.
+
+- **Save status unknown** means the project copy needs review. Choose
+  **Export…** from the Save menu (**File** during review) to keep your
+  edits. Export keeps only the current draft. Use **Open project maps**
+  to look for the submitted map ID, shown in **Previous Save** when
+  available. Replacing the draft discards unsaved edits. The list cannot
+  show private recovery copies. Ask the checkout owner to
+  [preserve and compare all copies](../../docs/projects/civ7-capability-realization/habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery)
+  for that ID before staging files or cleaning up.
+- **Deployment status unknown** means you should check the deployment
+  output and installed files separately, even if the project copy was
+  restored. Once you open a project copy, [Check installation](#check-installation)
+  compares the current files with the project catalog. It cannot confirm
+  what that Save installed.
+
 After a reload, the current draft may come from another tab. **Previous
 Save** checks the submitted map separately. It never renames the draft,
 changes its starting copy or repeats the write. Open a project map to

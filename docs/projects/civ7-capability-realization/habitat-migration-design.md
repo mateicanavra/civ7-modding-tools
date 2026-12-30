@@ -74,7 +74,10 @@ Habitat CLI and SDK pins from the checked-out manifests and lockfile.
 [Offline authoring](workspace-qualification.md#offline-map-authoring-on-main)
 landed with 0.38.1 and three services. [0.39.0](workspace-qualification.md#habitat-0390-on-the-author-workflow)
 and [service v9](workspace-qualification.md#habitat-0400-on-the-author-workflow)
-have separate comparisons. Older tooling and the pre-service host at
+have separate comparisons. [#2407](migration-resumption.md#integration-order)
+paired the CLI and SDK at 0.42.0 and retained service v9. Verification
+now fails if Grit omits a selected service source.
+Older tooling and the pre-service host at
 `ac8b3dde4` are historical inputs only.
 Follow the [integration order](migration-resumption.md#integration-order).
 Verify both registry archives, the frozen lock and the installed copies.
@@ -1112,6 +1115,14 @@ The CLI checks `outputs.assertNoFailures(runId)` after generation, before
 printing a receipt. Require a persisted start and successful finish, not
 a fixed list of layers. This does not turn optional instrumentation into
 a condition for generating a map.
+
+When an investigator reads a dump, `readDumpTrace` checks the manifest,
+every event and the run boundaries **before** the CLI applies a filter.
+The run ID distinguishes attempts with the same plan. A trace-only step
+need not have a visualization layer. A failed run remains readable;
+[inconsistent evidence](workspace-qualification.md#reading-one-dump-attempt)
+does not. Use `readTraceEvents` only for best-effort recovery.
+
 The river contract probe under `packages/swooper-map-realization/test`
 is a test fixture, not a production instrumentation source or a release gate.
 
@@ -1302,14 +1313,17 @@ native rivers or elevations.
 
 ### Check installation
 
-**Designed, not enabled.** The [two-catalog trial](workspace-qualification.md#reinstall-a-saved-map-without-editing)
+**[Delivered in #2408](migration-resumption.md#6w-check-a-saved-installation).**
+The [two-catalog trial](workspace-qualification.md#reinstall-a-saved-map-without-editing)
 shows why a receipt cannot answer this question. A and B both saved.
 Both project files survived. Only the last selected catalog was on disk.
 
-For an opened or confirmed project copy, ask: *Would installing this saved
-copy now produce the files at the configured destination?* Exclude edits in
-the working draft. Do not use this check to resolve a lost Save, authorize
+*Would installing this saved project copy now produce the files at the
+configured destination?* Exclude edits in the working draft.
+Do not use this check to resolve a lost Save, authorize
 a retry or infer which map the game loaded.
+
+The diagram follows an authenticated read that starts while no writer is active.
 
 ```mermaid
 sequenceDiagram
@@ -1318,16 +1332,21 @@ sequenceDiagram
     participant Ops as Operations
     participant Host as Daemon adapter
     participant Mods as Installation reader
-    Studio->>API: Project ID and starting digest
-    API->>Ops: saveDeploy.checkInstallation
+    Studio->>API: Saved map ID and canonical digest
+    API->>Ops: Authenticated saveDeploy.checkInstallation
     Ops->>Ops: Read idle writer generation
-    Ops->>Host: Verify saved copy and render its catalog
-    Host->>Mods: Compare the complete plan with bound files
-    Mods->>Mods: Revalidate sources, directory, lock and file evidence
-    Mods-->>Host: Match, difference or unavailable
-    Host-->>Ops: Result or changed source
+    Ops->>Host: Check destination and verify saved copy
+    alt Source changed or confirmed removed
+        Host-->>Ops: source-changed
+    else Verified copy
+        Host->>Mods: Compare complete catalog plan with bound files
+        Mods->>Mods: Read tree, revalidate sources and read tree again
+        Mods-->>Host: matches, differs or unavailable
+        Host-->>Ops: Result after destination recheck
+    end
     Ops->>Ops: Recheck writer generation
-    Ops-->>Studio: Via Local API, observation time and daemon identity
+    Ops-->>API: Result, observation time and daemon identity
+    API-->>Studio: Observation
     Studio->>Studio: Discard a stale result
 ```
 
@@ -1356,16 +1375,17 @@ sequenceDiagram
 
 | Evidence | Result |
 | --- | --- |
-| All expected and installed paths and bytes agree | Matches at the time checked. |
-| A stable difference, including no mod under a verified Mods directory | Catalog differs. The selected script may still match. |
-| A different admitted project copy or confirmed removal | Source changed. Offer to reopen, never replace the draft automatically. |
-| Busy, unbound, unreadable, unsafe, incomplete or changing inputs | Unavailable. Never fall back to a previous result. |
+| All expected and installed paths and bytes agree | `matches` at the time checked. |
+| A stable difference, including no mod under a verified Mods directory | `differs` even if the selected script matches. |
+| A different admitted project copy or confirmed removal | `source-changed`. Review the project list before replacing the draft. |
+| Busy, unbound, unreadable, unsafe, incomplete or changing inputs | `unavailable`. Never fall back to a previous result. |
 
-Use two saved copies, empty receipt storage and disposable roots. Check
-A, install B, check both, then reinstall A. Alter a sibling or the menu
-without changing the selected script. Test a writer between reads, a
-same-ID reopen and a responding daemon that no longer owns the connection.
-Neither a match nor a refusal may emit a Save.
+The [daemon test](../../../apps/civ7-daemon/test/runtime/check-installation.ts)
+uses empty history, refuses guests and caller paths, and detects a menu
+change with the selected script intact. A claim acquired and released
+during the read invalidates even a provisional source change. The
+[Studio tests](../../../apps/mapgen-studio/test/controllers/openMap.test.tsx)
+discard delayed replies even when the reopened ID and digest are identical.
 
 ### Lost Save reply
 
@@ -1437,6 +1457,16 @@ sequenceDiagram
 ```
 
 ### Rollback must still own the target
+
+**Project source.** Operations admits one Save, but an external editor
+does not share that lock. Studio's starting digest protects the opening
+copy. The daemon's `swooper-map-config-source.ts` separately checks the
+file it actually displaces, even when the bytes match. On failure,
+Studio's `incompleteSaveMessage` uses the same facts for immediate feedback
+and Previous Save. [Preserve competing edits](habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery)
+and inspect deployment separately.
+
+**Installed directory.**
 
 The [pre-migration installer](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/packages/plugins/plugin-mods/src/index.ts)
 replaces a directory wholesale. Studio admission does not exclude a
@@ -1534,9 +1564,11 @@ console.log([...studio].sort().join("\n"));
    that execution. It cannot identify the current game. Keep preview and
    Save independent. A recovered Save proves a past effect, not the current
    installation or permission to write again.
-4. **Studio:** distinguish an ordinary [reopened draft](workspace-qualification.md#reopening-a-draft-after-reload)
-   from a submission with no confirmed outcome. A later Current must not
-   silently replace the source used before Save As.
+4. **Studio:** keep the [reopened draft](workspace-qualification.md#reopening-a-draft-after-reload)
+   and [interrupted Save As](workspace-qualification.md#interrupted-save-as-in-two-tabs)
+   checks when changing recovery. Both passed offline. The tab's retained
+   submission can differ from the draft. Neither identifies a displaced
+   file or proves what is installed now.
 
 The previous command and procedure inventories are comparison inputs.
 Keep offline operator guidance about shipped actions. Retire speculative

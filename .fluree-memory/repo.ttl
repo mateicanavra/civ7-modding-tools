@@ -4,7 +4,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
-    mem:content "Use the Habitat hosts on main for offline map preview, Open, guarded Save and Save As, installation and CLI inspection. A Save receipt answers what happened to one request, not what is currently installed. A separate Operations read should compare the complete catalog for a verified saved copy, never unsaved edits. No write or live access. Keep Run and setup sync unavailable without attributable live evidence. Of 96 legacy CLI commands, 47 were retained, 48 unavailable and game:exec retired." ;
+    mem:content "Use the Habitat hosts for offline preview, Open, guarded Save and Save As, installation and CLI inspection. Check status reads the original Save receipt. Check installation is a separate authenticated Operations read of the whole catalog for a verified saved copy at the observation time. It excludes draft edits and proves neither that request nor a live load. Keep Run and setup sync unavailable without attributable live evidence. Of 96 legacy CLI commands, 47 were retained, 48 unavailable and game:exec retired." ;
     mem:tag "cli" ;
     mem:tag "migration" ;
     mem:tag "operations" ;
@@ -16,7 +16,7 @@ mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
     mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:branch "agent-civ7-workflow-guide" ;
     mem:createdAt "2026-12-29T20:06:28.616359+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-30T03:30:35.781697+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-30T06:25:41.948138+00:00"^^xsd:dateTime ;
     mem:rationale "An author can edit, install and inspect a map without a live launch. Keeping the previous hosts would split authority. A generation receipt cannot identify the active game, and the missing player commands need outcome-specific decisions." .
 
 mem:decision-01mb1pjm637qt3jg53rkg8et42 a mem:Decision ;
@@ -371,7 +371,7 @@ mem:decision-01matgvgxjcwqmna0asbbhamsn a mem:Decision ;
     mem:rationale "One manifest can mix data and multiple realms without a process. Different hosts run the same product definition. HAB-209 concerns external activation; HAB-219 concerns definition ownership. Neither permits a placeholder kind." .
 
 mem:decision-01matnv4051bh6yt9y9951y0p9 a mem:Decision ;
-    mem:content "Swooper admits and serializes configs. Operations owns Save. The daemon supplies storage and installs the complete ordered catalog plus selection from fresh bound sources under one guarded claim. No Nx build, bundled fallback, or browser paths. Compensate only our own source changes. Save As creates a new normalized ID. Recover by exact request and preserve later edits. Run is a separate mod." ;
+    mem:content "Swooper admits and serializes configs. Operations owns Save. The daemon installs the complete catalog plus selection from fresh bound sources under a guarded claim, without Nx, bundled fallback or browser paths. The opening digest guards intent, not file ownership. Before replacing or undoing a source, verify the displaced entry and publish only to a free name. Preserve contested edits, report source and deployment uncertainty separately, and recover by exact request without replay. Save As creates a new normalized ID. Run is a separate mod." ;
     mem:tag "release" ;
     mem:tag "save" ;
     mem:tag "studio" ;
@@ -380,7 +380,7 @@ mem:decision-01matnv4051bh6yt9y9951y0p9 a mem:Decision ;
     mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-27T02:38:57.541837+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-29T13:06:01.035522+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-30T06:25:42.751460+00:00"^^xsd:dateTime ;
     mem:rationale "A module path can refer to different source bytes than the build. A shared output tree can publish a nonmember or allow cache restoration to replace a saved map. Source undo is not installer recovery." .
 
 mem:decision-01matnv96fjgnqxfjr51fnhtbv a mem:Decision ;
@@ -538,7 +538,7 @@ mem:decision-01max4z592qt2ep29em9ey4h7y a mem:Decision ;
     mem:rationale "The game can finish a turn before a lost HTTP reply is noticed, or restart between viewing the Game bar and acting." .
 
 mem:decision-01max7zdxksrxq8aj8akr62qje a mem:Decision ;
-    mem:content "Use the matched Habitat 0.40.0 CLI and SDK with service@9 for Controller, Play and Operations on the replacement (CIV-81, HAB-252, HAB-265). Keep contracts, schemas, procedure DTOs and router private. Hosts supply named ports. Plugins use useService; services use serviceDep. Managed service owners declare @orpc/client directly for consumer types; direct-only Controller does not. The Local API is a closed projection, not a second authority. Keep Play's direct client complete. Seal and construct the same private router selection for each managed use: makePlayReader for eight CLI reads, makePlay for Operations' five autoplay calls. Neither grants turn.request. Check actual calls with valid evidence: structural lineage cannot detect a valid but excessive grant." ;
+    mem:content "Use the matched Habitat 0.42.0 CLI and SDK with service@9 for Controller, Play and Operations on main (CIV-81, HAB-252, HAB-265). Keep contracts, schemas, procedure DTOs and router private. Hosts supply named ports. Plugins use useService; services use serviceDep. Managed service owners declare @orpc/client directly for consumer types; direct-only Controller does not. The Local API is a closed projection, not a second authority. Keep Play's direct client complete. Seal and construct the same private router selection for each managed use: makePlayReader for eight CLI reads, makePlay for Operations' five autoplay calls. Neither grants turn.request. Check actual calls with valid evidence: structural lineage cannot detect a valid but excessive grant." ;
     mem:tag "contracts" ;
     mem:tag "habitat" ;
     mem:tag "local-api" ;
@@ -547,7 +547,7 @@ mem:decision-01max7zdxksrxq8aj8akr62qje a mem:Decision ;
     mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-28T02:34:22.003999+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-29T17:53:12.004003+00:00"^^xsd:dateTime .
+    mem:updatedAt "2026-12-30T06:25:34.381294+00:00"^^xsd:dateTime .
 
 mem:decision-01max7ze0vy0eacjwt41wt532d a mem:Decision ;
     mem:content "Recover authorized autoplay receipts by actor, game, action, request and payload without Tuner or Mods. New writes share one nonwaiting writer through cleanup; recheck a miss under exclusion before admission. Only file work needs the installation lease. A standalone installer alone must not prevent Stop; an active Save or Run must still block another game write." ;
@@ -718,7 +718,7 @@ mem:decision-01mb18jqjz4f93rhcc4s6arga3 a mem:Decision ;
     mem:rationale "Equal dimensions or even identical bytes do not establish the correct layer. The file check establishes consistency, not run provenance." .
 
 mem:decision-01mb1aenwnw7ypvw6fyfxjspfv a mem:Decision ;
-    mem:content "An explicit mapgen diagnostics dump succeeds only after successful generation and delivery. The diagnostic sink remembers trace, projection and emission failures per run and requires persisted start and successful finish. The CLI checks before printing a receipt. Optional diagnostics do not interrupt ordinary generation." ;
+    mem:content "An explicit mapgen diagnostics dump succeeds only after successful generation and delivery. The diagnostic sink remembers trace, projection and emission failures per run and requires persisted start and successful finish. The CLI checks before printing a receipt. Optional diagnostics do not interrupt ordinary generation. Inspect a dump with readDumpTrace: check manifest, framing and all events against run and plan before filtering. Same plan does not mean same attempt. Keep valid failed runs readable, allow trace-only steps and reserve readTraceEvents for salvage." ;
     mem:tag "cli" ;
     mem:tag "diagnostics" ;
     mem:tag "evidence" ;
@@ -727,6 +727,7 @@ mem:decision-01mb1aenwnw7ypvw6fyfxjspfv a mem:Decision ;
     mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T16:34:36.565075+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-30T06:25:42.350712+00:00"^^xsd:dateTime ;
     mem:rationale "A blocked output root returned success for a nonexistent directory. A missing middle event can still leave a successful run.finish. A real generation error takes precedence; layer totals and individual probes do not define completeness." .
 
 mem:decision-01mb1g3nbxs4kf257msy5x9382 a mem:Decision ;

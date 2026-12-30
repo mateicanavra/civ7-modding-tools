@@ -8,7 +8,7 @@ import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-w
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
 import { verifyInstallationCheck } from "./check-installation.js";
-import { verifyStartingCopy } from "./current-save.js";
+import { verifyContestedRollback, verifyStartingCopy } from "./current-save.js";
 import { verifyMapConfigs } from "./map-configs.js";
 import { settledSave, sharedFixture } from "./shared.js";
 import { expectBusy } from "./sibling.js";
@@ -17,6 +17,7 @@ import { verifyLocalTrace } from "./telemetry.js";
 await verifyMapConfigs();
 await verifyInstallationCheck();
 await verifyStartingCopy();
+await verifyContestedRollback();
 const f = await sharedFixture();
 const { client, daemon } = f;
 const requestId = randomUUID();
