@@ -51,6 +51,7 @@ type PendingSave = Lookup & {
 
 export type UseSaveDeployArgs = {
   enabled?: boolean;
+  onSaveStart?(): void;
   /** A store edit or import can precede the next React render. */
   getDocument(): Pick<AuthoringState, "documentGeneration" | "canonicalConfig" | "startingCopy">;
   saveDeployOperation: StudioOperations["saveDeployOperation"];
@@ -92,6 +93,7 @@ export type UseSaveDeployResult = {
 export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
   const {
     getDocument,
+    onSaveStart,
     saveDeployOperation,
     setPendingSaveId,
     setSaveDeployOperation,
@@ -399,6 +401,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
           });
         }, SAVE_DEPLOY_TERMINAL_EVENT_TIMEOUT_MS);
         pendingRef.current = pending;
+        onSaveStart?.();
         setPendingSaveId(requestId);
 
         const reportUnknown = () => {
@@ -450,6 +453,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
       restored,
       finishSubmission,
       getDocument,
+      onSaveStart,
       saveDeployOperation,
       setPendingSaveId,
       setSaveDeployOperation,

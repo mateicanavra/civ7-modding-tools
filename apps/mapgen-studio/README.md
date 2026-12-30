@@ -31,6 +31,25 @@ pending import alone. If you edit the draft, change a seed or open another
 map during the read, Studio keeps your newer work. Select the file again
 if you still want to replace the draft.
 
+## Check installation
+
+After opening or saving a project map, select **Check installation** under
+**Map**. Studio compares the installed files with the full catalog the saved
+project would produce, including the menu and other maps. You can keep
+editing. The check excludes unsaved changes and writes nothing.
+
+- **Matched** means the files agreed at the displayed time. It does not
+  confirm a particular Save or tell you what a running game loaded.
+- **Differed** can mean another map or the menu changed. Your map may still
+  be present.
+- If the **project copy changed or was removed**, open the project list
+  again to review it. Replacing your draft discards unsaved changes.
+- If the check was **unavailable**, try again later.
+
+The result clears when you replace the map, submit a Save, reconnect or
+receive an operation update. For an unresolved Save, use **Check status**
+to look up the original request.
+
 ## UI components and Storybook
 
 The studio's presentational surface is

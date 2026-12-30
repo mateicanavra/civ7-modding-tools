@@ -29,6 +29,7 @@ import { useAutoplay } from "./hooks/useAutoplay";
 import { useBrowserRun } from "./hooks/useBrowserRun";
 import { useConfigAuthoring } from "./hooks/useConfigAuthoring";
 import { useDeckAutofit } from "./hooks/useDeckAutofit";
+import { useInstallationCheck } from "./hooks/useInstallationCheck";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useLiveRuntime } from "./hooks/useLiveRuntime";
 import { useRunInGame } from "./hooks/useRunInGame";
@@ -167,6 +168,9 @@ export function StudioShell(props: StudioShellProps) {
 
   const browserRunning = browserRunner.state.running;
 
+  const { installationCheck, clearInstallationCheck, onInstallationContext } =
+    useInstallationCheck();
+
   // The displayed operation may differ from the save this draft is waiting for.
   const {
     reconcileSaveDeploy,
@@ -181,6 +185,7 @@ export function StudioShell(props: StudioShellProps) {
     handleSaveToCurrent,
   } = useSaveDeploy({
     enabled: hasLocalApi,
+    onSaveStart: clearInstallationCheck,
     getDocument: useAuthoringStore.getState,
     saveDeployOperation,
     setPendingSaveId,
@@ -355,6 +360,7 @@ export function StudioShell(props: StudioShellProps) {
   useStudioEvents({
     enabled: hasLocalApi,
     onDaemonReady: recoverSetupData,
+    onInstallationContext,
     invalidateProjectMaps,
     currentRunInGameOperation: runInGameOperation,
     setRunInGameOperation,
@@ -481,6 +487,16 @@ export function StudioShell(props: StudioShellProps) {
       onConfigChange={setPipelineConfig}
       recipeOptions={recipeOptions}
       mapPicker={{ ...mapPicker, allowProjectMaps: hasLocalApi }}
+      installationCheck={
+        hasLocalApi &&
+        !saveAsOnly &&
+        !saveReview &&
+        !checkSaveStatus &&
+        !saveDeployRunning &&
+        !runInGameRunning
+          ? installationCheck
+          : undefined
+      }
       selectedStep={selectedStageId}
       recipeId={canonicalConfig.recipe}
       onRecipeChange={selectRecipe}

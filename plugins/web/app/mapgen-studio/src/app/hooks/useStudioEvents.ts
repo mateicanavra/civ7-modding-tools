@@ -152,6 +152,7 @@ export function useStudioEvents(
   args: StudioOperationAdoptionTargets & {
     enabled: boolean;
     onDaemonReady?(daemon: StudioDaemonIdentity): void;
+    onInstallationContext?(daemon: StudioDaemonIdentity | null): void;
     invalidateProjectMaps?(): void;
     reconcileSaveDeploy?(current: StudioOperationsCurrent | null): void;
     currentRunInGameOperation?: RunInGameOperationStatus | null;
@@ -162,6 +163,7 @@ export function useStudioEvents(
   const {
     enabled,
     onDaemonReady,
+    onInstallationContext,
     invalidateProjectMaps,
     reconcileSaveDeploy,
     currentRunInGameOperation,
@@ -184,9 +186,12 @@ export function useStudioEvents(
       signal,
       open: () => {
         identity = undefined;
+        onInstallationContext?.(null);
         return orpcClient.studio.eventsWatch({}, { signal });
       },
       receive: async (event) => {
+        // Operation events do not identify the writer. Invalidate before awaiting current.
+        onInstallationContext?.(null);
         if (event.type === "hello") {
           invalidateProjectMaps?.();
           reconcileSaveDeploy?.(null);
@@ -206,6 +211,7 @@ export function useStudioEvents(
             errors.set("current", message);
           },
           onRecovered(current) {
+            onInstallationContext?.(identityFromStudioOperationsCurrent(current));
             if (event.type === "hello")
               onDaemonReady?.(identityFromStudioOperationsCurrent(current));
             reconcileSaveDeploy?.(current);
@@ -215,6 +221,7 @@ export function useStudioEvents(
         return matched ? "continue" : "reopen";
       },
       onUnexpectedEnd: () => {
+        onInstallationContext?.(null);
         invalidateProjectMaps?.();
         reconcileSaveDeploy?.(null);
         errors.set("stream", STUDIO_EVENT_STREAM_ERROR);
@@ -227,6 +234,7 @@ export function useStudioEvents(
     currentRun,
     markRunInGameToastHandled,
     onDaemonReady,
+    onInstallationContext,
     reconcileSaveDeploy,
     setLocalError,
     invalidateProjectMaps,
