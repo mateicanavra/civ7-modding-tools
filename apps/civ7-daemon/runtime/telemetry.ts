@@ -31,6 +31,7 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
       ],
       "rpc.method": [
         "operations.current",
+        "saveDeploy.checkInstallation",
         "saveDeploy.start",
         "saveDeploy.status",
         "runInGame.start",

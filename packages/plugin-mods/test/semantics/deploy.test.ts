@@ -4,12 +4,19 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { copyDirectoryRecursive } from "@civ7/plugin-files";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { deployMod, listMods, tryAcquireInstallation } from "../../src/index.js";
+import {
+  compareInstalledFiles,
+  deployMod,
+  listMods,
+  observeIdleInstallation,
+  tryAcquireInstallation,
+} from "../../src/index.js";
 
 vi.mock("node:fs", async (original) => {
   const fs = await original<typeof import("node:fs")>();
   return {
     ...fs,
+    mkdirSync: vi.fn(fs.mkdirSync),
     mkdtempSync: vi.fn(fs.mkdtempSync),
     renameSync: vi.fn(fs.renameSync),
     rmSync: vi.fn(fs.rmSync),
@@ -46,6 +53,192 @@ afterEach(() => {
 function install() {
   return deployMod({ inputDir, modsDir, modId });
 }
+
+describe("read-only installation comparison", () => {
+  const files = [
+    { relativePath: "mod.xml", content: "menu" },
+    { relativePath: "maps/a.js", content: "saved" },
+    { relativePath: "maps/b.js", content: new Uint8Array([0, 255]) },
+  ];
+
+  function catalog() {
+    fs.unlinkSync(join(target, "previous"));
+    fs.mkdirSync(join(target, "maps"));
+    for (const file of files) fs.writeFileSync(join(target, file.relativePath), file.content);
+    const { dev, ino } = fs.statSync(modsDir, { bigint: true });
+    const binding = { directory: modsDir, path: fs.realpathSync.native(modsDir), dev, ino };
+    function check(assertFresh: () => undefined = () => undefined) {
+      return compareInstalledFiles(binding, { modId, files, assertFresh });
+    }
+    return { binding, check, sibling: join(target, "maps/b.js") };
+  }
+
+  test("checks all bytes, missing and extra paths, and a restored catalog", () => {
+    const { check, sibling } = catalog();
+    expect(check()).toBe("matches");
+    fs.writeFileSync(sibling, new Uint8Array([0, 254]));
+    expect(check()).toBe("differs");
+    expect(fs.readFileSync(join(target, "maps/a.js"), "utf8")).toBe("saved");
+    fs.writeFileSync(sibling, files[2].content);
+    expect(check()).toBe("matches");
+    const menu = join(target, "mod.xml");
+    fs.renameSync(menu, join(target, "old.xml"));
+    expect(check()).toBe("differs");
+    fs.writeFileSync(menu, "menu");
+    expect(check()).toBe("differs");
+    fs.unlinkSync(sibling);
+    fs.unlinkSync(join(target, "old.xml"));
+    expect(check()).toBe("differs");
+  });
+
+  test("never takes even a transient claim or stages files, including on absence", () => {
+    const { binding, check } = catalog();
+    for (const expected of ["matches", "differs", "unavailable"]) {
+      if (expected === "differs") fs.rmSync(target, { recursive: true });
+      if (expected === "unavailable") fs.rmSync(modsDir, { recursive: true });
+      vi.clearAllMocks();
+      if (expected === "unavailable") expect(() => observeIdleInstallation(binding)).toThrow();
+      else observeIdleInstallation(binding)();
+      expect(check()).toBe(expected);
+      for (const write of [
+        fs.mkdirSync,
+        fs.mkdtempSync,
+        fs.renameSync,
+        fs.writeFileSync,
+        fs.rmSync,
+      ]) {
+        expect(write).not.toHaveBeenCalled();
+      }
+    }
+    expect(fs.existsSync(modsDir)).toBe(false);
+  });
+
+  test("refuses the physical installation's existing lock without disturbing it", () => {
+    const { binding, check } = catalog();
+    const alias = join(root, "alias");
+    fs.symlinkSync(modsDir, alias, "dir");
+    const recheck = observeIdleInstallation(binding);
+    const claim = tryAcquireInstallation(alias);
+    if (!claim) throw new Error("Expected a claim.");
+    const fresh = vi.fn(() => undefined);
+    expect(() => observeIdleInstallation(binding)).toThrow();
+    expect(recheck).toThrow();
+    expect(check(fresh)).toBe("unavailable");
+    expect(fresh).not.toHaveBeenCalled();
+    claim.assertOwned();
+    claim.release();
+    observeIdleInstallation(binding)();
+    expect(check()).toBe("matches");
+  });
+
+  test("rejects a provisional read even after the writer rolled back and released", async () => {
+    const { binding, check } = catalog();
+    const source = join(inputDir, "mod.xml");
+    const recheck = observeIdleInstallation(binding);
+    const owner = acquire();
+    try {
+      fs.writeFileSync(source, "provisional");
+      expect(await fs.promises.readFile(source, "utf8")).toBe("provisional");
+      fs.writeFileSync(source, "payload");
+    } finally {
+      owner.release();
+    }
+    expect(fs.readFileSync(source, "utf8")).toBe("payload");
+    expect(check()).toBe("matches");
+    observeIdleInstallation(binding)();
+    expect(recheck).toThrow(/changed/);
+  });
+
+  test("retains the Mods revision as well as the claim parent's revision", () => {
+    const { binding } = catalog();
+    const recheck = observeIdleInstallation(binding);
+    fs.mkdirSync(join(modsDir, "other-mod"));
+    expect(recheck).toThrow(/changed/);
+  });
+
+  test.each(["symlink", "hardlink", "directory", "target"])(
+    "rejects a %s even with matching content",
+    (kind) => {
+      const { check, sibling } = catalog();
+      const original =
+        kind === "target" ? target : kind === "directory" ? dirname(sibling) : sibling;
+      const other = join(root, "moved");
+      fs.renameSync(original, other);
+      if (kind === "hardlink") fs.linkSync(other, original);
+      else fs.symlinkSync(other, original, original === sibling ? "file" : "dir");
+      expect(check()).toBe("unavailable");
+    }
+  );
+
+  test("a replacement at the same Mods path cannot inherit its predecessor's binding", () => {
+    const { binding, check } = catalog();
+    fs.renameSync(modsDir, join(root, "old"));
+    fs.mkdirSync(modsDir);
+    expect(() => observeIdleInstallation(binding)).toThrow();
+    expect(check()).toBe("unavailable");
+  });
+
+  test("checks the bound alias again after source revalidation", () => {
+    const { binding, check } = catalog();
+    const alias = join(root, "alias");
+    fs.symlinkSync(modsDir, alias, "dir");
+    binding.directory = alias;
+    const recheck = observeIdleInstallation(binding);
+    recheck();
+    expect(check()).toBe("matches");
+    expect(
+      check(() => {
+        fs.unlinkSync(alias);
+        fs.symlinkSync(inputDir, alias, "dir");
+        return undefined;
+      })
+    ).toBe("unavailable");
+    expect(recheck).toThrow();
+    expect(() => observeIdleInstallation(binding)).toThrow();
+  });
+
+  test("observes a claim that appears during the source check", () => {
+    const { check } = catalog();
+    let owner: ReturnType<typeof acquire> | undefined;
+    expect(
+      check(() => {
+        owner = acquire();
+        return undefined;
+      })
+    ).toBe("unavailable");
+    if (!owner) throw new Error("Expected a competing claim.");
+    owner.assertOwned();
+    owner.release();
+  });
+
+  test("refuses changes to a sibling after the first inventory", () => {
+    const { check, sibling } = catalog();
+    expect(
+      check(() => {
+        fs.writeFileSync(sibling, new Uint8Array([1, 255]));
+        return undefined;
+      })
+    ).toBe("unavailable");
+    expect(check()).toBe("differs");
+  });
+
+  test.each([true, false])("revalidates before answering even when matches is %s", (matches) => {
+    const { check, sibling } = catalog();
+    if (!matches) fs.unlinkSync(sibling);
+    const stale = vi.fn(() => {
+      throw new Error("stale catalog");
+    });
+    expect(check(stale)).toBe("unavailable");
+    expect(stale.mock.calls).toEqual([[]]);
+    const replace = vi.fn(() => {
+      fs.renameSync(target, join(root, "old"));
+      fs.cpSync(join(root, "old"), target, { recursive: true });
+      return undefined;
+    });
+    expect(check(replace)).toBe("unavailable");
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+});
 
 function expectPrevious() {
   expect(fs.readdirSync(target)).toEqual(["previous"]);

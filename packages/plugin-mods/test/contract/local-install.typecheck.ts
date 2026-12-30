@@ -1,9 +1,11 @@
 import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import {
+  compareInstalledFiles,
   type DeployResult,
   deployMod,
   type Installation,
   listMods,
+  observeIdleInstallation,
   resolveModsDir,
   tryAcquireInstallation,
 } from "@civ7/plugin-mods";
@@ -12,6 +14,22 @@ declare const inputDir: string;
 declare const home: string;
 declare const files: GeneratedFilePlan["files"];
 const { modsDir } = resolveModsDir({ platform: "darwin", home });
+declare const selected: { directory: string; path: string; dev: bigint; ino: bigint };
+const recheck: () => void = observeIdleInstallation(selected);
+recheck();
+// @ts-expect-error The guard also needs the original physical identity.
+observeIdleInstallation({ directory: modsDir, path: modsDir });
+const observation: "matches" | "differs" | "unavailable" = compareInstalledFiles(selected, {
+  modId: "example",
+  files,
+  assertFresh: () => undefined,
+});
+// @ts-expect-error A path alone cannot identify the installation.
+compareInstalledFiles(modsDir, { modId: "example", files, assertFresh: () => undefined });
+// @ts-expect-error A comparison must revalidate its source.
+compareInstalledFiles(selected, { modId: "example", files });
+// @ts-expect-error No outstanding source read can authorize the answer.
+compareInstalledFiles(selected, { modId: "example", files, assertFresh: async () => undefined });
 const names: string[] = listMods(modsDir);
 const result: DeployResult = deployMod({ inputDir, modId: "example", modsDir });
 const installed: string = result.targetDir;

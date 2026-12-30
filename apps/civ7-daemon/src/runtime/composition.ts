@@ -7,7 +7,7 @@ import { makePlay } from "@civ7/play/client";
 import { civ7Tuner } from "@civ7/tuner/runtime";
 import { daemonApp } from "../../civ7-daemon.app.js";
 import { createHostReads } from "./adapters/host-reads.js";
-import { createMapRealization } from "./adapters/map-realization.js";
+import { createInstallationCheck, createMapRealization } from "./adapters/map-realization.js";
 import { assertNoPriorOperations, createOperationRecords } from "./adapters/operation-records.js";
 import { createTargetOwnership, selectInstallation } from "./adapters/target-ownership.js";
 import type { DaemonConfig } from "./config.js";
@@ -53,6 +53,7 @@ export async function composeDaemon(config: DaemonConfig) {
       source: repoRoot,
     },
     allowedActors: [actor],
+    checkInstallation: createInstallationCheck(repoRoot, mods),
     ownership: createTargetOwnership(config.coordinationRoot, mods, (installation) =>
       createMapRealization({
         repoRoot,

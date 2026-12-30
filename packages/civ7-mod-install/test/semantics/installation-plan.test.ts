@@ -10,6 +10,8 @@ describe("mod installation evidence", () => {
     const mutable = { ...xml };
     const plan = planModInstallation({ ...input, files: [mutable, art] });
     mutable.sha256 = art.sha256;
+    expect(plan.matches([mutable, art])).toBe(false);
+    expect(plan.matches([art, xml])).toBe(true);
     expect(plan.modId).toBe(input.modId);
     expect(() => plan.verifyStaged([mutable, art])).toThrow(/expected files/);
     expect(plan.verifyStaged([art, xml])).toEqual({ modId: input.modId, filesCopied: 2 });
@@ -21,10 +23,10 @@ describe("mod installation evidence", () => {
       [],
       [art],
       [art, xml, { ...art, path: "old" }],
-      [art, art],
       [xml, { ...art, path: "icons/Tile 01.dds" }],
       [xml, { ...art, sha256: xml.sha256 }],
     ]) {
+      expect(plan.matches(files)).toBe(false);
       expect(() => plan.verifyStaged(files)).toThrow();
     }
   });
@@ -33,6 +35,7 @@ describe("mod installation evidence", () => {
     const plan = planModInstallation(input);
     for (const files of [
       [xml, xml],
+      [art, art],
       [{ ...xml, sha256: "bad" }],
       [xml, { ...xml, path: "xml" }],
       [{ ...xml, path: "xml" }, xml],
@@ -41,6 +44,7 @@ describe("mod installation evidence", () => {
       ]),
     ]) {
       expect(() => planModInstallation({ ...input, files })).toThrow();
+      expect(() => plan.matches(files)).toThrow();
       expect(() => plan.verifyStaged(files)).toThrow();
     }
   });

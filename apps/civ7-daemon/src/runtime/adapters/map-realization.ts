@@ -2,11 +2,16 @@ import { createHash } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import { isAbsolute, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import type { OperationsAdapters } from "@civ7/operations/client";
 import {
   applyGeneratedFilePlan,
   type GeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
-import type { Installation } from "@civ7/plugin-mods";
+import {
+  compareInstalledFiles,
+  type Installation,
+  observeIdleInstallation,
+} from "@civ7/plugin-mods";
 import {
   type RunCorrelation,
   runCorrelationForManifest,
@@ -33,8 +38,9 @@ import {
   createSwooperMapConfigSource,
   mapConfigDirectory,
   readDeploymentCatalog,
+  readProjectCatalog,
 } from "./swooper-map-config-source.js";
-import type { MapRealization } from "./target-ownership.js";
+import type { MapRealization, selectInstallation } from "./target-ownership.js";
 
 type Options = Readonly<{
   repoRoot: string;
@@ -91,6 +97,30 @@ async function verifiedTree(
   )
     throw new Error("The map script does not identify the admitted request.");
   return { ...tree, script: tree.script };
+}
+
+/** Inspect the same stable catalog as Save without constructing a writer. */
+export function createInstallationCheck(
+  repoRoot: string,
+  mods: ReturnType<typeof selectInstallation>
+): OperationsAdapters["checkInstallation"] {
+  if (!mods) return null;
+  const directory = mapConfigDirectory(repoRoot);
+  return async ({ configId, digest }) => {
+    // A different daemon may still roll back its provisional project copy.
+    const assertIdle = observeIdleInstallation(mods);
+    const catalog = await readProjectCatalog(directory, configId, digest);
+    assertIdle();
+    if (!catalog) return "source-changed";
+    const { files } = buildSwooperCatalogModFilePlan({ configs: catalog.configs });
+    const result = compareInstalledFiles(mods, {
+      modId: SWOOPER_PHYSICS_MOD_ID,
+      files,
+      assertFresh: catalog.assertFresh,
+    });
+    assertIdle();
+    return result;
+  };
 }
 
 /** Bind the installation and all paths once. No request can select its repository or installation. */

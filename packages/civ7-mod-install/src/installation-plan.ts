@@ -13,6 +13,8 @@ export interface VerifiedModTree {
 
 export interface ModInstallationPlan {
   readonly modId: string;
+  /** Invalid evidence throws. A complete, well-formed inventory can differ. */
+  readonly matches: (files: readonly ModFile[]) => boolean;
   readonly verifyStaged: (staged: readonly ModFile[]) => VerifiedModTree;
 }
 
@@ -39,18 +41,23 @@ export function planModInstallation(input: {
   }
   const expected = indexFiles(files);
   if (!expected.size) throw new Error("Cannot install an empty mod.");
+  function mismatch(files: readonly ModFile[]) {
+    const actual = indexFiles(files);
+    if (actual.size !== expected.size) return "The copied mod does not match the expected files.";
+    for (const [path, digest] of expected) {
+      if (actual.get(path) !== digest) {
+        return `The copied mod does not match the expected files: ${path}`;
+      }
+    }
+    return undefined;
+  }
   return Object.freeze({
     modId,
+    matches: (files: readonly ModFile[]) => mismatch(files) === undefined,
     verifyStaged(staged: readonly ModFile[]) {
-      const actual = indexFiles(staged);
-      if (actual.size !== expected.size)
-        throw new Error("The copied mod does not match the expected files.");
-      for (const [path, digest] of expected) {
-        if (actual.get(path) !== digest) {
-          throw new Error(`The copied mod does not match the expected files: ${path}`);
-        }
-      }
-      return { modId, filesCopied: actual.size };
+      const error = mismatch(staged);
+      if (error) throw new Error(error);
+      return { modId, filesCopied: expected.size };
     },
   });
 }

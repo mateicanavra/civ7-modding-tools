@@ -60,6 +60,14 @@ export interface RecipePanelProps {
   /** Available recipe options */
   recipeOptions: ReadonlyArray<SelectOption>;
   mapPicker: MapPickerProps;
+  /** A point-in-time read of the saved project, independent of Save receipts. */
+  installationCheck?: {
+    name: string;
+    id: string;
+    pending: boolean;
+    message?: string;
+    onCheck(): void;
+  };
   /** Currently selected step (for focus mode) */
   selectedStep: string;
   /** Active recipe identity */
@@ -114,6 +122,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   onConfigChange,
   recipeOptions,
   mapPicker,
+  installationCheck,
   selectedStep,
   recipeId,
   onRecipeChange,
@@ -301,6 +310,41 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
               </span>
               <MapPicker {...mapPicker} />
             </div>
+            {installationCheck && (
+              <section aria-label="Installation check" className="space-y-1 text-data">
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={installationCheck.pending}
+                    onClick={installationCheck.onCheck}
+                  >
+                    Check installation
+                  </Button>
+                  <span className="text-muted-foreground">Saved copy only</span>
+                </div>
+                <div
+                  role="status"
+                  className="max-h-[22dvh] overflow-y-auto [overflow-wrap:anywhere]"
+                >
+                  {(installationCheck.pending || installationCheck.message) && (
+                    <>
+                      <p className="font-medium">
+                        {installationCheck.name} ({installationCheck.id})
+                      </p>
+                      <p>
+                        {installationCheck.pending
+                          ? "Checking installation…"
+                          : installationCheck.message}
+                      </p>
+                      <p className="text-muted-foreground">
+                        Full catalog including the menu and other maps. Unsaved edits excluded.
+                      </p>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
           </div>
         )}
 

@@ -99,6 +99,22 @@ export const RecipeAndConfig: Story = {
   ),
 };
 
+/** The saved project can differ from the draft and from installed files. */
+export const InstallationCheck: Story = {
+  ...RecipeAndConfig,
+  args: {
+    ...base,
+    recipeCollapsed: false,
+    configCollapsed: false,
+    installationCheck: {
+      ...base.mapPicker.draft,
+      pending: false,
+      message: "The installed files differed from the catalog. Checked Dec 29, 2026, 10:30:00 PM.",
+      onCheck: noop,
+    },
+  },
+};
+
 /** A receipt belongs to the submitted map, not the restored editor. */
 export const PreviousSave: Story = {
   ...RecipeAndConfig,

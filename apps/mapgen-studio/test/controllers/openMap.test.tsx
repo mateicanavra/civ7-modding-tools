@@ -14,6 +14,7 @@ const fetchRpc = vi.hoisted(() => {
 });
 
 import { useConfigAuthoring } from "@/app/hooks/useConfigAuthoring";
+import { useInstallationCheck } from "@/app/hooks/useInstallationCheck";
 import { saveStudioAuthoringState } from "@/features/studioState/persistence";
 import { getRecipeArtifacts } from "@/recipes/catalog";
 import { useAuthoringStore } from "@/stores/authoringStore";
@@ -69,6 +70,90 @@ function Panel() {
 }
 
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+const issuer = { serverInstanceId: "studio", serverStartedAt: "2026-12-01T11:00:00Z" };
+const observedAt = "2026-12-01T11:02:00Z";
+const observation = (result: string, daemon = issuer) =>
+  Response.json({ json: { ...daemon, observedAt, result } });
+
+it("checks only the saved envelope and leaves edits, Save and the game alone", async () => {
+  const { result } = renderHook(useInstallationCheck);
+  act(() => result.current.onInstallationContext(issuer));
+  expect(result.current.installationCheck).toBeUndefined();
+  act(() => initial.installCanonicalConfig(local, local));
+  act(() => initial.setCanonicalConfig({ ...local, name: "Edited", config: bundled.config }));
+  const before = useAuthoringStore.getState();
+  expect(fetchRpc).not.toHaveBeenCalled();
+  for (const [outcome, text] of [
+    ["matches", "matched the saved catalog"],
+    ["differs", "differed from the saved catalog"],
+    ["source-changed", "Reopen project maps"],
+    ["unavailable", "check unavailable"],
+  ] as const) {
+    fetchRpc.mockResolvedValueOnce(observation(outcome));
+    await act(async () => result.current.installationCheck!.onCheck());
+    expect(result.current.installationCheck?.name).toBe(local.name);
+    expect(result.current.installationCheck?.message).toContain(text);
+    expect(result.current.installationCheck?.message).toContain(
+      new Date(observedAt).toLocaleString()
+    );
+  }
+  fetchRpc.mockRejectedValueOnce(new Error("private transport details"));
+  await act(async () => result.current.installationCheck!.onCheck());
+  expect(result.current.installationCheck?.message).toBe(
+    "Installation check unavailable. Try again later."
+  );
+  expect(useAuthoringStore.getState()).toBe(before);
+  expect(fetchRpc).toHaveBeenCalledTimes(5);
+  for (const [request] of fetchRpc.mock.calls) {
+    expect(new URL(request.url).pathname).toBe("/rpc/saveDeploy/checkInstallation");
+    expect((await request.json()).json).toEqual({
+      configId: local.id,
+      digest: canonicalValueDigest(local),
+    });
+  }
+  act(() => initial.installCanonicalConfig(local));
+  expect(result.current.installationCheck).toBeUndefined();
+});
+
+it.each(["reopen", "baseline", "write", "reconnect", "instance", "started"])(
+  "drops a delayed match after %s, even with an identical map ID and digest",
+  async (change) => {
+    initial.installCanonicalConfig(local, local);
+    const { result } = renderHook(useInstallationCheck);
+    expect(result.current.installationCheck).toBeUndefined();
+    act(() => result.current.onInstallationContext(issuer));
+    let release!: (response: Response) => void;
+    fetchRpc.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        release = resolve;
+      })
+    );
+    let done: Promise<void> | undefined;
+    await act(async () => {
+      done = result.current.installationCheck!.onCheck();
+    });
+    expect(result.current.installationCheck?.pending).toBe(true);
+    const responder = { ...issuer };
+    act(() => {
+      if (change === "reopen") initial.installCanonicalConfig(local, local);
+      if (change === "baseline") initial.adoptSavedBaseline(local);
+      if (change === "write") result.current.clearInstallationCheck();
+      if (change === "reconnect") {
+        result.current.onInstallationContext(null);
+        result.current.onInstallationContext(issuer);
+      }
+      if (change === "instance") responder.serverInstanceId = "other";
+      if (change === "started") responder.serverStartedAt = observedAt;
+    });
+    await act(async () => {
+      release(observation("matches", responder));
+      await done;
+    });
+    expect(result.current.installationCheck).toMatchObject({ pending: false, message: undefined });
+    expect(fetchRpc).toHaveBeenCalledOnce();
+  }
+);
 
 it("opens only the confirmed source, then the same-ID bundled map without another read", async () => {
   initial.setSeed("419");

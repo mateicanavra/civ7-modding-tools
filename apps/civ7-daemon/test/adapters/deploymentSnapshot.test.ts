@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
-import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
+import type * as GeneratedFiles from "@civ7/plugin-files/generated-file-plan";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import {
   buildStudioRunGenerationManifest,
@@ -32,7 +32,19 @@ import { createMapRealization } from "../../src/runtime/adapters/map-realization
 import { createFreshLogReader } from "../../src/runtime/adapters/maps/fresh-log-files.js";
 import { studioRunWorkspacePaths } from "../../src/runtime/adapters/studio-run-files.js";
 
-vi.mock("@civ7/plugin-files/generated-file-plan", { spy: true });
+// A timed-out generation can finish while another fixture is writing its own output.
+const driftByOutput = new Map<string, () => Promise<void>>();
+
+vi.mock("@civ7/plugin-files/generated-file-plan", async (importOriginal) => {
+  const actual = await importOriginal<typeof GeneratedFiles>();
+  return {
+    ...actual,
+    async applyGeneratedFilePlan(plan, options) {
+      await actual.applyGeneratedFilePlan(plan, options);
+      await driftByOutput.get(options.outputRoot)?.();
+    },
+  } satisfies typeof GeneratedFiles;
+});
 
 describe("Run in Game deployment snapshot", () => {
   it("reserves a single manifest before the first write yields", async () => {
@@ -66,13 +78,13 @@ describe("Run in Game deployment snapshot", () => {
     "refuses drift before the first output snapshot: %s",
     async (drift) => {
       const f = await generationFixture();
-      const actual = await vi.importActual<typeof import("@civ7/plugin-files/generated-file-plan")>(
-        "@civ7/plugin-files/generated-file-plan"
-      );
-      vi.mocked(applyGeneratedFilePlan).mockImplementationOnce(async (plan, options) => {
-        await actual.applyGeneratedFilePlan(plan, options);
-        const script = join(options.outputRoot, STUDIO_RUN_MAP_SCRIPT_PATH);
-        const xml = join(options.outputRoot, "config/config.xml");
+      let injections = 0;
+      onTestFinished(() => {
+        driftByOutput.delete(f.generatedModRoot);
+      });
+      driftByOutput.set(f.generatedModRoot, async () => {
+        const script = join(f.generatedModRoot, STUDIO_RUN_MAP_SCRIPT_PATH);
+        const xml = join(f.generatedModRoot, "config/config.xml");
         if (drift === "wrong body") {
           const lines = (await readFile(script, "utf8")).split("\n", 2);
           await writeFile(script, lines.join("\n") + "\nexport default {};\n");
@@ -80,11 +92,13 @@ describe("Run in Game deployment snapshot", () => {
           const source = await readFile(xml, "utf8");
           await writeFile(xml, source.replace(STUDIO_RUN_MAP_SCRIPT_PATH, "maps/wrong.js"));
         } else if (drift === "partial") await rm(xml);
-        else if (drift === "extra") await writeFile(join(options.outputRoot, "extra"), "extra");
+        else if (drift === "extra") await writeFile(join(f.generatedModRoot, "extra"), "extra");
         else if (drift === "manifest") await appendFile(f.path, " ");
         else f.abort.abort();
+        injections++;
       });
       await expect(f.generateMod()).rejects.toThrow();
+      expect(injections, `completed drift injection: ${drift}`).toBe(1);
       await expect(
         readFile(join(f.generatedModRoot, STUDIO_RUN_MAP_SCRIPT_PATH))
       ).rejects.toMatchObject({ code: "ENOENT" });

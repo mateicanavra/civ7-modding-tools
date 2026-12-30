@@ -58,8 +58,16 @@ export async function verifyLocalTrace(
       receiverStatus = status;
       const start = batches.length;
       const daemon = await startDaemon({ ...config, tracePort });
-      const state = await connect(daemon.origin)
-        .operations.current({})
+      const client = connect(daemon.origin);
+      const copy = { configId: "absent-trace-map", digest: "a".repeat(64) };
+      const state = await client.operations
+        .current({})
+        .then(async (current) => {
+          const check = await client.saveDeploy.checkInstallation(copy);
+          assert.equal(check.result, "source-changed");
+          assert.equal(check.serverInstanceId, current.serverInstanceId);
+          return current;
+        })
         .finally(() => stopWithDeadline(daemon.stop));
       instances.add(state.serverInstanceId);
       const received = batches.slice(start);
@@ -78,15 +86,37 @@ export async function verifyLocalTrace(
         );
       }
       const spans = groups.flatMap((group) => group.scopeSpans.flatMap((scope) => scope.spans));
-      const server = spans.find((span) => span.name === "server.operation");
-      const service = spans.find((span) => span.name === "service.operation");
-      assert(server && service && server.traceId && server.traceId === service.traceId);
-      for (const span of [server, service])
-        assert.deepEqual(span.attributes, [
-          { key: "rpc.method", value: { stringValue: "operations.current" } },
-        ]);
+      // Habitat also exports generic handler and procedure spans. Check the real
+      // server/service boundaries separately and limit attributes across the trace.
+      const operations = spans.filter(
+        ({ name }) => name === "server.operation" || name === "service.operation"
+      );
+      assert.equal(operations.length, 4);
+      for (const span of spans) {
+        assert(!["controller.exchange", "tuner.begin", "tuner.take"].includes(span.name));
+        for (const { key, value } of span.attributes) {
+          assert.equal(key, "rpc.method");
+          assert(
+            ["operations.current", "saveDeploy.checkInstallation"].includes(value.stringValue)
+          );
+        }
+      }
+      for (const method of ["operations.current", "saveDeploy.checkInstallation"]) {
+        const matching = operations.filter((span) =>
+          span.attributes.some(
+            ({ key, value }) => key === "rpc.method" && value.stringValue === method
+          )
+        );
+        const server = matching.find((span) => span.name === "server.operation");
+        const service = matching.find((span) => span.name === "service.operation");
+        assert(server && service && server.traceId && server.traceId === service.traceId);
+        for (const span of [server, service])
+          assert.deepEqual(span.attributes, [
+            { key: "rpc.method", value: { stringValue: method } },
+          ]);
+      }
       const exported = JSON.stringify(received);
-      for (const secret of [config.token, config.repoRoot, requestId])
+      for (const secret of [config.token, config.repoRoot, requestId, copy.configId, copy.digest])
         assert(!exported.includes(secret));
     }
     assert.equal(instances.size, 2);

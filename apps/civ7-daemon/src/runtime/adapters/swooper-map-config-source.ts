@@ -126,6 +126,34 @@ export async function readDeploymentCatalog(
   };
 }
 
+/** Check the opening digest against validated data. Only a stable change can
+ * invalidate that copy. Read or validation failures leave the answer unknown. */
+export async function readProjectCatalog(directory: string, configId: string, digest: string) {
+  const fileName = fileNameForConfigId(configId);
+  const path = join(directory, fileName);
+  await checkDirectory(directory);
+  if (!lstatSync(path, { throwIfNoEntry: false })) {
+    // A lost source directory is not evidence that this one map was removed.
+    await checkDirectory(directory);
+    if (!lstatSync(directory).isDirectory() || lstatSync(path, { throwIfNoEntry: false }))
+      throw new Error("Unstable project directory.");
+    return null;
+  }
+  const source = await readSource(path);
+  const { canonicalConfig } = validateCanonicalMapConfig({ fileName, raw: parseSource(source) });
+  if (canonicalValueDigest(canonicalConfig) !== digest) {
+    assertCurrent(path, source);
+    return null;
+  }
+  // Save protects the exact file bytes, including insignificant JSON formatting.
+  const catalog = await readDeploymentCatalog(directory, {
+    configId,
+    sourceSha256: createHash("sha256").update(source.bytes).digest("hex"),
+  });
+  assertCurrent(path, source);
+  return catalog;
+}
+
 /** Admit every candidate by its filename and content. Never substitute bundled maps. */
 export async function readMapConfigs(directory: string) {
   await checkDirectory(directory);

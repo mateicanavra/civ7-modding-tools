@@ -8,6 +8,8 @@ import type { RunInGameExactAuthorshipEvidence } from "@civ7/studio-run-workspac
 import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
 import type { RunInGameMaterializationStatus } from "@civ7/studio-run-workspace/materialization-evidence";
 
+import type { InstallationCheck, InstallationObservation } from "../dto/index.js";
+
 // The daemon selects these opaque identities. Source scopes map recovery only.
 // Switching source never grants another writer on the same installation or game.
 type Target = Readonly<{ game: string; installation?: string; source?: string }>;
@@ -119,6 +121,10 @@ export type OperationsAdapters = Readonly<{
   /** Register once during service construction with the selected host's stop hook. */
   onShutdown?(drain: () => Promise<void>): void;
   ownership: TargetOwnership;
+  // Bound independently of the writer lease. Null when no installation was selected.
+  checkInstallation:
+    | ((copy: InstallationCheck) => Promise<InstallationObservation["result"]>)
+    | null;
   records: OperationRecords;
   // Null until the host has qualified shell control and loaded-game observations.
   observation: RunObservation | null;

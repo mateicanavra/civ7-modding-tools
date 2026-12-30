@@ -4,6 +4,7 @@ import {
   ErrorBanner,
   ExplorePanel,
   GameConsole,
+  LAYOUT,
   LeftDock,
   MapConfigSaveDialog,
   PipelineStage,
@@ -29,6 +30,7 @@ import { useAutoplay } from "./hooks/useAutoplay";
 import { useBrowserRun } from "./hooks/useBrowserRun";
 import { useConfigAuthoring } from "./hooks/useConfigAuthoring";
 import { useDeckAutofit } from "./hooks/useDeckAutofit";
+import { useInstallationCheck } from "./hooks/useInstallationCheck";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useLiveRuntime } from "./hooks/useLiveRuntime";
 import { useRunInGame } from "./hooks/useRunInGame";
@@ -167,6 +169,9 @@ export function StudioShell(props: StudioShellProps) {
 
   const browserRunning = browserRunner.state.running;
 
+  const { installationCheck, clearInstallationCheck, onInstallationContext } =
+    useInstallationCheck();
+
   // The displayed operation may differ from the save this draft is waiting for.
   const {
     reconcileSaveDeploy,
@@ -181,6 +186,7 @@ export function StudioShell(props: StudioShellProps) {
     handleSaveToCurrent,
   } = useSaveDeploy({
     enabled: hasLocalApi,
+    onSaveStart: clearInstallationCheck,
     getDocument: useAuthoringStore.getState,
     saveDeployOperation,
     setPendingSaveId,
@@ -355,6 +361,7 @@ export function StudioShell(props: StudioShellProps) {
   useStudioEvents({
     enabled: hasLocalApi,
     onDaemonReady: recoverSetupData,
+    onInstallationContext,
     invalidateProjectMaps,
     currentRunInGameOperation: runInGameOperation,
     setRunInGameOperation,
@@ -481,6 +488,16 @@ export function StudioShell(props: StudioShellProps) {
       onConfigChange={setPipelineConfig}
       recipeOptions={recipeOptions}
       mapPicker={{ ...mapPicker, allowProjectMaps: hasLocalApi }}
+      installationCheck={
+        hasLocalApi &&
+        !saveAsOnly &&
+        !saveReview &&
+        !checkSaveStatus &&
+        !saveDeployRunning &&
+        !runInGameRunning
+          ? installationCheck
+          : undefined
+      }
       selectedStep={selectedStageId}
       recipeId={canonicalConfig.recipe}
       onRecipeChange={selectRecipe}
@@ -678,18 +695,29 @@ export function StudioShell(props: StudioShellProps) {
         </RightDock>
       ) : null}
 
-      {/* Keep both tabs reachable while a connection or generation error is visible. */}
+      {/* On narrow screens, center in the gap between unequal docks. Reserve the
+          same gap on Pipeline so the tabs stay put when Explore disappears. */}
       <div
-        className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-2"
-        style={{ top: panelTop }}
+        className="@container pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-2"
+        style={{
+          top: panelTop,
+          ...(viewportSize.width < 900 && {
+            left: LAYOUT.SPACING + LAYOUT.PANEL_WIDTH,
+            right: LAYOUT.SPACING + LAYOUT.EXPLORE_PANEL_WIDTH,
+          }),
+        }}
       >
         <StageViewTabs
           value={stageView}
           onValueChange={setStageView}
           top={0}
-          className="pointer-events-auto static translate-x-0"
+          className="pointer-events-auto static translate-x-0 @max-[10rem]:[&_span]:sr-only"
         />
-        <ErrorBanner message={error} top={0} className="pointer-events-auto static translate-x-0" />
+        <ErrorBanner
+          message={error}
+          top={0}
+          className="pointer-events-auto static translate-x-0 wrap-anywhere"
+        />
       </div>
 
       {header}
