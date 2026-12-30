@@ -82,8 +82,8 @@ Platform ran the cold hook and uncached local CI; Delivery captured the
 files the readers use. The director verified the graph and actual files.
 
 [HAB-252](https://linear.app/mateic/issue/HAB-252) established the Play-to-CLI client
-boundary. The integrated build used v8. Main now uses
-[service v9](habitat-migration-design.md#service-and-caller-contracts)
+boundary. The integrated build used v8. Follow the current
+[service and caller contracts](habitat-migration-design.md#service-and-caller-contracts)
 for Play, Controller and Operations. Test these services through their
 public clients. Keep independent required-policy approval outside the candidate.
 

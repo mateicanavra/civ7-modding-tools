@@ -10,7 +10,7 @@ import { startHistory, uncertain } from "./start-history.js";
 type Mutation = "start" | "configure" | "stop";
 type Scope = {
   actor: string;
-  operations: Context["provided"]["operations"];
+  operations: Context["deps"]["operations"];
   play: Context["deps"]["play"];
 };
 type AutoplayRecord = Extract<Snapshot, { kind: "autoplay" }>;

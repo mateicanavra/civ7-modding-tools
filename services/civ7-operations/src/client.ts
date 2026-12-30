@@ -4,7 +4,7 @@ import { defineService, sealService, serviceDep } from "@habitat-ai/sdk/service"
 import type { RouterContractClient } from "@orpc/contract";
 import { createRouterClient } from "@orpc/server";
 import type { Context } from "./service/base.js";
-import { type Contract, contract } from "./service/contract.js";
+import type { Contract } from "./service/contract.js";
 import { Invocation } from "./service/model/dto/index.js";
 import { Operations } from "./service/model/policy/index.js";
 import type { OperationsAdapters } from "./service/model/ports/index.js";
@@ -19,6 +19,16 @@ export function createClient(
   return createRouterClient(router, options);
 }
 
+// Register the daemon's drain once, before the SDK projects any ready binding.
+function makeProjection(adapters: OperationsAdapters) {
+  const operations = new Operations(adapters);
+  return ({ deps }: { deps: Pick<Context["deps"], "play"> }) => ({
+    deps: { play: deps.play, operations },
+    scope: undefined,
+    config: undefined,
+  });
+}
+
 export function makeCiv7Operations(play: Play, adapters: OperationsAdapters) {
   const definition = defineService({
     id: "civ7-operations",
@@ -26,19 +36,9 @@ export function makeCiv7Operations(play: Play, adapters: OperationsAdapters) {
     deps: { play: serviceDep(play) },
   });
   return sealService(definition, {
-    contract,
-    construct: ({ clients, deps, scope, config }) => {
-      const operations = new Operations(adapters);
-      return {
-        kind: "service.client.construction-bound",
-        serviceId: definition.id,
-        withInvocation: ({ invocation }) =>
-          clients.bind({
-            context: (): Context => ({ deps, scope, config, provided: { operations }, invocation }),
-            createNativeClient: createClient,
-          }),
-      };
-    },
+    view: router,
+    project: makeProjection(adapters),
+    captureInvocation: ({ actor }) => ({ actor }),
   });
 }
 export type Civ7Operations = ReturnType<typeof makeCiv7Operations>;

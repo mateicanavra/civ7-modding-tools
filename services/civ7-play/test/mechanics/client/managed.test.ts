@@ -16,8 +16,8 @@ import {
   sealService,
   serviceDep,
 } from "@habitat-ai/sdk/service";
-import { createRouterClient, os } from "@orpc/server";
-import { Effect } from "effect";
+import { os } from "@orpc/server";
+import { Effect, Exit } from "effect";
 import { Type } from "typebox";
 import {
   type Client,
@@ -67,41 +67,44 @@ const mapInput = { requestId: "grid", bounds };
 const start = { requestId: "start", turns: 1 };
 const turn = { requestId: "turn", expectedTurn: ready.turn };
 
+// Exercise the call even if the client defers resolving the missing procedure.
+function expectOmitted(call: () => Effect.Effect<unknown, unknown>) {
+  return Effect.map(Effect.exit(Effect.suspend(call)), (result) => {
+    expect(Exit.isFailure(result)).toBe(true);
+  });
+}
+
 // Exercise serviceDep without giving the test command a direct autoplay binding.
 function operationsProbe(play: Play) {
   const definition = defineService({ id: "test-operations", deps: { play: serviceDep(play) } });
-  type Deps = ServiceConstructorInput<typeof definition>["deps"];
-  type ProbeContext = Deps & { readonly "effect/context": EffectContext<never> };
+  type ProbeContext = {
+    readonly deps: ServiceConstructorInput<typeof definition>["deps"];
+    readonly "effect/context": EffectContext<never>;
+  };
   const probe = {
     inspect: os.$context<ProbeContext>().effect(function* ({ context }) {
-      const bound = context.play.withInvocation({ invocation: actor });
+      const invocation = structuredClone(actor);
+      const bound = context.deps.play.withInvocation({ invocation });
       expectTypeOf<Paths<typeof bound>>().toEqualTypeOf<(typeof autoplay)[number]>();
+      const settings = { action: "start", settings: start } as const;
+      expect((yield* bound.autoplay.checkSettings(settings)).status).toBe("valid");
       // @ts-expect-error Operations may not send an end turn.
-      expect(() => bound.turn.request(turn)).toThrow(TypeError);
-      const viewer = context.play.withInvocation({ invocation: { ...actor, playerId: 7 } });
+      yield* expectOmitted(() => bound.turn.request(turn));
+      const viewer = context.deps.play.withInvocation({ invocation: { ...actor, playerId: 7 } });
       // @ts-expect-error Operations may not inspect a player's map.
-      expect(() => viewer.map.grid(mapInput)).toThrow(TypeError);
+      yield* expectOmitted(() => viewer.map.grid(mapInput));
       checkPaths(bound, autoplay);
-      const decision = yield* bound.autoplay.checkSettings({
-        action: "start",
-        settings: start,
-      });
-      expect(decision.status).toBe("valid");
+
+      // A later caller cannot change the target or grants of a checked Start.
+      invocation.actor = "other";
+      invocation.target.boot = "B";
+      invocation.permissions.length = 0;
+      const denied = context.deps.play.withInvocation({ invocation });
+      expect((yield* denied.autoplay.checkSettings(settings)).status).toBe("permission-denied");
       return yield* bound.autoplay.start(start);
     }),
   };
-  return sealService(definition, {
-    contract: probe,
-    construct: ({ clients, deps }) => ({
-      kind: "service.client.construction-bound",
-      serviceId: definition.id,
-      withInvocation: () =>
-        clients.bind({
-          context: () => deps,
-          createNativeClient: (options) => createRouterClient(probe, options),
-        }),
-    }),
-  });
+  return sealService(definition, { view: probe });
 }
 
 test("managed reader and autoplay clients expose only their own operations even with working senders", async () => {
@@ -125,10 +128,12 @@ test("managed reader and autoplay clients expose only their own operations even 
       },
       autoplayObserve(call) {
         events.push("autoplay");
+        expect(call.target).toEqual(actor.target);
         return observed(call, state);
       },
       autoplayStart(call) {
         events.push("start");
+        expect(call.target).toEqual(actor.target);
         expect(call.expected).toEqual(inactive);
         const preActivation = { ...inactive, turns: 1, isPaused: false, isPausedOrPending: false };
         state = { ...preActivation, isActive: true };
@@ -182,14 +187,18 @@ test("managed reader and autoplay clients expose only their own operations even 
           }),
       }),
   });
-  function project(controller: Controller) {
-    expect(controller).toBe(connection);
-    events.push("project");
-    return controller;
+  const projections = { reader: 0, autoplay: 0 };
+  function project(view: keyof typeof projections) {
+    return (controller: Controller) => {
+      expect(controller).toBe(connection);
+      projections[view]++;
+      events.push("project");
+      return controller;
+    };
   }
-  const play = makePlay(resource, project);
+  const play = makePlay(resource, project("autoplay"));
   const services = {
-    reader: useService(makePlayReader(resource, project)),
+    reader: useService(makePlayReader(resource, project("reader"))),
     operations: useService(operationsProbe(play)),
   };
   expect(play.serviceId).toBe("civ7-play");
@@ -202,16 +211,22 @@ test("managed reader and autoplay clients expose only their own operations even 
     effect: function* ({ clients }: CommandExecutionContext<object, typeof services>) {
       const empowered = clients.reader.withInvocation({ invocation: actor });
       expectTypeOf<Paths<typeof empowered>>().toEqualTypeOf<(typeof reads)[number]>();
-      // @ts-expect-error A ready player with permission still cannot send through the reader.
-      expect(() => empowered.turn.request(turn)).toThrow(TypeError);
-      // @ts-expect-error The shared operation must go through Operations.
-      expect(() => empowered.autoplay.start(start)).toThrow(TypeError);
-      checkPaths(empowered, reads);
       expect((yield* empowered.turn.check({ requestId: "check" })).available).toBe(true);
-      const denied = clients.reader.withInvocation({ invocation: { ...actor, permissions: [] } });
-      const reader = clients.reader.withInvocation({
-        invocation: { ...actor, playerId: 7, permissions: ["read"] },
-      });
+      // @ts-expect-error A ready player with permission still cannot send through the reader.
+      yield* expectOmitted(() => empowered.turn.request(turn));
+      // @ts-expect-error The shared operation must go through Operations.
+      yield* expectOmitted(() => empowered.autoplay.start(start));
+      checkPaths(empowered, reads);
+
+      const invocation = structuredClone(actor);
+      invocation.playerId = 7;
+      invocation.permissions = ["read"];
+      const reader = clients.reader.withInvocation({ invocation });
+      invocation.actor = "other";
+      invocation.playerId = 0;
+      invocation.target.boot = "B";
+      invocation.permissions.length = 0;
+      const denied = clients.reader.withInvocation({ invocation });
       return {
         denied: yield* denied.map.grid({ requestId: "denied", bounds }),
         grid: yield* reader.map.grid(mapInput),
@@ -285,6 +300,7 @@ test("managed reader and autoplay clients expose only their own operations even 
   } finally {
     await host.stop();
   }
+  expect(projections).toEqual({ reader: 1, autoplay: 1 });
   expect(events).toEqual([
     "acquire",
     "project",

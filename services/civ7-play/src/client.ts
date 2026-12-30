@@ -1,4 +1,4 @@
-import type { RuntimeResource, RuntimeResourceValue } from "@habitat-ai/sdk/runtime/resources";
+import type { RuntimeResource } from "@habitat-ai/sdk/runtime/resources";
 import { RuntimeSchema } from "@habitat-ai/sdk/runtime/schema";
 import { defineService, resourceDep, sealService } from "@habitat-ai/sdk/service";
 import type { RouterContractClient } from "@orpc/contract";
@@ -28,21 +28,18 @@ export function createClient({ deps, invocation }: CreateClientOptions): Client 
   });
 }
 
-// Each private selection is both the managed contract and the native router.
-const autoplayView = {
-  autoplay: {
-    status: router.autoplay.status,
-    checkSettings: router.autoplay.checkSettings,
-    configure: router.autoplay.configure,
-    start: router.autoplay.start,
-    stop: router.autoplay.stop,
-  },
-};
+function captureInvocation(invocation: Invocation): Invocation {
+  return {
+    ...invocation,
+    target: { ...invocation.target },
+    permissions: [...invocation.permissions],
+  };
+}
 
 /** Civ 7 Operations owns admission and supplies the shared Controller. */
-export function makePlay<R extends RuntimeResource>(
-  resource: R,
-  projectController: (ready: RuntimeResourceValue<R>) => Controller
+export function makePlay<Ready>(
+  resource: RuntimeResource<string, Ready>,
+  projectController: (ready: Ready) => Controller
 ) {
   const definition = defineService({
     id: "civ7-play",
@@ -50,43 +47,29 @@ export function makePlay<R extends RuntimeResource>(
     deps: { connection: resourceDep(resource) },
   });
   return sealService(definition, {
-    contract: autoplayView,
-    construct: ({ clients, deps, scope, config }) => {
-      const controller = projectController(deps.connection);
-      return {
-        kind: "service.client.construction-bound",
-        serviceId: definition.id,
-        withInvocation: ({ invocation }) =>
-          clients.bind({
-            context: (): Context => ({
-              deps: { controller },
-              scope,
-              config,
-              invocation,
-              provided: {},
-            }),
-            createNativeClient: (options) => createRouterClient(autoplayView, options),
-          }),
-      };
+    view: {
+      autoplay: {
+        status: router.autoplay.status,
+        checkSettings: router.autoplay.checkSettings,
+        configure: router.autoplay.configure,
+        start: router.autoplay.start,
+        stop: router.autoplay.stop,
+      },
     },
+    project: ({ deps }) => ({
+      deps: { controller: projectController(deps.connection) },
+      scope: undefined,
+      config: undefined,
+    }),
+    captureInvocation,
   });
 }
 export type Play = ReturnType<typeof makePlay>;
 
-const readerView = {
-  attention: { priorities: router.attention.priorities },
-  city: { ready: router.city.ready },
-  map: { grid: router.map.grid, visibility: router.map.visibility },
-  notifications: { current: router.notifications.current },
-  planning: { previewPath: router.planning.previewPath },
-  turn: { check: router.turn.check },
-  unit: { ready: router.unit.ready },
-};
-
 /** Independent player reads use the host's ready Controller. */
-export function makePlayReader<R extends RuntimeResource>(
-  resource: R,
-  projectController: (ready: RuntimeResourceValue<R>) => Controller
+export function makePlayReader<Ready>(
+  resource: RuntimeResource<string, Ready>,
+  projectController: (ready: Ready) => Controller
 ) {
   const definition = defineService({
     id: "civ7-play.reader",
@@ -94,25 +77,21 @@ export function makePlayReader<R extends RuntimeResource>(
     deps: { connection: resourceDep(resource) },
   });
   return sealService(definition, {
-    contract: readerView,
-    construct: ({ clients, deps, scope, config }) => {
-      const controller = projectController(deps.connection);
-      return {
-        kind: "service.client.construction-bound",
-        serviceId: definition.id,
-        withInvocation: ({ invocation }) =>
-          clients.bind({
-            context: (): Context => ({
-              deps: { controller },
-              scope,
-              config,
-              invocation,
-              provided: {},
-            }),
-            createNativeClient: (options) => createRouterClient(readerView, options),
-          }),
-      };
+    view: {
+      attention: { priorities: router.attention.priorities },
+      city: { ready: router.city.ready },
+      map: { grid: router.map.grid, visibility: router.map.visibility },
+      notifications: { current: router.notifications.current },
+      planning: { previewPath: router.planning.previewPath },
+      turn: { check: router.turn.check },
+      unit: { ready: router.unit.ready },
     },
+    project: ({ deps }) => ({
+      deps: { controller: projectController(deps.connection) },
+      scope: undefined,
+      config: undefined,
+    }),
+    captureInvocation,
   });
 }
 export type PlayReader = ReturnType<typeof makePlayReader>;
