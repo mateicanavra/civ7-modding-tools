@@ -7,6 +7,7 @@ import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
+import { verifyInstallationCheck } from "./check-installation.js";
 import { verifyStartingCopy } from "./current-save.js";
 import { verifyMapConfigs } from "./map-configs.js";
 import { settledSave, sharedFixture } from "./shared.js";
@@ -14,6 +15,7 @@ import { expectBusy } from "./sibling.js";
 import { verifyLocalTrace } from "./telemetry.js";
 
 await verifyMapConfigs();
+await verifyInstallationCheck();
 await verifyStartingCopy();
 const f = await sharedFixture();
 const { client, daemon } = f;
@@ -103,6 +105,12 @@ try {
   assert(!event.done && event.value.type === "operation");
   abort.abort();
   await f.verifyHeld(requestId);
+  const busy = await client.saveDeploy.checkInstallation({
+    configId: canonicalConfig.id,
+    digest: startingCopy.digest,
+  });
+  assert.equal(busy.result, "unavailable");
+  assert.equal(f.attempts(), 1);
   const fixed = { ...f.config, port: Number(new URL(daemon.origin).port) };
   await expectBusy(fixed);
   const stop = daemon.stop();
