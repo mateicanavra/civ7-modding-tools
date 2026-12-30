@@ -768,7 +768,7 @@
     {
       "owner": "civ7-workspace",
       "root": ".",
-      "overlay": "b64209adf30bc53dd42172085d5efe20e904d85e3b9f558d8be97745acbd2e0e"
+      "overlay": "9a6095d51aaf1ff1bf785433405defa7fabef0c0286decea9d0f544287e82771"
     },
     {
       "owner": "cli-data",
@@ -1025,7 +1025,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "674f82a17351f69078817d4c53ccad216038cd316bd736ef799d4d7473e1fbfa"
       },
-      "overlay": "ba9f6163fda4d352cfa55c72b518fbbd7d470b7acd8bbcdbf8d5d93e69a4843c"
+      "overlay": "37f2a71da929c26819876ddfa7a8d199217274bace6cf3fde0ab2789a367ffd2"
     },
     {
       "owner": "swooper-physics",
