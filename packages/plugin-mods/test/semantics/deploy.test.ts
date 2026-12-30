@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   compareInstalledFiles,
   deployMod,
-  isInstallationIdle,
   listMods,
+  observeIdleInstallation,
   tryAcquireInstallation,
 } from "../../src/index.js";
 
@@ -97,7 +97,8 @@ describe("read-only installation comparison", () => {
       if (expected === "differs") fs.rmSync(target, { recursive: true });
       if (expected === "unavailable") fs.rmSync(modsDir, { recursive: true });
       vi.clearAllMocks();
-      expect(isInstallationIdle(binding)).toBe(expected !== "unavailable");
+      if (expected === "unavailable") expect(() => observeIdleInstallation(binding)).toThrow();
+      else observeIdleInstallation(binding)();
       expect(check()).toBe(expected);
       for (const write of [
         fs.mkdirSync,
@@ -116,16 +117,43 @@ describe("read-only installation comparison", () => {
     const { binding, check } = catalog();
     const alias = join(root, "alias");
     fs.symlinkSync(modsDir, alias, "dir");
+    const recheck = observeIdleInstallation(binding);
     const claim = tryAcquireInstallation(alias);
     if (!claim) throw new Error("Expected a claim.");
     const fresh = vi.fn(() => undefined);
-    expect(isInstallationIdle(binding)).toBe(false);
+    expect(() => observeIdleInstallation(binding)).toThrow();
+    expect(recheck).toThrow();
     expect(check(fresh)).toBe("unavailable");
     expect(fresh).not.toHaveBeenCalled();
     claim.assertOwned();
     claim.release();
-    expect(isInstallationIdle(binding)).toBe(true);
+    observeIdleInstallation(binding)();
     expect(check()).toBe("matches");
+  });
+
+  test("rejects a provisional read even after the writer rolled back and released", async () => {
+    const { binding, check } = catalog();
+    const source = join(inputDir, "mod.xml");
+    const recheck = observeIdleInstallation(binding);
+    const owner = acquire();
+    try {
+      fs.writeFileSync(source, "provisional");
+      expect(await fs.promises.readFile(source, "utf8")).toBe("provisional");
+      fs.writeFileSync(source, "payload");
+    } finally {
+      owner.release();
+    }
+    expect(fs.readFileSync(source, "utf8")).toBe("payload");
+    expect(check()).toBe("matches");
+    observeIdleInstallation(binding)();
+    expect(recheck).toThrow(/changed/);
+  });
+
+  test("retains the Mods revision as well as the claim parent's revision", () => {
+    const { binding } = catalog();
+    const recheck = observeIdleInstallation(binding);
+    fs.mkdirSync(join(modsDir, "other-mod"));
+    expect(recheck).toThrow(/changed/);
   });
 
   test.each(["symlink", "hardlink", "directory", "target"])(
@@ -146,7 +174,7 @@ describe("read-only installation comparison", () => {
     const { binding, check } = catalog();
     fs.renameSync(modsDir, join(root, "old"));
     fs.mkdirSync(modsDir);
-    expect(isInstallationIdle(binding)).toBe(false);
+    expect(() => observeIdleInstallation(binding)).toThrow();
     expect(check()).toBe("unavailable");
   });
 
@@ -155,7 +183,8 @@ describe("read-only installation comparison", () => {
     const alias = join(root, "alias");
     fs.symlinkSync(modsDir, alias, "dir");
     binding.directory = alias;
-    expect(isInstallationIdle(binding)).toBe(true);
+    const recheck = observeIdleInstallation(binding);
+    recheck();
     expect(check()).toBe("matches");
     expect(
       check(() => {
@@ -164,7 +193,8 @@ describe("read-only installation comparison", () => {
         return undefined;
       })
     ).toBe("unavailable");
-    expect(isInstallationIdle(binding)).toBe(false);
+    expect(recheck).toThrow();
+    expect(() => observeIdleInstallation(binding)).toThrow();
   });
 
   test("observes a claim that appears during the source check", () => {

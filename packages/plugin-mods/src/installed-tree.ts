@@ -56,10 +56,10 @@ export function observeDestination(mods: { path: string; dev: bigint; ino: bigin
   function checkDestination() {
     checkPath(parent, parentRevision);
     checkPath(mods.path, rootRevision);
+    fs.accessSync(mods.path, fs.constants.R_OK | fs.constants.X_OK);
     if (fs.lstatSync(lock, { throwIfNoEntry: false })) throw new Error("Installation busy.");
   }
   checkDestination();
-  fs.accessSync(mods.path, fs.constants.R_OK | fs.constants.X_OK);
   return { checkDestination, parentRevision, rootRevision };
 }
 

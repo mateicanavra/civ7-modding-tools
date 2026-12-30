@@ -1,3 +1,4 @@
+import { spyOn } from "bun:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -9,6 +10,7 @@ import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-w
 import { fileNameForConfigId } from "@swooper/swooper-physics/authoring";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
+import * as sources from "../../src/runtime/adapters/swooper-map-config-source.js";
 import { saveWorkspace, settledSave } from "./shared.js";
 
 type Check = Civ7LocalClient["saveDeploy"]["checkInstallation"];
@@ -106,6 +108,37 @@ export async function verifyInstallationCheck() {
       assert.equal(match.serverInstanceId, current.serverInstanceId);
       assert.equal(match.serverStartedAt, current.serverStartedAt);
       assert.deepEqual(current.saveDeploy, { active: null, recent: [] });
+
+      // An independent writer can publish and roll back a provisional source
+      // entirely between two idle checks. The reader must retain its first observation.
+      const saved = await readFile(source);
+      const read = sources.readProjectCatalog;
+      let sawProvisional = false;
+      const overlap = spyOn(sources, "readProjectCatalog").mockImplementation(async (...args) => {
+        const writer = tryAcquireInstallation(modsDirectory);
+        assert(writer);
+        try {
+          await writeFile(source, JSON.stringify({ ...b, name: "Provisional" }));
+          const observed = await read(...args);
+          sawProvisional = observed === null;
+          return observed;
+        } finally {
+          try {
+            await writeFile(source, saved);
+          } finally {
+            writer.release();
+          }
+        }
+      });
+      try {
+        const interrupted = await reader.saveDeploy.checkInstallation(second);
+        assert(sawProvisional);
+        assert.equal(interrupted.result, "unavailable");
+        assert.deepEqual(await readFile(source), saved);
+      } finally {
+        overlap.mockRestore();
+      }
+      await inspect(reader, second, "matches");
 
       const unchanged = await readFile(installed);
       const compact = JSON.stringify(b) + "\n";

@@ -7,7 +7,11 @@ import {
   applyGeneratedFilePlan,
   type GeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
-import { compareInstalledFiles, type Installation, isInstallationIdle } from "@civ7/plugin-mods";
+import {
+  compareInstalledFiles,
+  type Installation,
+  observeIdleInstallation,
+} from "@civ7/plugin-mods";
 import {
   type RunCorrelation,
   runCorrelationForManifest,
@@ -104,15 +108,18 @@ export function createInstallationCheck(
   const directory = mapConfigDirectory(repoRoot);
   return async ({ configId, digest }) => {
     // A different daemon may still roll back its provisional project copy.
-    if (!isInstallationIdle(mods)) return "unavailable";
+    const assertIdle = observeIdleInstallation(mods);
     const catalog = await readProjectCatalog(directory, configId, digest);
-    if (!catalog) return isInstallationIdle(mods) ? "source-changed" : "unavailable";
+    assertIdle();
+    if (!catalog) return "source-changed";
     const { files } = buildSwooperCatalogModFilePlan({ configs: catalog.configs });
-    return compareInstalledFiles(mods, {
+    const result = compareInstalledFiles(mods, {
       modId: SWOOPER_PHYSICS_MOD_ID,
       files,
       assertFresh: catalog.assertFresh,
     });
+    assertIdle();
+    return result;
   };
 }
 

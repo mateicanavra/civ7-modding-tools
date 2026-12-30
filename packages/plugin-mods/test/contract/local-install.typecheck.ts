@@ -4,8 +4,8 @@ import {
   type DeployResult,
   deployMod,
   type Installation,
-  isInstallationIdle,
   listMods,
+  observeIdleInstallation,
   resolveModsDir,
   tryAcquireInstallation,
 } from "@civ7/plugin-mods";
@@ -15,9 +15,10 @@ declare const home: string;
 declare const files: GeneratedFilePlan["files"];
 const { modsDir } = resolveModsDir({ platform: "darwin", home });
 declare const selected: { directory: string; path: string; dev: bigint; ino: bigint };
-const idle: boolean = isInstallationIdle(selected);
+const recheck: () => void = observeIdleInstallation(selected);
+recheck();
 // @ts-expect-error The guard also needs the original physical identity.
-isInstallationIdle({ directory: modsDir, path: modsDir });
+observeIdleInstallation({ directory: modsDir, path: modsDir });
 const observation: "matches" | "differs" | "unavailable" = compareInstalledFiles(selected, {
   modId: "example",
   files,

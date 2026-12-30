@@ -186,17 +186,21 @@ function checkFreshness(assertFresh: () => undefined) {
   }
 }
 
-/** Point-in-time observation only. Never grants permission to write. */
-export function isInstallationIdle(binding: InstallationBinding): boolean {
-  try {
-    checkBinding(binding);
-    const observed = observeDestination(binding, installationLock(binding.path, binding));
-    checkBinding(binding);
-    observed.checkDestination();
-    return true;
-  } catch {
-    return false;
+/** Call the returned check after reading the source, even when the source appears changed.
+ * A writer may have rolled back and released its claim during that read. */
+export function observeIdleInstallation(binding: InstallationBinding): () => void {
+  const selected = { ...binding };
+  checkBinding(selected);
+  const { checkDestination } = observeDestination(
+    selected,
+    installationLock(selected.path, selected)
+  );
+  function recheck() {
+    checkBinding(selected);
+    checkDestination();
   }
+  recheck();
+  return recheck;
 }
 
 /** Compare the complete generated mod at the host's original destination without claiming it.

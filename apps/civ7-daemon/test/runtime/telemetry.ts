@@ -86,9 +86,23 @@ export async function verifyLocalTrace(
         );
       }
       const spans = groups.flatMap((group) => group.scopeSpans.flatMap((scope) => scope.spans));
-      assert.equal(spans.length, 4);
+      // Habitat also exports generic handler and procedure spans. Check the real
+      // server/service boundaries separately and limit attributes across the trace.
+      const operations = spans.filter(
+        ({ name }) => name === "server.operation" || name === "service.operation"
+      );
+      assert.equal(operations.length, 4);
+      for (const span of spans) {
+        assert(!["controller.exchange", "tuner.begin", "tuner.take"].includes(span.name));
+        for (const { key, value } of span.attributes) {
+          assert.equal(key, "rpc.method");
+          assert(
+            ["operations.current", "saveDeploy.checkInstallation"].includes(value.stringValue)
+          );
+        }
+      }
       for (const method of ["operations.current", "saveDeploy.checkInstallation"]) {
-        const matching = spans.filter((span) =>
+        const matching = operations.filter((span) =>
           span.attributes.some(
             ({ key, value }) => key === "rpc.method" && value.stringValue === method
           )
