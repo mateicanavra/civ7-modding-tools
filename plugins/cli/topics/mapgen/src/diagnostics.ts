@@ -6,7 +6,7 @@ export interface DiagnosticFiles {
   readonly createDiagnosticDumpAdapters: typeof Diagnostics.createDiagnosticDumpAdapters;
   readonly diffPathVizRuns: typeof Diagnostics.diffPathVizRuns;
   readonly readPathVizManifest: typeof Diagnostics.readPathVizManifest;
-  readonly readTraceEvents: typeof Diagnostics.readTraceEvents;
+  readonly readDumpTrace: typeof Diagnostics.readDumpTrace;
   readonly readConfig: (path: string) => unknown;
 }
 

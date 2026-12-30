@@ -86,6 +86,10 @@ civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key morphology.topo
 civ7 mapgen diagnostics trace <runDirA> --event-prefix morphology.
 ```
 
+Keep each trace with its original manifest. Two attempts can share a plan
+fingerprint. Check for `"success": false` before using a summary to explain
+a completed map. See [how to interpret trace results](debug-with-trace-and-viz.md#workflow-inspect-a-dump).
+
 If Foundation layers change but landmask doesn’t, the problem is usually one of:
 - “Foundation output isn’t consumed by Morphology” (contract/wiring gap),
 - “Morphology normalizes/thresholds away the difference” (algorithmic trap),

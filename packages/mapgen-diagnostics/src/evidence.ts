@@ -31,9 +31,63 @@ export function readPathVizManifest(runDirectory: string): PathVizManifest {
   return admitPathVizManifest(loadJsonFile(join(runDirectory, "manifest.json")));
 }
 
+/** Validate the whole attempt before a caller selects events. Failed runs remain inspectable. */
+export function readDumpTrace(runDirectory: string): Readonly<{
+  success: boolean;
+  events: readonly TraceEvent[];
+}> {
+  const manifest = readPathVizManifest(runDirectory);
+  const bytes = readFileSync(join(runDirectory, "trace.jsonl"));
+  const lines = new TextDecoder("utf-8", { fatal: true }).decode(bytes).split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+
+  // A step can emit trace without a visualization. Shared identities must still agree.
+  const steps = new Map(manifest.steps.map((step) => [step.stepId, step]));
+  const ids = new Map(manifest.steps.map((step) => [step.stepIndex, step.stepId]));
+  const events = lines.map((line, index): TraceEvent => {
+    const location = `trace.jsonl line ${index + 1}`;
+    let event: unknown;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      throw new TypeError(`Invalid JSON at ${location}.`);
+    }
+    if (!Value.Check(TraceEventSchema, event)) {
+      throw new TypeError(`Invalid trace event at ${location}.`);
+    }
+    if (event.runId !== manifest.runId || event.planFingerprint !== manifest.planFingerprint) {
+      throw new TypeError(`Run or plan at ${location} does not match manifest.json.`);
+    }
+    if (event.kind === "run.start") {
+      if (index !== 0) throw new TypeError(`Unexpected run.start at ${location}.`);
+    } else if (event.kind === "run.finish") {
+      if (index !== lines.length - 1) throw new TypeError(`Nonterminal run.finish at ${location}.`);
+    } else {
+      const step = steps.get(event.stepId);
+      const id = ids.get(event.stepIndex);
+      if (
+        (step && (step.stageId !== event.stageId || step.stepIndex !== event.stepIndex)) ||
+        (id !== undefined && id !== event.stepId)
+      ) {
+        throw new TypeError(`Conflicting step identity at ${location}.`);
+      }
+      steps.set(event.stepId, event);
+      ids.set(event.stepIndex, event.stepId);
+    }
+    return event;
+  });
+  if (events[0]?.kind !== "run.start")
+    throw new TypeError("Expected run.start first in trace.jsonl.");
+  const finish = events.at(-1);
+  if (finish?.kind !== "run.finish")
+    throw new TypeError("Expected run.finish last in trace.jsonl.");
+  return { success: finish.success, events };
+}
+
 /**
  * Reads a diagnostic JSONL trace as best-effort closed execution evidence.
  * Blank, malformed, legacy, or incomplete rows are dropped without weakening the returned union.
+ * Use readDumpTrace for evidence attributed to a particular dump.
  */
 export function readTraceEvents(runDirectory: string): TraceEvent[] {
   const text = readFileSync(join(runDirectory, "trace.jsonl"), "utf8");

@@ -30,8 +30,8 @@ export default function trace(files: DiagnosticFiles) {
         try: () => {
           const eventKind = flags["event-kind"];
           const eventPrefix = flags["event-prefix"];
-          const events = files
-            .readTraceEvents(args.runDir)
+          const trace = files.readDumpTrace(args.runDir);
+          const events = trace.events
             .filter(isTraceDataRecordEvent)
             .map((event) => ({
               tsMs: event.tsMs,
@@ -53,7 +53,10 @@ export default function trace(files: DiagnosticFiles) {
               return true;
             });
 
-          ux.stdout(JSON.stringify({ runDir: args.runDir, count: events.length, events }, null, 2));
+          const report = { runDir: args.runDir, count: events.length, events };
+          ux.stdout(
+            JSON.stringify(trace.success ? report : { ...report, success: false }, null, 2)
+          );
         },
         catch: (cause) => diagnosticFailure("trace", cause),
       }),

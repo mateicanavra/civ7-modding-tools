@@ -10,6 +10,7 @@ import {
   inventoryPathVizLayers,
   MissingGridLayerError,
   pickLatestGridLayer,
+  readDumpTrace,
   readF32Grid,
   readI16Grid,
   readPathVizManifest,
@@ -148,6 +149,64 @@ describe("serialized diagnostic evidence", () => {
     expect(() => hammingU8(new Uint8Array(1), new Uint8Array(2))).toThrow(
       "Hamming length mismatch"
     );
+  });
+
+  it("binds every trace row to one framed attempt without requiring a layer per step", () => {
+    withRunDirectory((dir) => {
+      const identity = { runId: "run-1", planFingerprint: "plan-1" };
+      const start = { ...identity, tsMs: 1, kind: "run.start" } as const;
+      const event = {
+        ...identity,
+        tsMs: 2,
+        kind: "step.event",
+        stepId: "trace.only",
+        stageId: "morphology",
+        stepIndex: 1,
+        data: { kind: "morphology.summary", count: 0 },
+      } as const;
+      const finish = { ...identity, tsMs: 3, kind: "run.finish", success: false } as const;
+      const tracePath = join(dir, "trace.jsonl");
+      function inspect(...rows: unknown[]) {
+        writeFileSync(tracePath, rows.map((row) => JSON.stringify(row)).join("\r\n") + "\r\n");
+        return readDumpTrace(dir);
+      }
+      writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest()));
+      expect(inspect(start, event, finish)).toEqual({
+        success: false,
+        events: [start, event, finish],
+      });
+      expect(inspect(start, { ...finish, success: true }).success).toBe(true);
+
+      for (const bad of [
+        { runId: "other" },
+        { planFingerprint: "other" },
+        { runId: 1 },
+        { tsMs: "2" },
+        { stepIndex: "1" },
+        { extra: true },
+        { stepIndex: 0 },
+        { stepId: "test.step" },
+        { stageId: "foundation" },
+      ]) {
+        expect(() => inspect(start, event, { ...event, ...bad }, finish)).toThrow("line 3");
+      }
+      expect(() => inspect(start, { ...finish, success: "false" })).toThrow("line 2");
+      expect(() => inspect(event, finish)).toThrow("run.start");
+      expect(() => inspect(start, start, finish)).toThrow("run.start");
+      expect(() => inspect(start, event)).toThrow("run.finish");
+      expect(() => inspect(start, finish, finish)).toThrow("run.finish");
+      expect(() => inspect(start, finish, event)).toThrow("run.finish");
+
+      for (const broken of ["", "{", "null"]) {
+        writeFileSync(
+          tracePath,
+          [JSON.stringify(start), broken, JSON.stringify(finish)].join("\n")
+        );
+        expect(() => readDumpTrace(dir)).toThrow("line 2");
+      }
+      writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest({ version: 1 })));
+      expect(() => inspect(start, finish)).toThrow("manifest");
+    });
   });
 
   it("returns the complete trace union and drops malformed rows", () => {
