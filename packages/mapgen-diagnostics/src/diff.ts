@@ -1,11 +1,6 @@
+import { xyFromIndex } from "@civ7/mapgen-core/lib/grid";
 import type { VizScalarFormat } from "@civ7/mapgen-viz";
-import {
-  hammingU8,
-  inventoryPathVizLayers,
-  readF32Grid,
-  readI16Grid,
-  readU8Grid,
-} from "./binary.js";
+import { inventoryPathVizLayers, readF32Grid, readI16Grid, readU8Grid } from "./binary.js";
 import { type PathVizManifest, readPathVizManifest } from "./evidence.js";
 
 type LayerDiffIdentity = Readonly<{
@@ -19,6 +14,14 @@ type LayerDiffIdentity = Readonly<{
 type LayerDimensions = Readonly<{ width: number; height: number }>;
 type LayerKind = PathVizManifest["layers"][number]["kind"];
 type UnsupportedScalarFormat = Exclude<VizScalarFormat, "u8" | "i16" | "f32">;
+type DiffValue = number | "-0" | "NaN" | "Infinity" | "-Infinity";
+type FirstDifference = Readonly<{
+  index: number;
+  valueA: DiffValue;
+  valueB: DiffValue;
+  x?: number;
+  y?: number;
+}>;
 
 /** Closed comparison result for one canonical path-backed layer pair. */
 export type LayerDiffRow =
@@ -57,6 +60,7 @@ export type LayerDiffRow =
       LayerDiffIdentity & {
         outcome: "integer-comparison";
         format: "u8" | "i16";
+        firstDifference: FirstDifference | null;
         hamming: number;
         hammingPct: number;
       }
@@ -65,6 +69,7 @@ export type LayerDiffRow =
       LayerDiffIdentity & {
         outcome: "f32-comparison";
         format: "f32";
+        firstDifference: FirstDifference | null;
         hamming: number;
         hammingPct: number;
         nonFiniteMismatchCount: number;
@@ -138,6 +143,28 @@ function requireGridLayer(manifest: Manifest, row: LayerRow): GridLayer {
   return layer;
 }
 
+// JSON.stringify otherwise collapses -0 to 0 and non-finite values to null.
+function diffValue(value: number): DiffValue {
+  if (Object.is(value, -0)) return "-0";
+  if (Number.isNaN(value)) return "NaN";
+  if (value === Infinity) return "Infinity";
+  if (value === -Infinity) return "-Infinity";
+  return value;
+}
+
+function hasGridBounds({ bounds, dims }: GridLayer): boolean {
+  const [minX, minY, maxX, maxY] = bounds;
+  return minX === 0 && minY === 0 && maxX === dims.width && maxY === dims.height;
+}
+
+// Only the full tile grids have a known row-major mapping to preview cells.
+function tileCoordinates(a: GridLayer, b: GridLayer, index: number) {
+  if (a.spaceId !== b.spaceId) return {};
+  if (a.spaceId !== "tile.hexOddQ" && a.spaceId !== "tile.hexOddR") return {};
+  if (!hasGridBounds(a) || !hasGridBounds(b)) return {};
+  return xyFromIndex(index, a.dims.width);
+}
+
 /** Diffs one canonical cross-run layer pair after refusing incompatible grid shapes. */
 export function diffComparableLayerPair(args: {
   runDirA: string;
@@ -185,72 +212,51 @@ export function diffComparableLayerPair(args: {
     };
   }
 
-  if (left.format === "u8") {
-    const leftGrid = readU8Grid(runDirA, requireGridLayer(manifestA, left));
-    const rightGrid = readU8Grid(runDirB, requireGridLayer(manifestB, right));
-    const hamming = hammingU8(leftGrid.values, rightGrid.values);
-    return {
-      ...identity,
-      outcome: "integer-comparison",
-      format: "u8",
-      hamming,
-      hammingPct: leftGrid.values.length > 0 ? hamming / leftGrid.values.length : 0,
-    };
+  const format = left.format;
+  if (format !== "u8" && format !== "i16" && format !== "f32") {
+    return { ...identity, outcome: "unsupported", reason: "scalar-format", format };
   }
 
-  if (left.format === "i16") {
-    const leftGrid = readI16Grid(runDirA, requireGridLayer(manifestA, left));
-    const rightGrid = readI16Grid(runDirB, requireGridLayer(manifestB, right));
-    let hamming = 0;
-    for (let index = 0; index < leftGrid.values.length; index++) {
-      if (leftGrid.values[index] !== rightGrid.values[index]) hamming++;
+  const layerA = requireGridLayer(manifestA, left);
+  const layerB = requireGridLayer(manifestB, right);
+  const readGrid = format === "u8" ? readU8Grid : format === "i16" ? readI16Grid : readF32Grid;
+  const { values: valuesA } = readGrid(runDirA, layerA);
+  const { values: valuesB } = readGrid(runDirB, layerB);
+  if (valuesA.length !== valuesB.length) {
+    throw new Error(`Hamming length mismatch: ${valuesA.length} vs ${valuesB.length}`);
+  }
+
+  let firstDifference: FirstDifference | null = null;
+  let hamming = 0;
+  let nonFiniteMismatchCount = 0;
+  let maxAbsDiff: number | null = null;
+  for (let index = 0; index < valuesA.length; index++) {
+    const valueA = valuesA[index];
+    const valueB = valuesB[index];
+    // Object.is treats two NaNs as equal and distinguishes the signs of zero.
+    if (Object.is(valueA, valueB)) continue;
+    hamming++;
+    firstDifference ??= {
+      index,
+      valueA: diffValue(valueA),
+      valueB: diffValue(valueB),
+      ...tileCoordinates(layerA, layerB, index),
+    };
+    if (format !== "f32") continue;
+    if (!Number.isFinite(valueA) || !Number.isFinite(valueB)) {
+      nonFiniteMismatchCount++;
+      continue;
     }
-    return {
-      ...identity,
-      outcome: "integer-comparison",
-      format: "i16",
-      hamming,
-      hammingPct: leftGrid.values.length > 0 ? hamming / leftGrid.values.length : 0,
-    };
+    const difference = Math.abs(valueA - valueB);
+    maxAbsDiff = maxAbsDiff === null ? difference : Math.max(maxAbsDiff, difference);
   }
 
-  if (left.format === "f32") {
-    const leftGrid = readF32Grid(runDirA, requireGridLayer(manifestA, left));
-    const rightGrid = readF32Grid(runDirB, requireGridLayer(manifestB, right));
-    let hamming = 0;
-    let nonFiniteMismatchCount = 0;
-    let maxAbsDiff: number | null = null;
-    for (let index = 0; index < leftGrid.values.length; index++) {
-      const leftValue = leftGrid.values[index] as number;
-      const rightValue = rightGrid.values[index] as number;
-      if (Object.is(leftValue, rightValue)) continue;
-      if (Number.isNaN(leftValue) && Number.isNaN(rightValue)) continue;
-      hamming++;
-      if (!Number.isFinite(leftValue) || !Number.isFinite(rightValue)) {
-        nonFiniteMismatchCount++;
-        continue;
-      }
-      const absoluteDifference = Math.abs(leftValue - rightValue);
-      maxAbsDiff =
-        maxAbsDiff === null ? absoluteDifference : Math.max(maxAbsDiff, absoluteDifference);
-    }
-    return {
-      ...identity,
-      outcome: "f32-comparison",
-      format: "f32",
-      hamming,
-      hammingPct: leftGrid.values.length > 0 ? hamming / leftGrid.values.length : 0,
-      nonFiniteMismatchCount,
-      maxAbsDiff,
-    };
+  const hammingPct = hamming / valuesA.length;
+  const comparison = { ...identity, hamming, hammingPct, firstDifference };
+  if (format === "f32") {
+    return { ...comparison, outcome: "f32-comparison", format, nonFiniteMismatchCount, maxAbsDiff };
   }
-
-  return {
-    ...identity,
-    outcome: "unsupported",
-    reason: "scalar-format",
-    format: left.format,
-  };
+  return { ...comparison, outcome: "integer-comparison", format };
 }
 
 /** Complete neutral diff for two admitted path-backed diagnostic run directories. */

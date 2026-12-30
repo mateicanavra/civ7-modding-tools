@@ -81,7 +81,40 @@ civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key morphology.topo
 civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key morphology.topography.landMask
 ```
 
-3) Extract step summaries from trace (landmask, sea level, etc.)
+3) Locate the first changed cell in each layer. For example, compare river
+class across both runs, then compare the projected river mask across both runs.
+
+```bash
+civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key hydrology.hydrography.riverClass
+civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key map.rivers.projectedRiverMask
+```
+
+For each comparable `u8`, `i16` or `f32` grid, `hamming` counts all changed
+cells and `hammingPct` gives their fraction. Read `firstDifference` for the
+lowest zero-based element index that differs. For example, on a grid 60
+cells wide, this change is at the start of the second row.
+
+```json
+{ "index": 60, "valueA": 0, "valueB": 1, "x": 0, "y": 1 }
+```
+
+A single change at index 59 has the same count but lands at `(59, 0)`.
+Reversing the directories swaps the values. The index counts elements in
+storage order, even for multi-byte values. Treat each layer independently.
+The first difference says where to inspect the grid, without establishing
+what caused the change.
+
+- `x` and `y` are zero-based column and row within the layer. They appear
+  only for matching tile spaces (`tile.hexOddQ` or `tile.hexOddR`) when both
+  grids have bounds `[0, 0, width, height]`. Other layouts retain the index
+  and values. These coordinates describe the stored grid only.
+- Float values use JSON numbers except for `"-0"`, `"NaN"`, `"Infinity"`
+  and `"-Infinity"`. Two NaNs compare equal. Positive and negative zero differ.
+- Equal grids have `firstDifference: null`. Unsupported, incompatible and
+  unmatched layers omit the field. If a selected comparison cannot read a
+  required binary, the command fails without printing a partial report.
+
+4) Extract step summaries from trace (landmask, sea level, etc.)
 ```bash
 civ7 mapgen diagnostics trace <runDirA> --event-prefix morphology.
 ```

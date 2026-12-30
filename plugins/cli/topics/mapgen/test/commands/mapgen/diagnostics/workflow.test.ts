@@ -142,6 +142,7 @@ describe.sequential("MapGen diagnostic command workflow", () => {
       expect(row.dataTypeKey).toMatch(/^foundation\./);
       if (row.outcome === "unsupported") {
         expect(["non-grid", "scalar-format"]).toContain(row.reason);
+        expect(row).not.toHaveProperty("firstDifference");
         continue;
       }
       if (row.outcome !== "integer-comparison" && row.outcome !== "f32-comparison") {
@@ -149,6 +150,7 @@ describe.sequential("MapGen diagnostic command workflow", () => {
       }
       expect(row.hamming).toBe(0);
       expect(row.hammingPct).toBe(0);
+      expect(row.firstDifference).toBeNull();
       if (row.outcome === "f32-comparison") {
         expect(row.nonFiniteMismatchCount).toBe(0);
         expect(row.maxAbsDiff).toBeNull();
@@ -158,30 +160,41 @@ describe.sequential("MapGen diagnostic command workflow", () => {
     expect(compared).toBeGreaterThan(0);
   });
 
-  test("diff detects one changed plate boundary cell by data type", async () => {
+  test("diff distinguishes equal counts on opposite sides of a row boundary", async () => {
     const dataTypeKey = "foundation.plates.tileBoundaryType";
     const manifest = files.readPathVizManifest(runDir);
     const layer = files.pickLatestGridLayer(manifest, { dataTypeKey });
-    const { values } = files.readU8Grid(runDir, layer);
-    values[0] = values[0] === 0 ? 1 : 0;
+    const { values, width, height } = files.readU8Grid(runDir, layer);
+    expect(height).toBeGreaterThan(1);
 
     const changed = mkdtempSync(join(outputRoot, "changed-"));
     const field = { format: "u8", data: { kind: "path", path: "changed.bin" } };
-    writeFileSync(join(changed, field.data.path), values);
     writeFileSync(
       join(changed, "manifest.json"),
       JSON.stringify({ ...manifest, runId: "changed", layers: [{ ...layer, field }] })
     );
 
-    const diffs = await diffAgainst(changed, "--data-type-key", dataTypeKey);
-    expect(diffs).toHaveLength(1);
-    expect(diffs[0]).toMatchObject({
-      layerKey: layer.layerKey,
-      dataTypeKey,
-      outcome: "integer-comparison",
-      format: "u8",
-      hamming: 1,
-      hammingPct: 1 / values.length,
-    });
+    for (const cell of [
+      { index: width - 1, x: width - 1, y: 0 },
+      { index: width, x: 0, y: 1 },
+    ]) {
+      const valueA = values[cell.index];
+      const valueB = valueA === 0 ? 1 : 0;
+      values[cell.index] = valueB;
+      writeFileSync(join(changed, field.data.path), values);
+      values[cell.index] = valueA;
+
+      const diffs = await diffAgainst(changed, "--data-type-key", dataTypeKey);
+      expect(diffs).toHaveLength(1);
+      expect(diffs[0]).toMatchObject({
+        layerKey: layer.layerKey,
+        dataTypeKey,
+        outcome: "integer-comparison",
+        format: "u8",
+        hamming: 1,
+        hammingPct: 1 / values.length,
+        firstDifference: { ...cell, valueA, valueB },
+      });
+    }
   });
 });
