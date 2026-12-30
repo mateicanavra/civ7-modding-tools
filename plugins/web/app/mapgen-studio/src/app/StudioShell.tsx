@@ -578,7 +578,14 @@ export function StudioShell(props: StudioShellProps) {
     <AppFooter
       status={status}
       lastRun={lastRunSnapshot}
-      unavailablePreviewEffects={browserRunner.state.evidence?.unavailable}
+      preview={
+        browserRunner.state.status === "finished"
+          ? {
+              inputs: isDirty ? null : lastRunSnapshot,
+              unavailable: browserRunner.state.evidence?.unavailable ?? [],
+            }
+          : undefined
+      }
       globalSettings={worldSettings}
       onGlobalSettingsChange={setWorldSettings}
       seed={seed}

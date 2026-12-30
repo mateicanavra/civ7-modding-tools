@@ -65,8 +65,11 @@ describe("preview worker lifetime", () => {
         });
       });
 
+    expect(result.current.state.status).toBe("idle");
     start();
+    expect(result.current.state.status).toBe("running");
     finish(0, ["generateLakes", "addFeatures"]);
+    expect(result.current.state.status).toBe("finished");
     const evidence = { source: "headless", unavailable: ["generateLakes", "addFeatures"] };
     expect(result.current.state.evidence).toEqual(evidence);
     expect(onVizEvent).toHaveBeenCalledWith({ type: "run.finished", evidence });
@@ -80,6 +83,18 @@ describe("preview worker lifetime", () => {
     finish(0, ["addFeatures"]);
     expect(result.current.state.evidence).toEqual({ source: "headless", unavailable: [] });
     expect(onVizEvent).toHaveBeenCalledTimes(2);
+    start();
+    act(() =>
+      pipeline.onmessage?.({
+        data: { type: "run.error", message: "failed", ...pipeline.identity(2) },
+      })
+    );
+    finish(2, []);
+    expect(result.current.state).toMatchObject({ status: "error", evidence: null });
+    start();
+    act(() => result.current.actions.cancel());
+    finish(3, []);
+    expect(result.current.state).toMatchObject({ status: "idle", evidence: null });
     unmount();
   });
 

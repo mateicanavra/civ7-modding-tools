@@ -4,10 +4,32 @@ The Habitat app selects the [Studio web plugin](../../plugins/web/app/mapgen-stu
 and mounts its editor through Vite. The plugin owns React state, the Local API
 client and a dedicated offline preview worker. See [the design guide](../../plugins/web/app/mapgen-studio/src/design/system.md).
 
-After a browser run, open **Preview limits** beside the World status to see
-which Civ VII operations were unavailable. The button appears only when the
-worker reports unavailable operations. Starting another preview clears the
-list. A completed preview reports local simulation results only.
+## Compare a preview with a diagnostic dump
+
+**File → Export…** downloads the current map config. Setup stays in Studio.
+After **Run** finishes, open **Preview inputs and limits** beside the World
+status. Copy the map ID, both seeds, map size ID and player IDs in order.
+History copies just the map seed.
+
+For example, start with a fresh **Studio Current** draft, Standard size and
+six players. Set **Seed** to `-456`, run, and check that the game seed reads
+`123`. Export without editing. From the download directory, run the linked CLI
+with the values shown for that preview.
+
+```sh
+civ7 mapgen diagnostics dump --config-file ./studio-current.config.json \
+  --map-size MAPSIZE_STANDARD --map-seed=-456 --game-seed=123 \
+  --players 0,1,2,3,4,5 --output-root ./runs
+```
+
+Use your displayed game seed even if the map seed matches this example.
+Changing setup or opening another draft with the same ID clears the input
+readout. Run again and export the new draft.
+
+If Studio warns about option overrides, the dump command cannot supply them.
+`--override` changes recipe config only. Empty player option records are fine.
+The two simulations can report different reasons for unavailable values.
+Matching inputs alone cannot establish identical results or a live game outcome.
 
 ## Open a map
 

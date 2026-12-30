@@ -69,7 +69,8 @@ nx run mapgen-studio:dev
 Open `http://127.0.0.1:5173` and keep the terminal open. Set
 `STUDIO_DEV_PORT` before startup to change the editor port. Run a preview
 before editing. Check that the map appears and Studio returns to **Ready**
-without a page reload. Inspect **Preview limits** when shown.
+without a page reload. Open **Preview inputs and limits** beside the World
+status to [compare an export with a diagnostic dump](apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump).
 
 The browser worker simulates the map without a token, daemon or running
 game. For headless evidence, use **Build MapGen diagnostic dump**.

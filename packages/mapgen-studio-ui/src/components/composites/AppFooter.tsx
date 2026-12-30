@@ -31,8 +31,18 @@ export interface AppFooterProps {
   status: GenerationStatus;
   /** Browser-generation values observed at the last accepted run. */
   lastRun?: Readonly<{ seed: string; worldSettings: Readonly<WorldSettings> }> | null;
-  /** Game operations unavailable during the last completed browser preview. */
-  unavailablePreviewEffects?: readonly string[];
+  /** Present only for a completed preview. Editing invalidates its pairing with Export. */
+  preview?: {
+    inputs: Readonly<{
+      mapId: string;
+      seed: string;
+      gameSeed: number;
+      worldSettings: Pick<WorldSettings, "mapSize">;
+      playerIds: readonly number[];
+      hasOptionOverrides: boolean;
+    }> | null;
+    unavailable: readonly string[];
+  };
   /** Current world settings (size, players) */
   globalSettings: WorldSettings;
   /** Callback when world settings change */
@@ -88,7 +98,7 @@ const FOOTER_HEIGHT = LAYOUT.FOOTER_HEIGHT;
 export const AppFooter: React.FC<AppFooterProps> = ({
   status,
   lastRun,
-  unavailablePreviewEffects,
+  preview,
   globalSettings,
   onGlobalSettingsChange,
   seed,
@@ -201,31 +211,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${statusDotClass}`} />
           <span className={`text-data font-medium ${textPrimary}`}>{statusText}</span>
-          {unavailablePreviewEffects?.length ? (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Preview limits"
-                  title="Preview limits"
-                >
-                  <Info aria-hidden="true" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent side="top" aria-label="Preview limits" className="text-data">
-                <p className="font-medium">Preview limits</p>
-                <p className="mt-1 text-muted-foreground">
-                  These Civ VII operations were unavailable in the last browser preview.
-                </p>
-                <ul className="mt-2 max-h-48 overflow-auto font-mono">
-                  {unavailablePreviewEffects.map((effect) => (
-                    <li key={effect}>{effect}</li>
-                  ))}
-                </ul>
-              </PopoverContent>
-            </Popover>
-          ) : null}
+          {preview ? <PreviewDetails {...preview} /> : null}
           {busyTitle ? (
             <Badge variant="warning" title={busyTitle}>
               Busy
@@ -381,3 +367,63 @@ export const AppFooter: React.FC<AppFooterProps> = ({
     </footer>
   );
 };
+
+function PreviewDetails({ inputs, unavailable }: NonNullable<AppFooterProps["preview"]>) {
+  const label = "Preview inputs and limits";
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label} title={label}>
+          <Info aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        aria-label={label}
+        className="w-80 max-w-[calc(100vw-2rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto select-text text-data [overflow-wrap:anywhere]"
+      >
+        <p className="font-medium">Preview inputs</p>
+        {inputs ? (
+          <>
+            <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 [&_dt]:text-muted-foreground [&_dd]:font-mono">
+              <dt>Map ID</dt>
+              <dd>{inputs.mapId}</dd>
+              <dt>Map seed</dt>
+              <dd>{inputs.seed}</dd>
+              <dt>Game seed</dt>
+              <dd>{inputs.gameSeed}</dd>
+              <dt>Map size</dt>
+              <dd>{inputs.worldSettings.mapSize}</dd>
+              <dt>Player IDs</dt>
+              <dd>{inputs.playerIds.join(",")}</dd>
+            </dl>
+            <p className="mt-2 text-muted-foreground">
+              Export saves the map config. Keep these setup values separately.
+            </p>
+            {inputs.hasOptionOverrides ? (
+              <p className="mt-2 font-medium">
+                Diagnostics dump can’t reproduce this preview’s map, game or player option
+                overrides.
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <p className="mt-1">Draft changed. Run again before comparing an export.</p>
+        )}
+        {unavailable.length > 0 ? (
+          <div className="mt-3 border-t pt-3">
+            <p className="font-medium">Preview limits</p>
+            <p className="mt-1 text-muted-foreground">
+              These Civ VII operations were unavailable in the last browser preview.
+            </p>
+            <ul className="mt-2 font-mono">
+              {unavailable.map((effect) => (
+                <li key={effect}>{effect}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  );
+}
