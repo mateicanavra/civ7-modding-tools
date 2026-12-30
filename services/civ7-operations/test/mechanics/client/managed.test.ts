@@ -44,6 +44,7 @@ async function exercise(
   const play = makePlay(resource, (ready) => ready);
   const operations = makeCiv7Operations(play, offline.host);
   expect(drains).toHaveLength(1);
+  // biome-ignore lint/correctness/useHookAtTopLevel: Habitat service selection is not a React hook.
   const services = { operations: useService(operations) };
   const command = defineCommand({
     id: "exercise",
