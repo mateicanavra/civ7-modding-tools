@@ -90,6 +90,25 @@ civ7 mapgen diagnostics list <runDir> --prefix hydrology.
 civ7 mapgen diagnostics trace <runDir> --event-prefix morphology.
 ```
 
+The trace command checks the whole attempt before applying either event filter.
+Both files must be valid UTF-8. Step indices must be nonnegative safe integers,
+including those for steps that emit only trace events.
+Every row must match the manifest's `runId` and `planFingerprint`. The trace
+must begin with one `run.start` and end with one `run.finish`. A step may emit
+trace events without producing a visualization layer.
+
+- Exit 0 means the trace was readable. The JSON contains `runDir`, `count`
+  and `events`. A filter that matches nothing returns `count: 0` and `events: []`.
+- If generation failed, the report also includes `"success": false`, even
+  for an empty selection. Use those events to diagnose the failed attempt.
+- A mixed, malformed or unfinished trace exits 1 with a diagnostic on stderr
+  and no stdout. Restore the matching manifest and trace together, or create
+  a fresh dump. Repeating a plan creates a different attempt.
+
+These checks cannot detect every deleted interior event or establish what
+a running game loaded. For partial recovery, `readTraceEvents` in
+`@civ7/mapgen-diagnostics` still reads valid rows without checking the attempt.
+
 Studio's Explore panel is the live deck.gl viewer. It consumes worker emissions and does not load
 path-backed dump folders.
 
