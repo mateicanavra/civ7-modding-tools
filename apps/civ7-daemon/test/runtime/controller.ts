@@ -10,7 +10,7 @@ import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
-import { qualifyReplacedStart } from "./interrupted-start.js";
+import { qualifyReplacedStart, qualifyStartDiscovery } from "./interrupted-start.js";
 import { qualifyLostStart } from "./lost-start.js";
 import { verifyStatusTrace } from "./status-trace.js";
 
@@ -266,6 +266,7 @@ const root = await mkdtemp(join(tmpdir(), "civ7-daemon-controller-"));
 try {
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));
+  await qualifyStartDiscovery(join(await realpath(root), "start-discovery"));
   await qualifyReplacedStart(join(await realpath(root), "replaced-start"));
   const peer = await controllerPeer();
   try {
