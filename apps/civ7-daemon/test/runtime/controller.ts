@@ -84,6 +84,7 @@ async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerP
     assert.equal(fresh.reason, "prior-start-review-required");
     assert.deepEqual(fresh.priorStart, started);
     assert.equal(mutations(), count);
+    assert.deepEqual(peer.heldStartWrites, [start.requestId]);
     assert.equal(peer.calls.length, 5);
 
     assert.equal(started.requestId, start.requestId);
