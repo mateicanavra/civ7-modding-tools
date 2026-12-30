@@ -2,6 +2,7 @@
   <item id="purpose" title="Purpose"/>
   <item id="what-is-a-dump" title="What a dump contains"/>
   <item id="quickstart" title="Quickstart (deterministic probes)"/>
+  <item id="match-a-saved-dump" title="Match a saved dump to a preview"/>
   <item id="metrics" title="Canonical metrics"/>
   <item id="ab-diff" title="A/B diff workflow"/>
   <item id="anchors" title="Ground truth anchors"/>
@@ -50,11 +51,44 @@ civ7 mapgen diagnostics dump --map-size MAPSIZE_STANDARD --map-seed 1337 --game-
 civ7 mapgen diagnostics dump --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7 --label probe-platecount6 --override '{"foundation-lithosphere":{"plate-graph":{"computePlateGraph":{"config":{"plateCount":6}}}}}'
 ```
 
-Each run prints:
+## Match a saved dump to a preview
 
-```json
-{"runId":"...","outputDir":"..."}
+After a Studio preview finishes, open **Preview inputs and limits**. Keep
+those values and export the current config without editing it. If Studio
+shows setup overrides, the CLI cannot supply them. For a fresh Studio Current
+draft with map seed `-456`, game seed `123` and six players, run this from
+the download directory. Substitute your filename and displayed inputs.
+
+```sh
+civ7 mapgen diagnostics dump --config-file ./studio-current.config.json \
+  --map-size MAPSIZE_STANDARD --map-seed=-456 --game-seed=123 \
+  --players 0,1,2,3,4,5 --output-root ./runs > preview-123.json
 ```
+
+Keep the single JSON receipt from stdout with the dump. Use a different
+filename for each attempt and check the exit status before accepting the
+receipt. Warnings go to stderr. A failed dump produces no success receipt.
+
+1. Open `outputDir` or your relocated copy. Match the receipt's `runId` to
+   `manifest.json` and the trace. A directory name can change.
+2. Compare `inputs.mapId`, `mapSeed`, `gameSeed`, `mapSizeId` and
+   `aliveMajorPlayerIds` in order with the completed preview. Two previews
+   can share an export and map seed while using different game seeds.
+3. Run `shasum -a 256 ./studio-current.config.json` and compare the hex
+   result with `inputs.configFileSha256`. This identifies the exact bytes
+   read before any override. It is `null` for a bundled config.
+4. Check `inputs.recipeOverrideProvided`. Even `--override '{}'` sets it to
+   `true`. Compare `inputs.effectiveConfigDigest` across receipts to check
+   the complete canonical envelope after merging and validating the recipe,
+   including map metadata and latitude bounds. Reformatting a file can change
+   its byte hash while leaving this digest unchanged.
+
+For example, a dense-river override and an export saved with the same edit
+can share an effective digest but have different file hashes. Keep the
+original export and any override you want to reuse. The receipt identifies
+inputs only. Check `execution` for headless limitations and compare the
+layers themselves to assess results. A plan fingerprint cannot recover
+missing setup values.
 
 ## Canonical metrics
 

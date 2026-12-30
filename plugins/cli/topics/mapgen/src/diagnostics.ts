@@ -7,7 +7,7 @@ export interface DiagnosticFiles {
   readonly diffPathVizRuns: typeof Diagnostics.diffPathVizRuns;
   readonly readPathVizManifest: typeof Diagnostics.readPathVizManifest;
   readonly readDumpTrace: typeof Diagnostics.readDumpTrace;
-  readonly readConfig: (path: string) => unknown;
+  readonly readConfig: (path: string) => Readonly<{ value: unknown; sha256: string }>;
 }
 
 export class DiagnosticFailure extends Data.TaggedError("DiagnosticFailure")<{

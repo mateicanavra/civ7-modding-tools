@@ -17,7 +17,10 @@ import standardRecipe, {
   createStandardInitialSetupInput,
   createUnavailableStandardInitialOptionEvidence,
 } from "@swooper/swooper-physics/standard";
-import { admitStandardMapConfig } from "@swooper/swooper-physics/standard/map-config";
+import {
+  admitStandardMapConfig,
+  canonicalMapConfigDigest,
+} from "@swooper/swooper-physics/standard/map-config";
 import { Effect } from "effect";
 import { type DiagnosticFiles, diagnosticFailure } from "../../../diagnostics.js";
 
@@ -80,23 +83,23 @@ export default function dump(files: DiagnosticFiles) {
           const label = parseLabel(flags.label);
           const preset = requireMapSize(flags["map-size"]);
           const aliveMajorPlayerIds = parsePlayerIds(flags.players);
-          const inputConfig = flags["config-file"]
+          const source = flags["config-file"]
             ? files.readConfig(flags["config-file"])
-            : loadConfig();
+            : { value: loadConfig(), sha256: null };
           const override = flags.override === undefined ? null : parseJsonObject(flags.override);
-          const envelope = admitStandardMapConfig(inputConfig);
-          const config =
+          const envelope = admitStandardMapConfig(source.value);
+          const effective =
             override === null
-              ? envelope.config
+              ? envelope
               : admitStandardMapConfig({
                   ...envelope,
                   config: mergeJsonObjects(envelope.config, override),
-                }).config;
+                });
           const plan = standardRecipe.compile(
             createStandardInitialSetupInput({
               mapSeed: flags["map-seed"],
               gameSeed: flags["game-seed"],
-              latitudeBounds: envelope.latitudeBounds,
+              latitudeBounds: effective.latitudeBounds,
               selection: Object.freeze({
                 kind: "civ7-preset" as const,
                 id: preset.id,
@@ -114,7 +117,7 @@ export default function dump(files: DiagnosticFiles) {
                 aliveMajorPlayerIds
               ),
             }),
-            config
+            effective.config
           );
           const adapter = createHeadlessAdapter({
             dimensions: preset.dimensions,
@@ -150,11 +153,22 @@ export default function dump(files: DiagnosticFiles) {
 
           if (!runId) ux.error("Standard dump execution emitted no run.start evidence.");
           outputs.assertNoFailures(runId);
+          const setup = standardRecipe.inspectPlan(plan).initialSetup.value;
           ux.stdout(
             JSON.stringify({
               runId,
               outputDir: join(outputRoot, runId),
               execution: adapter.readExecutionEvidence(),
+              inputs: {
+                mapId: effective.id,
+                mapSeed: setup.map.mapSeed,
+                gameSeed: setup.gameSeed,
+                mapSizeId: setup.map.selection.id,
+                aliveMajorPlayerIds: setup.aliveMajorPlayerIds,
+                configFileSha256: source.sha256,
+                effectiveConfigDigest: canonicalMapConfigDigest(effective),
+                recipeOverrideProvided: override !== null,
+              },
             })
           );
         },
