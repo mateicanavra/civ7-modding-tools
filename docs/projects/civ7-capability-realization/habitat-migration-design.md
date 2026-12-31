@@ -1284,8 +1284,15 @@ setup into six. After changing settings, the adapter can reread the same
 shell while the revision settles. It never repeats a setter or schedules
 Start on a timer. [Controller checks again](../../../services/civ7-controller/src/service/modules/shell/model/policy/start.ts)
 immediately before hosting. A failed check after setup is not a zero-write
-refusal. The guard lacks a raw Maps row count. Do not invent that count
-or use a later shell to fill in the missing evidence.
+refusal.
+
+**Admission is not attribution.** [Controller counts the raw Maps rows](../../../services/civ7-controller/src/service/modules/shell/model/policy/map-selection.ts)
+and requires a unique matching registration and eligible choice before
+hosting. The [setup reply](../../../packages/civ7-controller-wire/src/values.ts)
+does not carry those counts. The daemon therefore returns no separate
+setup sample to [Operations](../../../services/civ7-operations/src/service/model/policy/evidence.ts).
+Do not infer the counts from a successful Start or borrow a later shell's
+rows to fill in the missing evidence.
 
 **Protect one Start.** Operations claims the writer and installation
 before admission. Hold both through verified installation, setup, the

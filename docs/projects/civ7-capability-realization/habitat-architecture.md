@@ -316,37 +316,29 @@ two hosts checks propagation and restoration, not the native result.
 
 ### Live game demand
 
-Keep operation recovery separate from live observation. The editor can
-recover a Save by request ID without opening a game connection.
-The [earlier watcher design](../../../openspec/changes/mapgen-studio-live-game-watch/design.md)
-starts one loop with the daemon. On the replacement branch only a live subscription starts polling. Neither
-an operation stream nor a recipe read should contact the game. Opening the Game panel is not live intent:
-the same panel also shows diagnostics for a previous Save.
+Opening the Game panel is not a request to contact the game. The editor
+can recover a Save or check a previous Start by request ID without a live
+connection. Only **Connect to live game** requests observations.
 
 ```mermaid
 flowchart TD
-    Open["Open editor or reconnect"] --> Passive["Hello, current and operation events"]
-    Passive --> Inspect["Edit, preview or inspect a receipt"]
-    Open -->|Connect to live game| Watch["First interested client"]
-    Watch --> Poll["One daemon watcher"]
-    Poll --> Fresh["Fresh game state and setup"]
-    Fresh --> Actions["Status, setup suggestions and autoplay review"]
-    Poll -->|Last viewer leaves| Stop["Finish in-flight read, stop new ticks"]
-    Inspect --> History["Run in Game: unavailable, history and diagnostics only"]
-    API["Direct Run request to the Local API"] --> Refuse["Current daemon refuses before writing"]
+    Edit["Edit or preview a draft"] -->|Check attempt| Read["Read by request ID"]
+    Read --> History["What happened to this request"]
+    Watch["Connect to live game"] --> Poll["One shared daemon watcher"]
+    Poll -->|Read succeeds| Fresh["Current turn, target and autoplay"]
+    Poll -->|Read fails| Lost["Clear the old turn and show unavailable"]
+    Poll -->|Last viewer leaves| Stop["Stop polling and discard late results"]
+    API["Start via the default Local API"] --> Refuse["Refuse before writing"]
     classDef live fill:#234f82,color:#fff,stroke:#83b8f4
     classDef passive fill:#19583f,color:#fff,stroke:#76cfac
-    class Watch,Poll,Fresh,Actions,Stop live
-    class Open,Passive,Inspect,History passive
+    class Watch,Poll,Fresh,Lost,Stop live
+    class Edit,Read,History passive
 ```
 
-Use **Connect to live game** in the Game bar for turn updates.
-Opening the editor does not opt in. Closing the panel does not
-turn watching off. Ending the watch invalidates live actions and cancels
-local setup reads. Neither a cached event nor another tab can opt this
-editor in. Only fresh state can enable actions; preserve the observed
-player, not a default slot. A shared Tuner session still belongs to the
-daemon and is not closed by a browser.
+Closing the panel does not disconnect. Each tab opts in separately and
+waits for a fresh [observation](../../../apps/civ7-daemon/src/runtime/observations.ts).
+Disconnecting invalidates live actions in that tab. The daemon owns the
+shared Tuner session, not the browser.
 
 Prove idle startup, health, reconnect, diagnostics and Pipeline cause zero
 game reads over two poll intervals. Two watchers share one cadence; the
@@ -357,12 +349,12 @@ write. A live snapshot cannot identify which save was loaded. In the
 [isolated desktop trial](#run-in-game-delivery), disconnect the browser and check
 that the daemon retains the admitted attempt without sending it again.
 
-Keep three questions separate. A receipt answers what the service
-confirmed once. A draft revision tells the editor whether the author
-has edited that submission. Live Watch reports the game it sees now.
-An ordinary turn update contains no map identity or setup snapshot. Do
-not label the current map from a past result or a seed match. Apply a
-suggestion only to the displayed snapshot, never to its successor.
+Keep the attempt, draft and current view separate. For example, the
+author can see turn 41 and edit the game seed from 123 to 789. The
+receipt still describes the attempt with 123. If the game returns to
+the shell and the next read fails, clear turn 41, not the edit or the
+receipt. A turn update has no setup snapshot, seed or map identity.
+It cannot supply a setup suggestion or verify which draft loaded.
 
 In [the local Studio build](workspace-qualification.md#studio-controls-at-fb78ad066)
 the footer **Run** starts the offline worker. The Game bar can show a
