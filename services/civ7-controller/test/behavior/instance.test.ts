@@ -92,3 +92,27 @@ test("eligibility rechecks the document and refuses missing native bindings", as
   });
   assert.equal(reads, 1);
 });
+
+test("a setup inspection cannot carry authority across shell boots or realms", async () => {
+  let boot = "A";
+  let realm: "game" | "shell" = "shell";
+  const client = controller.createClient({ deps: { instance: () => ({ boot, realm }) } });
+  const setup: Parameters<typeof client.shell.setupInspect>[0]["setup"] = {
+    mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+    mapSize: "MAPSIZE_STANDARD",
+    mapSeed: -456,
+    gameSeed: 789,
+    playerIds: [0, 1, 2, 3, 4, 5],
+  };
+  const input = { expectedBoot: boot, setup };
+  const pending = client.shell.setupInspect(input);
+  boot = "B";
+  await assert.rejects(pending, { code: "REPLACED", data: { actualBoot: boot } });
+  await assert.rejects(client.shell.setupInspect({ ...input, expectedBoot: boot }), {
+    code: "UNAVAILABLE",
+  });
+  realm = "game";
+  await assert.rejects(client.shell.setupInspect({ ...input, expectedBoot: boot }), {
+    code: "WRONG_DOCUMENT",
+  });
+});

@@ -48,3 +48,10 @@ void shared.shell.mapEligibility({ ...shell, desiredScript: "draft" });
 void shared.shell.mapEligibility(shell);
 // @ts-expect-error Eligibility must be read in the pinned shell.
 void shared.shell.mapEligibility({ requestId: "s", desiredScript: "draft" });
+
+// @ts-expect-error Independent callers cannot edit setup.
+independent.shell.setupApply;
+// @ts-expect-error Independent callers cannot host.
+independent.shell.hostStart;
+// @ts-expect-error Host requires a pinned setup and a fresh observation.
+void shared.shell.hostStart(shell);

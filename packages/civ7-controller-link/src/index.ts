@@ -239,8 +239,40 @@ function exchange<T extends { kind: string }>(
   });
 }
 
-type Payload<T> = T extends GameRequest ? Pick<T, "operation" | "input"> : never;
+type Payload<T> = T extends GameRequest | ShellRequest ? Pick<T, "operation" | "input"> : never;
 type GameCommand = Payload<GameRequest>;
+
+function shellStep<T extends { kind: string }>(
+  connection: Connection,
+  { requestId, target }: Call,
+  command: Payload<ShellRequest>,
+  select: (reply: ShellReply) => T | undefined
+): Effect.Effect<Receipt<T>> {
+  let request: ShellRequest;
+  let admitted: Target;
+  try {
+    admitted = { realm: target.realm, epoch: target.epoch, boot: target.boot };
+    request = structuredClone({
+      version: 1,
+      requestId,
+      realm: "shell",
+      expectedBoot: admitted.boot,
+      ...command,
+    } as const);
+  } catch {
+    return Effect.succeed(refused);
+  }
+  return exchange(connection, request, admitted, (data) => {
+    const reply = parseShellReply(request, data);
+    const value = select(reply);
+    if (!value) throw new Error("Mismatched shell result");
+    return { boot: reply.boot, value };
+  });
+}
+type ShellInput<K extends ShellRequest["operation"]> = Extract<
+  ShellRequest,
+  { operation: K }
+>["input"];
 
 function game<T extends { kind: string }>(
   connection: Connection,
@@ -453,7 +485,30 @@ export function createSharedController(connection: Connection) {
       );
   return {
     instance: base.instance,
-    shell: base.shell,
+    shell: {
+      ...base.shell,
+      setupInspect: ({ requestId, target, ...input }: Call & ShellInput<"shell.setupInspect">) =>
+        shellStep(
+          connection,
+          { requestId, target },
+          { operation: "shell.setupInspect", input },
+          (reply) => (reply.operation === "shell.setupInspect" ? reply.result : undefined)
+        ),
+      setupApply: ({ requestId, target, ...input }: Call & ShellInput<"shell.setupApply">) =>
+        shellStep(
+          connection,
+          { requestId, target },
+          { operation: "shell.setupApply", input },
+          (reply) => (reply.operation === "shell.setupApply" ? reply.result : undefined)
+        ),
+      hostStart: ({ requestId, target, ...input }: Call & ShellInput<"shell.hostStart">) =>
+        shellStep(
+          connection,
+          { requestId, target },
+          { operation: "shell.hostStart", input },
+          (reply) => (reply.operation === "shell.hostStart" ? reply.result : undefined)
+        ),
+    },
     game: {
       ...base.game,
       turnSend: (call: Call & { expected: TurnEvidence }) =>

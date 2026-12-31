@@ -7,6 +7,7 @@ type Entry = ReturnType<typeof createRealmEntry> & {
   [installed]?: { document: Document; realm: DocumentState["realm"] };
 };
 type RealmGlobal = typeof globalThis &
+  Omit<ReturnType<NonNullable<DocumentState["start"]>>, "attempts" | "pending"> &
   ReturnType<NonNullable<DocumentState["selection"]>> &
   ReturnType<NonNullable<DocumentState["modules"]>> & {
     Civ7ControllerV1?: Entry;
@@ -35,6 +36,8 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
     if (origin.document === document && origin.realm === realm) return;
   }
   const boot = [realm, Date.now().toString(36), Math.random().toString(36).slice(2)].join("-");
+  const attempts: ReturnType<NonNullable<DocumentState["start"]>>["attempts"] = new Map();
+  const pending = {};
   const current = (): boolean => host.document === document && host.Civ7ControllerV1 === enter;
   const enter: Entry = createRealmEntry(() => {
     if (!current()) return;
@@ -42,6 +45,16 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       return {
         realm,
         boot,
+        start: () => ({
+          attempts,
+          pending,
+          Configuration: host.Configuration,
+          GameSetup: host.GameSetup,
+          Database: host.Database,
+          SlotStatus: host.SlotStatus,
+          ServerType: host.ServerType,
+          Network: host.Network,
+        }),
         modules: () => ({
           UI: host.UI,
           GameModeTypes: host.GameModeTypes,

@@ -106,6 +106,34 @@ A hidden duplicate can yield two raw matches and one eligible choice.
 These observations establish neither editability nor module activation.
 Recheck after dependent settings change. This read applies no setup.
 
+### Studio Start in the offline shell fixture
+
+The shared Controller link accepts the registered
+`{mod-swooper-studio-run}/maps/studio-run.js` with `swooper-maps`, Standard,
+two signed seeds and six ordered majors 0 through 5. The fixture starts
+after registration. Operations owns the installation check, request identity
+and durable record of possible effects. There is no production Start caller
+for these shell methods.
+
+1. `shell.setupInspect` reads the single-player shell and its enabled,
+   configured modules. Require one valid map and one valid Standard choice.
+   Compare the selected values to Configuration, including the size hash,
+   seeds, participants, AI, hidden count and slot zero. Refuse missing evidence.
+2. `shell.setupApply` rechecks that snapshot. Change only differing settings.
+   After settings, wait outside the document for a different revision from
+   the setter exit and inspect again. A revision change alone proves nothing
+   about the values. If all six are AI, a separate step may make slot zero
+   human. Read again even if the revision did not move. Skip both steps
+   when the shell is ready. A partial write ends the attempt.
+3. `shell.hostStart` independently rechecks the ready snapshot and calls
+   `Network.hostGame(ServerType.SERVER_TYPE_NONE)` at most once per request
+   in that document. A Boolean records the native return only. A throw or
+   non-Boolean leaves the outcome unknown. Losing collection never schedules
+   another step. A later observation cannot prove that the game launched.
+
+The emitted VM uses synthetic globals and a simulated frame. Live registration,
+slot changes, timing and game launch remain unverified.
+
 Raw JavaScript uses a separate, explicit app-owned diagnostic adapter. Window
 capture is likewise generic diagnostic or app evidence and never enters this
 controller-client dependency chain as unnamed controller or Play authority.

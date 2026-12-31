@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { type Connection, createController, createSharedController } from "@civ7/controller-link";
+import type { StudioSetup } from "@civ7/controller-wire";
 import { Effect, Tracer } from "effect";
 
 const target = { realm: "game", boot: "first", epoch: 3 } as const;
@@ -768,4 +769,56 @@ test("eligibility pins the desired file separately from an observed selection", 
       status: "refused",
     });
   assert.equal(submissions, 3);
+});
+
+test("only the shared shell snapshots a ready start and never resubmits a lost collection", async () => {
+  const setup: StudioSetup = {
+    mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+    mapSize: "MAPSIZE_STANDARD",
+    mapSeed: -456,
+    gameSeed: 789,
+    playerIds: [0, 1, 2, 3, 4, 5],
+  };
+  const expected = {
+    mapScript: setup.mapScript,
+    mapSize: setup.mapSize,
+    mapSeed: -456,
+    gameSeed: 789,
+    revision: 7,
+    human: true,
+    step: "ready" as const,
+  };
+  const shell = { ...target, realm: "shell" } as const;
+  const input = { target: { ...shell }, requestId: "start", setup, expected };
+  const original = structuredClone({ setup, expected });
+  let submissions = 0;
+  const connection = peer(
+    (request, execution) => {
+      submissions++;
+      assert.equal(execution.expectedConnectionEpoch, shell.epoch);
+      assert.deepEqual(request, {
+        version: 1,
+        realm: "shell",
+        expectedBoot: shell.boot,
+        requestId: "start",
+        operation: "shell.hostStart",
+        input: original,
+      });
+      return { output: "{}" };
+    },
+    () => delivery([])
+  );
+  const shared = createSharedController(connection);
+  assert.equal("hostStart" in createController(connection).shell, false);
+  const pending = shared.shell.hostStart(input);
+  input.target.epoch++;
+  expected.revision++;
+  setup.playerIds.reverse();
+  assert.deepEqual(await Effect.runPromise(pending), { status: "indeterminate" });
+  assert.deepEqual(await Effect.runPromise(shared.shell.hostStart(input)), { status: "refused" });
+  assert.deepEqual(
+    await Effect.runPromise(shared.shell.hostStart({ ...input, ...original, target })),
+    { status: "refused" }
+  );
+  assert.equal(submissions, 1);
 });

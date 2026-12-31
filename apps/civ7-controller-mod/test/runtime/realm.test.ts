@@ -1921,3 +1921,335 @@ test("unreadable shell queries cannot supply an empty or partial count", async (
   s.database.query = () => ({ 0: s.rows[0], length: 1 });
   assert.equal((await s.ask()).evidence.rowCount, 1);
 });
+
+const studio = {
+  mapScript: draft,
+  mapSize: "MAPSIZE_STANDARD",
+  mapSeed: -456,
+  gameSeed: 789,
+  playerIds: [0, 1, 2, 3, 4, 5],
+};
+async function startShell(ready = true) {
+  const s = await moduleShell();
+  s.configured.push(moduleIds[2]);
+  s.installed.push({ id: moduleIds[2], enabled: true });
+  s.rows.push({ Domain: "StandardMaps", File: draft, WorldBuilderOnly: false });
+  s.parameter.domain.possibleValues.push({ value: draft, invalidReason: 0 });
+  const sandbox = s.f.sandbox;
+  const calls: unknown[] = [];
+  const ids = [...studio.playerIds];
+  const player = { slotStatus: ready ? 3 : 1 };
+  const game = Object.assign(s.game, {
+    gameSeed: ready ? 789 : 11,
+    participatingPlayerIDs: ids,
+    hiddenPlayerCount: 0,
+    aiPlayerIDs: ready ? ids.slice(1) : [...ids],
+    humanPlayerIDs: ready ? [0] : ([] as number[]),
+  });
+  const hash = (value: string) => (value === "MAPSIZE_STANDARD" ? 172 : -54);
+  const size = ready ? studio.mapSize : "MAPSIZE_SMALL";
+  const map = Object.assign(s.map, {
+    mapSize: hash(size),
+    mapSeed: ready ? -456 : 10,
+    maxMajorPlayers: 6,
+  });
+  if (ready) map.script = s.selected.value = draft;
+  function param(value: string | number) {
+    return { readOnly: false, invalidReason: 0, value: { invalidReason: 0, value } };
+  }
+  const sizes: { value: string; invalidReason?: number }[] = [
+    { value: "MAPSIZE_SMALL", invalidReason: 0 },
+    { value: "MAPSIZE_STANDARD", invalidReason: 0 },
+  ];
+  const params: Record<string, ReturnType<typeof param>> = {
+    Map: Object.assign(s.parameter, { readOnly: false }),
+    MapSize: Object.assign(param(size), { domain: { possibleValues: sizes } }),
+    MapRandomSeed: param(map.mapSeed),
+    GameRandomSeed: param(game.gameSeed),
+  };
+  const setup = Object.assign(s.setupState, {
+    findGameParameter: (key: string) => params[key],
+    setGameParameterValue(key: string, value: string | number) {
+      calls.push([key, value]);
+      params[key].value.value = value;
+    },
+  });
+  const editMap = {
+    setScript(value: string) {
+      calls.push(["script", value]);
+      map.script = value;
+    },
+    setMapSize(value: string) {
+      calls.push(["size", value]);
+      map.mapSize = hash(value);
+      map.maxMajorPlayers = 8;
+      ids.push(6, 7);
+      game.aiPlayerIDs.push(6, 7);
+    },
+    setMapSeed(value: number) {
+      calls.push(["mapSeed", value]);
+      map.mapSeed = value;
+    },
+    setMaxMajorPlayers(value: number) {
+      calls.push(["max", value]);
+      map.maxMajorPlayers = value;
+    },
+  };
+  Object.assign(s.database, { makeHash: hash });
+  Object.assign(sandbox.Configuration, {
+    getPlayer: (id: number) => (id === 0 ? player : undefined),
+    editMap: () => editMap,
+    editGame: () => ({
+      setGameSeed(value: number) {
+        calls.push(["gameSeed", value]);
+        game.gameSeed = value;
+      },
+      setParticipatingPlayerCount(value: number) {
+        calls.push(["count", value]);
+        ids.length = value;
+        game.aiPlayerIDs.length = value - game.humanPlayerIDs.length;
+      },
+    }),
+    editPlayer: (id: number) => ({
+      setSlotStatus(status: number) {
+        calls.push(["human", id, status]);
+        player.slotStatus = status;
+        game.aiPlayerIDs = ids.slice(1);
+        game.humanPlayerIDs = [id];
+      },
+    }),
+  });
+  let result: unknown = true;
+  Object.assign(sandbox, {
+    SlotStatus: { SS_COMPUTER: 1, SS_TAKEN: 3 },
+    ServerType: { SERVER_TYPE_NONE: -7 },
+    Network: {
+      hostGame(server: number) {
+        calls.push(["host", server]);
+        if (result instanceof Error) throw result;
+        return result;
+      },
+    },
+  });
+  function begin(operation: string, expected?: unknown, requestId = "studio") {
+    const input = expected ? { setup: studio, expected } : { setup: studio };
+    return JSON.parse(
+      s.enter.begin({
+        token: crypto.randomUUID(),
+        request: { ...s.request, requestId, operation, input },
+      })
+    );
+  }
+  async function run(operation: string, expected?: unknown, requestId?: string) {
+    const ticket = begin(operation, expected, requestId);
+    await settle();
+    const ready = JSON.parse(s.enter.take(ticket));
+    assert.equal(ready.status, "ready");
+    assert.deepEqual(ready.ticket, ticket);
+    return ready.reply.result;
+  }
+  return {
+    ...s,
+    setup,
+    params,
+    map,
+    game,
+    ids,
+    player,
+    editMap,
+    sizes,
+    calls,
+    begin,
+    run,
+    inspect: () => run("shell.setupInspect"),
+    apply: (e: unknown) => run("shell.setupApply", e),
+    host: (e: unknown) => run("shell.hostStart", e),
+    reply: (value: unknown) => {
+      result = value;
+    },
+  };
+}
+
+test("the exact six-player shell needs no setup and a host result never implies launch", async () => {
+  for (const result of [true, false, undefined, new Error("after dispatch")]) {
+    const s = await startShell();
+    const read = await s.inspect();
+    assert.deepEqual(read, {
+      kind: "observed",
+      evidence: {
+        revision: 7,
+        step: "ready",
+        human: true,
+        mapScript: draft,
+        mapSize: "MAPSIZE_STANDARD",
+        mapSeed: -456,
+        gameSeed: 789,
+      },
+    });
+    assert.deepEqual(s.calls, []);
+    s.reply(result);
+    assert.deepEqual(
+      await s.host(read.evidence),
+      typeof result === "boolean" ? { kind: "returned", accepted: result } : { kind: "unknown" }
+    );
+    assert.equal((await s.host(read.evidence)).kind, "refused");
+    assert.deepEqual(s.calls, [["host", -7]]);
+  }
+});
+
+test("settings, later read, human and host are separate calls even when readback is immediate", async () => {
+  const s = await startShell(false);
+  const first = await s.inspect();
+  assert.equal(first.evidence.step, "settings");
+  assert.deepEqual(s.calls, []);
+  assert.deepEqual(await s.apply(first.evidence), { kind: "applied", revision: 7 });
+  assert.deepEqual(s.calls, [
+    ["script", draft],
+    ["Map", draft],
+    ["size", "MAPSIZE_STANDARD"],
+    ["MapSize", "MAPSIZE_STANDARD"],
+    ["mapSeed", -456],
+    ["MapRandomSeed", -456],
+    ["gameSeed", 789],
+    ["GameRandomSeed", 789],
+    ["max", 6],
+    ["count", 6],
+  ]);
+  const before = (await s.inspect()).evidence;
+  assert.equal((await s.apply(before)).kind, "refused");
+  s.setup.currentRevision++;
+  const next = (await s.inspect()).evidence;
+  assert.equal(next.step, "human");
+  assert.deepEqual(await s.apply(next), { kind: "applied", revision: 8 });
+  assert.deepEqual(s.calls.slice(10), [["human", 0, 3]]);
+  const final = (await s.inspect()).evidence;
+  assert.equal(final.step, "ready");
+  assert.deepEqual(await s.host(final), { kind: "returned", accepted: true });
+  assert.deepEqual(s.calls.slice(11), [["host", -7]]);
+});
+
+test("expiry of an uncollected setup ticket followed by a later revision cannot change slot or host", async () => {
+  const s = await startShell(false);
+  let now = 100;
+  const frames: (() => void)[] = [];
+  Object.assign(s.f.sandbox, {
+    Date: { now: () => now },
+    engine: { on: (_name: string, fn: () => void) => frames.push(fn) },
+  });
+  const ticket = s.begin("shell.setupApply", (await s.inspect()).evidence);
+  await settle();
+  assert.equal(s.calls.length, 10);
+  now += 6000;
+  assert.deepEqual(JSON.parse(s.enter.take(ticket)), { status: "expired" });
+  s.setup.currentRevision++;
+  for (let i = 0; i < 2; i++) {
+    for (const fn of frames) fn();
+    await settle();
+  }
+  assert.equal(s.calls.length, 10);
+  assert.equal(s.player.slotStatus, 1);
+});
+
+test("same-revision changes to signed seeds, slot, order, eligibility or configuration withhold host", async () => {
+  let s = await startShell();
+  const expected = (await s.inspect()).evidence;
+  for (const change of [
+    () => s.ids.reverse(),
+    () => {
+      s.player.slotStatus = 1;
+    },
+    () => {
+      s.game.aiPlayerIDs.reverse();
+    },
+    () => {
+      s.game.humanPlayerIDs = [1];
+    },
+    () => {
+      s.game.hiddenPlayerCount = 1;
+    },
+    () => {
+      s.map.mapSeed = 789;
+      s.game.gameSeed = -456;
+      s.params.MapRandomSeed.value.value = 789;
+      s.params.GameRandomSeed.value.value = -456;
+    },
+    () => {
+      s.params.GameRandomSeed.value.invalidReason = 2;
+    },
+    () => {
+      s.installed[0].enabled = false;
+    },
+    () => {
+      s.parameter.domain.possibleValues[1].invalidReason = 1;
+    },
+    () => {
+      s.game.isSavedGame = true;
+    },
+    () => {
+      s.setup.currentRevision++;
+    },
+  ]) {
+    s = await startShell();
+    // Each negative must independently start at the identical ready snapshot.
+    assert.deepEqual((await s.inspect()).evidence, expected);
+    change();
+    assert.equal((await s.host(expected)).kind, "refused");
+    assert.deepEqual(s.calls, []);
+  }
+});
+
+test("setup refuses before writes and distinguishes first-setter uncertainty from later failure", async () => {
+  const s = await startShell(false);
+  const expected = (await s.inspect()).evidence;
+  s.params.MapSize.readOnly = true;
+  assert.equal((await s.apply(expected)).kind, "refused");
+  s.params.MapSize.readOnly = false;
+  s.ids.reverse();
+  assert.equal((await s.apply(expected)).kind, "refused");
+  s.ids.reverse();
+  assert.deepEqual(s.calls, []);
+  s.editMap.setScript = () => {
+    throw new Error("during setter");
+  };
+  assert.deepEqual(await s.apply(expected), { kind: "partial", setupWrites: "possible" });
+  const partial = await startShell(false);
+  partial.setup.setGameParameterValue = () => {
+    throw new Error("after setter");
+  };
+  assert.deepEqual(await partial.apply(expected), { kind: "partial", setupWrites: "observed" });
+  assert.deepEqual(partial.calls, [["script", draft]]);
+});
+
+test("Standard must be unique and valid before either first setter or host", async () => {
+  for (const ready of [false, true]) {
+    const s = await startShell(ready);
+    const expected = (await s.inspect()).evidence;
+    const standard = { value: studio.mapSize, invalidReason: 0 };
+    for (const candidates of [
+      [],
+      [standard, standard],
+      [{ ...standard, invalidReason: 1 }],
+      [{ value: studio.mapSize }],
+    ]) {
+      s.sizes.splice(1, s.sizes.length, ...candidates);
+      assert.equal((await s.inspect()).kind, "refused");
+      assert.equal((await (ready ? s.host(expected) : s.apply(expected))).kind, "refused");
+      assert.deepEqual(s.calls, []);
+    }
+  }
+});
+test("a single changed seed does not rewrite size, slots, map or the other seed", async () => {
+  const s = await startShell();
+  s.map.mapSeed = s.params.MapRandomSeed.value.value = 5;
+  const expected = (await s.inspect()).evidence;
+  assert.equal((await s.apply(expected)).kind, "applied");
+  assert.deepEqual(s.calls, [
+    ["mapSeed", -456],
+    ["MapRandomSeed", -456],
+  ]);
+  const early = (await s.inspect()).evidence;
+  assert.equal((await s.host(early)).kind, "refused");
+  s.setup.currentRevision++;
+  const fresh = (await s.inspect()).evidence;
+  assert.equal((await s.host(fresh)).kind, "returned");
+});

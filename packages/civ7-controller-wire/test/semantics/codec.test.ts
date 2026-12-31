@@ -563,3 +563,69 @@ test("eligibility correlates the requested file and preserves independent native
       })
     );
 });
+
+test("shell changes require one exact setup, coherent step and correlated outcome", () => {
+  const setup = {
+    mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+    mapSize: "MAPSIZE_STANDARD",
+    mapSeed: -456,
+    gameSeed: 789,
+    playerIds: [0, 1, 2, 3, 4, 5],
+  };
+  const expected = {
+    mapScript: setup.mapScript,
+    mapSize: setup.mapSize,
+    mapSeed: -456,
+    gameSeed: 789,
+    revision: 7,
+    human: true,
+    step: "ready" as const,
+  };
+  const request = {
+    ...header,
+    realm: "shell",
+    expectedBoot: "A",
+    operation: "shell.hostStart",
+    input: { setup, expected },
+  };
+  const reply = {
+    ...header,
+    realm: "shell",
+    boot: "A",
+    operation: request.operation,
+    result: { kind: "returned", accepted: false },
+  };
+  assert.deepEqual(parseShellReply(request, reply), reply);
+  for (const change of [
+    { mapScript: "catalog" },
+    { mapSize: "MAPSIZE_SMALL" },
+    { mapSeed: 2147483648 },
+    { gameSeed: -2147483649 },
+    { playerIds: [0, 2, 1, 3, 4, 5] },
+    { overrides: {} },
+    { saved: true },
+  ]) {
+    assert.throws(() =>
+      parseShellReply({ ...request, input: { setup: { ...setup, ...change }, expected } }, reply)
+    );
+  }
+  for (const change of [{ step: "human" }, { mapSeed: 789, gameSeed: -456 }, { human: false }]) {
+    assert.throws(() =>
+      parseShellReply({ ...request, input: { setup, expected: { ...expected, ...change } } }, reply)
+    );
+  }
+  for (const result of [
+    { kind: "returned", accepted: 1 },
+    { kind: "applied", revision: 7 },
+    { kind: "unknown", accepted: false },
+  ]) {
+    assert.throws(() => parseShellReply(request, { ...reply, result }));
+  }
+  const operation = "shell.setupInspect";
+  assert.throws(() =>
+    parseShellReply(
+      { ...request, operation, input: { setup } },
+      { ...reply, operation, result: { kind: "observed", evidence: { ...expected, mapSeed: 789 } } }
+    )
+  );
+});
