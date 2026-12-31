@@ -121,7 +121,7 @@ export function installStudioMap(options: {
         readVerifiedMod(join(path, SWOOPER_PHYSICS_MOD_ID), dependency, "Swooper Maps dependency");
       } catch (cause) {
         throw new Error(
-          "Swooper Maps is missing or differs from the selected catalog. For a saved catalog, supply SWOOPER_STUDIO_DEPLOY_CONFIG_ID and SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256.",
+          "Swooper Maps is missing or differs from the selected catalog. Set SWOOPER_STUDIO_DEPLOY_CONFIG_ID to the installed map ID for a saved catalog. Use Check installation in Studio to compare the project and installed files.",
           { cause }
         );
       }

@@ -224,13 +224,15 @@ async function qualify(root: string, catalog?: string) {
     (entry) => entry.canonicalConfig.id === "swooper-earthlike"
   )?.canonicalConfig;
   assert(earth);
+  const seeds = { seed: 1234, gameSeed: -1234 };
   let catalogProgramSha256: string | undefined;
+  let catalogPlanFingerprint: string | undefined;
   for (const { canonicalConfig } of configs) {
     const code = readFileSync(join(stable, "maps", canonicalConfig.id + ".js"), "utf8");
     const measured = checkProgram(code, canonicalConfig, receipt.programSha256);
     if (canonicalConfig.id === earth.id) {
       catalogProgramSha256 = measured;
-      await exerciseInstalledScript(code, earth);
+      catalogPlanFingerprint = await exerciseInstalledScript(code, earth, seeds);
     }
   }
   assert(catalogProgramSha256);
@@ -244,7 +246,7 @@ async function qualify(root: string, catalog?: string) {
   const starterCode = readFileSync(join(installed, script), "utf8");
   assert.equal(sha(Buffer.from(starterCode)), sha(catalogFiles.get("maps/swooper-earthlike.js")!));
   checkProgram(starterCode, earth, receipt.programSha256);
-  await exerciseInstalledScript(starterCode, earth);
+  assert.equal(await exerciseInstalledScript(starterCode, earth, seeds), catalogPlanFingerprint);
 
   const records = new Map<string, string>();
   async function install(
@@ -253,8 +255,7 @@ async function qualify(root: string, catalog?: string) {
     refusal?: { previous: Tree; fault: "starter" | "forged-script" | "redirected-row" }
   ) {
     const launchEnvelope = {
-      seed: 1234,
-      gameSeed: -1234,
+      ...seeds,
       worldSettings: { mapSize: "MAPSIZE_TINY" },
       setupConfig: {
         gameOptions: {},
@@ -377,6 +378,9 @@ async function qualify(root: string, catalog?: string) {
   );
   const a = await install("installed-a", draft);
   assert(a);
+  // Renaming the Earthlike draft changes the envelope but preserves its calculation.
+  assert.deepEqual(draft.config, earth.config);
+  assert.equal(a.fingerprint, catalogPlanFingerprint);
   assert.deepEqual(
     a.inventory
       .filter((file) => file.sha256 !== sha(starter.get(file.path)!))

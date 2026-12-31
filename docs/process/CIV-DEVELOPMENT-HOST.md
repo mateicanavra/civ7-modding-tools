@@ -25,7 +25,8 @@ The pinned resource mirror supplies the current game contracts. Initialize
 optional reference submodules only when the selected work needs them. Follow
 [Graphite](GRAPHITE.md) and preserve unrelated local changes.
 
-Discover project targets, then let Nx build their dependency graph:
+For a local draft session, go directly to [Install the Studio mods](#install-the-studio-mods).
+For general development, inspect the targets and build the projects you need.
 
 ```sh
 nx show project civ7-cli --json
@@ -39,6 +40,77 @@ The optional `civ7-cli:link:global` target makes the `civ7` command available.
 The launcher is Bun-owned, not a Node entrypoint. See the
 [CLI execution matrix](../system/cli/OPERATIONS.md#execution-matrix).
 
+## Install the Studio mods
+
+Browser preview needs no mods. [Saving a named map](../../apps/mapgen-studio/README.md#save-a-map)
+installs the catalog without adding a permanent draft row. To try an unsaved
+draft, prepare the catalog, Controller and optional Studio map before the
+local session. No running game or Tuner connection is needed to install them.
+
+After [workspace setup](#prepare-the-workspace), run these commands from
+the repository root. Set `CIV7_MODS_DIR` to the absolute path of the
+existing Mods directory you intend to use with the daemon.
+
+```sh
+export CIV7_MODS_DIR='/absolute/path/to/Mods'
+nx run-many -t build -p civ7-cli,civ7-controller-mod,swooper-physics-mod
+bun apps/cli/bin/run.js mod manage list --dir "$CIV7_MODS_DIR"
+```
+
+**On an empty installation**, run the following commands in order.
+Stop on any failure. **On an existing installation**, read the update
+instructions below first. Each `mod manage deploy` replaces its entire
+target directory.
+
+```sh
+bun apps/cli/bin/run.js mod manage deploy --dir "$CIV7_MODS_DIR" \
+  --input apps/swooper-physics-map-mod/dist/mod --id mod-swooper-maps
+bun apps/cli/bin/run.js mod manage deploy --dir "$CIV7_MODS_DIR" \
+  --input apps/civ7-controller-mod/dist/mod --id civ7-controller
+SWOOPER_STUDIO_DEPLOY_MODS_DIR="$CIV7_MODS_DIR" nx run swooper-physics-mod:deploy:studio-map
+```
+
+The last command stages, checks and installs the starter once. It refuses
+a missing or mismatched catalog and any existing Studio map destination.
+Never use generic deployment to reset that folder over a draft.
+
+### Complete or update an installation
+
+- **Catalog** (`mod-swooper-maps`). Skip the first command if the catalog
+  is current. A stock deployment removes a selected custom map from the
+  installation. To keep it selected when updating, reopen that map in
+  **Open project maps** and choose **Save & Deploy**. Earlier saved
+  sources remain available in the project.
+- **Controller** (`civ7-controller`). Run just the second command to
+  install or refresh it. After an update, reopen Civ to load the new UI
+  scripts.
+- **Studio map** (`mod-swooper-studio-run`). Skip the third command if
+  the map is already installed. The next explicit Studio Start supplies
+  the edited script. If the folder exists but the map is missing in
+  Add-Ons, check the directory and activation before changing any files.
+
+If the Studio map is absent and the installed catalog includes a saved
+map, use this **instead of the third command**. Replace `river-trial`
+with the installed map ID. The installer reads the project source and
+checks the entire installed catalog before adding the starter. If the
+files differ, [check the installation](../../apps/mapgen-studio/README.md#check-installation)
+before deciding whether to redeploy.
+
+```sh
+SWOOPER_STUDIO_DEPLOY_CONFIG_ID=river-trial \
+SWOOPER_STUDIO_DEPLOY_MODS_DIR="$CIV7_MODS_DIR" nx run swooper-physics-mod:deploy:studio-map
+```
+
+### Check the three entries
+
+Run `bun apps/cli/bin/run.js mod manage list --dir "$CIV7_MODS_DIR"` again
+to confirm the three folders. In Civ, open **Additional Content > Add-ons**
+and enable **Swooper's Physics-Based Maps**, **Civ VII Controller** and
+**Swooper Studio Map**. Reopen Civ if needed for discovery. The starter
+plays Earthlike with the game's seed. Seeing the row does not establish
+which draft ran. Use the same `CIV7_MODS_DIR` for the
+[local Studio session](../../apps/mapgen-studio/README.md).
+
 ## Studio And Studies
 
 Inspect existing listeners before starting another Studio instance:
@@ -49,9 +121,9 @@ nx run mapgen-studio:dev
 
 The frontend defaults to `http://127.0.0.1:5173` and its daemon to loopback port
 `5174`. Generate a small case and check stage completion and a nonblank rendered
-layer. An HTTP response alone does not verify browser generation. Run in Game
-is a separate native check; use the existing Studio workflow rather than
-constructing another deployment path. Stop the foreground server with Ctrl-C.
+layer. An HTTP response alone does not verify browser generation. For a
+local draft session, [prepare the mods](#install-the-studio-mods) first.
+Stop the foreground server with Ctrl-C.
 
 For a bounded physical-network comparison, select a new output directory outside
 Git and run the definition-owned study:
@@ -77,20 +149,16 @@ needs them. See the
 [operational debugging skill](../../.agents/skills/civ7-operational-debugging/SKILL.md)
 for configuration and scripting-state selection.
 
-Discover current flags with `civ7 game --help` and each leaf's `--help`.
-Run local probes on the game machine, using its actual listener; `4318` is the
-default, not authority for a changed configuration:
+The [game commands](../system/cli/OPERATIONS.md#game-commands) use
+`127.0.0.1`. Set `CIV7_TUNER_PORT` if your local listener uses a port
+other than 4318. Use the built workspace CLI on the game machine.
 
 ```sh
-env -u CIV7_TUNER_HOST -u CIV7_TUNER_HOSTS -u CIV7_TUNER_PORT \
-  civ7 game health --state "App UI" --host 127.0.0.1 --port 4318 --json
+bun apps/cli/bin/run.js game health --state "App UI" --json
 ```
 
-Require `ok: true` and the intended returned endpoint. Explicit `--host`
-does not suppress inherited host fallback, so clear those variables before
-local diagnostics and inspect dry-run targeting before mutations. The main
-menu uses App UI; the gameplay Tuner state exists only during a game. Its
-absence at the menu is not itself a hang. Keep diagnostic endpoints private.
+Require `ok: true` and the intended state. Discovery can succeed at the
+main menu without an active game. It does not verify Controller activation.
 
 In the English desktop menu, **Additional Content > Add-ons** owns mod
 enable/disable choices. To load a saved map setup, open **New Game**, advance
@@ -101,14 +169,12 @@ loading a configuration does not prove map generation.
 
 ## Deploy And Restart
 
-Use the realization project's existing build/deploy or Studio Run in Game
-workflow. Redeploying an already-registered, same-name mod normally needs only
-an in-game map/session restart, not a full application quit.
-
-For a newly registered mod or genuine application recovery, follow the
-[graceful-exit contract](../system/cli/OPERATIONS.md#graceful-application-exit).
-Obtain unsaved-progress authority, dispatch once and verify actual process exit;
-do not treat Tuner disconnection as completion or automatically force-kill.
+For a new Studio draft, return to setup and use Studio to start it.
+An in-game Restart uses the selected script. It does not send edits from
+Studio. The CLI cannot restart Civ. If an application exit is required,
+save your progress, use the game's Quit control and confirm the exit.
+Verify the original process has exited before replacing settings or
+databases. A Tuner disconnect alone cannot establish exit.
 
 ## Inspect Results
 

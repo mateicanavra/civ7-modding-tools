@@ -30,23 +30,23 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const appRoot = resolve(__dirname, "..");
 
-/**
- * Builds the deploy-only registry used by catalog deployment. Run in Game does
- * not pass through this registry: its selected canonical envelope is owned by
- * the request-local generation manifest.
- */
+/** Catalog writes pin a revision. Only the starter can check an installed map by ID. */
 export async function loadSwooperStudioDeployConfigRegistry(
-  options: Readonly<{
-    configDirectory: string;
-    saved: CatalogRevision | null;
-  }>
+  options: Readonly<
+    { configDirectory: string } & (
+      | { saved: CatalogRevision | null }
+      | { installedConfigId: string }
+    )
+  >
 ): Promise<readonly ValidatedMapConfig[]> {
-  const { saved } = options;
-  if (!saved) return projectSwooperMapConfigCatalog();
-  const [configId] = admitMapConfigCatalogIds([saved.configId]);
+  const saved = "saved" in options ? options.saved : undefined;
+  if (saved === null) return projectSwooperMapConfigCatalog();
+  const [configId] = admitMapConfigCatalogIds([
+    "installedConfigId" in options ? options.installedConfigId : saved?.configId,
+  ]);
   const source = resolve(options.configDirectory, fileNameForConfigId(configId));
   const bytes = await readFile(source);
-  if (createHash("sha256").update(bytes).digest("hex") !== saved.sourceSha256) {
+  if (saved && createHash("sha256").update(bytes).digest("hex") !== saved.sourceSha256) {
     throw new Error("The selected map changed after Save.");
   }
   const value: unknown = JSON.parse(bytes.toString("utf8"));
