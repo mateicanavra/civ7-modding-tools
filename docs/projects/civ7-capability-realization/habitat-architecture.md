@@ -356,6 +356,15 @@ the shell and the next read fails, clear turn 41, not the edit or the
 receipt. A turn update has no setup snapshot, seed or map identity.
 It cannot supply a setup suggestion or verify which draft loaded.
 
+A game poll can reach the shell while the author returns to setup.
+For an opposite-realm discovery ping, the
+[Controller](../../../apps/civ7-controller-mod/src/completion.ts) replies
+`unavailable` without issuing a ticket or identifying a new target.
+That ends the read. It does not invalidate a separate setup operation
+on the same connection. If the connection itself changes after inspection,
+the old inspection cannot authorize setup writes. Neither outcome tells
+the editor that setup is ready.
+
 In [the local Studio build](workspace-qualification.md#studio-controls-at-fb78ad066)
 the footer **Run** starts the offline worker. The Game bar can show a
 previous run, including its diagnostics, but offers no launch or retry,

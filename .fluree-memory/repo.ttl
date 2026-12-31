@@ -1002,3 +1002,17 @@ mem:decision-01mb5a64aabfmac4861b9fj75m a mem:Decision ;
     mem:branch "main" ;
     mem:createdAt "2026-12-31T05:46:54.154940+00:00"^^xsd:dateTime ;
     mem:rationale "Both normal starts through the authenticated proxy returned those initial values before the simulated host acknowledged them. Interpret each observation at its stage without replaying Start." .
+
+mem:decision-01mb5gdqbs5mq147agmhskjb31 a mem:Decision ;
+    mem:content "A game poll can reach the shell without breaking the connection. A correlated unavailable response ends that discovery only; it neither authorizes a Start nor invalidates a separately inspected setup. A changed connection does invalidate that inspection. A settled runtime-control failure with zero setup writes and host withheld tells the author what did not run, not which setting to change. A pending receipt still needs recovery." ;
+    mem:tag "controller" ;
+    mem:tag "discovery" ;
+    mem:tag "operations" ;
+    mem:tag "setup" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "apps/civ7-daemon/test/runtime/shell-discovery.ts" ;
+    mem:artifactRef "plugins/web/app/mapgen-studio/src/app/DraftGameConsole.tsx" ;
+    mem:branch "main" ;
+    mem:createdAt "2026-12-31T07:35:54.489219+00:00"^^xsd:dateTime ;
+    mem:rationale "The desktop loopback trial on d161c3a1c placed the poll between inspection and application. Both drafts reached the host once with the refusal delivered. Closing the socket instead withheld B before any setup write. A prior receipt check cannot test corrected setup or identify the map on screen." .

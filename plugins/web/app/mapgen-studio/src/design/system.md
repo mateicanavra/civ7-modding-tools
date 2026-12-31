@@ -347,11 +347,14 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   Lead with the turn. In the isolated draft editor, a current turn replaces
   draft seeds and the new game button with a direction back to single-player
   setup in Civ. A lost or idle view cannot establish setup readiness.
-  Keep recovery visible until the request settles.
-  After acknowledgement, show whether the draft changed. Keep the full
-  reply and read-only recheck in **History and diagnostics** with earlier
-  requests, IDs and the copy action. Flag an outstanding earlier check on
-  the disclosure. Never present a new Start as a status check.
+  Keep recovery visible for pending attempts, possible setup changes and
+  unknown host outcomes. After acknowledgement, show whether the draft
+  changed. For a settled runtime control failure with no setup commands
+  and Start withheld, show **Last Start withheld. No setup commands ran.**
+  A current turn takes precedence over that line. In both cases, keep
+  the full reply and read-only check in **History and diagnostics** with
+  earlier requests, IDs and the copy action. Flag an outstanding earlier
+  check on the disclosure. Never present a new Start as a status check.
   **Failed** and **Cancelled**
   identify distinct terminal outcomes. Connecting to the game leaves
   launch and retry unavailable. **Saved** belongs to Save & Deploy.
