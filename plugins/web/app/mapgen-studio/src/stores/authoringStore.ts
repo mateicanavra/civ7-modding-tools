@@ -8,6 +8,7 @@ import { parseCiv7StudioSeed } from "../features/civ7Setup/seedPolicy";
 import {
   type Civ7StudioSetupConfig,
   createDefaultCiv7StudioSetupConfig,
+  hasStudioSetupOptions,
 } from "../features/civ7Setup/setupConfig";
 import { getRecipeDefaultCanonicalConfig } from "../features/configAuthoring/canonicalConfig";
 import type { StartingCopy } from "../features/mapConfigSave/api";
@@ -50,6 +51,11 @@ export type AuthoringState = AuthoringData & {
   editGameSeed: (text: string) => void;
   setGameSeed: (next: Updater<string>) => void;
   setSetupConfig: (next: Updater<Civ7StudioSetupConfig>) => void;
+  /** One reversible setup edit in this document. Neither field is persisted. */
+  setupBeforeClear: Civ7StudioSetupConfig | null;
+  manualPreviewRevision: number | null;
+  clearSetupOptions: (expected: Civ7StudioSetupConfig) => void;
+  undoClearSetupOptions: (expected: Civ7StudioSetupConfig) => void;
   /**
    * Working-config updates (edits, path patches): the envelope changes, the
    * baseline does NOT. Whole-envelope installs go through
@@ -154,9 +160,34 @@ export const useAuthoringStore = create<AuthoringState>()(
               ? { gameSeed, invalidGameSeed: null, authoringRevision: state.authoringRevision + 1 }
               : state;
           }),
+        setupBeforeClear: null,
+        manualPreviewRevision: null,
+        clearSetupOptions: (expected) =>
+          set((state) => {
+            if (state.setupConfig !== expected || !hasStudioSetupOptions(expected)) return state;
+            const revision = state.authoringRevision + 1;
+            return {
+              setupBeforeClear: expected,
+              setupConfig: createDefaultCiv7StudioSetupConfig(),
+              authoringRevision: revision,
+              manualPreviewRevision: revision,
+            };
+          }),
+        undoClearSetupOptions: (expected) =>
+          set((state) => {
+            if (state.setupConfig !== expected || !state.setupBeforeClear) return state;
+            const revision = state.authoringRevision + 1;
+            return {
+              setupConfig: state.setupBeforeClear,
+              setupBeforeClear: null,
+              authoringRevision: revision,
+              manualPreviewRevision: revision,
+            };
+          }),
         setSetupConfig: (next) =>
           set((state) => ({
             setupConfig: resolve(next, state.setupConfig),
+            setupBeforeClear: null,
             authoringRevision: state.authoringRevision + 1,
           })),
         setCanonicalConfig: (next) =>
@@ -169,6 +200,7 @@ export const useAuthoringStore = create<AuthoringState>()(
             canonicalConfig: next,
             ...baseline(next, projectCopy ?? "standalone"),
             documentGeneration: state.documentGeneration + 1,
+            setupBeforeClear: null,
             authoringRevision: state.authoringRevision + 1,
           })),
         adoptSavedBaseline: (saved) => set(baseline(saved, saved)),

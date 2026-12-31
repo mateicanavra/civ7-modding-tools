@@ -72,6 +72,30 @@ it("keeps signed text and its correction available across the setup disclosure",
   view.unmount();
 });
 
+it("explains Clear before confirmation and keeps Undo available across the disclosure", () => {
+  const clear = vi.fn();
+  const undo = vi.fn();
+  const view = render(header({ setupAction: { kind: "clear", onSelect: clear } }));
+  const button = (name: string) => screen.getByRole("button", { name });
+  const gear = button("Game setup");
+  fireEvent.click(gear);
+  fireEvent.click(button("Clear options…"));
+  const dialog = screen.getByRole("dialog", { name: "Clear game setup options?" });
+  expect(dialog.textContent).toContain("game, map and player overrides");
+  expect(dialog.textContent).toContain("Both seeds");
+  fireEvent.click(button("Cancel"));
+  expect(clear).not.toHaveBeenCalled();
+  fireEvent.click(button("Clear options…"));
+  fireEvent.click(button("Clear options"));
+  expect(clear).toHaveBeenCalledTimes(1);
+  view.rerender(header({ setupAction: { kind: "undo", onSelect: undo } }));
+  fireEvent.click(gear);
+  fireEvent.click(gear);
+  fireEvent.click(button("Undo clear"));
+  expect(undo).toHaveBeenCalledTimes(1);
+  view.unmount();
+});
+
 describe("AppHeader saved-config precedence display", () => {
   it("claims the saved config cleanly when the setup state matches the file", () => {
     const html = renderHeader({ savedConfigModified: false });
