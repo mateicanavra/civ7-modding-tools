@@ -337,7 +337,8 @@ packager. A graph edge does not prove that a process ran.
 Operations has no qualified source for [which launch produced this map](native-execution.md#which-launch-produced-this-map).
 The daemon binds no observation adapter. The mounted start test requires
 `SERVICE_UNAVAILABLE`, `beforeWrite: true` and an empty catalog. Keep
-that refusal until the load can be attributed to the admitted request.
+that refusal in place. The [target workflow](habitat-architecture.md#run-in-game-delivery)
+requires attribution for verified completion.
 
 ### Package resolution and staging
 

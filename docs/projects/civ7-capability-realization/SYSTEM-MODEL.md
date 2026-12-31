@@ -158,12 +158,12 @@ These arrows show who uses whose capability, not where the services
 are constructed. Only Civ 7 Operations and Play are siblings in the daemon.
 A Controller call crosses into the game. Play receives the game actions.
 The host observer gets identity and autoplay reads, not player actions or
-grants. Direct observation for Run still requires launch attribution. The
-intended graph is acyclic:
+grants. Operations interprets [dispatch and load evidence](habitat-architecture.md#run-in-game-delivery)
+separately. The intended graph is acyclic:
 
 ```text
 civ7-play       -> civ7-controller
-civ7-operations -> civ7-controller  (planned: only after launch attribution)
+civ7-operations -> civ7-controller  (planned guarded shell call, currently disabled)
 civ7-operations -> civ7-play        (contested player actions)
 civ7-controller -> none
 ```
@@ -189,7 +189,7 @@ See [caller and bypass checks](habitat-migration-design.md#application-boundarie
 | Host app | Controller | Cross-runtime delivery | The host supplies ready Tuner execution to the typed link and checks the original realm, boot and epoch. Only the realm entry constructs the Controller client. |
 | Play | Controller | Typed game operation | The host supplies the call. Only the game constructs the Controller client. A local service dependency cannot stand in for this crossing. |
 | Civ 7 Operations | Play | Bound client | Check the exact settings without effects before admission. Dispatch through Play only after admission. |
-| Civ 7 Operations | Controller | Planned typed game call via the host | Keep Run unavailable until the observed game can be attributed to that launch. |
+| Civ 7 Operations | Controller | Planned typed game call via the host | Keep Run unavailable. A dispatch report alone cannot establish which world loaded. |
 | CLI/API plugin | Services | Caller projection | May translate and compose, never write owner state directly |
 | Workflow | Public service clients | Durable orchestration | Admitted only when work crosses request/process lifetime |
 | Swooper map realization | Swooper definition | Product realization | The renderer takes admitted content and returns a file plan. Its private build compiles the game program, not a second recipe. |
@@ -317,8 +317,9 @@ seed and correlation. A matching seed is not a launch receipt.
 
 Standalone deployment claims its own installation. During Save the daemon
 holds the claim and invokes no build. Run uses a separate temporary
-mod and request-correlated evidence. Refuse Run before writing if the host
-cannot attribute the observed game to that launch.
+mod and request-correlated evidence. The installation claim covers the
+active attempt through native dispatch and cleanup. The next explicit
+request can replace the script under a fresh claim.
 
 For Save recovery, call `saveDeploy.status` with the original request ID
 and `expected` submission (issuing daemon's `serverInstanceId` and

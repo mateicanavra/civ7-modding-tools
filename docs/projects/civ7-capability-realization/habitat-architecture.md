@@ -27,9 +27,8 @@ installed file, a running Controller and a verified game load.
 | Read a running game | A host supplies Tuner. The Controller runs in Civ VII. Play interprets native facts for the caller. | The [installed read](workspace-qualification.md#river-trial-in-the-installed-game) proved a bounded observation, not which launch produced the world. [CLI coverage](habitat-migration-design.md#cli-comparison) is narrower than before the host replacement. |
 
 **Run in Game is unavailable.** Operations refuses before admitting a
-write. The dotted route below needs [evidence of the requested launch](native-execution.md#which-launch-produced-this-map),
-not merely a matching seed, installed file or trace. Keep [uncertain
-results](workspace-qualification.md#run-receipts-and-offline-replay) distinct
+write. The dotted route below is the [target for a single guarded Start](#run-in-game-delivery).
+Keep [uncertain results](workspace-qualification.md#run-receipts-and-offline-replay) distinct
 from confirmed effects. Do not reconstruct the retired display queue
 workaround for [native visibility](native-execution.md#explore-remove-the-workaround-from-the-plan).
 
@@ -48,7 +47,7 @@ flowchart TB
         API --> FilesRead["Project and setup files"]
         API --> Reads["Live game reads"]
         Ops --> Files["Deployment and records"]
-        Ops -.->|"Run: requires launch attribution"| Link["Typed game calls"]
+        Ops -.->|"Planned shell Start, disabled"| Link["Typed game calls"]
         Ops -->|"Shared admission"| Play
         Play --> Link
         Reads --> Link
@@ -92,7 +91,7 @@ flowchart TB
     API -->|"Shared actions"| R["Civ 7 Operations"]
     API -->|"Project snapshots"| H["Host effects"]
     API -->|"Authorized reads via host"| C["Controller service"]
-    R -.->|"Run: not yet attributed"| C
+    R -.->|"Planned shell Start, disabled"| C
     R -->|"Player decision"| P
     P -->|"Native actions"| C
     R -->|"Admitted effects"| H
@@ -334,10 +333,7 @@ flowchart TD
     Fresh --> Actions["Status, setup suggestions and autoplay review"]
     Poll -->|Last viewer leaves| Stop["Finish in-flight read, stop new ticks"]
     Inspect --> History["Run in Game: unavailable, history and diagnostics only"]
-    API["Direct Local API request"] --> Run{"Can the host identify the launch?"}
-    Run -->|No, current daemon| Refuse["Refuse before writing"]
-    Run -->|Required for release| Read["Admit Run and verify its own launch and map"]
-    Read --> Passive
+    API["Direct Run request to the Local API"] --> Refuse["Current daemon refuses before writing"]
     classDef live fill:#234f82,color:#fff,stroke:#83b8f4
     classDef passive fill:#19583f,color:#fff,stroke:#76cfac
     class Watch,Poll,Fresh,Actions,Stop live
@@ -357,10 +353,9 @@ game reads over two poll intervals. Two watchers share one cadence; the
 last release stops it even during a pending read. In the current daemon,
 `apps/civ7-daemon/src/runtime/composition.ts` supplies no launch observation.
 `startRun` in Civ 7 Operations returns `dependency-unavailable` before a
-write. A live snapshot cannot identify which save was loaded. Require
-[evidence linking a launch to the current load](native-execution.md#which-launch-produced-this-map)
-before enabling Run in Game. Then test that an accepted Run completes its own
-readback after the browser disconnects.
+write. A live snapshot cannot identify which save was loaded. In the
+[target workflow](#run-in-game-delivery), disconnect the browser and check
+that the daemon retains the admitted attempt without sending it again.
 
 Keep three questions separate. A receipt answers what the service
 confirmed once. A draft revision tells the editor whether the author
@@ -858,7 +853,7 @@ flowchart LR
     Catalog --> Release["Standalone release build"]
     Release --> R["dist/mod + sibling inventory"]
     R -->|Standalone deployment| Install
-    Draft -.->|Only after launch qualification| Run["Run in Game"]
+    Draft -.->|Target only| Run["Try an unsaved draft"]
     Run --> Temp["mod-swooper-studio-run"]
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
     classDef output fill:#216044,color:#fff,stroke:#62cb95
@@ -949,9 +944,55 @@ needs the release build.
 
 ### Run in Game delivery
 
-**Target flow, not an enabled action.** Operations refuses before writing
-while the daemon has no qualified launch observation. The diagram below
-describes what must happen after admission, not evidence of a live run.
+**Target only.** Try an unsaved draft from the open game shell, play if
+the game starts, then return to Studio to revise it. Save is a separate
+choice. Today the daemon has no launch adapter and Operations refuses Run
+before writing. The [River Trial start](workspace-qualification.md#same-map-different-starts)
+used the catalog, not Studio's temporary map.
+
+```mermaid
+flowchart TD
+    A["Author chooses draft and setup"] --> Admit{"Operations admits this attempt?"}
+    Admit -->|Busy or unavailable| Stop["Refuse this delivery before writing"]
+    Admit -->|New attempt| Shell{"Usable shell and registered map?"}
+    Shell -->|No| Report["Stop and report any effects so far"]
+    Shell -->|Yes| Install{"Chosen revision installed and verified?"}
+    Install -->|No| Report
+    Install -->|Yes| Check{"Intended shell, eligible map and applied setup verified?"}
+    Check -->|No| Report
+    Check -->|Yes| Send["Attempt Start once"]
+    Send --> Status["Show dispatch evidence or uncertainty"]
+    A -->|Reply lost| Recover["Check the same attempt without resending"]
+    Stop -->|Another copy may have arrived| Recover
+    Admit -->|Existing attempt| Status
+    Recover --> Status
+    Report --> Status
+    Status --> Edit["Inspect and revise in Studio"]
+    Edit -->|Attempt settled, author chooses a new game| A
+    Status -.->|Independent evidence| Proof["Verify only a linked first load"]
+    classDef author fill:#244e83,color:#fff,stroke:#82bafa
+    classDef check fill:#754512,color:#fff,stroke:#efbb71
+    classDef held fill:#812f39,color:#fff,stroke:#fa939b
+    classDef known fill:#19583f,color:#fff,stroke:#83bfa8
+    class A,Edit,Recover author
+    class Admit,Shell,Install,Check,Send,Status check
+    class Stop,Report held
+    class Proof known
+```
+
+**One Start.** Operations excludes conflicting writes through installation,
+[setup and dispatch](habitat-migration-design.md#map-realization), and
+cleanup. Keep [the attempt and its status](habitat-migration-design.md#what-a-run-can-report)
+separate from the draft. If the reply for draft A is missing, the author
+can still edit, export and preview draft B.
+
+**Next game.** Once A has settled, a fresh, explicit request can install
+the latest revision at the same path. Check the new setup and both seeds
+again. The world that loaded for A may remain unknown. Only
+[evidence linking an accepted Start to generation
+and first load](native-execution.md#which-launch-produced-this-map)
+verifies completion for that load. After a disconnect or document change,
+withdraw any claim about the current world.
 
 **[One map program, two producers](habitat-migration-design.md#one-map-program-two-producers).**
 The [isolated installation](workspace-qualification.md#catalog-and-temporary-map-installation)
@@ -1178,7 +1219,7 @@ Save renders the stable catalog directly, checks all source revisions
 and promotes the verified files. The temporary producer passes a verified
 manifest to the built package. Its four-file plan depends on the installed
 `swooper-maps` module and must never replace it. Production Run refuses
-before writing because the host cannot yet identify the launched save.
+before writing. See [Run in Game delivery](#run-in-game-delivery).
 Test the daemon producer with the release app absent.
 Keep the concrete engine binding with the private map entry as
 [ADR-019](../../system/ADR.md#adr-019-concrete-civ7-map-adaptation-belongs-to-the-mod-realization)

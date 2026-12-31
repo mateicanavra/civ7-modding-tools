@@ -33,6 +33,7 @@ as review evidence.
 
 | Author or operator question | Supported answer |
 | --- | --- |
+| Can I change just the game seed? | Edit **Game setup** without changing the map seed. Preview again to see the completed run's inputs. Neither seed is part of the exported config. |
 | Can I compare this preview with a CLI dump? | [Copy the completed preview’s setup](../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump) from **Preview inputs and limits** and export the unchanged config. The export omits setup. If Studio warns about option overrides, the dump cannot reproduce them. |
 | Where did the preview change? | [Compare saved grids](#6n-check-the-selected-grid) for the first differing scalar in each comparable layer. [Inspect one attempt](#6x-inspect-one-attempt) for trace evidence. Neither identifies the cause. |
 | What if another editor saves? | Studio retains the opening copy. The daemon protects [a competing replacement](#6y-preserve-a-competing-edit) during publication and rollback. Recover [an interrupted Save As](#6v-separate-pending-save-as-from-the-draft) separately from the draft. |
@@ -40,11 +41,25 @@ as review evidence.
 | Which caller can use autoplay? | [Play gives Operations the autoplay methods](habitat-migration-design.md#service-and-caller-contracts) and the CLI a separate read client. Operations authorizes each request and owns the shared writer. The [Start fixture](#6r-limit-managed-play-callers) distinguishes shutdown from a lost response. |
 | Did faster checks drop coverage? | [MapGen checks](workspace-qualification.md#mapgen-source-checks) still require matching subjects and finding ranges. [#2412](https://github.com/mateicanavra/civ7-modding-tools/pull/2412) checked both test import families against 434 files and retained all 87 fixture ranges. One matcher's timing cannot predict total CI time. |
 
-**Next author need.** Before adding another caller, reproduce a case
-where the built Studio and CLI leave an author unsure how to proceed.
-Identify the missing evidence and how it would change the author's next
-action. Recheck the [offline workflow](#6i-review-the-offline-workflow-against-main)
-where inputs changed.
+**Next author need.** Try an unsaved change from an open game shell,
+play if it starts, inspect the result and return to Studio to revise it.
+The [earlier browser trial](https://github.com/mateicanavra/civ7-modding-tools/blob/e2974becff85a50a3c767134e7920456b03f5613/docs/projects/civ7-direct-control/workstream/studio-run-in-game-robustness/proof-ledger.md#L47-L94)
+reached turn one and resumed the same request after browser reload using
+`{swooper-maps}/maps/studio-current.js`. Neither that trial nor the
+[River Trial catalog start](workspace-qualification.md#river-trial-in-the-installed-game)
+qualifies today's temporary slot. Test the [target workflow](habitat-architecture.md#run-in-game-delivery)
+offline first. Keep Run and setup sync disabled.
+
+| Parallel outcome | Owners | What must work before integration |
+| --- | --- | --- |
+| Recognize the Studio map | Mod Authoring and Delivery | Offer a playable companion on first install. A repeat must not overwrite the author's draft. Later Runs reuse its registration. |
+| Apply the requested setup | Live Control and Game Knowledge | Exercise the emitted shell on fixtures. Recheck the actual six slots and both seeds before a single host call. A late callback cannot launch. |
+| Try, inspect and revise | Operations, Studio and Testing Design | Preserve the exact attempt across reload, including partial setup or a missing host reply. Keep later edits. Try B explicitly after A settles without ever resending A. |
+
+Combine the three paths through the managed Local API and emitted Controller
+in isolation. Only a separately approved game trial can demonstrate Add-Ons
+discovery, a playable world and a second draft after returning to the shell.
+Record exactly what was sent separately from [which world loaded](native-execution.md#which-launch-produced-this-map).
 
 The two flattened comparison commits are not the delivery history.
 `5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.
@@ -189,7 +204,7 @@ integrated results. Use Linear for changing status.
 | Verified on isolated sources | At `39d3bccca`, Studio [installed directly](workspace-qualification.md#direct-catalog-installation), picked up a sibling edit and reopened Earthlike. CLI and worker meshes matched. | [Intervening Save](workspace-qualification.md#intervening-saves): a second editor silently replaced newer work. |
 | Verified with two editors | At `873716dd0`, a [stale Save](workspace-qualification.md#two-editors-one-map) left 29 intact. The author saved 30 separately. | This protects the starting document. It does not attribute an installed map to a game. |
 | Verified in isolation | At `6d3bd1138`, Studio [checked the full catalog](#6w-check-a-saved-installation) for a saved project copy without writing. | Check again after a replacement. The observation applies only to the displayed time. |
-| Designed, not enabled | Run needs a reliable link between the launched game and the applied map. The daemon has no production source of that evidence. | Keep Run unavailable. A matching seed, boot or CLI receipt alone is insufficient. |
+| Target only | [Attempt Start once](#6b-bind-the-launch-to-the-first-load) and report what the game acknowledged. The next explicit game can use the latest revision. | Keep Run unavailable. A matching seed, boot or CLI receipt alone cannot verify completion. |
 | Unresolved | Native Explore, ordinary turn completion and the selection of player-only commands. | Defer those decisions. No UI fallback, forced turn or unobserved retry. |
 
 ### Stack ownership
@@ -496,13 +511,15 @@ that a matching generation is insufficient. It does not establish which
 world loaded. Platform qualified the paired patch separately.
 
 **Then, Live Control and Game Knowledge, with Operations and Testing Design.**
-The [selection test](habitat-migration-design.md#map-realization) checks
-one matching raw row, even if the menu hides duplicates. At the next
-justified trial validate that read in the actual shell. It establishes
-selection, not which load followed. Challenge [the first-load witness](native-execution.md#which-launch-produced-this-map)
-with a missed first read, Restart, reload and a fresh start. Until the
-game can distinguish those cases, keep Run unavailable. Do not launch
-to collect telemetry or repeat a start whose outcome is unknown.
+Use fixtures to challenge [selection and dispatch](habitat-migration-design.md#map-realization)
+with a hidden duplicate, a missing dependency and a conflicting Save
+during Start. [Lose the reply](habitat-migration-design.md#what-a-run-can-report)
+and reload Studio with a changed draft. Require no replay and allow a
+fresh request for the new revision once the writer is free.
+At a separately authorized trial, check the already enabled temporary
+slot in the real shell. For verified completion, challenge [the first-load witness](native-execution.md#which-launch-produced-this-map)
+with a missed first read, Restart, reload and a fresh start. Never launch
+just to collect telemetry.
 
 ### 6c. Name the reusable map tooling
 
@@ -769,8 +786,8 @@ Diagnostic traces can explain a failure, never authorize a transition.
   on the intended boot. Simulation cannot close this goal.
 - **Map Operations:** after 5 and live qualification, establish launch
   attribution. An unrelated same-seed reload must fail the comparison.
-  Keep Run unavailable until an accepted launch can be tied to the loaded
-  instance. Require explicit authorization for any deployment or live test.
+  Keep Run unavailable. Require this link for verified completion and
+  explicit authorization for any deployment or live test.
 - **Director and Delivery:** after map workflow acceptance and the
   applicable live gates, reconcile the coupled stack with main.
   Verify the final tree, preserve original-to-survivor accounting, and
