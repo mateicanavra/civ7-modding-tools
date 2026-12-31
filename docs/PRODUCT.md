@@ -49,6 +49,18 @@ A current turn or an acknowledged Start cannot prove [which draft loaded](projec
 Civ's **Restart** cannot pick up unsent edits. Ordinary and static Studio
 keep **Run** for preview and offer no Start. Setup sync stays off.
 
+### Keep the seeds Civ reports
+
+While connected at a turn, request [both seeds](projects/civ7-capability-realization/habitat-migration-design.md#manual-map-summary)
+and copy the labeled pair before returning to the menu. Check the turn
+and observation time. Copying leaves the draft alone. Choose which
+values to enter in [Studio](../apps/mapgen-studio/README.md#choose-the-two-seeds)
+and preview the revision before starting it.
+
+These are Civ's settings. A draft can keep its embedded map seed while
+Civ's game seed changes on Restart. The pair alone cannot tell you which
+inputs generated the world.
+
 ## Capabilities
 
 - **Official game knowledge:** extract an identified official resource corpus

@@ -49,8 +49,11 @@ Two enforcement planes — do not conflate them:
 The daemon and CLI app select providers and bind the host Controller link.
 Only the Controller mod realizes the in-game service. Play consumes the
 supplied Controller port and wire values, not the link or the in-game service.
-Civ 7 Operations calls Play. The Local API projects Civ 7 Operations; it cannot call
-Play or the Controller directly. Browser and CLI consumers use
+Civ 7 Operations owns writes through Play. The authenticated Local API binds one
+Play reader for `control.reportedSeeds`. For each explicit read the daemon verifies
+the local player and checks the connected game before and after `map.summary`.
+Both settings come from the same observation. They cannot establish which inputs
+generated the map. The Local API has no Controller binding. Browser and CLI consumers use
 `@civ7/local-api/client`. A CLI topic may declare a resource requirement, not
 select or acquire its provider.
 
@@ -165,7 +168,7 @@ owned by their Grit/file-layer rules.
 | `type:service` | `kind:library`, `role:controller-wire`, `role:play` | services consume ready capabilities, never provider or Tuner packages |
 | `role:play` | `role:controller-wire` | Play depends on wire evidence, not a host transport or native implementation |
 | `role:civ7-operations` | `kind:library`, `role:play` | operation policy uses Play and portable values |
-| `role:local-api` | `kind:library`, `kind:engine`, `role:civ7-operations` | server projection delegates operations to one owner |
+| `role:local-api` | `kind:library`, `kind:engine`, `role:civ7-operations`, `role:play` | Operations owns all writes. The authenticated Local API uses one Play reader for the current game's reported seeds. The daemon authority tests reject direct Play writes and additional readers. |
 | `role:web-plugin` | `kind:library`, `kind:engine`, `kind:adapter`, `kind:mod`, `role:local-api` | browser uses definitions and clients; no services, bindings, providers, Habitat server plugins, Habitat runtime or oRPC server/Effect imports |
 | `kind:mod` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:plugin` | authored definitions do not bind live game access |
 | `kind:app` | `kind:sdk`, `kind:engine`, `kind:mapgen-tool`, `kind:adapter`, `kind:library`, `kind:plugin`, `kind:cli-topic-plugin`, `role:controller-binding`, `role:controller-wire`, `role:local-api`, `role:web-plugin`, `type:service`, `kind:mod`, `kind:tooling`, `type:provider`, `type:resource` | apps own provider selection, scoped acquisition, service binding and mounting; never import another app |

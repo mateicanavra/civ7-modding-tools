@@ -3,7 +3,8 @@ import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { createSharedController } from "@civ7/controller-link";
 import { makeCiv7Operations } from "@civ7/operations/client";
-import { makePlay } from "@civ7/play/client";
+import { makePlay, makePlayReader } from "@civ7/play/client";
+import type { Civ7Tuner } from "@civ7/tuner";
 import { civ7Tuner } from "@civ7/tuner/runtime";
 import { daemonApp } from "../../civ7-daemon.app.js";
 import { createHostReads } from "./adapters/host-reads.js";
@@ -33,15 +34,20 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
       ? actor
       : null;
   }
-  let controller: ReturnType<typeof createSharedController> | undefined;
-  const play = makePlay(civ7Tuner, (tuner) => {
-    if (controller) throw new Error("Duplicate managed Controller binding.");
-    controller = createSharedController({ execute: tuner.execute });
-    return controller;
-  });
+  let binding:
+    | { tuner: Civ7Tuner; controller: ReturnType<typeof createSharedController> }
+    | undefined;
+  function projectController(tuner: Civ7Tuner) {
+    if (!binding)
+      binding = { tuner, controller: createSharedController({ execute: tuner.execute }) };
+    if (binding.tuner !== tuner) throw new Error("Duplicate managed Tuner binding.");
+    return binding.controller;
+  }
+  const play = makePlay(civ7Tuner, projectController);
+  const reader = makePlayReader(civ7Tuner, projectController);
   function managedController() {
-    if (!controller) throw new Error("The managed Controller binding is not ready.");
-    return controller;
+    if (!binding) throw new Error("The managed Controller binding is not ready.");
+    return binding.controller;
   }
   const observation = studioStart?.(managedController) ?? null;
   const watch = observations(
@@ -86,6 +92,8 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
   });
   const app = daemonApp({
     operations,
+    reader,
+    identifyReader: watch.identifyReader,
     authenticate,
     reads: createHostReads({ ...config, repoRoot }),
     events: watch.events,

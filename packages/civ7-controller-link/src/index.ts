@@ -254,6 +254,7 @@ function exchange<T extends { kind: string }>(
   const selected =
     method === "instance.ping" ||
     method === "game.autoplayObserve" ||
+    method === "game.mapSummary" ||
     method === "shell.setupInspect" ||
     method === "shell.setupApply" ||
     method === "shell.hostStart";

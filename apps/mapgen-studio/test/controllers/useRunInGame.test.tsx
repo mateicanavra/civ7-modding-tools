@@ -17,7 +17,6 @@ import { type UseRunInGameArgs, useRunInGame } from "@/app/hooks/useRunInGame";
 import { type RunLaunchArgs, useRunInGameLaunch } from "@/app/hooks/useRunInGameLaunch";
 import { useRunInGameTerminalToast } from "@/app/hooks/useRunInGameTerminalToast";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
-import { buildLiveRuntimeSuggestionRecords } from "@/features/liveRuntime/model";
 import { snapshotRunInGameInputs } from "@/features/runInGame/clientState";
 import { orpcClient } from "@/lib/orpc";
 import { useRunStore } from "@/stores/runStore";
@@ -55,16 +54,10 @@ function makeArgs(over: Partial<FixtureArgs> = {}): FixtureArgs {
     canonicalConfig,
     authoringRevision: 3,
     setupConfig,
-    setSeed: vi.fn(),
-    setGameSeed: vi.fn(),
-    setSetupConfig: vi.fn(),
-    liveRuntime: { status: "idle" },
-    liveRuntimeSuggestions: [],
     runInGameOperation: null,
     setRunInGameOperation: vi.fn(),
     runInGameRunning: false,
     saveDeployRunning: false,
-    browserRunning: false,
     runInGameSnapshot: null,
     setRunInGameSnapshot: vi.fn(),
     lastRunInGameToastRef: { current: null },
@@ -202,7 +195,7 @@ describe("useRunInGame config handoff", () => {
     expect(runRpc).toHaveBeenCalledWith(expect.objectContaining({ seed: -123, gameSeed: -456 }));
   });
 
-  it("keeps a matching draft receipt without offering Apply for a turn-only observation", () => {
+  it("keeps the relation to a matching draft receipt", () => {
     const props = makeArgs();
     const requestId = "old-run";
     const { result } = renderHook(() =>
@@ -213,103 +206,9 @@ describe("useRunInGame config handoff", () => {
           ...snapshotRunInGameInputs({ ...props, seed: 123, gameSeed: 456 }),
           requestId,
         },
-        liveRuntime: {
-          status: "ok",
-          turn: 41,
-          snapshotStatus: "idle",
-          bindingStatus: "unbound-runtime",
-        },
-        liveRuntimeSuggestions: buildLiveRuntimeSuggestionRecords({
-          sourceSnapshotId: "A",
-          seed: 123,
-        }),
       })
     );
-
     expect(result.current.runInGameCurrentRelation).toBe("current");
-    expect(result.current.syncStudioFromLiveGame).toBeUndefined();
-  });
-
-  it("rejects a late Apply after a same-seed snapshot change and accepts the new suggestion without Run history", () => {
-    const props = makeArgs({
-      liveRuntime: { status: "ok", seed: 123, snapshotId: "A" },
-      liveRuntimeSuggestions: buildLiveRuntimeSuggestionRecords({
-        sourceSnapshotId: "A",
-        gameSeed: 111,
-      }),
-    });
-    const { result, rerender } = renderHook(useRunInGame, { initialProps: props });
-    const applyA = result.current.syncStudioFromLiveGame;
-    expect(applyA).toBeDefined();
-
-    const liveRuntime = { status: "ok" as const, seed: 123, snapshotId: "B" };
-    rerender({ ...props, liveRuntime });
-    expect(result.current.syncStudioFromLiveGame).toBeUndefined();
-    const next = {
-      ...props,
-      liveRuntime,
-      liveRuntimeSuggestions: buildLiveRuntimeSuggestionRecords({
-        sourceSnapshotId: "B",
-        gameSeed: 222,
-      }),
-    };
-    rerender(next);
-    act(() => applyA?.());
-    expect(props.setGameSeed).not.toHaveBeenCalled();
-    const applyB = result.current.syncStudioFromLiveGame;
-    rerender({ ...next, browserRunning: true });
-    act(() => applyB?.());
-    expect(props.setGameSeed).not.toHaveBeenCalled();
-    rerender(next);
-    act(() => result.current.syncStudioFromLiveGame?.());
-    expect(props.setGameSeed).toHaveBeenCalledExactlyOnceWith("222");
-  });
-
-  it("syncs independently observed map and game seeds before the next launch", () => {
-    const setSeed = vi.fn();
-    const setGameSeed = vi.fn();
-    const nextSetup = {
-      gameOptions: { Difficulty: "DIFFICULTY_CUSTOM" },
-      mapOptions: {},
-      playerOptions: [{ playerId: 0, options: {} }],
-    } as const;
-    const sourceSnapshotId = "live-setup-1";
-    const { result } = setup({
-      setSeed,
-      setGameSeed,
-      liveRuntime: { status: "ok", snapshotId: sourceSnapshotId },
-      liveRuntimeSuggestions: buildLiveRuntimeSuggestionRecords({
-        sourceSnapshotId,
-        seed: 111,
-        gameSeed: -222,
-        setupConfig: nextSetup,
-      }),
-    });
-
-    act(() => result.current.syncStudioFromLiveGame?.());
-
-    expect(setSeed).toHaveBeenCalledWith("111");
-    expect(setGameSeed).toHaveBeenCalledWith("-222");
-  });
-
-  it("does not replace the game seed when live evidence has no admitted game-seed suggestion", () => {
-    const setSeed = vi.fn();
-    const setGameSeed = vi.fn();
-    const sourceSnapshotId = "live-setup-2";
-    const { result } = setup({
-      setSeed,
-      setGameSeed,
-      liveRuntime: { status: "ok", snapshotId: sourceSnapshotId },
-      liveRuntimeSuggestions: buildLiveRuntimeSuggestionRecords({
-        sourceSnapshotId,
-        seed: 333,
-      }),
-    });
-
-    act(() => result.current.syncStudioFromLiveGame?.());
-
-    expect(setSeed).toHaveBeenCalledWith("333");
-    expect(setGameSeed).not.toHaveBeenCalled();
   });
 
   it.each([

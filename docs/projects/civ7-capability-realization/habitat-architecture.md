@@ -44,12 +44,14 @@ flowchart TB
         API --> Ops["Civ 7 Operations"]
         Play["Play: autoplay"]
         API --> FilesRead["Project and setup files"]
-        API --> Reads["Live game reads"]
+        API --> Reads["Turn and autoplay watcher"]
+        API -->|"Explicit seed request"| Summary["Play reader"]
         Ops --> Files["Deployment and records"]
         Ops -->|"Guarded Start in local authoring only"| Link["Typed game calls"]
         Ops -->|"Shared admission"| Play
         Play --> Link
         Reads --> Link
+        Summary --> Link
         Link --> Tuner["Tuner socket provider"]
     end
     Studio -->|"Shared host only: same-origin RPC"| API
@@ -67,7 +69,7 @@ flowchart TB
     classDef owner fill:#234f82,color:#fff,stroke:#83b8f4
     classDef game fill:#663d85,color:#fff,stroke:#cda0ef
     class Studio,Worker,CLI,Local,Reader,Read caller
-    class API,Ops,Play,Reads,FilesRead,Files,Link,Tuner owner
+    class API,Ops,Play,Reads,Summary,FilesRead,Files,Link,Tuner owner
     class Entry,Client,Native game
 ```
 
@@ -90,7 +92,7 @@ flowchart TB
     API -->|"Shared actions"| R["Civ 7 Operations"]
     API -->|"Project snapshots"| H["Host effects"]
     API -->|"Authorized reads via host"| C["Controller service"]
-    API -.->|"Next Studio read of both seeds"| P
+    API -->|"Read both seeds on request"| P
     R -->|"Guarded Start in local authoring only"| C
     R -->|"Player decision"| P
     P -->|"Native reads and actions"| C
@@ -318,7 +320,8 @@ two hosts checks propagation and restoration, not the native result.
 
 Opening the Game panel is not a request to contact the game. The editor
 can recover a Save or check a previous Start by request ID without a live
-connection. Only **Connect to live game** requests observations.
+connection. **Connect to live game** starts turn observations. Reading
+seeds needs a separate click.
 
 ```mermaid
 flowchart TD
@@ -326,14 +329,17 @@ flowchart TD
     Read --> History["What happened to this request"]
     Watch["Connect to live game"] --> Poll["One shared daemon watcher"]
     Poll -->|Read succeeds| Fresh["Current turn, target and autoplay"]
+    Fresh -->|Author requests seeds| Pair["One Play summary for this game"]
+    Pair -->|Complete matching reply| Copy["Show both seeds and allow local copy"]
+    Pair -->|Incomplete reply or changed target| Reject["Withhold the pair"]
     Poll -->|Read fails| Lost["Clear the old turn and show unavailable"]
     Poll -->|Last viewer leaves| Stop["Stop polling and discard late results"]
     API["Start on an ordinary daemon"] --> Refuse["Refuse before writing"]
     Edit -->|Explicit Start in local authoring| Attempt["Operations checks this attempt"]
     classDef live fill:#234f82,color:#fff,stroke:#83b8f4
     classDef passive fill:#19583f,color:#fff,stroke:#76cfac
-    class Watch,Poll,Fresh,Lost,Stop,Attempt live
-    class Edit,Read,History passive
+    class Watch,Poll,Fresh,Lost,Stop,Attempt,Pair,Reject live
+    class Edit,Read,History,Copy passive
 ```
 
 Closing the panel does not disconnect. Each tab opts in separately and
@@ -358,7 +364,8 @@ receipt. A turn update has no setup snapshot, seed or map identity.
 It cannot supply a setup suggestion or verify which draft loaded.
 
 **Inspect seeds after Restart.** The [manual map summary](habitat-migration-design.md#manual-map-summary)
-belongs to Play. Read both signed seeds together from one game target.
+belongs to Play. Show both signed seeds together with the returned turn
+and observation time. Copying them makes no game call and changes no draft.
 A [named catalog map](../../../packages/swooper-map-realization/README.md#when-to-restart-in-civ-or-return-to-studio)
 uses Civ's map and game seeds. A Studio draft embeds its map seed but
 still reads Civ's game seed. If Restart reuses that script, changing

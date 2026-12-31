@@ -19,7 +19,9 @@ export async function gameDocument(turn: number) {
     "utf8"
   );
   const calls: [string, number | boolean][] = [];
-  const gameContext = { localPlayerID: 0, hasSentTurnComplete: () => false };
+  const gameContext = { localPlayerID: 0, localObserverID: 0, hasSentTurnComplete: () => false };
+  const seeds: { mapSeed?: number; gameSeed?: number } = { mapSeed: 0, gameSeed: -42 };
+  let replaceAfterSummary = false;
   let throwAfterActivation = false;
   const autoplay = {
     isActive: false,
@@ -61,6 +63,13 @@ export async function gameDocument(turn: number) {
       Autoplay: autoplay,
       Game: game,
       GameContext: gameContext,
+      Configuration: {
+        getMap: () => ({ mapSeed: seeds.mapSeed }),
+        getGame: () => ({ gameSeed: seeds.gameSeed }),
+      },
+      GameplayMap: { getGridWidth: () => 84, getGridHeight: () => 54 },
+      Players: { isParticipant: (id: number) => id === 0 },
+      PlayerIds: { NO_PLAYER: -1, OBSERVER_ID: 63 },
       document: {
         querySelector: () =>
           autoplay.isActive
@@ -149,6 +158,10 @@ export async function gameDocument(turn: number) {
     tickets.delete(ticket.token);
     if (result.status !== "ready") return raw;
     assert.deepEqual(result.ticket, ticket);
+    if (replaceAfterSummary && ticket.operation === "game.mapSummary") {
+      replaceAfterSummary = false;
+      enter = await boot();
+    }
     if (
       (malformedPing && ticket.operation === "instance.ping") ||
       (ticket.operation === "game.autoplayObserve" &&
@@ -187,6 +200,13 @@ export async function gameDocument(turn: number) {
     ticketBoots,
     heldStartWrites,
     calls,
+    seeds,
+    advanceTurn() {
+      game.turn++;
+    },
+    replaceBeforeSummaryReply() {
+      replaceAfterSummary = true;
+    },
     setGameActive(active: boolean) {
       gameActive = active;
     },

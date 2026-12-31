@@ -1,10 +1,11 @@
-import { CIV7_GAME_RANDOM_SEED_PARAMETER_DESCRIPTOR } from "@civ7/map-policy/setup";
 import type { StudioLiveGameEvent } from "../../lib/orpc";
-import type { Civ7SetupParameter, Civ7SetupSnapshot } from "../civ7Setup/api";
-import { parseCiv7StudioSeed } from "../civ7Setup/seedPolicy";
 
 export type LiveRuntimeStatusState = Readonly<
-  StudioLiveGameEvent["state"] & { changeNotice?: string; reviewGeneration?: number }
+  StudioLiveGameEvent["state"] & {
+    changeNotice?: string;
+    reviewGeneration?: number;
+    observationGeneration?: number;
+  }
 >;
 
 type Target = NonNullable<LiveRuntimeStatusState["observedTarget"]>;
@@ -52,115 +53,14 @@ export function observeLiveGame(
     (!after || change || next.autoplayActive !== false)
   )
     reviewGeneration++;
-  return reviewGeneration || changeNotice ? { ...next, changeNotice, reviewGeneration } : next;
-}
-
-type LiveRuntimeSuggestionRecordBase = Readonly<{
-  id: string;
-  sourceSnapshotId: string;
-  createdAt: string;
-  applyPath: "visible-studio-control";
-}>;
-
-/** One typed Studio-authoring change supported by exact live-runtime evidence. */
-export type LiveRuntimeSuggestionRecord = Readonly<
-  | (LiveRuntimeSuggestionRecordBase & {
-      affectedConfigPath: "seed" | "gameSeed";
-      value: string;
-    })
-  | (LiveRuntimeSuggestionRecordBase & {
-      affectedConfigPath: "setupConfig";
-      value: unknown;
-    })
->;
-
-/** Fingerprints the live evidence that can change a setup refresh result. */
-export function buildLiveRuntimeSetupRequestKey(status: LiveRuntimeStatusState): string {
-  return JSON.stringify([
-    status.snapshotId,
-    status.snapshotHash,
-    status.turn,
-    status.seed,
-    status.gameHash,
-    status.status,
-  ]);
-}
-
-/** Admits a setup refresh only while its evidence key remains current and unaborted. */
-export function shouldCommitLiveRuntimeSetup(args: {
-  activeRequestKey: string | null;
-  resultRequestKey: string;
-  aborted?: boolean;
-}): boolean {
-  return !args.aborted && args.activeRequestKey === args.resultRequestKey;
-}
-
-/** Emits visible-control suggestions only for runtime values backed by the supplied evidence. */
-export function buildLiveRuntimeSuggestionRecords(args: {
-  sourceSnapshotId: string;
-  seed?: number;
-  gameSeed?: number;
-  setupConfig?: unknown;
-  now?: () => Date;
-}): ReadonlyArray<LiveRuntimeSuggestionRecord> {
-  const createdAt = (args.now ?? (() => new Date()))().toISOString();
-  const prefix = args.sourceSnapshotId;
-  const records: LiveRuntimeSuggestionRecord[] = [];
-  if (args.seed !== undefined) {
-    records.push({
-      id: `${prefix}:seed`,
-      sourceSnapshotId: args.sourceSnapshotId,
-      createdAt,
-      affectedConfigPath: "seed",
-      value: String(args.seed),
-      applyPath: "visible-studio-control",
-    });
-  }
-  if (args.gameSeed !== undefined) {
-    records.push({
-      id: `${prefix}:gameSeed`,
-      sourceSnapshotId: args.sourceSnapshotId,
-      createdAt,
-      affectedConfigPath: "gameSeed",
-      value: String(args.gameSeed),
-      applyPath: "visible-studio-control",
-    });
-  }
-  if (args.setupConfig !== undefined && args.setupConfig !== null) {
-    records.push({
-      id: `${prefix}:setupConfig`,
-      sourceSnapshotId: args.sourceSnapshotId,
-      createdAt,
-      affectedConfigPath: "setupConfig",
-      value: args.setupConfig,
-      applyPath: "visible-studio-control",
-    });
-  }
-  return records;
-}
-
-/**
- * Selects an observed Civ7 lifecycle game seed without treating authorability as evidence quality.
- * Hidden or read-only parameters remain valid observations; absent, destroyed, refused, and
- * malformed values do not become Studio suggestions.
- */
-export function selectLiveRuntimeGameSeed(snapshot: Civ7SetupSnapshot): number | undefined {
-  const parameter = snapshot.parameters.find(
-    ({ id }) => id === CIV7_GAME_RANDOM_SEED_PARAMETER_DESCRIPTOR.parameterId
-  );
-  if (!parameter || !isAvailableLiveObservation(parameter)) return undefined;
-  const parsed = parseCiv7StudioSeed(parameter.value);
-  return parsed.ok ? parsed.value : undefined;
-}
-
-function isAvailableLiveObservation(parameter: Civ7SetupParameter): boolean {
-  const { invalidReason } = parameter;
-  return (
-    parameter.exists === true &&
-    parameter.destroyed !== true &&
-    (invalidReason === undefined ||
-      invalidReason === null ||
-      invalidReason === 0 ||
-      invalidReason === "")
-  );
+  // A lost turn or a replaced target invalidates a read even across batched A → B → A.
+  let observationGeneration = previous.observationGeneration ?? 0;
+  if (before && previous.turn !== undefined && (!after || change || next.turn === undefined))
+    observationGeneration++;
+  return {
+    ...next,
+    ...(changeNotice && { changeNotice }),
+    ...(reviewGeneration && { reviewGeneration }),
+    ...(observationGeneration && { observationGeneration }),
+  };
 }

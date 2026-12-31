@@ -188,6 +188,7 @@ See [caller and bypass checks](habitat-migration-design.md#application-boundarie
 | Host app | Tuner provider | Runtime realization | App selects and scopes the provider; the provider implements the resource contract and owns concrete acquisition/use/release facts |
 | Host app | Controller | Cross-runtime delivery | The host supplies ready Tuner execution to the typed link and checks the original realm, boot and epoch. Only the realm entry constructs the Controller client. |
 | Play | Controller | Typed game operation | The host supplies the call. Only the game constructs the Controller client. A local service dependency cannot stand in for this crossing. |
+| Local API | Play | Read client | Project only the requested [map summary](habitat-migration-design.md#manual-map-summary) with read permission for the authenticated caller and observed game. |
 | Civ 7 Operations | Play | Bound client | Check the exact settings without effects before admission. Dispatch through Play only after admission. |
 | Civ 7 Operations | Controller | Typed shell call through the selected local host | Operations admits each Start. A dispatch report alone cannot establish which world loaded. |
 | CLI/API plugin | Services | Caller projection | May translate and compose, never write owner state directly |

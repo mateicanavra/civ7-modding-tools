@@ -258,9 +258,10 @@ the aggregate private. The wire allowlist controls exposure.
 [HAB-247](https://linear.app/mateic/issue/HAB-247) needs no new platform API.
 Test both the emitted bundle and the resolved runtime imports.
 
-**Managed composition.** The plugin declares `useService(operations)`.
-Civ 7 Operations declares `serviceDep(play)`. The app supplies a cold projection
-to Play's service definition over a ready `resourceDep`. Only the typed
+**Managed composition.** The plugin declares `useService(operations)`
+for shared actions and binds the [Play reader](#manual-map-summary) for
+seed inspection. Civ 7 Operations declares `serviceDep(play)`. Both Play
+selections share one Controller link over the ready Tuner resource. Only the typed
 capability reaches player policy. No second router, supplemental bind,
 service override or Controller resource is required.
 
@@ -663,11 +664,12 @@ queue it for later execution. Keep uncertain dispatch evidence across
 restart; require a new decision before another start.
 
 - Give the internal projection only `useService(operations)` for contested
-  actions. Civ 7 Operations declares `serviceDep(play)`. Test the selected
-  application with a direct Play root added and then with two separately
-  named writer instances. Both graphs must fail the composition test.
-  Habitat permits aliases; it does not authorize them. Test service denial
-  with an actual call. A second process still needs target exclusion.
+  actions. Civ 7 Operations declares `serviceDep(play)`. Allow one reader
+  binding for the authenticated Local API. Reject direct plugin access to
+  the autoplay client, an extra reader or a second named writer. Check
+  that both Play selections share the same Controller link in either
+  construction order. Test service denial with an actual call. A second
+  process still needs target exclusion.
 - Pause Run cleanup after cancellation. CLI and Studio must refuse
   autoplay without contacting the game. Hold autoplay and try Save too.
 - For an explicit one-turn start, require readable prior inactivity and
@@ -767,28 +769,39 @@ missing evidence, a replaced target or a change of viewer, turn,
 dimensions or seeds during the read.
 A summary cannot identify the loaded script or prove a Restart occurred.
 
-**Next Studio action.** On explicit request, project that same Play read
-through the authenticated Local API. Reuse the managed Controller
-connection. Keep the read separate from the autoplay client and shared
-writer. Show both labeled values together with turn and observation time. Discard late responses on disconnect
-or a changed target. Leave the open draft and prior receipts untouched.
+**Studio.** One click calls `control.reportedSeeds` on the authenticated
+Local API. The daemon checks its instance, confirms the target and uses
+`game.turnObserve` to verify the local player. It supplies the actor,
+request ID and read permission only. Call Play's `map.summary` once on
+that same target and recheck the target before returning the pair.
+Controller requires a local participant who is also the observer, with
+autoplay inactive. It needs no autoplay grant, plot or visibility data.
+
+Withhold both values if either is missing or if the daemon, connection
+epoch, game realm or boot changes. Discard late replies after disconnect.
+Use the turn from the summary and the observation time from the daemon.
+A later watcher update cannot refresh the displayed pair.
+
+Show both labeled Civ settings together. Preserve zero and negative
+values. Copy locally without another read, editing the draft or attaching
+the pair to a Start receipt.
 The [turn watcher](../../../apps/civ7-daemon/src/runtime/observations.ts)
-supplies no snapshot ID. The [setup reader](../../../apps/civ7-daemon/src/runtime/adapters/host-reads.ts)
-cannot supply a live setup. Without any matching suggestion, [Studio](../../../plugins/web/app/mapgen-studio/src/app/hooks/useRunInGame.ts)
-already hides **Apply to Studio**. Keep setup sync off. A manual read
-needs neither a synthetic snapshot nor a request on every turn update.
+never requests seeds. The explicit read replaces the unused
+`control.setupConfig` route and its empty suggestions. Local setup editing,
+the setup catalog and saved configuration reads remain independent.
 
 ### CLI comparison
 
 The [ownership contract](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.36.0/openspec/specs/app-runtime-realization/spec.md#requirement-cli-source-bundles-preserve-topic-ownership)
 uses selected `(ownerId, commandId)` pairs. Native oclif reports the
 root as `pluginName`. The baseline had 96 commands, 9 aliases and 16
-hidden aliases, plus help. At `9ec8e35e7`, `apps/cli/test/pre-migration.json`
-accounts for each command. The five topics select 47, retire only
-`game:exec` and leave 48 gaps: 37 with Play and Live Control, eight
-with Live Control, two with Live Control and Capture and one with
-Map Operations and Live Control. The new `game:operations:current`
-brings the selection to 48 commands and 61 identities including help.
+hidden aliases, plus help. The [command inventory](../../../apps/cli/test/pre-migration.json)
+records a decision for each: 48 selected, four consolidated, two retained
+study needs without commands, 35 deferred and seven retired. The five
+topics also provide `game:operations:current`. The [shell test](../../../apps/cli/test/shell.test.ts)
+checks 49 managed commands and 62 identities including aliases and help.
+Use the [operating guide](../../system/cli/OPERATIONS.md#legacy-game-commands)
+for narrower replacements and the evidence needed to revisit a decision.
 
 Selection does not establish parity. For example, `game:play:end-turn`
 checks readiness but refuses `--send`. A force command is not a
@@ -1090,7 +1103,8 @@ the full router.
 
 | Caller | Construction | Actual selection |
 | --- | --- | --- |
-| CLI game topic | `apps/cli/src/runtime/adapters/play.ts` supplies `makePlayReader` to `plugins/cli/topics/game/src/services.ts` via `useService`. | `attention.priorities`, `city.ready`, `map.grid`, `map.visibility`, `notifications.current`, `planning.previewPath`, `turn.check`, `unit.ready` |
+| CLI game topic | `apps/cli/src/runtime/adapters/play.ts` supplies `makePlayReader` to `plugins/cli/topics/game/src/services.ts` via `useService`. | `attention.priorities`, `city.ready`, `map.grid`, `map.summary`, `map.visibility`, `notifications.current`, `planning.previewPath`, `turn.check`, `unit.ready` |
+| Local API | The daemon supplies `makePlayReader` over its managed Controller. | Same nine reads internally. Project only `map.summary` through `control.reportedSeeds`. |
 | Operations | `apps/civ7-daemon/src/runtime/composition.ts` supplies `makePlay` to `services/civ7-operations/src/client.ts` via `serviceDep`. | `autoplay.status`, `autoplay.checkSettings`, `autoplay.configure`, `autoplay.start`, `autoplay.stop` |
 
 Neither selection includes `turn.request`. Test that an authorized caller

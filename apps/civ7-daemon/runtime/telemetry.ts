@@ -22,6 +22,7 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
       "controller.method": [
         "instance.ping",
         "game.autoplayObserve",
+        "game.mapSummary",
         "shell.setupInspect",
         "shell.setupApply",
         "shell.hostStart",
@@ -58,6 +59,8 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
         "envelope",
       ],
       "rpc.method": [
+        "control.reportedSeeds",
+        "map.summary",
         "operations.current",
         "saveDeploy.checkInstallation",
         "saveDeploy.start",

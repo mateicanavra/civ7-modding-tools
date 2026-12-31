@@ -15,6 +15,7 @@ import { controllerPeer } from "./controller-peer.js";
 import { qualifyHostTake } from "./host-take.js";
 import { qualifyReplacedStart, qualifyStartDiscovery } from "./interrupted-start.js";
 import { qualifyLostStart } from "./lost-start.js";
+import { qualifyReportedSeeds } from "./reported-seeds.js";
 import { qualifyShellDiscovery } from "./shell-discovery.js";
 import { shellPeer } from "./shell-peer.js";
 import { verifyStatusTrace } from "./status-trace.js";
@@ -326,6 +327,7 @@ try {
   await qualifyShellDiscovery();
   await qualifyHostTake();
   await qualifyStudioEntry();
+  await qualifyReportedSeeds();
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));
   await qualifyStartDiscovery(join(await realpath(root), "start-discovery"));

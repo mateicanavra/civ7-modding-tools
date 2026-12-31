@@ -35,6 +35,7 @@ import { useDeckAutofit } from "./hooks/useDeckAutofit";
 import { useInstallationCheck } from "./hooks/useInstallationCheck";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useLiveRuntime } from "./hooks/useLiveRuntime";
+import { useReportedSeeds } from "./hooks/useReportedSeeds";
 import { useRunInGame } from "./hooks/useRunInGame";
 import type { RunLaunchArgs } from "./hooks/useRunInGameLaunch";
 import { useSaveDeploy } from "./hooks/useSaveDeploy";
@@ -309,29 +310,19 @@ export function StudioShell(props: StudioShellProps) {
     setLocalError,
   });
 
-  // Setup suggestions follow the daemon's observations. Tile reads belong to run verification.
   const [watching, setWatching] = useState(false);
-  const { liveRuntime, setLiveRuntime, liveRuntimeSuggestions, liveSetup } =
-    useLiveRuntime(watching);
+  const { liveRuntime, setLiveRuntime } = useLiveRuntime(watching);
+  const reportedSeeds = useReportedSeeds(watching, liveRuntime, toast);
 
   const status: GenerationStatus = browserRunning ? "running" : error ? "error" : "ready";
 
-  const { runInGameCurrentRelation, syncStudioFromLiveGame, copyRunInGameDiagnostics } =
-    useRunInGame({
-      authoringRevision,
-      setSeed,
-      setGameSeed,
-      setSetupConfig,
-      liveRuntime,
-      liveRuntimeSuggestions,
-      runInGameOperation,
-      runInGameRunning,
-      saveDeployRunning,
-      browserRunning,
-      runInGameSnapshot,
-      lastRunInGameToastRef,
-      toast,
-    });
+  const { runInGameCurrentRelation, copyRunInGameDiagnostics } = useRunInGame({
+    authoringRevision,
+    runInGameOperation,
+    runInGameSnapshot,
+    lastRunInGameToastRef,
+    toast,
+  });
 
   const autoplay = useAutoplay({
     liveRuntime,
@@ -362,7 +353,6 @@ export function StudioShell(props: StudioShellProps) {
     setWorldSettings,
     savedSetupConfigs,
     setupCatalog,
-    liveSetup,
     toast,
   });
 
@@ -503,7 +493,7 @@ export function StudioShell(props: StudioShellProps) {
               toast,
             }}
             liveRuntime={liveRuntime}
-            onSyncFromLiveGame={props.GameBar ? undefined : syncStudioFromLiveGame}
+            reportedSeeds={reportedSeeds}
             {...autoplay}
             onToggleLive={() => setWatching((value) => !value)}
             isWatching={watching}

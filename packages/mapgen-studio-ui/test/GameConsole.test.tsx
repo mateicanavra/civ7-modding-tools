@@ -34,7 +34,7 @@ function renderConsole(overrides: Partial<GameConsoleProps> = {}) {
         operationControlsDisabled={false}
         isRunInGameRunning={false}
         onRunInGame={vi.fn()}
-        liveRuntime={{ status: "ok", readiness: "shell" }}
+        liveRuntime={{ status: "ok" }}
         defaultStatusOpen
         {...overrides}
       />
@@ -264,7 +264,7 @@ describe("GameConsole Run in Game status", () => {
           operationControlsDisabled={false}
           isRunInGameRunning={false}
           onRunInGame={onRunInGame}
-          liveRuntime={{ status: "ok", readiness: "shell" }}
+          liveRuntime={{ status: "ok" }}
         />
       </TooltipProvider>
     );
@@ -457,16 +457,8 @@ describe("GameConsole Run in Game status", () => {
 describe("GameConsole live runtime and save/deploy", () => {
   const bindingNote = "Studio can see the game but can’t verify which map was loaded.";
 
-  it.each([
-    undefined,
-    "unbound-runtime",
-    "obsolete",
-    "stale",
-    "partial",
-    "failed",
-    "proven-studio-run",
-  ])("keeps an uncertain Run separate from a live game with binding %s", (bindingStatus) => {
-    const liveRuntime = { status: "ok" as const, turn: 41, seed: 123, bindingStatus };
+  it("keeps an uncertain Run separate from a live turn", () => {
+    const liveRuntime = { status: "ok" as const, turn: 41 };
     renderConsole({
       liveRuntime,
       onRunInGame: undefined,
@@ -557,7 +549,7 @@ describe("GameConsole live runtime and save/deploy", () => {
 
   it("renders a Civ7 autoplay review button from live runtime status", () => {
     const html = renderConsole({
-      liveRuntime: { status: "ok", readiness: "ready", autoplayActive: false },
+      liveRuntime: { status: "ok", autoplayActive: false },
       onToggleAutoplay: vi.fn(),
     });
 
@@ -566,7 +558,7 @@ describe("GameConsole live runtime and save/deploy", () => {
 
   it("renders a Civ7 autoplay stop button when autoplay is active", () => {
     const html = renderConsole({
-      liveRuntime: { status: "ok", readiness: "ready", autoplayActive: true },
+      liveRuntime: { status: "ok", autoplayActive: true },
       onToggleAutoplay: vi.fn(),
     });
 
@@ -609,7 +601,7 @@ describe("GameConsole live runtime and save/deploy", () => {
 
   it("shows the shared busy reason on disabled Autoplay controls", () => {
     const html = renderConsole({
-      liveRuntime: { status: "ok", readiness: "ready" },
+      liveRuntime: { status: "ok" },
       onToggleAutoplay: vi.fn(),
       onToggleLive: vi.fn(),
       operationControlsDisabled: true,
@@ -620,21 +612,32 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(html).toContain("Busy");
   });
 
-  it("offers an observed suggestion without claiming the live game is ahead of Studio", () => {
-    const apply = vi.fn();
+  it("shows Civ settings from an earlier turn and requires explicit read and copy", () => {
+    const onRead = vi.fn();
+    const onCopy = vi.fn();
     const html = renderConsole({
-      liveRuntime: { status: "ok", turn: 12, seed: 123 },
-      onSyncFromLiveGame: apply,
+      liveRuntime: { status: "ok", turn: 12 },
+      reportedSeeds: {
+        reading: false,
+        unavailable: false,
+        onRead,
+        pair: { mapSeed: 0, gameSeed: -27, turn: 11, observedAt: "2026-12-31T18:00:00Z", onCopy },
+      },
     });
-
     expect(screen.getByText("Map unverified")).toBeTruthy();
-    expect(html).not.toContain("Live game is ahead");
-    fireEvent.click(screen.getByRole("button", { name: "Apply live game suggestion to Studio" }));
-    expect(apply).toHaveBeenCalledOnce();
-    expect(html).toContain("Seed 123");
-    // Responsive chip: the seed suffix rides a container-query span so the
-    // chip collapses to just the turn when the Game bar narrows.
-    expect(html).toContain("@max-3xl:hidden");
+    expect(screen.getByText(/Civ settings · Turn 11/)).toBeTruthy();
+    expect(html).toContain("Map seed 0");
+    expect(html).toContain("Game seed -27");
+    expect(html).not.toContain("Apply to Studio");
+    expect(onRead).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Copy Civ seeds" }));
+    expect(onCopy).toHaveBeenCalledOnce();
+    expect(onRead).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Read Civ seeds" }));
+    expect(onRead).toHaveBeenCalledOnce();
+    expect(
+      screen.getByRole("button", { name: /Live: Turn 12/ }).getAttribute("aria-label")
+    ).not.toContain("seed");
   });
 });
 

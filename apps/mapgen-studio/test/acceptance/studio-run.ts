@@ -10,6 +10,7 @@ import { preview } from "vite";
 import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
 import type { RunAttempt } from "@/features/runInGame/session";
 import type { RunInGameOperationStatus } from "@/features/runInGame/status";
+import type { StudioOutputs } from "@/lib/orpc";
 import { studioHost, studioProxy } from "../../src/proxy.ts";
 
 type Scenario = "accepted" | "roster-drift" | "unready" | "spare-capacity";
@@ -25,7 +26,7 @@ type Host = {
   origin: string;
   token: string;
   advance(): Promise<void>;
-  transition(phase: "turn" | "leave" | "ordinary"): Promise<void>;
+  transition(phase: "turn" | "advance-turn" | "replace-game" | "leave" | "ordinary"): Promise<void>;
   arm(scenario: Scenario | "lost-host", small?: boolean): Promise<void>;
   checkInstalled(attempt: RunAttempt): Promise<void>;
   counts(id: string, waitForSettlement: boolean): Promise<Counts & { totals: Counts }>;
@@ -40,20 +41,28 @@ const admitted = "In progress. Check this attempt again for an update.";
 const acknowledged = "The game acknowledged Start. The loaded map is unverified.";
 const startRoute = "/rpc/runInGame/start";
 const statusRoute = "/rpc/runInGame/status";
+const seedsRoute = "/rpc/control/reportedSeeds";
+type SeedRead = Pick<StudioOutputs["control"]["reportedSeeds"], "observedTarget">;
 
 async function visible(page: Page, selector: string, ...words: string[]) {
+  const missing = "Missing " + selector + " " + words.join(", ");
   assert(
-    await page.waitForFunction(
-      ({ selector, words }: { selector: string; words: string[] }) => {
-        const panel = document.querySelector(selector);
-        return Boolean(
-          panel?.getClientRects().length && words.every((word) => panel.textContent?.includes(word))
-        );
-      },
-      { selector, words },
-      { timeout: 15000, polling: 100 }
-    ),
-    "Missing " + selector + " " + words.join(", ")
+    await page
+      .waitForFunction(
+        ({ selector, words }: { selector: string; words: string[] }) => {
+          const panel = document.querySelector(selector);
+          return Boolean(
+            panel?.getClientRects().length &&
+              words.every((word) => panel.textContent?.includes(word))
+          );
+        },
+        { selector, words },
+        { timeout: 15000, polling: 100 }
+      )
+      .catch((cause) => {
+        throw new Error(missing, { cause });
+      }),
+    missing
   );
 }
 
@@ -141,6 +150,115 @@ function observePreview() {
   });
 }
 
+// Keep the desktop clipboard untouched. Delay only the second completed read so
+// the watch can report a replacement before the editor receives the old pair.
+function observeSeedReads() {
+  Object.defineProperty(navigator, "clipboard", {
+    value: {
+      async writeText(value: string) {
+        document.documentElement.dataset.copied = value;
+      },
+    },
+  });
+  const request = window.fetch.bind(window);
+  let reads = 0;
+  window.fetch = async (...args) => {
+    const response = await request(...args);
+    if (response.url.endsWith("/rpc/control/reportedSeeds") && response.ok) {
+      const pair = await response.clone().text();
+      if (++reads === 1) document.documentElement.dataset.firstPair = pair;
+      else if (reads === 2) {
+        document.documentElement.dataset.held = pair;
+        await new Promise<void>((resolve) =>
+          window.addEventListener("release-seeds", () => resolve(), { once: true })
+        );
+      }
+    }
+    return response;
+  };
+}
+
+async function checkReportedSeeds(
+  page: Page,
+  host: Host,
+  reads: SeedRead[],
+  serverInstanceId: string
+) {
+  const read = page.getByRole("button", { name: "Read Civ seeds", exact: true });
+  const copy = page.getByRole("button", { name: "Copy Civ seeds", exact: true });
+  const result = '[role="status"][aria-label="Civ settings"]';
+  async function unchangedDraft() {
+    assert.equal(await page.locator('input[aria-label^="Generation seed"]').inputValue(), "654");
+    assert.equal(
+      await page.getByRole("textbox", { name: "GAME SEED", exact: true }).inputValue(),
+      "789"
+    );
+  }
+  const absent = async () => {
+    assert.equal(await page.locator(result).count(), 0);
+    assert.equal(await copy.count(), 0);
+  };
+  await absent();
+  assert.equal(reads.length, 0);
+  await read.click();
+  await visible(page, result, "Turn 1", "Map seed 0", "Game seed -42", "Your draft is unchanged.");
+  const response = await page.evaluate(() => document.documentElement.dataset.firstPair);
+  assert(response);
+  const { observedTarget, observedAt, ...pair } = JSON.parse(response).json;
+  assert.equal(observedTarget.serverInstanceId, serverInstanceId);
+  assert.equal(observedTarget.target.realm, "game");
+  assert.equal(new Date(observedAt).toISOString(), observedAt);
+  assert.deepEqual(pair, { mapSeed: 0, gameSeed: -42, turn: 1 });
+  await host.transition("advance-turn");
+  await visible(page, panel, "Turn 2");
+  await visible(page, result, "Turn 1");
+  await copy.click();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.dataset.copied),
+    "Civ settings · Turn 1 · " + observedAt + "\nMap seed 0\nGame seed -42"
+  );
+  await unchangedDraft();
+  assert.deepEqual(reads, [{ observedTarget }]);
+
+  await read.click();
+  assert(await page.waitForSelector("html[data-held]", { timeout: 15000 }));
+  const held = await page.evaluate(() => document.documentElement.dataset.held);
+  assert(held);
+  const delayed = JSON.parse(held).json;
+  assert.deepEqual(delayed, { ...pair, turn: 2, observedTarget, observedAt: delayed.observedAt });
+  await absent();
+  assert(
+    await page.evaluate(
+      (selector) =>
+        Array.from(document.querySelectorAll(selector)).some((button) =>
+          button.textContent?.includes("Reading Civ seeds")
+        ),
+      panel + " button:disabled"
+    )
+  );
+  assert.deepEqual(reads, [{ observedTarget }, { observedTarget }]);
+  await host.transition("replace-game");
+  await visible(page, panel, "Turn 3");
+  await absent();
+  await page.evaluate(() => window.dispatchEvent(new Event("release-seeds")));
+  await host.transition("advance-turn");
+  await visible(page, panel, "Turn 4");
+  await absent();
+  assert.doesNotMatch(await page.locator(panel).innerText(), /Could not read both seeds/);
+  assert.equal(reads.length, 2);
+
+  // The new document reports only a map seed. Never reuse the previous game's other half.
+  await read.click();
+  await visible(page, panel, "Could not read both seeds.");
+  await absent();
+  assert.equal(reads.length, 3);
+  const replacement = reads[2]?.observedTarget;
+  assert(replacement && replacement.serverInstanceId === serverInstanceId);
+  assert.notEqual(replacement.target.boot, observedTarget.target.boot);
+  await unchangedDraft();
+  console.log("Civ seeds copied once. Late and incomplete pairs stayed unavailable.");
+}
+
 async function previewDraft(
   page: Page,
   expected: string,
@@ -226,6 +344,7 @@ async function verify(host: Host, scenario: Trial) {
   let issuer: RunAttempt["origin"] | undefined;
   const lookups: RunAttempt[] = [];
   const unexpected: string[] = [];
+  const reads: SeedRead[] = [];
   let release: (() => Promise<void>) | undefined;
   const authenticate = proxy.bypass!;
   // Drop fault-case replies. The delayed request survives navigation
@@ -311,8 +430,8 @@ async function verify(host: Host, scenario: Trial) {
       });
     });
     server.on("start", (req) => {
-      if (req.url !== startRoute && req.url !== statusRoute) return;
-      const requests = req.url === startRoute ? starts : lookups;
+      if (req.url !== startRoute && req.url !== statusRoute && req.url !== seedsRoute) return;
+      const requests = req.url === startRoute ? starts : req.url === seedsRoute ? reads : lookups;
       const chunks: Buffer[] = [];
       req.on("data", (chunk: Buffer) => chunks.push(chunk));
       req.once("end", () => requests.push(JSON.parse(Buffer.concat(chunks).toString()).json));
@@ -331,7 +450,10 @@ async function verify(host: Host, scenario: Trial) {
     };
     await host.arm("lost-host", fresh);
     await page.setViewportSize(1440, 900);
-    if (fresh) await page.addInitScript(observePreview);
+    if (fresh) {
+      await page.addInitScript(observePreview);
+      await page.addInitScript(observeSeedReads);
+    }
     await page.goto(url);
     assert(await page.waitForSelector('button[aria-label="Game setup"]', { timeout: 30000 }));
     await edit(page, "123");
@@ -422,14 +544,15 @@ async function verify(host: Host, scenario: Trial) {
       await page.locator(trigger).click();
       await visible(page, editing, "Draft changed", "main menu");
       assert.equal(await page.locator(editing + " button").count(), 0);
+      await checkReportedSeeds(page, host, reads, a.origin.serverInstanceId);
       await host.transition("leave");
       await visible(page, previous, lostHost);
       await visible(page, editing, "Check Civ before starting", "Map seed 654", "Game seed 789");
       await visible(page, panel, "Game observation unavailable.");
-      assert.doesNotMatch(await page.locator(panel).innerText(), /Turn 1|main menu|Retry/i);
+      assert.doesNotMatch(await page.locator(panel).innerText(), /Turn \d+|main menu|Retry/i);
       assert.deepEqual(starts, [a]);
       console.log(
-        "Turn 1 kept the map unverified through preview B. Losing the turn restored the warning."
+        "The turn kept the map unverified through preview B. Losing the turn restored the warning."
       );
     }
     await page.reload();
@@ -631,6 +754,7 @@ async function verify(host: Host, scenario: Trial) {
       console.log("Ordinary daemon recovered both Starts and kept draft 321 without a new Start.");
     }
     assert.deepEqual(lookups, [...priorChecks, a, b]);
+    assert.equal(reads.length, fresh ? 3 : 0);
     assert.deepEqual(starts, [a, b]);
     assert.deepEqual(unexpected, []);
     assert.deepEqual(await host.counts(a.requestId, false), { ...sent, totals });
@@ -708,6 +832,7 @@ async function main(scenario: Trial) {
     assert(!line.done, "Fixture exited before completing the shared session");
     return JSON.parse(line.value);
   }
+  let exitCode: number | null;
   try {
     const { origin } = await read();
     assert.equal(new URL(origin).hostname, "127.0.0.1");
@@ -747,11 +872,13 @@ async function main(scenario: Trial) {
   } finally {
     fixture.stdin.end();
     try {
-      assert.equal(await bounded(exit, "Studio Run fixture did not shut down."), 0);
+      exitCode = await bounded(exit, "Studio Run fixture did not shut down.");
     } finally {
       if (fixture.exitCode === null) fixture.kill("SIGTERM");
     }
   }
+  // A partial trial also fails its trace count. Keep the original browser failure visible.
+  assert.equal(exitCode, 0);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

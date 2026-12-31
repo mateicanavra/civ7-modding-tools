@@ -441,6 +441,16 @@ invalid reply. Check `controller.outcome` for host validation and the
 matching client receipt for the actual decision. If the trace ends early,
 only the recorded steps are visible. The game exports no spans.
 
+For **Read Civ seeds** in Studio, find `server.operation` with
+`rpc.method=control.reportedSeeds`. Follow parent IDs to Play's
+`service.operation` with `rpc.method=map.summary`, then to
+`controller.exchange` with `controller.method=game.mapSummary`.
+The server owns the initial `instance.ping` and the recheck after a
+confirmed summary. Pings alone cannot establish a seed read. A ready
+take with `controller.outcome=unavailable` means the Controller could
+not supply the pair. Even an `observed` summary can arrive too late
+for Studio to display. Neither seed value appears in the trace.
+
 If a shell Host ticket has an indeterminate outcome, follow its own
 `tuner.take` spans. For `tuner.outcome=invalid`, the first failed check
 determines `tuner.rejection`. Older traces lack this detail.

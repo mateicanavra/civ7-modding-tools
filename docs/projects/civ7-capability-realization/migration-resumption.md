@@ -15,15 +15,24 @@ establish different facts. Neither identifies the world currently on screen.
 
 ## Integration order
 
-Start with the [local Studio session](#local-studio-session). The
-[owners](../../process/STEWARDS.md) can qualify first installation,
-seed behavior, player commands and platform updates independently.
-For inspection after Restart, qualify [one manual map summary](habitat-migration-design.md#manual-map-summary)
-through CLI, Play and Controller. The next Studio action is to read both
-seeds on demand through the Local API while still in the game. Compare
-them with the draft before returning to the menu. [Restart can change the
-game seed](habitat-architecture.md#live-game-demand) even when the draft
-keeps its embedded map seed.
+**One authoring loop.** [Install the three mods](../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
+once. Open the [local Studio session](#local-studio-session), preview,
+start an unsaved draft, inspect it, revise and start again from the menu.
+Keep the same editor and registration. Use **Read Civ seeds** and **Copy
+Civ seeds** before leaving the game. The CLI and Studio use the same
+[Play map summary](habitat-migration-design.md#manual-map-summary).
+The automatic turn check never requests the seeds. Reading or copying
+does not edit the draft.
+[Restart can change the game seed](habitat-architecture.md#live-game-demand)
+even when the script keeps its embedded map seed.
+
+**Integrated qualification.** On one matching build, the [owners](../../process/STEWARDS.md)
+check two different programs, the unchanged catalog, refusal paths and
+recovery after a lost reply. In a separately authorized live session,
+compare both reads with the pause menu, observe return to setup and
+refuse a stale target. Keep three claims separate: what Studio sent,
+what Civ generated and what is currently on screen. Only the last needs
+[current-world attribution](native-execution.md#which-launch-produced-this-map).
 
 Use the matched Habitat CLI and SDK from the
 [checked-out manifests and lockfile](habitat-migration-design.md#workspace--platform-and-testing-design).
@@ -784,18 +793,15 @@ Qualify the relevant native operation before relying on it. For end-turn,
 keep the existing read and refusal of unsupported `--send` distinct from
 proof of ordinary completion. Partial settings or a lost reply never
 authorize a retry.
-Use the [CLI operating guide](../../system/cli/OPERATIONS.md) for current
-commands. Check active topic discovery separately from replay of the
+Use the [CLI operating guide](../../system/cli/OPERATIONS.md#legacy-game-commands)
+for current commands. Check active topic discovery separately from replay of the
 [historical inventory](habitat-migration-design.md#cli-comparison).
-At the offline merge, 47 of 96 legacy commands were selected, 48 were gaps and
-`game:exec` was retired. Selection is not parity. Decide whether to retain,
-combine, retire or defer the outcome with evidence. For retained behavior,
-prove the real caller's output, refusal and recovery through its service.
+The [inventory](../../../apps/cli/test/pre-migration.json) names each
+owner and the trigger for reopening an unavailable command. The two
+retained study needs are an exact unit destination and a verified capture.
+Neither is a prerequisite for trying a map. For each selected outcome,
+CLI proves the real caller's output, refusal and recovery through its service.
 Do not restore UI-driven Explore or substitute force for ordinary end turn.
-Stop on an unowned difference or missing consumer proof. Play leads the
-37 shared gaps, Live Control the eight native and two capture gaps, and
-Map Operations the remaining shared gap. CLI owns the command inventory
-and the caller proof in every case. Repeat only for the next justified outcome.
 
 ### Separate authorization: live and release
 

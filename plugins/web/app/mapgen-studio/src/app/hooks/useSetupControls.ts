@@ -9,7 +9,6 @@ import {
   type Civ7StudioSetupConfig,
   clearStudioSetupSavedConfig,
   getLocalPlayerSetup,
-  optionRowsFromParameter,
   studioLaunchMatchesSavedConfig,
   studioSavedWorldSettingsFromConfigFile,
   studioSetupConfigFromSavedConfigFile,
@@ -18,12 +17,10 @@ import {
 } from "../../features/civ7Setup/setupConfig";
 import {
   ensureSelectOption,
-  findSetupParameterLike,
   mergeSelectOptions,
   setupCatalogOptions,
 } from "../../features/civ7Setup/setupOptions";
 import type { AuthoringState } from "../../stores/authoringStore";
-import type { UseLiveRuntimeResult } from "./useLiveRuntime";
 import type { SavedSetupConfigsView, SetupCatalogView } from "./useSetupDataQueries";
 import type { ToastFn } from "./useToast";
 
@@ -48,8 +45,6 @@ export type UseSetupControlsArgs = {
   savedSetupConfigs: SavedSetupConfigsView;
   /** Setup-catalog READ view (from `useSetupDataQueries`). */
   setupCatalog: SetupCatalogView;
-  /** Live setup snapshot (from `useLiveRuntime`) — feeds the setup-options projection. */
-  liveSetup: UseLiveRuntimeResult["liveSetup"];
   toast: ToastFn;
 };
 
@@ -139,18 +134,11 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
     setWorldSettings,
     savedSetupConfigs,
     setupCatalog,
-    liveSetup,
     toast,
   } = args;
 
-  const localPlayerId = liveSetup.setup?.localPlayerId ?? 0;
-
   const setupControlOptions = useMemo(() => {
-    const setup = liveSetup.setup;
-    const parameters = setup?.parameters ?? [];
-    const playerParameters =
-      setup?.players.find((player) => player.playerId === localPlayerId)?.parameters ?? [];
-    const localPlayer = getLocalPlayerSetup(setupConfig, localPlayerId);
+    const localPlayer = getLocalPlayerSetup(setupConfig);
     const gameOptions = setupConfig.gameOptions;
     const playerOptions = localPlayer.options;
     const savedConfigOptions = [
@@ -171,17 +159,12 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
     return {
       savedConfigOptions: ensureSelectOption(savedConfigOptions, setupConfig.savedConfig?.id),
       leaderOptions: ensureSelectOption(
-        mergeSelectOptions(
-          [{ value: "", label: "Leader" }],
-          optionRowsFromParameter(findSetupParameterLike(playerParameters, "PlayerLeader")),
-          setupCatalogOptions(catalog?.leaders)
-        ),
+        mergeSelectOptions([{ value: "", label: "Leader" }], setupCatalogOptions(catalog?.leaders)),
         leader
       ),
       civilizationOptions: ensureSelectOption(
         mergeSelectOptions(
           [{ value: "", label: "Civilization" }],
-          optionRowsFromParameter(findSetupParameterLike(playerParameters, "PlayerCivilization")),
           setupCatalogOptions(catalog?.civilizations)
         ),
         civilization
@@ -189,7 +172,6 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
       difficultyOptions: ensureSelectOption(
         mergeSelectOptions(
           [{ value: "", label: "Difficulty" }],
-          optionRowsFromParameter(findSetupParameterLike(parameters, "Difficulty")),
           setupCatalogOptions(catalog?.difficulties)
         ),
         difficulty
@@ -197,15 +179,12 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
       gameSpeedOptions: ensureSelectOption(
         mergeSelectOptions(
           [{ value: "", label: "Speed" }],
-          optionRowsFromParameter(findSetupParameterLike(parameters, "GameSpeeds")),
           setupCatalogOptions(catalog?.gameSpeeds)
         ),
         gameSpeed
       ),
     };
   }, [
-    liveSetup.setup,
-    localPlayerId,
     savedSetupConfigs.configurations,
     savedSetupConfigs.status,
     setupCatalog.catalog,
@@ -265,23 +244,18 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
   const handleLeaderChange = useCallback(
     (value: string) => {
       setSetupConfig((current) =>
-        updateStudioSetupPlayerOption(current, "PlayerLeader", value || undefined, localPlayerId)
+        updateStudioSetupPlayerOption(current, "PlayerLeader", value || undefined)
       );
     },
-    [localPlayerId, setSetupConfig]
+    [setSetupConfig]
   );
   const handleCivilizationChange = useCallback(
     (value: string) => {
       setSetupConfig((current) =>
-        updateStudioSetupPlayerOption(
-          current,
-          "PlayerCivilization",
-          value || undefined,
-          localPlayerId
-        )
+        updateStudioSetupPlayerOption(current, "PlayerCivilization", value || undefined)
       );
     },
-    [localPlayerId, setSetupConfig]
+    [setSetupConfig]
   );
   const handleDifficultyChange = useCallback(
     (value: string) => {
@@ -300,10 +274,7 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
     [setSetupConfig]
   );
 
-  const headerSetupState = useMemo(
-    () => deriveAppHeaderSetupState(setupConfig, localPlayerId),
-    [localPlayerId, setupConfig]
-  );
+  const headerSetupState = useMemo(() => deriveAppHeaderSetupState(setupConfig), [setupConfig]);
 
   return {
     setupControlOptions,

@@ -78,21 +78,34 @@ it("reports the observed document without a panel or assigned player and drops i
   read.mockReturnValueOnce(Effect.succeed(observed(41, -1)));
   const stream = live();
   const first = await stream.next();
-  expect(first.value).toMatchObject({
-    state: { status: "ok", turn: 41, autoplayActive: true, autoplayPaused: false },
-  });
-  expect(first.value).toHaveProperty("state.observedTarget", {
-    serverInstanceId: identity.serverInstanceId,
-    target,
+  expect(first.value).toEqual({
+    type: "live-game",
+    observedAt: expect.any(String),
+    state: {
+      status: "ok",
+      observedTarget: { serverInstanceId: identity.serverInstanceId, target },
+      turn: 41,
+      autoplayActive: true,
+      autoplayPaused: false,
+      updatedAt: expect.any(String),
+      failureCount: 0,
+    },
   });
   expect(read).toHaveBeenCalledWith(expect.objectContaining({ target }));
 
   read.mockReturnValueOnce(Effect.succeed({ status: "unavailable" } as const));
   await vi.advanceTimersByTimeAsync(2000);
   const failed = await stream.next();
-  expect(failed.value).toMatchObject({ state: { status: "error", failureCount: 1 } });
-  expect(failed.value).not.toHaveProperty("state.observedTarget");
-  expect(failed.value).not.toHaveProperty("state.autoplayActive");
+  expect(failed.value).toEqual({
+    type: "live-game",
+    observedAt: expect.any(String),
+    state: {
+      status: "error",
+      error: "Game observation unavailable.",
+      failureCount: 1,
+      updatedAt: expect.any(String),
+    },
+  });
 
   current.boot = "replacement";
   current.epoch++;
