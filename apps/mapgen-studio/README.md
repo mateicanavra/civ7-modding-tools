@@ -111,6 +111,7 @@ Node version and a local Chrome installation.
 | `bunx nx run web-mapgen-studio:check:worker` | Check the preview with Web Worker types, without page or Node globals. Included in `check`. |
 | `bunx nx run mapgen-studio:verify:browser` | Build Studio and Storybook, check the worker bundle, then use Stagehand to exercise the stories and run an offline preview while repeated Export notifications are visible. |
 | `nx run mapgen-studio:test:shared` | Recover a named Save across a daemon restart in the open editor, then start autoplay in the Game bar and stop it through the built CLI. |
+| `nx run mapgen-studio:test:run` | Try and revise a draft through the authenticated Local API and compiled Controller. Uses a test editor, disposable Mods directory and simulated game bindings. No game or player profile is required. |
 
 The shared check uses **Save & Deploy As** to create “River Trial” in the
 built editor through an authenticated preview proxy. While the test holds

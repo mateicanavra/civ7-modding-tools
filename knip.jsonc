@@ -49,7 +49,7 @@
     },
     "apps/civ7-daemon": {
       // Studio's browser acceptance launches this isolated host as a subprocess.
-      "entry": ["test/runtime/browser-session.ts"]
+      "entry": ["test/runtime/browser-session.ts", "test/runtime/run-session.ts"]
     },
     "services/civ7-controller": {
       "entry": ["test/mechanics/contract/*.typecheck.ts"]
@@ -72,6 +72,8 @@
       "entry": [
         "test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}",
         "test/acceptance/river-fixture.ts",
+        "test/acceptance/studio-run.ts",
+        "test/acceptance/DraftEditor.tsx",
         "test/acceptance/studio-save.ts"
       ]
     },

@@ -4,6 +4,7 @@ import {
   ErrorBanner,
   ExplorePanel,
   GameConsole,
+  type GameConsoleProps,
   LAYOUT,
   LeftDock,
   MapConfigSaveDialog,
@@ -13,7 +14,7 @@ import {
   StageViewTabs,
 } from "@civ7/mapgen-studio-ui";
 import type { GenerationStatus } from "@civ7/mapgen-studio-ui/types";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { type ComponentType, useCallback, useMemo, useRef, useState } from "react";
 import { useBrowserRunner } from "../features/browserRunner/useBrowserRunner";
 import { getCiv7PlayerCountOptions } from "../features/civ7Setup/mapSizes";
 import { CIV7_STUDIO_SEED_MAX, CIV7_STUDIO_SEED_MIN } from "../features/civ7Setup/seedPolicy";
@@ -34,6 +35,7 @@ import { useInstallationCheck } from "./hooks/useInstallationCheck";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useLiveRuntime } from "./hooks/useLiveRuntime";
 import { useRunInGame } from "./hooks/useRunInGame";
+import type { RunLaunchArgs } from "./hooks/useRunInGameLaunch";
 import { useSaveDeploy } from "./hooks/useSaveDeploy";
 import { useSetupControls } from "./hooks/useSetupControls";
 import { useSetupDataQueries } from "./hooks/useSetupDataQueries";
@@ -44,7 +46,11 @@ import { useViewportLayout } from "./hooks/useViewportLayout";
 import { useVizSelection } from "./hooks/useVizSelection";
 import { studioBusyGateMessage } from "./studioEventRecovery";
 
+export type StudioGameBarProps = GameConsoleProps & { draft: RunLaunchArgs };
+
 export type StudioShellProps = {
+  /** The ordinary editor only observes shared activity. */
+  GameBar?: ComponentType<StudioGameBarProps>;
   themePreference: "system" | "light" | "dark";
   cyclePreference(): void;
 };
@@ -56,7 +62,7 @@ export function StudioShell(props: StudioShellProps) {
   const [hasLocalApi] = useState(() =>
     Boolean(document.head.querySelector('meta[name="civ7-studio-rpc"][content="/rpc"]'))
   );
-  const { themePreference, cyclePreference } = props;
+  const { themePreference, cyclePreference, GameBar = GameConsole } = props;
 
   // The authoring store owns the one complete config used by every execution path.
   const worldSettings = useAuthoringStore((s) => s.worldSettings);
@@ -152,6 +158,7 @@ export function StudioShell(props: StudioShellProps) {
   } = useViewportLayout({ recipe: canonicalConfig.recipe, stageView });
 
   const lastRunSnapshot = useRunStore((s) => s.lastRunSnapshot);
+  const setRunInGameSnapshot = useRunStore((s) => s.setRunInGameSnapshot);
   const runInGameSnapshot = useRunStore((s) => s.runInGameSnapshot);
 
   // Seam #1: the browser-runner → viz event sink. `useBrowserRunner` needs a STABLE
@@ -171,7 +178,7 @@ export function StudioShell(props: StudioShellProps) {
 
   const browserRunning = browserRunner.state.running;
 
-  const { installationCheck, clearInstallationCheck, onInstallationContext } =
+  const { daemon, installationCheck, clearInstallationCheck, onInstallationContext } =
     useInstallationCheck();
 
   // The displayed operation may differ from the save this draft is waiting for.
@@ -466,7 +473,22 @@ export function StudioShell(props: StudioShellProps) {
       onHeaderHeightChange={handleHeaderHeightChange}
       gameConsole={
         hasLocalApi ? (
-          <GameConsole
+          <GameBar
+            draft={{
+              origin: daemon,
+              seed,
+              gameSeed,
+              worldSettings,
+              canonicalConfig,
+              setupConfig,
+              authoringRevision,
+              setRunInGameOperation,
+              runInGameRunning,
+              saveDeployRunning,
+              setRunInGameSnapshot,
+              setLocalError,
+              toast,
+            }}
             liveRuntime={liveRuntime}
             onSyncFromLiveGame={syncStudioFromLiveGame}
             {...autoplay}

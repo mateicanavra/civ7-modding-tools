@@ -2,9 +2,10 @@ import { Effect } from "effect";
 import { module } from "../module.js";
 export const start = module.start.effect(function* ({ context, input, errors }) {
   const { requestId } = input;
-  const result = yield* Effect.promise(() =>
-    context.operations.startRun(context.actor, input)
-  ).pipe(Effect.uninterruptible);
+  const result = yield* Effect.tryPromise({
+    try: () => context.operations.startRun(context.actor, input),
+    catch: () => errors.INTERNAL_SERVER_ERROR(),
+  }).pipe(Effect.uninterruptible);
   if (typeof result !== "string") return result;
   const data = {
     requestId,

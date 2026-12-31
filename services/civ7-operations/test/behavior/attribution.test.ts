@@ -170,26 +170,26 @@ for (const missing of ["civSetup", "runtime", "log"] as const) {
 // The absent game-to-artifact link is common to every case. Only the changed
 // observation should add another mismatch to the retained evidence.
 for (const [name, setup, runtime, log, extra] of [
-  ["matching player count", { playerCount: 8 }, {}, {}, []],
+  ["matching player count", { playerCount: 6 }, {}, {}, []],
   ["missing requested player count", {}, {}, {}, ["civSetup.playerCount"]],
   ["other player count", { playerCount: 7 }, {}, {}, ["civSetup.playerCount"]],
-  ["map seed", { playerCount: 8, mapSeed: 44 }, {}, {}, ["civSetup.mapSeed"]],
-  ["game seed", { playerCount: 8, gameSeed: 48 }, {}, {}, ["civSetup.gameSeed"]],
-  ["runtime seed", { playerCount: 8 }, { seed: 44 }, {}, ["runtime.seed"]],
-  ["log seed", { playerCount: 8 }, {}, { seed: 44 }, ["log.seed"]],
-  ["runtime width", { playerCount: 8 }, { width: 9, plotCount: 36 }, {}, ["log.dimensions"]],
-  ["runtime height", { playerCount: 8 }, { height: 5, plotCount: 40 }, {}, ["log.dimensions"]],
-  ["log request", { playerCount: 8 }, {}, { requestId: "other" }, ["log.requestId"]],
+  ["map seed", { playerCount: 6, mapSeed: 44 }, {}, {}, ["civSetup.mapSeed"]],
+  ["game seed", { playerCount: 6, gameSeed: 48 }, {}, {}, ["civSetup.gameSeed"]],
+  ["runtime seed", { playerCount: 6 }, { seed: 44 }, {}, ["runtime.seed"]],
+  ["log seed", { playerCount: 6 }, {}, { seed: 44 }, ["log.seed"]],
+  ["runtime width", { playerCount: 6 }, { width: 9, plotCount: 36 }, {}, ["log.dimensions"]],
+  ["runtime height", { playerCount: 6 }, { height: 5, plotCount: 40 }, {}, ["log.dimensions"]],
+  ["log request", { playerCount: 6 }, {}, { requestId: "other" }, ["log.requestId"]],
   [
     "log config",
-    { playerCount: 8 },
+    { playerCount: 6 },
     {},
     { canonicalConfigDigest: "other" },
     ["log.canonicalConfigDigest"],
   ],
   [
     "log envelope",
-    { playerCount: 8 },
+    { playerCount: 6 },
     {},
     { launchEnvelopeDigest: "other" },
     ["log.launchEnvelopeDigest"],
@@ -204,7 +204,9 @@ for (const [name, setup, runtime, log, extra] of [
         ...session,
         async readSetup() {
           const sample = await session.readSetup();
-          return sample && { ...sample, ...setup };
+          if (!sample) return null;
+          const { playerCount: _, ...rest } = sample;
+          return { ...rest, ...setup };
         },
         async readRuntime() {
           const sample = await session.readRuntime();
@@ -218,7 +220,7 @@ for (const [name, setup, runtime, log, extra] of [
     };
     const attempt = {
       ...run,
-      worldSettings: { ...run.worldSettings, playerCount: 8 },
+      worldSettings: { ...run.worldSettings, playerCount: 6 },
     };
     const { requestId } = await client.runInGame.start(attempt);
     const receipt = await until(
@@ -231,7 +233,7 @@ for (const [name, setup, runtime, log, extra] of [
     const { authorship } = JSON.parse(record.content).sections;
     expect(authorship.status).toBe("unresolved");
     expect(authorship.unresolvedLinks).toEqual(["runtime.loadedArtifact", ...extra]);
-    expect(authorship.request.playerCount).toBe(8);
+    expect(authorship.request.playerCount).toBe(6);
     expect(authorship.civSetup.playerCount).toBe(
       "playerCount" in setup ? setup.playerCount : undefined
     );

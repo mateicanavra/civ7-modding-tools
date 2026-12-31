@@ -614,3 +614,13 @@ function currentOperations(overrides?: Partial<StudioOperationsCurrent>): Studio
   };
   return current;
 }
+
+test("a settled result supersedes only the matching provisional uncertainty", () => {
+  const pending = uncertainRun("request");
+  const finished = { ...pending, settled: true as const, host: "unknown" as const };
+  expect(mergeRunInGameOperation(pending, finished)).toBe(finished);
+  expect(mergeRunInGameOperation(finished, pending)).toBe(finished);
+  expect(mergeRunInGameOperation(pending, { ...finished, diagnosticsId: "different" })).toBe(
+    pending
+  );
+});

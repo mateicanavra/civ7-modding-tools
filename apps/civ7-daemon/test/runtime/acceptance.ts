@@ -67,7 +67,7 @@ try {
     canonicalConfig,
     seed: 43,
     gameSeed: 47,
-    worldSettings: { mapSize: "MAPSIZE_STANDARD" },
+    worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
     setupConfig: {
       gameOptions: {},
       mapOptions: {},
@@ -93,6 +93,29 @@ try {
   await assert.rejects(client.runInGame.status(attempt), { code: "NOT_FOUND" });
   await assert.rejects(client.runInGame.cancel(attempt), { code: "NOT_FOUND" });
   assert.deepEqual((await client.operations.current({})).runInGame, { active: null, recent: [] });
+  const withdrawal = { ...attempt, condition: "only-if-unadmitted" as const };
+  await assert.rejects(guest.runInGame.cancel(withdrawal), { code: "UNAUTHORIZED" });
+  await assert.rejects(client.runInGame.start(withdrawal), { code: "BAD_REQUEST" });
+  await assert.rejects(client.runInGame.status(withdrawal), { code: "BAD_REQUEST" });
+  await assert.rejects(client.runInGame.status(attempt), { code: "NOT_FOUND" });
+  // Drop the cancellation response. Only exact readback may settle the attempt.
+  const lost = await fetch(daemon.origin + "/rpc/runInGame/cancel", {
+    method: "POST",
+    headers: { authorization: "Bearer " + f.config.token, "content-type": "application/json" },
+    body: JSON.stringify({ json: withdrawal }),
+    redirect: "error",
+  });
+  assert.equal(lost.status, 200);
+  await lost.body?.cancel();
+  const closed = await client.runInGame.status(attempt);
+  assert(closed.status === "cancelled" && closed.settled);
+  assert.equal(closed.setupWrites, "none");
+  assert.equal(closed.host, "withheld");
+  assert.deepEqual(await client.runInGame.cancel(withdrawal), closed);
+  assert.deepEqual(await client.runInGame.start(attempt), closed);
+  await assert.rejects(client.runInGame.cancel({ ...withdrawal, gameSeed: 48 }), {
+    code: "NOT_FOUND",
+  });
   assert.deepEqual((await readdir(f.catalog)).sort(), f.members);
   const abort = new AbortController();
   const events = await client.studio.eventsWatch({}, { signal: abort.signal });
@@ -107,6 +130,10 @@ try {
   assert(!event.done && event.value.type === "operation");
   abort.abort();
   await f.verifyHeld(requestId);
+  const unseen = { ...attempt, requestId: randomUUID() };
+  await assert.rejects(client.runInGame.cancel({ ...unseen, condition: withdrawal.condition }), {
+    code: "NOT_FOUND",
+  });
   const busy = await client.saveDeploy.checkInstallation({
     configId: canonicalConfig.id,
     digest: startingCopy.digest,
@@ -137,6 +164,13 @@ try {
     const restored = f.connect(next.origin);
     const after = await restored.operations.current({});
     assert.notEqual(after.serverInstanceId, state.serverInstanceId);
+    assert.deepEqual(await restored.runInGame.status(attempt), closed);
+    assert.deepEqual(await restored.runInGame.start(attempt), closed);
+    await assert.rejects(
+      restored.runInGame.cancel({ ...unseen, condition: withdrawal.condition }),
+      { code: "NOT_FOUND" }
+    );
+    await assert.rejects(restored.runInGame.status(unseen), { code: "NOT_FOUND" });
     const complete = await restored.saveDeploy.status({ requestId, expected });
     assert.equal(complete.status, "complete");
     assert.deepEqual(await restored.authoring.mapConfigs({}), {
@@ -177,6 +211,7 @@ try {
   const other = await startDaemon({ ...fixed, repoRoot });
   try {
     const changed = f.connect(other.origin);
+    await assert.rejects(changed.runInGame.cancel(withdrawal), { code: "NOT_FOUND" });
     await assert.rejects(changed.saveDeploy.status({ requestId, expected }), { code: "NOT_FOUND" });
     await assert.rejects(changed.saveDeploy.start(save), { code: "CONFLICT" });
     assert.deepEqual((await changed.operations.current({})).saveDeploy.recent, []);
@@ -197,6 +232,8 @@ try {
   });
   try {
     const local = f.connect(independent.origin);
+    await assert.rejects(local.runInGame.cancel(withdrawal), { code: "NOT_FOUND" });
+    assert.deepEqual((await local.operations.current({})).runInGame.recent, []);
     const { serverInstanceId, serverStartedAt } = await local.operations.current({});
     await assert.rejects(local.saveDeploy.start(save), { code: "CONFLICT" });
     assert.deepEqual(await readdir(modsDirectory), []);

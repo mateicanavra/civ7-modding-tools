@@ -224,7 +224,7 @@ for (const [field, wrong] of Object.entries(staleFields)) {
             const log = await session.readFreshLog();
             if (!log) throw new Error("Expected sample log");
             const stale = {
-              ...request.installation.correlation,
+              ...request.correlation,
               seed: 43,
               dimensions: log.dimensions,
               [field]: wrong,

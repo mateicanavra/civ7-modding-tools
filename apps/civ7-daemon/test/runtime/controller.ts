@@ -36,7 +36,8 @@ async function qualifyLostSetup() {
   const expected = await peer.inspect(call);
   assert(expected?.step === "settings");
   peer.loseNextSetupReply();
-  assert.deepEqual(await peer.apply({ ...call, expected }), { setupWrites: "possible" });
+  const result = await Effect.runPromise(peer.controller.shell.setupApply({ ...call, expected }));
+  assert.equal(result.status, "indeterminate");
 
   // The next frame applied the settings. Reading them must not claim a slot or start a game.
   const later = await peer.inspect({ ...call, requestId: randomUUID() });

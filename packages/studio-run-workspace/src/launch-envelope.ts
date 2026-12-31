@@ -108,6 +108,15 @@ export const runAttempt = Type.Object(
   { additionalProperties: false }
 );
 
+/** The withdrawal condition changes the command, never the identity of the attempt. */
+export const runCancellation = Type.Object(
+  {
+    ...runAttempt.properties,
+    condition: Type.Optional(Type.Literal("only-if-unadmitted")),
+  },
+  { additionalProperties: false }
+);
+
 /**
  * The runtime snapshot is deliberately separate from TypeBox's mutable wire
  * static type. TypeBox owns structural validation; this type owns the frozen

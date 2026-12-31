@@ -4,7 +4,8 @@ import { Value } from "typebox/value";
 import type { orpcClient } from "../../lib/orpc";
 
 export type RunAttempt = Parameters<typeof orpcClient.runInGame.start>[0];
-export type RunSession = RunAttempt | "unavailable" | null;
+// Keep the original single-attempt representation until the player submits another draft.
+export type RunSession = RunAttempt | { previous: RunAttempt; latest: RunAttempt } | null;
 
 const key = "mapgen-studio.run-in-game.v1";
 
@@ -21,22 +22,31 @@ export function createRunAttempt(launch: LaunchEnvelope, origin: RunAttempt["ori
 }
 
 /** Only the submitted wire value survives reload. A local record cannot prove admission. */
-export function readRunSession(): RunSession {
+export function readRunSession(): RunSession | "unavailable" {
   try {
     const raw = window.sessionStorage.getItem(key);
-    return raw === null ? null : validate(JSON.parse(raw));
+    if (raw === null) return null;
+    const value = JSON.parse(raw);
+    if (value && typeof value === "object" && "previous" in value) {
+      if (Object.keys(value).length !== 2) return "unavailable";
+      const previous = validate(value.previous);
+      const latest = validate(value.latest);
+      if (previous.requestId === latest.requestId) return "unavailable";
+      return { previous, latest };
+    }
+    return validate(value);
   } catch {
     return "unavailable";
   }
 }
 
 /** Ignore late replies if the tab has moved to a different submission. */
-export function matchesRunSession(expected: RunAttempt | null): boolean {
+export function matchesRunSession(expected: RunSession): boolean {
   return JSON.stringify(readRunSession()) === JSON.stringify(expected);
 }
 
 /** Never overwrite a different attempt or send without verifying the stored value. */
-export function replaceRunSession(previous: RunAttempt | null, next: RunAttempt | null): boolean {
+export function replaceRunSession(previous: RunSession, next: RunSession): boolean {
   try {
     if (!matchesRunSession(previous)) return false;
     if (next === null) window.sessionStorage.removeItem(key);

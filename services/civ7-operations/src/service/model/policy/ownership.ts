@@ -20,7 +20,7 @@ type Pending = {
   readonly done: Promise<void>;
   readonly resolve: () => void;
   entry?: Entry;
-  sent: boolean;
+  cancellationClosed: boolean;
 };
 export type Reservation = Pending & { readonly lease: TargetLease };
 export type MapReservation = Reservation & { readonly installation: InstallationLease };
@@ -50,7 +50,7 @@ export class Ownership {
   private async drain() {
     this.closed = true;
     const writer = this.writer;
-    if (writer?.key.kind === "run-in-game" && !writer.sent) writer.abort.abort();
+    if (writer?.key.kind === "run-in-game" && !writer.cancellationClosed) writer.abort.abort();
     await writer?.done;
   }
   private notify(key: OperationKey) {
@@ -99,6 +99,15 @@ export class Ownership {
       (!sameOrigin(snapshot, expected.origin) || snapshot.fingerprint !== expected.fingerprint)
     )
       return undefined;
+    // Recent history ages out. An exact Run lookup can still recover durable
+    // settlement after the author returns from a game.
+    if (
+      expected &&
+      snapshot.kind === "run-in-game" &&
+      snapshot.receipt.status !== "running" &&
+      snapshot.receipt.settled
+    )
+      return snapshot;
     if (expired(snapshot, Date.now())) return "expired" as const;
     return snapshot;
   }
@@ -120,14 +129,15 @@ export class Ownership {
     if (active && this.matched(active, actor)) snapshots.push(active);
     return snapshots.sort((a, b) => b.updatedAt - a.updatedAt);
   }
-  cancel(verified: Extract<Snapshot, { kind: "run-in-game" }>) {
+  private cancellable(verified: Extract<Snapshot, { kind: "run-in-game" }>) {
     const live = this.writer;
     const current = live?.entry?.snapshot;
-    // Progress may have advanced while the exact read was in flight. Only
-    // signal the local writer for this admission, still before dispatch.
+    // A read can cross a phase boundary. Never persist cancellation authority.
     if (
       live &&
-      !live.sent &&
+      !live.cancellationClosed &&
+      !live.abort.signal.aborted &&
+      verified.receipt.status === "running" &&
       current?.kind === "run-in-game" &&
       current.receipt.diagnosticsId === verified.receipt.diagnosticsId &&
       sameKey(live.key, keyOf(verified)) &&
@@ -135,7 +145,16 @@ export class Ownership {
       sameOrigin(current, verified) &&
       current.fingerprint === verified.fingerprint
     )
-      live.abort.abort();
+      return live;
+    return undefined;
+  }
+
+  runReceipt(verified: Extract<Snapshot, { kind: "run-in-game" }>, cancel = false) {
+    const receipt = verified.receipt;
+    if (receipt.status !== "running") return receipt;
+    const live = this.cancellable(verified);
+    if (cancel) live?.abort.abort();
+    return { ...receipt, canCancel: !!live && !live.abort.signal.aborted };
   }
 
   // Claim locally before any await. A busy caller never queues behind lease I/O.
@@ -147,7 +166,13 @@ export class Ownership {
     const done = new Promise<void>((finish) => {
       resolve = finish;
     });
-    const pending: Pending = { key, done, resolve, abort: new AbortController(), sent: false };
+    const pending: Pending = {
+      key,
+      done,
+      resolve,
+      abort: new AbortController(),
+      cancellationClosed: false,
+    };
     this.writer = pending;
     try {
       const lease = await this.host.ownership.tryAcquire(this.host.target, key);
@@ -166,7 +191,31 @@ export class Ownership {
       return "dependency-unavailable";
     }
   }
-  async reserve(initial: MapOperation, origin: Origin) {
+  // A missing lookup can also mean a hidden or expired record. Only raw absence
+  // under the account writer can close this key. The caller always reads back
+  // the exact attempt, including when another delivery won admission.
+  async withdraw(terminal: Extract<Snapshot, { kind: "run-in-game" }>, origin: Origin) {
+    const key = keyOf(terminal);
+    const ticket = this.ticket();
+    if (
+      typeof ticket !== "number" ||
+      !sameOrigin(terminal, origin) ||
+      !terminal.target.source?.trim() ||
+      !terminal.target.installation?.trim() ||
+      (await this.read(key)) ||
+      ticket !== this.ticket()
+    )
+      return;
+    const writer = await this.claim(key);
+    if (typeof writer === "string") return;
+    try {
+      if (await this.host.records.read(key)) return;
+      await this.admit(writer, terminal);
+    } finally {
+      await this.release(writer);
+    }
+  }
+  async reserve(initial: MapOperation, origin: Origin, refusal?: Admission) {
     const key = keyOf(initial);
     const ticket = this.ticket();
     const recover = async (): Promise<MapOperation | Admission | undefined> => {
@@ -182,7 +231,9 @@ export class Ownership {
         )
           return "ownership";
         return prior;
-      } catch {
+      } catch (error) {
+        // An unreadable Run could already have been admitted. Do not assert beforeWrite.
+        if (initial.kind === "run-in-game") throw error;
         return "dependency-unavailable";
       }
     };
@@ -190,6 +241,7 @@ export class Ownership {
     if (prior) return prior;
     // A replacement may return the admitting daemon's receipt but cannot act on its behalf.
     if (!sameOrigin(initial, origin)) return "ownership";
+    if (refusal) return refusal;
     if (typeof ticket === "string") return ticket;
     // An identical submission may have won between lookup and acquisition.
     // Reconcile once without trying to claim or execute the operation again.
@@ -220,7 +272,9 @@ export class Ownership {
       const mapWriter = Object.assign(writer, { installation });
       await this.admit(mapWriter, snapshot);
       return mapWriter;
-    } catch {
+    } catch (error) {
+      // An admission write can commit then lose its acknowledgement.
+      if (installation && snapshot.kind === "run-in-game") throw error;
       return "dependency-unavailable";
     } finally {
       if (!writer.entry) {
@@ -276,19 +330,29 @@ export class Ownership {
   // Keep the live, nonterminal projection through the last cleanup await.
   async finish(writer: Reservation | MapReservation, terminal: Snapshot) {
     let final: Snapshot = { ...terminal, updatedAt: Date.now() };
+    let installationReleased = false;
     try {
       // Other readers must never see a clean success while physical cleanup
       // can still fail. Keep the account writer through the final record write.
       if ("installation" in writer) {
         try {
           await writer.installation.release();
+          installationReleased = true;
         } catch {
           this.closed = true;
           final = cleanupWarning(final);
         }
       }
       try {
-        await this.store(writer, final);
+        // Publish settlement only with a durable terminal record after release.
+        // A retained local warning or a projected foreign writer never gains it.
+        if (
+          final.kind === "run-in-game" &&
+          final.receipt.status !== "running" &&
+          installationReleased
+        )
+          await this.store(writer, { ...final, receipt: { ...final.receipt, settled: true } });
+        else await this.store(writer, final);
       } catch {
         // Keep confirmed facts locally. A restart may see only the admission.
         this.retained.set(

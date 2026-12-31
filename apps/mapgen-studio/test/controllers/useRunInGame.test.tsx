@@ -345,7 +345,7 @@ describe("useRunInGame config handoff", () => {
         code: "BAD_REQUEST",
         defined: true,
         message: "private input",
-        data: { beforeWrite: true, requestId },
+        data: { beforeWrite: true, requestId, safeFailureCategory: "request-validation" },
       }),
       "Check the map",
     ],

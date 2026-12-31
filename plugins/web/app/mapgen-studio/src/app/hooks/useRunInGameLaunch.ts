@@ -1,7 +1,8 @@
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
+import { canonicalSortedJson } from "@civ7/studio-run-workspace";
 import { safe } from "@orpc/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getCiv7MapSizePreset } from "../../features/civ7Setup/mapSizes";
 import {
   formatCiv7StudioSeedError,
@@ -25,7 +26,7 @@ import type { RunInGameOperationStatus } from "../../features/runInGame/status";
 import { orpcClient } from "../../lib/orpc";
 import type { RunState } from "../../stores/runStore";
 import { mergeRunInGameOperation } from "../operationAdoption";
-import type { StudioDaemonIdentity } from "../studioEventRecovery";
+import { type StudioDaemonIdentity, sameStudioDaemonIdentity } from "../studioEventRecovery";
 import { useLatestRef } from "./useLatestRef";
 import type { RunContext } from "./useRunInGame";
 import type { StudioOperations } from "./useStudioOperations";
@@ -43,23 +44,146 @@ export type RunLaunchArgs = RunContext & {
   setLocalError: StudioOperations["setLocalError"];
 };
 
-type LocalRun = {
-  attempt: RunSession;
+type Draft = Pick<
+  RunLaunchArgs,
+  "seed" | "gameSeed" | "worldSettings" | "setupConfig" | "authoringRevision"
+> & { canonicalConfig: MapConfigEnvelope | undefined };
+
+/** Compare the same immutable inputs Start would submit, before adding request identity. */
+function prepareDraft(args: Draft) {
+  const seed = parseCiv7StudioSeed(args.seed);
+  if (!seed.ok) return { error: formatCiv7StudioSeedError(seed) };
+  const gameSeed = parseCiv7StudioSeed(args.gameSeed);
+  if (!gameSeed.ok) return { error: `Game ${formatCiv7StudioSeedError(gameSeed).toLowerCase()}` };
+  const { canonicalConfig } = args;
+  if (!canonicalConfig) return { error: "Run in Game failed: config is invalid for this recipe." };
+  try {
+    const snapshot = snapshotRunInGameInputs({
+      authoringRevision: args.authoringRevision,
+      canonicalConfig,
+      seed: seed.value,
+      gameSeed: gameSeed.value,
+      worldSettings: {
+        mapSize: getCiv7MapSizePreset(args.worldSettings.mapSize).id,
+        playerCount: args.worldSettings.playerCount,
+        resources: args.worldSettings.resources,
+      },
+      setupConfig: args.setupConfig,
+    });
+    return { snapshot };
+  } catch {
+    return { error: "Run in Game could not prepare the current settings." };
+  }
+}
+
+function useDraftRelation(current: string | undefined, attempt?: RunAttempt) {
+  const submitted = useMemo(() => {
+    if (!attempt) return undefined;
+    const { origin, requestId, ...inputs } = attempt;
+    return canonicalSortedJson(inputs);
+  }, [attempt]);
+  if (current === undefined || submitted === undefined) return "invalid" as const;
+  return current === submitted ? ("matches" as const) : ("different" as const);
+}
+
+type Submission = {
+  attempt: RunAttempt;
   submitted?: RunInGameClientSnapshot;
   receipt?: RunInGameOperationStatus;
+  checkedBy?: StudioDaemonIdentity | null;
+  missingAt?: StudioDaemonIdentity | null;
+  error?: string;
 };
+
+type LocalRun = {
+  latest?: Submission;
+  previous?: Submission;
+  pending?: string;
+  unavailable?: boolean;
+};
+
+function restore(): LocalRun {
+  const stored = readRunSession();
+  if (!stored) return {};
+  if (stored === "unavailable") return { unavailable: true };
+  return "previous" in stored
+    ? { previous: { attempt: stored.previous }, latest: { attempt: stored.latest } }
+    : { latest: { attempt: stored } };
+}
+
+function session({ latest, previous }: LocalRun): RunSession {
+  if (!latest) return null;
+  return previous ? { previous: previous.attempt, latest: latest.attempt } : latest.attempt;
+}
+
+function settled(submission?: Submission) {
+  const receipt = submission?.receipt;
+  return !submission || (receipt && receipt.status !== "running" && receipt.settled === true);
+}
 
 const unavailable = "Run in Game could not verify this tab’s saved request.";
 const unknownStatus =
-  "Run in Game status unknown. Check the original request before launching again.";
+  "Run in Game status unknown. Check this attempt before starting another game.";
 
 /** Studio mounts only the observer. None of these commands run on mount or Current. */
 export function useRunInGameLaunch(args: RunLaunchArgs) {
   const { origin, setLocalError, toast } = args;
-  const [local, setLocal] = useState<LocalRun>(() => ({ attempt: readRunSession() }));
+  const [local, setLocal] = useState<LocalRun>(restore);
+  const { seed, gameSeed, worldSettings, setupConfig, authoringRevision } = args;
+  const canonicalConfig = useMemo(
+    () => admitCanonicalConfig(args.canonicalConfig),
+    [args.canonicalConfig]
+  );
+  const draft = useMemo(
+    () =>
+      prepareDraft({
+        seed,
+        gameSeed,
+        worldSettings,
+        canonicalConfig,
+        setupConfig,
+        authoringRevision,
+      }),
+    [seed, gameSeed, worldSettings, canonicalConfig, setupConfig, authoringRevision]
+  );
+  const hasAttempt = Boolean(local.latest);
+  const currentInputs = useMemo(
+    () =>
+      hasAttempt && draft.snapshot ? canonicalSortedJson(draft.snapshot.launchEnvelope) : undefined,
+    [draft, hasAttempt]
+  );
+  const latestRelation = useDraftRelation(currentInputs, local.latest?.attempt);
+  const previousRelation = useDraftRelation(currentInputs, local.previous?.attempt);
   const latest = useLatestRef({ args, local });
+  const canStart = Boolean(
+    draft.snapshot &&
+      origin &&
+      !local.unavailable &&
+      settled(local.latest) &&
+      settled(local.previous) &&
+      !args.runInGameRunning &&
+      !args.saveDeployRunning
+  );
+  const canCancel = Boolean(
+    origin &&
+      !local.unavailable &&
+      !local.pending &&
+      local.latest?.checkedBy === origin &&
+      local.latest.receipt?.status === "running" &&
+      local.latest.receipt.canCancel === true
+  );
+  const canWithdraw = Boolean(
+    origin &&
+      !local.unavailable &&
+      !local.pending &&
+      local.latest?.missingAt === origin &&
+      sameStudioDaemonIdentity(local.latest.attempt.origin, origin)
+  );
   // A response can settle before React commits the next render. Consume each command once.
   const command = useRef<LocalRun | "busy" | null>(null);
+  // Only rechecking a settled receipt can overlap a deliberate new submission.
+  // The new submission carries the settled receipt forward and supersedes that read.
+  const generation = useRef(0);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -82,22 +206,43 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
     toast(message, { variant: "error" });
   }
 
+  function blockStorage() {
+    setLocal({ ...local, unavailable: true });
+    fail(unavailable);
+  }
+
   async function request(
-    action: "start" | "status" | "cancel",
-    attempt: RunAttempt,
-    submitted?: RunInGameClientSnapshot
+    action: "start" | "status" | "cancel" | "withdraw",
+    state: LocalRun,
+    slot: "previous" | "latest"
   ) {
-    command.current = "busy";
+    const entry = state[slot];
+    if (!entry) return;
+    const { attempt, submitted } = entry;
+    const expected = session(state);
+    const ticket = ++generation.current;
+    if (action !== "status" || !settled(entry)) command.current = "busy";
     setLocalError(null);
-    setLocal({ attempt, submitted });
+    setLocal({ ...state, pending: attempt.requestId });
+    function checkFailed(message: string, missingAt?: StudioDaemonIdentity | null) {
+      setLocal({
+        ...state,
+        [slot]: { attempt, submitted, missingAt, error: message },
+      });
+      fail(message);
+    }
     try {
       const result =
         action === "start"
           ? await safe(orpcClient.runInGame.start(attempt))
-          : await safe(orpcClient.runInGame[action](attempt));
-      if (!mounted.current) return;
-      if (!matchesRunSession(attempt)) {
-        setLocal({ attempt: "unavailable" });
+          : action === "withdraw"
+            ? await safe(
+                orpcClient.runInGame.cancel({ ...attempt, condition: "only-if-unadmitted" })
+              )
+            : await safe(orpcClient.runInGame[action](attempt));
+      if (!mounted.current || ticket !== generation.current) return;
+      if (!matchesRunSession(expected)) {
+        setLocal({ ...state, unavailable: true });
         return fail(unavailable);
       }
       if (!result.isSuccess) {
@@ -111,31 +256,43 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
           error.data?.beforeWrite === true &&
           error.data.requestId === attempt.requestId
         ) {
-          const reasons = {
-            CONFLICT: "Another operation is in progress.",
-            BAD_REQUEST: "Check the map and game settings.",
-            SERVICE_UNAVAILABLE: "Game controls are unavailable.",
-          };
-
-          if (!replaceRunSession(attempt, null)) {
-            setLocal({ attempt: "unavailable" });
-            return fail(unavailable);
-          }
-          setLocal({ attempt: null });
-          return fail(`Run in Game failed: ${reasons[error.code]}`);
+          // A refusal describes one HTTP delivery. An identical copy may still arrive.
+          if (error.code === "CONFLICT")
+            return checkFailed(
+              "Another operation or request conflicted. Check this attempt again."
+            );
+          if (error.code === "SERVICE_UNAVAILABLE")
+            return checkFailed("Game controls were unavailable. Check this attempt again.");
+          // Only deterministic validation of the frozen inputs applies to every copy.
+          if (error.data.safeFailureCategory !== "request-validation")
+            return checkFailed(unknownStatus);
+          if (!replaceRunSession(expected, session(local))) return blockStorage();
+          setLocal({ ...local, pending: undefined });
+          return fail("Run in Game failed. Check the map and game settings.");
         }
-        if (error?.code === "GONE") return fail("The original Run in Game receipt has expired.");
-        if (error?.code === "NOT_FOUND") return fail("No matching Run in Game receipt was found.");
-        return fail(unknownStatus);
+        if (error?.code === "GONE")
+          return checkFailed("The original Run in Game receipt has expired.");
+        if (error?.code === "NOT_FOUND")
+          return checkFailed(
+            "No matching Run in Game receipt was found.",
+            action === "status" ? origin : null
+          );
+        return checkFailed(unknownStatus);
       }
       const receipt = result.data;
       if (
         receipt?.requestId !== attempt.requestId ||
         !receipt.diagnosticsId ||
+        (entry.receipt && entry.receipt.diagnosticsId !== receipt.diagnosticsId) ||
+        !["running", "uncertain", "failed", "cancelled"].includes(receipt.status) ||
         !Array.isArray(receipt.recoveryActions)
       )
-        return fail(unknownStatus);
-      setLocal({ attempt, submitted, receipt });
+        return checkFailed(unknownStatus);
+      // A racing admission can return a live receipt. Never turn withdrawal into
+      // a live Cancel button under the same click. Refresh eligibility by status.
+      const checkedBy = action === "withdraw" ? null : origin;
+      setLocal({ ...state, [slot]: { attempt, submitted, receipt, checkedBy } });
+      if (slot === "previous") return;
       // A recovered receipt is separate from global activity and cannot adopt a new editor.
       if (submitted) args.setRunInGameSnapshot(submitted);
       args.setRunInGameOperation((current) => {
@@ -149,7 +306,7 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
         return mergeRunInGameOperation(current, receipt);
       });
     } finally {
-      command.current = local;
+      if (ticket === generation.current) command.current = local;
     }
   }
 
@@ -167,67 +324,61 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
       return;
     }
     if (!origin) return fail("Game controls are unavailable.");
-    if (local.attempt === "unavailable") return fail(unavailable);
-    if (
-      local.attempt &&
-      local.receipt?.status !== "cancelled" &&
-      !(local.receipt?.status === "failed" && local.receipt.recoveryActions.includes("retry-run"))
-    )
-      return fail(
-        local.receipt
-          ? "The original Run in Game request does not allow another launch."
-          : unknownStatus
-      );
-    const seed = parseCiv7StudioSeed(args.seed);
-    if (!seed.ok) return fail(formatCiv7StudioSeedError(seed));
-    const gameSeed = parseCiv7StudioSeed(args.gameSeed);
-    if (!gameSeed.ok) return fail(`Game ${formatCiv7StudioSeedError(gameSeed).toLowerCase()}`);
-    const canonicalConfig = admitCanonicalConfig(args.canonicalConfig);
-    if (!canonicalConfig) return fail("Run in Game failed: config is invalid for this recipe.");
+    if (local.unavailable) return fail(unavailable);
+    if (!draft.snapshot) return fail(draft.error);
+    if (!canStart) return fail(unknownStatus);
     let attempt: RunAttempt;
     let submitted: RunInGameClientSnapshot;
     try {
-      const snapshot = snapshotRunInGameInputs({
-        authoringRevision: args.authoringRevision,
-        canonicalConfig,
-        seed: seed.value,
-        gameSeed: gameSeed.value,
-        worldSettings: {
-          mapSize: getCiv7MapSizePreset(args.worldSettings.mapSize).id,
-          playerCount: args.worldSettings.playerCount,
-          resources: args.worldSettings.resources,
-        },
-        setupConfig: args.setupConfig,
-      });
+      const snapshot = draft.snapshot;
       attempt = createRunAttempt(snapshot.launchEnvelope, origin);
       submitted = Object.freeze({ ...snapshot, requestId: attempt.requestId });
     } catch {
       return fail("Run in Game could not prepare the current settings.");
     }
-    if (!replaceRunSession(local.attempt, attempt)) {
-      setLocal({ attempt: "unavailable" });
+    const next: LocalRun = { latest: { attempt, submitted }, previous: local.latest };
+    if (
+      attempt.requestId === local.latest?.attempt.requestId ||
+      attempt.requestId === local.previous?.attempt.requestId
+    )
       return fail(unavailable);
+    if (!replaceRunSession(session(local), session(next))) {
+      ++generation.current;
+      return blockStorage();
     }
-    await request("start", attempt, submitted);
+    await request("start", next, "latest");
   }
 
-  async function lookup(action: "status" | "cancel") {
-    if (!isCurrent() || !origin || command.current === "busy") return;
-    const { attempt, submitted, receipt } = local;
-    if (!attempt || attempt === "unavailable") return;
-    if (action === "cancel" && receipt?.status !== "running") return;
-    if (!matchesRunSession(attempt)) {
-      setLocal({ attempt: "unavailable" });
-      return fail(unavailable);
-    }
-    await request(action, attempt, submitted);
+  async function lookup(action: "status" | "cancel" | "withdraw", slot: "previous" | "latest") {
+    if (
+      !isCurrent() ||
+      !origin ||
+      command.current === "busy" ||
+      local.pending ||
+      local.unavailable ||
+      !local[slot]
+    )
+      return;
+    if (action === "cancel" && !canCancel) return;
+    if (action === "withdraw" && !canWithdraw) return;
+    if (!matchesRunSession(session(local))) return blockStorage();
+    await request(action, { ...local, pending: undefined }, slot);
   }
 
   return {
     handleRunInGame,
-    checkRunInGame: () => lookup("status"),
-    cancelRunInGame: () => lookup("cancel"),
-    runAttempt: local.attempt,
-    runReceipt: local.receipt,
+    draftInvalid: !draft.snapshot,
+    latestRelation,
+    previousRelation,
+    checkRunInGame: () => lookup("status", "latest"),
+    checkPreviousRun: () => lookup("status", "previous"),
+    cancelRunInGame: () => lookup("cancel", "latest"),
+    withdrawRunInGame: () => lookup("withdraw", "latest"),
+    runAttempt: local.unavailable ? ("unavailable" as const) : (local.latest?.attempt ?? null),
+    runReceipt: local.latest?.receipt,
+    local,
+    canStart,
+    canCancel,
+    canWithdraw,
   };
 }

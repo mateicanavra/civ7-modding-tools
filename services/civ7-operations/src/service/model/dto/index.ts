@@ -18,6 +18,7 @@ export {
   InstallationObservation,
   Invocation,
   Refusal,
+  RunCancellation,
   RunInput,
   RunReceipt,
   SaveInput,

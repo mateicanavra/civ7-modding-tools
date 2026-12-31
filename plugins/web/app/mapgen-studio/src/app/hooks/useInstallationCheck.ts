@@ -36,7 +36,7 @@ export function useInstallationCheck() {
     setDaemon(identity);
   }, []);
 
-  const events = { clearInstallationCheck, onInstallationContext };
+  const events = { daemon, clearInstallationCheck, onInstallationContext };
   if (
     !daemon?.serverInstanceId ||
     !daemon.serverStartedAt ||

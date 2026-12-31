@@ -109,10 +109,11 @@ export function expired(snapshot: Snapshot, now: number) {
 // Project only for this read. A later lookup can observe the writer's result.
 export function withoutLocalOwner(snapshot: Snapshot): Snapshot {
   if (snapshot.kind === "run-in-game" && snapshot.receipt.status === "running") {
+    const { canCancel: _localOnly, ...receipt } = snapshot.receipt;
     return {
       ...snapshot,
       receipt: {
-        ...snapshot.receipt,
+        ...receipt,
         status: "uncertain",
         phase: "uncertain",
         safeFailureCategory: "ownership",

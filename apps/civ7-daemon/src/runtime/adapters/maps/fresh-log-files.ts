@@ -3,11 +3,12 @@ import { lstat, open } from "node:fs/promises";
 import { dirname, isAbsolute } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
-import type { OperationsAdapters } from "@civ7/operations/client";
+import type { RunCorrelation } from "@civ7/studio-run-workspace";
+import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
 import { classifyCiv7MapgenLogFailure } from "./logFailure.js";
 import { parseSwooperMapgenLogEvidence } from "./swooperLogEvidence.js";
 
-type SetupRequest = Parameters<NonNullable<OperationsAdapters["observation"]>["prepare"]>[0];
+type LogRequest = Readonly<{ correlation: RunCorrelation; launchEnvelope: LaunchEnvelope }>;
 
 function sameFile(a: BigIntStats, b: BigIntStats) {
   return a.dev === b.dev && a.ino === b.ino && a.birthtimeNs === b.birthtimeNs;
@@ -88,7 +89,7 @@ function singleGeneration(text: string) {
 /** Bound one observation to the original directory and all previously sampled bytes. */
 export function createFreshLogReader(path: string, timeoutMs = 90_000) {
   if (!isAbsolute(path)) throw new Error("Expected an absolute scripting log path.");
-  return async function prepareLog({ launchEnvelope, installation }: SetupRequest) {
+  return async function prepareLog({ launchEnvelope, correlation }: LogRequest) {
     const directory = await lstat(dirname(path), { bigint: true });
     if (!directory.isDirectory()) throw new Error("Expected a scripting log directory.");
     let previous = await snapshot(path, directory);
@@ -96,7 +97,7 @@ export function createFreshLogReader(path: string, timeoutMs = 90_000) {
     const capturedAt = BigInt(Date.now());
     const deadline = performance.now() + timeoutMs;
     let lost = false;
-    const { requestId, canonicalConfigDigest, launchEnvelopeDigest } = installation.correlation;
+    const { requestId, canonicalConfigDigest, launchEnvelopeDigest } = correlation;
     const seed = launchEnvelope.seed;
     return async function readFreshLog() {
       while (!lost && (timeoutMs === 0 || performance.now() <= deadline)) {

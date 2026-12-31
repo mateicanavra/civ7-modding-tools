@@ -48,7 +48,7 @@ export const run: RunInput = {
   canonicalConfig: config,
   seed: 43,
   gameSeed: 47,
-  worldSettings: { mapSize: "MAPSIZE_STANDARD" },
+  worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6 },
   setupConfig: { gameOptions: {}, mapOptions: {}, playerOptions: [{ playerId: 0, options: {} }] },
 };
 
@@ -215,17 +215,17 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
         },
       },
       observation: {
-        async prepare({ installation }) {
-          const { requestId, canonicalConfigDigest, launchEnvelopeDigest } =
-            installation.correlation;
+        async prepare({ correlation, desiredScript }) {
+          const { requestId, canonicalConfigDigest, launchEnvelopeDigest } = correlation;
           return {
-            async launch() {
+            async hostStart() {
               calls.push("launch");
-              return "sent";
+              return "returned-true";
             },
             async readSetup() {
               return {
-                mapScript: installation.materialization.mapScript ?? "",
+                mapScript: desiredScript,
+                playerCount: 6,
                 mapSize: "MAPSIZE_STANDARD",
                 mapSeed: 43,
                 gameSeed: 47,
@@ -253,12 +253,12 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
                 seed: 43,
                 dimensions: { width: 8, height: 4 },
                 evidencePayload: {
-                  ...installation.correlation,
+                  ...correlation,
                   seed: 43,
                   dimensions: { width: 8, height: 4 },
                 },
                 completionPayload: {
-                  ...installation.correlation,
+                  ...correlation,
                   seed: 43,
                   dimensions: { width: 8, height: 4 },
                 },

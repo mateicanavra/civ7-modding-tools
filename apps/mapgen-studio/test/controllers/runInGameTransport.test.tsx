@@ -11,7 +11,11 @@ const request = vi.hoisted(() => {
 });
 
 import { type RunLaunchArgs, useRunInGameLaunch } from "@/app/hooks/useRunInGameLaunch";
-import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
+import {
+  getRecipeDefaultCanonicalConfig,
+  isPlainObject,
+  replaceCanonicalConfig,
+} from "@/features/configAuthoring/canonicalConfig";
 import { type RunAttempt, readRunSession } from "@/features/runInGame/session";
 import { DEFAULT_WORLD_SETTINGS } from "@/ui/constants/defaults";
 
@@ -48,6 +52,7 @@ function mount(props: RunLaunchArgs = editor()) {
 function running(requestId: string) {
   return {
     status: "running",
+    canCancel: true,
     phase: "deploying",
     requestId,
     diagnosticsId: "details",
@@ -77,6 +82,148 @@ async function lostLaunch() {
   expect(readRunSession()).toEqual(attempt);
   return { view, props, attempt };
 }
+
+function holdReply() {
+  let reply!: (response: Response) => void;
+  request.mockReturnValueOnce(
+    new Promise<Response>((resolve) => {
+      reply = resolve;
+    })
+  );
+  return reply;
+}
+
+async function reviseAfterUncertainty() {
+  const { view, attempt: a, props } = await lostLaunch();
+  const revised = { ...props, gameSeed: "789", authoringRevision: 3 };
+  view.rerender(revised);
+  const settled = hostUnknown(a.requestId);
+  request.mockResolvedValueOnce(Response.json({ json: settled }));
+  await act(async () => view.result.current.checkRunInGame());
+  expect(await sent(1, "status")).toEqual(a);
+  return { view, a, settled, revised };
+}
+
+it("keeps both requests recoverable when A's second status arrives during B and the author edits C", async () => {
+  const { view, a, settled, revised } = await reviseAfterUncertainty();
+  const replyA = holdReply();
+  let checking!: Promise<void>;
+  await act(async () => {
+    checking = view.result.current.checkRunInGame();
+  });
+  expect(await sent(2, "status")).toEqual(a);
+  const replyB = holdReply();
+  let starting!: Promise<void>;
+  await act(async () => {
+    starting = view.result.current.handleRunInGame();
+  });
+  const b = await sent(3, "start");
+  expect(b.requestId).not.toBe(a.requestId);
+  expect(b).toEqual({ ...a, requestId: b.requestId, gameSeed: 789 });
+  const editing = { ...revised, gameSeed: "901", authoringRevision: 4 };
+  view.rerender(editing);
+  await act(async () => {
+    replyA(Response.json({ json: settled }));
+    await checking;
+  });
+  expect(view.result.current.canStart).toBe(false);
+  expect(view.result.current.local.previous).toMatchObject({ attempt: a, receipt: settled });
+  expect(view.result.current.local.latest?.attempt).toEqual(b);
+  expect(view.result.current.local.latest?.receipt).toBeUndefined();
+  await act(async () => view.result.current.handleRunInGame());
+  expect(request).toHaveBeenCalledTimes(4);
+  view.unmount();
+  const { result } = mount({
+    ...editing,
+    origin: { serverInstanceId: "second", serverStartedAt: "later" },
+  });
+  const statusB = {
+    ...settled,
+    requestId: b.requestId,
+    diagnosticsId: "details-b",
+    safeFailureCategory: "attribution",
+    host: "returned-true",
+  };
+  await act(async () => {
+    replyB(Response.json({ json: statusB }));
+    await starting;
+  });
+  expect(result.current.local.latest?.receipt).toBeUndefined();
+  expect(request).toHaveBeenCalledTimes(4);
+  request.mockResolvedValueOnce(Response.json({ json: statusB }));
+  await act(async () => result.current.checkRunInGame());
+  expect(await sent(4, "status")).toEqual(b);
+  expect(result.current.canStart).toBe(false);
+  request.mockResolvedValueOnce(Response.json({ json: settled }));
+  await act(async () => result.current.checkPreviousRun());
+  expect(await sent(5, "status")).toEqual(a);
+  expect(result.current.local.previous).toMatchObject({ attempt: a, receipt: settled });
+  expect(result.current.local.latest).toMatchObject({ attempt: b, receipt: statusB });
+  expect(result.current.canStart).toBe(true);
+  expect(request).toHaveBeenCalledTimes(6);
+});
+
+it("recovers late B after another writer refused one delivery and the first lookup missed", async () => {
+  const { view, a, revised, settled } = await reviseAfterUncertainty();
+  // One delivery raced another writer. A copy of the same Start can still be in transit.
+  request.mockImplementationOnce(async (call) => {
+    const { json } = await call.clone().json();
+    return Response.json(
+      {
+        json: {
+          defined: true,
+          code: "CONFLICT",
+          message: "writer busy",
+          data: {
+            requestId: json.requestId,
+            beforeWrite: true,
+            safeFailureCategory: "ownership",
+            recoveryActions: [],
+          },
+        },
+      },
+      { status: 409 }
+    );
+  });
+  await act(async () => view.result.current.handleRunInGame());
+  const b = await sent(2, "start");
+  expect(b.requestId).not.toBe(a.requestId);
+  expect(revised.setLocalError).toHaveBeenLastCalledWith(
+    expect.stringContaining("Another operation")
+  );
+  expect(view.result.current.canStart).toBe(false);
+  view.unmount();
+
+  const editing = { ...revised, gameSeed: "901", authoringRevision: 4 };
+  const reloaded = mount(editing);
+  request.mockResolvedValueOnce(
+    Response.json(
+      { json: { defined: true, code: "NOT_FOUND", message: "missing" } },
+      { status: 404 }
+    )
+  );
+  await act(async () => reloaded.result.current.checkRunInGame());
+  expect(await sent(3, "status")).toEqual(b);
+  expect(editing.setLocalError).toHaveBeenLastCalledWith(expect.stringContaining("No matching"));
+  expect(reloaded.result.current.canCancel).toBe(false);
+  await act(async () => reloaded.result.current.cancelRunInGame());
+  // Even after recovering A, the miss for B cannot authorize C.
+  request.mockResolvedValueOnce(Response.json({ json: settled }));
+  await act(async () => reloaded.result.current.checkPreviousRun());
+  expect(await sent(4, "status")).toEqual(a);
+  expect(reloaded.result.current.canStart).toBe(false);
+  await act(async () => reloaded.result.current.handleRunInGame());
+  expect(request).toHaveBeenCalledTimes(5);
+
+  const late = { ...hostUnknown(b.requestId), diagnosticsId: "details-b" };
+  request.mockResolvedValueOnce(Response.json({ json: late }));
+  await act(async () => reloaded.result.current.checkRunInGame());
+  expect(await sent(5, "status")).toEqual(b);
+  expect(reloaded.result.current.local.latest).toMatchObject({ attempt: b, receipt: late });
+  expect(reloaded.result.current.local.previous).toMatchObject({ attempt: a, receipt: settled });
+  expect(reloaded.result.current.canStart).toBe(true);
+  expect(request).toHaveBeenCalledTimes(6);
+});
 
 it("restores only the original request across reload and daemon restart, then checks before exact cancel", async () => {
   const { view, attempt } = await lostLaunch();
@@ -136,13 +283,14 @@ it("recovers an acknowledgement against the submitted revision after further edi
 it.each([
   [404, "NOT_FOUND", "No matching"],
   [410, "GONE", "expired"],
-] as const)("keeps %s read-only", async (status, code, copy) => {
+] as const)("never infers settlement or live cancellation from %s", async (status, code, copy) => {
   const { view, props, attempt } = await lostLaunch();
   request.mockResolvedValueOnce(
     Response.json({ json: { defined: true, code, message: "private-sentinel" } }, { status })
   );
   await act(async () => view.result.current.checkRunInGame());
   expect(props.setLocalError).toHaveBeenLastCalledWith(expect.stringContaining(copy));
+  expect(view.result.current.canWithdraw).toBe(status === 404);
   await act(async () => view.result.current.cancelRunInGame());
   await act(async () => view.result.current.handleRunInGame());
   expect(request).toHaveBeenCalledTimes(2);
@@ -151,7 +299,7 @@ it.each([
 });
 
 it.each([true, false])(
-  "requires a correlated declared refusal before releasing the slot (matches=%s)",
+  "only describes a correlated conflict and retains the slot (matches=%s)",
   async (matches) => {
     request.mockImplementationOnce(async (call) => {
       const { json } = await call.clone().json();
@@ -178,7 +326,7 @@ it.each([true, false])(
     expect(props.setLocalError).toHaveBeenLastCalledWith(
       expect.stringContaining(matches ? "Another operation" : "status unknown")
     );
-    expect(readRunSession()).toEqual(matches ? null : await sent(0, "start"));
+    expect(readRunSession()).toEqual(await sent(0, "start"));
     expect(props.setRunInGameSnapshot).not.toHaveBeenCalled();
   }
 );
@@ -357,4 +505,307 @@ it("drops a start response delivered after the submitting editor unmounts", asyn
   expect(props.setRunInGameSnapshot).not.toHaveBeenCalled();
   expect(props.setRunInGameOperation).not.toHaveBeenCalled();
   expect(request).toHaveBeenCalledOnce();
+});
+
+function hostUnknown(requestId: string) {
+  return {
+    requestId,
+    diagnosticsId: "details",
+    status: "uncertain",
+    phase: "uncertain",
+    safeFailureCategory: "runtime-control",
+    setupWrites: "observed",
+    host: "unknown",
+    settled: true,
+    recoveryActions: ["retry-status"],
+  };
+}
+
+it("requires exact settlement before a fresh game and preserves both submissions across reload", async () => {
+  const { view, attempt: a, props } = await lostLaunch();
+  const result = view.result;
+  view.rerender({ ...props, gameSeed: "789", authoringRevision: 3 });
+  const settled = hostUnknown(a.requestId);
+  request.mockResolvedValueOnce(
+    Response.json({ json: { ...settled, settled: undefined, safeFailureCategory: "ownership" } })
+  );
+  await act(async () => result.current.checkRunInGame());
+  expect(result.current.canStart).toBe(false);
+  await act(async () => result.current.handleRunInGame());
+  expect(request).toHaveBeenCalledTimes(2);
+  request.mockResolvedValueOnce(Response.json({ json: settled }));
+  await act(async () => result.current.checkRunInGame());
+  expect(result.current.canStart).toBe(true);
+  request.mockRejectedValueOnce(new Error("reply dropped"));
+  await act(async () => result.current.handleRunInGame());
+  const b = await sent(3, "start");
+  expect(b).toEqual({ ...a, requestId: b.requestId, gameSeed: 789 });
+  expect(b.requestId).not.toEqual(a.requestId);
+  expect(readRunSession()).toEqual({ previous: a, latest: b });
+  expect(result.current.local.previous?.receipt).toEqual(settled);
+  expect(result.current.canStart).toBe(false);
+  view.unmount();
+  const next = editor();
+  const restored = mount({ ...next, gameSeed: "-12" });
+  expect(restored.result.current.runAttempt).toEqual(b);
+  expect(restored.result.current.canStart).toBe(false);
+  request.mockResolvedValueOnce(Response.json({ json: settled }));
+  await act(async () => restored.result.current.checkPreviousRun());
+  expect(await sent(4, "status")).toEqual(a);
+  expect(restored.result.current.local.previous?.receipt).toEqual(settled);
+  expect(restored.result.current.runAttempt).toEqual(b);
+  expect(restored.result.current.runReceipt).toBeUndefined();
+  expect(next.setRunInGameSnapshot).not.toHaveBeenCalled();
+  expect(next.setRunInGameOperation).not.toHaveBeenCalled();
+  expect(request).toHaveBeenCalledTimes(5);
+});
+
+it("keeps settled A when the tab cannot store B", async () => {
+  const { view, attempt, props } = await lostLaunch();
+  const settled = hostUnknown(attempt.requestId);
+  request.mockResolvedValueOnce(Response.json({ json: settled }));
+  await act(async () => view.result.current.checkRunInGame());
+  view.rerender({ ...props, gameSeed: "789" });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+    throw new Error("quota");
+  });
+  await act(async () => view.result.current.handleRunInGame());
+  expect(readRunSession()).toEqual(attempt);
+  expect(view.result.current.local.latest?.receipt).toEqual(settled);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  [409, "CONFLICT", "ownership", false],
+  [503, "SERVICE_UNAVAILABLE", "dependency-unavailable", false],
+  [400, "BAD_REQUEST", "ownership", false],
+  [400, "BAD_REQUEST", "request-validation", true],
+] as const)(
+  "retains A and only releases B on deterministic validation (%s, %s, %s)",
+  async (status, code, safeFailureCategory, invalid) => {
+    const { view, attempt, props } = await lostLaunch();
+    const settled = hostUnknown(attempt.requestId);
+    request.mockResolvedValueOnce(Response.json({ json: settled }));
+    await act(async () => view.result.current.checkRunInGame());
+    view.rerender({ ...props, gameSeed: "789" });
+    request.mockImplementationOnce(async (call) => {
+      const { json } = await call.clone().json();
+      return Response.json(
+        {
+          json: {
+            defined: true,
+            code,
+            message: "private",
+            data: {
+              requestId: json.requestId,
+              beforeWrite: true,
+              safeFailureCategory,
+              recoveryActions: [],
+            },
+          },
+        },
+        { status }
+      );
+    });
+    await act(async () => view.result.current.handleRunInGame());
+    const b = await sent(2, "start");
+    expect(readRunSession()).toEqual(invalid ? attempt : { previous: attempt, latest: b });
+    expect(view.result.current.local[invalid ? "latest" : "previous"]?.receipt).toEqual(settled);
+    expect(view.result.current.canStart).toBe(invalid);
+    expect(view.result.current.canCancel).toBe(false);
+    expect(request).toHaveBeenCalledTimes(3);
+  }
+);
+
+it.each([undefined, false])(
+  "blocks cancellation without fresh positive eligibility (%s)",
+  async (canCancel) => {
+    const { view, attempt, props } = await lostLaunch();
+    request.mockResolvedValueOnce(
+      Response.json({ json: { ...running(attempt.requestId), canCancel } })
+    );
+    await act(async () => view.result.current.checkRunInGame());
+    await act(async () => view.result.current.cancelRunInGame());
+    expect(request).toHaveBeenCalledTimes(2);
+    request.mockResolvedValueOnce(Response.json({ json: running(attempt.requestId) }));
+    await act(async () => view.result.current.checkRunInGame());
+    expect(view.result.current.canCancel).toBe(true);
+    view.rerender({ ...props, origin: { serverInstanceId: "new", serverStartedAt: "later" } });
+    await act(async () => view.result.current.cancelRunInGame());
+    expect(request).toHaveBeenCalledTimes(3);
+  }
+);
+
+function missingReceipt() {
+  return Response.json(
+    { json: { defined: true, code: "NOT_FOUND", message: "No receipt" } },
+    { status: 404 }
+  );
+}
+
+it("offers withdrawal only after an exact miss on the original uninterrupted connection", async () => {
+  const { view, props, attempt } = await lostLaunch();
+  await act(async () => view.result.current.withdrawRunInGame());
+  expect(request).toHaveBeenCalledOnce();
+  request.mockResolvedValueOnce(missingReceipt());
+  await act(async () => view.result.current.checkRunInGame());
+  expect(view.result.current.canWithdraw).toBe(true);
+  expect(view.result.current.canCancel).toBe(false);
+  const stale = view.result.current.withdrawRunInGame;
+  for (const origin of [
+    null,
+    { ...props.origin },
+    { ...props.origin, serverStartedAt: "other" },
+    { ...props.origin, serverInstanceId: "other" },
+  ]) {
+    view.rerender({ ...props, origin });
+    await act(async () => stale());
+    await act(async () => view.result.current.withdrawRunInGame());
+    expect(view.result.current.canWithdraw).toBe(false);
+  }
+  expect(request).toHaveBeenCalledTimes(2);
+  request.mockResolvedValueOnce(missingReceipt());
+  await act(async () => view.result.current.checkRunInGame());
+  await act(async () => view.result.current.withdrawRunInGame());
+  expect(request).toHaveBeenCalledTimes(3);
+  expect(readRunSession()).toEqual(attempt);
+});
+
+it("does not convert conditional withdrawal into a live abort when Start wins", async () => {
+  const { view, attempt } = await lostLaunch();
+  request.mockResolvedValueOnce(missingReceipt());
+  await act(async () => view.result.current.checkRunInGame());
+  request.mockResolvedValueOnce(Response.json({ json: running(attempt.requestId) }));
+  await act(async () => view.result.current.withdrawRunInGame());
+  expect(await sent(2, "cancel")).toEqual({ ...attempt, condition: "only-if-unadmitted" });
+  expect(readRunSession()).toEqual(attempt);
+  expect(view.result.current.runReceipt?.status).toBe("running");
+  await act(async () => view.result.current.withdrawRunInGame());
+  await act(async () => view.result.current.cancelRunInGame());
+  expect(request).toHaveBeenCalledTimes(3);
+  request.mockResolvedValueOnce(Response.json({ json: running(attempt.requestId) }));
+  await act(async () => view.result.current.checkRunInGame());
+  expect(await sent(3, "status")).toEqual(attempt);
+  expect(view.result.current.canCancel).toBe(true);
+  request.mockResolvedValueOnce(
+    Response.json({ json: { ...running(attempt.requestId), canCancel: false } })
+  );
+  await act(async () => view.result.current.cancelRunInGame());
+  expect(await sent(4, "cancel")).toEqual(attempt);
+});
+
+it.each(["lost", "busy", "gone", "wrong", "unsettled"])(
+  "keeps B beside A after %s withdrawal evidence",
+  async (fault) => {
+    const { view, props, attempt: a } = await lostLaunch();
+    const original = hostUnknown(a.requestId);
+    request.mockResolvedValueOnce(Response.json({ json: original }));
+    await act(async () => view.result.current.checkRunInGame());
+    view.rerender({ ...props, gameSeed: "789" });
+    request.mockRejectedValueOnce(new Error("lost"));
+    await act(async () => view.result.current.handleRunInGame());
+    const b = await sent(2, "start");
+    request.mockResolvedValueOnce(missingReceipt());
+    await act(async () => view.result.current.checkRunInGame());
+    expect(await sent(3, "status")).toEqual(b);
+    const cancelled = {
+      ...hostUnknown(b.requestId),
+      status: "cancelled",
+      phase: "cancelled",
+      safeFailureCategory: "operation-cancelled",
+      setupWrites: "none",
+      host: "withheld",
+      recoveryActions: [],
+    };
+    if (fault === "lost") request.mockRejectedValueOnce(new Error("lost"));
+    else
+      request.mockResolvedValueOnce(
+        fault === "busy"
+          ? missingReceipt()
+          : fault === "gone"
+            ? Response.json(
+                { json: { defined: true, code: "GONE", message: "expired" } },
+                { status: 410 }
+              )
+            : Response.json({
+                json: fault === "wrong" ? original : { ...cancelled, settled: undefined },
+              })
+      );
+    await act(async () => view.result.current.withdrawRunInGame());
+    expect(await sent(4, "cancel")).toEqual({ ...b, condition: "only-if-unadmitted" });
+    expect(view.result.current.canWithdraw).toBe(false);
+    expect(view.result.current.canStart).toBe(false);
+    expect(view.result.current.local.previous?.receipt).toEqual(original);
+    expect(readRunSession()).toEqual({ previous: a, latest: b });
+    await act(async () => view.result.current.handleRunInGame());
+    await act(async () => view.result.current.withdrawRunInGame());
+    expect(request).toHaveBeenCalledTimes(5);
+    request.mockResolvedValueOnce(Response.json({ json: cancelled }));
+    await act(async () => view.result.current.checkRunInGame());
+    expect(await sent(5, "status")).toEqual(b);
+    expect(view.result.current.canStart).toBe(true);
+    expect(request).toHaveBeenCalledTimes(6);
+  }
+);
+
+it("compares both submitted drafts across a river-density edit, revert and reload without sending", async () => {
+  const { view, props, attempt: a } = await lostLaunch();
+  expect(view.result.current.latestRelation).toBe("matches");
+  const config = props.canonicalConfig.config;
+  const stage = config["hydrology-hydrography"];
+  if (!isPlainObject(stage)) throw new Error("Expected Standard hydrology");
+  const changed = replaceCanonicalConfig(props.canonicalConfig, {
+    ...config,
+    "hydrology-hydrography": { ...stage, knobs: { riverDensity: "dense" } },
+  });
+  if (!changed) throw new Error("Expected an admitted river edit");
+  const edited = { ...props, canonicalConfig: changed, authoringRevision: 3 };
+  view.rerender(edited);
+  expect(view.result.current.latestRelation).toBe("different");
+  request.mockResolvedValueOnce(Response.json({ json: hostUnknown(a.requestId) }));
+  await act(async () => view.result.current.checkRunInGame());
+  request.mockRejectedValueOnce(new Error("lost"));
+  await act(async () => view.result.current.handleRunInGame());
+  const b = await sent(2, "start");
+  expect(b).toEqual({ ...a, requestId: b.requestId, canonicalConfig: changed });
+  expect(view.result.current.latestRelation).toBe("matches");
+  expect(view.result.current.previousRelation).toBe("different");
+  const reverted = {
+    ...props,
+    authoringRevision: 4,
+    seed: " 0123 ",
+    gameSeed: "-0456",
+    canonicalConfig: {
+      ...props.canonicalConfig,
+      config: Object.fromEntries(Object.entries(config).reverse()),
+    },
+  };
+  view.rerender(reverted);
+  expect(view.result.current.latestRelation).toBe("different");
+  expect(view.result.current.previousRelation).toBe("matches");
+  view.unmount();
+  const restored = mount({
+    ...edited,
+    authoringRevision: 0,
+    origin: { serverInstanceId: "new", serverStartedAt: "later" },
+  });
+  expect(restored.result.current.latestRelation).toBe("matches");
+  expect(restored.result.current.previousRelation).toBe("different");
+  expect(restored.result.current.canStart).toBe(false);
+  for (const invalid of [
+    { seed: "" },
+    { gameSeed: "-" },
+    { canonicalConfig: { ...changed, config: {} } },
+  ]) {
+    restored.rerender({ ...edited, ...invalid });
+    expect(restored.result.current.draftInvalid).toBe(true);
+    expect(restored.result.current.latestRelation).toBe("invalid");
+    expect(restored.result.current.previousRelation).toBe("invalid");
+  }
+  restored.rerender({ ...edited, worldSettings: { ...edited.worldSettings, playerCount: 4 } });
+  expect(restored.result.current.latestRelation).toBe("different");
+  restored.rerender({ ...edited, setupConfig: { ...edited.setupConfig, mapScript: "other.js" } });
+  expect(restored.result.current.latestRelation).toBe("different");
+  expect(readRunSession()).toEqual({ previous: a, latest: b });
+  expect(request).toHaveBeenCalledTimes(3);
 });

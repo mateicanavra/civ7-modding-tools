@@ -58,7 +58,12 @@ export type InstalledRun = Readonly<{
   deployedModDigest: string;
   materialization: RunInGameMaterializationStatus;
 }>;
-type SetupRequest = Readonly<{ launchEnvelope: LaunchEnvelope; installation: InstalledRun }>;
+type SetupRequest = Readonly<{
+  launchEnvelope: LaunchEnvelope;
+  correlation: RunCorrelation;
+  desiredScript: string;
+  playerIds: readonly [0, 1, 2, 3, 4, 5];
+}>;
 
 // The daemon owns the game writer through drain. The service serializes operations.
 // Delivery excludes competing installers. Installation and release share that claim.
@@ -105,10 +110,20 @@ type ObservedSetup = Complete["civSetup"] & {
 };
 
 export interface RunObservation {
-  // Read-only preflight, including fresh log baseline. All setup writes belong
-  // to launch. Only a proven zero-write refusal may return refused.
+  // Pin the current editable single-player shell and check its modules and
+  // eligible File before producing any files. Recheck the target at each effect.
+  // Omit apply only for an already verified setup. It must never schedule host.
   prepare(request: SetupRequest): Promise<{
-    launch(): Promise<"sent" | "refused" | "indeterminate">;
+    apply?(
+      installation: InstalledRun
+    ): Promise<
+      | { setupWrites: "observed"; ready: boolean }
+      | { setupWrites: "none" | "possible"; ready: false }
+    >;
+    // Recheck the effective setup and ordered roster in this same guarded call.
+    hostStart(
+      installation: InstalledRun
+    ): Promise<"withheld" | "returned-true" | "returned-false" | "unknown">;
     readSetup(): Promise<ObservedSetup | null>;
     readRuntime(): Promise<Complete["runtime"] | null>;
     readFreshLog(): Promise<Complete["log"] | null>;

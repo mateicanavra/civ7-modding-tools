@@ -142,12 +142,73 @@ describe("GameConsole Run in Game status", () => {
       screen.queryByRole("button", { name: /^(Play|Retry Run|Run Current|Run in Game)\b/ })
     ).toBeNull();
     expect(screen.queryByText("Play")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Current draft" })).toBeNull();
     expect(screen.getByText("Unavailable")).toBeTruthy();
     expect(screen.getByText("previous-run")).toBeTruthy();
     expect(screen.getByText("runtime-observation")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Copy Run in Game diagnostics" }));
     expect(copy).toHaveBeenCalledOnce();
   });
+
+  it("keeps a pending draft checkable during shared activity without offering replay", () => {
+    const onStart = vi.fn();
+    const onCheck = vi.fn();
+    renderConsole({
+      operationControlsDisabled: true,
+      runInGameStatus: { phase: "failed", requestId: "other", canRetry: true },
+      draftReview: {
+        editing: "Game seed 789",
+        onStart,
+        attempts: [
+          {
+            original: true,
+            requestId: "original",
+            inputs: "Game seed 123",
+            comparison: "different",
+            message: "Checking start",
+            onCheck,
+          },
+        ],
+      },
+    });
+    expect(screen.queryByRole("button", { name: /Retry Run/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel start" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
+    expect(onStart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
+    expect(onCheck).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["matches", "Matches the current draft."],
+    ["different", "Differs from the current draft."],
+    ["invalid", "Cannot compare while the draft has invalid inputs."],
+  ] as const)(
+    "shows %s against the editable draft independently of shared activity",
+    (comparison, copy) => {
+      renderConsole({
+        onRunInGame: undefined,
+        runInGameCurrentRelation: "stale",
+        runInGameStatus: { phase: "uncertain", requestId: "shared", canRetry: false },
+        draftReview: {
+          editing: "Map seed 123 · Game seed -456",
+          attempts: [
+            {
+              requestId: "submitted",
+              original: true,
+              inputs: "Map seed 123 · Game seed -456",
+              comparison,
+              message: "Check this attempt for its outcome.",
+            },
+          ],
+        },
+      });
+      const original = screen.getByRole("region", { name: "Previous attempt" });
+      expect(original.textContent).toContain(copy);
+      expect(screen.queryByText("Draft edited")).toBeNull();
+      expect(screen.getByText("shared")).toBeTruthy();
+    }
+  );
 
   it("wires the rendered Play control to the Run in Game callback", () => {
     const onRunInGame = vi.fn();
