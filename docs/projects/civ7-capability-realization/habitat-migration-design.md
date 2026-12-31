@@ -1419,6 +1419,18 @@ one delivery. It cannot rule out another copy of B. Keep B available for
 an exact status check even if the first lookup finds nothing. Count
 admissions, deployment attempts, promotions and host calls by request ID.
 
+**Distinguish admission from the outcome.** A normal Start response can
+arrive while Operations still owns the writer. Its initial `none` and
+`withheld` describe the point of admission. Show **In progress** and offer
+**Check** for that attempt. Keep warnings about possible setup changes or
+an unknown host result. Never turn a running snapshot into a refusal.
+
+Only a settled `runtime-control` failure with no setup writes and Start
+withheld warrants the setup checklist. Check editable single-player setup,
+six slots with all six filled, and the enabled, selectable Studio map.
+That result does not identify the failed prerequisite or rule out a file
+replacement. **Check** reads the saved result; it does not probe Civ again.
+
 **Trace a lost host reply.** Run `nx run mapgen-studio:test:run`. Only the
 paired fresh Small trial enables the daemon's private loopback collector.
 After writer drain and telemetry shutdown, [the trace check](../../../apps/civ7-daemon/test/runtime/start-trace.ts)

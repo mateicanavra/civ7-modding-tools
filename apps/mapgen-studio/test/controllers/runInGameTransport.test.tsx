@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 
 import { TooltipProvider } from "@civ7/mapgen-studio-ui";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import "./_setup";
 
@@ -70,6 +78,17 @@ async function sent(index: number, action: string): Promise<RunAttempt> {
   return (await call.clone().json()).json;
 }
 
+const review = (input: RunLaunchArgs) => (
+  <TooltipProvider>
+    <DraftGameConsole
+      draft={input}
+      defaultStatusOpen
+      operationControlsDisabled={false}
+      isRunInGameRunning={false}
+    />
+  </TooltipProvider>
+);
+
 it("submits a restored Strategic draft unchanged while still refusing setup overrides", async () => {
   const props = editor();
   const restore = (resources: string) =>
@@ -89,16 +108,6 @@ it("submits a restored Strategic draft unchanged while still refusing setup over
   const restored = restore("strategic");
   if (!restored) throw new Error("Missing Strategic draft");
   const draft = { ...props, ...restored };
-  const review = (input: RunLaunchArgs) => (
-    <TooltipProvider>
-      <DraftGameConsole
-        draft={input}
-        defaultStatusOpen
-        operationControlsDisabled={false}
-        isRunInGameRunning={false}
-      />
-    </TooltipProvider>
-  );
   const view = render(
     review({
       ...draft,
@@ -163,6 +172,147 @@ async function reviseAfterUncertainty() {
   expect(await sent(1, "status")).toEqual(a);
   return { view, a, settled, revised };
 }
+
+function withheld(requestId: string) {
+  return {
+    requestId,
+    diagnosticsId: "details",
+    status: "failed",
+    phase: "failed",
+    safeFailureCategory: "runtime-control",
+    setupWrites: "none",
+    host: "withheld",
+    settled: true,
+    recoveryActions: ["copy-diagnostics"],
+  };
+}
+
+it("keeps an admitted Start in progress until a check returns an outcome", async () => {
+  request.mockImplementationOnce(async (call) => {
+    const { json } = await call.clone().json();
+    return Response.json({
+      json: {
+        ...running(json.requestId),
+        phase: "admitting-config",
+        setupWrites: "none",
+        host: "withheld",
+      },
+    });
+  });
+  render(review(editor()));
+  const start = screen.getByRole("button", { name: "Start a new game with this draft" });
+  fireEvent.click(start);
+  const message = await screen.findByText(/^In progress\./);
+  expect(message.textContent).toBe("In progress. Check this attempt again for an update.");
+  expect(start.hasAttribute("disabled")).toBe(true);
+  const attempt = await sent(0, "start");
+  const check = screen.getByRole("button", { name: "Check original attempt" });
+  request.mockResolvedValueOnce(
+    Response.json({
+      json: {
+        ...running(attempt.requestId),
+        phase: "starting-game",
+        canCancel: false,
+        setupWrites: "possible",
+        host: "withheld",
+      },
+    })
+  );
+  fireEvent.click(check);
+  const partial = await screen.findByText(/Setup may have changed/);
+  expect(partial.textContent).toContain("In progress.");
+  expect(partial.textContent).not.toContain("withheld");
+  request.mockResolvedValueOnce(
+    Response.json({
+      json: {
+        ...running(attempt.requestId),
+        phase: "starting-game",
+        canCancel: false,
+        setupWrites: "observed",
+        host: "unknown",
+      },
+    })
+  );
+  fireEvent.click(check);
+  await screen.findByText(
+    "In progress. Setup commands ran. The game may have started. Check this attempt again for an update."
+  );
+  request.mockResolvedValueOnce(Response.json({ json: hostUnknown(attempt.requestId) }));
+  fireEvent.click(check);
+  await screen.findByText("Outcome uncertain. Setup commands ran. The game may have started.");
+  expect(screen.queryByText(/Swooper Studio Map/)).toBeNull();
+  expect(await sent(1, "status")).toEqual(attempt);
+  expect(await sent(2, "status")).toEqual(attempt);
+  expect(await sent(3, "status")).toEqual(attempt);
+  expect(request).toHaveBeenCalledTimes(4);
+});
+
+it("shows Civ setup checks only on the withheld attempt recovered after reload", async () => {
+  const { view, a, settled } = await reviseAfterUncertainty();
+  request.mockRejectedValueOnce(new Error("lost reply"));
+  await act(async () => view.result.current.handleRunInGame());
+  const b = await sent(2, "start");
+  view.unmount();
+
+  const current = { ...editor(), gameSeed: "321" };
+  render(review(current));
+  const previous = within(screen.getByRole("region", { name: "Previous attempt" }));
+  const latest = within(screen.getByRole("region", { name: "Latest attempt" }));
+  expect(screen.queryByText(/Swooper Studio Map/)).toBeNull();
+  request.mockResolvedValueOnce(Response.json({ json: withheld(b.requestId) }));
+  fireEvent.click(latest.getByRole("button", { name: "Check latest attempt" }));
+  const message = await latest.findByText(/Swooper Studio Map/);
+  expect(message.textContent).toContain("No setup commands ran. The game start was withheld.");
+  expect(message.textContent).toContain("single-player setup is editable");
+  expect(message.textContent).toContain("exactly six slots, all filled");
+  expect(message.textContent).toContain("Swooper Studio Map is enabled in Add-Ons and available");
+  expect(
+    screen
+      .getByRole("button", { name: "Start a new game with this draft" })
+      .hasAttribute("disabled")
+  ).toBe(true);
+
+  request.mockResolvedValueOnce(Response.json({ json: settled }));
+  fireEvent.click(previous.getByRole("button", { name: "Check original attempt" }));
+  await previous.findByText(/The game may have started/);
+  expect(previous.queryByText(/Swooper Studio Map/)).toBeNull();
+  expect(latest.getByText(/Swooper Studio Map/)).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Current draft" }).textContent).toContain(
+    "Game seed 321"
+  );
+  expect(await sent(3, "status")).toEqual(b);
+  expect(await sent(4, "status")).toEqual(a);
+  expect(readRunSession()).toEqual({ previous: a, latest: b });
+  expect(request).toHaveBeenCalledTimes(5);
+});
+
+it.each([
+  { settled: undefined },
+  { setupWrites: undefined },
+  { host: undefined },
+  { setupWrites: "possible" },
+  { setupWrites: "observed" },
+  { host: "unknown" },
+  { status: "uncertain", phase: "uncertain" },
+  {
+    status: "cancelled",
+    phase: "cancelled",
+    safeFailureCategory: "operation-cancelled",
+    recoveryActions: [],
+  },
+  { safeFailureCategory: undefined },
+  { safeFailureCategory: "deployment" },
+])("omits Civ setup advice for %j", async (change) => {
+  request.mockImplementationOnce(async (call) => {
+    const { json } = await call.clone().json();
+    return Response.json({ json: { ...withheld(json.requestId), ...change } });
+  });
+  render(review(editor()));
+  fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
+  await screen.findByText(/Start failed|Cancelled|Outcome uncertain/);
+  expect(screen.queryByText(/Swooper Studio Map/)).toBeNull();
+  expect(request).toHaveBeenCalledOnce();
+});
 
 it("keeps both requests recoverable when A's second status arrives during B and the author edits C", async () => {
   const { view, a, settled, revised } = await reviseAfterUncertainty();

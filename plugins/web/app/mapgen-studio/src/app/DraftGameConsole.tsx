@@ -51,20 +51,37 @@ function describeAttempt(receipt: RunInGameOperationStatus) {
     "returned-false": "The game declined the start.",
     unknown: "The game may have started.",
   };
+  // Admission starts with none/withheld. Neither is a final outcome while the writer is active.
+  if (receipt.status === "running") {
+    return [
+      "In progress.",
+      receipt.setupWrites && receipt.setupWrites !== "none" && setup[receipt.setupWrites],
+      receipt.host === "unknown" && host.unknown,
+      "Check this attempt again for an update.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
   const phase =
-    receipt.status === "running"
-      ? "In progress."
-      : receipt.status === "cancelled"
-        ? "Cancelled."
-        : receipt.status === "failed"
-          ? "Start failed."
-          : receipt.settled
-            ? "Outcome uncertain."
-            : "Check again to confirm the work has finished.";
+    receipt.status === "cancelled"
+      ? "Cancelled."
+      : receipt.status === "failed"
+        ? "Start failed."
+        : receipt.settled
+          ? "Outcome uncertain."
+          : "Check again to confirm the work has finished.";
+  const checkSetup =
+    receipt.status === "failed" &&
+    receipt.settled === true &&
+    receipt.safeFailureCategory === "runtime-control" &&
+    receipt.setupWrites === "none" &&
+    receipt.host === "withheld";
   return [
     phase,
     receipt.setupWrites && setup[receipt.setupWrites],
     receipt.host && host[receipt.host],
+    checkSetup &&
+      "In Civ, check that single-player setup is editable, with exactly six slots, all filled. Check that Swooper Studio Map is enabled in Add-Ons and available to select.",
   ]
     .filter(Boolean)
     .join(" ");

@@ -381,6 +381,7 @@ If both are short, inspect the caller and transport separately.
 | --- | --- | --- |
 | `civ7 game operations current --json` | CLI → HTTP `/rpc` → Local API → Civ 7 Operations | The spans measure the daemon handler and service call. Measure the full round trip at the caller. This read needs no game. |
 | Studio checks a Save | Editor → host proxy → Local API → Civ 7 Operations | The trace identifies the daemon serving the read. A replacement can return the original issuer's receipt. Match it to the exact submission. |
+| [Studio tries a draft in isolation](habitat-migration-design.md#what-a-run-can-report) | Local API → Operations → Controller link → simulated shell | The writer can outlive the HTTP reply. Follow the original Start trace through setup and the host exchange. A later status read is a different request. Neither identifies the loaded world. |
 | [Studio reads autoplay status once](habitat-migration-design.md#trace-one-studio-game-read) | Editor → host proxy → Local API → Operations → Play | Operations identifies the player through the daemon's Controller link. Play reads again through the same link for the answer. Host timing ends at reply validation. |
 | `civ7 game map grid` | CLI → Play → typed Controller link → Tuner → game document | This read bypasses the daemon. Check the reply against the connection epoch, realm, boot, viewer and bounds. A match cannot identify the loaded map or Controller build. |
 
