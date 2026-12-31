@@ -1,13 +1,20 @@
 # Civ7 Modding Tools and Resources
 
-A comprehensive monorepo workspace for Civilization VII modding, providing tools, documentation, and an SDK for creating mods programmatically.
+Create and inspect Civilization VII maps and mods in TypeScript. This
+workspace began from [izica/civ7-modding-tools](https://github.com/izica/civ7-modding-tools)
+and is maintained independently.
 
-This repository began from [izica/civ7-modding-tools](https://github.com/izica/civ7-modding-tools) and has since diverged; it is maintained independently and extended with:
-- 📦 **[@civ7/sdk](packages/sdk)** - TypeScript SDK for programmatic mod generation
-- 🛠️ **[@civ7/cli](apps/cli)** - Command-line tools for managing game resources
-- 📚 **[Documentation](apps/docs)** - Comprehensive modding guides and references
-- 🎮 **[Playground](apps/playground)** - Examples and experimentation space
-- 🔌 **[Native helpers](packages)** - File, Git and mod helpers consumed by the CLI
+- [MapGen Studio](apps/mapgen-studio/README.md) edits and previews maps on
+  desktop. An optional [local session](apps/mapgen-studio/README.md#local-draft-session)
+  can try an unsaved draft in Civ VII.
+- [MapGen](docs/system/libs/mapgen/MAPGEN.md) runs map recipes.
+  [Swooper Physics](packages/swooper-physics) defines Standard and its maps.
+- [The CLI](docs/system/cli/OPERATIONS.md) runs diagnostics, manages resources
+  and mods, and inspects a connected game.
+- [Civ VII Atlas](apps/civ7-atlas/README.md) reads illustrated studies on
+  phones and desktops. Books are prepared separately from the reader.
+- [The modding SDK](packages/sdk) and [Playground](apps/playground) provide
+  builders and examples for mod authors.
 
 ## Quick Links
 
@@ -18,7 +25,7 @@ This repository began from [izica/civ7-modding-tools](https://github.com/izica/c
 - [Roadmap](docs/ROADMAP.md) — Direction and milestones
 
 **Getting Started:**
-- [Private Civ Gallery](docs/process/LOCAL-VIEWERS.md) - Phone URL, durable files, and start/stop instructions
+- [Local study viewers](docs/process/LOCAL-VIEWERS.md) - Prepare and check a private reading copy
 - [Installation](#installation-and-setup)
 - [Using the CLI](#using-the-cli)
 - [SDK Documentation](packages/sdk/README.md)
@@ -45,18 +52,26 @@ civ7-modding-tools/
 │   └── plugin-mods/      # List and install mods in a local directory
 ├── apps/
 │   ├── cli/              # Civ7 CLI application shell (oclif)
+│   ├── mapgen-studio/    # Studio host and local authoring launcher
+│   ├── civ7-daemon/      # Authenticated Local API host
+│   ├── civ7-atlas/       # Static book reader
+│   ├── civ7-controller-mod/
+│   ├── dacia-civ-mod/
+│   ├── swooper-physics-map-mod/
 │   ├── docs/             # Documentation site (Mintlify)
 │   ├── docs-authoring/   # Offline site checks and local authoring commands
 │   └── playground/       # Example mods and experiments
-├── mods/
-│   └── <mod-name>/       # Colocated mod workspaces that consume the SDK
+├── plugins/              # CLI topics, web apps and server API
+├── services/             # Controller, Operations and Play
+├── resources/            # External capabilities and their providers
 └── civ.config.jsonc      # CLI configuration
 ```
 
 ## Installation and Setup
 
-Build the CLI from the repository root. Initialize the official resource
-snapshot only if your workflow uses it.
+Build from the repository root. The CLI and Studio check map policy
+against the pinned game resources. You need the snapshot even for an
+offline build, but you do not need a local game installation.
 
 ### Prerequisites
 
@@ -69,6 +84,7 @@ that launches your commands, including setup, actions and Git hooks.
 
 ```bash
 bun install --frozen-lockfile
+bun run resources:init
 bunx --no-install nx run civ7-cli:build
 bun apps/cli/bin/run.js --help
 ```
@@ -77,9 +93,14 @@ The build uses the workspace copy of Nx. For the examples below, replace
 `civ7` with `bun apps/cli/bin/run.js` or optionally register the global
 command with `bunx --no-install nx run civ7-cli:link:global`.
 
+For [offline Studio](apps/mapgen-studio/README.md#where-the-editor-is-served),
+run `bunx --no-install nx run mapgen-studio:dev` after the install and
+resource steps. Choose a bundled map and select **Run** to preview it.
+
 ### Initialize the official resource snapshot
 
-Run `bun run resources:init` to check out the pinned snapshot. To refresh
+Run `bun run resources:init` after pulling a new snapshot pin or if
+the map policy check cannot find `terrain.xml`. To refresh
 the snapshot from an installed game, use `bun run refresh:data`. This runs
 the official materializer, not the generic data commands. See the
 [resource workflow](docs/process/resources-submodule.md) for verification

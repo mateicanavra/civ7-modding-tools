@@ -9,8 +9,9 @@ export default function summary(identify: Identify) {
     id: "game:map:summary",
     summary: "Read the current game's map and game seeds, map dimensions and turn",
     description:
-      "Copy both signed seeds into Studio after Restart. These are Civ VII configuration values. " +
-      "A temporary map script can override the map seed. This read cannot identify the loaded draft.",
+      "These are Civ VII settings. After Restart, a Studio draft can keep its original map seed. " +
+      "To preview that draft again, use its embedded map seed and the reported game seed. " +
+      "This read cannot identify the loaded draft.",
     examples: ["<%= config.bin %> game map summary --json"],
     args: {},
     flags: options,

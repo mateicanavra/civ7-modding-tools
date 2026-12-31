@@ -33,6 +33,12 @@ game files or confusing local output with game behavior.
    [Check status](../apps/mapgen-studio/README.md#recover-a-save) for
    that request instead.
 
+**A saved map is a recipe configuration, not a saved preview.** To
+[repeat a preview](../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump)
+on the same build, keep the config, both seeds, size, ordered players
+and setup options together. A different game seed can move starting
+positions even if the exported file and map seed are identical.
+
 ## Try an unsaved revision in Civ VII
 
 Only the [local Studio session](../apps/mapgen-studio/README.md#local-draft-session)
@@ -61,6 +67,13 @@ These are Civ's settings. A draft can keep its embedded map seed while
 Civ's game seed changes on Restart. The pair alone cannot tell you which
 inputs generated the world.
 
+## Read a map study
+
+[Civ VII Atlas](../apps/civ7-atlas/README.md) is a separate phone and
+desktop reader. Open a book, follow a chapter link, inspect a full-size
+plate and use Back to return to the text. A book can link to its own
+interactive study. Reading it needs neither the editor nor a live game.
+
 ## Capabilities
 
 - **Official game knowledge:** extract an identified official resource corpus
@@ -75,8 +88,9 @@ inputs generated the world.
   Civ7 shell and game realms through a dedicated controller mod.
 - **Live access:** bind selected Tuner access to the controller's public client
   while preserving provider epoch and controller realm/boot identity.
-- **Civ7 Play:** interpret the playable situation, pursue actor intent,
-  reconcile uncertain dispatch, and identify the next safe action.
+- **Civ7 Play:** [inspect a turn](system/cli/OPERATIONS.md#game-commands),
+  find blockers and preview a visible unit path. A preview does not move
+  the unit. The end-turn command checks readiness without sending the turn.
 - **Shared operations** let you match the Save request ID in Studio to
   [current operations in the CLI](system/cli/OPERATIONS.md#game-commands).
   If the reply is lost, keep the tab open and

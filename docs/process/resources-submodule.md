@@ -19,14 +19,14 @@ the authoritative snapshot. Generic extraction writes to
 `.civ7/outputs/extracted` by default. See [CLI resource configuration](../system/cli/configuration.md)
 for how to read that dataset without changing the snapshot.
 
-## One-time setup (per clone)
+## One-time setup (per checkout)
 
 1. Initialize the submodule:
    - `bun run resources:init`
    - Or: `git submodule update --init --recursive`
 
-2. Install dependencies so Husky installs the repo hooks:
-   - `bun install`
+2. Install dependencies and the repository hooks:
+   - `bun install --frozen-lockfile`
 
 ## Daily usage
 
@@ -57,14 +57,10 @@ When `.civ7/outputs/resources` is dirty, that command:
 3. Stages the updated submodule pointer in the monorepo so the next monorepo
    commit records it
 
-When Husky is installed by `bun install`, every monorepo commit runs:
-
-- `bun habitat hook pre-commit`
-
-That hook checks resources state but does not commit or push resources. If the
-submodule is dirty, uninitialized, locked, or has an unstaged gitlink, the hook
-fails with the explicit command to run before retrying the commit. A clean
-staged gitlink is treated as an intentional pointer update.
+Run `bun run resources:status` to inspect the checkout. The workspace
+[pre-push hook](../../.husky/pre-push) runs `bun run check`. It does not
+publish resources. When updating the pin, review the submodule diff and
+the parent repository's pointer separately.
 
 ## Cloning and updating
 
