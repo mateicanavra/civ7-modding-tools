@@ -84,7 +84,7 @@ function attemptReview(receipt?: RunInGameOperationStatus) {
 }
 
 /** Keep the submission controller mounted while the Game bar popover is closed. */
-export function DraftGameConsole({ draft, ...activity }: StudioGameBarProps) {
+export function DraftGameConsole({ draft, previewNotice, ...activity }: StudioGameBarProps) {
   const run = useRunInGameLaunch(draft);
   const { latest, previous, pending, unavailable } = run.local;
   const reason = unavailable
@@ -132,7 +132,17 @@ export function DraftGameConsole({ draft, ...activity }: StudioGameBarProps) {
       {...activity}
       draftReview={{
         attempts,
-        editing: describeInputs(draft),
+        editing: [
+          describeInputs(draft),
+          draft.studioStart &&
+            previewNotice === "changed" &&
+            "Draft changed since preview. Start uses your edits.",
+          draft.studioStart &&
+            previewNotice === "incomplete" &&
+            "Preview incomplete. Start uses the current draft.",
+        ]
+          .filter(Boolean)
+          .join(". "),
         hideStart: !draft.studioStart,
         reason,
         onStart: reason ? undefined : run.handleRunInGame,

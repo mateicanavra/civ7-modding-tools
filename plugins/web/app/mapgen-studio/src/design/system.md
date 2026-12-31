@@ -371,7 +371,13 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   **Failed** and **Cancelled**
   identify distinct terminal outcomes. Connecting to the game leaves
   launch and retry unavailable. **Saved** belongs to Save & Deploy.
-  The footer’s **Run** generates a browser preview.
+  The footer’s **Run** generates a browser preview. **Ready** requires a
+  finished preview of the current draft. Re-roll edits the map seed and
+  runs it once. A failed or canceled run drops partial layers and leaves
+  the draft available for an explicit retry. With Auto-run off, an edit
+  can leave the previous map visible. Show **Modified** and tell the
+  author beside **Start** that the game request uses the edited draft.
+  Starting a game never requires a browser preview.
   `SlidersHorizontal` retired from the header (gear owns setup).
 
 ## P7 amendment (2026-06-12, user-grounded): config explorer v2 — flat nested accordion + responsive chip + Water proof + Custom precedence

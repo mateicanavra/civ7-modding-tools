@@ -8,11 +8,19 @@ client and a dedicated offline preview worker. See [the design guide](../../plug
 
 In **World**, **Seed** controls the map. Open **Game setup** with the gear
 and edit **Game seed** independently. Both accept whole numbers from
-`-2147483648` to `2147483647`. Re-roll changes only the map seed.
+`-2147483648` to `2147483647`. **Re-roll** changes only the map seed
+and runs the preview once, even with **Auto-run** off.
 
 While the game seed is incomplete or out of range, Studio pauses preview
 and re-roll. Correct the value to continue. Reload restores the last valid
 game seed along with your other saved local edits.
+
+**Ready** means the preview finished for the current draft. With **Auto-run**
+off, editing the draft leaves the previous result visible as **Modified**.
+Choose **Run** to refresh it. If you cancel a run or it fails, Studio drops
+the partial result and keeps your edits. Run again when ready.
+In a [local draft session](#local-draft-session), **Start** uses the current
+draft even if the preview is out of date.
 
 ## Clear game setup options
 

@@ -48,7 +48,10 @@ import { useViewportLayout } from "./hooks/useViewportLayout";
 import { useVizSelection } from "./hooks/useVizSelection";
 import { studioBusyGateMessage } from "./studioEventRecovery";
 
-export type StudioGameBarProps = GameConsoleProps & { draft: RunLaunchArgs };
+export type StudioGameBarProps = GameConsoleProps & {
+  draft: RunLaunchArgs;
+  previewNotice?: "changed" | "incomplete";
+};
 
 export type StudioShellProps = {
   /** The ordinary editor only observes shared activity. */
@@ -300,15 +303,16 @@ export function StudioShell(props: StudioShellProps) {
   // reads `browserRunning`); the command surface — `startBrowserRun`, the atomic
   // auto-run trio, `reroll`/`triggerRun`, and `isDirty` — lives in the hook. Busy
   // flags are threaded from `useStudioOperations` (never re-derived here).
-  const { reroll, triggerRun, isDirty, autoRunEnabled, setAutoRunEnabled } = useBrowserRun({
-    runnerActions: browserRunner.actions,
-    browserRunning,
-    viz,
-    runInGameRunning,
-    saveDeployRunning,
-    toast,
-    setLocalError,
-  });
+  const { reroll, triggerRun, isDirty, completedRun, autoRunEnabled, setAutoRunEnabled } =
+    useBrowserRun({
+      runnerActions: browserRunner.actions,
+      browserStatus: browserRunner.state.status,
+      viz,
+      runInGameRunning,
+      saveDeployRunning,
+      toast,
+      setLocalError,
+    });
 
   const [watching, setWatching] = useState(false);
   const { liveRuntime, setLiveRuntime } = useLiveRuntime(watching);
@@ -476,6 +480,9 @@ export function StudioShell(props: StudioShellProps) {
       gameConsole={
         hasLocalApi ? (
           <GameBar
+            previewNotice={
+              lastRunSnapshot && isDirty ? (completedRun ? "changed" : "incomplete") : undefined
+            }
             draft={{
               origin: daemon,
               studioStart,
@@ -612,11 +619,11 @@ export function StudioShell(props: StudioShellProps) {
   const footer = (
     <AppFooter
       status={status}
-      lastRun={lastRunSnapshot}
+      lastRun={completedRun}
       preview={
-        browserRunner.state.status === "finished"
+        completedRun
           ? {
-              inputs: isDirty ? null : lastRunSnapshot,
+              inputs: isDirty ? null : completedRun,
               unavailable: browserRunner.state.evidence?.unavailable ?? [],
             }
           : undefined
@@ -646,7 +653,13 @@ export function StudioShell(props: StudioShellProps) {
 
   // The Game bar announces its own live observations independently of operations.
   const liveStatusAnnouncement = [
-    status === "running" ? "Generating map" : status === "error" ? "Generation error" : "Ready",
+    status === "running"
+      ? "Generating map"
+      : status === "error"
+        ? "Generation error"
+        : isDirty
+          ? "Modified"
+          : "Ready",
     runInGameOperation ? `Run in Game ${runInGameOperation.phase}` : null,
     saveProgress?.active ? `Save/deploy ${saveProgress.phase}` : null,
   ]

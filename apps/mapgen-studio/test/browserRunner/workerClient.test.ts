@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
 import { useBrowserRunner } from "@/features/browserRunner/useBrowserRunner";
 import { createWorkerClient } from "@/features/browserRunner/workerClient";
+import { getVizStore } from "@/features/viz/vizStore";
 import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
 
 const inputs = {
@@ -42,6 +43,52 @@ describe("preview worker lifetime", () => {
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("discards partial and queued frames on interruption and flushes the retry on finish", () => {
+    vi.useFakeTimers();
+    const viz = getVizStore();
+    const { result, unmount } = renderHook(() =>
+      useBrowserRunner({ enabled: true, onVizEvent: viz.ingest })
+    );
+    function start(index: number) {
+      result.current.actions.start({
+        recipeId: inputs.recipeId,
+        pipelineConfig: inputs.pipelineConfig,
+        ...inputs.initialSetup,
+      });
+      const id = pipeline.identity(index);
+      pipeline.onmessage?.({
+        data: { type: "run.started", ...id, runId: String(index), planFingerprint: "plan" },
+      });
+      return id;
+    }
+    try {
+      act(() => {
+        const id = start(0);
+        vi.runAllTimers();
+        expect(viz.getSnapshot().streamManifest?.runId).toBe("0");
+        pipeline.onmessage?.({ data: { type: "run.canceled", ...id } });
+      });
+      expect(viz.getSnapshot().streamManifest).toBeNull();
+      act(() => {
+        const id = start(1);
+        pipeline.onmessage?.({ data: { type: "run.error", ...id, message: "failed" } });
+        vi.runAllTimers();
+      });
+      expect(viz.getSnapshot().streamManifest).toBeNull();
+      act(() => {
+        const id = start(2);
+        pipeline.onmessage?.({
+          data: { type: "run.finished", ...id, evidence: { source: "headless", unavailable: [] } },
+        });
+      });
+      expect(viz.getSnapshot().streamManifest?.runId).toBe("2");
+    } finally {
+      unmount();
+      viz.clearStream();
+      vi.useRealTimers();
+    }
+  });
 
   it("keeps only the current preview's unavailable operations in the editor", () => {
     const onVizEvent = vi.fn();

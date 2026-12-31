@@ -111,7 +111,20 @@ function createVizStore(): VizStore {
     return pendingStreamManifest;
   };
 
+  const clearStream = () => {
+    if (!streamManifest && pendingStreamManifest === undefined) return;
+    streamManifest = null;
+    pendingStreamManifest = undefined;
+    pendingSelectedStepId = undefined;
+    pendingSelectedLayerKey = undefined;
+    updateSnapshot();
+    notify();
+  };
+
   const ingest = (event: VizEvent) => {
+    // Settle buffered layers before the runner publishes its terminal status.
+    if (event.type === "run.finished") return commit();
+    if (event.type === "run.canceled" || event.type === "run.error") return clearStream();
     const base = getOrInitPendingManifest();
     pendingStreamManifest = ingestVizEvent(base ?? null, event);
 
@@ -148,13 +161,7 @@ function createVizStore(): VizStore {
       return snapshot;
     },
     ingest,
-    clearStream() {
-      if (!streamManifest && pendingStreamManifest === undefined) return;
-      streamManifest = null;
-      pendingStreamManifest = undefined;
-      updateSnapshot();
-      notify();
-    },
+    clearStream,
     setSelectedStepId(next) {
       if (selectedStepId === next) return;
       selectedStepId = next;

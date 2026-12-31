@@ -56,7 +56,7 @@ function setup(over: Partial<UseBrowserRunArgs> = {}) {
   const runnerActions = { start: vi.fn(), cancel: vi.fn(), clearError: vi.fn() };
   const props: UseBrowserRunArgs = {
     runnerActions,
-    browserRunning: false,
+    browserStatus: "idle",
     viz: {
       selectedStepId: null,
       selectedLayerKey: null,
@@ -135,7 +135,7 @@ describe("useBrowserRun revision state", () => {
   });
 
   it("distinguishes identical map controls by admitted game seed and invalidates a same-ID replacement", () => {
-    const { result, runnerActions } = setup();
+    const { result, runnerActions, rerender, props } = setup();
     const { triggerRun, reroll } = result.current;
     act(() => {
       useAuthoringStore.getState().setSeed("-00456");
@@ -147,6 +147,7 @@ describe("useBrowserRun revision state", () => {
       seed: "-456",
       gameSeed: 123,
     });
+    rerender({ ...props, browserStatus: "finished" });
     expect(result.current.isDirty).toBe(false);
     act(() => useAuthoringStore.getState().setGameSeed("789"));
     expect(result.current.isDirty).toBe(true);
@@ -236,10 +237,11 @@ describe("useBrowserRun revision state", () => {
   });
 
   it("marks authoring dirty after a store-owned authoring edit", () => {
-    const { result } = setup();
+    const { result, rerender, props } = setup();
     expect(result.current.isDirty).toBe(true);
 
     act(() => result.current.triggerRun());
+    rerender({ ...props, browserStatus: "finished" });
     expect(result.current.isDirty).toBe(false);
 
     act(() => useAuthoringStore.getState().setSeed("456"));
@@ -247,7 +249,7 @@ describe("useBrowserRun revision state", () => {
   });
 
   it("treats the config editing lock as UI state, not config or run authority", () => {
-    const { result, runnerActions } = setup();
+    const { result, runnerActions, rerender, props } = setup();
 
     act(() => useViewStore.getState().setConfigEditingEnabled(false));
     expect(useAuthoringStore.getState().authoringRevision).toBe(0);
@@ -255,6 +257,7 @@ describe("useBrowserRun revision state", () => {
     act(() => result.current.triggerRun());
 
     expect(runnerActions.start).toHaveBeenCalledTimes(1);
+    rerender({ ...props, browserStatus: "finished" });
     expect(result.current.isDirty).toBe(false);
   });
 
@@ -314,8 +317,8 @@ describe("useBrowserRun revision state", () => {
       worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
     });
 
-    rerender({ ...props, browserRunning: true });
-    rerender({ ...props, browserRunning: false });
+    rerender({ ...props, browserStatus: "running" });
+    rerender({ ...props, browserStatus: "finished" });
     act(() => vi.runAllTimers());
 
     expect(runnerActions.start).toHaveBeenCalledTimes(1);
@@ -398,6 +401,35 @@ describe("useBrowserRun revision state", () => {
     expect(state().setupBeforeClear).toBeNull();
   });
 
+  it.each(["error", "idle"] as const)(
+    "keeps a reroll editable after %s until an explicit retry finishes",
+    (terminal) => {
+      vi.useFakeTimers();
+      const { result, runnerActions, props, rerender } = setup();
+      act(() => result.current.triggerRun());
+      rerender({ ...props, browserStatus: "finished" });
+      expect(result.current.completedRun?.seed).toBe("123");
+      act(() => result.current.setAutoRunEnabled(true));
+      act(() => useAuthoringStore.getState().setSeed("77"));
+      act(() => result.current.reroll());
+      rerender({ ...props, browserStatus: "running" });
+      expect(result.current.completedRun).toBeNull();
+      rerender({ ...props, browserStatus: terminal });
+      act(() => vi.runAllTimers());
+      expect(result.current.isDirty).toBe(true);
+      expect(result.current.completedRun).toBeNull();
+      expect(runnerActions.start).toHaveBeenCalledTimes(2);
+      expect(useAuthoringStore.getState()).toMatchObject({ seed: "456", gameSeed: "789" });
+
+      act(() => result.current.triggerRun());
+      expect(runnerActions.start).toHaveBeenCalledTimes(3);
+      expect(runnerActions.start.mock.calls[2]).toEqual(runnerActions.start.mock.calls[1]);
+      rerender({ ...props, browserStatus: "finished" });
+      expect(result.current.completedRun).toMatchObject({ seed: "456", gameSeed: 789 });
+      expect(result.current.isDirty).toBe(false);
+    }
+  );
+
   it("keeps Clear and Undo out of both queued and debounced Auto-run", () => {
     vi.useFakeTimers();
     const { result, runnerActions, props, rerender } = setup();
@@ -415,7 +447,7 @@ describe("useBrowserRun revision state", () => {
     act(() => state().clearSetupOptions(state().setupConfig));
     act(() => vi.runAllTimers());
     expect(runnerActions.start).not.toHaveBeenCalled();
-    rerender({ ...props, browserRunning: true });
+    rerender({ ...props, browserStatus: "running" });
     act(() => state().setSeed("456"));
     act(() => state().undoClearSetupOptions(state().setupConfig));
     rerender(props);
@@ -463,7 +495,7 @@ describe("useBrowserRun revision state", () => {
     "pauses every preview while editing %j and persists unrelated edits",
     (text) => {
       vi.useFakeTimers();
-      const { result, runnerActions } = setup();
+      const { result, runnerActions, props, rerender } = setup();
       const { triggerRun, reroll } = result.current;
       const { editGameSeed, setSeed, setCanonicalConfig } = useAuthoringStore.getState();
       act(triggerRun);
@@ -494,6 +526,7 @@ describe("useBrowserRun revision state", () => {
       expect(runnerActions.start).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ gameSeed: -2147483648, mapSeed: -456 })
       );
+      rerender({ ...props, browserStatus: "finished" });
       expect(result.current.isDirty).toBe(false);
     }
   );
