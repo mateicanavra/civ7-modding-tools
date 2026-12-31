@@ -133,11 +133,24 @@ then checks the Start request, the installed script's embedded input and
 the compiled program digest. A matching manifest header alone cannot
 detect a stale recipe.
 
-The first simulated host reply is lost. For the second draft, **In progress**
-means the daemon received the request. **Check** reads the result without
-resending it. After a further edit and reload, both attempts must still be
-recoverable without losing the edit. Neither the preview nor a host reply
-proves which world loaded in Civ.
+The isolated draft editor tests two different lost replies. If the browser
+loses the Start response, use **Check original attempt** even if a turn is
+visible. **Check** reads the exact request without sending it again.
+
+If the operation finished without a reply from the game and Studio sees
+a live turn, keep editing and use **Run** to preview your changes. The Game
+bar shows **Map unverified**. Open **History and diagnostics** to inspect
+the missing reply or check again. To start a new game, return to Civ’s main
+menu first. If Studio loses the turn, the warning returns. Check Civ
+directly before choosing **Start a new game with this draft**. A missing
+reading cannot tell you whether Civ is at the menu.
+
+The test simulates a turn while the author previews the second draft.
+It then drops the reading and checks that only an explicit Start sends
+the new draft. **In progress** means the daemon received the request.
+After a further edit and reload, both attempts must still be recoverable
+without losing the edit. Neither preview nor a Start reply proves which
+world loaded in Civ.
 
 The shared check verifies that a new draft offers only **Save & Deploy As**
 for writing, starts with a blank name and sends one create request for

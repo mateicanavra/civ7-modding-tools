@@ -20,6 +20,16 @@ export function describeRunHost(receipt: RunInGameOperationStatus) {
   }
 }
 
+/** A lost Host reply is distinct from an unfinished operation or a cleanup failure. */
+export function settledHostUnknown(receipt: RunInGameOperationStatus) {
+  return (
+    receipt.status === "uncertain" &&
+    receipt.settled === true &&
+    receipt.safeFailureCategory === "runtime-control" &&
+    receipt.host === "unknown"
+  );
+}
+
 /** Pass through the advertised retry choice, never unrelated recovery actions or private evidence. */
 export function runDisplay(
   status: RunInGameOperationStatus | null
@@ -28,6 +38,7 @@ export function runDisplay(
   const hostMessage = describeRunHost(status);
   return {
     phase: status.phase,
+    ...(settledHostUnknown(status) && { settledHostUnknown: true }),
     ...(hostMessage && { hostMessage }),
     requestId: status.requestId,
     diagnosticsId: status.diagnosticsId,

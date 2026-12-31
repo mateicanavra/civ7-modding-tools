@@ -11,6 +11,7 @@ import { createServer } from "vite";
 import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
 import type { RunAttempt } from "@/features/runInGame/session";
 import type { RunInGameOperationStatus } from "@/features/runInGame/status";
+import type { StudioLiveGameEvent } from "@/lib/orpc";
 import { studioHost, studioProxy } from "../../src/proxy.ts";
 
 type Scenario = "accepted" | "roster-drift" | "unready" | "spare-capacity";
@@ -57,8 +58,10 @@ async function visible(page: Page, selector: string, ...words: string[]) {
   );
 }
 
+const trigger = 'button[aria-label*="Click to expand game status"]';
+const panel = '[aria-label="Expanded game status"]';
+
 async function openBar(page: Page, seed: string, mapSeed = "-456") {
-  const trigger = 'button[aria-label*="Click to expand game status"]';
   assert(await page.waitForSelector(trigger, { timeout: 30000 }));
   await page.locator(trigger).click();
   await visible(page, editing, "Map seed " + mapSeed, "Game seed " + seed);
@@ -225,6 +228,7 @@ async function verify(host: Host, scenario: Trial) {
   const lookups: RunAttempt[] = [];
   const unexpected: string[] = [];
   let release: (() => Promise<void>) | undefined;
+  let loseTurn: (() => void) | undefined;
   const authenticate = proxy.bypass!;
   // Drop fault-case replies. The delayed request survives navigation
   // independently of the browser socket, so reload cannot cancel its later admission.
@@ -232,6 +236,21 @@ async function verify(host: Host, scenario: Trial) {
     const result = await authenticate(req, res, options);
     if (result !== undefined || !res) return result;
     const route = req.url;
+    if (scenario === "accepted" && route === "/rpc/studio/liveWatch") {
+      // Simulate only the observation stream. Start and Check still use the test daemon.
+      const emit = (state: StudioLiveGameEvent["state"]) => {
+        const observedAt = new Date().toISOString();
+        const json: StudioLiveGameEvent = { type: "live-game", observedAt, state };
+        res.write("event: message\ndata: " + JSON.stringify({ json }) + "\n\n");
+      };
+      res.writeHead(200, { "Content-Type": "text/event-stream" });
+      emit({ status: "ok", turn: 1 });
+      // A retained turn number is not a current reading or proof of menu readiness.
+      loseTurn = () => emit({ status: "error", error: "Game observation unavailable.", turn: 1 });
+      await once(res, "close");
+      res.end();
+      return "/rpc";
+    }
     // Let accepted B travel both ways through the ordinary authenticated proxy.
     if (route === startRoute && scenario === "accepted" && starts.length === 1) return;
     const withdrawing = scenario === "withdraw" && route === "/rpc/runInGame/cancel";
@@ -373,6 +392,35 @@ async function verify(host: Host, scenario: Trial) {
     assert(a.origin.serverInstanceId && a.origin.serverStartedAt);
     assert.deepEqual(a.origin, issuer);
     await page.keyPress("Escape");
+    if (fresh) {
+      await page.getByRole("button", { name: "Connect to live game", exact: true }).click();
+      await visible(page, trigger, "Turn 1");
+      await page.locator(trigger).click();
+      await visible(page, panel, "Map unverified");
+      await visible(page, previous, lostReply);
+      assert.equal(await page.locator(editing + " button").count(), 0);
+      assert.deepEqual(await host.counts(a.requestId, true), { ...sent, totals: sent });
+      await page.getByRole("button", { name: "Check original attempt", exact: true }).click();
+      assert(
+        await page.waitForFunction(
+          (selector) => Boolean(document.querySelector(selector)),
+          panel + " details:not([open]) " + previous,
+          { timeout: 15000 }
+        )
+      );
+      await visible(page, editing, "Keep editing", "main menu");
+      assert.doesNotMatch(await page.locator(panel).innerText(), /may have started|Retry/i);
+      assert.doesNotMatch(
+        await page.evaluate(
+          (selector) => document.querySelector(selector)?.getAttribute("aria-label") ?? "",
+          trigger
+        ),
+        /may have started|uncertain/i
+      );
+      await inspectAttempt(page, previous, a, lostHost);
+      assert.deepEqual(lookups, [a]);
+      await page.keyPress("Escape");
+    }
     const revised = scenario === "accepted" ? "654" : "-456";
     await edit(page, "789", revised);
     const expectedConfig = structuredClone(a.canonicalConfig);
@@ -383,6 +431,20 @@ async function verify(host: Host, scenario: Trial) {
       const mantle = structuredClone(STANDARD_RECIPE_CONFIG)["foundation-mantle"];
       mantle.mesh.computeMesh.config.plateCount = 9;
       expectedConfig.config["foundation-mantle"] = mantle;
+      await previewDraft(page, "789", revised, expectedConfig.config, 18);
+      await page.locator(trigger).click();
+      await visible(page, editing, "Draft changed", "main menu");
+      assert.equal(await page.locator(editing + " button").count(), 0);
+      assert(loseTurn);
+      loseTurn();
+      await visible(page, previous, lostHost);
+      await visible(page, editing, "Check Civ before starting", "Map seed 654", "Game seed 789");
+      await visible(page, panel, "Game observation unavailable.");
+      assert.doesNotMatch(await page.locator(panel).innerText(), /Turn 1|main menu|Retry/i);
+      assert.deepEqual(starts, [a]);
+      console.log(
+        "Turn 1 kept the map unverified through preview B. Losing the turn restored the warning."
+      );
     }
     await page.reload();
     await openBar(page, "789", revised);
@@ -495,7 +557,7 @@ async function verify(host: Host, scenario: Trial) {
     };
     assert.deepEqual(await host.counts(b.requestId, true), { ...effects, totals });
     await host.checkInstalled(refused ? a : b);
-    const priorChecks = scenario === "unready" ? [a, a] : [a];
+    const priorChecks = fresh || scenario === "unready" ? [a, a] : [a];
     if (fresh) {
       assert.equal(admissions.length, 1);
       const [admission] = admissions;

@@ -83,7 +83,8 @@ export interface GameConsoleProps {
       comparison: "matches" | "different" | "invalid";
       message: string;
       /** Keep the latest check in front unless its outcome has a compact summary. */
-      review: "pending" | "acknowledged" | "withheld" | "settled";
+      review: "pending" | "acknowledged" | "withheld" | "host-unknown" | "settled";
+      diagnosticsId?: string;
       onCheck?: () => void;
       onCancel?: () => void;
       onWithdraw?: () => void;
@@ -162,6 +163,18 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     liveRuntime?.status === "ok" && liveRuntime.turn !== undefined
       ? `Turn ${liveRuntime.turn}`
       : undefined;
+  const [latestAttempt, earlierAttempt] = draftReview?.attempts ?? [];
+  const activeAfterUnknown = Boolean(turn && latestAttempt?.review === "host-unknown");
+  const inHistory =
+    latestAttempt?.review === "acknowledged" ||
+    latestAttempt?.review === "withheld" ||
+    activeAfterUnknown;
+  // Another caller's activity and an unchecked local attempt still need attention.
+  const historicalRun =
+    activeAfterUnknown &&
+    runInGameStatus?.settledHostUnknown &&
+    runInGameStatus.requestId === latestAttempt?.requestId &&
+    runInGameStatus.diagnosticsId === latestAttempt?.diagnosticsId;
   const seed = liveRuntime?.seed !== undefined ? `Seed ${liveRuntime.seed}` : undefined;
   const liveTextPrimary =
     liveRuntime?.status === "ok"
@@ -246,8 +259,8 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
           saveDeployActive ||
           saveDeployStatus?.phase === "saved-with-warning" ||
           saveDeployStatus?.phase === "unknown" ||
-          runInGameStatus?.phase === "uncertain" ||
-          runInGameCurrentRelation === "stale"
+          (!historicalRun &&
+            (runInGameStatus?.phase === "uncertain" || runInGameCurrentRelation === "stale"))
         ? "bg-warning"
         : liveRuntime?.status === "ok"
           ? "bg-success"
@@ -278,8 +291,8 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
       ? `Autoplay active${liveRuntime.autoplayPaused ? " (paused)" : ""}`
       : null,
     liveSyncAvailable ? "Live suggestions available" : null,
-    runInGameStatus ? `Run in Game: ${runInGamePhaseLabel}` : null,
-    runInGameStatus?.hostMessage,
+    runInGameStatus && !historicalRun ? `Run in Game: ${runInGamePhaseLabel}` : null,
+    historicalRun ? null : runInGameStatus?.hostMessage,
     runInGameStateLabel ? `Studio state: ${runInGameStateLabel}` : null,
     saveDeployStatus ? `Save/Deploy: ${saveDeployLabel}` : null,
     "Click to expand game status",
@@ -304,9 +317,6 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   ]
     .filter(Boolean)
     .join("\n");
-  const [latestAttempt, earlierAttempt] = draftReview?.attempts ?? [];
-  const inHistory =
-    latestAttempt?.review === "acknowledged" || latestAttempt?.review === "withheld";
   const otherRequest =
     latestAttempt &&
     runInGameStatus &&
@@ -580,13 +590,32 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   </p>
                 ) : null}
                 {turn ? (
-                  <p className="text-data">For a new game, return to single-player setup in Civ.</p>
+                  <>
+                    <p className="text-data" role="status">
+                      {activeAfterUnknown && latestAttempt?.comparison === "different"
+                        ? "Draft changed. "
+                        : null}
+                      Keep editing here.
+                      {!operationControlsDisabled && latestAttempt?.comparison !== "invalid" ? (
+                        <>
+                          {" "}
+                          Use <strong>Run</strong> to preview your changes.
+                        </>
+                      ) : null}
+                    </p>
+                    <p className="text-data text-muted-foreground">
+                      To start a new game, return to Civ’s main menu first.
+                    </p>
+                  </>
                 ) : (
                   <>
                     {latestAttempt?.review === "withheld" ? (
                       <p role="status" className="text-data">
                         Last Start withheld. No setup commands ran.
                       </p>
+                    ) : null}
+                    {latestAttempt?.review === "host-unknown" && draftReview.onStart ? (
+                      <p className="text-data">Check Civ before starting a new game.</p>
                     ) : null}
                     <p className="text-data break-words">{draftReview.editing}</p>
                     {draftReview.reason ? (
@@ -679,7 +708,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   History and diagnostics
                   {earlierAttempt?.review === "pending" ? " · Check earlier attempt" : ""}
                 </summary>
-                {inHistory ? renderAttempt(latestAttempt) : null}
+                {inHistory && latestAttempt ? renderAttempt(latestAttempt) : null}
                 {earlierAttempt ? renderAttempt(earlierAttempt) : null}
                 <div className="flex flex-col gap-2 px-3 pb-3">
                   {draftReview?.attempts.map((attempt) => (
