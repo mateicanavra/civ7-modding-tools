@@ -1037,7 +1037,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "9b5862bfdf1bc11dbe18d69d0dc99410702e99d5020861345984277a2c0a5065"
       },
-      "overlay": "0573a477ca3586ef9477489eee975598d0bcb2b61b7f434c9ba3d59419cb57e3"
+      "overlay": "c7e47e6cbed0b6aa7beedb49868f5b6e6c3826f3c4e0358819c6b1a27d71959e"
     },
     {
       "owner": "swooper-physics-mod",
