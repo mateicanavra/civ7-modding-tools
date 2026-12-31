@@ -66,34 +66,14 @@ This document tracks completed work and upcoming enhancements for the CLI and XM
   - `--port` selects port (default 3000, falls back if busy).
   - Use with `civ7 explore <seed> --serve` for local iteration.
 
-- Civ7 restart control (historical implementation complete; ownership migrating)
-  - `civ7 game restart` is retained only through the bound foundational control
-    client; the CLI topic never owns or acquires a Tuner socket.
-  - Direct mode supports host, port, scripting state selection, readiness
-    waiting, JSON output, and dry-run validation.
-  - `--begin` follows the native load-screen action with `UI.notifyUIReady()`;
-    `--wait-tuner` waits for post-Begin gameplay API readiness in `Tuner`.
-- Civ7 diagnostic runtime command surface (historical implementation complete)
-  - `civ7 game exec "<js>"` is an explicit qualified diagnostic, not a product
-    control API or permission for caller-local transport.
-  - [`civ7 game health`](OPERATIONS.md#game-commands) lists advertised
-    Tuner states. `--tuner` requires a verified Controller turn read.
-  - `civ7 game inspect` enumerates state-specific API roots and can return the
-    package-maintained read-only `App UI` snapshot.
-- Civ7 first-class control surface (historical behavior retained through target clients)
-  - `civ7 game status` reports the Controller target and turn evidence,
-    including an unassigned local player.
-  - [`civ7 game play ready-city`](OPERATIONS.md#inspect-a-local-city)
-    reads basic details for one local city.
-  - [`civ7 game map visibility --bounds x,y,width,height`](OPERATIONS.md#check-local-map-visibility)
-    counts hidden, revealed and visible plots for the local player.
-  - [`civ7 game map grid --bounds x,y,width,height`](OPERATIONS.md#inspect-one-plot-or-a-small-area)
-    returns visibility by coordinate and terrain and biome keys for visible plots.
-    Map summaries, starting positions and visibility changes remain unavailable.
-  - `civ7 game gameinfo` reads bounded `GameInfo` rows without arbitrary SQL.
-  - `civ7 game autoplay` wraps native Autoplay status/configure/start/stop.
-  - `civ7 game catalog` emits the TypeBox-backed capability catalog from static
-    wrappers and, when live Civ is available, runtime root/method inspection.
+- Civ7 runtime diagnostics and play (historical scope)
+  - The old restart, scripting inspection, GameInfo and catalog examples
+    describe earlier tools. Raw execution is retired. See
+    [legacy game commands](OPERATIONS.md#legacy-game-commands) for current
+    alternatives, missing evidence and unavailable operations.
+  - [Game commands](OPERATIONS.md#game-commands) covers health, status,
+    Autoplay, player reads and their limits. Check the installed command's
+    help before reusing an example.
 
 ### Next up
 

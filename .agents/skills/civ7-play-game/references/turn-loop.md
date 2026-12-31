@@ -1,6 +1,8 @@
 # Actor-Facing Turn Loop
 
-Run one mutation at a time:
+Use this sequence to identify the next missing decision. The current CLI
+cannot run a whole turn. Stop at the first unavailable step. In particular,
+`game play end-turn` only checks readiness and refuses `--send`.
 
 ```text
 status
@@ -20,24 +22,23 @@ bun apps/cli/bin/run.js game --help
 bun apps/cli/bin/run.js game play --help
 ```
 
-Ask every selected leaf for `--help`. The command examples below name current
-leaves only; their flags and result fields come from live discovery.
+Ask every selected leaf for `--help`. The stages below describe the evidence
+required for an action, including stages that have no command yet.
 
 ## 1. Gate On Controller Readiness
 
-Select the controller readiness read from native game help. Proceed only when
-it reports a playable,
-mutation-capable, current observation. Otherwise use
-`setup-and-recovery.md`.
+Check the current target and turn. Stop if the local player is unassigned
+or the target has changed. A successful observation permits no mutation.
+See `setup-and-recovery.md` for recovery.
 
 Do not query the Tuner resource directly for gameplay readiness. The controller
 owns typed native readiness; Play owns the actor-facing readiness decision.
 
 ## 2. Read The Play Situation
 
-Select the situation/planning read from native play help and request its
-structured agent view.
-Work the returned priority and next-action descriptors in order.
+Use the priorities read to choose an inspection. Check the returned
+coverage before drawing conclusions. A missing battlefield view leaves
+tactical questions open.
 
 Typical owner routing:
 
@@ -57,6 +58,9 @@ The CLI may retain older caller-facing nouns. Route by semantic owner, not path
 spelling.
 
 ## 3. Resolve Choice Decisions
+
+The remaining action stages describe requirements for future commands.
+The installed CLI currently stops at observation or a readiness check.
 
 For each progression or diplomacy choice:
 
@@ -114,13 +118,14 @@ mode.
 - If blockers remain, route each to the owning play module and resolve one at a
   time.
 - If the result is stale or unavailable, refresh status and situation.
-- Request turn completion only when a fresh check admits it.
+- Report readiness to the player. A clear check leaves completion to them.
 
 Do not interpret a CLI return or raw native dispatch as `turn advanced`.
 
 ## 7. Request And Reconcile Turn Completion
 
-Send the named request once. Require the turn procedure's own result:
+The current CLI refuses dispatch. A future request would need admission,
+one dispatch and the turn procedure's own result.
 
 - postcondition satisfied: move to waiting;
 - refused/no dispatch: resolve the returned blocker;

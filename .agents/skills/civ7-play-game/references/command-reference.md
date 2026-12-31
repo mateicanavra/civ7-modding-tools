@@ -26,10 +26,11 @@ link target on the `civ7-cli` Nx project.
 
 | Command family | Underlying owner |
 | --- | --- |
-| Controller readiness/setup/game/map/view reads selected from native help | public controller client |
+| Controller discovery and turn evidence | game health and status through the Controller |
+| Local map reads and movement preview | Play through the Controller |
 | Actor-facing observations, checks, requests, reconciliation, and next actions selected from play help | actor-facing play |
-| A run-admission automation leaf, when exposed | MapGen-runs; gameplay automation remains play-owned |
-| Raw health/execution/catalog/table diagnostics | qualified Tuner diagnostic or app adapter |
+| Run in Game and shared autoplay admission, receipts and reconciliation | [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md) through the authenticated Local API. Play owns player intent and verification. |
+| Missing diagnostics | Check [legacy game commands](../../../../docs/system/cli/OPERATIONS.md#legacy-game-commands) and stop if unavailable |
 | CLI output/help/errors | game topic projection |
 
 Do not infer authority from a route noun. The sealed owner model decides
@@ -56,9 +57,9 @@ Echo these values exactly when present:
 - operation/no-repeat/correlation keys;
 - current option-specific parameters.
 
-Never convert a name to a guessed numeric id. Prefer a candidate read. Use the
-current bounded `gameinfo` diagnostic only when the play surface does not
-already provide the required identifier.
+Never convert a name to a guessed numeric id. Use a current candidate read.
+If it lacks the identifier, stop and report the missing decision. The CLI
+does not offer live `gameinfo` lookup. Static rows cannot establish eligibility.
 
 ## Command Discovery
 
@@ -87,12 +88,10 @@ throwing is not evidence that the game accepted the action.
 
 ## Coordinates
 
-- Immediate movement coordinates come from the current unit movement/planning
-  read.
-- Expansion and worker coordinates come from the current city candidates.
-- Strategic front or settlement suggestions are goals, not automatically
-  reachable one-step actions.
-- Validate the named action against current state before requesting it.
+For movement preview, use the observed unit ID and an explicit destination
+from the caller. A visible path does not establish reachability, legal
+movement or arrival. The current city read supplies no expansion or worker
+candidates. Stop if a decision needs one of these coordinates.
 
 ## Unsupported Operations
 

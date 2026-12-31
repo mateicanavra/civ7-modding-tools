@@ -269,6 +269,114 @@ async function withMap() {
   return { ...f, map, states, ids, viewer, players, plots: reads };
 }
 
+const summaryQuery = { expectedPlayerId: 0 };
+const summaryUnavailable = { kind: "refused", reason: "unavailable" };
+
+test("summary reads only current reported seeds, dimensions and actor without sight bindings", async () => {
+  const f = await withMap();
+  Object.defineProperty(f.sandbox, "RevealedStates", {
+    get() {
+      throw new Error("No visibility globals");
+    },
+  });
+  const seeds = { mapSeed: -2147483648, gameSeed: -17 };
+  const configuration = {
+    getMap() {
+      assert.equal(this, configuration);
+      return { mapSeed: seeds.mapSeed, gameSeed: 77 };
+    },
+    getGame() {
+      assert.equal(this, configuration);
+      return { gameSeed: seeds.gameSeed, mapSeed: 88 };
+    },
+  };
+  f.sandbox.Configuration = configuration;
+  for (const pair of [
+    seeds,
+    { mapSeed: 0, gameSeed: 2147483647 },
+    { mapSeed: 123, gameSeed: 123 },
+  ]) {
+    Object.assign(seeds, pair);
+    assert.deepEqual(await f.ask("mapSummary", summaryQuery), {
+      kind: "observed",
+      evidence: { ...pair, playerId: 0, observerId: 0, turn: 41, mapSize: { width: 9, height: 6 } },
+    });
+  }
+  assert.deepEqual(f.plots, []);
+  assert.deepEqual(f.calls, []);
+});
+
+test("summary checks boot and local participation before accessing configuration", async () => {
+  const f = await withMap();
+  let accesses = 0;
+  Object.defineProperty(f.sandbox, "Configuration", {
+    get() {
+      accesses++;
+      throw new Error("Unexpected configuration access");
+    },
+  });
+  assert.deepEqual(await f.ask("mapSummary", summaryQuery, "stale"), { kind: "replaced" });
+  assert.deepEqual(await f.ask("mapSummary", { expectedPlayerId: 1 }), summaryUnavailable);
+  f.viewer.localObserverID = 1;
+  assert.deepEqual(await f.ask("mapSummary", summaryQuery), summaryUnavailable);
+  f.viewer.localObserverID = 0;
+  f.players.isParticipant = () => false;
+  assert.deepEqual(await f.ask("mapSummary", summaryQuery), summaryUnavailable);
+  f.players.isParticipant = (id) => id === 0;
+  assert.equal((await f.ask("mapVisibility", visibility)).kind, "observed");
+  assert.equal(accesses, 0);
+});
+
+test("summary withholds both seeds on missing, malformed, throwing or changing configuration", async () => {
+  const f = await withMap();
+  let mapSeed = -1;
+  let gameSeed = 42;
+  const getMap = () => ({ mapSeed });
+  const getGame = () => ({ gameSeed });
+  for (const configuration of [
+    undefined,
+    { getMap },
+    { getGame },
+    { getGame, getMap: () => ({}) },
+    { getMap, getGame: () => ({ gameSeed: "-17" }) },
+    { getGame, getMap: () => ({ mapSeed: 2147483648 }) },
+    {
+      getMap,
+      getGame: () => {
+        throw new Error("unavailable");
+      },
+    },
+    { getMap, getGame: () => ({ gameSeed: gameSeed++ }) },
+    { getGame, getMap: () => ({ mapSeed: mapSeed++ }) },
+  ]) {
+    f.sandbox.Configuration = configuration;
+    assert.deepEqual(await f.ask("mapSummary", summaryQuery), summaryUnavailable);
+  }
+});
+
+test("summary rejects a target change during the last seed getter", async () => {
+  for (const key of ["turn", "viewer", "size", "map", "configuration", "document"]) {
+    const f = await withMap();
+    let calls = 0;
+    f.sandbox.Configuration = {
+      getMap: () => ({ mapSeed: -1 }),
+      getGame() {
+        if (++calls === 2) {
+          if (key === "turn") f.game.turn++;
+          if (key === "viewer") f.viewer.localObserverID++;
+          if (key === "size") f.map.getGridWidth = () => 11;
+          if (key === "map") f.sandbox.GameplayMap = { ...f.map };
+          if (key === "configuration") f.sandbox.Configuration = { ...this };
+          if (key === "document") f.sandbox.document = {};
+        }
+        return { gameSeed: 5 };
+      },
+    };
+    assert.deepEqual(await f.ask("mapSummary", summaryQuery), summaryUnavailable, key);
+    assert.equal(calls, 2);
+  }
+});
+
 const pathQuery = {
   expectedPlayerId: 0,
   unitId: { owner: 0, id: 7, type: 26 },

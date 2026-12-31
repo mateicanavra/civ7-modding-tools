@@ -5,6 +5,7 @@ import autoplay from "./commands/game/autoplay.js";
 import health from "./commands/game/health.js";
 import localData from "./commands/game/local-data/inspect.js";
 import grid from "./commands/game/map/grid.js";
+import summary from "./commands/game/map/summary.js";
 import visibility from "./commands/game/map/visibility.js";
 import current from "./commands/game/operations/current.js";
 import endTurn from "./commands/game/play/end-turn.js";
@@ -54,6 +55,7 @@ export function gameTopic({
       watch(identify, appendObservation),
       localData,
       grid(identify),
+      summary(identify),
       visibility(identify),
       topics,
       endTurn(identify),

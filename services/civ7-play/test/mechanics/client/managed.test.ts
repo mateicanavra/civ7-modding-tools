@@ -1,5 +1,9 @@
 import { expect, expectTypeOf, test } from "bun:test";
-import type { MapGridEvidence, VisibilityEvidence } from "@civ7/controller-wire";
+import type {
+  MapGridEvidence,
+  MapSummaryEvidence,
+  VisibilityEvidence,
+} from "@civ7/controller-wire";
 import { defineApp, defineEntrypoint, defineProcessCatalog, startApp } from "@habitat-ai/sdk/app";
 import type { EffectContext } from "@habitat-ai/sdk/effect/context";
 import { defineCliTopicPlugin, useService } from "@habitat-ai/sdk/plugins/cli";
@@ -33,6 +37,7 @@ const reads = [
   "attention.priorities",
   "city.ready",
   "map.grid",
+  "map.summary",
   "map.visibility",
   "notifications.current",
   "planning.previewPath",
@@ -60,7 +65,9 @@ function checkPaths(client: object, allowed: readonly string[]) {
 }
 
 const bounds = { x: 8, y: 5, width: 1, height: 1 };
-const area = { playerId: 7, observerId: 7, turn: 42, mapSize: { width: 9, height: 6 }, bounds };
+const map = { playerId: 7, observerId: 7, turn: 42, mapSize: { width: 9, height: 6 } };
+const summary: MapSummaryEvidence = { ...map, mapSeed: -45, gameSeed: 0 };
+const area = { ...map, bounds };
 const grid: MapGridEvidence = { ...area, plots: [{ x: 8, y: 5, visibility: "hidden" }] };
 const visibility: VisibilityEvidence = { ...area, counts: { hidden: 1, revealed: 0, visible: 0 } };
 const mapInput = { requestId: "grid", bounds };
@@ -148,6 +155,11 @@ test("managed reader and autoplay clients expose only their own operations even 
           ],
         });
       },
+      mapSummary(call) {
+        events.push("summary");
+        expect(call).toEqual({ requestId: "seeds", target: actor.target, expectedPlayerId: 7 });
+        return observed(call, summary);
+      },
       mapGrid(call) {
         events.push("grid");
         expect(call).toEqual({ ...mapInput, target: actor.target, expectedPlayerId: 7 });
@@ -229,6 +241,7 @@ test("managed reader and autoplay clients expose only their own operations even 
       const denied = clients.reader.withInvocation({ invocation });
       return {
         denied: yield* denied.map.grid({ requestId: "denied", bounds }),
+        summary: yield* reader.map.summary({ requestId: "seeds" }),
         grid: yield* reader.map.grid(mapInput),
         counts: yield* reader.map.visibility({ requestId: "counts", bounds }),
         started: yield* clients.operations.withInvocation({}).inspect(),
@@ -281,6 +294,11 @@ test("managed reader and autoplay clients expose only their own operations even 
     expect(commands).toHaveLength(1);
     expect(await commands[0].invoke({})).toMatchObject({
       denied: { requestId: "denied", status: "refused", reason: "permission-denied" },
+      summary: {
+        requestId: "seeds",
+        status: "confirmed",
+        value: { ...summary, target: actor.target },
+      },
       grid: { requestId: "grid", status: "confirmed", value: { ...grid, target: actor.target } },
       counts: {
         requestId: "counts",
@@ -306,6 +324,7 @@ test("managed reader and autoplay clients expose only their own operations even 
     "project",
     "project",
     "turn",
+    "summary",
     "grid",
     "visibility",
     "autoplay",

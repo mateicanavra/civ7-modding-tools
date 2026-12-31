@@ -74,11 +74,12 @@ export type Document = {
     };
     GameSetup?: { currentRevision: unknown };
   };
-  readonly visibility?: () => {
+  readonly configuration?: () => unknown;
+  readonly revealedStates?: () => unknown;
+  readonly map?: () => {
     gameplayMap: unknown;
     players: unknown;
     playerIds: unknown;
-    revealedStates: unknown;
   };
   readonly selection?: () => {
     UI?: { isInShell(): unknown; isInGame(): unknown; isInLoading(): unknown };

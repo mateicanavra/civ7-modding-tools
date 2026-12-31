@@ -8,6 +8,9 @@ const shared = createSharedController(connection);
 const call = { requestId: "x", target: { realm: "game", boot: "d", epoch: 1 } } as const;
 void independent.game.turnObserve(call);
 void independent.game.autoplayObserve(call);
+void independent.game.mapSummary({ ...call, expectedPlayerId: 0 });
+// @ts-expect-error A summary cannot discover an unbound viewer.
+void independent.game.mapSummary(call);
 const bounds = { x: 0, y: 0, width: 1, height: 1 };
 void independent.game.mapVisibility({ ...call, expectedPlayerId: 0, bounds });
 void independent.game.mapGrid({ ...call, expectedPlayerId: 0, bounds });

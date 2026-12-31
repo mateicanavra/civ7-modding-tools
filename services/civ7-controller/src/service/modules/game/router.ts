@@ -4,6 +4,7 @@ import { autoplayStart } from "./router/autoplay-start.js";
 import { autoplayStop } from "./router/autoplay-stop.js";
 import { cityReady } from "./router/city-ready.js";
 import { mapGrid } from "./router/map-grid.js";
+import { mapSummary } from "./router/map-summary.js";
 import { mapVisibility } from "./router/map-visibility.js";
 import { notificationsObserve } from "./router/notifications-observe.js";
 import { turnObserve } from "./router/turn-observe.js";
@@ -17,6 +18,7 @@ export const router = {
   unitReady,
   cityReady,
   mapGrid,
+  mapSummary,
   mapVisibility,
   notificationsObserve,
 

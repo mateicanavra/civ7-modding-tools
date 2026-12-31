@@ -80,6 +80,10 @@ export function createRealmEntry(current: ReadDocument) {
           const read = await client.game.unitPath({ ...target, query: request.input });
           return reply(read.boot, { kind: "observed", evidence: read.evidence });
         }
+        case "game.mapSummary": {
+          const read = await client.game.mapSummary({ ...target, query: request.input });
+          return reply(read.boot, { kind: "observed", evidence: read.evidence });
+        }
         case "game.mapGrid": {
           const read = await client.game.mapGrid({ ...target, query: request.input });
           return reply(read.boot, { kind: "observed", evidence: read.evidence });

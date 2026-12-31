@@ -38,9 +38,10 @@ supply topic metadata, not independent manifests, launchers or hooks.
 The shell build emits the command manifest and makes `bin/run.js` executable.
 Run `civ7 --help` for the available commands and `civ7 --version` for the
 installed package version. Unknown and retired commands exit 2. The
-[shell inventory](../../../apps/cli/test/pre-migration.json) distinguishes
-selected commands with known limitations from gaps and retirements.
-Historical examples do not establish that a command is available.
+[shell inventory](../../../apps/cli/test/pre-migration.json) tracks all 96
+historical commands, including their aliases. Only `selected` rows are
+executable. The shell also exposes the newer `game operations current` read.
+See [legacy game commands](#legacy-game-commands) before adapting a script.
 
 See [CLI resource configuration](configuration.md) for profile and archive inputs.
 For graph rendering and source selection, see [XML graphs](xml-graph.md).
@@ -142,6 +143,9 @@ Run `nx run cli-git-mod:check` to verify these commands with local fixtures.
 
 ## Mod replacement
 
+For Studio setup, follow [Install the Studio mods](../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
+before replacing anything in the Mods directory.
+
 `mod manage list` and `mod manage deploy` accept `--dir` to name the
 Mods directory explicitly. A relative override is relative to the caller.
 Without an override, the installer needs a fully qualified `USERPROFILE`
@@ -205,6 +209,99 @@ The raw `game exec` command is retired. Use the game's Quit control and
 confirmation for a required application exit. Verify the original process
 has exited before replacing live settings or databases. A disconnected
 Tuner session does not establish that the application has exited.
+
+### Recover the current map and game seeds
+
+After choosing Restart in Civ VII, wait until you can see the intended
+game. With its Controller active, run the linked command once.
+
+```sh
+civ7 game map summary --json
+```
+
+Use the pair only on exit 0 with `ok: true` and `result.status` equal to
+`confirmed`. In `result.value`, check `target`, `turn`, `playerId` and
+`observerId` against the game you intended to inspect. `mapSize.width` and
+`mapSize.height` count plots. They do not identify a size preset.
+
+Copy both values from that same result into [Studio](../../../apps/mapgen-studio/README.md#choose-the-two-seeds).
+
+| Civ VII field | Studio field |
+| --- | --- |
+| `result.value.mapSeed` | **World → Seed** |
+| `result.value.gameSeed` | **Game setup → Game seed** |
+
+Keep each sign. Zero and equal values are valid. Omit `--json` for labeled
+values. An unverified player, a changed target or an incomplete pair fails
+the read with exit 1. Discard the result and check the active game before
+reading again. Never fill in a missing seed from a previous read.
+Unsupported flags such as `--player-id` or `--bounds` exit 2 before the read.
+On a usage error, inspect stderr and skip JSON parsing even with `--json`.
+
+The command makes one summary request. It cannot confirm that
+Restart occurred, identify the loaded script or draft, or update Studio.
+Named catalog maps use the native map seed. A temporary script can override
+it, so the reported pair alone cannot establish which inputs generated the map.
+
+### Legacy game commands
+
+Use `civ7 game --help` and the selected command's help to check arguments.
+An old command or alias in a study describes how that study ran. The
+inventory records its outcome separately from current availability.
+For selected rows, `evidence` names a current topic test or an app fixture.
+For unavailable rows it names the historical topic test at `cb93c27fa`.
+Read `remaining` for the limit or the evidence needed to revisit a decision.
+
+| Decision | What to do now |
+| --- | --- |
+| Consolidated | Use only the narrower outcome named in `into`. The old name is unavailable. A retained destination still needs implementation. |
+| Retained | Keep the study requirement. No CLI operation currently satisfies it. |
+| Deferred | Stop at the missing fact or decision. A new implementation needs the evidence described below. |
+| Retired | Remove the old call. Its mechanism or inference is unsuitable for the operator workflow. |
+
+**Inspecting a map.** Use the [summary](#recover-the-current-map-and-game-seeds)
+for both seeds and dimensions. Use the [grid](#inspect-one-plot-or-a-small-area)
+for the visible part of the old map and plot reads. Use
+[visibility](#check-local-map-visibility) for counts. Neither gives another
+player's view. The old starts command used a unit's current location. Even on
+turn one that unit could have moved. Actual starting positions need immutable
+placement evidence and permission to read each position.
+
+**Reproducing a study.** Two requirements remain open. The
+[navigation study](../../projects/native-map-controls/native-navigation.md)
+needed one legal move, a single admitted request and confirmation that the
+same vessel arrived. A visible preview cannot prove arrival. The
+[visual audit](../../projects/native-map-controls/visual-audit.md) needed
+the correct window, verified camera center and zoom, an unobscured frame
+and verified restoration. Camera readback belongs to that capture workflow.
+Neither study justifies a general right-click command or clearing the UI queue.
+
+**Reviewing a turn.** For the first blocker, use
+`game play notifications list --json` and `game play priorities --json`.
+These cover triage from the [old queue workflow](../../projects/civ7-live-play-support/topics/notification-queue-scheduling.md).
+They do not plan the whole queue. A dismissible notice may still need review.
+Bulk dismissal and display queue commands are retired. Individual dismissal
+and warning acknowledgment need the exact reviewed notice and a fresh check.
+
+City, unit, progression and diplomacy decisions need current legal options
+for that actor and decision. Any write also needs admission and a way to
+confirm the specific effect. Missing choices on ready-city or ready-unit
+are unknown. Tactical analysis needs viewer-safe coverage of nearby forces,
+progress needs current age and reward data, and settlement suggestions
+would be AI advice. Never fill these gaps from hidden plots.
+
+**Diagnosing a build.** Installed help replaces the old wrapper catalog for
+command discovery. Runtime root enumeration and arbitrary execution are
+retired. Static game declarations and offline XML cannot confirm which rows
+loaded. Revisit GameInfo and AI levers for a [specific comparison](../../projects/civ7-live-play-support/topics/rhq-ai-mod-baseline.md)
+with bounded fields and build and mod provenance. Loaded values alone do
+not establish AI behavior.
+
+**Restarting.** In-session Restart remains a player choice. Automating it
+would require shared admission, a single request and fresh evidence after
+transition. Do not chain Begin or readiness waits. Restart differs from
+relaunching the application or trying a new Studio draft. Reconnecting
+cannot resolve a lost reply or authorize another request.
 
 ### Inspect a local city
 

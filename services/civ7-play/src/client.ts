@@ -80,7 +80,11 @@ export function makePlayReader<Ready>(
     view: {
       attention: { priorities: router.attention.priorities },
       city: { ready: router.city.ready },
-      map: { grid: router.map.grid, visibility: router.map.visibility },
+      map: {
+        grid: router.map.grid,
+        summary: router.map.summary,
+        visibility: router.map.visibility,
+      },
       notifications: { current: router.notifications.current },
       planning: { previewPath: router.planning.previewPath },
       turn: { check: router.turn.check },

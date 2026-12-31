@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -40,10 +41,8 @@ function commandIds(topic: string) {
 }
 
 describe("managed Civ7 CLI", () => {
-  // Evidence paths refer to cb93c27fa:plugins/cli/topics/<topic>/test/<evidence>,
-  // except new tests. The scope distinguishes direct command coverage from workflow tests.
-  // A gap is not a retirement. Do not advertise an operation until its owner supplies it.
-  test("the complete comparison inventory distinguishes gaps from retired commands", () => {
+  // Unavailable commands cite historical topic tests at cb93c27fa.
+  test("each historical command has an owner, evidence and an explicit decision", () => {
     const rows = Object.entries(baseline);
     expect(rows).toHaveLength(96);
     expect(rows.flatMap(([, row]) => row.aliases)).toHaveLength(9);
@@ -52,13 +51,33 @@ describe("managed Civ7 CLI", () => {
       new Set(["help", ...rows.flatMap(([id, row]) => [id, ...row.aliases, ...row.hiddenAliases])])
         .size
     ).toBe(122);
-    expect(rows.filter(([, row]) => row.state === "retired").map(([id]) => id)).toEqual([
-      "game:exec",
-    ]);
-    expect(rows.filter(([, row]) => row.state === "gap")).toHaveLength(48);
-    for (const [, row] of rows) {
-      expect(row.owner).toBeTruthy();
-      expect(row.evidence).toBeTruthy();
+    const decisions = Object.groupBy(rows, ([, row]) => row.state);
+    expect(decisions.selected).toHaveLength(48);
+    expect(decisions.consolidated).toHaveLength(4);
+    expect(decisions.retained).toHaveLength(2);
+    expect(decisions.deferred).toHaveLength(35);
+    expect(decisions.retired).toHaveLength(7);
+    expect(baseline["game:exec"].state).toBe("retired");
+    const commands = new Map(rows);
+    for (const [id, row] of rows) {
+      expect(row.owner, id).toBeTruthy();
+      if (row.topic === "game") expect("need" in row && row.need, id).toBeTruthy();
+      expect(row.evidence, id).toBeTruthy();
+      if (row.state === "selected") {
+        const evidence = row.evidence.startsWith("apps/cli/")
+          ? join(root, "../..", row.evidence)
+          : join(plugins, row.topic, "test", row.evidence);
+        expect(existsSync(evidence), evidence).toBe(true);
+      } else {
+        expect("remaining" in row && row.remaining, id).toBeTruthy();
+      }
+      expect("into" in row, id).toBe(row.state === "consolidated");
+      if ("into" in row) {
+        expect(row.into.length, id).toBeGreaterThan(0);
+        for (const target of row.into) {
+          expect(["selected", "retained"], id).toContain(commands.get(target)?.state);
+        }
+      }
     }
   });
 
@@ -80,7 +99,7 @@ describe("managed Civ7 CLI", () => {
         evidence: "commands/game/operations/current.test.ts",
       },
     ]);
-    expect(inventory).toHaveLength(48);
+    expect(inventory).toHaveLength(49);
     const expected = inventory.map(([id]) => id).sort();
     expect(Object.keys(manifest.commands).sort()).toEqual(expected);
     expect(sourceBundle.entries.map(({ ref }) => ref.commandId).sort()).toEqual(expected);
@@ -134,7 +153,7 @@ describe("managed Civ7 CLI", () => {
         expect(resolved?.id, key).toBe(key);
       }
     }
-    expect(ids).toHaveLength(61);
+    expect(ids).toHaveLength(62);
     expect([...new Set(ids)].sort()).toEqual(ids.sort());
     expect([...config.commandIDs].sort()).toEqual(ids);
   });

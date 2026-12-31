@@ -8,9 +8,11 @@ description: |
 
 ## Purpose
 
-Drive an already-running Civ7 game through actor-facing play operations: observe
-the situation, check one choice, request it, reconcile the result, and choose
-the next lawful action.
+Inspect an already-running game and check the next decision through Play.
+The current CLI supports observations, movement previews and turn readiness.
+It refuses `game play end-turn --send` before connecting. No gameplay read
+authorizes a write. Stop when a step lacks a public command and report the
+[missing capability](../../../docs/system/cli/OPERATIONS.md#legacy-game-commands).
 
 The ownership chain matters:
 
@@ -31,9 +33,7 @@ those values; never invent them.
 
 ## Use This For
 
-- Playing one or more turns in a live session.
-- Resolving research, culture, government, celebration, narrative, diplomacy,
-  notification, unit, city, and turn decisions exposed by the play projection.
+- Reviewing a live turn, notifications, a ready unit or a ready city.
 - Asking what to do next from the play-owned priority and planning views.
 - Reconciling an uncertain action without repeating it.
 
@@ -41,8 +41,9 @@ those values; never invent them.
 
 - Launching Civ7, preparing setup, deploying mods, inspecting logs, or probing
   raw Tuner state. Use `civ7-operational-debugging` for those tasks.
-- Map generation or Run in Game orchestration. Use
-  `civ7-mapgen-workstream` and the MapGen-runs surface.
+- Map generation or Run in Game orchestration. Use `civ7-mapgen-workstream`
+  for generation. [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md)
+  owns admission and reconciliation for Run in Game.
 - Designing service, resource, provider, API, or CLI architecture.
 - Bypassing a missing actor-facing command with raw execution.
 
@@ -62,28 +63,18 @@ clients; commands do not select providers or construct live state.
 Use the globally linked `civ7` executable only after the current `civ7-cli` Nx
 project confirms and runs its link target.
 
-## The Turn Loop
+## Inspect a turn
 
-1. **Observe readiness.** Select the controller readiness read from native
-   game help. Proceed only when its output admits observation and mutation for
-   the live session.
-2. **Read the situation.** Select the actor-facing situation view from native
-   play help and follow its ranked decisions and next-action descriptors.
-3. **Resolve actor choices.** Read available options, select one according to
-   the live situation and `references/strategy.md`, validate the choice, then
-   request it.
-4. **Drain ready units.** Re-read each unit after an action. Use only named play
-   commands and coordinates returned by fresh planning/movement reads.
-5. **Resolve cities.** Choose production, worker placement, expansion, or town
-   focus from the candidates returned by the fresh city view.
-6. **Check turn completion.** Validate the end-turn request. Route each blocker
-   back to its actor-facing module.
-7. **Request turn completion.** Send only when the check is clear. Require the
-   procedure's own postcondition or reconciliation result.
-8. **Wait and re-observe.** Do not infer that the next turn is ready from
-   elapsed time or command return alone.
+1. Check the active game and player through the [game commands](../../../docs/system/cli/OPERATIONS.md#game-commands).
+   An advertised Tuner state alone cannot establish either.
+2. Use the installed play shortcuts to find the relevant observation.
+   Inspect a blocker, ready unit or city only while the target is current.
+3. For a movement preview, use the observed unit ID and an explicit
+   destination. A visible path cannot establish legality or arrival.
+4. For turn completion, check readiness. Even a confirmed, available result
+   leaves the turn unchanged. Report what the player still needs to do.
 
-See `references/turn-loop.md` for the operational playbook.
+See `references/turn-loop.md` for the evidence a full turn would require.
 
 ## Mutation Discipline
 
@@ -101,7 +92,7 @@ See `references/turn-loop.md` for the operational playbook.
 
 | Reference | Open when |
 | --- | --- |
-| `references/turn-loop.md` | Running one complete observe/check/request/reconcile turn loop |
+| `references/turn-loop.md` | Identifying missing evidence or actions in a turn |
 | `references/command-reference.md` | Discovering command families and applying read-to-action value flow |
 | `references/setup-and-recovery.md` | The session is unavailable, not playable, not your turn, blocked, or uncertain |
 | `references/strategy.md` | Choosing among lawful options without hard-coding patch-sensitive numbers |
