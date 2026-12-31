@@ -1,9 +1,10 @@
 import { createSharedController } from "@civ7/controller-link";
-import { Effect } from "effect";
+import { Context, Effect, Tracer } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
 import { createStudioStart } from "../../src/runtime/adapters/studio-start.js";
 
-type Request = Parameters<ReturnType<typeof createStudioStart>["prepare"]>[0];
+type Attempt = ReturnType<ReturnType<typeof createStudioStart>["forAttempt"]>;
+type Request = Parameters<Attempt["prepare"]>[0];
 type Evidence = Parameters<
   ReturnType<typeof createSharedController>["shell"]["setupApply"]
 >[0]["expected"];
@@ -75,11 +76,52 @@ function fixture(initial: Evidence = settings) {
     .spyOn(controller.shell, "hostStart")
     .mockReturnValue(matched({ kind: "returned", accepted: true }));
   const adapter = createStudioStart(accessor);
-  return { accessor, ping, inspect, apply, host, prepare: () => adapter.prepare(request) };
+  return {
+    adapter,
+    accessor,
+    ping,
+    inspect,
+    apply,
+    host,
+    prepare: () => adapter.forAttempt().prepare(request),
+  };
 }
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+it("binds only sampled tracing for the attempt, even after admission has ended", async () => {
+  const f = fixture(ready);
+  const authority = Context.Service<string>("test/request-authority");
+  const bind = Effect.sync(() => f.adapter.forAttempt()).pipe(
+    Effect.provideService(authority, "request-only")
+  );
+  const [attempt, parent] = await Effect.runPromise(
+    Effect.all([bind, Effect.currentSpan]).pipe(Effect.withSpan("admission"))
+  );
+  const unsampled = await Effect.runPromise(
+    Effect.withParentSpan(
+      bind,
+      Tracer.externalSpan({ traceId: "1".repeat(32), spanId: "2".repeat(16), sampled: false })
+    )
+  );
+  expect(parent.status._tag).toBe("Ended");
+  expect(f.accessor).not.toHaveBeenCalled();
+  const seen: (string | undefined)[] = [];
+  f.host.mockReturnValue(
+    Effect.gen(function* () {
+      const context = yield* Effect.context<never>();
+      expect(Context.getOrUndefined(context, authority)).toBeUndefined();
+      seen.push(Context.getOrUndefined(context, Tracer.ParentSpan)?.spanId);
+      return yield* matched({ kind: "returned", accepted: true });
+    })
+  );
+  for (const bound of [unsampled, attempt]) {
+    const session = await bound.prepare(request);
+    expect(await session.hostStart(installed)).toBe("returned-true");
+  }
+  expect(seen).toEqual([undefined, parent.spanId]);
 });
 
 it("pins one shell and waits for a revision different from setter exit before taking slot zero", async () => {

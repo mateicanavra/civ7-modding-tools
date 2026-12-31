@@ -453,7 +453,10 @@ async function bounded<T>(work: Promise<T>, message: string, ms = 30000): Promis
 
 async function main(scenario: Trial) {
   const token = randomUUID();
-  const fixture = spawn("bun", ["--no-env-file", "apps/civ7-daemon/test/runtime/run-session.ts"], {
+  const args = ["--no-env-file", "apps/civ7-daemon/test/runtime/run-session.ts"];
+  // Only this trial runs both fresh Small shells, first losing A's reply, then accepting B.
+  if (scenario === "accepted") args.push("--trace-start");
+  const fixture = spawn("bun", args, {
     cwd: fileURLToPath(new URL("../../../../", import.meta.url)),
     env: { PATH: process.env.PATH, TMPDIR: process.env.TMPDIR, CIV7_LOCAL_API_TOKEN: token },
     stdio: ["pipe", "pipe", "inherit"],

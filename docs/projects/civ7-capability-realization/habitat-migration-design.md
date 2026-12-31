@@ -1419,10 +1419,22 @@ one delivery. It cannot rule out another copy of B. Keep B available for
 an exact status check even if the first lookup finds nothing. Count
 admissions, deployment attempts, promotions and host calls by request ID.
 
-The shell peer can also close its socket after collecting the host
-result. Checking A's receipt must send no further command for A. Once
-A settles, the author can explicitly try B even if the loaded world is
-unknown. The same managed provider opens a new connection for B.
+**Trace a lost host reply.** Run `nx run mapgen-studio:test:run`. Only the
+paired fresh Small trial enables the daemon's private loopback collector.
+After writer drain and telemetry shutdown, [the trace check](../../../apps/civ7-daemon/test/runtime/start-trace.ts)
+follows each `runInGame.start` from `server.operation` through the Operations
+`service.operation` by parent ID. Admission can return before the writer
+finishes. Follow the same trace through shell ping, inspection, settings
+and human changes with readback, then `shell.hostStart`. Each exchange
+has one ticketed begin. Only a pending take permits another take.
+
+For A the peer collects a ready host result and closes the socket before
+sending it. Both the final `tuner.take` and `controller.exchange` are
+`indeterminate`. The receipt leaves the host outcome unknown. Checking A
+must send no further command for A. After A settles, the author's second
+Start opens a new connection through the same managed provider. B ends
+with a ready take and `returned-true`. Neither trace identifies the loaded
+world. The browser and game document emit no spans for this check.
 
 **Withdraw a missing request.** Only after a lookup misses on the original
 daemon can Studio ask to cancel with `condition: "only-if-unadmitted"`.

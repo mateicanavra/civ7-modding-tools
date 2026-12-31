@@ -142,7 +142,8 @@ export type OperationsAdapters = Readonly<{
     | null;
   records: OperationRecords;
   // Null until the host has qualified shell control and loaded-game observations.
-  observation: RunObservation | null;
+  // Bind the caller synchronously. Only the admitted writer may prepare the shell.
+  observation: { forAttempt(): RunObservation } | null;
   playContext(actor: string): Promise<{
     playerId: number;
     target: { realm: "game" | "shell"; boot: string; epoch: number };

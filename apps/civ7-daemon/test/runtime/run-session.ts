@@ -28,6 +28,8 @@ import * as targets from "../../src/runtime/adapters/target-ownership.js";
 import { appUiPeer } from "./controller-peer.js";
 import { saveWorkspace } from "./shared.js";
 import { shellPeer } from "./shell-peer.js";
+import { checkStartTraces } from "./start-trace.js";
+import { type Batch, receiveTraces } from "./telemetry.js";
 
 const token = process.env.CIV7_LOCAL_API_TOKEN;
 assert(token);
@@ -42,6 +44,8 @@ const socket = await appUiPeer(async (command) => {
 });
 const workspace = await saveWorkspace(token, socket);
 const { modsDirectory } = workspace.config;
+const batches: Batch[] = [];
+const receiver = process.argv.includes("--trace-start") ? receiveTraces(batches) : undefined;
 const counter = () => ({ admissions: 0, deployments: 0, promotions: 0 });
 const totals = counter();
 const history = new Map<
@@ -120,7 +124,10 @@ try {
   });
   const slot = join(modsDirectory, STUDIO_RUN_MOD_ID);
   await applyGeneratedFilePlan(buildSwooperStudioMapModFilePlan(), { outputRoot: slot });
-  const { origin, stop } = await startDaemon(workspace.config, createStudioStart);
+  const { origin, stop } = await startDaemon(
+    { ...workspace.config, tracePort: receiver?.port },
+    createStudioStart
+  );
   try {
     const guest = createLocalClient({ url: origin + "/rpc" });
     await assert.rejects(guest.operations.current({}), { code: "UNAUTHORIZED" });
@@ -200,7 +207,12 @@ try {
     await stop();
     await socket.assertReleased();
   }
+  if (receiver) {
+    assert.equal(dropped, 1);
+    checkStartTraces(batches, [token, workspace.config.repoRoot, ...history.keys()]);
+  }
 } finally {
+  await receiver?.stop(true);
   socket.close();
   await workspace.cleanup();
 }

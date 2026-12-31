@@ -18,8 +18,25 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
       "tuner.outcome",
     ],
     exportedAttributeValues: {
-      "controller.method": ["instance.ping", "game.autoplayObserve"],
-      "controller.outcome": ["observed", "refused", "unavailable", "indeterminate"],
+      "controller.method": [
+        "instance.ping",
+        "game.autoplayObserve",
+        "shell.setupInspect",
+        "shell.setupApply",
+        "shell.hostStart",
+      ],
+      "controller.outcome": [
+        "observed",
+        "refused",
+        "unavailable",
+        "indeterminate",
+        "applied",
+        "partial-possible",
+        "partial-observed",
+        "returned-true",
+        "returned-false",
+        "unknown",
+      ],
       "tuner.outcome": [
         "ticket",
         "pending",
