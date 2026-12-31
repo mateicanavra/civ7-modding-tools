@@ -127,12 +127,17 @@ for terminal use.
 | `bun apps/cli/bin/run.js game health --json` | `health.probe` is `states`. Tuner advertised a list of states. Add `--state "App UI"` to require that state. Discovery can succeed without an active game. |
 | `bun apps/cli/bin/run.js game health --tuner --json` | `health.probe` is `turn`. The toolbar runs this check. The CLI verifies the Controller target and reads a turn on the same boot and connection epoch. The local player may still be unassigned. |
 
-Neither read authorizes a game action or identifies the launch that
-produced the loaded map. **Run in Game is unavailable** until the daemon
-can establish that link. For authorized observations in Studio use
-**Connect to live game** in the [Game bar](apps/mapgen-studio/README.md#editor-and-daemon).
-See [CLI game commands](docs/system/cli/OPERATIONS.md#game-commands) for
-the independent reads and the actions that require shared admission.
+Neither read authorizes a game action or identifies which draft loaded.
+To try the current draft, use the [local authoring session](apps/mapgen-studio/README.md#local-draft-session)
+and choose **Start a new game with this draft** once from Civ's main menu.
+Ordinary and static Studio sessions offer preview, not Start.
+
+If the reply is lost, check the original attempt in the submitting tab.
+Do not press Start again to check. **Connect to live game** reads the turn,
+not the identity of the world. The [CLI activity read](docs/system/cli/OPERATIONS.md#game-commands)
+lists active and recent requests. It does not replace checking the original
+attempt in Studio. The CLI needs the same Local API token as the daemon.
+The local session's inline token is not available in a second terminal.
 
 ## Release and Repository Changes
 

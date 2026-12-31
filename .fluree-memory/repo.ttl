@@ -43,6 +43,45 @@ mem:fact-01mb1v387wpjzptwhrg9dzqxnv a mem:Fact ;
     mem:createdAt "2026-12-29T21:25:27.932541+00:00"^^xsd:dateTime ;
     mem:updatedAt "2026-12-30T03:30:42.976129+00:00"^^xsd:dateTime .
 
+mem:decision-01mb741yn95g92wxna8s37m72b a mem:Decision ;
+    mem:content "Explore in the Studio draft. Re-roll changes its map seed, not its game seed. A canceled or failed run is not a finished preview. Local Start takes the current draft even if the last preview differs." ;
+    mem:tag "draft" ;
+    mem:tag "preview" ;
+    mem:tag "reroll" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "apps/mapgen-studio/README.md" ;
+    mem:artifactRef "apps/mapgen-studio/test/acceptance/studio-run.ts" ;
+    mem:artifactRef "docs/ROADMAP.md" ;
+    mem:branch "agent-director-authoring-path" ;
+    mem:createdAt "2026-12-31T22:38:14.697049+00:00"^^xsd:dateTime ;
+    mem:rationale "An author may try an edit immediately. Keeping a second draft or requiring another preview would add a step without improving what Start sends." .
+
+mem:decision-01mb7422v24tkha047jqk4smbf a mem:Decision ;
+    mem:content "Atlas is a React reader for external Markdown books, photos and linked studies. Hosting and edition selection are independent of the reader. Share MapGen Core and the headless adapter, not the Studio worker protocol." ;
+    mem:tag "atlas" ;
+    mem:tag "books" ;
+    mem:tag "mapgen" ;
+    mem:tag "worker" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "apps/civ7-atlas/README.md" ;
+    mem:artifactRef "docs/system/ARCHITECTURE.md" ;
+    mem:branch "agent-director-authoring-path" ;
+    mem:createdAt "2026-12-31T22:38:18.978543+00:00"^^xsd:dateTime ;
+    mem:rationale "Authors can edit a chapter without rebuilding the site. Heartlands returns a world for a seed; Studio streams layers and supports cancellation. Neither requires the other site." .
+
+mem:decision-01mb74238bpnggz3yezvne9gd1 a mem:Decision ;
+    mem:content "Skills owns discovery, routing, examples and maintenance across Civ 7 repository skills. Domain stewards own the technical claims. Check representative requests, not just links. Skills is not a mandatory reviewer." ;
+    mem:tag "routing" ;
+    mem:tag "skills" ;
+    mem:tag "stewardship" ;
+    mem:scope mem:repo ;
+    mem:artifactRef ".agents/skills/README.md" ;
+    mem:artifactRef "docs/process/STEWARDS.md" ;
+    mem:branch "agent-director-authoring-path" ;
+    mem:createdAt "2026-12-31T22:38:19.403592+00:00"^^xsd:dateTime ;
+    mem:rationale "Changing a recipe, diagnosing its output and publishing a book need distinct starting points even when the steps share tools." .
+
 mem:constraint-01mate5tfjmq4p0f5wmtgjv5ft a mem:Constraint ;
     mem:content "Reconcile the original request after a lost Save response, cancellation or reconnect. Never repeat an accepted mutation or discard edits made after submission." ;
     mem:tag "cli" ;

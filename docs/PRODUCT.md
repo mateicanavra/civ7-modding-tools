@@ -18,7 +18,10 @@ game files or confusing local output with game behavior.
 
 1. [Start MapGen Studio](../apps/mapgen-studio/README.md#where-the-editor-is-served),
    choose a bundled map, edit it and select **Run**. The preview runs in
-   the browser without a daemon or a running game.
+   the browser without a daemon or a running game. **Re-roll** changes
+   the draft's map seed. It leaves the game seed alone. To try a known
+   pair, [enter the seeds](../apps/mapgen-studio/README.md#choose-the-two-seeds)
+   in the same draft.
 2. [Save & Deploy](../apps/mapgen-studio/README.md#save-a-map) requires
    the authenticated local daemon and a writable Mods directory.
    It writes the project source and replaces the installed catalog with
@@ -44,7 +47,8 @@ positions even if the exported file and map seed are identical.
 Only the [local Studio session](../apps/mapgen-studio/README.md#local-draft-session)
 offers **Start**. First [install and enable the mods](process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods).
 Use Standard with six players and the default setup. With Civ at the
-main menu, preview the draft and choose **Start a new game with this draft**.
+main menu, choose **Start a new game with this draft**. Preview is optional.
+If you edited the draft after previewing it, Start uses the edits.
 Use **Connect to live game** to inspect the turn. Keep editing in the
 same tab. Once the attempt settles, return to the menu and choose **Start**
 for the revision. Start can change game setup. Each attempt uses its own
@@ -61,7 +65,7 @@ While connected at a turn, request [both seeds](projects/civ7-capability-realiza
 and copy the labeled pair before returning to the menu. Check the turn
 and observation time. Copying leaves the draft alone. Choose which
 values to enter in [Studio](../apps/mapgen-studio/README.md#choose-the-two-seeds)
-and preview the revision before starting it.
+and use **Run** to inspect the result.
 
 These are Civ's settings. A draft can keep its embedded map seed while
 Civ's game seed changes on Restart. The pair alone cannot tell you which
@@ -71,8 +75,11 @@ inputs generated the world.
 
 [Civ VII Atlas](../apps/civ7-atlas/README.md) is a separate phone and
 desktop reader. Open a book, follow a chapter link, inspect a full-size
-plate and use Back to return to the text. A book can link to its own
-interactive study. Reading it needs neither the editor nor a live game.
+plate and use Back to return to the text. Books are Markdown documents
+with relative links to illustrations, photos and optional interactive
+studies. An interactive study may generate worlds from a seed. Its
+results are previews, not observations of the game. Reading the book
+needs neither the editor nor a live game.
 
 ## Capabilities
 
