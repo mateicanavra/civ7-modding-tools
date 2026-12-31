@@ -344,7 +344,10 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   warning dot even when live observations resume. Show the receipt’s own
   Start response when available. An acknowledgement cannot identify the
   loaded map. Keep a lost response distinct from an uncertain receipt.
-  Lead with the turn. Keep recovery visible until the request settles.
+  Lead with the turn. In the isolated draft editor, a current turn replaces
+  draft seeds and the new game button with a direction back to single-player
+  setup in Civ. A lost or idle view cannot establish setup readiness.
+  Keep recovery visible until the request settles.
   After acknowledgement, show whether the draft changed. Keep the full
   reply and read-only recheck in **History and diagnostics** with earlier
   requests, IDs and the copy action. Flag an outstanding earlier check on

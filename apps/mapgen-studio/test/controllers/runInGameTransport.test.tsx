@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { TooltipProvider } from "@civ7/mapgen-studio-ui";
+import { type GameConsoleProps, TooltipProvider } from "@civ7/mapgen-studio-ui";
 import {
   act,
   fireEvent,
@@ -80,10 +80,15 @@ async function sent(index: number, action: string): Promise<RunAttempt> {
   return (await call.clone().json()).json;
 }
 
-const review = (input: RunLaunchArgs, shared: RunInGameOperationStatus | null = null) => (
+const review = (
+  input: RunLaunchArgs,
+  shared: RunInGameOperationStatus | null = null,
+  liveRuntime?: GameConsoleProps["liveRuntime"]
+) => (
   <TooltipProvider>
     <DraftGameConsole
       draft={input}
+      liveRuntime={liveRuntime}
       runInGameStatus={runDisplay(shared)}
       defaultStatusOpen
       operationControlsDisabled={false}
@@ -189,6 +194,54 @@ function withheld(requestId: string) {
     recoveryActions: ["copy-diagnostics"],
   };
 }
+
+it("checks a lost Start during play and submits the edited draft only on a new click", async () => {
+  const input = editor();
+  const game = { status: "ok", turn: 41 } as const;
+  const start = "Start a new game with this draft";
+  const view = render(review(input, null, game));
+  expect(screen.queryByText(start)).toBeNull();
+  expect(request).not.toHaveBeenCalled();
+
+  view.rerender(review(input));
+  request.mockRejectedValueOnce(new Error("lost"));
+  fireEvent.click(screen.getByRole("button", { name: start }));
+  await screen.findByText(/Run in Game status unknown/);
+  const first = await sent(0, "start");
+  const edited = { ...input, gameSeed: "789", authoringRevision: 3 };
+  view.rerender(review(edited, null, game));
+  expect(screen.queryByText(start)).toBeNull();
+  const check = screen.getByRole("button", { name: "Check original attempt" });
+  expect(check.closest("details")).toBeNull();
+  const confirmed = {
+    ...uncertainRun(first.requestId),
+    settled: true,
+    host: "returned-true",
+  } as const;
+  request.mockResolvedValueOnce(Response.json({ json: confirmed }));
+  fireEvent.click(check);
+  await screen.findByText("Draft changed since Start was acknowledged.");
+  expect(await sent(1, "status")).toEqual(first);
+  expect(screen.queryByText(start)).toBeNull();
+
+  for (const status of ["error", "idle"] as const) {
+    view.rerender(review(edited, confirmed, { status, turn: 41 }));
+    const panel = screen.getByLabelText("Expanded game status");
+    expect(panel.textContent).not.toMatch(/Turn 41|single-player setup|shell/i);
+    expect(panel.textContent).toContain(status === "error" ? "Live unavailable" : "Live idle");
+    expect(panel.textContent).toContain("Game seed 789");
+    expect(screen.getByRole("button", { name: start }).hasAttribute("disabled")).toBe(false);
+  }
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(readRunSession()).toEqual(first);
+  request.mockRejectedValueOnce(new Error("lost"));
+  fireEvent.click(screen.getByRole("button", { name: start }));
+  await screen.findByText(/Run in Game status unknown/);
+  const next = await sent(2, "start");
+  expect(next.requestId).not.toBe(first.requestId);
+  expect(next).toEqual({ ...first, gameSeed: 789, requestId: next.requestId });
+  expect(request).toHaveBeenCalledTimes(3);
+});
 
 it("keeps a different shared request separate from the checked draft attempt", async () => {
   const props = editor();
