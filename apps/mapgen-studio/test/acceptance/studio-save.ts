@@ -18,22 +18,32 @@ interface SharedSession {
 }
 
 async function visibleReceipt(page: Page, phase: "Deploying" | "Saved") {
-  const id = await page.waitForFunction(
-    (label: string) => {
-      const chip = document.querySelector<HTMLButtonElement>(
-        'button[aria-label*="Deploy request:"]'
-      );
-      if (!chip || !chip.getClientRects().length) return null;
-      const lines = chip.getAttribute("aria-label")?.split("\n") ?? [];
-      if (!lines.includes("Save/Deploy: " + label)) return null;
-      return lines
-        .find((line) => line.startsWith("Deploy request: "))
-        ?.slice("Deploy request: ".length);
-    },
-    phase,
-    { timeout: 30000, polling: 100 }
+  const chip = `button[aria-label*="Save/Deploy: ${phase}"]`;
+  assert(await page.waitForSelector(chip, { timeout: 30000 }));
+  // Dismissing the name dialog leaves the admitted Save running.
+  if (phase === "Deploying") {
+    await page.keyPress("Escape");
+    assert(
+      await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), undefined, {
+        timeout: 5000,
+      })
+    );
+  }
+  assert.equal(await page.locator(chip + '[aria-label*="studio-save-deploy-"]').count(), 0);
+  await page.locator(chip).click();
+  const panel = page.locator('[aria-label="Expanded game status"]');
+  assert(
+    await page.waitForSelector('[aria-label="Expanded game status"] details > summary', {
+      timeout: 5000,
+    })
   );
-  assert(id && /^studio-save-deploy-[a-z0-9-]+$/i.test(id), "Missing Save request in the Game bar");
+  assert.doesNotMatch(await panel.innerText(), /studio-save-deploy-/);
+  await panel.locator("details > summary").click();
+  const text = await panel.innerText();
+  assert.match(text, new RegExp(`Save & Deploy\\s*${phase}\\b`, "i"));
+  const id = text.match(/Save & Deploy · (studio-save-deploy-[a-z0-9-]+)/i)?.[1];
+  assert(id, "Missing Save request in History and diagnostics");
+  await page.keyPress("Escape");
   return id;
 }
 

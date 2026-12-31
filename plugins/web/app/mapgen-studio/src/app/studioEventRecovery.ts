@@ -49,8 +49,10 @@ export function studioBusyGateMessage(args: {
   runInGameRunning?: boolean;
   saveDeployRunning?: boolean;
 }): string | null {
-  if (args.browserRunning) return `${args.subject} is paused while map generation is running.`;
-  if (args.runInGameRunning) return `${args.subject} is paused while Run in Game is running.`;
-  if (args.saveDeployRunning) return `${args.subject} is paused while Save & Deploy is running.`;
+  const verb = args.subject === "Game controls" || args.subject === "World controls" ? "are" : "is";
+  if (args.browserRunning) return `${args.subject} ${verb} paused while map generation is running.`;
+  if (args.runInGameRunning) return `${args.subject} ${verb} paused while Run in Game is running.`;
+  if (args.saveDeployRunning)
+    return `${args.subject} ${verb} paused while Save & Deploy is running.`;
   return null;
 }

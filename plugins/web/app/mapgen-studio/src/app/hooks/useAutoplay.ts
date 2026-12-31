@@ -235,7 +235,7 @@ export function useAutoplay(props: Props) {
         : target && liveRuntime.autoplayActive
           ? "Autoplay became active. Review again when it stops."
           : inactive
-            ? "Autoplay needs a fresh review. Check start again."
+            ? "Check the autoplay start again."
             : "Live status was unavailable. Review again.";
     setReview({ message: review.start?.decision ? `${review.message} ${message}` : message });
   }, [

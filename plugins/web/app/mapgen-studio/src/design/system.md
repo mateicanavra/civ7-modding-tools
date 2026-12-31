@@ -340,8 +340,16 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   `Play` triangle inside the clockwise `RotateCw` loop — "keep playing
   forward"). Stop uses `Square`. Connect and disconnect use `Plug` and `Unplug`.
 - In expanded status, **Run in Game** shows **Unavailable** alongside any
-  prior run and its diagnostics. **Run status unknown** keeps a warning
-  dot even when live observations resume. **Failed** and **Cancelled**
+  prior run and its diagnostics. **Run outcome uncertain** keeps a
+  warning dot even when live observations resume. Show the receipt’s own
+  Start response when available. An acknowledgement cannot identify the
+  loaded map. Keep a lost response distinct from an uncertain receipt.
+  Lead with the turn. Keep recovery visible until the request settles.
+  After acknowledgement, show whether the draft changed. Keep the full
+  reply and read-only recheck in **History and diagnostics** with earlier
+  requests, IDs and the copy action. Flag an outstanding earlier check on
+  the disclosure. Never present a new Start as a status check.
+  **Failed** and **Cancelled**
   identify distinct terminal outcomes. Connecting to the game leaves
   launch and retry unavailable. **Saved** belongs to Save & Deploy.
   The footer’s **Run** generates a browser preview.

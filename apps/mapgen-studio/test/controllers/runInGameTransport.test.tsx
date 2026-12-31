@@ -27,8 +27,10 @@ import {
   replaceCanonicalConfig,
 } from "@/features/configAuthoring/canonicalConfig";
 import { type RunAttempt, readRunSession } from "@/features/runInGame/session";
+import { type RunInGameOperationStatus, runDisplay } from "@/features/runInGame/status";
 import { parseStudioAuthoringState } from "@/features/studioState/persistence";
 import { DEFAULT_WORLD_SETTINGS } from "@/ui/constants/defaults";
+import { uncertainRun } from "../runInGame/fixtures";
 
 const key = "mapgen-studio.run-in-game.v1";
 afterEach(() => {
@@ -78,10 +80,11 @@ async function sent(index: number, action: string): Promise<RunAttempt> {
   return (await call.clone().json()).json;
 }
 
-const review = (input: RunLaunchArgs) => (
+const review = (input: RunLaunchArgs, shared: RunInGameOperationStatus | null = null) => (
   <TooltipProvider>
     <DraftGameConsole
       draft={input}
+      runInGameStatus={runDisplay(shared)}
       defaultStatusOpen
       operationControlsDisabled={false}
       isRunInGameRunning={false}
@@ -187,6 +190,46 @@ function withheld(requestId: string) {
   };
 }
 
+it("keeps a different shared request separate from the checked draft attempt", async () => {
+  const props = editor();
+  const other = { ...uncertainRun("other"), host: "returned-true", settled: true } as const;
+  const view = render(review(props, other));
+  request.mockImplementationOnce(async (call) => {
+    const { json } = await call.clone().json();
+    return Response.json({
+      json: { ...uncertainRun(json.requestId), setupWrites: "none", host: "withheld" },
+    });
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
+  const local = await screen.findByText(/^Check again to confirm/);
+  expect(local.textContent).toBe("Check again to confirm the work has finished.");
+  expect(screen.getByText("Other request")).toBeTruthy();
+  expect(
+    screen.getByText("The game acknowledged Start. The loaded map is unverified.")
+  ).toBeTruthy();
+  expect(screen.queryByText("attribution")).toBeNull();
+  const attempt = await sent(0, "start");
+  const own = { ...uncertainRun(attempt.requestId), settled: true, host: "returned-true" } as const;
+  view.rerender(review(props, own));
+  expect(screen.queryByText("Other request")).toBeNull();
+  expect(local.textContent).not.toContain("acknowledged");
+  request.mockResolvedValueOnce(Response.json({ json: own }));
+  fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
+  const summary = await screen.findByText("Start acknowledged for this draft. Map unverified.");
+  expect(summary.closest("details")).toBeNull();
+  const history = screen.getByText("History and diagnostics");
+  expect(history.closest("details")?.open).toBe(false);
+  fireEvent.click(history);
+  const original = screen.getByRole("region", { name: "Previous attempt" });
+  expect(original.closest("details")?.open).toBe(true);
+  expect(within(original).getByRole("status").textContent).toBe(
+    "The game acknowledged Start. The loaded map is unverified."
+  );
+  expect(within(original).getByRole("button", { name: "Check original attempt" })).toBeTruthy();
+  expect(await sent(1, "status")).toEqual(attempt);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
 it("keeps an admitted Start in progress until a check returns an outcome", async () => {
   request.mockImplementationOnce(async (call) => {
     const { json } = await call.clone().json();
@@ -256,6 +299,10 @@ it("shows Civ setup checks only on the withheld attempt recovered after reload",
 
   const current = { ...editor(), gameSeed: "321" };
   render(review(current));
+  const history = screen.getByText(/History and diagnostics · Check earlier attempt/);
+  expect(history.closest("details")?.open).toBe(false);
+  fireEvent.click(history);
+  expect(request).toHaveBeenCalledTimes(3);
   const previous = within(screen.getByRole("region", { name: "Previous attempt" }));
   const latest = within(screen.getByRole("region", { name: "Latest attempt" }));
   expect(screen.queryByText(/Swooper Studio Map/)).toBeNull();

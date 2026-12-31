@@ -13,8 +13,21 @@ describe("Run in Game status helpers", () => {
       safeFailureCategory: "attribution",
       canRetry: false,
     });
-    expect(runInGamePrimaryActionLabel(display, "current")).toBe("Run status unknown");
-    expect(runInGamePrimaryActionLabel(display, "stale")).toBe("Run status unknown");
+    expect(runInGamePrimaryActionLabel(display, "current")).toBe("Run outcome uncertain");
+    expect(runInGamePrimaryActionLabel(display, "stale")).toBe("Run outcome uncertain");
+  });
+
+  it("only reports acknowledgement from this receipt, independent of category", () => {
+    const receipt = uncertainRun("shared");
+    expect(runDisplay(receipt)?.hostMessage).toBeUndefined();
+    expect(runDisplay({ ...receipt, host: "unknown" })?.hostMessage).toBe(
+      "The game may have started."
+    );
+    expect(runDisplay({ ...receipt, host: "withheld" })?.hostMessage).toBeUndefined();
+    expect(
+      runDisplay({ ...receipt, host: "returned-true", safeFailureCategory: "runtime-observation" })
+        ?.hostMessage
+    ).toBe("The game acknowledged Start. The loaded map is unverified.");
   });
 
   it("formats compact phase labels for the Game bar", () => {

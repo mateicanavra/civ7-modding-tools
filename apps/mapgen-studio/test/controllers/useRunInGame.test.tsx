@@ -441,12 +441,12 @@ describe("useRunInGame config handoff", () => {
       recoveryActions: ["copy-diagnostics"],
     });
     expect(toast.mock.calls).toEqual([
-      ["Run in Game cancelled: operation-cancelled", { variant: "error" }],
-      ["Run in Game failed: runtime-control", { variant: "error" }],
+      ["Run in Game cancelled.", { variant: "info" }],
+      ["Run in Game failed. Check the Game bar for details.", { variant: "error" }],
     ]);
   });
 
-  it("announces uncertainty once and suppresses retained historical terminals", () => {
+  it("keeps uncertainty in the Game bar without a duplicate or historical toast", () => {
     const requestId = "run-terminal-toast";
     const toast = vi.fn();
     const toastStamp = { current: null as string | null };
@@ -462,12 +462,11 @@ describe("useRunInGame config handoff", () => {
 
     expect(toast).not.toHaveBeenCalled();
     view.rerender({ operation: uncertainRun(requestId) });
-    expect(toast).toHaveBeenCalledExactlyOnceWith(
-      "Run in Game status unknown. Check the Game bar for diagnostics.",
-      { variant: "error" }
-    );
-    view.rerender({ operation: uncertainRun(requestId) });
-    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toastStamp.current).toBe(requestId);
+    view.rerender({
+      operation: { ...uncertainRun("other"), host: "returned-true", settled: true },
+    });
+    expect(toast).not.toHaveBeenCalled();
     view.unmount();
 
     const historicalToast = vi.fn();

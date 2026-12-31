@@ -1,6 +1,6 @@
 import type { RunInGameOperationStatus } from "@/features/runInGame/status";
 
-/** The launch was sent, but the loaded map could not be tied to this request. */
+/** A receipt without host evidence. The category alone cannot establish dispatch. */
 export function uncertainRun(requestId: string) {
   return {
     requestId,

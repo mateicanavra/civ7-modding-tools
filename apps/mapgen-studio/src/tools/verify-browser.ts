@@ -51,6 +51,11 @@ async function checkGameBar(page: Page) {
   await page.locator(chip).click();
   const panel = '[role="dialog"][aria-label="Expanded game status"]';
   assert(await page.waitForSelector(panel, { timeout: 5000 }));
+  const disclosure = page.locator(panel + " details > summary");
+  if (await disclosure.count()) {
+    assert.doesNotMatch(await page.locator(panel).innerText(), /Diagnostics:|run-sent|save-new/);
+    await disclosure.click();
+  }
   const status = await page.evaluate((selector) => {
     const dialog = document.querySelector<HTMLElement>(selector);
     const actions = Array.from(document.querySelectorAll("button"), (button) => [
@@ -100,12 +105,13 @@ async function checkStory(page: Page) {
     await page.goto(`${origin}/iframe.html?id=panels-gameconsole--uncertain-run&viewMode=story`);
     const { panel, canCopy } = await checkGameBar(page);
     assert.match(panel, /Turn 42/);
-    assert.match(panel, /Run status unknown/);
+    assert.match(panel, /Run outcome uncertain/);
     assert.match(panel, /Draft edited/i);
     assert.match(panel, /run-sent/);
     assert.match(panel, /Diagnostics: details-sent/);
     assert.equal(canCopy, true);
-    assert.match(panel, /Saved\s*save-new/);
+    assert.match(panel, /Saved/);
+    assert.match(panel, /Save & Deploy · save-new/);
     assert.doesNotMatch(panel, /\bComplete\b|Retry Run|Run Current/i);
     console.log("Storybook: uncertain Run retains diagnostics alongside a separate Save");
   });

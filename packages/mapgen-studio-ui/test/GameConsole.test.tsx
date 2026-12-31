@@ -146,6 +146,10 @@ describe("GameConsole Run in Game status", () => {
     expect(screen.getByText("Unavailable")).toBeTruthy();
     expect(screen.getByText("previous-run")).toBeTruthy();
     expect(screen.getByText("runtime-observation")).toBeTruthy();
+    const disclosure = screen.getByText("History and diagnostics");
+    expect(disclosure.closest("details")?.open).toBe(false);
+    fireEvent.click(disclosure);
+    expect(disclosure.closest("details")?.open).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Copy Run in Game diagnostics" }));
     expect(copy).toHaveBeenCalledOnce();
   });
@@ -166,6 +170,7 @@ describe("GameConsole Run in Game status", () => {
             inputs: "Game seed 123",
             comparison: "different",
             message: "Checking start",
+            review: "pending",
             onCheck,
           },
         ],
@@ -199,6 +204,7 @@ describe("GameConsole Run in Game status", () => {
               inputs: "Map seed 123 · Game seed -456",
               comparison,
               message: "Check this attempt for its outcome.",
+              review: "pending",
             },
           ],
         },
@@ -209,6 +215,43 @@ describe("GameConsole Run in Game status", () => {
       expect(screen.getByText("shared")).toBeTruthy();
     }
   );
+
+  it("leaves only the current turn, changed draft and new action in front after acknowledgement", () => {
+    const onCheck = vi.fn();
+    const onStart = vi.fn();
+    renderConsole({
+      liveRuntime: { status: "ok", turn: 41 },
+      draftReview: {
+        editing: "Game seed 789",
+        onStart,
+        attempts: [
+          {
+            requestId: "earlier-start",
+            original: true,
+            inputs: "Game seed 123",
+            comparison: "different",
+            message: "The game acknowledged Start. The loaded map is unverified.",
+            review: "acknowledged",
+            onCheck,
+          },
+        ],
+      },
+    });
+    const draft = screen.getByRole("region", { name: "Current draft" });
+    expect(draft.textContent).toContain("Draft changed since Start was acknowledged.");
+    expect(draft.textContent).toContain("Game seed 789");
+    expect(draft.textContent).not.toContain("123");
+    expect(screen.getByText("Map unverified")).toBeTruthy();
+    const history = screen.getByText("History and diagnostics");
+    const details = history.closest("details");
+    expect(details?.open).toBe(false);
+    expect(screen.getByText("Check original attempt").closest("details")).toBe(details);
+    fireEvent.click(history);
+    expect(onCheck).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
+    expect(onCheck).toHaveBeenCalledOnce();
+    expect(onStart).not.toHaveBeenCalled();
+  });
 
   it("wires the rendered Play control to the Run in Game callback", () => {
     const onRunInGame = vi.fn();
@@ -400,10 +443,10 @@ describe("GameConsole Run in Game status", () => {
 
     expect(html).toContain("Draft edited");
     expect(html).toContain("Studio state: Draft edited");
-    expect(html).toContain("Run status unknown");
+    expect(html).toContain("Run outcome uncertain");
     expect(html).not.toContain("Run Current");
     expect(html).not.toContain("Playing...");
-    const runDot = screen.getByText("Run status unknown").previousElementSibling;
+    const runDot = screen.getByText("Run outcome uncertain").previousElementSibling;
     expect(runDot?.classList.contains("bg-warning")).toBe(true);
   });
 });
@@ -435,10 +478,11 @@ describe("GameConsole live runtime and save/deploy", () => {
     const chip = screen.getByRole("button", { name: /Live: Turn 41/ });
     expect(chip.getAttribute("aria-label")).toContain(bindingNote);
     expect(chip.getAttribute("aria-label")).not.toContain("Current");
-    expect(screen.getByText(bindingNote)).toBeTruthy();
+    expect(screen.getByText("Map unverified")).toBeTruthy();
     expect(screen.getByText("Draft unchanged")).toBeTruthy();
     expect(screen.getByText("old-run")).toBeTruthy();
-    expect(screen.getByText("Run status unknown")).toBeTruthy();
+    expect(screen.getByText("Run outcome uncertain")).toBeTruthy();
+    expect(screen.queryByText("attribution")).toBeNull();
     expect(screen.queryByText("Complete")).toBeNull();
     expect(screen.queryByText("Apply to Studio")).toBeNull();
   });
@@ -452,12 +496,12 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(chip.textContent).toContain(label);
     expect(chip.getAttribute("aria-label")).toContain(bindingNote);
     expect(screen.getByLabelText("Expanded game status").textContent).toContain(label);
-    expect(screen.getByText(bindingNote)).toBeTruthy();
+    expect(screen.getByText("Map unverified")).toBeTruthy();
     expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe(label);
     expect(html).not.toContain("Seed ?");
   });
 
-  it("renders save/deploy status with its request id", () => {
+  it("keeps the Save phase in the chip and the request ID inside history", () => {
     const html = renderConsole({
       operationControlsDisabled: true,
       operationBusyLabel: "Game controls are paused while Save & Deploy is running.",
@@ -469,7 +513,12 @@ describe("GameConsole live runtime and save/deploy", () => {
     });
 
     expect(html).toContain("Save/Deploy: Deploying");
-    expect(html).toContain("studio-save-deploy-test");
+    const chip = screen.getByRole("button", { name: /Save\/Deploy: Deploying/ });
+    expect(chip.getAttribute("aria-label")).not.toContain("studio-save-deploy-test");
+    const summary = screen.getByText("History and diagnostics");
+    expect(summary.closest("details")?.open).toBe(false);
+    fireEvent.click(summary);
+    expect(summary.closest("details")?.textContent).toContain("studio-save-deploy-test");
     expect(html).toContain("Game controls are paused while Save &amp; Deploy is running.");
     expect(html).toContain("Busy");
     expect(html).toContain("disabled");
@@ -497,7 +546,7 @@ describe("GameConsole live runtime and save/deploy", () => {
       },
     });
     expect(screen.getByText("Previous start A was uncertain.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Check start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check autoplay start" }));
     expect(start).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Start new autoplay" }));
     expect(start).toHaveBeenCalledTimes(1);
@@ -543,10 +592,14 @@ describe("GameConsole live runtime and save/deploy", () => {
       runInGameStatus: { phase: "uncertain", requestId: "unknown", canRetry: false },
       runInGameCurrentRelation: "stale",
     });
-    const play = screen.getByRole("button", { name: /^Run status unknown/ });
+    const play = screen.getByRole("button", { name: /^Run outcome uncertain/ });
     expect(play).toHaveProperty("disabled", true);
     fireEvent.click(play);
     expect(launch).not.toHaveBeenCalled();
+    const disclosure = screen.getByText("History and diagnostics");
+    expect(disclosure.closest("details")?.open).toBe(false);
+    fireEvent.click(disclosure);
+    expect(disclosure.closest("details")?.open).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Copy Run in Game diagnostics" }));
     expect(copy).toHaveBeenCalledOnce();
   });
@@ -571,7 +624,7 @@ describe("GameConsole live runtime and save/deploy", () => {
       onSyncFromLiveGame: apply,
     });
 
-    expect(screen.getByText(bindingNote)).toBeTruthy();
+    expect(screen.getByText("Map unverified")).toBeTruthy();
     expect(html).not.toContain("Live game is ahead");
     fireEvent.click(screen.getByRole("button", { name: "Apply live game suggestion to Studio" }));
     expect(apply).toHaveBeenCalledOnce();
