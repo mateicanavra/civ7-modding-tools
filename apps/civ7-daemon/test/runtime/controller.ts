@@ -14,6 +14,7 @@ import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
 import { qualifyReplacedStart, qualifyStartDiscovery } from "./interrupted-start.js";
 import { qualifyLostStart } from "./lost-start.js";
+import { qualifyShellDiscovery } from "./shell-discovery.js";
 import { shellPeer } from "./shell-peer.js";
 import { verifyStatusTrace } from "./status-trace.js";
 
@@ -320,6 +321,7 @@ async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerP
 const root = await mkdtemp(join(tmpdir(), "civ7-daemon-controller-"));
 try {
   await qualifyLostSetup();
+  await qualifyShellDiscovery();
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));
   await qualifyStartDiscovery(join(await realpath(root), "start-discovery"));

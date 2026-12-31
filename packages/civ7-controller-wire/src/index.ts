@@ -1,6 +1,8 @@
 export {
   type ControllerRequest,
+  type DiscoveryUnavailable,
   matchesTicket,
+  parseBegin,
   parseCompletion,
   parseControllerRequest,
   parseSubmission,

@@ -39,6 +39,7 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
       ],
       "tuner.outcome": [
         "ticket",
+        "unavailable",
         "pending",
         "ready",
         "missing",

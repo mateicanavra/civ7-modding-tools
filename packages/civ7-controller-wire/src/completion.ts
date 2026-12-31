@@ -11,17 +11,22 @@ const token = Type.String({
   pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
 });
 const Submission = Type.Object({ token, request: Type.Unknown() }, closed);
-const Ticket = Type.Object(
+const correlation = {
+  token,
+  requestId: Id,
+  realm: Type.Union([Type.Literal("game"), Type.Literal("shell")]),
+};
+const Ticket = Type.Object({ ...correlation, operation: Id, boot: Id }, closed);
+export type Ticket = Static<typeof Ticket>;
+const DiscoveryUnavailable = Type.Object(
   {
-    token,
-    requestId: Id,
-    operation: Id,
-    realm: Type.Union([Type.Literal("game"), Type.Literal("shell")]),
-    boot: Id,
+    ...correlation,
+    operation: Type.Literal("instance.ping"),
+    status: Type.Literal("unavailable"),
   },
   closed
 );
-export type Ticket = Static<typeof Ticket>;
+export type DiscoveryUnavailable = Static<typeof DiscoveryUnavailable>;
 const Completion = Type.Union([
   Type.Object({ ticket: Ticket, status: Type.Literal("pending") }, closed),
   Type.Object({ ticket: Ticket, status: Type.Literal("ready"), reply: Type.Unknown() }, closed),
@@ -42,16 +47,30 @@ export function parseSubmission(raw: unknown) {
   return { token: raw.token, request: parseControllerRequest(raw.request) };
 }
 
+function correlated(raw: Ticket | DiscoveryUnavailable, token: string, request: ControllerRequest) {
+  return (
+    raw.token === token &&
+    raw.realm === request.realm &&
+    raw.operation === request.operation &&
+    raw.requestId === request.requestId
+  );
+}
+
 export function parseTicket(raw: unknown, token: string, request: ControllerRequest) {
-  if (
-    !Check(Ticket, raw) ||
-    raw.token !== token ||
-    raw.realm !== request.realm ||
-    raw.operation !== request.operation ||
-    raw.requestId !== request.requestId
-  )
+  if (!Check(Ticket, raw) || !correlated(raw, token, request))
     throw new Error("Uncorrelated Controller ticket");
   return raw;
+}
+
+export function parseBegin(raw: unknown, token: string, request: ControllerRequest) {
+  if (
+    request.operation === "instance.ping" &&
+    "discover" in request &&
+    Check(DiscoveryUnavailable, raw) &&
+    correlated(raw, token, request)
+  )
+    return raw;
+  return parseTicket(raw, token, request);
 }
 
 export function matchesTicket(ticket: Ticket, raw: unknown): raw is Ticket {

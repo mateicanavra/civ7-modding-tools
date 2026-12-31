@@ -1,4 +1,9 @@
-import { matchesTicket, parseSubmission, type Ticket } from "@civ7/controller-wire";
+import {
+  type DiscoveryUnavailable,
+  matchesTicket,
+  parseSubmission,
+  type Ticket,
+} from "@civ7/controller-wire";
 import type { createRealmEntry } from "./entry.js";
 
 type Slot = { ticket: Ticket; expires: number; output?: string; consumed?: boolean };
@@ -18,8 +23,21 @@ export function withCompletion(
     const { token, request } = parseSubmission(raw);
     const now = Date.now();
     for (const [id, slot] of slots) if (slot.expires <= now) slots.delete(id);
-    if (!current() || realm !== request.realm || slots.size >= capacity || slots.has(token))
+    if (!current() || slots.size >= capacity || slots.has(token))
       throw new Error("Controller submission unavailable");
+    if (realm !== request.realm) {
+      // A poll can reach the other document. Echo the requested realm without
+      // disclosing this boot or admitting any work into the completion queue.
+      if (request.operation === "instance.ping" && "discover" in request)
+        return JSON.stringify({
+          token,
+          requestId: request.requestId,
+          operation: request.operation,
+          realm: request.realm,
+          status: "unavailable",
+        } satisfies DiscoveryUnavailable);
+      throw new Error("Controller submission unavailable");
+    }
     const ticket = {
       token,
       requestId: request.requestId,
