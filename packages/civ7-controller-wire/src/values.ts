@@ -74,6 +74,65 @@ export const MapEligibilityEvidence = Type.Object(
   closed
 );
 export type MapEligibilityEvidence = Static<typeof MapEligibilityEvidence>;
+
+const seed = Type.Integer({ minimum: -2147483648, maximum: 2147483647 });
+const seeds = { mapSeed: seed, gameSeed: seed };
+export const StudioSetup = Type.Object(
+  {
+    ...seeds,
+    mapScript: Type.Literal("{mod-swooper-studio-run}/maps/studio-run.js"),
+    mapSize: Type.Literal("MAPSIZE_STANDARD"),
+    playerIds: Type.Tuple([
+      Type.Literal(0),
+      Type.Literal(1),
+      Type.Literal(2),
+      Type.Literal(3),
+      Type.Literal(4),
+      Type.Literal(5),
+    ]),
+  },
+  closed
+);
+export type StudioSetup = Static<typeof StudioSetup>;
+export const SetupEvidence = Type.Object(
+  {
+    ...seeds,
+    revision: Type.Integer(count),
+    mapScript: script,
+    mapSize: script,
+    human: Type.Boolean(),
+    step: Type.Union([Type.Literal("settings"), Type.Literal("human"), Type.Literal("ready")]),
+  },
+  closed
+);
+export type SetupEvidence = Static<typeof SetupEvidence>;
+export function setupStep(setup: StudioSetup, read: Omit<SetupEvidence, "step">) {
+  if (
+    read.mapScript !== setup.mapScript ||
+    read.mapSize !== setup.mapSize ||
+    read.mapSeed !== setup.mapSeed ||
+    read.gameSeed !== setup.gameSeed
+  )
+    return "settings";
+  return read.human ? "ready" : "human";
+}
+export const SetupChange = Type.Object({ setup: StudioSetup, expected: SetupEvidence }, closed);
+export const SetupReceipt = Type.Union([
+  Type.Object({ kind: Type.Literal("applied"), revision: Type.Integer(count) }, closed),
+  Type.Object(
+    {
+      kind: Type.Literal("partial"),
+      setupWrites: Type.Union([Type.Literal("possible"), Type.Literal("observed")]),
+    },
+    closed
+  ),
+]);
+export type SetupReceipt = Static<typeof SetupReceipt>;
+export const HostReceipt = Type.Union([
+  Type.Object({ kind: Type.Literal("returned"), accepted: Type.Boolean() }, closed),
+  Type.Object({ kind: Type.Literal("unknown") }, closed),
+]);
+export type HostReceipt = Static<typeof HostReceipt>;
 const player = Type.Integer({ ...count, description: "An explicitly selected player." });
 const reportedPlayer = Type.Integer({
   ...count,

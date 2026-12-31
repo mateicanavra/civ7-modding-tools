@@ -8,11 +8,43 @@ import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
+import { Effect } from "effect";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
 import { qualifyReplacedStart, qualifyStartDiscovery } from "./interrupted-start.js";
 import { qualifyLostStart } from "./lost-start.js";
+import { shellPeer } from "./shell-peer.js";
 import { verifyStatusTrace } from "./status-trace.js";
+
+async function qualifyLostSetup() {
+  const peer = await shellPeer();
+  const discovery = await Effect.runPromise(
+    peer.controller.instance.ping({ realm: "shell", requestId: randomUUID() })
+  );
+  assert(discovery.status === "matched" && discovery.value.kind === "shell");
+  const call: Parameters<typeof peer.inspect>[0] = {
+    target: discovery.target,
+    requestId: randomUUID(),
+    setup: {
+      mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+      mapSize: "MAPSIZE_STANDARD",
+      mapSeed: -456,
+      gameSeed: 789,
+      playerIds: [0, 1, 2, 3, 4, 5],
+    },
+  };
+  const expected = await peer.inspect(call);
+  assert(expected?.step === "settings");
+  peer.loseNextSetupReply();
+  assert.deepEqual(await peer.apply({ ...call, expected }), { setupWrites: "possible" });
+
+  // The next frame applied the settings. Reading them must not claim a slot or start a game.
+  const later = await peer.inspect({ ...call, requestId: randomUUID() });
+  assert(later?.step === "human" && later.revision > expected.revision);
+  assert.equal(later.mapSeed, call.setup.mapSeed);
+  assert.equal(later.gameSeed, call.setup.gameSeed);
+  assert.deepEqual(peer.counts(), { setupCalls: 4, hostCalls: 0 });
+}
 
 async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerPeer>>) {
   const config = {
@@ -265,6 +297,7 @@ async function qualify(root: string, peer: Awaited<ReturnType<typeof controllerP
 
 const root = await mkdtemp(join(tmpdir(), "civ7-daemon-controller-"));
 try {
+  await qualifyLostSetup();
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));
   await qualifyStartDiscovery(join(await realpath(root), "start-discovery"));

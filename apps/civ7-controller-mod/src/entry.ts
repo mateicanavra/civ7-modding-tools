@@ -43,6 +43,18 @@ export function createRealmEntry(current: ReadDocument) {
         return reply(evidence.boot, { kind: "observed", gameActive: evidence.gameActive });
       }
       const target = { expectedBoot: request.expectedBoot };
+      if (request.operation === "shell.setupInspect") {
+        const read = await client.shell.setupInspect({ ...target, ...request.input });
+        return reply(read.boot, { kind: "observed", evidence: read.evidence });
+      }
+      if (request.operation === "shell.setupApply") {
+        const send = await client.shell.setupApply({ ...target, requestId, ...request.input });
+        return reply(send.boot, send.receipt);
+      }
+      if (request.operation === "shell.hostStart") {
+        const send = await client.shell.hostStart({ ...target, requestId, ...request.input });
+        return reply(send.boot, send.receipt);
+      }
       if (request.operation === "shell.moduleStatus") {
         const read = await client.shell.moduleStatus({ ...target, query: request.input });
         return reply(read.boot, { kind: "observed", evidence: read.evidence });
