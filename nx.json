@@ -158,7 +158,8 @@
         },
         {
           "env": "NX_WORKSPACE_DATA_DIRECTORY"
-        }
+        },
+        { "fileset": "{workspaceRoot}/{projectRoot}/**/*" }
       ]
     }
   },
