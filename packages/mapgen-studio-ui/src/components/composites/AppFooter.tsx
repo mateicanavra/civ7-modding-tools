@@ -53,6 +53,8 @@ export interface AppFooterProps {
   onSeedChange: (seed: string) => void;
   /** Callback to start a generation run */
   onRun: () => void;
+  /** A setup field needs correction before preview or reroll. Keep draft editing available. */
+  previewBlocked?: boolean;
   /** Callback to reroll (new seed + run) */
   onReroll: () => void;
   /** Whether generation is currently running */
@@ -104,6 +106,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
   seed,
   onSeedChange,
   onRun,
+  previewBlocked = false,
   onReroll,
   isRunning,
   isRunInGameRunning,
@@ -195,7 +198,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
       {/* World/Map console — map authoring + studio iteration loop, centered. */}
 
       <div
-        className={`h-10 shrink-0 inline-flex items-center gap-3 px-3 rounded-lg border backdrop-blur-sm ${panelBg} ${panelBorder}`}
+        className={`h-10 shrink-0 inline-flex items-center gap-3 max-lg:gap-1.5 px-3 rounded-lg border backdrop-blur-sm ${panelBg} ${panelBorder}`}
       >
         {/* Console identity: the map/world zone, mirroring the Game bar. */}
         <div className="flex items-center gap-1.5">
@@ -318,7 +321,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
               variant="outline"
               size="icon"
               onClick={onReroll}
-              disabled={operationControlsDisabled}
+              disabled={operationControlsDisabled || previewBlocked}
               aria-label={busyTitle ?? "Re-roll: New seed and run"}
               title={busyTitle}
             >
@@ -352,7 +355,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
         {/* Run button — the one filled action; dirty emphasis is the slate accent */}
         <Button
           onClick={onRun}
-          disabled={operationControlsDisabled}
+          disabled={operationControlsDisabled || previewBlocked}
           aria-label={busyTitle ?? "Run current map generation"}
           title={busyTitle}
           className={`

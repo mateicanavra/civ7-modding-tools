@@ -45,6 +45,9 @@ export type AuthoringState = AuthoringData & {
   authoringRevision: number;
   setWorldSettings: (next: Updater<WorldSettings>) => void;
   setSeed: (next: Updater<string>) => void;
+  /** Incomplete field text pauses preview. Only the last valid seed belongs in persisted setup. */
+  invalidGameSeed: string | null;
+  editGameSeed: (text: string) => void;
   setGameSeed: (next: Updater<string>) => void;
   setSetupConfig: (next: Updater<Civ7StudioSetupConfig>) => void;
   /**
@@ -136,11 +139,19 @@ export const useAuthoringStore = create<AuthoringState>()(
             seed: resolve(next, state.seed),
             authoringRevision: state.authoringRevision + 1,
           })),
+        invalidGameSeed: null,
+        editGameSeed: (text) =>
+          set((state) => ({
+            ...(parseCiv7StudioSeed(text).ok
+              ? { gameSeed: text, invalidGameSeed: null }
+              : { invalidGameSeed: text }),
+            authoringRevision: state.authoringRevision + 1,
+          })),
         setGameSeed: (next) =>
           set((state) => {
             const gameSeed = resolve(next, state.gameSeed);
             return parseCiv7StudioSeed(gameSeed).ok
-              ? { gameSeed, authoringRevision: state.authoringRevision + 1 }
+              ? { gameSeed, invalidGameSeed: null, authoringRevision: state.authoringRevision + 1 }
               : state;
           }),
         setSetupConfig: (next) =>

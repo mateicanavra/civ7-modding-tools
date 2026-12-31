@@ -101,17 +101,19 @@ export function useBrowserRun({
   const autoRunPendingRef = useRef(false);
 
   const startBrowserRun = useCallback(() => {
-    setLocalError(null);
-
     // A queued callback can outlive its render. Read the revision and all inputs together.
     const {
       authoringRevision: revision,
       seed,
       gameSeed,
+      invalidGameSeed,
       worldSettings,
       setupConfig,
       canonicalConfig,
     } = useAuthoringStore.getState();
+    // Guard keyboard shortcuts and debounced runs as well as the visible controls.
+    if (invalidGameSeed !== null) return;
+    setLocalError(null);
     const seedPolicy = parseCiv7StudioSeed(seed);
     if (!seedPolicy.ok) {
       const message = formatCiv7StudioSeedError(seedPolicy);
@@ -252,6 +254,7 @@ export function useBrowserRun({
       toast("Finish the current Studio operation before rerolling.", { variant: "info" });
       return;
     }
+    if (useAuthoringStore.getState().invalidGameSeed !== null) return;
     setSeed(randomCiv7StudioSeed());
     startBrowserRun();
   }, [runInGameRunning, saveDeployRunning, setSeed, startBrowserRun, toast]);

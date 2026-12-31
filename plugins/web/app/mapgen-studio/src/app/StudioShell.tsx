@@ -63,7 +63,9 @@ export function StudioShell(props: StudioShellProps) {
   const setWorldSettings = useAuthoringStore((s) => s.setWorldSettings);
   const seed = useAuthoringStore((s) => s.seed);
   const setSeed = useAuthoringStore((s) => s.setSeed);
-  const gameSeed = useAuthoringStore((s) => s.gameSeed);
+  const gameSeed = useAuthoringStore((s) => s.invalidGameSeed ?? s.gameSeed);
+  const gameSeedInvalid = useAuthoringStore((s) => s.invalidGameSeed !== null);
+  const editGameSeed = useAuthoringStore((s) => s.editGameSeed);
   const setGameSeed = useAuthoringStore((s) => s.setGameSeed);
   const setupConfig = useAuthoringStore((s) => s.setupConfig);
   const setSetupConfig = useAuthoringStore((s) => s.setSetupConfig);
@@ -446,6 +448,13 @@ export function StudioShell(props: StudioShellProps) {
       onThemeCycle={cyclePreference}
       showGrid={showGrid}
       onShowGridChange={setShowGrid}
+      gameSeed={gameSeed}
+      onGameSeedChange={editGameSeed}
+      gameSeedError={
+        gameSeedInvalid
+          ? `Enter a whole number from ${CIV7_STUDIO_SEED_MIN} to ${CIV7_STUDIO_SEED_MAX} to preview.`
+          : undefined
+      }
       setup={headerSetupState}
       setupOptions={setupControlOptions}
       savedConfigModified={savedSetupConfigModified}
@@ -590,6 +599,7 @@ export function StudioShell(props: StudioShellProps) {
       onGlobalSettingsChange={setWorldSettings}
       seed={seed}
       onSeedChange={setSeed}
+      previewBlocked={gameSeedInvalid}
       onRun={triggerRun}
       onReroll={reroll}
       isRunning={browserRunning}

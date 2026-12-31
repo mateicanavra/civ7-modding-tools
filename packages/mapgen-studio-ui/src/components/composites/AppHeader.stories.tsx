@@ -54,7 +54,7 @@ function Bar({ children }: { children: ReactNode }) {
   return (
     <div
       className="relative bg-background"
-      style={{ width: 920, height: 72, borderRadius: 8, overflow: "hidden" }}
+      style={{ width: 920, height: 260, borderRadius: 8, overflow: "hidden" }}
     >
       {children}
     </div>
@@ -75,6 +75,8 @@ export const Default: Story = {
     onCivilizationChange: noop,
     onDifficultyChange: noop,
     onGameSpeedChange: noop,
+    gameSeed: "123",
+    onGameSeedChange: noop,
     savedConfigModified: false,
   },
   render: (args) => (
@@ -98,6 +100,8 @@ export const ModifiedConfig: Story = {
     onCivilizationChange: noop,
     onDifficultyChange: noop,
     onGameSpeedChange: noop,
+    gameSeed: "123",
+    onGameSeedChange: noop,
     savedConfigModified: true,
   },
   render: (args) => (
@@ -105,4 +109,14 @@ export const ModifiedConfig: Story = {
       <AppHeader {...args} />
     </Bar>
   ),
+};
+
+/** Incomplete signed input stays visible when the author reopens Game setup. */
+export const IncompleteGameSeed: Story = {
+  ...ModifiedConfig,
+  args: {
+    ...ModifiedConfig.args,
+    gameSeed: "-",
+    gameSeedError: "Enter a whole number from -2147483648 to 2147483647 to preview.",
+  },
 };

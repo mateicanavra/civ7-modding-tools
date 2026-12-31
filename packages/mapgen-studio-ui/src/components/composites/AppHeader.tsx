@@ -4,6 +4,7 @@ import { cn } from "../../lib/utils.js";
 import type { ThemePreference } from "../../types/index.js";
 import { Badge } from "../ui/badge.js";
 import { Button } from "../ui/button.js";
+import { Input } from "../ui/input.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
 import { AppBrand } from "./AppBrand.js";
 import { OptionSelect } from "./OptionSelect.js";
@@ -63,6 +64,9 @@ export interface AppHeaderProps {
   /** The app container owns the game+player difficulty double-write. */
   onDifficultyChange: (value: string) => void;
   onGameSpeedChange: (value: string) => void;
+  gameSeed: string;
+  onGameSeedChange: (text: string) => void;
+  gameSeedError?: string;
   onHeaderHeightChange?: (height: number) => void;
   /**
    * The live-game command cluster (Pass-5 zoning v2: top = Game, bottom =
@@ -97,6 +101,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onCivilizationChange,
   onDifficultyChange,
   onGameSpeedChange,
+  gameSeed,
+  onGameSeedChange,
+  gameSeedError,
   onHeaderHeightChange,
   gameConsole,
   className,
@@ -105,6 +112,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   // Instance-scoped id: docs pages and design compositions mount multiple
   // headers — a hardcoded id would cross-wire aria-controls between them.
   const setupPanelId = React.useId();
+  const gameSeedId = React.useId();
+  const gameSeedErrorId = React.useId();
   const [setupOpen, setSetupOpen] = React.useState(false);
   // Token-driven chrome; theme follows the single `.dark` class. The header
   // docks float over the deck.gl map, so they ride the `popover` tier.
@@ -215,6 +224,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   aria-expanded={setupOpen}
                   aria-controls={setupPanelId}
                   aria-label="Game setup"
+                  aria-describedby={gameSeedError && !setupOpen ? gameSeedErrorId : undefined}
                   title="Game setup"
                   onClick={() => setSetupOpen((open) => !open)}
                   className={`shrink-0 ${setupOpen ? "ring-1 ring-ring border-primary text-primary" : ""}`}
@@ -239,6 +249,28 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             id={setupPanelId}
             className={`flex min-h-10 max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 px-3 py-1.5 rounded-lg border backdrop-blur-sm ${panelBg} ${panelBorder}`}
           >
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor={gameSeedId}
+                className={`text-label font-medium uppercase tracking-wider shrink-0 ${textMuted}`}
+              >
+                Game seed
+              </label>
+              <Input
+                id={gameSeedId}
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                className="w-28 font-mono aria-invalid:border-destructive"
+                value={gameSeed}
+                onChange={(event) => onGameSeedChange(event.target.value)}
+                aria-invalid={Boolean(gameSeedError)}
+                aria-describedby={gameSeedError ? gameSeedErrorId : undefined}
+              />
+            </div>
+
+            <div className={`w-px h-5 shrink-0 ${dividerColor}`} />
+
             <div className="flex items-center gap-2">
               <span
                 className={`text-label font-medium uppercase tracking-wider shrink-0 ${textMuted}`}
@@ -305,6 +337,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               />
             </div>
           </div>
+        ) : null}
+        {gameSeedError ? (
+          <p
+            id={gameSeedErrorId}
+            role="alert"
+            className="max-w-full rounded-lg border border-border bg-popover px-3 py-1.5 text-data text-popover-foreground"
+          >
+            {setupOpen ? gameSeedError : "Fix the game seed in Game setup to preview."}
+          </p>
         ) : null}
       </div>
 
