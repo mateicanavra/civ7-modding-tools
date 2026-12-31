@@ -181,7 +181,11 @@ The epoch identifies the connection, not the game, realm or boot.
 
 ### Map Run Operation
 
-- **Success sequence:** accepted request -> canonical config -> exact generated
+A [local Start](habitat-architecture.md#run-in-game-delivery) can settle
+with an unknown Host result. Preserve the receipt while the author edits
+the next draft. A fresh turn supports inspection only.
+
+- **Verified success sequence.** Accepted request -> canonical config -> exact generated
   artifact -> checked installation -> unique selected script -> one accepted
   start -> its generation and first live load verified together -> terminal outcome.
   A later game does not inherit that result. Neither installation alone nor

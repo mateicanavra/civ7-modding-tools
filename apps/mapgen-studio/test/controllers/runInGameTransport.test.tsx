@@ -21,6 +21,7 @@ const request = vi.hoisted(() => {
 
 import { DraftGameConsole } from "@/app/DraftGameConsole";
 import { type RunLaunchArgs, useRunInGameLaunch } from "@/app/hooks/useRunInGameLaunch";
+import { useStudioEvents } from "@/app/hooks/useStudioEvents";
 import {
   getRecipeDefaultCanonicalConfig,
   isPlainObject,
@@ -43,6 +44,7 @@ afterAll(() => vi.unstubAllGlobals());
 function editor() {
   return {
     origin: { serverInstanceId: "original", serverStartedAt: "first" },
+    studioStart: true,
     seed: "123",
     gameSeed: "-456",
     worldSettings: { ...DEFAULT_WORLD_SETTINGS },
@@ -96,6 +98,93 @@ const review = (
     />
   </TooltipProvider>
 );
+
+it("offers Start only on a matched selected hello and clears it on loss or replacement", async () => {
+  const origin = { serverInstanceId: "studio", serverStartedAt: "first" };
+  const hello = { type: "hello", ...origin, observedAt: "now" };
+  const current = {
+    ...origin,
+    ok: true,
+    observedAt: "now",
+    runInGame: { active: null, recent: [] },
+    saveDeploy: { active: null, recent: [] },
+  };
+  let stream!: ReadableStreamDefaultController<Uint8Array>;
+  const emit = (event: object) =>
+    stream.enqueue(
+      new TextEncoder().encode("event: message\ndata: " + JSON.stringify({ json: event }) + "\n\n")
+    );
+  request.mockResolvedValueOnce(
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          stream = controller;
+        },
+      }),
+      { headers: { "content-type": "text/event-stream" } }
+    )
+  );
+  const args = {
+    enabled: true,
+    setRunInGameOperation: vi.fn(),
+    setSaveDeployOperation: vi.fn(),
+    markRunInGameToastHandled: vi.fn(),
+    setLocalError: vi.fn(),
+    clearLocalError: vi.fn(),
+    onInstallationContext: vi.fn(),
+  };
+  const { result, unmount } = renderHook(() => useStudioEvents(args));
+  const release = holdReply();
+  emit({ ...hello, studioStart: true });
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(result.current).toBe(false);
+  release(Response.json({ json: current }));
+  await waitFor(() => expect(result.current).toBe(true));
+  expect(args.onInstallationContext).toHaveBeenLastCalledWith(origin);
+  const refresh = holdReply();
+  emit({ type: "operation", observedAt: "now" });
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
+  expect(args.onInstallationContext).toHaveBeenLastCalledWith(null);
+  expect(result.current).toBe(true);
+  refresh(Response.json({ json: current }));
+  await waitFor(() => expect(args.onInstallationContext).toHaveBeenLastCalledWith(origin));
+  const replacement = { ...origin, serverStartedAt: "later" };
+  request.mockResolvedValueOnce(Response.json({ json: { ...current, ...replacement } }));
+  emit({ ...hello, ...replacement });
+  await waitFor(() => expect(args.onInstallationContext).toHaveBeenLastCalledWith(replacement));
+  expect(result.current).toBe(false);
+  request.mockResolvedValueOnce(Response.json({ json: current }));
+  emit({ ...hello, studioStart: true });
+  await waitFor(() => expect(result.current).toBe(true));
+  request.mockResolvedValueOnce(Response.json({ json: current }));
+  emit({ ...hello, ...replacement, studioStart: true });
+  await waitFor(() => expect(args.setLocalError).toHaveBeenCalled());
+  expect(result.current).toBe(false);
+  unmount();
+});
+
+it("retains exact Check and edited inputs after the authoring daemon is replaced", async () => {
+  const props = editor();
+  const view = render(review(props));
+  const start = "Start a new game with this draft";
+  request.mockRejectedValueOnce(new Error("lost"));
+  fireEvent.click(screen.getByRole("button", { name: start }));
+  await screen.findByText(/Run in Game status unknown/);
+  const original = await sent(0, "start");
+  expect(original.origin).toEqual(props.origin);
+  const updated = { ...props, studioStart: false, gameSeed: "789", authoringRevision: 3 };
+  view.rerender(review({ ...updated, origin: null }));
+  expect(screen.queryByText(start)).toBeNull();
+  view.rerender(review({ ...updated, origin: { ...props.origin, serverInstanceId: "ordinary" } }));
+  expect(screen.getByText("Draft Start is off on this daemon.")).toBeTruthy();
+  request.mockResolvedValueOnce(Response.json({ json: hostUnknown(original.requestId) }));
+  fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
+  await screen.findByText(/The game may have started/);
+  expect(await sent(1, "status")).toEqual(original);
+  expect(screen.getByLabelText("Current draft").textContent).toContain("Game seed 789");
+  expect(screen.queryByText(start)).toBeNull();
+  expect(request).toHaveBeenCalledTimes(2);
+});
 
 it("submits a restored Strategic draft unchanged while still refusing setup overrides", async () => {
   const props = editor();

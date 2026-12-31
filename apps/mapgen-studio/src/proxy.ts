@@ -4,8 +4,9 @@ import type { Connect, Plugin, ProxyOptions } from "vite";
 
 const rpcRoute = "^/rpc(?:/|\\?|$)";
 
-function withProxy(html: string): string {
-  return html.replace("</head>", '<meta name="civ7-studio-rpc" content="/rpc"></head>');
+function withProxy(html: string, authoring = false): string {
+  const marker = authoring ? " data-authoring" : "";
+  return html.replace("</head>", `<meta name="civ7-studio-rpc" content="/rpc"${marker}></head>`);
 }
 
 /** Advertise the installed host route, independent of daemon health. The build stays portable. */
@@ -14,12 +15,18 @@ export function studioHost(proxy: ProxyOptions): Plugin {
     name: "studio:local-api",
     apply: "serve",
     config: () => ({ server: { proxy: { [rpcRoute]: proxy } } }),
-    transformIndexHtml: withProxy,
+    transformIndexHtml: (html) => withProxy(html),
     configurePreviewServer(server) {
       // Vite preview inherits server.proxy but skips transformIndexHtml. Cover
       // direct index requests before static files and rewritten URLs after fallback.
-      const { root, build } = server.config;
-      const html = withProxy(readFileSync(resolve(root, build.outDir, "index.html"), "utf8"));
+      const { root, build, mode, preview } = server.config;
+      const authoring = mode === "authoring";
+      if (authoring && (preview.host !== "127.0.0.1" || preview.cors !== false))
+        throw new Error("Studio authoring requires a loopback preview with CORS disabled.");
+      const html = withProxy(
+        readFileSync(resolve(root, build.outDir, "index.html"), "utf8"),
+        authoring
+      );
       const serveIndex: Connect.NextHandleFunction = (req, res, next) => {
         const path = req.url?.split("?")[0];
         if (

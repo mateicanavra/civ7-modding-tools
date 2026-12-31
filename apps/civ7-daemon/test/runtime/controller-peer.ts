@@ -8,6 +8,12 @@ type StartReplyHook = () => Promise<void | "withhold">;
 
 /** Only the App UI globals and the other end of the Tuner socket are synthetic. */
 export async function controllerPeer() {
+  const { answer, onDiscovery, ...game } = await gameDocument(41);
+  return { ...(await appUiPeer(answer, onDiscovery)), ...game };
+}
+
+/** A Studio session can replace the shell with this document on the same socket. */
+export async function gameDocument(turn: number) {
   const code = await readFile(
     new URL("../../../civ7-controller-mod/dist/mod/ui/game.js", import.meta.url),
     "utf8"
@@ -48,7 +54,7 @@ export async function controllerPeer() {
       }
     },
   };
-  const game = { turn: 41 };
+  const game = { turn };
   let gameActive = true;
   async function boot() {
     const context = createContext({
@@ -170,13 +176,13 @@ export async function controllerPeer() {
     }
     return raw;
   }
-  const socket = await appUiPeer(answer, async () => {
-    const check = beforeDiscoveryReply;
-    beforeDiscoveryReply = undefined;
-    if (check) await check();
-  });
   return {
-    ...socket,
+    answer,
+    async onDiscovery() {
+      const check = beforeDiscoveryReply;
+      beforeDiscoveryReply = undefined;
+      if (check) await check();
+    },
     operations,
     ticketBoots,
     heldStartWrites,

@@ -18,6 +18,8 @@ import { observations } from "./observations.js";
 export async function composeDaemon(config: DaemonConfig, studioStart?: typeof createStudioStart) {
   const repoRoot = await realpath(config.repoRoot);
   const mods = selectInstallation(config.modsDirectory);
+  if (studioStart && !mods)
+    throw new Error("--studio requires CIV7_MODS_DIR to point to an accessible Mods directory.");
   const workspaceRoot = join(repoRoot, ".mapgen-studio", "run-in-game");
   await assertNoPriorOperations(workspaceRoot);
   const shutdown = new AbortController();
@@ -41,7 +43,12 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
     if (!controller) throw new Error("The managed Controller binding is not ready.");
     return controller;
   }
-  const watch = observations(identity, managedController, shutdown.signal);
+  const observation = studioStart?.(managedController) ?? null;
+  const watch = observations(
+    observation ? { ...identity, studioStart: true } : identity,
+    managedController,
+    shutdown.signal
+  );
   let drain: (() => Promise<void>) | undefined;
   const operations = makeCiv7Operations(play, {
     identity,
@@ -60,8 +67,7 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
       })
     ),
     records: createOperationRecords(join(config.coordinationRoot, "operations")),
-    // Only the isolated Desktop trial supplies a Start adapter.
-    observation: studioStart?.(managedController) ?? null,
+    observation,
     async playContext(caller) {
       if (caller !== actor) return null;
       const observed = await watch.observePlayer();

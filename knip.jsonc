@@ -73,7 +73,6 @@
         "test/**/*.type-test.{js,jsx,ts,tsx,mjs,mts,cjs,cts}",
         "test/acceptance/river-fixture.ts",
         "test/acceptance/studio-run.ts",
-        "test/acceptance/DraftEditor.tsx",
         "test/acceptance/studio-save.ts"
       ]
     },

@@ -2,7 +2,7 @@ import { isBuiltin } from "node:module";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, normalizePath, type Plugin } from "vite";
+import { type ConfigEnv, defineConfig, normalizePath, type Plugin } from "vite";
 
 import { editorModule } from "../web.js";
 import { studioHost, studioProxy } from "./proxy.js";
@@ -77,17 +77,19 @@ function browserBoundary(target: "editor" | "preview"): Plugin {
   };
 }
 
+function localHost({ command, mode, isPreview }: ConfigEnv) {
+  if (command !== "serve") return false;
+  const token = process.env.CIV7_LOCAL_API_TOKEN;
+  if (isPreview && mode === "authoring" && !/^[!-~]+$/.test(token ?? ""))
+    throw new Error("Studio authoring requires CIV7_LOCAL_API_TOKEN on the host.");
+  return token !== undefined && studioHost(studioProxy(process.env));
+}
+
 /** Load the editor selected by the application and enforce separate editor and worker imports. */
-export default defineConfig(async ({ command }) => ({
+export default defineConfig(async (env) => ({
+  preview: { host: "127.0.0.1", cors: false, strictPort: true },
   root: fileURLToPath(new URL(".", import.meta.url)),
-  plugins: [
-    browserBoundary("editor"),
-    react(),
-    tailwindcss(),
-    command === "serve" &&
-      process.env.CIV7_LOCAL_API_TOKEN !== undefined &&
-      studioHost(studioProxy(process.env)),
-  ],
+  plugins: [browserBoundary("editor"), react(), tailwindcss(), localHost(env)],
   // The first Run starts a separate module graph. Scan it alongside the editor
   // so late dependency optimization cannot reload the page mid-preview.
   optimizeDeps: {
@@ -109,7 +111,7 @@ export default defineConfig(async ({ command }) => ({
           new URL("../../../plugins/web/app/mapgen-studio/src", import.meta.url)
         ),
       },
-      ...(command === "serve"
+      ...(env.command === "serve"
         ? [
             {
               find: "@civ7/mapgen-viz",

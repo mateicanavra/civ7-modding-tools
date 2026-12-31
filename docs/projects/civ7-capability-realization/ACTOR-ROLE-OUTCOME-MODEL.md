@@ -194,23 +194,28 @@ This scene is intentionally separate from ordinary control and Play.
 
 ### Scene 7: Run A Map In Civ7
 
-Run in Game is unavailable. Civ 7 Operations refuses the request before
-any write. Studio can still show history and diagnostics. In the
-[target workflow](habitat-architecture.md#run-in-game-delivery) the author
-can return to editing while the world remains unconfirmed. The
-[verified success path](OUTCOME-MODEL.md#map-run-operation) requires every step.
+In a [local authoring session](habitat-architecture.md#run-in-game-delivery)
+the author can try an unsaved draft from Civ's shell. The ordinary
+editor offers no Start and the default daemon refuses before writing.
 
 ```text
 map playtester
-  -> Studio submits the draft through the daemon's Civ 7 Local API
+  -> preview A and choose Start in Studio
+  -> Studio submits A and both seeds through the daemon's Civ 7 Local API
   -> Civ 7 Operations authorizes the request and reserves the target
+  -> Controller checks the selected shell, registration and roster
   -> daemon rereads the request manifest and obtains the temporary file plan
   -> daemon stages, installs and verifies the draft beside the stable mod
-  -> Controller reports the selected script and raw matching row count
-  -> Operations verifies one matching row for the installed script
-  -> one accepted start, its generation and its first live load verified together
-  -> Civ 7 Operations records the outcome
+  -> Controller checks the unique map choice and reads back applied setup
+  -> attempt Start once on that shell
+  -> Civ 7 Operations records dispatch evidence, including any uncertainty
+  -> inspect the turn and edit B in the same tab
+  -> after A settles, return to setup and explicitly Start B
 ```
+
+[Verified completion](OUTCOME-MODEL.md#map-run-operation) requires a link
+from the accepted Start to its generation and first load. The author can
+keep editing while that link is missing.
 
 After reconnecting, Studio can adopt the same operation record. A completed
 Run remains history when the game changes. A missing reply after possible

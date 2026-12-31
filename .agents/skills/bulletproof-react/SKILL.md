@@ -21,8 +21,10 @@ guide below. The upstream example is not the Studio architecture.
 
 ## Trace the implementation
 
-- Compose at `apps/mapgen-studio/src/app`. Put workflow state beside its
-  feature. Keep reusable props, rendering and stories in
+- Start at `plugins/web/app/mapgen-studio/src/App.tsx`. Paths below are
+  relative to the web plugin. Put workflow state beside its feature in
+  `src/app` or `src/features`. The host in `apps/mapgen-studio` selects
+  and serves the plugin. Keep reusable props, rendering and stories in
   `packages/mapgen-studio-ui`. Never import app state into that package.
 - Distinguish an unsaved edit from a server snapshot. A late Save receipt
   updates the saved baseline for its own request, not a newer draft.

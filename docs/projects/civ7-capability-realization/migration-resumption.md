@@ -15,21 +15,20 @@ establish different facts. Neither identifies the world currently on screen.
 
 ## Integration order
 
-Use the [steward directory](../../process/STEWARDS.md)
-and send the affected owners only changes since this checkpoint.
-Confirm the assignment with each owner. Read **Civ-7-Migration-Restart.md**
-in the private Civ director folder and check the refs,
-dirty files and independent approval **before** any install or sync.
-If they differ, reconcile the differences with the owner first. Never
-regenerate an approval from the candidate. Do not substitute a temporary
-owner for a paused steward.
+Start with the [local Studio session](#local-studio-session). The
+[owners](../../process/STEWARDS.md) can qualify first installation,
+seed behavior, player commands and platform updates independently.
+For inspection after Restart, qualify [one manual map summary](habitat-migration-design.md#manual-map-summary)
+through CLI, Play and Controller. The next Studio action is to read both
+seeds on demand through the Local API while still in the game. Compare
+them with the draft before returning to the menu. [Restart can change the
+game seed](habitat-architecture.md#live-game-demand) even when the draft
+keeps its embedded map seed.
 
-**Accepted on main.** Check the remote tip and `gt log short --stack`
-before starting. Take the matched Habitat CLI and SDK from the
+Use the matched Habitat CLI and SDK from the
 [checked-out manifests and lockfile](habitat-migration-design.md#workspace--platform-and-testing-design).
-The older builds below are comparisons. Keep the original 52 commits
-behind [offline authoring](workspace-qualification.md#offline-map-authoring-on-main)
-as review evidence.
+Keep policy expectations independent of the candidate. The older builds
+below are [offline authoring evidence](workspace-qualification.md#offline-map-authoring-on-main).
 
 | Author or operator question | Supported answer |
 | --- | --- |
@@ -41,43 +40,45 @@ as review evidence.
 | Which caller can use autoplay? | [Play gives Operations the autoplay methods](habitat-migration-design.md#service-and-caller-contracts) and the CLI a separate read client. Operations authorizes each request and owns the shared writer. The [Start fixture](#6r-limit-managed-play-callers) distinguishes shutdown from a lost response. |
 | Did faster checks drop coverage? | [MapGen checks](workspace-qualification.md#mapgen-source-checks) still require matching subjects and finding ranges. [#2412](https://github.com/mateicanavra/civ7-modding-tools/pull/2412) checked both test import families against 434 files and retained all 87 fixture ranges. One matcher's timing cannot predict total CI time. |
 
-**Try, inspect and revise.** In the [private trial](native-execution.md#two-drafts-in-one-civ-process),
-the author returned to Civ's main menu and chose Start in Studio for
-the revised draft. One registered companion served both drafts in the
-same Civ process. Ordinary Save & Deploy installs a named catalog map.
-A temporary Start leaves that catalog alone.
+### Local Studio session
 
-Replay the [isolated workflow](habitat-architecture.md#run-in-game-delivery)
-with `nx run mapgen-studio:test:run`. The desktop test supplies the Start
-adapter, disposable installation and simulated peer on loopback.
+**Local authoring only.** Use `nx run mapgen-studio:author` to select the
+[built editor and daemon](../../../apps/mapgen-studio/README.md#local-draft-session) together.
+Preview A. With Civ at the main menu, choose **Start** in Studio.
+Use **Connect to live game** to inspect the turn. Edit B in the same tab.
+Once A settles, return to the main menu in Civ and choose **Start** in
+Studio for B. Each attempt captures its own draft and both seeds.
+Neither requires Save or changes the named catalog.
 
-| Integrated outcome | Owners | What the offline check covers |
-| --- | --- | --- |
-| Stage the Studio map | Mod Authoring and Delivery | The [optional companion](../../system/mods/swooper-maps/architecture.md) requires the selected catalog. Repeating installation cannot replace a draft. |
-| Apply the requested setup | Live Control and Game Knowledge | The emitted shell checks six ordered slots and both seeds before one host call. Changed targets, roster drift and missing setup replies stop dispatch. |
-| Carry an unsaved edit into the game script | MapGen, Studio and Testing Design | The [desktop check](../../../apps/mapgen-studio/README.md#verify-the-browser-experience) changes the mantle mesh from eight to nine plates. The worker produces 16 then 18 sites. The script must contain the requested recipe and the expected program, not just the new header. |
-| Try, inspect and revise | Operations, Studio and Testing Design | A loses its host reply. B first reports work in progress, then acknowledges Start without claiming a loaded map. After another edit and reload, checking both requests preserves the edit and starts no game. |
+- **First use.** Delivery and Mod Authoring cover [installation](../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods).
+  Preserve an existing named catalog. Enable the matching catalog,
+  [optional Studio map](../../system/mods/swooper-maps/architecture.md#install-the-optional-studio-map)
+  and Controller. Initial discovery may require reopening Civ. Reuse the
+  registered script path for subsequent drafts and check eligibility each time.
+- **Selection.** Studio and Map Operations pair the [local preview and daemon](habitat-architecture.md#run-in-game-delivery).
+  Static, ordinary and partially selected sessions offer no Start.
+  Keep setup sync off. Operations authorizes each attempt.
+- **Acceptance.** Studio and Testing Design exercise both built entry points
+  with disposable roots and a simulated game. Check the [actual draft program](habitat-migration-design.md#what-a-run-can-report),
+  one dispatch per eligible Start and unchanged catalog bytes. Preserve
+  later edits across a lost reply, reconnect and **Check original attempt**.
+  Test default refusal before writes and loss of selection with a request
+  outstanding.
 
-In the [desktop rehearsal](habitat-architecture.md#live-game-demand),
-editing during turn 41 and returning to setup preserved the edit and the
-earlier receipt. The watcher polled between inspection and the first
-setup write. With the emitted Controller's refusal delivered, each draft
-reached the simulated host once. Dropping that reply by closing the socket
-withheld the second Start before any setup write. Reload and History
-replayed neither request. This checks the loopback path, not a live load.
+A missing browser reply calls for **Check** on that exact attempt. Once the
+receipt settles with an unknown Host result, keep it in **History and
+diagnostics**. A fresh turn takes precedence with **Map unverified**.
+Restore the warning when the turn goes stale. Checking never repeats Start.
 
-**Returning to Studio.** The [isolated editor](../../../apps/mapgen-studio/README.md#verify-the-browser-experience)
-shows the current turn and **Map unverified**. A missing browser reply
-still needs **Check original attempt**. Once this tab has a settled
-receipt with an unknown Host result, the author can inspect it in
-**History and diagnostics** while editing and previewing. If the turn
-goes stale, the warning returns. Checking never repeats Start.
+The [desktop check](../../../apps/mapgen-studio/README.md#verify-the-browser-experience)
+uses the built editor and daemon with simulated game bindings. Verify two
+distinct installed programs, then replace the daemon with an ordinary one.
+Both original requests must remain readable without offering another Start.
+The [earlier live trial](native-execution.md#two-drafts-in-one-civ-process)
+reused one registration in a running Civ process. It predates the paired
+launcher. Neither check [identifies the current world](native-execution.md#which-launch-produced-this-map).
 
-**Next decision.** Review what a local author needs to use this path
-outside the test editor. Keep first-time registration separate from
-replacing a draft. A [rejected reply](../../system/cli/OPERATIONS.md#trace-a-local-api-read)
-can explain a communication failure, not which game is open. Keep
-production activation separate from qualification.
+### Earlier comparisons
 
 The two flattened comparison commits are not the delivery history.
 `5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.
@@ -164,8 +165,9 @@ flowchart LR
   Checkout --> Inputs["Verify pinned resources and game declarations"]
   Scope --> Review["Check and deliver the offline workflow"]
   Inputs --> Review
-  T --> G["Prove Run in Game with approval"]
-  J --> G
+  T --> Trial["Attempt one Start from the shell"]
+  J --> G["Verify the first load for that attempt"]
+  Trial --> G
   classDef control fill:#244e83,color:#fff,stroke:#82bafa
   classDef proof fill:#19583f,color:#fff,stroke:#83bfa8
   classDef live fill:#805311,color:#fff,stroke:#eeb85e
@@ -176,7 +178,7 @@ flowchart LR
   class Protect proof
   class Pair,Local,Checkout,Reinstall,Water,Grids,Dump,Pins,Import,Views,HostMode,Diagram,Restore proof
   class Scope,Inputs,Review,Pending control
-  class T,J,G live
+  class T,Trial,J,G live
 ```
 
 **Pace by dependencies and accepted outcomes, not estimated human hours.**
@@ -216,13 +218,13 @@ integrated results. Use Linear for changing status.
 | Verified locally | At `632c6341b`, [build and policy](workspace-qualification.md#integrated-build-at-632c6341b), [two offline readers](workspace-qualification.md#offline-readers-at-632c6341b), [one shared Save](workspace-qualification.md#one-shared-save-at-632c6341b) and the [Controller fixture](workspace-qualification.md#controller-and-local-api-fixtures-at-632c6341b) passed. | Use [the staged comparison](workspace-qualification.md#package-resolution-and-staging) for the new scripts. Do not repeat the successful Save to settle a lost reply. |
 | Verified in Civ VII | At `72fa6fe58` both installed Controller realms answered, the CLI [read a grid](workspace-qualification.md#river-trial-in-the-installed-game) and Studio [read status](workspace-qualification.md#one-live-studio-read-at-72fa6fe58). | Keep these read checks separate from the identity of a launch. No gameplay mutation is implied. |
 | Verified in isolation | At `b8e0e64b2` [the real catalog build and temporary installation](workspace-qualification.md#catalog-and-temporary-map-installation) ran the same map program on different inputs. | Neither a second producer nor a matching file establishes that the game loaded it. |
-| Verified on controlled inputs | At `16c3a4157` [Run recovery and refusal](workspace-qualification.md#run-receipts-and-offline-replay) distinguish matching generation from a confirmed load. | A recovered Save cannot prove Run. A managed start remains unavailable. |
+| Verified on controlled inputs | At `16c3a4157` [Run recovery and refusal](workspace-qualification.md#run-receipts-and-offline-replay) distinguish matching generation from a confirmed load. | A recovered Save cannot prove Run. That build had no managed Start. |
 | Verified locally | At `94014b9d6` [the six shared packages](workspace-qualification.md#shared-map-tooling) resolve with one Core. CLI, Studio and the two emitted map programs passed their comparisons. | The renderer still depends on Swooper's authored content. Matching offline bytes do not establish engine fidelity. |
 | Verified in the built editor | At `a954cbf13`, Studio [reopened the earlier map](workspace-qualification.md#reopening-a-project-map) from the project with a fresh daemon, without Import, history or Mods. | The direct trial below supersedes the supplied staging step. |
 | Verified on isolated sources | At `39d3bccca`, Studio [installed directly](workspace-qualification.md#direct-catalog-installation), picked up a sibling edit and reopened Earthlike. CLI and worker meshes matched. | [Intervening Save](workspace-qualification.md#intervening-saves): a second editor silently replaced newer work. |
 | Verified with two editors | At `873716dd0`, a [stale Save](workspace-qualification.md#two-editors-one-map) left 29 intact. The author saved 30 separately. | This protects the starting document. It does not attribute an installed map to a game. |
 | Verified in isolation | At `6d3bd1138`, Studio [checked the full catalog](#6w-check-a-saved-installation) for a saved project copy without writing. | Check again after a replacement. The observation applies only to the displayed time. |
-| Verified in isolation | [Attempt Start once](#6b-bind-the-launch-to-the-first-load) through the compiled Controller and report its reply. The next explicit game can use the latest revision. | Game bindings are simulated. Keep Run unavailable. A matching seed, boot or CLI receipt alone cannot verify completion. |
+| Verified in isolation | [Attempt Start once](#6b-bind-the-launch-to-the-first-load) through the compiled Controller and report its reply. The next explicit game can use the latest revision. | Game bindings are simulated. A matching seed, boot or CLI receipt alone cannot verify completion. |
 | Verified in Civ VII | [Two private Studio Starts](native-execution.md#two-drafts-in-one-civ-process) reached turn one with different drafts and seeds in one Civ process. | Both Host replies remained unknown. Generation and an observed turn do not identify the current world. |
 | Unresolved | Native Explore, ordinary turn completion and the selection of player-only commands. | Defer those decisions. No UI fallback, forced turn or unobserved retry. |
 
@@ -588,7 +590,7 @@ as the reason to check both the source and the installation.
 pair and command list. Testing Design repeated the two-editor conflict
 and recovery. CLI read both saved files. The [combined build](workspace-qualification.md#habitat-0390-on-the-author-workflow)
 passed the hook, independent uncached CI, shared workflow and browser.
-Run remains unavailable.
+That build kept Run unavailable.
 
 ### 6i. Review the offline workflow against main
 
@@ -685,10 +687,11 @@ which version a Save can replace.
 
 ### 6r. Limit managed Play callers
 
-The [two managed Play clients](habitat-migration-design.md#service-and-caller-contracts)
-give the CLI eight reads and Operations five autoplay methods. Neither
-can request a turn. The [earlier selection tests](workspace-qualification.md#managed-play-callers)
-remain a comparison.
+The [earlier selection tests](workspace-qualification.md#managed-play-callers)
+covered eight CLI reads. The [map summary](habitat-migration-design.md#manual-map-summary)
+adds a ninth read to the [Play reader](../../../services/civ7-play/src/client.ts).
+Operations keeps the separate five-method autoplay client. Neither
+client can request a turn.
 
 The [offline fixture](../../../apps/civ7-daemon/test/runtime/interrupted-start.ts)
 in [#2414](https://github.com/mateicanavra/civ7-modding-tools/pull/2414)
@@ -781,7 +784,9 @@ Qualify the relevant native operation before relying on it. For end-turn,
 keep the existing read and refusal of unsupported `--send` distinct from
 proof of ordinary completion. Partial settings or a lost reply never
 authorize a retry.
-Choose one player outcome from the [caller inventory](habitat-migration-design.md#cli-comparison).
+Use the [CLI operating guide](../../system/cli/OPERATIONS.md) for current
+commands. Check active topic discovery separately from replay of the
+[historical inventory](habitat-migration-design.md#cli-comparison).
 At the offline merge, 47 of 96 legacy commands were selected, 48 were gaps and
 `game:exec` was retired. Selection is not parity. Decide whether to retain,
 combine, retire or defer the outcome with evidence. For retained behavior,
@@ -794,24 +799,17 @@ and the caller proof in every case. Repeat only for the next justified outcome.
 
 ### Separate authorization: live and release
 
-These are downstream decisions, **not permissions inherited from a restart**.
-For a new approved trial, verify the real loader and typed response first.
-Then test [which launch produced the map](native-execution.md#which-launch-produced-this-map).
-Keep evidence of generation separate from evidence of the current load.
-Diagnostic traces can explain a failure, never authorize a transition.
+Integrating a local session authorizes no live trial or release. For a
+separately authorized trial, Live Control and Game Knowledge check the
+installed Controller, intended boot and typed response. Diagnostic traces
+can explain a failure. They cannot authorize a transition.
 
-- **Live Control and Game Knowledge:** after 6, integrated verification and explicit live approval,
-  qualify the installed Controller in both realms and prove a typed call
-  on the intended boot. Simulation cannot close this goal.
-- **Map Operations:** after 5 and live qualification, establish launch
-  attribution. An unrelated same-seed reload must fail the comparison.
-  Keep Run unavailable. Require this link for verified completion and
-  explicit authorization for any deployment or live test.
-- **Director and Delivery:** after map workflow acceptance and the
-  applicable live gates, reconcile the coupled stack with main.
-  Verify the final tree, preserve original-to-survivor accounting, and
-  obtain release clearance before promotion. Never publish intermediate
-  broken revisions. Retire only proven superseded branches and worktrees.
+Map Operations requires [launch attribution](native-execution.md#which-launch-produced-this-map)
+to verify completion. An unrelated same-seed reload must fail the comparison.
+That proof can follow delivery of a guarded Start attempt.
+
+Director and Delivery verify the final tree and original-to-survivor
+accounting. Obtain separate release clearance before promotion.
 
 ## Original paused objective
 

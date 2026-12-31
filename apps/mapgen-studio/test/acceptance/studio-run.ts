@@ -1,17 +1,15 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { buffer } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { localBrowser, type Page, Stagehand } from "@browserbasehq/stagehand";
 import { STANDARD_RECIPE_CONFIG } from "@swooper/swooper-physics/standard/artifacts";
-import { createServer } from "vite";
+import { preview } from "vite";
 import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
 import type { RunAttempt } from "@/features/runInGame/session";
 import type { RunInGameOperationStatus } from "@/features/runInGame/status";
-import type { StudioLiveGameEvent } from "@/lib/orpc";
 import { studioHost, studioProxy } from "../../src/proxy.ts";
 
 type Scenario = "accepted" | "roster-drift" | "unready" | "spare-capacity";
@@ -27,6 +25,7 @@ type Host = {
   origin: string;
   token: string;
   advance(): Promise<void>;
+  transition(phase: "turn" | "leave" | "ordinary"): Promise<void>;
   arm(scenario: Scenario | "lost-host", small?: boolean): Promise<void>;
   checkInstalled(attempt: RunAttempt): Promise<void>;
   counts(id: string, waitForSettlement: boolean): Promise<Counts & { totals: Counts }>;
@@ -228,29 +227,14 @@ async function verify(host: Host, scenario: Trial) {
   const lookups: RunAttempt[] = [];
   const unexpected: string[] = [];
   let release: (() => Promise<void>) | undefined;
-  let loseTurn: (() => void) | undefined;
   const authenticate = proxy.bypass!;
   // Drop fault-case replies. The delayed request survives navigation
   // independently of the browser socket, so reload cannot cancel its later admission.
   proxy.bypass = async (req, res, options) => {
+    assert(!req.headers.authorization, "Studio sent a browser credential");
     const result = await authenticate(req, res, options);
     if (result !== undefined || !res) return result;
     const route = req.url;
-    if (scenario === "accepted" && route === "/rpc/studio/liveWatch") {
-      // Simulate only the observation stream. Start and Check still use the test daemon.
-      const emit = (state: StudioLiveGameEvent["state"]) => {
-        const observedAt = new Date().toISOString();
-        const json: StudioLiveGameEvent = { type: "live-game", observedAt, state };
-        res.write("event: message\ndata: " + JSON.stringify({ json }) + "\n\n");
-      };
-      res.writeHead(200, { "Content-Type": "text/event-stream" });
-      emit({ status: "ok", turn: 1 });
-      // A retained turn number is not a current reading or proof of menu readiness.
-      loseTurn = () => emit({ status: "error", error: "Game observation unavailable.", turn: 1 });
-      await once(res, "close");
-      res.end();
-      return "/rpc";
-    }
     // Let accepted B travel both ways through the ordinary authenticated proxy.
     if (route === startRoute && scenario === "accepted" && starts.length === 1) return;
     const withdrawing = scenario === "withdraw" && route === "/rpc/runInGame/cancel";
@@ -393,6 +377,9 @@ async function verify(host: Host, scenario: Trial) {
     assert.deepEqual(a.origin, issuer);
     await page.keyPress("Escape");
     if (fresh) {
+      assert.deepEqual(await host.counts(a.requestId, true), { ...sent, totals: sent });
+      await host.checkInstalled(a);
+      await host.transition("turn");
       await page.getByRole("button", { name: "Connect to live game", exact: true }).click();
       await visible(page, trigger, "Turn 1");
       await page.locator(trigger).click();
@@ -435,8 +422,7 @@ async function verify(host: Host, scenario: Trial) {
       await page.locator(trigger).click();
       await visible(page, editing, "Draft changed", "main menu");
       assert.equal(await page.locator(editing + " button").count(), 0);
-      assert(loseTurn);
-      loseTurn();
+      await host.transition("leave");
       await visible(page, previous, lostHost);
       await visible(page, editing, "Check Civ before starting", "Map seed 654", "Game seed 789");
       await visible(page, panel, "Game observation unavailable.");
@@ -449,6 +435,8 @@ async function verify(host: Host, scenario: Trial) {
     await page.reload();
     await openBar(page, "789", revised);
     await inspectAttempt(page, previous, a, "Differs from the current draft.");
+    // Tab history can render before the selected daemon's authenticated hello.
+    assert(await page.waitForSelector(editing + " button", { timeout: 15000 }));
     assert.equal(await page.locator(editing + " button:disabled").count(), 1);
     if (scenario === "withdraw") {
       assert(release);
@@ -517,6 +505,14 @@ async function verify(host: Host, scenario: Trial) {
     assert.deepEqual(await host.counts(a.requestId, true), { ...sent, totals: sent });
     await host.checkInstalled(a);
     await check(page, true, a, lostHost);
+    const originalReceipt = checked;
+    assert.partialDeepStrictEqual(originalReceipt, {
+      requestId: a.requestId,
+      status: "uncertain",
+      settled: true,
+      setupWrites: "observed",
+      host: "unknown",
+    });
     await host.arm(scenario, fresh);
     if (scenario === "accepted") {
       await page.keyPress("Escape");
@@ -588,12 +584,32 @@ async function verify(host: Host, scenario: Trial) {
       priorChecks.push(b);
       assert.deepEqual(lookups, priorChecks);
     }
+    const latestReceipt = checked;
     await page.keyPress("Escape");
     await edit(page, "321", revised);
+    if (fresh) {
+      // Same URL, different daemon. The third draft and both receipts must survive
+      // while the authority to offer another Start disappears.
+      await openBar(page, "321", revised);
+      assert(await page.waitForSelector(editing + " button:enabled", { timeout: 15000 }));
+      await host.transition("ordinary");
+      await visible(
+        page,
+        editing,
+        "Draft Start is off on this daemon.",
+        "Game seed 321",
+        "Map seed 654"
+      );
+      assert(issuer && issuer.serverInstanceId !== b.origin.serverInstanceId);
+      assert.equal(await page.locator(editing + " button").count(), 0);
+      await inspectAttempt(page, latest, b, acknowledged);
+      assert.deepEqual(starts, [a, b]);
+    }
     await page.reload();
     await openBar(page, "321", revised);
     if (fresh) await inspectAttempt(page, latest, b, "Check this attempt for its outcome.");
     await check(page, true, a, lostHost);
+    if (fresh) assert.deepEqual(checked, originalReceipt);
     await check(
       page,
       false,
@@ -608,6 +624,12 @@ async function verify(host: Host, scenario: Trial) {
     await inspectAttempt(page, previous, a, lostHost);
     await inspectAttempt(page, latest, b, "Differs from the current draft.");
     await visible(page, editing, "Game seed 321");
+    if (fresh) {
+      assert.deepEqual(checked, latestReceipt);
+      await visible(page, editing, "Draft Start is off on this daemon.");
+      assert.equal(await page.locator(editing + " button").count(), 0);
+      console.log("Ordinary daemon recovered both Starts and kept draft 321 without a new Start.");
+    }
     assert.deepEqual(lookups, [...priorChecks, a, b]);
     assert.deepEqual(starts, [a, b]);
     assert.deepEqual(unexpected, []);
@@ -616,31 +638,17 @@ async function verify(host: Host, scenario: Trial) {
     console.log("Studio recovered both attempts and kept editing 321", scenario, totals);
   }
 
-  const vite = await createServer({
-    configFile: fileURLToPath(new URL("../../src/vite.config.ts", import.meta.url)),
+  const vite = await preview({
+    configFile: false,
     envFile: false,
+    mode: "authoring",
     logLevel: "error",
-    server: { host: "127.0.0.1", port: 0, strictPort: false, hmr: false, open: false },
-    plugins: [
-      studioHost(proxy),
-      {
-        name: "studio:managed-draft",
-        enforce: "pre",
-        resolveId(id, importer) {
-          if (id === "./App" && importer?.endsWith("/plugins/web/app/mapgen-studio/src/main.tsx"))
-            return fileURLToPath(new URL("./DraftEditor.tsx", import.meta.url));
-        },
-      },
-    ],
+    plugins: [studioHost(proxy)],
+    build: { outDir: fileURLToPath(new URL("../../dist", import.meta.url)) },
+    preview: { host: "127.0.0.1", port: 0, strictPort: true, open: false, cors: false },
   });
   try {
-    // Vite's dev server treats port zero as its default. Let the OS choose instead.
-    const { httpServer } = vite;
-    assert(httpServer);
-    const listening = once(httpServer, "listening");
-    httpServer.listen(0, "127.0.0.1");
-    await listening;
-    const address = httpServer.address();
+    const address = vite.httpServer.address();
     assert(address && typeof address !== "string");
     assert.equal(address.address, "127.0.0.1");
     assert(address.port > 0 && address.port !== 5173);
@@ -708,6 +716,10 @@ async function main(scenario: Trial) {
       {
         origin,
         token,
+        async transition(phase) {
+          fixture.stdin.write(JSON.stringify({ phase }) + "\n");
+          assert.deepEqual(await read(), { phase });
+        },
         async advance() {
           fixture.stdin.write(JSON.stringify({ phase: "advance" }) + "\n");
           assert.deepEqual(await read(), { phase: "advance", minutes: 31 });

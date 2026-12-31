@@ -65,6 +65,21 @@
       "dependsOn": ["build"],
       "cache": false
     },
+    "start:studio": {
+      "metadata": {
+        "description": "Run the authenticated Local API with draft Start for the local Studio session. Requires CIV7_LOCAL_API_TOKEN and an existing CIV7_MODS_DIR. Each Start still checks the current setup."
+      },
+      "command": "bun --no-env-file ./dist/server.js --studio",
+      "options": {
+        "cwd": "apps/civ7-daemon"
+      },
+      "dependsOn": ["build"],
+      "cache": false,
+      "continuous": true,
+      "readyWhen": {
+        "logMatches": "Civ 7 Local API listening on "
+      }
+    },
     "check": {
       "executor": "nx:noop",
       "dependsOn": [

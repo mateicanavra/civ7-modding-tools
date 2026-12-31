@@ -163,7 +163,7 @@ separately. The intended graph is acyclic:
 
 ```text
 civ7-play       -> civ7-controller
-civ7-operations -> civ7-controller  (planned guarded shell call, currently disabled)
+civ7-operations -> civ7-controller  (guarded shell Start via the opted-in local daemon)
 civ7-operations -> civ7-play        (contested player actions)
 civ7-controller -> none
 ```
@@ -189,7 +189,7 @@ See [caller and bypass checks](habitat-migration-design.md#application-boundarie
 | Host app | Controller | Cross-runtime delivery | The host supplies ready Tuner execution to the typed link and checks the original realm, boot and epoch. Only the realm entry constructs the Controller client. |
 | Play | Controller | Typed game operation | The host supplies the call. Only the game constructs the Controller client. A local service dependency cannot stand in for this crossing. |
 | Civ 7 Operations | Play | Bound client | Check the exact settings without effects before admission. Dispatch through Play only after admission. |
-| Civ 7 Operations | Controller | Planned typed game call via the host | Keep Run unavailable. A dispatch report alone cannot establish which world loaded. |
+| Civ 7 Operations | Controller | Typed shell call through the selected local host | Operations admits each Start. A dispatch report alone cannot establish which world loaded. |
 | CLI/API plugin | Services | Caller projection | May translate and compose, never write owner state directly |
 | Workflow | Public service clients | Durable orchestration | Admitted only when work crosses request/process lifetime |
 | Swooper map realization | Swooper definition | Product realization | The renderer takes admitted content and returns a file plan. Its private build compiles the game program, not a second recipe. |

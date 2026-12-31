@@ -1,7 +1,7 @@
 import { createServer as createHttpServer, type RequestListener, type Server } from "node:http";
 import { fileURLToPath } from "node:url";
 import { createServer as createViteServer, preview, type ViteDevServer } from "vite";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { studioHost, studioProxy } from "../../src/proxy";
 import { editorModule } from "../../web";
 
@@ -9,6 +9,7 @@ const openHttpServers: Server[] = [];
 const openViteServers: ViteDevServer[] = [];
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await Promise.all(openViteServers.splice(0).map((server) => server.close()));
   await Promise.all(openHttpServers.splice(0).map((server) => closeHttpServer(server)));
 });
@@ -24,38 +25,60 @@ describe("Vite /rpc dev proxy streaming", () => {
       expect(() => studioProxy({ CIV7_LOCAL_API_URL: url })).toThrow(/loopback/);
     }
   });
-  it.each([false, true])("serves the same editor with proxy mounted = %s", async (mounted) => {
-    // Use the unchanged source shell as the preview fixture. The empty
-    // credential makes the installed route refuse locally before forwarding.
-    const host = await preview({
-      configFile: false,
-      envFile: false,
-      root: fileURLToPath(new URL("../../src/", import.meta.url)),
-      build: { outDir: "." },
-      plugins: mounted ? [studioHost(studioProxy({}))] : [],
-      preview: { host: "127.0.0.1", port: 0, cors: false, open: false },
-    });
-    try {
-      const address = host.httpServer.address();
-      if (!address || typeof address === "string") throw new Error("Expected loopback preview");
-      const origin = `http://127.0.0.1:${address.port}`;
-      for (const path of ["/", "/index.html?first", "/maps/draft"]) {
-        const page = await fetch(origin + path, { headers: { accept: "text/html" } });
-        expect(page.status).toBe(200);
-        const html = await page.text();
-        expect(html).toContain("<title>MapGen Studio</title>");
-        expect(html.includes('name="civ7-studio-rpc" content="/rpc"')).toBe(mounted);
-      }
-      const refusal = await fetch(origin + "/rpc/studio/eventsWatch", {
-        method: "POST",
-        headers: { origin },
-      });
-      expect(refusal.status).toBe(mounted ? 503 : 404);
-      await refusal.body?.cancel();
-    } finally {
-      await host.close();
-    }
+  const configFile = fileURLToPath(new URL("../../src/vite.config.ts", import.meta.url));
+  it("refuses authoring without a host credential", async () => {
+    vi.stubEnv("CIV7_LOCAL_API_TOKEN", undefined);
+    await expect(
+      preview({ configFile, envFile: false, mode: "authoring", preview: { port: 0 } })
+    ).rejects.toThrow("Studio authoring requires CIV7_LOCAL_API_TOKEN");
   });
+
+  it.each(["static", "ordinary", "authoring"])(
+    "selects %s controls on the same preview files",
+    async (mode) => {
+      const mounted = mode !== "static";
+      const authoring = mode === "authoring";
+      const token = "test-host-token";
+      const requests: string[] = [];
+      const upstream = await listenHttpServer((req, res) => {
+        requests.push(req.headers.authorization ?? "none");
+        res.writeHead(204).end();
+      });
+      vi.stubEnv("CIV7_LOCAL_API_TOKEN", mounted ? token : undefined);
+      vi.stubEnv("CIV7_LOCAL_API_URL", upstream.origin + "/rpc");
+      // Serve the source shell through the actual config without requiring a build.
+      const host = await preview({
+        configFile,
+        envFile: false,
+        build: { outDir: "." },
+        mode,
+        preview: { port: 0, open: false },
+      });
+      try {
+        const address = host.httpServer.address();
+        if (!address || typeof address === "string") throw new Error("Expected loopback preview");
+        const origin = `http://127.0.0.1:${address.port}`;
+        for (const path of ["/", "/index.html?first", "/maps/draft?mode=authoring"]) {
+          const page = await fetch(origin + path, { headers: { accept: "text/html" } });
+          expect(page.status).toBe(200);
+          const html = await page.text();
+          expect(html).not.toContain(token);
+          expect(html).toContain("<title>MapGen Studio</title>");
+          expect(html.includes('name="civ7-studio-rpc" content="/rpc"')).toBe(mounted);
+          expect(html.includes("data-authoring")).toBe(authoring);
+        }
+        const response = await fetch(origin + "/rpc/studio/eventsWatch", {
+          method: "POST",
+          headers: { origin },
+        });
+        expect(response.status).toBe(mounted ? 204 : 404);
+        await response.body?.cancel();
+        expect(requests).toEqual(mounted ? ["Bearer " + token] : []);
+      } finally {
+        await host.close();
+      }
+    }
+  );
 
   it("passes event-stream chunks through before the upstream response closes", async () => {
     const secondChunkWritten = deferred<void>();
@@ -105,6 +128,7 @@ describe("Vite /rpc dev proxy streaming", () => {
     const html = await vite.transformIndexHtml("/", "<head></head>");
     expect(html).toContain('name="civ7-studio-rpc" content="/rpc"');
     expect(html).not.toContain("server-test");
+    expect(html).not.toContain("data-authoring");
     const url = origin + "/rpc/studio/eventsWatch";
     const denied = await fetch(url, { method: "POST", headers: { origin: "https://example.org" } });
     expect(denied.status).toBe(403);

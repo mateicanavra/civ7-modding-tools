@@ -7,6 +7,9 @@ reply](habitat-migration-design.md#lost-save-reply) does not authorize a
 second write. The submitting tab's receipt and the latest draft can refer
 to different maps.
 
+- In an explicitly launched [local Studio session](migration-resumption.md#local-studio-session),
+  try an unsaved draft, inspect the turn, edit in the same tab and start
+  the revision from setup. Save remains separate.
 - In authenticated Studio, [Map → Check installation](migration-resumption.md#6w-check-a-saved-installation)
   compares the full catalog for the opened or last confirmed project copy
   with the files on disk. Unsaved edits stay out of the comparison. Use

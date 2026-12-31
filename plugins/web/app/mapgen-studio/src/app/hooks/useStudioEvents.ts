@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { RunInGameOperationStatus } from "../../features/runInGame/status";
 import type { StudioEvent, StudioHelloEvent, StudioOperationsCurrent } from "../../lib/orpc";
 import { orpcClient } from "../../lib/orpc";
@@ -174,6 +174,7 @@ export function useStudioEvents(
     clearLocalError,
   } = args;
   const currentRun = useLatestRef(currentRunInGameOperation ?? null);
+  const [studioStart, setStudioStart] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -186,18 +187,23 @@ export function useStudioEvents(
       signal,
       open: () => {
         identity = undefined;
+        setStudioStart(false);
         onInstallationContext?.(null);
         return orpcClient.studio.eventsWatch({}, { signal });
       },
       receive: async (event) => {
-        // Operation events do not identify the writer. Invalidate before awaiting current.
+        // An operation invalidates the origin, disabling Start while Current refreshes.
+        // Keep the mounted control stable until the stream changes or the read fails.
         onInstallationContext?.(null);
         if (event.type === "hello") {
+          setStudioStart(false);
           invalidateProjectMaps?.();
           reconcileSaveDeploy?.(null);
           identity = event;
         }
         if (!identity) return "reopen";
+        // Selection belongs to this authenticated stream. Never copy it into request identity.
+        const selected = identity.studioStart === true;
         errors.clear("stream");
         const matched = await reconcileStudioOperationsCurrent({
           signal,
@@ -206,11 +212,13 @@ export function useStudioEvents(
           targets: { setRunInGameOperation, setSaveDeployOperation, markRunInGameToastHandled },
           getCurrentRunInGameOperation: () => currentRun.current,
           onRecoveryError: (message) => {
+            setStudioStart(false);
             invalidateProjectMaps?.();
             reconcileSaveDeploy?.(null);
             errors.set("current", message);
           },
           onRecovered(current) {
+            setStudioStart(selected);
             onInstallationContext?.(identityFromStudioOperationsCurrent(current));
             if (event.type === "hello")
               onDaemonReady?.(identityFromStudioOperationsCurrent(current));
@@ -221,6 +229,7 @@ export function useStudioEvents(
         return matched ? "continue" : "reopen";
       },
       onUnexpectedEnd: () => {
+        setStudioStart(false);
         onInstallationContext?.(null);
         invalidateProjectMaps?.();
         reconcileSaveDeploy?.(null);
@@ -241,4 +250,5 @@ export function useStudioEvents(
     setRunInGameOperation,
     setSaveDeployOperation,
   ]);
+  return enabled && studioStart;
 }

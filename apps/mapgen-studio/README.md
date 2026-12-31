@@ -124,16 +124,17 @@ Node version and a local Chrome installation.
 | `bunx nx run web-mapgen-studio:check:worker` | Check the preview with Web Worker types, without page or Node globals. Included in `check`. |
 | `bunx nx run mapgen-studio:verify:browser` | Build Studio and Storybook, check the worker bundle, then use Stagehand to exercise the stories and run an offline preview while repeated Export notifications are visible. |
 | `nx run mapgen-studio:test:shared` | Recover a named Save across a daemon restart in the open editor, then start autoplay in the Game bar and stop it through the built CLI. |
-| `nx run mapgen-studio:test:run` | Try and revise a draft through the authenticated Local API and compiled Controller. Uses a test editor, disposable Mods directory and simulated game bindings. No game or player profile is required. |
+| `nx run mapgen-studio:test:run` | Try and revise a draft through the authenticated Local API and compiled Controller. Uses the built editor, a disposable Mods directory and simulated game bindings. No game or player profile is required. |
 
-The private draft check changes the mantle mesh from eight to nine plates
+The desktop check serves the built editor in [local authoring mode](#local-draft-session).
+It changes the mantle mesh from eight to nine plates
 without saving. With two cells per plate, the completed previews must have
 16 and 18 mesh sites. The check compares the worker inputs with the draft,
 then checks the Start request, the installed script's embedded input and
 the compiled program digest. A matching manifest header alone cannot
 detect a stale recipe.
 
-The isolated draft editor tests two different lost replies. If the browser
+The desktop check tests two different lost replies. If the browser
 loses the Start response, use **Check original attempt** even if a turn is
 visible. **Check** reads the exact request without sending it again.
 
@@ -216,12 +217,10 @@ the proxy. If that graph is missing or belongs to another recipe, Pipeline
 reports it as unavailable. Switch back to **Map** to continue with the same
 draft and preview.
 
-With the proxy, expand the Game bar to see **Run in Game** marked
-**Unavailable**. The
-[local daemon](../civ7-daemon/src/runtime/composition.ts) cannot verify
-which map the game loaded. Even with a live connection and a Mods directory,
-it refuses launch requests before writing a manifest, generating files,
-installing a mod or launching the game.
+The ordinary proxied editor shows **Run in Game** as **Unavailable**.
+The [ordinary daemon](../civ7-daemon/src/runtime/composition.ts) refuses
+a new Start even with a live connection and a Mods directory. To try an
+unsaved draft, use a [local draft session](#local-draft-session).
 
 Expand the Game bar to see the live turn and the latest run. Open
 **History and diagnostics** to recheck an acknowledged Start, check an
@@ -360,6 +359,48 @@ saves until you open a project copy or successfully save the draft as a new map.
 A damaged record cannot confirm a result. Closing the tab or clearing
 browser storage can discard the record altogether. Neither cancels a
 Save. Check the project and installation before deciding what to do next.
+
+### Local draft session
+
+Use this path to try an unsaved map in Civ VII. For first use,
+[install the Studio mods](../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
+and complete registration before starting the session. Leave Civ at the
+main menu with local Tuner access enabled. Stop any ordinary daemon on
+port 5174 first.
+
+From the repository root, substitute your existing absolute Mods path
+and run one command. The shell creates a token shared by the two local
+processes for this session.
+
+```sh
+CIV7_MODS_DIR="/absolute/path/to/Mods" \
+CIV7_LOCAL_API_TOKEN="$(node -p 'crypto.randomUUID()')" \
+nx run mapgen-studio:author
+```
+
+Open [Studio on this computer](http://127.0.0.1:5175/) and keep that tab
+open. Nx builds the editor and daemon, starts the daemon with `--studio`
+and waits for its listener before serving the built editor. Stop the
+session with Ctrl+C after your operations finish.
+
+1. Choose Standard with six players and default setup. Edit the map and
+   game seeds and use **Run** to preview. This changes nothing in Civ.
+2. Expand the Game bar and choose **Start a new game with this draft**
+   once. Start replaces the temporary Studio map and can change game
+   setup. It leaves the named catalog alone. **Save & Deploy** is separate.
+3. If the reply is lost, choose **Check original attempt** or **Check
+   latest attempt**. Check reads that exact request. **Connect to live
+   game** shows the turn when available. A turn cannot identify the map.
+4. Keep editing and previewing. For another draft or map seed, return
+   to Civ’s main menu and choose Start explicitly in Studio. Civ’s own
+   Restart can reuse the previous draft’s map seed.
+
+If Start is missing, check that the same session is running and the
+Mods directory is accessible. Only the authoring preview and a matching
+daemon that advertises draft Start together offer the action. That
+pairing cannot establish registration, game readiness or permission for
+a particular request. A reconnect to an ordinary daemon keeps your draft
+and request checks available. It never sends a new Start.
 
 ### Where the editor is served
 

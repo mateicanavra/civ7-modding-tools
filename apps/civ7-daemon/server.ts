@@ -4,12 +4,15 @@ import { createElysiaHarness } from "@habitat-ai/sdk/runtime/harnesses/elysia";
 import { harnessId, processes } from "./runtime/processes.js";
 import { local } from "./runtime/profiles/local.js";
 import { daemonTelemetry } from "./runtime/telemetry.js";
-import type { createStudioStart } from "./src/runtime/adapters/studio-start.js";
+import { createStudioStart } from "./src/runtime/adapters/studio-start.js";
 import { composeDaemon } from "./src/runtime/composition.js";
 import { type DaemonConfig, daemonConfig } from "./src/runtime/config.js";
 
-/** Start the local API, keeping admitted operations alive until the service has drained. */
-export async function startDaemon(config: DaemonConfig, studioStart?: typeof createStudioStart) {
+/** Only an explicit --studio selects draft Start. Both modes drain admitted work on shutdown. */
+export async function startDaemon(config: DaemonConfig, args: readonly string[] = []) {
+  if (args.length > 1 || (args.length === 1 && args[0] !== "--studio"))
+    throw new Error("Usage: bun dist/server.js [--studio]");
+  const studioStart = args[0] === "--studio" ? createStudioStart : undefined;
   const { app, close, serverInstanceId } = await composeDaemon(config, studioStart);
   const entrypoint = defineEntrypoint({
     id: "local",
@@ -60,7 +63,7 @@ if (import.meta.main) {
   const root = fileURLToPath(
     new URL(import.meta.url.endsWith(".ts") ? "../../" : "../../../", import.meta.url)
   );
-  const daemon = await startDaemon(daemonConfig(root, process.env));
+  const daemon = await startDaemon(daemonConfig(root, process.env), process.argv.slice(2));
   console.info("Civ 7 Local API listening on " + daemon.origin + "/rpc");
   const stop = () =>
     void daemon.stop().catch(() => {

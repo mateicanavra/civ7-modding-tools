@@ -33,8 +33,21 @@ game files or confusing local output with game behavior.
    [Check status](../apps/mapgen-studio/README.md#recover-a-save) for
    that request instead.
 
-**Run in Game is unavailable.** Studio cannot yet verify which map Civ VII
-loaded, even after a successful preview and installation.
+## Try an unsaved revision in Civ VII
+
+Only the [local Studio session](../apps/mapgen-studio/README.md#local-draft-session)
+offers **Start**. First [install and enable the mods](process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods).
+Use Standard with six players and the default setup. With Civ at the
+main menu, preview the draft and choose **Start a new game with this draft**.
+Use **Connect to live game** to inspect the turn. Keep editing in the
+same tab. Once the attempt settles, return to the menu and choose **Start**
+for the revision. Start can change game setup. Each attempt uses its own
+draft and seeds without saving over the named catalog.
+
+If Studio loses the reply, check the exact attempt without resending it.
+A current turn or an acknowledged Start cannot prove [which draft loaded](projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
+Civ's **Restart** cannot pick up unsent edits. Ordinary and static Studio
+keep **Run** for preview and offer no Start. Setup sync stays off.
 
 ## Capabilities
 

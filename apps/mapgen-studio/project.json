@@ -3,6 +3,16 @@
   "name": "mapgen-studio",
   "tags": ["kind:app"],
   "targets": {
+    "author": {
+      "command": "vite preview --config src/vite.config.ts --mode authoring --host 127.0.0.1 --port 5175 --strictPort",
+      "options": { "cwd": "apps/mapgen-studio" },
+      "dependsOn": [
+        "build",
+        { "projects": ["civ7-daemon"], "target": "start:studio", "waitFor": "ready" }
+      ],
+      "continuous": true,
+      "cache": false
+    },
     "dev": {
       "command": "vite --config src/vite.config.ts",
       "dependsOn": ["^build"],

@@ -74,6 +74,8 @@ export interface GameConsoleProps {
   /** Submitted attempts are independent of other activity on the same host. */
   draftReview?: {
     editing: string;
+    /** Keep request recovery mounted when this daemon does not offer new Starts. */
+    hideStart?: boolean;
     reason?: string;
     onStart?: () => void;
     attempts: ReadonlyArray<{
@@ -621,14 +623,16 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                     {draftReview.reason ? (
                       <p className="text-data text-muted-foreground">{draftReview.reason}</p>
                     ) : null}
-                    <Button
-                      size="sm"
-                      variant={latestAttempt ? "outline" : "default"}
-                      onClick={draftReview.onStart}
-                      disabled={!draftReview.onStart || operationControlsDisabled}
-                    >
-                      Start a new game with this draft
-                    </Button>
+                    {!draftReview.hideStart ? (
+                      <Button
+                        size="sm"
+                        variant={latestAttempt ? "outline" : "default"}
+                        onClick={draftReview.onStart}
+                        disabled={!draftReview.onStart || operationControlsDisabled}
+                      >
+                        Start a new game with this draft
+                      </Button>
+                    ) : null}
                   </>
                 )}
               </section>

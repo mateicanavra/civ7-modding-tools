@@ -1,3 +1,4 @@
+import { DraftGameConsole } from "./app/DraftGameConsole";
 import { StudioProviders } from "./app/StudioProviders";
 
 /**
@@ -13,5 +14,10 @@ import { StudioProviders } from "./app/StudioProviders";
  * `QueryClientProvider`) has a stable mount point.
  */
 export function App() {
-  return <StudioProviders />;
+  // Only the built local authoring host offers draft controls. Keep the controller
+  // mounted across reconnects so checking an earlier request remains possible.
+  const authoring = document.head.querySelector(
+    'meta[name="civ7-studio-rpc"][content="/rpc"][data-authoring]'
+  );
+  return <StudioProviders GameBar={authoring ? DraftGameConsole : undefined} />;
 }

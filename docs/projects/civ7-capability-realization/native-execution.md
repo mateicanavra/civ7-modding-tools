@@ -13,7 +13,7 @@ show the intended ownership, not proof that all four boundaries work.
 
 ## Which launch produced this map?
 
-**Production Run remains disabled.** The [target workflow](habitat-architecture.md#run-in-game-delivery)
+**Production Run remains disabled.** The [local session](habitat-architecture.md#run-in-game-delivery)
 separates asking the shell to start once from proving which world loaded.
 To verify completion, connect the accepted Start, its generation and its
 first live load. A Controller boot identifies a document and a Tuner
@@ -47,10 +47,11 @@ not a way to identify the current world. No use of `Game.getHash()` as
 a launch identifier is established.
 
 Ordinary [daemon startup](../../../apps/civ7-daemon/server.ts) supplies
-no Start adapter. Operations refuses Run before writing. The
-[desktop test](habitat-architecture.md#run-in-game-delivery) exercises
-`createStudioStart` with a simulated game. The [private trial](#two-drafts-in-one-civ-process)
-used the same adapter against Civ.
+no Start adapter. Operations refuses a new Run before writing.
+The [selected session](habitat-architecture.md#run-in-game-delivery)
+uses the same Controller boundary as the [private trial](#two-drafts-in-one-civ-process).
+The desktop check substitutes a simulated game. Neither a successful
+dispatch nor a current turn establishes which draft loaded.
 
 **What a fresh scripting log proves.** On the migration candidate,
 `apps/civ7-daemon/src/runtime/adapters/maps/fresh-log-files.ts`
@@ -510,7 +511,8 @@ between call return and callback; compare against the original request.
 | Play and Testing Design | Compare an immediate native action, a native rejection and an acknowledged but unfinished action. Change target between client invocation and callback. | At the last synchronous point, check the target tied to this request. Return immediate evidence. Do not make completion depend on a UI transition or silently repeat an uncertain send. |
 
 Even a verified reply leaves [launch attribution](#which-launch-produced-this-map)
-open. Keep the current refusal and require that link for verified completion.
+open. Require that link for verified completion. A local author can still
+[try the next draft](migration-resumption.md#local-studio-session) after settlement.
 
 The earlier scan for Effect sleep/iterate/retry/repeat, timers and polling
 found 18 files in the retired `services/civ7-control/src/service/modules`.

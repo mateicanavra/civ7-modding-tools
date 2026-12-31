@@ -34,6 +34,8 @@ import type { StudioOperations } from "./useStudioOperations";
 export type RunLaunchArgs = RunContext & {
   /** Identity from the authenticated hello and matching Current, never from storage. */
   origin: StudioDaemonIdentity | null;
+  /** Selection gates a fresh Start only. Exact checks must survive an ordinary replacement. */
+  studioStart: boolean;
   seed: string;
   gameSeed: string;
   worldSettings: WorldSettings;
@@ -157,6 +159,7 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
   const latest = useLatestRef({ args, local });
   const canStart = Boolean(
     draft.snapshot &&
+      args.studioStart &&
       origin &&
       !local.unavailable &&
       settled(local.latest) &&
@@ -323,7 +326,7 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
       );
       return;
     }
-    if (!origin) return fail("Game controls are unavailable.");
+    if (!origin || !args.studioStart) return fail("Game controls are unavailable.");
     if (local.unavailable) return fail(unavailable);
     if (!draft.snapshot) return fail(draft.error);
     if (!canStart) return fail(unknownStatus);
