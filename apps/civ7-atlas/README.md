@@ -5,28 +5,30 @@ follow a chapter link and select a plate to inspect the original. Browser Back
 returns to the book. **All recipes** returns to the list. A study can also link
 to an existing gallery at its original address.
 
-The Habitat app selects the [web plugin](../../plugins/web/app/civ7-atlas/src/index.ts).
-Vite resolves its single route at build time. The reader needs only static
-files. It has no Studio, daemon, player or game connection.
+This is a standalone React site. The Habitat app selects the
+[web plugin](../../plugins/web/app/civ7-atlas/src/index.ts) and Vite builds
+the reader. At each visit the [reader](../../plugins/web/app/civ7-atlas/src/Atlas.tsx)
+loads the shelf or selected Markdown book relative to the site URL. It
+needs only static files, not Studio, a daemon or a game connection.
 
 ## Build and check
 
 From a [prepared workspace](../../docs/process/CONTRIBUTING.md), run
 
 ```sh
-nx run-many -p civ7-atlas web-civ7-atlas -t verify test check:boundaries check:policy
+bunx --no-install nx run-many -p civ7-atlas web-civ7-atlas -t verify test check:boundaries check:policy
 ```
 
 The build checks both projects. The app verifies the file list and relative
 asset links in `apps/civ7-atlas/dist`. The plugin tests book selection,
 chapter navigation, tables, captions, older links and missing or unsafe input.
 
-## Prepare a private reading copy
+## Add a book
 
-Copy the **contents** of `dist` to a fresh staging directory outside Git.
-Place only reviewed reading copies beside the shell. Keep originals, manifests,
-private paths, working notes and deployment settings separately. Vite empties
-its output on each build. Never put evidence there or in a public asset folder.
+Copy the **contents** of `apps/civ7-atlas/dist` into an empty site directory.
+Keep the editable `books/` folder beside `index.html`, outside the build
+output. Vite empties `dist` on each build. The same reader can serve
+different collections without committing a particular edition to Git.
 
 ```text
 index.html
@@ -38,7 +40,8 @@ books/
     estuary.png
 ```
 
-Use one Markdown title per document. A minimal `books/index.md` is
+Use one Markdown title per document. Add a link to the existing shelf,
+or start `books/index.md` with:
 
 ```md
 # Map recipes
@@ -61,11 +64,36 @@ The map shows a modeled river mouth at low water.
 
 Use double-level headings for chapters. Copy the chapter link from the reader
 to share a location such as `?book=coasts#two-channels`. Give each plate a
-paragraph of its own, useful alternative text and a caption. Keep PNG, JPEG
-or WebP files in the same recipe directory or below it. The reader displays
+paragraph of its own, useful alternative text and a caption. Illustrations
+and photos use the same syntax. Keep PNG, JPEG or WebP files in the
+same recipe directory or below it. The reader displays
 raw HTML as text and declines remote images. Ordinary study links resolve
 from the Markdown file, so check their relative paths in the staged copy.
 A missing plate keeps its alternative text visible.
+
+## Preview an edit
+
+Serve the site directory over HTTP. For example, from that directory
+with Python 3 available and port 8000 free:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open the site root in a browser. Select **Coasts**, edit a sentence in
+`books/coasts/book.md` and reload. No React rebuild is needed. An HTTP
+server can also mount the directory below a prefix such as `/civ/`.
+Keep the trailing slash. The host controls who can reach the site.
+
+## Link an interactive study
+
+Place the study beside its chapter assets and add a normal Markdown
+link such as `[Explore the estuary](field.html)`. Keep the explanation
+readable on its own. If the page generates maps, ship the worker with
+that page and resolve it relative to the study, not the server root.
+Opening a book does not start a generator. See the
+[book guide](../../.agents/skills/civ7-recipe-book/references/atlas.md#photos-and-interactive-plates)
+for an example and delivery checks.
 
 ## Verify before release
 
