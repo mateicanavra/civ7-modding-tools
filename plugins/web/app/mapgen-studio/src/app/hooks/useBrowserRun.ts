@@ -7,7 +7,10 @@ import {
   useState,
 } from "react";
 import { capturePinnedSelection } from "../../features/browserRunner/retention";
-import type { BrowserRunnerActions } from "../../features/browserRunner/useBrowserRunner";
+import type {
+  BrowserRunnerActions,
+  UseBrowserRunnerResult,
+} from "../../features/browserRunner/useBrowserRunner";
 import { getCiv7MapSizePreset } from "../../features/civ7Setup/mapSizes";
 import {
   formatCiv7StudioSeedError,
@@ -15,7 +18,10 @@ import {
   randomCiv7StudioSeed,
 } from "../../features/civ7Setup/seedPolicy";
 import { admitCanonicalConfig } from "../../features/configAuthoring/canonicalConfig";
-import { buildBrowserRunSnapshot } from "../../features/runInGame/liveSource";
+import {
+  type BrowserRunSnapshot,
+  buildBrowserRunSnapshot,
+} from "../../features/runInGame/liveSource";
 import type { UseVizStateResult } from "../../features/viz/useVizState";
 import { useAuthoringStore } from "../../stores/authoringStore";
 import { useRunStore } from "../../stores/runStore";
@@ -39,8 +45,7 @@ type BrowserRunVizHandle = Pick<
 export type UseBrowserRunArgs = {
   /** `browserRunner.actions` — the worker-run command surface (start/cancel/clearError). */
   runnerActions: BrowserRunnerActions;
-  /** `browserRunner.state.running`, derived in host render scope (BR-12) and threaded in. */
-  browserRunning: boolean;
+  browserStatus: UseBrowserRunnerResult["state"]["status"];
   /** The host-owned viz handle (slice 2.7); only the run-relevant members are used. */
   viz: BrowserRunVizHandle;
   /** Threaded busy flags from `useStudioOperations` (slice 2.4) — received, never re-derived. */
@@ -55,6 +60,7 @@ export type UseBrowserRun = {
   reroll: () => void;
   triggerRun: () => void;
   isDirty: boolean;
+  completedRun: BrowserRunSnapshot | null;
   autoRunEnabled: boolean;
   setAutoRunEnabled: Dispatch<SetStateAction<boolean>>;
 };
@@ -66,7 +72,7 @@ export type UseBrowserRun = {
  * auto-run debounce state machine, the `reroll`/`triggerRun` user actions, and
  * the `isDirty` signal. Authoring/run-store values are read directly from their
  * stores here (same selectors the host used); only genuinely cross-cutting
- * values cross the boundary as args — the runner actions + `browserRunning`
+ * values cross the boundary as args — the runner actions + status
  * (the host instantiates `browserRunner` BEFORE `viz`, since viz reads
  * `browserRunning`, so the runner instance + its `vizIngestRef` event-sink wiring
  * stay in host render scope), the viz handle, the threaded busy flags, `toast`,
@@ -80,13 +86,14 @@ export type UseBrowserRun = {
  */
 export function useBrowserRun({
   runnerActions,
-  browserRunning,
+  browserStatus,
   viz,
   runInGameRunning,
   saveDeployRunning,
   toast,
   setLocalError,
 }: UseBrowserRunArgs): UseBrowserRun {
+  const browserRunning = browserStatus === "running";
   const setSeed = useAuthoringStore((s) => s.setSeed);
   const authoringRevision = useAuthoringStore((s) => s.authoringRevision);
   const lastRunSnapshot = useRunStore((s) => s.lastRunSnapshot);
@@ -270,12 +277,16 @@ export function useBrowserRun({
     startBrowserRun();
   }, [runInGameRunning, saveDeployRunning, startBrowserRun, toast]);
 
-  const isDirty = lastRunSnapshot?.authoringRevision !== authoringRevision;
+  // Auto-run deduplicates requests above, even on failure. Only a finished
+  // request can supply the displayed preview or mark this revision current.
+  const completedRun = browserStatus === "finished" ? lastRunSnapshot : null;
+  const isDirty = completedRun?.authoringRevision !== authoringRevision;
 
   return {
     reroll,
     triggerRun,
     isDirty,
+    completedRun,
     autoRunEnabled,
     setAutoRunEnabled,
   };

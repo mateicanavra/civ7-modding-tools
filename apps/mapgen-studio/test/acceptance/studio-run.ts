@@ -92,7 +92,7 @@ async function edit(page: Page, gameSeed: string, mapSeed = "-456") {
   assert.equal(await game.inputValue(), gameSeed);
 }
 
-async function editPlates(page: Page) {
+async function editPlates(page: Page, from: number, to: number) {
   for (const selector of [
     'button[aria-controls$="-config-section"][aria-expanded="false"]',
     'button[aria-label="Enable Overrides"]',
@@ -113,10 +113,10 @@ async function editPlates(page: Page) {
     'section[data-config-pointer="/foundation-mantle"] input[type=number][id*="computeMesh"][id$="plateCount"]'
   );
   assert.equal(await plates.count(), 1);
-  assert.equal(await plates.inputValue(), "8");
-  await plates.fill("9");
+  assert.equal(await plates.inputValue(), String(from));
+  await plates.fill(String(to));
   await page.keyPress("Tab");
-  assert.equal(await plates.inputValue(), "9");
+  assert.equal(await plates.inputValue(), String(to));
 }
 
 // The preview dialog omits recipe fields. Observe the real worker across reloads.
@@ -125,6 +125,7 @@ function observePreview() {
     apply(post, worker: Worker, args) {
       const request: BrowserRunRequest = args[0];
       if (request?.type === "run.start") {
+        delete document.documentElement.dataset.preview;
         const { runToken, generation, pipelineConfig, initialSetup } = structuredClone(request);
         const { mapSeed, gameSeed } = initialSetup;
         let sites: number | undefined;
@@ -535,7 +536,7 @@ async function verify(host: Host, scenario: Trial) {
     const expectedConfig = structuredClone(a.canonicalConfig);
     if (fresh) {
       assert.deepEqual(a.canonicalConfig.config, STANDARD_RECIPE_CONFIG);
-      await editPlates(page);
+      await editPlates(page, 8, 9);
       // Only the mantle mesh changes. Its two cells per plate predict 16 then 18 sites.
       const mantle = structuredClone(STANDARD_RECIPE_CONFIG)["foundation-mantle"];
       mantle.mesh.computeMesh.config.plateCount = 9;
@@ -639,14 +640,29 @@ async function verify(host: Host, scenario: Trial) {
     await host.arm(scenario, fresh);
     if (scenario === "accepted") {
       await page.keyPress("Escape");
-      await previewDraft(page, "789", revised, expectedConfig.config, 18);
+      // Same document, seeds and players. Only the recipe changes after preview.
+      await editPlates(page, 9, 8);
+      await previewDraft(page, "789", revised, STANDARD_RECIPE_CONFIG, 16);
       await openBar(page, "789", revised);
+      assert.doesNotMatch(await page.locator(editing).innerText(), /Draft changed since preview/);
+      await page.keyPress("Escape");
+      await editPlates(page, 8, 9);
+      await openBar(page, "789", revised);
+      assert.match(
+        await page.locator(editing).innerText(),
+        /Draft changed since preview\. Start uses your edits\./
+      );
     }
     await inspectAttempt(page, previous, a, lostHost);
     assert.deepEqual(await host.counts(a.requestId, false), { ...sent, totals: sent });
     assert.deepEqual(starts, [a]);
     assert.equal(admissions.length, 0);
     await start(page, latest, fresh ? admitted : lostReply);
+    if (fresh) {
+      const last = await page.evaluate(() => document.documentElement.dataset.preview);
+      assert(last, "Start triggered another preview");
+      assert.equal(JSON.parse(last).sites, 16);
+    }
     assert.equal(starts.length, 2);
     const b = starts[1]!;
     assert.notEqual(b.requestId, a.requestId);

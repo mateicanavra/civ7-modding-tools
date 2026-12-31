@@ -68,6 +68,7 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
 
   const cancel = useCallback(() => {
     client.cancel();
+    onVizEvent({ type: "run.canceled" });
     setState((prev) => ({
       ...prev,
       running: false,
@@ -75,7 +76,7 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
       lastStep: null,
       evidence: null,
     }));
-  }, [client]);
+  }, [client, onVizEvent]);
 
   const start = useCallback(
     (inputs: BrowserRunnerInputs) => {
@@ -145,11 +146,13 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
         },
         onError: (error) => {
           console.error("BrowserRunner worker error", error);
+          const message = formatErrorForUi(error);
+          onVizEvent({ type: "run.error", message });
           setState((prev) => ({
             ...prev,
             status: "error",
             running: false,
-            error: formatErrorForUi(error),
+            error: message,
           }));
         },
       });
