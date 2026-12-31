@@ -4,12 +4,13 @@ import { createElysiaHarness } from "@habitat-ai/sdk/runtime/harnesses/elysia";
 import { harnessId, processes } from "./runtime/processes.js";
 import { local } from "./runtime/profiles/local.js";
 import { daemonTelemetry } from "./runtime/telemetry.js";
+import type { createStudioStart } from "./src/runtime/adapters/studio-start.js";
 import { composeDaemon } from "./src/runtime/composition.js";
 import { type DaemonConfig, daemonConfig } from "./src/runtime/config.js";
 
 /** Start the local API, keeping admitted operations alive until the service has drained. */
-export async function startDaemon(config: DaemonConfig) {
-  const { app, close, serverInstanceId } = await composeDaemon(config);
+export async function startDaemon(config: DaemonConfig, studioStart?: typeof createStudioStart) {
+  const { app, close, serverInstanceId } = await composeDaemon(config, studioStart);
   const entrypoint = defineEntrypoint({
     id: "local",
     app,

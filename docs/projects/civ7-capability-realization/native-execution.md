@@ -46,10 +46,12 @@ valid log. These are [controlled substitutions](workspace-qualification.md#run-r
 not a way to identify the current world. No use of `Game.getHash()` as
 a launch identifier is established.
 
-Keep `observation: null` in `apps/civ7-daemon/src/runtime/composition.ts`.
-The production service refuses Run before writing. A future dispatch
-report may establish that Start was sent while the current map remains
-unconfirmed. A later game can use a newer revision at the same path.
+Ordinary [daemon startup](../../../apps/civ7-daemon/server.ts) supplies
+no Start adapter. Operations refuses Run before writing. Only the
+[isolated desktop trial](habitat-architecture.md#run-in-game-delivery)
+supplies `createStudioStart` and a simulated game. A host reply describes
+that call, not the map on screen. Once the attempt settles, a new game
+can use a newer revision at the same path.
 
 **What a fresh scripting log proves.** On the migration candidate,
 `apps/civ7-daemon/src/runtime/adapters/maps/fresh-log-files.ts`

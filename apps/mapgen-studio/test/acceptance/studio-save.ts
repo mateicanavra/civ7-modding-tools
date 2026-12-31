@@ -166,6 +166,20 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           const name = "River Trial";
           const original = await readyConfig(page);
           assert(original && original !== name, "Expected the original draft name");
+          // The built editor has an authenticated daemon but no draft launch control.
+          await page.locator('button[aria-label*="Click to expand game status"]').click();
+          const panel = page.locator('[aria-label="Expanded game status"]');
+          assert(
+            await page.waitForSelector('[aria-label="Expanded game status"]', { timeout: 5000 })
+          );
+          assert.match(await panel.innerText(), /Run in Game\s*Unavailable/i);
+          assert.equal(
+            await page
+              .getByRole("button", { name: "Start a new game with this draft", exact: true })
+              .count(),
+            0
+          );
+          await page.keyPress("Escape");
           await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
           assert(await page.waitForSelector('[role="menuitem"]', { timeout: 5000 }));
           const create = page.getByRole("menuitem", { name: "Save & Deploy As…", exact: true });

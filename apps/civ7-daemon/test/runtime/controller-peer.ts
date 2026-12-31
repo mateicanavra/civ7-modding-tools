@@ -88,8 +88,6 @@ export async function controllerPeer() {
   const operations: string[] = [];
   const ticketBoots: string[] = [];
   const heldStartWrites: string[] = [];
-  const sockets = new Set<Socket>();
-  let connections = 0;
   let reboot = false;
   let malformedPing = false;
   let observesUntilFault = 0;
@@ -97,17 +95,10 @@ export async function controllerPeer() {
   let beforeDiscoveryReply: (() => Promise<void>) | undefined;
   let beforeStartCollection: (() => Promise<void>) | undefined;
   let beforeStartReply: StartReplyHook | undefined;
-  let failure: unknown;
   async function answer(message: string, tickets: Map<string, unknown>) {
-    if (message === "LSQ:") {
-      const check = beforeDiscoveryReply;
-      beforeDiscoveryReply = undefined;
-      if (check) await check();
-      return ["65535", "App UI", "1", "Tuner"].join("\0");
-    }
     // App UI serializes immediately. Never await a Controller Promise or evaluate incoming code.
-    const begin = "CMD:65535:globalThis.Civ7ControllerV1.begin(";
-    const take = "CMD:65535:globalThis.Civ7ControllerV1.take(";
+    const begin = "globalThis.Civ7ControllerV1.begin(";
+    const take = "globalThis.Civ7ControllerV1.take(";
     assert(message.endsWith(")"));
     if (message.startsWith(begin)) {
       const input = JSON.parse(message.slice(begin.length, -1));
@@ -165,7 +156,13 @@ export async function controllerPeer() {
     if (beforeStartReply && ticket.operation === "game.autoplayStart") {
       const check = beforeStartReply;
       beforeStartReply = undefined;
-      return { raw, requestId: ticket.requestId, disposition: await check() };
+      if ((await check()) === "withhold") return undefined;
+      return {
+        raw,
+        onWrite: () => {
+          heldStartWrites.push(ticket.requestId);
+        },
+      };
     }
     if (loseReply && ticket.operation === "game.autoplayStop") {
       loseReply = false;
@@ -173,53 +170,17 @@ export async function controllerPeer() {
     }
     return raw;
   }
-  async function serve(socket: Socket) {
-    const tickets = new Map<string, unknown>();
-    let pending = Buffer.alloc(0);
-    for await (const chunk of socket) {
-      pending = Buffer.concat([pending, chunk]);
-      while (pending.length >= 8) {
-        const end = 8 + pending.readUInt32LE(0);
-        if (pending.length < end) break;
-        const listener = pending.readUInt32LE(4);
-        const message = pending.subarray(8, end - 1).toString();
-        pending = pending.subarray(end);
-        const reply = await answer(message, tickets);
-        if (reply === null) {
-          socket.destroy();
-          return;
-        }
-        // Keep reading until the remote close. Unexpected socket errors still fail the fixture.
-        if (typeof reply !== "string" && reply.disposition === "withhold") continue;
-        const payload = Buffer.from((typeof reply === "string" ? reply : reply.raw) + "\0");
-        const header = Buffer.alloc(8);
-        header.writeUInt32LE(payload.length, 0);
-        header.writeUInt32LE(listener, 4);
-        if (typeof reply !== "string") heldStartWrites.push(reply.requestId);
-        socket.write(Buffer.concat([header, payload]));
-      }
-    }
-  }
-  const server = createServer((socket) => {
-    connections++;
-    sockets.add(socket);
-    socket.once("close", () => sockets.delete(socket));
-    void serve(socket).catch((error) => {
-      failure = error;
-      socket.destroy();
-    });
+  const socket = await appUiPeer(answer, async () => {
+    const check = beforeDiscoveryReply;
+    beforeDiscoveryReply = undefined;
+    if (check) await check();
   });
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  assert(address && typeof address !== "string");
   return {
-    port: address.port,
+    ...socket,
     operations,
     ticketBoots,
     heldStartWrites,
     calls,
-    connections: () => connections,
     setGameActive(active: boolean) {
       gameActive = active;
     },
@@ -267,6 +228,71 @@ export async function controllerPeer() {
     dropStopReply() {
       loseReply = true;
     },
+  };
+}
+
+/** One loopback listener. Only state discovery and the Tuner wire are simulated here. */
+export async function appUiPeer(
+  answer: (
+    command: string,
+    tickets: Map<string, unknown>
+  ) => Promise<string | null | undefined | { raw: string; onWrite: () => void }>,
+  onDiscovery?: () => Promise<void>
+) {
+  const sockets = new Set<Socket>();
+  let connections = 0;
+  let failure: unknown;
+  async function serve(socket: Socket) {
+    const tickets = new Map<string, unknown>();
+    let pending = Buffer.alloc(0);
+    for await (const chunk of socket) {
+      pending = Buffer.concat([pending, chunk]);
+      while (pending.length >= 8) {
+        const end = 8 + pending.readUInt32LE(0);
+        if (pending.length < end) break;
+        const listener = pending.readUInt32LE(4);
+        const message = pending.subarray(8, end - 1).toString();
+        pending = pending.subarray(end);
+        let reply;
+        if (message === "LSQ:") {
+          await onDiscovery?.();
+          reply = ["65535", "App UI", "1", "Tuner"].join("\0");
+        } else {
+          const prefix = "CMD:65535:";
+          assert(message.startsWith(prefix));
+          reply = await answer(message.slice(prefix.length), tickets);
+        }
+        if (reply === null) {
+          socket.destroy();
+          return;
+        }
+        // Keep reading until the remote close. Unexpected socket errors still fail the fixture.
+        if (reply === undefined) continue;
+        const payload = Buffer.from((typeof reply === "string" ? reply : reply.raw) + "\0");
+        const header = Buffer.alloc(8);
+        header.writeUInt32LE(payload.length, 0);
+        header.writeUInt32LE(listener, 4);
+        if (typeof reply !== "string") reply.onWrite();
+        socket.write(Buffer.concat([header, payload]));
+      }
+    }
+  }
+  const server = createServer((socket) => {
+    connections++;
+    sockets.add(socket);
+    socket.once("close", () => sockets.delete(socket));
+    void serve(socket).catch((error) => {
+      failure = error;
+      socket.destroy();
+    });
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert(address && typeof address !== "string");
+  return {
+    port: address.port,
+    connections: () => connections,
     async assertReleased() {
       await Promise.all(
         [...sockets].map((socket) => once(socket, "close", { signal: AbortSignal.timeout(3000) }))

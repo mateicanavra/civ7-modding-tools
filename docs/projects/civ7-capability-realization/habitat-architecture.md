@@ -350,11 +350,11 @@ daemon and is not closed by a browser.
 
 Prove idle startup, health, reconnect, diagnostics and Pipeline cause zero
 game reads over two poll intervals. Two watchers share one cadence; the
-last release stops it even during a pending read. In the current daemon,
-`apps/civ7-daemon/src/runtime/composition.ts` supplies no launch observation.
+last release stops it even during a pending read. By default,
+[the daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) binds no Start adapter.
 `startRun` in Civ 7 Operations returns `dependency-unavailable` before a
 write. A live snapshot cannot identify which save was loaded. In the
-[target workflow](#run-in-game-delivery), disconnect the browser and check
+[isolated desktop trial](#run-in-game-delivery), disconnect the browser and check
 that the daemon retains the admitted attempt without sending it again.
 
 Keep three questions separate. A receipt answers what the service
@@ -944,13 +944,20 @@ needs the release build.
 
 ### Run in Game delivery
 
-**Isolated desktop test, not live play.** Preview an unsaved draft, try it
+**Isolated Desktop trial.** Preview an unsaved draft, try it
 from an editable shell and return to Studio to revise it. Save is a separate
-choice. [The test editor](../../../apps/mapgen-studio/test/acceptance/DraftEditor.tsx)
-selects the draft controls. [Its daemon](../../../apps/civ7-daemon/test/runtime/run-session.ts)
-binds the real Start adapter to the compiled Controller in an isolated
-shell. The game APIs and transport are simulated. The ordinary editor has
-no Start action and the production daemon refuses Run before writing.
+choice. Only the [Desktop test](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
+pairs the [draft controls](../../../apps/mapgen-studio/test/acceptance/DraftEditor.tsx)
+with [daemon startup](../../../apps/civ7-daemon/test/runtime/run-session.ts)
+that supplies `createStudioStart`. The ordinary editor has no draft Start
+action and the ordinary daemon refuses Run before writing.
+
+The [daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) authenticates
+the same Local API and routes requests through Operations. Play, game
+observation and trial Start share one managed Controller. Its socket opens
+on demand. In the trial the local socket provider reaches a loopback peer
+running the compiled shell with synthetic game APIs. All writes stay in
+temporary roots. This checks dispatch and recovery without proving a live load.
 The [River Trial start](workspace-qualification.md#same-map-different-starts)
 used the catalog, not Studio's temporary map.
 

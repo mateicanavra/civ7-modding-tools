@@ -49,8 +49,10 @@ reached turn one and resumed the same request after browser reload using
 [River Trial catalog start](workspace-qualification.md#river-trial-in-the-installed-game)
 qualifies today's temporary slot. Replay the [isolated workflow](habitat-architecture.md#run-in-game-delivery)
 with `nx run mapgen-studio:test:run`. It uses a disposable installation,
-an authenticated daemon and a desktop test editor. Only the test selects
-the launch adapter. Keep Run and setup sync disabled in production.
+the ordinary authenticated daemon and a desktop test editor. Only the
+test supplies the Start adapter. It uses the same managed Controller
+as Play and live observation, with a simulated game on loopback.
+Keep Run and setup sync disabled in production.
 
 | Integrated outcome | Owners | What the offline check covers |
 | --- | --- | --- |

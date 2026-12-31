@@ -1,8 +1,9 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as link from "@civ7/controller-link";
 import * as operationsClient from "@civ7/operations/client";
-import { makePlayReader } from "@civ7/play/client";
+import * as playClient from "@civ7/play/client";
 import { civ7Tuner } from "@civ7/tuner/runtime";
 import { type AppDefinition, defineApp, defineEntrypoint } from "@habitat-ai/sdk/app";
 import {
@@ -15,20 +16,25 @@ import { expect, it, onTestFinished, vi } from "vitest";
 import * as daemon from "../civ7-daemon.app.js";
 import { processes } from "../runtime/processes.js";
 import { local } from "../runtime/profiles/local.js";
+import { createStudioStart } from "../src/runtime/adapters/studio-start.js";
 import { composeDaemon } from "../src/runtime/composition.js";
+import * as watch from "../src/runtime/observations.js";
 
 const tunerPort = 4318;
 
-async function compose() {
+async function compose(studioStart?: typeof createStudioStart) {
   const root = await mkdtemp(join(tmpdir(), "daemon-authority-"));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
-  const { app, close } = await composeDaemon({
-    repoRoot: root,
-    coordinationRoot: join(root, "state"),
-    token: "offline",
-    port: 0,
-    tunerPort,
-  });
+  const { app, close } = await composeDaemon(
+    {
+      repoRoot: root,
+      coordinationRoot: join(root, "state"),
+      token: "offline",
+      port: 0,
+      tunerPort,
+    },
+    studioStart
+  );
   onTestFinished(close);
   return app;
 }
@@ -79,7 +85,36 @@ function checkAuthority({ api, writers, serviceUses }: ReturnType<typeof derive>
 }
 
 it("selects one Operations writer between the Local API and Play", async () => {
+  const writer = vi.spyOn(operationsClient, "makeCiv7Operations");
+  onTestFinished(() => writer.mockRestore());
   checkAuthority(derive(await compose()));
+  expect(writer.mock.calls[0][1].observation).toBeNull();
+});
+
+it("shares the one managed Play Controller between watch and the private Studio trial", async () => {
+  const play = vi.spyOn(playClient, "makePlay");
+  const observations = vi.spyOn(watch, "observations");
+  const factory = vi.spyOn(link, "createSharedController");
+  onTestFinished(() => play.mockRestore());
+  onTestFinished(() => observations.mockRestore());
+  onTestFinished(() => factory.mockRestore());
+  const trial = vi.fn(createStudioStart);
+  checkAuthority(derive(await compose(trial)));
+  expect(trial).toHaveBeenCalledOnce();
+  expect(play).toHaveBeenCalledOnce();
+  const [[ready]] = trial.mock.calls;
+  expect(observations.mock.calls[0][1]).toBe(ready);
+  expect(ready).toThrow("not ready");
+  expect(factory).not.toHaveBeenCalled();
+  const project = play.mock.calls[0][1];
+  const unexpected = () => {
+    throw new Error("Composition must not open a connection");
+  };
+  const tuner = { execute: unexpected, inspect: unexpected, queryStates: unexpected };
+  const controller = project(tuner);
+  expect(ready()).toBe(controller);
+  expect(() => project(tuner)).toThrow("Duplicate managed Controller");
+  expect(factory).toHaveBeenCalledOnce();
 });
 
 it("detects a direct Play use even when it shares the writer's binding", async () => {
@@ -98,7 +133,7 @@ it("detects a direct Play use even when it shares the writer's binding", async (
 
 it("detects a daemon plugin selecting the independent CLI reader", async () => {
   const { variant, operations } = await challenge();
-  const reader = makePlayReader(civ7Tuner, () => {
+  const reader = playClient.makePlayReader(civ7Tuner, () => {
     throw new Error("Derivation must not project a Controller");
   });
   const graph = variant({ operations: useService(operations), reader: useService(reader) });

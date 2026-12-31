@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createContext, SourceTextModule } from "node:vm";
-import { createSharedController } from "@civ7/controller-link";
-import { Effect } from "effect";
 
-type Shell = ReturnType<typeof createSharedController>["shell"];
-type Inspect = Parameters<Shell["setupInspect"]>[0];
 type Counts = { setupCalls: number; hostCalls: number; hosted?: unknown };
 
 /** Exercise the emitted shell with the Studio map already registered, without a game process. */
@@ -45,6 +41,7 @@ export async function shellPeer() {
   };
   const counts = new Map<string, Counts>();
   let active: Counts | undefined;
+  let lostRequest: string | undefined;
   let registered = true,
     drift = false,
     loseHost = false,
@@ -171,68 +168,59 @@ export async function shellPeer() {
     return context.Civ7ControllerV1 as { begin(raw: unknown): string; take(raw: unknown): string };
   }
   let entry = await boot();
-  const controller = createSharedController({
-    execute({ command, expectedConnectionEpoch }) {
-      if (expectedConnectionEpoch !== undefined && expectedConnectionEpoch !== 1)
-        return Effect.fail({ dispatchStatus: "not-dispatched" });
-      return Effect.promise(async () => {
-        const match = /^globalThis\.Civ7ControllerV1\.(begin|take)\((.*)\)$/.exec(command);
-        assert.ok(match);
-        const raw = JSON.parse(match[2]);
-        const frame = { connectionEpoch: 1, state: { name: "App UI", id: "shell" } };
-        if (match[1] === "begin") {
-          const { operation, requestId } = raw.request;
-          const swap = drift && operation === "shell.hostStart";
-          if (swap) {
-            drift = false;
-            game.participatingPlayerIDs = [0, 2, 1, 3, 4, 5];
-          }
-          assert.equal(active, undefined);
-          active = counts.get(requestId) ?? { setupCalls: 0, hostCalls: 0 };
-          counts.set(requestId, active);
-          const before = active.setupCalls;
-          try {
-            const ticket = entry.begin(raw);
-            await new Promise<void>((resolve) => setImmediate(resolve));
-            // The synthetic frame happens independently of collecting the reply.
-            if (
-              operation === "shell.setupApply" &&
-              raw.request.input.expected.step === "settings" &&
-              active.setupCalls > before
-            )
-              setup.currentRevision++;
-            return { ...frame, output: [ticket] };
-          } finally {
-            if (swap) game.participatingPlayerIDs = [...ids];
-            active = undefined;
-          }
-        }
-        const output = entry.take(raw);
-        if (raw.operation === "shell.hostStart" && loseHost) {
-          loseHost = false;
-          return { ...frame, output: [] };
-        }
-        if (raw.operation === "shell.setupApply" && loseSetup) {
-          loseSetup = false;
-          return { ...frame, output: [] };
-        }
-        return { ...frame, output: [output] };
-      });
-    },
-  });
-  const inspect = async (call: Inspect) => {
-    const receipt = await Effect.runPromise(controller.shell.setupInspect(call));
-    return receipt.status === "matched" && receipt.value.kind === "observed"
-      ? receipt.value.evidence
-      : undefined;
-  };
+  async function command(command: string) {
+    const match = /^globalThis\.Civ7ControllerV1\.(begin|take)\((.*)\)$/.exec(command);
+    assert.ok(match);
+    const raw = JSON.parse(match[2]);
+    if (match[1] === "begin") {
+      const { operation, requestId } = raw.request;
+      assert.notEqual(requestId, lostRequest, "Recovery sent a command for the lost host request");
+      const swap = drift && operation === "shell.hostStart";
+      if (swap) {
+        drift = false;
+        game.participatingPlayerIDs = [0, 2, 1, 3, 4, 5];
+      }
+      assert.equal(active, undefined);
+      active = counts.get(requestId) ?? { setupCalls: 0, hostCalls: 0 };
+      counts.set(requestId, active);
+      const before = active.setupCalls;
+      try {
+        const ticket = entry.begin(raw);
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        // The synthetic frame happens independently of collecting the reply.
+        if (
+          operation === "shell.setupApply" &&
+          raw.request.input.expected.step === "settings" &&
+          active.setupCalls > before
+        )
+          setup.currentRevision++;
+        return ticket;
+      } finally {
+        if (swap) game.participatingPlayerIDs = [...ids];
+        active = undefined;
+      }
+    }
+    const output = entry.take(raw);
+    if (JSON.parse(output).status !== "ready") return output;
+    if (raw.operation === "shell.hostStart" && loseHost) {
+      loseHost = false;
+      lostRequest = raw.requestId;
+      return null;
+    }
+    if (raw.operation === "shell.setupApply" && loseSetup) {
+      loseSetup = false;
+      return null;
+    }
+    return output;
+  }
   return {
-    controller,
-    inspect,
+    command,
     setRegistered(value: boolean) {
       registered = value;
     },
     async replaceDocument(initial: "small" | "spare-capacity" | "retained" = "retained") {
+      // A withdrawn attempt can leave the previous document's fault unused.
+      loseHost = false;
       if (initial === "small") {
         setup.currentRevision = 6;
         Object.assign(values, {
