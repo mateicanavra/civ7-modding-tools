@@ -4,9 +4,9 @@ description: |
   Use in the Civ7 Modding Tools repo when designing, migrating, or reviewing
   Civ7 oRPC service boundaries, service clients, API projections, app binding,
   or durable-workflow candidates. Trigger phrases include "where should this
-  oRPC router live", "is this controller or Play", "should this service mount
-  HTTP", "who acquires the provider", "can this API expose the service router",
-  "does this need Inngest", and "remove the facade". This is a Civ7 ownership
+  oRPC router live", "which Play methods can this API call", "should this service mount
+  HTTP", "how does the daemon bind a reader", "can this API expose the service router",
+  "does this need Inngest", and "trace the reported seeds route". This is a Civ7 ownership
   and proof overlay; generic oRPC, Effect, and Inngest mechanisms belong to the
   global dev skills.
 ---
@@ -18,7 +18,8 @@ description: |
 Use this guide to decide which Civ VII service owns an outcome, which
 client the caller can use and what the evidence proves.
 
-Start with the decision the caller needs. For live play instructions use
+For changes to what a player can conclude from a result, start with
+[product authority](../civ7-product-authority/SKILL.md). For live play instructions use
 [civ7-play-game](../civ7-play-game/SKILL.md). For ownership, trace the call
 using the [application boundaries](../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#application-boundaries),
 [service and caller contracts](../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#service-and-caller-contracts)

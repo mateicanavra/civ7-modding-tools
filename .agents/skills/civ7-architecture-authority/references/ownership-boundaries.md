@@ -14,7 +14,6 @@ The sealed Civ7 topology defines the product relationships below.
 
 Use the system relationships in `TOPOLOGY.md` and check current paths
 in the workspace view of `habitat-architecture.md` before placing source.
-The following paths refer to the replacement, not shipping main:
 
 | Package | Durable ownership |
 | --- | --- |
@@ -23,6 +22,7 @@ The following paths refer to the replacement, not shipping main:
 | `packages/civ7-map-policy` | Pure official-source-derived setup, placement, legality, and map facts |
 | `packages/civ7-mod-install` | Pure rendered-tree admission, comparison, digest, replacement planning, and receipt construction over caller-supplied observations |
 | `packages/swooper-physics` | Portable domains, Standard recipe, configuration, diagnostics, metrics, trace, visualization and cold authoring metadata. No host effects. |
+| [Swooper map realization](../../../../packages/swooper-map-realization/README.md) | Compile the shared game program and render file plans for the release app and daemon. The public renderer takes supplied inputs and performs no installation. |
 | `packages/mapgen-core` | Portable authoring, compilation, execution, artifacts, trace, and product-neutral algorithms |
 | `packages/mapgen-diagnostics` | Product-neutral diagnostic evidence, binary admission, dump/diff, and qualified publication mechanics |
 | `packages/mapgen-metrics` | Product-neutral measurements, summaries, projections, and target-evaluation mechanics |
@@ -128,8 +128,9 @@ semantics, HTTP projection, or app startup.
   public capabilities.
 - `plugins/server/internal/civ7-local` owns its caller-shaped contract, request
   context, projection, public caller client, and server-registration face. It
-  delegates shared work only to Civ 7 Operations. A direct Play binding
-  would bypass admission even if it reused the same Play instance.
+  delegates shared work only to Civ 7 Operations. For the independent
+  [seed read](../../civ7-orpc-control-architecture/references/civ7-procedure-map.md#trace-a-manual-seed-read),
+  it uses a bound Play reader. That grant cannot start autoplay.
 - `plugins/web/app/mapgen-studio` owns browser views and interactions over
   public API and definition clients. It does not own the retained Studio
   component package.
@@ -159,11 +160,10 @@ claim performs the install. An adapter receipt is not the service outcome.
 
 ### Swooper Production Realization App
 
-`apps/swooper-physics-map-mod` owns finite production build/deploy
-entrypoints, the deployable artifact, realization-local engine-global code,
-its qualified install adapter, and its own deployment/loader/live proof. It
-consumes the portable definition but never becomes its owner or a reusable
-runtime for Studio.
+The [release app](../../../../apps/swooper-physics-map-mod/AGENTS.md)
+stages the selected catalog or first-use companion. It owns production
+install and loader checks. The daemon calls the [same renderer](../../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#one-map-program-two-producers)
+for Save and Run independently of the release app.
 
 ### Controller Mod Realization App
 

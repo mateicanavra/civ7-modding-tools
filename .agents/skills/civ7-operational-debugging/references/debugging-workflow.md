@@ -35,6 +35,18 @@ build and document. Do not redeploy just to inspect the installation.
   The [catalog and Run scripts](../../../../packages/swooper-map-realization/README.md)
   can take their seeds from different places.
 
+## Autoplay Start lost its reply
+
+Follow [Review an autoplay start](../../../../docs/system/cli/OPERATIONS.md#review-an-autoplay-start)
+with the original request ID. Check current status separately. Cancelling
+the HTTP request can leave the daemon working. An initially absent receipt
+can still become confirmed. Never repeat Start to find out.
+
+For a shutdown claim, use the [offline interruption test](../../../../apps/civ7-daemon/test/runtime/interrupted-start.ts).
+It holds discovery at the same point, then interrupts either the daemon
+or the caller. Only daemon shutdown in that case closes admission before
+dispatch. This test covers autoplay, not launching a Studio draft.
+
 ## A caller disagrees with the game
 
 Check the [game commands and limits](../../../../docs/system/cli/OPERATIONS.md#game-commands).

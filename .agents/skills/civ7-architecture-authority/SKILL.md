@@ -1,7 +1,7 @@
 ---
 name: civ7-architecture-authority
 description: |
-  Use in the Civ7 Modding Tools repo when deciding capability placement or ownership across packages, resources, providers, services, plugins, apps, and qualified app adapters. Trigger phrases include "what owns this code", "where should this capability live", "is this a resource or service", "who acquires this provider", "is this controller or Play", "where does Swooper realization live", "who owns MapGen run state", "delete this facade", "which Habitat law applies", and "before moving this boundary". Pair with civ7-product-authority when actor outcomes, public behavior, or consumer contracts are changing.
+  Use in the Civ7 Modding Tools repo when deciding capability placement or ownership across packages, resources, providers, services, plugins, apps, and qualified app adapters. Trigger phrases include "what owns this code", "where should this capability live", "is this a resource or service", "who acquires this provider", "where does the shared map compiler live", "where does Swooper realization live", "which imports can Studio use", "delete this facade", "which Habitat law applies", and "before moving this boundary". Pair with civ7-product-authority when actor outcomes, public behavior, or consumer contracts are changing.
 ---
 
 # Civ7 Architecture Authority
@@ -18,6 +18,9 @@ upstream Habitat. Civ7 service law and qualified product overlays remain
 repo-owned. Generic Effect and oRPC mechanics come from the global vendor
 skills and, for version-sensitive details, the exact installed source. This
 overlay adds only Civ7-specific ownership and composition constraints.
+
+For a specific service client or Local API route, trace the
+[bound caller](../civ7-orpc-control-architecture/SKILL.md).
 
 ## When To Use
 
@@ -93,7 +96,7 @@ overlay adds only Civ7-specific ownership and composition constraints.
 <invariant name="capability-before-container">Name the actor outcome and sole writer for every durable fact, policy, transition, and correction before selecting a container.</invariant>
 <invariant name="current-paths-are-evidence">Current paths, imports, tests, and working behavior describe the estate; the sealed model defines destination authority.</invariant>
 <invariant name="controller-and-play-stay-distinct">The controller owns closed typed native facts and operations executed inside Civ7. Play owns actor-facing observation, checks, requests, reconciliation, no-repeat policy, and next lawful action over the public controller client.</invariant>
-<invariant name="swooper-has-three-boundaries">The Swooper definition owns portable authored truth. The Swooper realization app owns its production build/deploy outcome. Daemon adapters perform the physical work for stable Save and ephemeral Run, returning receipts to Civ 7 Operations.</invariant>
+<invariant name="swooper-realization">The definition owns Standard. The shared renderer compiles the map program and returns file plans. The release app owns the production build and deployment. Daemon adapters perform the physical work for stable Save and ephemeral Run, returning receipts to Civ 7 Operations.</invariant>
 <invariant name="operations-owns-operation-meaning">Civ 7 Operations owns accepted operation intent, order, state, correlation, cancellation, retention, reconciliation, and final semantic outcome. App adapters own exact host effects and receipts; API and web surfaces only project the service result.</invariant>
 <invariant name="facades-delete">The legacy facade and direct-control convenience shape are deletion evidence only. No successor facade, parallel contract, private contract picking, or service-adapter forwarding layer is allowed.</invariant>
 <invariant name="external-authority-stays-external">Use upstream Habitat for selected shared-kind law and global vendor guidance plus exact installed source for generic Effect/oRPC mechanics. This overlay owns only Civ7 service law and qualified product boundaries.</invariant>

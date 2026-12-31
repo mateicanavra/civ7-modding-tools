@@ -4,8 +4,8 @@ description: |
   Use in Civ7 Modding Tools for "check the deployed mod", "inspect Civ7 logs",
   "did Civ7 load this", "is the Tuner healthy", "capture the Civ7 window",
   "why did Run in Game fail", "recover a Save", "quit Civ gracefully",
-  "compare generated and deployed files", "debug a live run",
-  "recover an unresponsive session", or "what does this receipt prove".
+  "compare generated and deployed files", "recover an unresponsive session",
+  "did autoplay start", or "what does this receipt prove".
   For choosing a gameplay action, use civ7-play-game.
 ---
 
@@ -36,6 +36,7 @@ or failure. Avoid repeating the action to get a clearer answer.
 
 | Symptom | Next check |
 | --- | --- |
+| Autoplay Start lost its reply | [Check that request before acting](references/debugging-workflow.md#autoplay-start-lost-its-reply) |
 | Tuner responds but a game read fails | [State, target and Controller reply](references/firetuner-runtime.md) |
 | A restart or full exit seems necessary | [Lifecycle and process checks](references/graceful-exit.md) |
 | A screenshot is missing or obscured | [Capture limits](references/operational-paths.md#window-capture) |

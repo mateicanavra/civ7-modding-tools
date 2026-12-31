@@ -53,20 +53,16 @@ engine-current Civ7 truth.
 
 ## Map Configuration Authoring
 
-```text
-author intent
-  -> Studio web plugin via the Civ 7 Local API
-  -> Civ 7 Operations admits the request
-  -> Swooper definition admission/serialization
-  -> app-bound prepared source write
-  -> exact write or rollback receipt
-  -> caller projection of owner facts
-```
+Studio edits and exports a draft locally. Export includes the map config.
+Record setup and seeds separately to reproduce a preview.
 
-Honest close: canonical config identity plus exact source-write or rollback
-evidence.
-
-Forbidden claim: saved means deployed, loaded, or run.
+For [Save & Deploy](../../../../apps/mapgen-studio/README.md#save-a-map),
+Civ 7 Operations admits the request through the authenticated Local API.
+The definition validates and serializes the config. Daemon adapters write
+the project source and install the selected catalog using the shared map
+renderer. Check the [original request](../../../../apps/mapgen-studio/README.md#recover-a-save)
+for each outcome. A source write alone cannot establish installation.
+Even a confirmed Save cannot establish which world loaded.
 
 ## Ephemeral Map Realization
 
