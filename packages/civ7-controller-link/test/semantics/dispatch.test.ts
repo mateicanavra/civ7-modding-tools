@@ -113,7 +113,23 @@ test("map summary binds the signed pair to the requested viewer and connection",
   const input = { ...call, expectedPlayerId: 2 };
   const read = controller.game.mapSummary(input);
   input.expectedPlayerId++;
-  assert.deepEqual(await Effect.runPromise(read), { status: "matched", ...call, value });
+  for (const sampled of [undefined, false, true]) {
+    const { receipt, spans } = await record(read, sampled);
+    assert.deepEqual(receipt, { status: "matched", ...call, value });
+    assert.deepEqual(
+      spans,
+      sampled
+        ? [
+            [
+              "controller.exchange",
+              { "controller.method": operation, "controller.outcome": "observed" },
+            ],
+            ["tuner.begin", { "tuner.outcome": "ticket" }],
+            ["tuner.take", { "tuner.outcome": "ready" }],
+          ]
+        : []
+    );
+  }
   evidence.observerId++;
   assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
   evidence.observerId--;

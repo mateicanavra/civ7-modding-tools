@@ -19,8 +19,12 @@ export function checkStartTraces(batches: Batch[], secrets: string[]) {
     "MAPSIZE_STANDARD",
     "studio-run.js",
     "expectedBoot",
+    "mapSeed",
+    "gameSeed",
+    "expectedPlayerId",
+    "observedTarget",
   ])
-    assert(!exported.includes(secret), "Private Start data reached the trace receiver");
+    assert(!exported.includes(secret), "Private Studio data reached the trace receiver");
   const resources = batches.flatMap((batch) => batch.resourceSpans);
   const instances = new Set<string>();
   for (const { resource } of resources) {
@@ -59,6 +63,8 @@ export function checkStartTraces(batches: Batch[], secrets: string[]) {
       if (key === "rpc.method")
         assert(
           [
+            "control.reportedSeeds",
+            "map.summary",
             "operations.current",
             "runInGame.start",
             "runInGame.status",
@@ -79,8 +85,58 @@ export function checkStartTraces(batches: Batch[], secrets: string[]) {
     )
   );
   for (const command of commands) assert(owner(command, "controller.exchange"));
-  for (const exchange of exchanges)
-    assert(starts.some((start) => owner(exchange, "service.operation") === start));
+  function checkCommands(call: Span, terminal: "ready" | "indeterminate") {
+    const children = commands
+      .filter((command) => owner(command, "controller.exchange") === call)
+      .sort(started);
+    assert(children.length >= 2 && children.length <= 8);
+    assert.equal(children[0].name, "tuner.begin");
+    assert.equal(attr(children[0], "tuner.outcome"), "ticket");
+    for (const take of children.slice(1)) {
+      assert.equal(take.name, "tuner.take");
+      assert.equal(attr(take, "tuner.outcome"), take === children.at(-1) ? terminal : "pending");
+    }
+  }
+
+  // The server owns the target checks. Play owns the single summary between them.
+  const reads = spans
+    .filter(
+      (span) =>
+        span.name === "server.operation" && attr(span, "rpc.method") === "control.reportedSeeds"
+    )
+    .sort(started);
+  assert.equal(reads.length, 3);
+  assert.equal(new Set([...starts, ...reads].map((span) => span.traceId)).size, 5);
+  for (const exchange of exchanges) {
+    const service = owner(exchange, "service.operation");
+    if (service && starts.includes(service)) continue;
+    const server = owner(exchange, "server.operation");
+    assert(server && reads.includes(server));
+  }
+  for (const [i, read] of reads.entries()) {
+    const services = spans.filter(
+      (span) => span.name === "service.operation" && owner(span, "server.operation") === read
+    );
+    assert.deepEqual(
+      services.map((span) => attr(span, "rpc.method")),
+      ["map.summary"]
+    );
+    const calls = exchanges
+      .filter((span) => owner(span, "server.operation") === read)
+      .sort(started);
+    const outcome = i === 2 ? "unavailable" : "observed";
+    const ping = ["instance.ping", "observed"];
+    const summary = ["game.mapSummary", outcome];
+    assert.deepEqual(
+      calls.map((call) => [attr(call, "controller.method"), attr(call, "controller.outcome")]),
+      i === 2 ? [ping, summary] : [ping, summary, ping]
+    );
+    for (const call of calls) {
+      assert.equal(owner(call, "service.operation"), call === calls[1] ? services[0] : undefined);
+      checkCommands(call, "ready");
+    }
+    console.error("Desktop seed trace", i + 1, calls.length, "exchanges, summary", outcome);
+  }
 
   for (const [i, start] of starts.entries()) {
     const server = owner(start, "server.operation");
@@ -105,17 +161,7 @@ export function checkStartTraces(batches: Batch[], secrets: string[]) {
       ]
     );
     for (const call of calls) {
-      const children = commands
-        .filter((command) => owner(command, "controller.exchange") === call)
-        .sort(started);
-      const terminal = i === 0 && call === calls.at(-1) ? "indeterminate" : "ready";
-      assert(children.length >= 2 && children.length <= 8);
-      assert.equal(children[0].name, "tuner.begin");
-      assert.equal(attr(children[0], "tuner.outcome"), "ticket");
-      for (const take of children.slice(1)) {
-        assert.equal(take.name, "tuner.take");
-        assert.equal(attr(take, "tuner.outcome"), take === children.at(-1) ? terminal : "pending");
-      }
+      checkCommands(call, i === 0 && call === calls.at(-1) ? "indeterminate" : "ready");
     }
     console.error(
       "Desktop Start trace",

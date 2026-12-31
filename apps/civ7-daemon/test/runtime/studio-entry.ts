@@ -86,7 +86,6 @@ export async function qualifyStudioEntry() {
       const guest = createLocalClient({ url: daemon.origin + "/rpc" });
       await assert.rejects(guest.studio.eventsWatch({}), { code: "UNAUTHORIZED" });
       await assert.rejects(guest.runInGame.start(attempt), { code: "UNAUTHORIZED" });
-      await assert.rejects(client.control.setupConfig({}), { code: "SERVICE_UNAVAILABLE" });
       assert.equal(peer.connections(), 0);
       const opening = await client.runInGame.start(attempt);
       const deadline = Date.now() + 10000;

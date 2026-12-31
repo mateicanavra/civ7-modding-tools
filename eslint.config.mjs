@@ -106,7 +106,7 @@ const depConstraints = [
   },
   {
     sourceTag: "role:local-api",
-    onlyDependOnLibsWithTags: ["kind:library", "kind:engine", "role:civ7-operations"],
+    onlyDependOnLibsWithTags: ["kind:library", "kind:engine", "role:civ7-operations", "role:play"],
   },
   {
     sourceTag: "role:web-plugin",

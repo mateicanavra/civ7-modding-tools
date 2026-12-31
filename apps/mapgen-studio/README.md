@@ -239,15 +239,23 @@ launch. Copying diagnostics includes only public receipt details for a
 matching record.
 
 Use **Connect to live game** in the Game bar to request observations.
-Disconnect to release that subscription and clear suggestions. The passive
+Disconnect to release that subscription and clear any reported seeds. The passive
 operation stream never starts live reads. The Game bar shows the observed
 turn. The game view can reload or the connection can change on the same turn. Studio
 announces the change and keeps the notice visible for that turn. Expand the
 bar for details. **Draft unchanged** and **Draft edited** compare the editor
 revision with a past Run. They cannot identify the map loaded in the game,
-even if the seeds match. **Apply to Studio** requires a suggestion from the
-displayed snapshot. The daemon currently supplies a turn and autoplay state
-without a setup snapshot or seed, so it offers no such suggestion.
+even if the seeds match.
+
+At a turn, expand the Game bar and choose **Read Civ seeds** for one
+observation. **Copy Civ seeds** copies both signed values with their labels,
+turn and UTC time. Copy before leaving the game. Studio keeps the reading
+as turns advance and clears it on another read, a disconnect or a change
+of game or connection. If either value is unavailable, neither is shown.
+
+These are Civ settings. A Studio map can keep its own map seed through a
+native Restart. Compare the reported pair with the draft and edit only
+the fields you want to change. Reading or copying never changes the draft.
 
 Use **Review autoplay start** in the Game bar or **Check autoplay start**
 under **History and diagnostics** to read the previous autoplay request.

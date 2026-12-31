@@ -1,20 +1,5 @@
-// Pure helpers that shape Civ7 setup select options for the header controls:
-// locate a setup parameter, guarantee the current value is present as an option,
-// and merge/normalize option groups (live snapshot, saved configs, catalog).
-// Extracted verbatim from `App.tsx` during the app-decomposition slice.
-
-import type { Civ7SetupCatalogOption, Civ7SetupParameter } from "./api";
-import { isAuthorableCiv7SetupParameter, labelForCiv7SetupValue } from "./setupConfig";
-
-/** Resolves an authorable parameter by exact identity from an optional catalog. */
-export function findSetupParameterLike(
-  parameters: ReadonlyArray<Civ7SetupParameter> | undefined,
-  id: string
-): Civ7SetupParameter | undefined {
-  return parameters?.find(
-    (parameter) => parameter.id === id && isAuthorableCiv7SetupParameter(parameter)
-  );
-}
+import type { Civ7SetupCatalogOption } from "./api";
+import { labelForCiv7SetupValue } from "./setupConfig";
 
 /** Keeps a selected value representable even when the current catalog no longer contains it. */
 export function ensureSelectOption(

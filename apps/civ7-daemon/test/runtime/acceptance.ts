@@ -42,7 +42,6 @@ try {
     client.saveDeploy.start({ ...save, origin: { ...origin, ...{ installation: "other" } } }),
     { code: "BAD_REQUEST" }
   );
-  await assert.rejects(client.control.setupConfig({}), { code: "SERVICE_UNAVAILABLE" });
   await assert.rejects(guest.control.setupCatalog({}), { code: "UNAUTHORIZED" });
   const resources = join(f.config.repoRoot, ".civ7", "outputs", "resources");
   await mkdir(resources, { recursive: true });
@@ -52,15 +51,21 @@ try {
   );
   const { catalog } = await client.control.setupCatalog({});
   assert.deepEqual(catalog.gameSpeeds, [{ value: "GAMESPEED_STANDARD", label: "Standard" }]);
-  // A retired route returns a host 404. An unknown recipe used to return a JSON RPC error.
-  const retired = await fetch(daemon.origin + "/rpc/authoring/recipeDag", {
-    method: "POST",
-    headers: { authorization: "Bearer " + f.config.token, "content-type": "application/json" },
-    body: JSON.stringify({ json: { recipeId: "mod-swooper-maps/standard" } }),
-    redirect: "error",
-  });
-  assert.equal(retired.status, 404);
-  assert.match(retired.headers.get("content-type") ?? "", /^text\/plain\b/);
+  // Retired routes and the internal Play reader must both be absent from the public API.
+  for (const [route, json] of [
+    ["authoring/recipeDag", { recipeId: "mod-swooper-maps/standard" }],
+    ["control/setupConfig", {}],
+    ["reader/map/summary", { requestId }],
+  ] as const) {
+    const retired = await fetch(daemon.origin + "/rpc/" + route, {
+      method: "POST",
+      headers: { authorization: "Bearer " + f.config.token, "content-type": "application/json" },
+      body: JSON.stringify({ json }),
+      redirect: "error",
+    });
+    assert.equal(retired.status, 404);
+    assert.match(retired.headers.get("content-type") ?? "", /^text\/plain\b/);
+  }
   const attempt = {
     requestId: randomUUID(),
     origin,

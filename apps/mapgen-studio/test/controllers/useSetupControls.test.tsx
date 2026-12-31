@@ -55,7 +55,6 @@ function makeArgs(over: Partial<UseSetupControlsArgs> = {}): UseSetupControlsArg
     setWorldSettings: vi.fn(),
     savedSetupConfigs: { status: "ok", configurations: [SAVED_CONFIG] },
     setupCatalog: { status: "idle" },
-    liveSetup: { status: "idle" },
     toast: vi.fn(),
     ...over,
   };
@@ -212,8 +211,8 @@ describe("useSetupControls — SC-4 (complete saved-launch exactness)", () => {
     });
   });
 
-  it("savedSetupConfigModified flips to true after a (simulated) sync writes a DIFFERENT setup value", () => {
-    // Simulate a live sync replacing one game-option value. The config still claims
+  it("savedSetupConfigModified flips to true after editing a setup value", () => {
+    // Simulate an edit replacing one game-option value. The config still claims
     // the saved id, but its VALUE now differs from the file ⇒ drift (header → Custom).
     const derived = studioSetupConfigFromSavedConfigFile(SAVED_CONFIG);
     const drifted: Civ7StudioSetupConfig = {
@@ -333,96 +332,26 @@ describe("useSetupControls — E4a header view-model + setup intents (the contai
     ).toBe("GAMESPEED_ONLINE");
   });
 
-  it("projects and edits the observed local player when Civ7 reports a nonzero identity", () => {
-    const localPlayerId = 3;
+  it("edits the authored player without borrowing another slot's options", () => {
     const base: Civ7StudioSetupConfig = {
       gameOptions: {},
       mapOptions: {},
       playerOptions: [
-        {
-          playerId: 0,
-          options: {
-            PlayerLeader: "LEADER_HARRIET_TUBMAN",
-            PlayerCivilization: "CIVILIZATION_AMERICA",
-          },
-        },
-        {
-          playerId: localPlayerId,
-          options: {
-            PlayerLeader: "LEADER_ASHOKA",
-            PlayerCivilization: "CIVILIZATION_INDIA_MAURYA",
-            PlayerDifficulty: "DIFFICULTY_KING",
-          },
-        },
+        { playerId: 3, options: { PlayerLeader: "LEADER_ASHOKA" } },
+        { playerId: 0, options: { PlayerLeader: "LEADER_HARRIET_TUBMAN" } },
       ],
     };
-    const liveSetup = {
-      status: "ok" as const,
-      setup: {
-        parameters: [],
-        players: [
-          { playerId: 0, parameters: [] },
-          { playerId: localPlayerId, parameters: [] },
-        ],
-        localPlayerId,
-      },
-    } satisfies UseSetupControlsArgs["liveSetup"];
-    const { result } = setup({ setupConfig: base, liveSetup });
-
-    expect(result.current.headerSetupState).toEqual({
-      savedConfig: null,
-      leaderId: "LEADER_ASHOKA",
-      civilizationId: "CIVILIZATION_INDIA_MAURYA",
-      difficultyId: "",
-      gameSpeedId: "",
-    });
-
-    const next = applyIntent((hook) => hook.current.handleLeaderChange("LEADER_AMINA"), base, {
-      liveSetup,
-    });
-    expect(next.playerOptions.find(({ playerId }) => playerId === 0)?.options.PlayerLeader).toBe(
-      "LEADER_HARRIET_TUBMAN"
-    );
-    expect(
-      next.playerOptions.find(({ playerId }) => playerId === localPlayerId)?.options.PlayerLeader
-    ).toBe("LEADER_AMINA");
-  });
-
-  it("does not borrow another player's option domain when the observed local row is absent", () => {
-    const localPlayerId = 3;
-    const liveSetup = {
-      status: "ok" as const,
-      setup: {
-        parameters: [],
-        players: [
-          {
-            playerId: 0,
-            parameters: [
-              {
-                id: "PlayerLeader",
-                exists: true,
-                possibleValues: [{ value: "LEADER_HARRIET_TUBMAN" }],
-              },
-            ],
-          },
-        ],
-        localPlayerId,
-      },
-    } satisfies UseSetupControlsArgs["liveSetup"];
-    const setupConfig: Civ7StudioSetupConfig = {
-      gameOptions: {},
-      mapOptions: {},
-      playerOptions: [{ playerId: localPlayerId, options: { PlayerLeader: "LEADER_ASHOKA" } }],
-    };
-
-    const { result } = setup({ liveSetup, setupConfig });
-
-    expect(result.current.setupControlOptions.leaderOptions).toContainEqual({
-      value: "LEADER_ASHOKA",
-      label: "Ashoka",
-    });
-    expect(result.current.setupControlOptions.leaderOptions).not.toContainEqual(
+    const { result } = setup({ setupConfig: base });
+    expect(result.current.setupControlOptions.leaderOptions).toContainEqual(
       expect.objectContaining({ value: "LEADER_HARRIET_TUBMAN" })
+    );
+    expect(result.current.setupControlOptions.leaderOptions).not.toContainEqual(
+      expect.objectContaining({ value: "LEADER_ASHOKA" })
+    );
+    const changed = applyIntent((r) => r.current.handleLeaderChange("LEADER_AMINA"), base);
+    expect(changed.playerOptions.find((p) => p.playerId === 3)).toEqual(base.playerOptions[0]);
+    expect(changed.playerOptions.find((p) => p.playerId === 0)?.options.PlayerLeader).toBe(
+      "LEADER_AMINA"
     );
   });
 });

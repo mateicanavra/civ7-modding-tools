@@ -188,7 +188,6 @@ describe("daemon saved configurations", () => {
     await expect(reads.savedConfigs({})).rejects.toThrow("header");
     const unbound = createHostReads({ repoRoot: directory });
     await expect(unbound.savedConfigs({})).rejects.toThrow("unavailable");
-    await expect(unbound.setupConfig({})).rejects.toThrow("unavailable");
     await expect(unbound.setupCatalog({})).rejects.toThrow("No Civ7 setup options");
   });
 });

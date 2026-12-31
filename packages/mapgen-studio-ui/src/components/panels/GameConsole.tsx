@@ -35,8 +35,6 @@ export interface GameConsoleLiveRuntime {
   changeNotice?: string;
   status: "idle" | "ok" | "error";
   turn?: number;
-  seed?: number;
-  readiness?: string;
   autoplayActive?: boolean;
   autoplayPaused?: boolean;
   updatedAt?: string;
@@ -46,8 +44,19 @@ export interface GameConsoleLiveRuntime {
 export interface GameConsoleProps {
   /** Read-only live Civ7 runtime status */
   liveRuntime?: GameConsoleLiveRuntime;
-  /** Only supplied for a suggestion from the displayed live snapshot. */
-  onSyncFromLiveGame?: () => void;
+  /** A single reported pair, independent of the editable draft. */
+  reportedSeeds?: {
+    onRead(): void;
+    reading: boolean;
+    unavailable: boolean;
+    pair?: {
+      mapSeed: number;
+      gameSeed: number;
+      observedAt: string;
+      turn: number;
+      onCopy(): void;
+    };
+  };
   /** Whether a Civ7 autoplay start/stop request is in flight */
   isAutoplayActionRunning?: boolean;
   /** Review a start or stop currently active autoplay. */
@@ -120,7 +129,7 @@ const AutoplayGlyph: React.FC = () => (
 
 export const GameConsole: React.FC<GameConsoleProps> = ({
   liveRuntime,
-  onSyncFromLiveGame,
+  reportedSeeds,
   isAutoplayActionRunning = false,
   onToggleAutoplay,
   autoplayReview,
@@ -157,10 +166,6 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
       : liveRuntime?.status === "error"
         ? "bg-destructive"
         : "bg-muted-foreground";
-  // The live summary splits into a primary segment (always rendered) and the
-  // seed suffix, which the chip drops when the Game bar container narrows
-  // (container query on the header's center column). The full string stays in
-  // the tooltip/accessible name.
   const turn =
     liveRuntime?.status === "ok" && liveRuntime.turn !== undefined
       ? `Turn ${liveRuntime.turn}`
@@ -177,17 +182,12 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     runInGameStatus?.settledHostUnknown &&
     runInGameStatus.requestId === latestAttempt?.requestId &&
     runInGameStatus.diagnosticsId === latestAttempt?.diagnosticsId;
-  const seed = liveRuntime?.seed !== undefined ? `Seed ${liveRuntime.seed}` : undefined;
-  const liveTextPrimary =
+  const liveText =
     liveRuntime?.status === "ok"
-      ? [liveRuntime.changeNotice, turn ?? seed ?? liveRuntime.readiness ?? "Civ7 ready"]
-          .filter(Boolean)
-          .join(" · ")
+      ? [liveRuntime.changeNotice, turn ?? "Connected"].filter(Boolean).join(" · ")
       : liveRuntime?.status === "error"
         ? (liveRuntime.error ?? "Live unavailable")
         : "Live idle";
-  const liveTextSeedSuffix = turn && seed ? ` · ${seed}` : "";
-  const liveText = `${liveTextPrimary}${liveTextSeedSuffix}`;
   const bindingNote =
     liveRuntime?.status === "ok"
       ? "Studio can see the game but can’t verify which map was loaded."
@@ -224,8 +224,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     ((runInGameStatus?.phase === "failed" || runInGameStatus?.phase === "cancelled") &&
       runInGameCurrentRelation !== "stale" &&
       !runInGameStatus.canRetry);
-  const liveSyncAvailable =
-    liveRuntime?.status === "ok" && Boolean(onSyncFromLiveGame) && !operationControlsDisabled;
+  const pair = reportedSeeds?.pair;
   const autoplayControlDisabled =
     operationControlsDisabled ||
     isAutoplayActionRunning ||
@@ -267,32 +266,19 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
         : liveRuntime?.status === "ok"
           ? "bg-success"
           : "bg-muted-foreground";
-  // Activity overrides the idle turn/seed readout: while something is in
+  // Activity overrides the turn readout: while something is in
   // flight the chip narrates the phase, then settles back to the live line.
   const chipText = isRunInGameRunning
     ? runInGamePhaseLabel
     : saveDeployActive
       ? (saveDeployLabel ?? liveText)
       : liveText;
-  // Rendered chip content: live summaries drop the seed suffix when the Game
-  // bar container narrows (`@max-3xl` ≈ 768px container width) — the turn is
-  // the at-a-glance signal; the seed stays in the tooltip and hang-off.
-  const chipContent =
-    !isRunInGameRunning && !saveDeployActive && liveTextSeedSuffix ? (
-      <>
-        {liveTextPrimary}
-        <span className="@max-3xl:hidden">{liveTextSeedSuffix}</span>
-      </>
-    ) : (
-      chipText
-    );
   const chipTitle = [
     `Live: ${liveText}`,
     bindingNote,
     liveRuntime?.autoplayActive
       ? `Autoplay active${liveRuntime.autoplayPaused ? " (paused)" : ""}`
       : null,
-    liveSyncAvailable ? "Live suggestions available" : null,
     runInGameStatus && !historicalRun ? `Run in Game: ${runInGamePhaseLabel}` : null,
     historicalRun ? null : runInGameStatus?.hostMessage,
     runInGameStateLabel ? `Studio state: ${runInGameStateLabel}` : null,
@@ -386,7 +372,6 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
       </section>
     );
   }
-  const applyLiveTitle = "Apply live game suggestion to Studio";
 
   return (
     <div className="relative inline-flex min-w-0 max-w-full items-center gap-2">
@@ -418,7 +403,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                 <Radio className={cn("w-3.5 h-3.5", textMuted)} />
                 <div className={cn("w-2 h-2 shrink-0 rounded-full", combinedDotClass)} />
                 <span className={cn("truncate text-data font-medium", textPrimary)}>
-                  {chipContent}
+                  {chipText}
                 </span>
                 {liveRuntime?.autoplayActive ? (
                   <Badge variant="warning" className="shrink-0">
@@ -533,22 +518,51 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   </span>
                 ) : null}
               </div>
-              {liveRuntime?.readiness &&
-              liveRuntime.status === "ok" &&
-              (liveRuntime.turn !== undefined || liveRuntime.seed !== undefined) ? (
-                <span className={cn("text-label", textMuted)}>{liveRuntime.readiness}</span>
-              ) : null}
-              {liveSyncAvailable ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onSyncFromLiveGame}
-                  aria-label={applyLiveTitle}
-                  title={applyLiveTitle}
-                  className="self-start"
-                >
-                  Apply to Studio
-                </Button>
+              {reportedSeeds && liveRuntime?.status === "ok" && turn ? (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={reportedSeeds.onRead}
+                      disabled={reportedSeeds.reading}
+                    >
+                      {reportedSeeds.reading ? "Reading Civ seeds…" : "Read Civ seeds"}
+                    </Button>
+                    {pair ? (
+                      <Button variant="outline" size="sm" onClick={pair.onCopy}>
+                        Copy Civ seeds
+                      </Button>
+                    ) : null}
+                  </div>
+                  {reportedSeeds.unavailable ? (
+                    <p role="status" className="text-data text-muted-foreground">
+                      Could not read both seeds. Check the current turn and try again.
+                    </p>
+                  ) : null}
+                  {pair ? (
+                    <div
+                      role="status"
+                      aria-label="Civ settings"
+                      className="select-text space-y-1 text-data"
+                    >
+                      <p className="text-muted-foreground">
+                        Civ settings · Turn {pair.turn} ·{" "}
+                        <time dateTime={pair.observedAt}>
+                          {new Date(pair.observedAt).toLocaleString()}
+                        </time>
+                      </p>
+                      <p className="font-mono">
+                        Map seed {pair.mapSeed}
+                        <br />
+                        Game seed {pair.gameSeed}
+                      </p>
+                      <p className="text-muted-foreground">
+                        A Studio map can use a different map seed. Your draft is unchanged.
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
             </div>
 

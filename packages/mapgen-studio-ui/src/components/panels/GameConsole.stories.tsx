@@ -42,18 +42,26 @@ function Bar({ children }: { children: ReactNode }) {
   );
 }
 
-/** Shows live Civ7 readiness and provenance alongside the enabled game command cluster. */
+/** Shows the observed turn with a pair of previously requested Civ settings. */
 export const LiveReady: Story = {
   args: {
     ...base,
     isWatching: true,
-    // `seed` is numeric on GameConsoleLiveRuntime (the preview's string was a
-    // loose mock); corrected to the real type here.
+    reportedSeeds: {
+      onRead: () => {},
+      reading: false,
+      unavailable: false,
+      pair: {
+        mapSeed: 0,
+        gameSeed: -42,
+        turn: 41,
+        observedAt: "2026-12-31T18:00:00.000Z",
+        onCopy: () => {},
+      },
+    },
     liveRuntime: {
       status: "ok",
       turn: 42,
-      seed: 1474829,
-      readiness: "Civ7 ready",
       autoplayActive: false,
     },
   },

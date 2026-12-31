@@ -334,8 +334,10 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   the **status hang-off**: a popup panel docked under the chip (`popover`
   tier, chevron-disclosed, outside-click + Escape dismissal — popup
   semantics keep it from ever stacking against the setup row). Secondary
-  controls include **Apply to Studio** for suggestions from the displayed
-  snapshot and **Copy diagnostics** for the recorded Run.
+  controls include **Read Civ seeds** for one observation at a connected
+  turn, **Copy Civ seeds** for both reported settings and their turn and
+  time, and **Copy diagnostics** for the recorded Run. A disconnected or
+  replaced target clears the observation. It never populates draft fields.
 - **Console glyph registry (v3):** autoplay idle = composed glyph (one
   `Play` triangle inside the clockwise `RotateCw` loop — "keep playing
   forward"). Stop uses `Square`. Connect and disconnect use `Plug` and `Unplug`.
@@ -385,10 +387,8 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   sibling gap); array items are hairline rows, never bordered boxes. The
   stage slab (`surface-sunken`) remains the single recess tier — surface
   count goes DOWN with this amendment, not up.
-- **Responsive status chip.** The Game bar's center column is an
-  `@container`; the signal chip's seed suffix rides a `@max-3xl:hidden` span
-  so the chip collapses to `Turn N` before the bar wraps. Full
-  `Turn N · Seed S` stays in the tooltip/accessible name.
+- **Game status chip.** Show the observed turn. Keep the separately
+  requested seed pair and its observation time inside the expanded panel.
 - **Water stats section (ExplorePanel).** Between Step and Layers, the
   collapsed header counts distinct layer keys in the water rows. Show a
   warning icon for any positive mismatch, rejection or drift count. A

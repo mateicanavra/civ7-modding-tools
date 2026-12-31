@@ -1,5 +1,6 @@
 import "@habitat-ai/sdk/plugins/server/effect";
 import type { Civ7Operations } from "@civ7/operations/client";
+import type { PlayReader } from "@civ7/play/client";
 import {
   defineServerInternalPlugin,
   implementServerInternalPlugin,
@@ -10,11 +11,18 @@ import {
   useService,
 } from "@habitat-ai/sdk/plugins/server";
 import { ORPCError, type Router } from "@orpc/server";
+import { Effect } from "effect";
 import { operations, runInGame, saveDeploy } from "./actions.js";
 import { autoplay } from "./autoplay.js";
-import { type HostReads, type LiveEvent, readContract, type StudioEvent } from "./reads.js";
+import {
+  type HostReads,
+  type LiveEvent,
+  type ObservedTarget,
+  readContract,
+  type StudioEvent,
+} from "./reads.js";
 
-export type { HostReads, LiveEvent, StudioEvent } from "./reads.js";
+export type { HostReads, LiveEvent, ObservedTarget, StudioEvent } from "./reads.js";
 
 // Only these caller contracts are mounted. Services supply the bound handlers.
 const contract = {
@@ -29,13 +37,22 @@ export type LocalContract = typeof contract;
 
 type LocalOptions = {
   operations: Civ7Operations;
+  reader: PlayReader;
+  identifyReader(expected: ObservedTarget): Effect.Effect<{
+    playerId: number;
+    target: ObservedTarget["target"];
+    stillCurrent: Effect.Effect<boolean>;
+  } | null>;
   authenticate(request: Request): string | null;
   reads: HostReads;
   events(signal?: AbortSignal): AsyncGenerator<StudioEvent, void, unknown>;
   live(signal?: AbortSignal): AsyncGenerator<LiveEvent, void, unknown>;
 };
 
-type Services = { readonly operations: ServiceUse<Civ7Operations> };
+type Services = {
+  readonly operations: ServiceUse<Civ7Operations>;
+  readonly reader: ServiceUse<PlayReader>;
+};
 type LocalPlugin = ServerInternalPluginDefinition<
   "civ7",
   Services,
@@ -46,8 +63,8 @@ type LocalPlugin = ServerInternalPluginDefinition<
 
 export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
   defineServerInternalPlugin.factory<LocalOptions>()(
-    ({ operations: service, authenticate, reads, events, live }) => {
-      const services = { operations: useService(service) };
+    ({ operations: service, reader, identifyReader, authenticate, reads, events, live }) => {
+      const services = { operations: useService(service), reader: useService(reader) };
       type Context = ServerPluginContext<typeof services>;
       const impl = implementServerInternalPlugin(contract)
         .$context<Context>()
@@ -119,12 +136,29 @@ export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
           }),
         },
         control: {
-          setupConfig: impl.control.setupConfig.handler(async ({ errors }) => {
-            try {
-              return await reads.setupConfig({});
-            } catch {
-              throw errors.SERVICE_UNAVAILABLE();
-            }
+          reportedSeeds: impl.control.reportedSeeds.effect(function* ({ context, input, errors }) {
+            const unavailable = Effect.fail(errors.SERVICE_UNAVAILABLE());
+            const viewer = yield* identifyReader(input.observedTarget);
+            if (!viewer) return yield* unavailable;
+            const { playerId, target } = viewer;
+            const requestId = crypto.randomUUID();
+            const result = yield* context.clients.reader
+              .withInvocation({
+                invocation: { actor: context.actor, playerId, target, permissions: ["read"] },
+              })
+              .map.summary({ requestId });
+            if (result.status !== "confirmed" || result.requestId !== requestId)
+              return yield* unavailable;
+            const { mapSeed, gameSeed, turn, target: observed } = result.value;
+            const observedAt = new Date().toISOString();
+            if (
+              observed.realm !== target.realm ||
+              observed.boot !== target.boot ||
+              observed.epoch !== target.epoch ||
+              !(yield* viewer.stillCurrent)
+            )
+              return yield* unavailable;
+            return { observedTarget: input.observedTarget, observedAt, turn, mapSeed, gameSeed };
           }),
           setupCatalog: impl.control.setupCatalog.handler(async ({ errors }) => {
             try {

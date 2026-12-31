@@ -4,7 +4,6 @@ import { join } from "node:path";
 import * as link from "@civ7/controller-link";
 import * as operationsClient from "@civ7/operations/client";
 import * as playClient from "@civ7/play/client";
-import { civ7Tuner } from "@civ7/tuner/runtime";
 import { type AppDefinition, defineApp, defineEntrypoint } from "@habitat-ai/sdk/app";
 import {
   defineServerInternalPlugin,
@@ -67,22 +66,27 @@ function derive(app: AppDefinition) {
     (plan) => plan.surface === "server/internal" && plan.capability === "civ7"
   );
   expect(localApi).toHaveLength(1);
-  return { api: localApi[0], writers, play: play[0], serviceUses: graph.serviceUses };
+  const readers = graph.serviceBindingPlans.filter((plan) => plan.serviceId === "civ7-play.reader");
+  return { api: localApi[0], writers, readers, play: play[0], serviceUses: graph.serviceUses };
 }
 
-function checkAuthority({ api, writers, serviceUses }: ReturnType<typeof derive>) {
+function checkAuthority({ api, writers, readers, serviceUses }: ReturnType<typeof derive>) {
   if (writers.length !== 1) throw new Error("Expected one Operations writer");
-  // A direct use can share the very same binding as the writer's dependency.
-  if (
-    serviceUses.some((use) => use.serviceId === "civ7-play" || use.serviceId === "civ7-play.reader")
-  ) {
+  if (serviceUses.some((use) => use.serviceId === "civ7-play")) {
     throw new Error("A plugin can bypass Operations and call Play directly");
   }
-  const uses = serviceUses.filter((use) => use.pluginOwnerId === api.pluginOwnerId);
-  expect(uses.map((use) => use.serviceId)).toEqual(["civ7-operations"]);
-  expect(api.serviceBindings).toEqual([
-    { localName: uses[0].localName, bindingId: writers[0].bindingId },
-  ]);
+  const reads = serviceUses.filter((use) => use.serviceId === "civ7-play.reader");
+  if (readers.length !== 1 || reads.length !== 1 || reads[0].pluginOwnerId !== api.pluginOwnerId)
+    throw new Error("Expected one Local API Play reader");
+  expect(api.serviceBindings).toHaveLength(2);
+  expect(api.serviceBindings).toContainEqual({
+    localName: "operations",
+    bindingId: writers[0].bindingId,
+  });
+  expect(api.serviceBindings).toContainEqual({
+    localName: "reader",
+    bindingId: readers[0].bindingId,
+  });
 }
 
 it("selects one Operations writer between the Local API and Play", async () => {
@@ -92,7 +96,9 @@ it("selects one Operations writer between the Local API and Play", async () => {
   expect(writer.mock.calls[0][1].observation).toBeNull();
 });
 
-it("shares the one managed Play Controller between watch and opt-in Studio Start", async () => {
+it.each(["reader", "writer"])("shares one Controller with %s projected first", async (first) => {
+  const reader = vi.spyOn(playClient, "makePlayReader");
+  onTestFinished(() => reader.mockRestore());
   const play = vi.spyOn(playClient, "makePlay");
   const observations = vi.spyOn(watch, "observations");
   const factory = vi.spyOn(link, "createSharedController");
@@ -112,16 +118,21 @@ it("shares the one managed Play Controller between watch and opt-in Studio Start
     throw new Error("Composition must not open a connection");
   };
   const tuner = { execute: unexpected, inspect: unexpected, queryStates: unexpected };
-  const controller = project(tuner);
+  expect(reader).toHaveBeenCalledOnce();
+  const read = reader.mock.calls[0][1];
+  const [initial, next] = first === "reader" ? [read, project] : [project, read];
+  const controller = initial(tuner);
+  expect(next(tuner)).toBe(controller);
   expect(ready()).toBe(controller);
-  expect(() => project(tuner)).toThrow("Duplicate managed Controller");
+  expect(() => next({ ...tuner })).toThrow("Duplicate managed Tuner");
   expect(factory).toHaveBeenCalledOnce();
 });
 
 it("detects a direct Play use even when it shares the writer's binding", async () => {
-  const { variant, operations, play } = await challenge();
+  const { variant, operations, play, reader } = await challenge();
   const graph = variant({
     operations: useService(operations),
+    reader: useService(reader),
     bypass: useService(play),
   });
   expect(graph.writers).toHaveLength(1);
@@ -132,26 +143,31 @@ it("detects a direct Play use even when it shares the writer's binding", async (
   expect(() => checkAuthority(graph)).toThrow("bypass Operations");
 });
 
-it("detects a daemon plugin selecting the independent CLI reader", async () => {
-  const { variant, operations } = await challenge();
-  const reader = playClient.makePlayReader(civ7Tuner, () => {
-    throw new Error("Derivation must not project a Controller");
+it("detects a second Play reader even when both names share a binding", async () => {
+  const { variant, operations, reader } = await challenge();
+  const graph = variant({
+    operations: useService(operations),
+    reader: useService(reader),
+    extra: useService(reader),
   });
-  const graph = variant({ operations: useService(operations), reader: useService(reader) });
-  expect(graph.serviceUses.some((use) => use.serviceId === reader.serviceId)).toBe(true);
-  expect(() => checkAuthority(graph)).toThrow("bypass Operations");
+  expect(graph.readers).toHaveLength(1);
+  expect(() => checkAuthority(graph)).toThrow("Expected one Local API Play reader");
 });
 
 it("detects independently named Operations writers sharing one Play dependency", async () => {
-  const { variant, operations } = await challenge();
+  const { variant, operations, reader } = await challenge();
   const graph = variant({
     operations: useService(operations, { instance: "first" }),
+    reader: useService(reader),
     alternate: useService(operations, { instance: "second" }),
   });
   expect(graph.writers.map((plan) => plan.serviceInstance).sort()).toEqual(["first", "second"]);
-  expect(graph.api.serviceBindings.map((binding) => binding.bindingId).sort()).toEqual(
-    graph.writers.map((writer) => writer.bindingId).sort()
-  );
+  expect(
+    graph.api.serviceBindings
+      .filter((binding) => binding.localName !== "reader")
+      .map((binding) => binding.bindingId)
+      .sort()
+  ).toEqual(graph.writers.map((writer) => writer.bindingId).sort());
   expect(() => checkAuthority(graph)).toThrow("Expected one Operations writer");
 });
 
@@ -165,7 +181,7 @@ async function challenge() {
   const app = await compose();
   expect(writer).toHaveBeenCalledOnce();
   const [[play]] = writer.mock.calls;
-  const [{ operations }] = factory.mock.calls[0];
+  const [{ operations, reader }] = factory.mock.calls[0];
   expect(operations).toBe(writer.mock.results[0].value);
   const [api] = app.plugins;
   function variant(services: typeof api.services & ServiceUses) {
@@ -177,5 +193,5 @@ async function challenge() {
     });
     return derive(defineApp({ id: app.id, plugins: [plugin()] }));
   }
-  return { variant, operations, play };
+  return { variant, operations, play, reader };
 }

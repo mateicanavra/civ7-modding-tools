@@ -75,8 +75,6 @@ const gameConsoleProps = {
   liveRuntime: {
     status: "ok",
     turn: 42,
-    seed: 1474829,
-    readiness: "Civ7 ready",
     autoplayActive: false,
   },
 } satisfies GameConsoleProps;

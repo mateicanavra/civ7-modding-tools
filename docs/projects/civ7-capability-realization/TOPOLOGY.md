@@ -204,7 +204,7 @@ and workflow layers appear only where actors and lifetimes earn them.
 | Controller mod app | Select shell and game UIScripts, bundle realm-local ingress and register one client per document | Controller service and official-source wire values | No gameplay policy, Tuner or proof of activation merely from building |
 | Swooper mod app | Stable catalog staging, standalone installation and live proof | Swooper definition and catalog plan | No authored decisions or request-local generation |
 | CLI app | oclif process, topic registration, provider selection, client binding, disposal | Tuner and Play for independent reads, Local API for shared work | No command implementation in app root |
-| Civ 7 daemon | Provider selection, service composition, Local API mount, draft installation and disposal | Operations, Play and the temporary plan | No operation semantics or direct Play binding for the Local API |
+| Civ 7 daemon | Provider selection, service composition, Local API mount, draft installation and disposal | Operations, Play and the temporary plan | No operation semantics or direct autoplay binding for the Local API |
 | Studio entry | Web composition and asset delivery | Studio web plugin | No second daemon or registry |
 
 ## Runtime Flows
@@ -238,6 +238,8 @@ host app
 ```text
 independent read -> CLI -> Play client -> Play service -> typed call into the game
   -> native evidence -> Play reconciliation -> actor result
+explicit seed read -> Studio -> authenticated Local API -> Play reader
+  -> shared Controller link -> game settings -> labeled pair for copying
 shared game action -> CLI or Studio -> Local API -> Civ 7 Operations
   -> authorized exact receipt? return it without a new game call
   -> new intent: claim writer, recheck history, validate with Play, record admission
@@ -253,8 +255,10 @@ retired. Admit named, typed reads rather than arbitrary source execution.
 
 ## Relationship Proof
 
-The Local API binds only Civ 7 Operations. Operations binds Play.
-Play uses the host's typed link to the Controller running inside Civ7.
+The Local API binds Civ 7 Operations for shared actions and the Play
+reader for [one manual seed read](habitat-migration-design.md#manual-map-summary).
+Only Operations binds Play's autoplay methods. Both Play clients use
+the same managed Controller link and Tuner connection in the daemon.
 
 ```text
 civ7-play       -> civ7-controller

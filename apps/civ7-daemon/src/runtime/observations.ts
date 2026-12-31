@@ -1,35 +1,35 @@
 import { randomUUID } from "node:crypto";
 import type { createController } from "@civ7/controller-link";
-import type { LiveEvent, StudioEvent } from "@civ7/local-api";
+import type { LiveEvent, ObservedTarget, StudioEvent } from "@civ7/local-api";
 import type { OperationsAdapters } from "@civ7/operations/client";
 import { Context, Effect, Fiber, Tracer } from "effect";
 
 type ReadController = ReturnType<typeof createController>;
 type Controller = {
   instance: Pick<ReadController["instance"], "ping">;
-  game: Pick<ReadController["game"], "autoplayObserve">;
+  game: Pick<ReadController["game"], "autoplayObserve" | "turnObserve">;
 };
 
-async function gameTarget(
-  controller: Controller,
-  signal: AbortSignal,
-  run: typeof Effect.runPromise
-) {
-  const identity = await run(controller.instance.ping({ requestId: randomUUID() }), { signal });
-  if (
-    identity.status !== "matched" ||
-    identity.target.realm !== "game" ||
-    identity.value.kind !== "observed" ||
-    !identity.value.gameActive
-  )
-    return null;
-  const { realm, boot, epoch } = identity.target;
-  return { realm, boot, epoch } as const;
+function gameTarget(controller: Controller) {
+  return Effect.gen(function* () {
+    const requestId = randomUUID();
+    const identity = yield* controller.instance.ping({ requestId });
+    if (
+      identity.status !== "matched" ||
+      identity.requestId !== requestId ||
+      identity.target.realm !== "game" ||
+      identity.value.kind !== "observed" ||
+      !identity.value.gameActive
+    )
+      return null;
+    const { realm, boot, epoch } = identity.target;
+    return { realm, boot, epoch } as const;
+  });
 }
 
 // The turn action panel can disappear during autoplay, including when Stop is needed.
 async function readAutoplay(controller: Controller, signal: AbortSignal, run = Effect.runPromise) {
-  const target = await gameTarget(controller, signal, run);
+  const target = await run(gameTarget(controller), { signal });
   if (!target || signal.aborted) return null;
   const observed = await run(controller.game.autoplayObserve({ requestId: randomUUID(), target }), {
     signal,
@@ -110,8 +110,6 @@ export function observations(
           ...state,
           failureCount,
           updatedAt: observedAt,
-          snapshotStatus: "idle",
-          bindingStatus: "unbound-runtime",
         },
       };
       for (const notify of subscribers) notify(event);
@@ -178,5 +176,34 @@ export function observations(
     // Preserve an unassigned observer (-1) so the service can match a prior Start.
     return { playerId: snapshot.evidence.playerId, target: snapshot.target };
   }
-  return { events, live, observePlayer, publish };
+  // The last live sample is a precondition. Only the game can identify the current player.
+  function identifyReader(expected: ObservedTarget) {
+    return Effect.gen(function* () {
+      if (shutdown.aborted || expected.serverInstanceId !== identity.serverInstanceId) return null;
+      const link = controller();
+      const target = yield* gameTarget(link);
+      if (!target || target.boot !== expected.target.boot || target.epoch !== expected.target.epoch)
+        return null;
+      const requestId = randomUUID();
+      const turn = yield* link.game.turnObserve({ requestId, target });
+      if (
+        turn.status !== "matched" ||
+        turn.requestId !== requestId ||
+        turn.target.realm !== target.realm ||
+        turn.target.boot !== target.boot ||
+        turn.target.epoch !== target.epoch ||
+        turn.value.kind !== "observed"
+      )
+        return null;
+      const { playerId } = turn.value.evidence;
+      if (shutdown.aborted || !Number.isSafeInteger(playerId) || playerId < 0 || playerId > 1024)
+        return null;
+      const stillCurrent = Effect.map(
+        gameTarget(link),
+        (now) => !shutdown.aborted && now?.boot === target.boot && now.epoch === target.epoch
+      );
+      return { playerId, target, stillCurrent };
+    });
+  }
+  return { events, live, observePlayer, identifyReader, publish };
 }

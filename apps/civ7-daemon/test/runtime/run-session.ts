@@ -161,6 +161,14 @@ try {
         assert.equal(peer.counts().hostCalls, 1);
         game = await gameDocument(1);
         console.log(JSON.stringify({ phase }));
+      } else if (phase === "advance-turn" || phase === "replace-game") {
+        assert(game);
+        game.advanceTurn();
+        if (phase === "replace-game") {
+          delete game.seeds.gameSeed;
+          await game.replaceDocument();
+        }
+        console.log(JSON.stringify({ phase }));
       } else if (phase === "leave") {
         assert(game && game.operations.includes("game.autoplayObserve"));
         game.setGameActive(false);
@@ -175,9 +183,10 @@ try {
       } else if (phase === "arm") {
         if (game) {
           assert.deepEqual(game.calls, []);
-          assert(
-            game.operations.every((op) => op === "instance.ping" || op === "game.autoplayObserve")
+          const reads = game.operations.filter(
+            (op) => op !== "instance.ping" && op !== "game.autoplayObserve"
           );
+          assert.deepEqual(reads, Array(3).fill(["game.turnObserve", "game.mapSummary"]).flat());
           game = undefined;
         }
         assert(

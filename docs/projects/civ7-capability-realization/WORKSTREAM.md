@@ -10,6 +10,10 @@ to different maps.
 - In an explicitly launched [local Studio session](migration-resumption.md#local-studio-session),
   try an unsaved draft, inspect the turn, edit in the same tab and start
   the revision from setup. Save remains separate.
+- Before leaving a game, choose **Read Civ seeds** in the Game bar or run
+  [`civ7 game map summary --json`](../../system/cli/OPERATIONS.md#recover-the-current-map-and-game-seeds).
+  Both read Civ's settings through Play. Neither edits the draft or
+  identifies the script that generated the world.
 - In authenticated Studio, [Map → Check installation](migration-resumption.md#6w-check-a-saved-installation)
   compares the full catalog for the opened or last confirmed project copy
   with the files on disk. Unsaved edits stay out of the comparison. Use

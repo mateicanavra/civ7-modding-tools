@@ -2,7 +2,6 @@ import { type Civ7StandardMapSizeId, findCiv7StandardMapSizePreset } from "@civ7
 import {
   CIV7_GAME_OPTION_IDS,
   CIV7_MAP_OPTION_IDS,
-  CIV7_PLAYER_OPTION_IDS,
   type Civ7GameOptions,
   type Civ7PlayerOptions,
 } from "@civ7/map-policy/setup";
@@ -14,7 +13,7 @@ import {
   type RunInGameSetupOptionValue,
   validateRunInGameSetupConfig,
 } from "@civ7/studio-run-workspace/launch-envelope";
-import type { Civ7SavedSetupConfiguration, Civ7SetupParameter, Civ7SetupSnapshot } from "./api";
+import type { Civ7SavedSetupConfiguration } from "./api";
 import { CIV7_STUDIO_MIN_PLAYER_COUNT, getCiv7MapSizePlayerCapacity } from "./mapSizes";
 import { parseCiv7StudioSeed } from "./seedPolicy";
 
@@ -122,97 +121,13 @@ function studioSetupConfigsEqual(a: Civ7StudioSetupConfig, b: Civ7StudioSetupCon
   );
 }
 
-function findParameter(
-  parameters: ReadonlyArray<Civ7SetupParameter> | undefined,
-  id: string
-): Civ7SetupParameter | undefined {
-  return parameters?.find(
-    (parameter) => parameter.id === id && isAuthorableCiv7SetupParameter(parameter)
-  );
-}
-
-function parameterValue(
-  parameters: ReadonlyArray<Civ7SetupParameter> | undefined,
-  id: string
-): Civ7StudioSetupOptionValue | undefined {
-  const value = findParameter(parameters, id)?.value;
-  return isSetupOptionValue(value) ? (Array.isArray(value) ? [...value] : value) : undefined;
-}
-
-function projectOptionGroup(
-  parameters: ReadonlyArray<Civ7SetupParameter>,
-  ids: readonly string[]
-): Record<string, Civ7StudioSetupOptionValue> {
-  const options: Record<string, Civ7StudioSetupOptionValue> = {};
-  for (const id of ids) {
-    const value = parameterValue(parameters, id);
-    if (value !== undefined) options[id] = value;
-  }
-  return options;
-}
-
-function hasNoSetupRefusal(evidence: {
-  destroyed?: boolean;
-  hidden?: boolean;
-  readOnly?: boolean;
-  invalidReason?: string | number | null;
-}): boolean {
-  const { invalidReason } = evidence;
-  return (
-    evidence.destroyed !== true &&
-    evidence.hidden !== true &&
-    evidence.readOnly !== true &&
-    (invalidReason === undefined ||
-      invalidReason === null ||
-      invalidReason === 0 ||
-      invalidReason === "")
-  );
-}
-
-/** True only when live GameSetup evidence permits Studio to author the parameter. */
-export function isAuthorableCiv7SetupParameter(parameter: Civ7SetupParameter): boolean {
-  return parameter.exists === true && hasNoSetupRefusal(parameter);
-}
-
 function admitStudioSetupUpdate(value: unknown, label: string): Civ7StudioSetupConfig {
   const admitted = validateRunInGameSetupConfig(value);
   if (!admitted.ok) throw new TypeError(`${label}: ${admitted.message}`);
   return admitted.value;
 }
 
-/** Projects every observed official live setup field into its owned launch group. */
-export function studioSetupConfigFromLiveSnapshot(
-  snapshot: Civ7SetupSnapshot
-): Civ7StudioSetupConfig {
-  const parameters = snapshot.parameters;
-  const gameOptions = projectOptionGroup(parameters, CIV7_GAME_OPTION_IDS);
-  const mapOptions = projectOptionGroup(parameters, CIV7_MAP_OPTION_IDS);
-  const playerOptions = snapshot.players.map(({ playerId, parameters: playerParameters }) => ({
-    playerId,
-    options: projectOptionGroup(playerParameters, CIV7_PLAYER_OPTION_IDS),
-  }));
-
-  const selectedMapScript =
-    typeof snapshot.selectedMap?.file === "string"
-      ? snapshot.selectedMap.file
-      : typeof snapshot.selectedMap?.value === "string"
-        ? snapshot.selectedMap.value
-        : parameterValue(parameters, "Map");
-
-  return admitStudioSetupUpdate(
-    {
-      ...(typeof selectedMapScript === "string" && selectedMapScript.length > 0
-        ? { mapScript: selectedMapScript }
-        : {}),
-      gameOptions,
-      mapOptions,
-      playerOptions,
-    },
-    "Live Civ7 setup snapshot is invalid"
-  );
-}
-
-/** Resolves the authored override row for the observed local player without treating row order as identity. */
+/** Resolves the authored override row for the specified player without treating row order as identity. */
 export function getLocalPlayerSetup(
   config: Civ7StudioSetupConfig,
   localPlayerId = 0
@@ -296,7 +211,7 @@ export function updateStudioSetupMapScript(
  * studio key the file does not specify would silently override the loaded
  * file. The only state in which "the selected config is what launches" holds
  * is studio state that equals the file-derived state — stale keys from
- * earlier sessions, live syncs, or dropdown edits are deliberately wiped
+ * earlier sessions or dropdown edits are deliberately wiped
  * here. Anything the user changes afterwards flips the selector to "Custom"
  * (see `studioSetupDriftsFromSavedConfig`).
  */
@@ -335,7 +250,7 @@ export function clearStudioSetupSavedConfig(config: Civ7StudioSetupConfig): Civ7
  * the studio launches the selected saved config exactly when the authored
  * setup state equals the file-derived state
  * (`studioSetupConfigFromSavedConfigFile`). ANY difference — a dropdown
- * edit, a live sync, or a stray key rehydrated from persistence — means the
+ * edit or a stray key rehydrated from persistence — means the
  * launch would not be the file, so the selector must show "Custom".
  * Re-selecting the config (re-apply) is always the way back to clean.
  */
@@ -419,23 +334,4 @@ export function labelForCiv7SetupValue(value: unknown): string {
     .replace(/_/g, " ")
     .toLowerCase();
   return stripped.replace(/\b\w/g, (match) => match.toUpperCase());
-}
-
-/** Admits selectable string values from an authorable setup parameter in catalog order. */
-export function optionRowsFromParameter(
-  parameter: Civ7SetupParameter | undefined
-): ReadonlyArray<{ value: string; label: string }> {
-  if (!parameter || !isAuthorableCiv7SetupParameter(parameter)) return [];
-  const possibleValues = parameter.possibleValues ?? [];
-  const rows: Array<{ value: string; label: string }> = [];
-  for (const row of possibleValues) {
-    if (!hasNoSetupRefusal(row)) continue;
-    const value = row.value;
-    if (typeof value !== "string" || value.length === 0) continue;
-    rows.push({
-      value,
-      label: labelForCiv7SetupValue(value),
-    });
-  }
-  return rows;
 }

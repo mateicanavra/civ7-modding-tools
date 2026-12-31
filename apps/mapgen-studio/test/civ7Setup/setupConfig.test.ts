@@ -4,7 +4,6 @@ import {
   clearStudioSetupSavedConfig,
   getLocalPlayerSetup,
   studioSavedWorldSettingsFromConfigFile,
-  studioSetupConfigFromLiveSnapshot,
   studioSetupConfigFromSavedConfigFile,
   studioSetupDriftsFromSavedConfig,
   updateStudioSetupGameOption,
@@ -28,99 +27,6 @@ describe("Civ7 Studio setup config", () => {
       options: { PlayerLeader: "LEADER_HARRIET_TUBMAN" },
     });
     expect(getLocalPlayerSetup(config, 2)).toEqual({ playerId: 2, options: {} });
-  });
-
-  it("partitions official live setup groups and preserves every observed player slot", () => {
-    const config = studioSetupConfigFromLiveSnapshot({
-      selectedMap: {
-        file: "{swooper-maps}/maps/swooper-earthlike.js",
-      },
-      localPlayerId: 0,
-      parameters: [
-        { id: "Map", exists: true, value: "{swooper-maps}/maps/swooper-earthlike.js" },
-        { id: "Difficulty", exists: true, value: "DIFFICULTY_CUSTOM" },
-        { id: "DifficultyScience", exists: true, value: "DIFFICULTY_SOVEREIGN" },
-        { id: "Crises", exists: true, value: ["CRISIS_A", "CRISIS_B"] },
-        { id: "StartPosition", exists: true, value: "START_POSITION_STANDARD" },
-        { id: "RawUnexpected", exists: true, value: "ignored" },
-      ],
-      players: [
-        {
-          playerId: 0,
-          parameters: [
-            { id: "PlayerLeader", exists: true, value: "LEADER_HARRIET_TUBMAN" },
-            { id: "PlayerCivilization", exists: true, value: "CIVILIZATION_AMERICA" },
-            { id: "PlayerDifficulty", exists: true, value: "DIFFICULTY_CUSTOM" },
-          ],
-        },
-        {
-          playerId: 1,
-          parameters: [{ id: "PlayerLeader", exists: true, value: "LEADER_ASHOKA" }],
-        },
-      ],
-    });
-
-    expect(config).toMatchObject({
-      mapScript: "{swooper-maps}/maps/swooper-earthlike.js",
-      gameOptions: {
-        Difficulty: "DIFFICULTY_CUSTOM",
-        DifficultyScience: "DIFFICULTY_SOVEREIGN",
-        Crises: ["CRISIS_A", "CRISIS_B"],
-      },
-      mapOptions: { StartPosition: "START_POSITION_STANDARD" },
-      playerOptions: [
-        {
-          playerId: 0,
-          options: {
-            PlayerLeader: "LEADER_HARRIET_TUBMAN",
-            PlayerCivilization: "CIVILIZATION_AMERICA",
-            PlayerDifficulty: "DIFFICULTY_CUSTOM",
-          },
-        },
-        { playerId: 1, options: { PlayerLeader: "LEADER_ASHOKA" } },
-      ],
-    });
-    expect(config.gameOptions).not.toHaveProperty("RawUnexpected");
-    expect(Object.isFrozen(config.gameOptions.Crises)).toBe(true);
-  });
-
-  it("does not adopt setup parameters that live GameSetup refuses for authoring", () => {
-    const config = studioSetupConfigFromLiveSnapshot({
-      parameters: [
-        { id: "Difficulty", exists: false, value: "DIFFICULTY_CUSTOM" },
-        { id: "GameSpeeds", exists: true, hidden: true, value: "GAMESPEED_STANDARD" },
-        { id: "AgeLength", exists: true, readOnly: true, value: "AGE_LENGTH_LONG" },
-        { id: "DisasterIntensity", exists: true, destroyed: true, value: "DISASTER_HIGH" },
-        {
-          id: "AgeCountdownTimer",
-          exists: true,
-          invalidReason: "unavailable for this setup",
-          value: "AGE_COUNTDOWN_LENGTH_LONG",
-        },
-        { id: "StartPosition", exists: true, invalidReason: 4, value: "START_POSITION_STANDARD" },
-      ],
-      players: [
-        {
-          playerId: 0,
-          parameters: [
-            { id: "PlayerLeader", exists: true, hidden: true, value: "LEADER_ASHOKA" },
-            {
-              id: "PlayerCivilization",
-              exists: true,
-              invalidReason: "leader unavailable",
-              value: "CIVILIZATION_INDIA_MAURYA",
-            },
-          ],
-        },
-      ],
-      localPlayerId: 0,
-    });
-
-    expect(config).toEqual({
-      gameOptions: {},
-      mapOptions: {},
-      playerOptions: [{ playerId: 0, options: {} }],
-    });
   });
 
   it("rejects invalid public edits without replacing valid neighboring setup state", () => {

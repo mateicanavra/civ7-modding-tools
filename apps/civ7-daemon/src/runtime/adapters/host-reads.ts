@@ -48,9 +48,6 @@ export function createHostReads({ repoRoot, appResourcesRoot, savedConfigsRoot }
       const configurations = await readSavedConfigs(savedConfigsRoot);
       return { ok: true as const, observedAt: new Date().toISOString(), configurations };
     },
-    async setupConfig(_input: Record<string, never>): Promise<never> {
-      throw new Error("Live Civ7 setup observation is unavailable");
-    },
   };
 }
 
