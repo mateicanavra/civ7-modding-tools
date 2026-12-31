@@ -158,7 +158,10 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   // seed suffix, which the chip drops when the Game bar container narrows
   // (container query on the header's center column). The full string stays in
   // the tooltip/accessible name.
-  const turn = liveRuntime?.turn !== undefined ? `Turn ${liveRuntime.turn}` : undefined;
+  const turn =
+    liveRuntime?.status === "ok" && liveRuntime.turn !== undefined
+      ? `Turn ${liveRuntime.turn}`
+      : undefined;
   const seed = liveRuntime?.seed !== undefined ? `Seed ${liveRuntime.seed}` : undefined;
   const liveTextPrimary =
     liveRuntime?.status === "ok"
@@ -168,7 +171,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
       : liveRuntime?.status === "error"
         ? (liveRuntime.error ?? "Live unavailable")
         : "Live idle";
-  const liveTextSeedSuffix = liveRuntime?.status === "ok" && turn && seed ? ` · ${seed}` : "";
+  const liveTextSeedSuffix = turn && seed ? ` · ${seed}` : "";
   const liveText = `${liveTextPrimary}${liveTextSeedSuffix}`;
   const bindingNote =
     liveRuntime?.status === "ok"
@@ -575,18 +578,24 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                     {!bindingNote ? " Map unverified." : null}
                   </p>
                 ) : null}
-                <p className="text-data break-words">{draftReview.editing}</p>
-                {draftReview.reason ? (
-                  <p className="text-data text-muted-foreground">{draftReview.reason}</p>
-                ) : null}
-                <Button
-                  size="sm"
-                  variant={latestAttempt ? "outline" : "default"}
-                  onClick={draftReview.onStart}
-                  disabled={!draftReview.onStart || operationControlsDisabled}
-                >
-                  Start a new game with this draft
-                </Button>
+                {turn ? (
+                  <p className="text-data">For a new game, return to single-player setup in Civ.</p>
+                ) : (
+                  <>
+                    <p className="text-data break-words">{draftReview.editing}</p>
+                    {draftReview.reason ? (
+                      <p className="text-data text-muted-foreground">{draftReview.reason}</p>
+                    ) : null}
+                    <Button
+                      size="sm"
+                      variant={latestAttempt ? "outline" : "default"}
+                      onClick={draftReview.onStart}
+                      disabled={!draftReview.onStart || operationControlsDisabled}
+                    >
+                      Start a new game with this draft
+                    </Button>
+                  </>
+                )}
               </section>
             ) : null}
             {showSharedRun ? (

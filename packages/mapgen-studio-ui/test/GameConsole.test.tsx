@@ -216,11 +216,11 @@ describe("GameConsole Run in Game status", () => {
     }
   );
 
-  it("leaves only the current turn, changed draft and new action in front after acknowledgement", () => {
+  it.each([0, 41])("keeps recovery without offering Start on turn %i", (turn) => {
     const onCheck = vi.fn();
     const onStart = vi.fn();
     renderConsole({
-      liveRuntime: { status: "ok", turn: 41 },
+      liveRuntime: { status: "ok", turn },
       draftReview: {
         editing: "Game seed 789",
         onStart,
@@ -239,8 +239,10 @@ describe("GameConsole Run in Game status", () => {
     });
     const draft = screen.getByRole("region", { name: "Current draft" });
     expect(draft.textContent).toContain("Draft changed since Start was acknowledged.");
-    expect(draft.textContent).toContain("Game seed 789");
-    expect(draft.textContent).not.toContain("123");
+    expect(draft.textContent).toContain("For a new game, return to single-player setup in Civ.");
+    expect(draft.textContent).not.toContain("Game seed");
+    expect(screen.queryByText("Start a new game with this draft")).toBeNull();
+    expect(screen.getByLabelText("Expanded game status").textContent).toContain(`Turn ${turn}`);
     expect(screen.getByText("Map unverified")).toBeTruthy();
     const history = screen.getByText("History and diagnostics");
     const details = history.closest("details");
