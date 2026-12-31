@@ -82,6 +82,8 @@ export interface GameConsoleProps {
       inputs: string;
       comparison: "matches" | "different" | "invalid";
       message: string;
+      /** An acknowledged Start is history, not evidence of the current map. */
+      review: "pending" | "acknowledged" | "settled";
       onCheck?: () => void;
       onCancel?: () => void;
       onWithdraw?: () => void;
@@ -175,7 +177,8 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   const runInGamePhaseLabel = runInGameStatus
     ? formatRunInGamePhaseLabel(runInGameStatus.phase)
     : "Run in Game";
-  const runInGameSafeFailureCategory = runInGameStatus?.safeFailureCategory;
+  const runInGameSafeFailureCategory =
+    runInGameStatus?.phase === "uncertain" ? undefined : runInGameStatus?.safeFailureCategory;
   const runInGameStateLabel =
     runInGameStatus && !isRunInGameRunning && !draftReview
       ? runInGameCurrentRelation === "stale"
@@ -273,10 +276,9 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
       : null,
     liveSyncAvailable ? "Live suggestions available" : null,
     runInGameStatus ? `Run in Game: ${runInGamePhaseLabel}` : null,
+    runInGameStatus?.hostMessage,
     runInGameStateLabel ? `Studio state: ${runInGameStateLabel}` : null,
-    runInGameStatus?.requestId ? `Request: ${runInGameStatus.requestId}` : null,
     saveDeployStatus ? `Save/Deploy: ${saveDeployLabel}` : null,
-    saveDeployStatus?.requestId ? `Deploy request: ${saveDeployStatus.requestId}` : null,
     "Click to expand game status",
   ]
     .filter(Boolean)
@@ -287,6 +289,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     runInGameButtonText,
     runInGameStatus ? `Run in Game: ${runInGamePhaseLabel}` : "Launches the current config in Civ7",
     runInGameStatus?.requestId ? `Request: ${runInGameStatus.requestId}` : null,
+    runInGameStatus?.hostMessage,
     runInGameStateLabel ? `Studio state: ${runInGameStateLabel}` : null,
     runInGameSafeFailureCategory ? `Failure category: ${runInGameSafeFailureCategory}` : null,
     runInGameStatus?.diagnosticsId ? `Diagnostics: ${runInGameStatus.diagnosticsId}` : null,
@@ -298,6 +301,75 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   ]
     .filter(Boolean)
     .join("\n");
+  const [latestAttempt, earlierAttempt] = draftReview?.attempts ?? [];
+  const acknowledged = latestAttempt?.review === "acknowledged";
+  const otherRequest =
+    latestAttempt &&
+    runInGameStatus &&
+    latestAttempt.requestId !== runInGameStatus.requestId &&
+    earlierAttempt?.requestId !== runInGameStatus.requestId;
+  // A status read may be newer than the last check in this tab. Keep it distinct.
+  const showSharedRun =
+    !draftReview ||
+    (runInGameStatus &&
+      (!latestAttempt ||
+        otherRequest ||
+        (latestAttempt.review === "pending" &&
+          runInGameStatus.requestId === latestAttempt.requestId &&
+          !isRunInGameRunning)));
+  const checkAutoplay = autoplayReview ? (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={autoplayReview.onCheck}
+      disabled={isAutoplayActionRunning}
+    >
+      Check autoplay start
+    </Button>
+  ) : null;
+  function renderAttempt(attempt: NonNullable<typeof latestAttempt>) {
+    return (
+      <section
+        key={attempt.requestId}
+        aria-label={attempt.original ? "Previous attempt" : "Latest attempt"}
+        className="flex flex-col gap-1.5 px-3 py-2.5"
+      >
+        <p className="text-data text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {attempt.original ? "Original" : "Latest"} ·{" "}
+          </span>
+          {attempt.comparison === "matches"
+            ? "Matches the current draft."
+            : attempt.comparison === "different"
+              ? "Differs from the current draft."
+              : "Cannot compare while the draft has invalid inputs."}
+        </p>
+        <p role="status" className="text-data">
+          {attempt.message}
+        </p>
+        {attempt.onWithdraw ? (
+          <p className="text-data text-muted-foreground">
+            Withdrawal blocks a late request only if the host has not admitted it. A start already
+            in progress will continue.
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={!attempt.onCheck} onClick={attempt.onCheck}>
+            {attempt.original ? "Check original attempt" : "Check latest attempt"}
+          </Button>
+          {attempt.onWithdraw ? (
+            <Button size="sm" variant="outline" onClick={attempt.onWithdraw}>
+              Withdraw pending request
+            </Button>
+          ) : attempt.onCancel ? (
+            <Button size="sm" variant="outline" onClick={attempt.onCancel}>
+              Cancel start
+            </Button>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
   const applyLiveTitle = "Apply live game suggestion to Studio";
 
   return (
@@ -427,94 +499,24 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
           className="w-80 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto bg-popover/95 p-0 backdrop-blur-sm"
         >
           <div className="flex flex-col divide-y divide-border-subtle">
-            {draftReview ? (
-              <>
-                <section aria-label="Current draft" className="flex flex-col gap-1.5 px-3 py-2.5">
-                  <span className={eyebrowClass}>Editing</span>
-                  <p className="text-data break-words">{draftReview.editing}</p>
-                  {draftReview.reason ? (
-                    <p className="text-data text-muted-foreground">{draftReview.reason}</p>
-                  ) : null}
-                  <Button
-                    size="sm"
-                    onClick={draftReview.onStart}
-                    disabled={!draftReview.onStart || operationControlsDisabled}
-                  >
-                    Start a new game with this draft
-                  </Button>
-                </section>
-                {draftReview.attempts.map((attempt) => (
-                  <section
-                    key={attempt.requestId}
-                    aria-label={attempt.original ? "Previous attempt" : "Latest attempt"}
-                    className="flex flex-col gap-1.5 px-3 py-2.5"
-                  >
-                    <span className={eyebrowClass}>
-                      {attempt.original ? "Previous attempt" : "Latest attempt"}
-                    </span>
-                    <p className="text-data break-words">{attempt.inputs}</p>
-                    <p className="text-data font-medium">
-                      {attempt.comparison === "matches"
-                        ? "Matches the current draft."
-                        : attempt.comparison === "different"
-                          ? "Differs from the current draft."
-                          : "Cannot compare while the draft has invalid inputs."}
-                    </p>
-                    <span className={cn("text-label break-all", textMuted)}>
-                      {attempt.requestId}
-                    </span>
-                    <p role="status" className="text-data">
-                      {attempt.message}
-                    </p>
-                    {attempt.onWithdraw ? (
-                      <p className="text-data text-muted-foreground">
-                        Withdrawal blocks a late request only if the host has not admitted it. A
-                        start already in progress will continue.
-                      </p>
-                    ) : null}
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={!attempt.onCheck}
-                        onClick={attempt.onCheck}
-                      >
-                        {attempt.original ? "Check original attempt" : "Check latest attempt"}
-                      </Button>
-                      {attempt.onWithdraw ? (
-                        <Button size="sm" variant="outline" onClick={attempt.onWithdraw}>
-                          Withdraw pending request
-                        </Button>
-                      ) : attempt.onCancel ? (
-                        <Button size="sm" variant="outline" onClick={attempt.onCancel}>
-                          Cancel start
-                        </Button>
-                      ) : null}
-                    </div>
-                  </section>
-                ))}
-              </>
-            ) : null}
-
             {/* Live runtime */}
             <div className="flex flex-col gap-1.5 px-3 py-2.5">
-              <div className="flex items-center gap-2">
-                <span className={eyebrowClass}>Live game</span>
-                {liveRuntime?.autoplayActive ? (
-                  <Badge variant="warning">
-                    Auto{liveRuntime.autoplayPaused ? " (paused)" : ""}
-                  </Badge>
-                ) : null}
-              </div>
               <div className="flex items-center gap-2">
                 <span className={cn("h-2 w-2 shrink-0 rounded-full", liveDotClass)} />
                 <span className={cn("truncate text-data font-medium", textPrimary)}>
                   {liveText}
                 </span>
+                {liveRuntime?.autoplayActive ? (
+                  <Badge variant="warning">
+                    Auto{liveRuntime.autoplayPaused ? " (paused)" : ""}
+                  </Badge>
+                ) : null}
+                {bindingNote ? (
+                  <span className="ml-auto shrink-0 text-label text-muted-foreground">
+                    Map unverified
+                  </span>
+                ) : null}
               </div>
-              {bindingNote ? (
-                <p className="text-label text-muted-foreground">{bindingNote}</p>
-              ) : null}
               {liveRuntime?.readiness &&
               liveRuntime.status === "ok" &&
               (liveRuntime.turn !== undefined || liveRuntime.seed !== undefined) ? (
@@ -534,27 +536,19 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
               ) : null}
             </div>
 
-            {autoplayReview ? (
+            {autoplayReview?.message ? (
               <div className="flex flex-col gap-1.5 px-3 py-2.5">
                 <span className={eyebrowClass}>Autoplay</span>
                 <p role="status" className="text-data break-words">
-                  {autoplayReview.message ??
-                    "Check the previous start separately from current activity."}
+                  {autoplayReview.message}
                 </p>
                 {autoplayReview.onStart ? (
                   <p className="text-data text-muted-foreground">
-                    A new start uses the current game settings.
+                    New autoplay uses the current game settings.
                   </p>
                 ) : null}
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={autoplayReview.onCheck}
-                    disabled={isAutoplayActionRunning}
-                  >
-                    Check start
-                  </Button>
+                <div className="flex flex-wrap gap-2">
+                  {checkAutoplay}
                   {autoplayReview.onStart ? (
                     <Button
                       size="sm"
@@ -568,92 +562,85 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
               </div>
             ) : null}
 
-            {/* Run in Game operation */}
-            <div className="flex flex-col gap-1.5 px-3 py-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className={eyebrowClass}>
-                  {draftReview ? "Shared activity" : "Run in Game"}
-                </span>
-                <div className="flex items-center gap-1">
+            {latestAttempt && !acknowledged ? renderAttempt(latestAttempt) : null}
+            {draftReview ? (
+              <section aria-label="Current draft" className="flex flex-col gap-1.5 px-3 py-2.5">
+                {acknowledged ? (
+                  <p role="status" className="text-data text-muted-foreground">
+                    {latestAttempt.comparison === "different"
+                      ? "Draft changed since Start was acknowledged."
+                      : latestAttempt.comparison === "matches"
+                        ? "Start acknowledged for this draft."
+                        : "Start acknowledged. Cannot compare this draft."}
+                    {!bindingNote ? " Map unverified." : null}
+                  </p>
+                ) : null}
+                <p className="text-data break-words">{draftReview.editing}</p>
+                {draftReview.reason ? (
+                  <p className="text-data text-muted-foreground">{draftReview.reason}</p>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant={latestAttempt ? "outline" : "default"}
+                  onClick={draftReview.onStart}
+                  disabled={!draftReview.onStart || operationControlsDisabled}
+                >
+                  Start a new game with this draft
+                </Button>
+              </section>
+            ) : null}
+            {showSharedRun ? (
+              <div className="flex flex-col gap-1.5 px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={eyebrowClass}>
+                    {draftReview ? "Shared activity" : "Run in Game"}
+                  </span>
                   {!onRunInGame && !draftReview ? (
                     <span className={cn("text-data", textMuted)}>Unavailable</span>
                   ) : null}
-                  {runInGameStatus && onCopyRunInGameDiagnostics ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={onCopyRunInGameDiagnostics}
-                          aria-label="Copy Run in Game diagnostics"
-                        >
-                          <Bug className="w-3.5 h-3.5" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Copy Run in Game diagnostics</TooltipContent>
-                    </Tooltip>
-                  ) : null}
                 </div>
-              </div>
-              {runInGameStatus ? (
-                <>
-                  <div className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", runInGameDotClass)} />
-                    <span className={cn("text-data font-medium", textPrimary)}>
-                      {runInGamePhaseLabel}
-                    </span>
-                    {runInGameStateLabel ? (
-                      <span
-                        className={cn(
-                          "rounded border px-1 py-0.5 text-label",
-                          runInGameCurrentRelation === "stale"
-                            ? "border-warning/40 text-warning"
-                            : "border-border text-muted-foreground"
-                        )}
-                      >
-                        {runInGameStateLabel}
+                {runInGameStatus ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className={cn("h-2 w-2 shrink-0 rounded-full", runInGameDotClass)} />
+                      <span className={cn("text-data font-medium", textPrimary)}>
+                        {runInGamePhaseLabel}
                       </span>
+                      {otherRequest ? (
+                        <span className={cn("text-label", textMuted)}>Other request</span>
+                      ) : null}
+                      {runInGameStateLabel ? (
+                        <span
+                          className={cn(
+                            "rounded border px-1 py-0.5 text-label",
+                            runInGameCurrentRelation === "stale"
+                              ? "border-warning/40 text-warning"
+                              : "border-border text-muted-foreground"
+                          )}
+                        >
+                          {runInGameStateLabel}
+                        </span>
+                      ) : null}
+                    </div>
+                    {runInGameStatus.hostMessage ? (
+                      <p className="text-data">{runInGameStatus.hostMessage}</p>
                     ) : null}
-                  </div>
-                  <span
-                    className={cn("truncate text-label", textMuted)}
-                    title={runInGameStatus.requestId}
-                  >
-                    {runInGameStatus.requestId}
-                  </span>
-                  {runInGameSafeFailureCategory ? (
-                    <p className="text-label text-destructive">{runInGameSafeFailureCategory}</p>
-                  ) : null}
-                  {runInGameStatus.diagnosticsId ? (
-                    <p className={cn("text-label", textMuted)}>
-                      Diagnostics: {runInGameStatus.diagnosticsId}
-                    </p>
-                  ) : null}
-                </>
-              ) : onRunInGame ? (
-                <span className={cn("text-data", textMuted)}>No run yet</span>
-              ) : null}
-            </div>
-
+                  </>
+                ) : onRunInGame ? (
+                  <span className={cn("text-data", textMuted)}>No run yet</span>
+                ) : null}
+              </div>
+            ) : null}
             {/* Save & deploy operation */}
             {saveDeployStatus ? (
               <div className="flex flex-col gap-1.5 px-3 py-2.5">
-                <span className={eyebrowClass}>Save &amp; Deploy</span>
                 <div className="flex items-center gap-2">
+                  <span className={eyebrowClass}>Save &amp; Deploy</span>
                   <span className={cn("h-2 w-2 shrink-0 rounded-full", saveDeployDotClass)} />
                   <span className={cn("text-data font-medium", textPrimary)}>
                     {saveDeployLabel}
                   </span>
                 </div>
-                {saveDeployStatus.requestId ? (
-                  <span
-                    className={cn("truncate text-label", textMuted)}
-                    title={saveDeployStatus.requestId}
-                  >
-                    {saveDeployStatus.requestId}
-                  </span>
-                ) : null}
                 {saveDeployStatus.phase === "saved-with-warning" ? (
                   <p className={cn("text-label", textMuted)}>
                     {saveDeployStatus.safeFailureCategory === "cleanup"
@@ -666,6 +653,82 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   </p>
                 ) : null}
               </div>
+            ) : null}
+
+            {latestAttempt ||
+            runInGameStatus ||
+            saveDeployStatus ||
+            (checkAutoplay && !autoplayReview?.message) ? (
+              <details className="text-data">
+                <summary className="cursor-pointer px-3 py-2.5 text-muted-foreground hover:text-foreground">
+                  History and diagnostics
+                  {earlierAttempt?.review === "pending" ? " · Check earlier attempt" : ""}
+                </summary>
+                {acknowledged ? renderAttempt(latestAttempt) : null}
+                {earlierAttempt ? renderAttempt(earlierAttempt) : null}
+                <div className="flex flex-col gap-2 px-3 pb-3">
+                  {draftReview?.attempts.map((attempt) => (
+                    <div
+                      key={attempt.requestId}
+                      aria-label={attempt.original ? "Original request" : "Latest request"}
+                      role="group"
+                    >
+                      <span className={eyebrowClass}>
+                        {attempt.original ? "Original request" : "Latest request"}
+                      </span>
+                      <p className="break-words">{attempt.inputs}</p>
+                      <p className={cn("text-label break-all", textMuted)}>{attempt.requestId}</p>
+                    </div>
+                  ))}
+                  {runInGameStatus ? (
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between">
+                        <span className={eyebrowClass}>Shared activity</span>
+                        {onCopyRunInGameDiagnostics ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={onCopyRunInGameDiagnostics}
+                                aria-label="Copy Run in Game diagnostics"
+                              >
+                                <Bug className="w-3.5 h-3.5" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Copy Run in Game diagnostics</TooltipContent>
+                          </Tooltip>
+                        ) : null}
+                      </div>
+                      {!showSharedRun ? (
+                        <p>
+                          {runInGamePhaseLabel}. {runInGameStatus.hostMessage}
+                        </p>
+                      ) : null}
+                      <span className={cn("break-all text-label", textMuted)}>
+                        {runInGameStatus.requestId}
+                      </span>
+                      {runInGameSafeFailureCategory ? (
+                        <p className="text-label text-destructive">
+                          {runInGameSafeFailureCategory}
+                        </p>
+                      ) : null}
+                      {runInGameStatus.diagnosticsId ? (
+                        <p className={cn("text-label break-all", textMuted)}>
+                          Diagnostics: {runInGameStatus.diagnosticsId}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {saveDeployStatus?.requestId ? (
+                    <p className="text-label break-all text-muted-foreground">
+                      Save &amp; Deploy · {saveDeployStatus.requestId}
+                    </p>
+                  ) : null}
+                  {!autoplayReview?.message ? checkAutoplay : null}
+                </div>
+              </details>
             ) : null}
           </div>
         </PopoverContent>

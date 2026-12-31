@@ -207,9 +207,16 @@ which map the game loaded. Even with a live connection and a Mods directory,
 it refuses launch requests before writing a manifest, generating files,
 installing a mod or launching the game.
 
-If a previous run exists, the expanded Game bar keeps its status, request ID
-and diagnostics accessible. **Run status unknown** means Studio cannot
-confirm the outcome. A live turn, a saved config and a finished browser
+Expand the Game bar to see the live turn and the latest run. Open
+**History and diagnostics** to recheck an acknowledged Start, check an
+earlier attempt or copy the shared run’s diagnostics. The Save & Deploy
+request ID is also there. A pending check stays in front. After the game
+acknowledges Start, compare the draft without sending another request.
+**Run outcome uncertain** means Studio has a receipt
+but cannot confirm the outcome. Check the request ID. Shared activity can
+show another caller’s run. If the game acknowledged Start, it may already
+have started. Checking the attempt only reads its status. Starting a new
+game sends a separate request. A live turn, a saved config and a finished browser
 preview cannot establish which map loaded. Failed and cancelled requests
 keep their own labels. Studio reads the current snapshot after the
 initial handshake and each operation invalidation. It never retries the
@@ -227,9 +234,9 @@ even if the seeds match. **Apply to Studio** requires a suggestion from the
 displayed snapshot. The daemon currently supplies a turn and autoplay state
 without a setup snapshot or seed, so it offers no such suggestion.
 
-Use **Review autoplay start** in the Game bar or **Check start** in expanded
-game status to read the previous request. A confirmed start can already have
-finished. Check the live game separately. **Start new autoplay** uses the
+Use **Review autoplay start** in the Game bar or **Check autoplay start**
+under **History and diagnostics** to read the previous autoplay request.
+A confirmed start can already have finished. Check the live game separately. **Start new autoplay** uses the
 current game settings and the exact decision you reviewed. If the game
 changes or another caller acts first, review again. Losing a reading,
 disconnecting or observing active autoplay also cancels a pending review
@@ -238,7 +245,7 @@ game returns. **Stop Civ7 autoplay**
 uses the current live game and needs no start review.
 
 Before sending a start, Studio keeps its request ID in this tab's session
-storage. If the reply is lost, use **Check start** after reconnecting or
+storage. If the reply is lost, use **Check autoplay start** after reconnecting or
 reloading. A missing receipt leaves the request unresolved. A historical
 receipt identifies that attempt only. Check again for the current decision.
 Studio never sends another start on its own.

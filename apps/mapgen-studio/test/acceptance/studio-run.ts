@@ -178,8 +178,28 @@ async function start(page: Page, section: string, expected = lostReply) {
   assert.equal(await page.locator(editing + " button:disabled").count(), 1);
 }
 
+async function expandHistory(page: Page) {
+  const disclosure = page.locator(
+    '[aria-label="Expanded game status"] details:not([open]) > summary'
+  );
+  if (await disclosure.count()) await disclosure.click();
+}
+
+async function inspectAttempt(page: Page, section: string, attempt: RunAttempt, expected: string) {
+  await expandHistory(page);
+  await visible(page, section, expected);
+  const label = section === previous ? "Original request" : "Latest request";
+  await visible(
+    page,
+    `[role="group"][aria-label="${label}"]`,
+    attempt.requestId,
+    "Game seed " + attempt.gameSeed
+  );
+}
+
 async function check(page: Page, original: boolean, attempt: RunAttempt, expected: string) {
   const section = original ? previous : latest;
+  if (original) await expandHistory(page);
   assert(await page.waitForSelector(section + " button:enabled", { timeout: 15000 }));
   await page
     .getByRole("button", {
@@ -187,7 +207,7 @@ async function check(page: Page, original: boolean, attempt: RunAttempt, expecte
       exact: true,
     })
     .click();
-  await visible(page, section, attempt.requestId, "Game seed " + attempt.gameSeed, expected);
+  await inspectAttempt(page, section, attempt, expected);
 }
 
 async function verify(host: Host, scenario: Trial) {
@@ -366,7 +386,7 @@ async function verify(host: Host, scenario: Trial) {
     }
     await page.reload();
     await openBar(page, "789", revised);
-    await visible(page, previous, a.requestId, "Game seed 123", "Differs from the current draft.");
+    await inspectAttempt(page, previous, a, "Differs from the current draft.");
     assert.equal(await page.locator(editing + " button:disabled").count(), 1);
     if (scenario === "withdraw") {
       assert(release);
@@ -441,7 +461,7 @@ async function verify(host: Host, scenario: Trial) {
       await previewDraft(page, "789", revised, expectedConfig.config, 18);
       await openBar(page, "789", revised);
     }
-    await visible(page, previous, a.requestId, lostHost);
+    await inspectAttempt(page, previous, a, lostHost);
     assert.deepEqual(await host.counts(a.requestId, false), { ...sent, totals: sent });
     assert.deepEqual(starts, [a]);
     assert.equal(admissions.length, 0);
@@ -491,8 +511,8 @@ async function verify(host: Host, scenario: Trial) {
         canCancel: true,
         recoveryActions: [],
       });
-      await visible(page, latest, b.requestId, "Game seed 789", admitted);
-      await visible(page, previous, a.requestId, lostHost);
+      await inspectAttempt(page, latest, b, admitted);
+      await inspectAttempt(page, previous, a, lostHost);
       assert.deepEqual(lookups, priorChecks);
       await check(page, false, b, acknowledged);
       assert.partialDeepStrictEqual(checked, {
@@ -510,7 +530,7 @@ async function verify(host: Host, scenario: Trial) {
     await edit(page, "321", revised);
     await page.reload();
     await openBar(page, "321", revised);
-    if (fresh) await visible(page, latest, b.requestId, "Check this attempt for its outcome.");
+    if (fresh) await inspectAttempt(page, latest, b, "Check this attempt for its outcome.");
     await check(page, true, a, lostHost);
     await check(
       page,
@@ -523,8 +543,8 @@ async function verify(host: Host, scenario: Trial) {
         "spare-capacity": "Start failed. No setup commands ran. The game start was withheld.",
       }[scenario]
     );
-    await visible(page, previous, a.requestId, lostHost);
-    await visible(page, latest, b.requestId, "Differs from the current draft.");
+    await inspectAttempt(page, previous, a, lostHost);
+    await inspectAttempt(page, latest, b, "Differs from the current draft.");
     await visible(page, editing, "Game seed 321");
     assert.deepEqual(lookups, [...priorChecks, a, b]);
     assert.deepEqual(starts, [a, b]);

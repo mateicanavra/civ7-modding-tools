@@ -18,7 +18,7 @@ const runLabels = {
   "observing-runtime": "Observing Runtime",
   failed: "Failed",
   cancelled: "Cancelled",
-  uncertain: "Run status unknown",
+  uncertain: "Run outcome uncertain",
 } as const;
 
 export type SaveDisplay = Readonly<{
@@ -32,6 +32,7 @@ export type RunDisplay = Readonly<{
   phase: keyof typeof runLabels;
   requestId: string;
   diagnosticsId?: string;
+  hostMessage?: string;
   safeFailureCategory?: string;
   canRetry: boolean;
 }>;

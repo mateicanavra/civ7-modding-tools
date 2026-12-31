@@ -1,5 +1,5 @@
 import { GameConsole, type GameConsoleProps } from "@civ7/mapgen-studio-ui";
-import type { RunInGameOperationStatus } from "../features/runInGame/status";
+import { describeRunHost, type RunInGameOperationStatus } from "../features/runInGame/status";
 import { type RunLaunchArgs, useRunInGameLaunch } from "./hooks/useRunInGameLaunch";
 import type { StudioGameBarProps } from "./StudioShell";
 
@@ -45,31 +45,23 @@ function describeAttempt(receipt: RunInGameOperationStatus) {
     possible: "Setup may have changed.",
     observed: "Setup commands ran.",
   };
-  const host = {
-    withheld: "The game start was withheld.",
-    "returned-true": "The game acknowledged Start. The loaded map is unverified.",
-    "returned-false": "The game declined the start.",
-    unknown: "The game may have started.",
-  };
-  // Admission starts with none/withheld. Neither is a final outcome while the writer is active.
+  const setupMessage =
+    receipt.setupWrites &&
+    (receipt.setupWrites !== "none" || (receipt.status !== "running" && receipt.settled)) &&
+    setup[receipt.setupWrites];
+  const hostMessage = describeRunHost(receipt);
   if (receipt.status === "running") {
-    return [
-      "In progress.",
-      receipt.setupWrites && receipt.setupWrites !== "none" && setup[receipt.setupWrites],
-      receipt.host === "unknown" && host.unknown,
-      "Check this attempt again for an update.",
-    ]
+    return ["In progress.", setupMessage, hostMessage, "Check this attempt again for an update."]
       .filter(Boolean)
       .join(" ");
   }
-  const phase =
-    receipt.status === "cancelled"
-      ? "Cancelled."
-      : receipt.status === "failed"
-        ? "Start failed."
-        : receipt.settled
-          ? "Outcome uncertain."
-          : "Check again to confirm the work has finished.";
+  function outcome() {
+    if (receipt.status === "cancelled") return "Cancelled.";
+    if (receipt.status === "failed") return "Start failed.";
+    if (receipt.status === "uncertain" && !receipt.settled)
+      return "Check again to confirm the work has finished.";
+    if (receipt.host !== "returned-true") return "Outcome uncertain.";
+  }
   const checkSetup =
     receipt.status === "failed" &&
     receipt.settled === true &&
@@ -77,9 +69,9 @@ function describeAttempt(receipt: RunInGameOperationStatus) {
     receipt.setupWrites === "none" &&
     receipt.host === "withheld";
   return [
-    phase,
-    receipt.setupWrites && setup[receipt.setupWrites],
-    receipt.host && host[receipt.host],
+    outcome(),
+    setupMessage,
+    hostMessage,
     checkSetup &&
       "In Civ, check that single-player setup is editable, with exactly six slots, all filled. Check that Swooper Studio Map is enabled in Add-Ons and available to select.",
   ]
@@ -110,6 +102,12 @@ export function DraftGameConsole({ draft, ...activity }: StudioGameBarProps) {
     attempts.push({
       requestId: attempt.requestId,
       original,
+      review:
+        !receipt || receipt.status === "running" || !receipt.settled
+          ? "pending"
+          : receipt.status === "uncertain" && receipt.host === "returned-true"
+            ? "acknowledged"
+            : "settled",
       inputs: describeInputs(attempt),
       comparison: entry === latest ? run.latestRelation : run.previousRelation,
       message:

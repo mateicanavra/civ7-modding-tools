@@ -390,8 +390,8 @@ describe("Studio event operation adoption", () => {
     expect(
       formatStudioDaemonIdentityMismatch(hello, identityFromStudioOperationsCurrent(restarted))
     ).toContain("refused mismatched daemon state");
-    expect(studioBusyGateMessage({ subject: "Game controls", runInGameRunning: true })).toContain(
-      "Run in Game"
+    expect(studioBusyGateMessage({ subject: "Game controls", runInGameRunning: true })).toBe(
+      "Game controls are paused while Run in Game is running."
     );
   });
 
