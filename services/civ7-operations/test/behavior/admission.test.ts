@@ -32,12 +32,25 @@ test("closed Save and Run inputs reject lifecycle flags, paths, forged identitie
       client.saveDeploy.start({ ...save, ...injected } as typeof save)
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   }
-  await expect(client.runInGame.start({ ...run, seed: "2147483648" })).rejects.toMatchObject({
-    code: "BAD_REQUEST",
-  });
-  await expect(
-    client.runInGame.start({ ...run, requestId: "forged" } as typeof run)
-  ).rejects.toThrow();
+  for (const injected of [
+    { requestId: undefined },
+    { requestId: "../request" },
+    { requestId: "a:b" },
+    { requestId: ".." },
+    { requestId: "ffffffff-ffff-1fff-9fff-ffffffffffff" },
+    { requestId: "FFFFFFFF-FFFF-4FFF-9FFF-FFFFFFFFFFFF" },
+    { origin: undefined },
+    { origin: { ...run.origin, serverStartedAt: "" } },
+    { origin: { ...run.origin, installation: "mods" } },
+    { sourcePath: "input" },
+    { actor: "editor" },
+    { seed: 2147483648 },
+    { gameSeed: "47" },
+  ]) {
+    const attempt = { ...run, ...injected } as typeof run;
+    for (const action of [client.runInGame.start, client.runInGame.status, client.runInGame.cancel])
+      await expect(action(attempt)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  }
   expect(calls).toEqual([]);
 });
 
@@ -81,12 +94,12 @@ test("trusted actor checked before any adapter, including reads", async () => {
   expect(calls).toEqual([]);
 });
 
-test("signed string seeds and both producer payloads survive without claiming the loaded game", async () => {
+test("signed numeric seeds and both producer payloads survive without claiming the loaded game", async () => {
   const { client, calls, disk } = fixture();
   const receipt = await client.runInGame.start(run);
   expect(receipt.status).toBe("running");
   const result = await until(
-    () => client.runInGame.status({ requestId: receipt.requestId }),
+    () => client.runInGame.status(run),
     (v) => v.status !== "running"
   );
   expect(result).toMatchObject({
@@ -151,12 +164,12 @@ for (const [scenario, total, matches, mismatch] of [
     };
     const { requestId, diagnosticsId } = await client.runInGame.start(run);
     const receipt = await until(
-      () => client.runInGame.status({ requestId }),
+      () => client.runInGame.status({ ...run, requestId }),
       (r) => r.status !== "running"
     );
     expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
     expect(receipt.recoveryActions).toEqual(["copy-diagnostics", "retry-status"]);
-    expect(await boot()().runInGame.status({ requestId })).toEqual(receipt);
+    expect(await boot()().runInGame.status({ ...run, requestId })).toEqual(receipt);
     expect(calls.filter((c) => c === "launch")).toHaveLength(1);
     const record = disk.get("run-in-game/" + requestId);
     if (!record) throw new Error("Missing terminal record");
@@ -226,7 +239,7 @@ for (const [field, wrong] of Object.entries(staleFields)) {
       };
       const { requestId, diagnosticsId } = await client.runInGame.start(run);
       const receipt = await until(
-        () => client.runInGame.status({ requestId }),
+        () => client.runInGame.status({ ...run, requestId }),
         (r) => r.status !== "running"
       );
       expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
@@ -267,7 +280,7 @@ test("two markers referring to one payload cannot establish independent observat
   };
   const { requestId } = await client.runInGame.start(run);
   const receipt = await until(
-    () => client.runInGame.status({ requestId }),
+    () => client.runInGame.status({ ...run, requestId }),
     (r) => r.status !== "running"
   );
   expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
@@ -292,7 +305,7 @@ for (const change of ["root", "retired field", "readback failure"]) {
     };
     const { requestId } = await client.runInGame.start(run);
     const receipt = await until(
-      () => client.runInGame.status({ requestId }),
+      () => client.runInGame.status({ ...run, requestId }),
       (r) => r.status !== "running"
     );
     expect(receipt).toMatchObject({
@@ -300,7 +313,7 @@ for (const change of ["root", "retired field", "readback failure"]) {
       safeFailureCategory: change === "readback failure" ? "deployment" : "attribution",
       recoveryActions: ["copy-diagnostics", "retry-status"],
     });
-    expect(await boot()().runInGame.status({ requestId })).toEqual(receipt);
+    expect(await boot()().runInGame.status({ ...run, requestId })).toEqual(receipt);
     expect(calls).not.toContain("launch");
     expect(calls.filter((c) => c === "temporary" || c === "cleanup" || c === "release")).toEqual([
       "temporary",

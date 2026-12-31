@@ -16,7 +16,7 @@ function rejectBeforeLaunch(name: string, alter: (m: RunInGameMaterializationSta
     };
     const { requestId, diagnosticsId } = await client.runInGame.start(run);
     const receipt = await until(
-      () => client.runInGame.status({ requestId }),
+      () => client.runInGame.status({ ...run, requestId }),
       (value) => value.status !== "running"
     );
     expect(receipt).toMatchObject({
@@ -120,7 +120,7 @@ for (const missing of ["civSetup", "runtime", "log"] as const) {
       };
       const { requestId, diagnosticsId } = await client.runInGame.start(run);
       const receipt = await until(
-        () => client.runInGame.status({ requestId }),
+        () => client.runInGame.status({ ...run, requestId }),
         (value) => value.status !== "running"
       );
       expect(receipt).toMatchObject({
@@ -145,7 +145,7 @@ for (const missing of ["civSetup", "runtime", "log"] as const) {
         expect(authorship.log.completionPayload).toEqual(payload);
       }
       const resumed = boot({ ...host, observation: null })();
-      expect(await resumed.runInGame.status({ requestId })).toEqual(receipt);
+      expect(await resumed.runInGame.status({ ...run, requestId })).toEqual(receipt);
       const detail = await resumed.runInGame.diagnostics({ diagnosticsId });
       expect(detail.ok && detail.diagnostics.sections).toEqual({
         operation: receipt,
@@ -216,12 +216,13 @@ for (const [name, setup, runtime, log, extra] of [
         },
       };
     };
-    const { requestId } = await client.runInGame.start({
+    const attempt = {
       ...run,
       worldSettings: { ...run.worldSettings, playerCount: 8 },
-    });
+    };
+    const { requestId } = await client.runInGame.start(attempt);
     const receipt = await until(
-      () => client.runInGame.status({ requestId }),
+      () => client.runInGame.status(attempt),
       (value) => value.status !== "running"
     );
     expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });

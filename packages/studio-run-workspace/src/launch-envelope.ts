@@ -88,6 +88,26 @@ export const launchEnvelope = Type.Object(
   },
   { additionalProperties: false }
 );
+
+/** One submission retained by the author before send and repeated verbatim on lookup. */
+export const runAttempt = Type.Object(
+  {
+    ...launchEnvelope.properties,
+    // A canonical UUID is a strict subset of the workspace storage-key grammar.
+    requestId: Type.String({
+      pattern: "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+    }),
+    origin: Type.Object(
+      {
+        serverInstanceId: Type.String({ minLength: 1 }),
+        serverStartedAt: Type.String({ minLength: 1 }),
+      },
+      { additionalProperties: false }
+    ),
+  },
+  { additionalProperties: false }
+);
+
 /**
  * The runtime snapshot is deliberately separate from TypeBox's mutable wire
  * static type. TypeBox owns structural validation; this type owns the frozen

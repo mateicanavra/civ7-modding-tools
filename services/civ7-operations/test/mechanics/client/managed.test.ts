@@ -13,7 +13,7 @@ import type { ServiceClients, ServiceUse } from "@habitat-ai/sdk/service";
 import { Effect } from "effect";
 import { Type } from "typebox";
 import { type Civ7Operations, makeCiv7Operations } from "../../../src/client.js";
-import { barrier, offlineHost, run, save } from "../../support/service/fixture.js";
+import { barrier, offlineHost, run, save, until } from "../../support/service/fixture.js";
 
 type Managed = ServiceClients<{ operations: ServiceUse<Civ7Operations> }>["operations"];
 type Offline = ReturnType<typeof offlineHost>;
@@ -103,6 +103,31 @@ async function exercise(
     await runtime.stop();
   }
 }
+
+test("managed Run recovers a dropped admission from the caller's attempt and dispatches once", async () => {
+  await exercise((client, { calls, disk }, drain) =>
+    Effect.gen(function* () {
+      const invocation = { actor: "editor" };
+      const attempt = structuredClone(run);
+      yield* Effect.asVoid(client.withInvocation({ invocation }).runInGame.start(attempt));
+      const reloaded = client.withInvocation({ invocation }).runInGame;
+      const receipt = yield* reloaded.status(run);
+      expect(receipt.requestId).toBe(run.requestId);
+      expect((yield* reloaded.start(run)).diagnosticsId).toBe(receipt.diagnosticsId);
+      yield* Effect.promise(() => until(async () => calls.includes("launch"), Boolean));
+      yield* Effect.promise(drain);
+      const terminal = yield* reloaded.status(run);
+      expect(terminal).toMatchObject({
+        status: "uncertain",
+        safeFailureCategory: "attribution",
+        diagnosticsId: receipt.diagnosticsId,
+      });
+      expect(yield* reloaded.cancel(run)).toEqual(terminal);
+      expect(disk.size).toBe(1);
+      expect(calls.filter((call) => call === "launch")).toHaveLength(1);
+    })
+  );
+});
 
 test("held clients share one writer through drain and keep their own access", async () => {
   await exercise((client, { host, calls, realization }, drain) =>

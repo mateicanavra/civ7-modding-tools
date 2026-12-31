@@ -1,9 +1,7 @@
 import type { JsonWireObject, MapConfigEnvelope } from "@civ7/mapgen-config";
 import { describe, expect, it } from "vitest";
-import {
-  serializeRunInGameInputs,
-  snapshotRunInGameInputs,
-} from "@/features/runInGame/clientState";
+import { snapshotRunInGameInputs } from "@/features/runInGame/clientState";
+import { createRunAttempt } from "@/features/runInGame/session";
 import type { orpcClient } from "@/lib/orpc";
 
 describe("Run in Game browser handoff", () => {
@@ -22,8 +20,8 @@ describe("Run in Game browser handoff", () => {
     const { launchEnvelope: request } = snapshotRunInGameInputs({
       authoringRevision: 1,
       canonicalConfig: canonicalConfig({ continents: { targetLandRatio: 0.42 } }),
-      seed: "1538316415",
-      gameSeed: "1538316416",
+      seed: 1538316415,
+      gameSeed: 1538316416,
       worldSettings: {
         mapSize: "MAPSIZE_HUGE",
         playerCount: 10,
@@ -32,14 +30,19 @@ describe("Run in Game browser handoff", () => {
       setupConfig,
     });
 
-    const wire: Parameters<typeof orpcClient.runInGame.start>[0] =
-      serializeRunInGameInputs(request);
-    expect(wire).toEqual(request);
+    const origin = { serverInstanceId: "first", serverStartedAt: "now" };
+    const wire: Parameters<typeof orpcClient.runInGame.start>[0] = createRunAttempt(
+      request,
+      origin
+    );
+    expect(wire.origin).not.toBe(origin);
     expect(wire.setupConfig).not.toBe(request.setupConfig);
     expect(wire).toEqual({
+      requestId: expect.any(String),
+      origin,
       canonicalConfig: canonicalConfig({ continents: { targetLandRatio: 0.42 } }),
-      seed: "1538316415",
-      gameSeed: "1538316416",
+      seed: 1538316415,
+      gameSeed: 1538316416,
       worldSettings: {
         mapSize: "MAPSIZE_HUGE",
         playerCount: 10,

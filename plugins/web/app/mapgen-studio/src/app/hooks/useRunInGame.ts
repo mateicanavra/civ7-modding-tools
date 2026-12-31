@@ -1,176 +1,27 @@
-import type { MapConfigEnvelope } from "@civ7/mapgen-config";
-import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 import { safe } from "@orpc/client";
-import { type MutableRefObject, useCallback, useMemo, useRef } from "react";
-import { getCiv7MapSizePreset } from "../../features/civ7Setup/mapSizes";
+import { type MutableRefObject, useCallback, useMemo } from "react";
 import {
   formatCiv7StudioSeedError,
   parseCiv7StudioSeed,
 } from "../../features/civ7Setup/seedPolicy";
-import {
-  type Civ7StudioSetupConfig,
-  normalizeStudioSetupConfig,
-} from "../../features/civ7Setup/setupConfig";
-import {
-  admitCanonicalConfig,
-  isPlainObject,
-} from "../../features/configAuthoring/canonicalConfig";
-import {
-  relationForRunInGameOperation,
-  serializeRunInGameInputs,
-  snapshotRunInGameInputs,
-} from "../../features/runInGame/clientState";
+import { normalizeStudioSetupConfig } from "../../features/civ7Setup/setupConfig";
+import { isPlainObject } from "../../features/configAuthoring/canonicalConfig";
+import { relationForRunInGameOperation } from "../../features/runInGame/clientState";
 import { orpcClient } from "../../lib/orpc";
 import type { AuthoringState } from "../../stores/authoringStore";
 import type { RunState } from "../../stores/runStore";
-import { mergeRunInGameOperation } from "../operationAdoption";
 import { useLatestRef } from "./useLatestRef";
 import type { UseLiveRuntimeResult } from "./useLiveRuntime";
 import { useRunInGameTerminalToast } from "./useRunInGameTerminalToast";
 import type { StudioOperations } from "./useStudioOperations";
 import type { ToastFn } from "./useToast";
 
-type RunContext = {
+export type RunContext = {
   authoringRevision: number;
   runInGameRunning: StudioOperations["runInGameRunning"];
   saveDeployRunning: StudioOperations["saveDeployRunning"];
   toast: ToastFn;
 };
-
-export type RunLaunchArgs = RunContext & {
-  seed: string;
-  gameSeed: string;
-  worldSettings: WorldSettings;
-  canonicalConfig: MapConfigEnvelope;
-  setupConfig: Civ7StudioSetupConfig;
-  setRunInGameOperation: StudioOperations["setRunInGameOperation"];
-  setRunInGameSnapshot: RunState["setRunInGameSnapshot"];
-  setLocalError: StudioOperations["setLocalError"];
-};
-
-/** Submission is separate from observing a run. Studio mounts only the observer. */
-export function useRunInGameLaunch({
-  seed,
-  gameSeed,
-  worldSettings,
-  canonicalConfig,
-  authoringRevision,
-  setupConfig,
-  setRunInGameOperation,
-  runInGameRunning,
-  saveDeployRunning,
-  setRunInGameSnapshot,
-  setLocalError,
-  toast,
-}: RunLaunchArgs) {
-  const launchInFlightRef = useRef(false);
-
-  const handleRunInGame = useCallback(async () => {
-    // Busy gate must never be silent — a click that does nothing is
-    // indistinguishable from a broken launch path.
-    if (launchInFlightRef.current || runInGameRunning || saveDeployRunning) {
-      toast(
-        launchInFlightRef.current
-          ? "Run in Game is still being admitted; wait for the request to settle."
-          : runInGameRunning
-            ? "Run in Game is already running — check the status chip in the Game bar."
-            : "Save & Deploy is in progress; wait for it to finish before launching.",
-        { variant: "info" }
-      );
-      return;
-    }
-    setLocalError(null);
-    const seedPolicy = parseCiv7StudioSeed(seed);
-    if (!seedPolicy.ok) {
-      const message = formatCiv7StudioSeedError(seedPolicy);
-      setLocalError(message);
-      toast(message, { variant: "error" });
-      return;
-    }
-    const gameSeedPolicy = parseCiv7StudioSeed(gameSeed);
-    if (!gameSeedPolicy.ok) {
-      const message = `Game ${formatCiv7StudioSeedError(gameSeedPolicy).toLowerCase()}`;
-      setLocalError(message);
-      toast(message, { variant: "error" });
-      return;
-    }
-    const admitted = admitCanonicalConfig(canonicalConfig);
-    if (admitted === undefined) {
-      const message = "Run in Game failed: config is invalid for this recipe.";
-      setLocalError(message);
-      toast(message, { variant: "error" });
-      return;
-    }
-    let wire: Parameters<typeof orpcClient.runInGame.start>[0];
-    let submitted: ReturnType<typeof snapshotRunInGameInputs>;
-    try {
-      submitted = snapshotRunInGameInputs({
-        authoringRevision,
-        canonicalConfig: admitted,
-        seed,
-        gameSeed,
-        worldSettings: {
-          mapSize: getCiv7MapSizePreset(worldSettings.mapSize).id,
-          playerCount: worldSettings.playerCount,
-          resources: worldSettings.resources,
-        },
-        setupConfig,
-      });
-      wire = serializeRunInGameInputs(submitted.launchEnvelope);
-    } catch {
-      const message = "Run in Game could not prepare the current settings.";
-      setLocalError(message);
-      toast(message, { variant: "error" });
-      return;
-    }
-
-    launchInFlightRef.current = true;
-    try {
-      const result = await safe(orpcClient.runInGame.start(wire));
-      if (!result.isSuccess) {
-        let message = "Run in Game status unknown. Check the Game bar for updates.";
-        // A mapped internal defect is not proof that the launch was refused.
-        if (
-          result.definedError?.data?.beforeWrite &&
-          ["BAD_REQUEST", "CONFLICT", "SERVICE_UNAVAILABLE"].includes(result.definedError.code)
-        ) {
-          const reasons = {
-            CONFLICT: "Another operation is in progress.",
-            BAD_REQUEST: "Check the map and game settings.",
-            SERVICE_UNAVAILABLE: "Game controls are unavailable.",
-          };
-          message = `Run in Game failed: ${reasons[result.definedError.code]}`;
-        }
-        toast(message, { variant: "error" });
-        setLocalError(message);
-        return;
-      }
-      const operation = result.data;
-      setRunInGameOperation((current) => mergeRunInGameOperation(current, operation));
-      setRunInGameSnapshot(Object.freeze({ ...submitted, requestId: operation.requestId }));
-    } finally {
-      launchInFlightRef.current = false;
-    }
-  }, [
-    canonicalConfig,
-    seed,
-    gameSeed,
-    runInGameRunning,
-    saveDeployRunning,
-    authoringRevision,
-    setLocalError,
-    setRunInGameSnapshot,
-    setRunInGameOperation,
-    setupConfig,
-    toast,
-    worldSettings,
-    worldSettings.mapSize,
-    worldSettings.playerCount,
-    worldSettings.resources,
-  ]);
-
-  return { handleRunInGame };
-}
 
 export type UseRunInGameArgs = RunContext & {
   setSeed: AuthoringState["setSeed"];

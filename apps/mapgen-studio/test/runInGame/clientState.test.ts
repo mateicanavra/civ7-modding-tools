@@ -20,14 +20,14 @@ const setupConfig = {
 const status = uncertainRun("studio-run-in-game-test");
 
 describe("Run in Game client state", () => {
-  it("correlates only a server request id and local authoring revision", () => {
+  it("correlates only a matching request id and local authoring revision", () => {
     const canonicalConfig = serializeMapConfigEnvelope(getRecipeDefaultCanonicalConfig("standard"));
     const snapshot = {
       requestId: status.requestId,
       ...snapshotRunInGameInputs({
         authoringRevision: 4,
-        seed: "123",
-        gameSeed: "456",
+        seed: 123,
+        gameSeed: 456,
         worldSettings,
         setupConfig,
         canonicalConfig,
@@ -55,8 +55,8 @@ describe("Run in Game client state", () => {
     const launchedName = canonicalConfig.name;
     const snapshot = snapshotRunInGameInputs({
       authoringRevision: 1,
-      seed: "123",
-      gameSeed: "456",
+      seed: 123,
+      gameSeed: 456,
       worldSettings,
       setupConfig,
       canonicalConfig,
@@ -67,8 +67,8 @@ describe("Run in Game client state", () => {
     expect(snapshot.launchEnvelope.canonicalConfig.name).toBe(launchedName);
     expect(snapshot.launchEnvelope.canonicalConfig).not.toBe(canonicalConfig);
     expect(Object.isFrozen(snapshot.launchEnvelope.canonicalConfig)).toBe(true);
-    expect(snapshot.launchEnvelope.seed).toBe("123");
-    expect(snapshot.launchEnvelope.gameSeed).toBe("456");
+    expect(snapshot.launchEnvelope.seed).toBe(123);
+    expect(snapshot.launchEnvelope.gameSeed).toBe(456);
     expect(snapshot.launchEnvelope.worldSettings).toEqual(worldSettings);
   });
 });

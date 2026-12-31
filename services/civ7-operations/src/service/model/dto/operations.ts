@@ -1,5 +1,5 @@
 import { mapConfigEnvelopeSchema, mapConfigIdSchema } from "@civ7/mapgen-config";
-import { runInGameWorldSettings, setupConfig } from "@civ7/studio-run-workspace/launch-envelope";
+import { runAttempt } from "@civ7/studio-run-workspace/launch-envelope";
 import { type Static, type TSchema, Type } from "typebox";
 
 const closed = { additionalProperties: false } as const;
@@ -7,7 +7,6 @@ const id = Type.String({ pattern: "^(?!\\.{1,2}$)[A-Za-z0-9._:-]{1,191}$" });
 export const Invocation = Type.Object({ actor: Type.String({ pattern: "\\S" }) }, closed);
 export type Invocation = Static<typeof Invocation>;
 export const Empty = Type.Object({}, closed);
-export const Lookup = Type.Object({ requestId: id }, closed);
 export const DiagnosticsLookup = Type.Object({ diagnosticsId: id }, closed);
 const draft = {
   origin: Type.Object(
@@ -61,20 +60,7 @@ export const SaveLookup = Type.Object(
   closed
 );
 export type SaveLookup = Static<typeof SaveLookup>;
-const seed = Type.Union([
-  Type.Integer({ minimum: -2147483648, maximum: 2147483647 }),
-  Type.String({ pattern: "^-?[0-9]{1,10}$" }),
-]);
-export const RunInput = Type.Object(
-  {
-    canonicalConfig: mapConfigEnvelopeSchema,
-    seed,
-    gameSeed: seed,
-    worldSettings: runInGameWorldSettings,
-    setupConfig,
-  },
-  closed
-);
+export const RunInput = runAttempt;
 export type RunInput = Static<typeof RunInput>;
 
 const recoveryActions = Type.Array(

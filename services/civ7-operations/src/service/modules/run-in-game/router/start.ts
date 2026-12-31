@@ -1,9 +1,9 @@
 import { Effect } from "effect";
 import { module } from "../module.js";
 export const start = module.start.effect(function* ({ context, input, errors }) {
-  const requestId = crypto.randomUUID();
+  const { requestId } = input;
   const result = yield* Effect.promise(() =>
-    context.operations.startRun(context.actor, requestId, input)
+    context.operations.startRun(context.actor, input)
   ).pipe(Effect.uninterruptible);
   if (typeof result !== "string") return result;
   const data = {
