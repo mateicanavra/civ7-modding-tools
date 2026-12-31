@@ -31,6 +31,7 @@ const editing = 'section[aria-label="Current draft"]';
 const previous = 'section[aria-label="Previous attempt"]';
 const latest = 'section[aria-label="Latest attempt"]';
 const lostHost = "Setup commands ran. The game may have started.";
+const acknowledged = "The game acknowledged Start. The loaded map is unverified.";
 
 async function visible(page: Page, selector: string, ...words: string[]) {
   assert(
@@ -307,6 +308,8 @@ async function verify(host: Host, scenario: Trial) {
         totals: { ...sent, admissions: 2 },
       });
       await host.checkInstalled(c);
+      await check(page, false, c, acknowledged);
+      assert.deepEqual(lookups, [a, a, b, b, a, c]);
       assert.deepEqual(starts, [a, b, c]);
       assert.deepEqual(withdrawals, [{ ...a, condition: "only-if-unadmitted" }]);
       assert.deepEqual(deliveries, [200, 200, 200, 200]);
@@ -374,7 +377,7 @@ async function verify(host: Host, scenario: Trial) {
       false,
       b,
       {
-        accepted: "The game acknowledged Start. The loaded map is unverified.",
+        accepted: acknowledged,
         "roster-drift": "Setup commands ran. The game start was withheld.",
         unready: "No setup commands ran. The game start was withheld.",
         "spare-capacity": "Start failed. No setup commands ran. The game start was withheld.",

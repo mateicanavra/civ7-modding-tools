@@ -1404,16 +1404,25 @@ can return A's original record. Missing, expired or mismatched evidence leaves
 A unknown. Reconcile by reading, never by resending. The tested service and
 hook do not enable the production button.
 
-**Desktop interaction in isolation.** [The draft panel](../../../plugins/web/app/mapgen-studio/src/app/DraftGameConsole.tsx)
+**Desktop interaction in isolation.** `mapgen-studio:test:run` selects the
+[private trial](habitat-architecture.md#run-in-game-delivery) in code.
+The ordinary build in `mapgen-studio:test:shared` shows **Run in Game**
+as **Unavailable**. The daemon checks the default refusal before writes
+in `civ7-daemon:test:runtime`.
+
+[The draft panel](../../../plugins/web/app/mapgen-studio/src/app/DraftGameConsole.tsx)
 keeps two submissions across reload alongside the current edit. Compare
 their normalized launch inputs, not edit counters or the loaded world.
 One click can deliver the same POST more than once if the connection
 closes before headers arrive. A `beforeWrite` conflict or outage describes
 one delivery. It cannot rule out another copy of B. Keep B available for
 an exact status check even if the first lookup finds nothing. Count
-admissions, installations and host calls by request ID, not HTTP requests.
-Conversely, after A settles without identifying the current world,
-the author can explicitly try B. Neither action retries A.
+admissions, deployment attempts, promotions and host calls by request ID.
+
+The shell peer can also close its socket after collecting the host
+result. Checking A's receipt must send no further command for A. Once
+A settles, the author can explicitly try B even if the loaded world is
+unknown. The same managed provider opens a new connection for B.
 
 **Withdraw a missing request.** Only after a lookup misses on the original
 daemon can Studio ask to cancel with `condition: "only-if-unadmitted"`.

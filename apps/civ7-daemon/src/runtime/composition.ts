@@ -9,12 +9,13 @@ import { daemonApp } from "../../civ7-daemon.app.js";
 import { createHostReads } from "./adapters/host-reads.js";
 import { createInstallationCheck, createMapRealization } from "./adapters/map-realization.js";
 import { assertNoPriorOperations, createOperationRecords } from "./adapters/operation-records.js";
+import type { createStudioStart } from "./adapters/studio-start.js";
 import { createTargetOwnership, selectInstallation } from "./adapters/target-ownership.js";
 import type { DaemonConfig } from "./config.js";
 import { observations } from "./observations.js";
 
 /** The local principal is authenticated here. The service alone admits operations. */
-export async function composeDaemon(config: DaemonConfig) {
+export async function composeDaemon(config: DaemonConfig, studioStart?: typeof createStudioStart) {
   const repoRoot = await realpath(config.repoRoot);
   const mods = selectInstallation(config.modsDirectory);
   const workspaceRoot = join(repoRoot, ".mapgen-studio", "run-in-game");
@@ -36,14 +37,11 @@ export async function composeDaemon(config: DaemonConfig) {
     controller = createSharedController({ execute: tuner.execute });
     return controller;
   });
-  const watch = observations(
-    identity,
-    () => {
-      if (!controller) throw new Error("The managed Controller binding is not ready.");
-      return controller;
-    },
-    shutdown.signal
-  );
+  function managedController() {
+    if (!controller) throw new Error("The managed Controller binding is not ready.");
+    return controller;
+  }
+  const watch = observations(identity, managedController, shutdown.signal);
   let drain: (() => Promise<void>) | undefined;
   const operations = makeCiv7Operations(play, {
     identity,
@@ -62,8 +60,8 @@ export async function composeDaemon(config: DaemonConfig) {
       })
     ),
     records: createOperationRecords(join(config.coordinationRoot, "operations")),
-    // No native shell launch or loaded-map binding has been qualified yet.
-    observation: null,
+    // Only the isolated Desktop trial supplies a Start adapter.
+    observation: studioStart?.(managedController) ?? null,
     async playContext(caller) {
       if (caller !== actor) return null;
       const observed = await watch.observePlayer();

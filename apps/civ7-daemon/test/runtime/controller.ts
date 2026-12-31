@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createSharedController } from "@civ7/controller-link";
 import { createLocalClient } from "@civ7/local-api/client";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
@@ -18,11 +19,31 @@ import { verifyStatusTrace } from "./status-trace.js";
 
 async function qualifyLostSetup() {
   const peer = await shellPeer();
+  const controller = createSharedController({
+    execute({ command, expectedConnectionEpoch }) {
+      if (expectedConnectionEpoch !== undefined && expectedConnectionEpoch !== 1)
+        return Effect.fail({ dispatchStatus: "not-dispatched" });
+      return Effect.promise(async () => {
+        const output = await peer.command(command);
+        return {
+          connectionEpoch: 1,
+          state: { name: "App UI", id: "shell" },
+          output: output === null ? [] : [output],
+        };
+      });
+    },
+  });
+  async function inspect(input: Parameters<typeof controller.shell.setupInspect>[0]) {
+    const receipt = await Effect.runPromise(controller.shell.setupInspect(input));
+    return receipt.status === "matched" && receipt.value.kind === "observed"
+      ? receipt.value.evidence
+      : undefined;
+  }
   const discovery = await Effect.runPromise(
-    peer.controller.instance.ping({ realm: "shell", requestId: randomUUID() })
+    controller.instance.ping({ realm: "shell", requestId: randomUUID() })
   );
   assert(discovery.status === "matched" && discovery.value.kind === "shell");
-  const call: Parameters<typeof peer.inspect>[0] = {
+  const call: Parameters<typeof inspect>[0] = {
     target: discovery.target,
     requestId: randomUUID(),
     setup: {
@@ -33,14 +54,14 @@ async function qualifyLostSetup() {
       playerIds: [0, 1, 2, 3, 4, 5],
     },
   };
-  const expected = await peer.inspect(call);
+  const expected = await inspect(call);
   assert(expected?.step === "settings");
   peer.loseNextSetupReply();
-  const result = await Effect.runPromise(peer.controller.shell.setupApply({ ...call, expected }));
+  const result = await Effect.runPromise(controller.shell.setupApply({ ...call, expected }));
   assert.equal(result.status, "indeterminate");
 
   // The next frame applied the settings. Reading them must not claim a slot or start a game.
-  const later = await peer.inspect({ ...call, requestId: randomUUID() });
+  const later = await inspect({ ...call, requestId: randomUUID() });
   assert(later?.step === "human" && later.revision > expected.revision);
   assert.equal(later.mapSeed, call.setup.mapSeed);
   assert.equal(later.gameSeed, call.setup.gameSeed);
