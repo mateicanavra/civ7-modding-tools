@@ -7,6 +7,27 @@ export const Id = Type.String({
   description: "Opaque correlation or document identity.",
 });
 const count = { minimum: 0, maximum: 2147483647 };
+// One shell sample can cover the Controller, map dependency and temporary module.
+const moduleId = Type.String({ minLength: 1, maxLength: 128, pattern: "^[^\\s\\0]+$" });
+const moduleList = { minItems: 1, maxItems: 3 };
+export const ModuleStatusQuery = Type.Object(
+  { moduleIds: Type.Array(moduleId, { ...moduleList, uniqueItems: true }) },
+  closed
+);
+export const ModuleStatusEvidence = Type.Array(
+  Type.Object(
+    {
+      moduleId,
+      configuredCount: Type.Integer(count),
+      installedCount: Type.Integer(count),
+      enabledCount: Type.Integer(count),
+      activeCount: Type.Integer(count),
+    },
+    closed
+  ),
+  moduleList
+);
+export type ModuleStatusEvidence = Static<typeof ModuleStatusEvidence>;
 export const MapSelectionEvidence = Type.Object(
   {
     mapScript: Type.String({
@@ -26,6 +47,33 @@ export const MapSelectionEvidence = Type.Object(
   closed
 );
 export type MapSelectionEvidence = Static<typeof MapSelectionEvidence>;
+const script = Type.String({ minLength: 1, pattern: "^(?=.*\\S)[^\\r\\n\\0]+$" });
+export const MapEligibilityQuery = Type.Object({ desiredScript: script }, closed);
+export const MapEligibilityEvidence = Type.Object(
+  {
+    selectedScript: script,
+    desiredScript: script,
+    rowCount: Type.Integer(count),
+    matchingRowCount: Type.Integer({
+      ...count,
+      description: "Exact desired File across all domains.",
+    }),
+    standardRowCount: Type.Integer({
+      ...count,
+      description: "Matching ordinary StandardMaps rows.",
+    }),
+    matchingChoiceCount: Type.Integer({
+      ...count,
+      description: "Exact desired values in the effective Map menu.",
+    }),
+    eligibleChoiceCount: Type.Integer({
+      ...count,
+      description: "Valid matching choices backed by one ordinary StandardMaps row.",
+    }),
+  },
+  closed
+);
+export type MapEligibilityEvidence = Static<typeof MapEligibilityEvidence>;
 const player = Type.Integer({ ...count, description: "An explicitly selected player." });
 const reportedPlayer = Type.Integer({
   ...count,

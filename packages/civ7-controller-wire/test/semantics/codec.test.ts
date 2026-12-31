@@ -414,6 +414,52 @@ test("only a closed, correlated ticket can carry a pending or ready completion",
     assert.throws(() => parseCompletion(ticket, raw));
 });
 
+test("shell module evidence binds every exact ID in order and preserves independent counts", () => {
+  const header = {
+    version: 1,
+    realm: "shell",
+    requestId: "modules",
+    operation: "shell.moduleStatus",
+  };
+  const request = { ...header, expectedBoot: "a", input: { moduleIds: ["maps", "draft"] } };
+  const token = crypto.randomUUID();
+  assert.deepEqual(parseSubmission({ token, request }).request, request);
+  for (const moduleIds of [[], [""], [" "], ["maps", "maps"], ["a", "b", "c", "d"]])
+    assert.throws(() => parseSubmission({ token, request: { ...request, input: { moduleIds } } }));
+  const first = {
+    moduleId: "maps",
+    configuredCount: 2,
+    installedCount: 1,
+    enabledCount: 1,
+    activeCount: 0,
+  };
+  const second = {
+    moduleId: "draft",
+    configuredCount: 0,
+    installedCount: 0,
+    enabledCount: 0,
+    activeCount: 1,
+  };
+  const reply = (evidence: unknown) => ({
+    ...header,
+    boot: "a",
+    result: { kind: "observed", evidence },
+  });
+  const valid = reply([first, second]);
+  assert.deepEqual(parseShellReply(request, valid), valid);
+  for (const evidence of [
+    [first],
+    [second, first],
+    [first, first],
+    [first, { ...second, moduleId: "Draft" }],
+    [first, { ...second, enabledCount: 1 }],
+    [first, { ...second, activeCount: null }],
+    [{ ...first, configuredCount: -1 }, second],
+    [{ ...first, ready: true }, second],
+  ])
+    assert.throws(() => parseShellReply(request, reply(evidence)));
+});
+
 test("shell selection pins a boot, has no operands and carries only consistent counts", () => {
   const common = {
     version: 1,
@@ -460,4 +506,60 @@ test("shell selection pins a boot, has no operands and carries only consistent c
       })
     );
   }
+});
+
+test("eligibility correlates the requested file and preserves independent native counts", () => {
+  const common = {
+    version: 1,
+    requestId: "eligibility",
+    realm: "shell",
+    operation: "shell.mapEligibility",
+  };
+  const desiredScript = "{module}/maps/draft.js";
+  const request = { ...common, expectedBoot: "one", input: { desiredScript } };
+  const token = crypto.randomUUID();
+  for (const input of [
+    {},
+    { desiredScript: " " },
+    { desiredScript: "a\nb" },
+    { desiredScript, selectedScript: "forged" },
+  ])
+    assert.throws(() => parseSubmission({ token, request: { ...request, input } }));
+  const evidence = {
+    desiredScript,
+    selectedScript: "other",
+    rowCount: 21,
+    matchingRowCount: 2,
+    standardRowCount: 1,
+    matchingChoiceCount: 1,
+    eligibleChoiceCount: 1,
+  };
+  const answer = { ...common, boot: "one", result: { kind: "observed", evidence } };
+  assert.deepEqual(parseShellReply(request, answer), answer);
+  for (const change of [
+    { desiredScript: "other" },
+    { selectedScript: "" },
+    { rowCount: 1 },
+    { matchingRowCount: 0 },
+    { standardRowCount: 0 },
+    { matchingChoiceCount: 0 },
+    { eligibleChoiceCount: 2 },
+    { eligibleChoiceCount: -1 },
+    { authorized: true },
+  ]) {
+    assert.throws(() =>
+      parseShellReply(request, {
+        ...answer,
+        result: { kind: "observed", evidence: { ...evidence, ...change } },
+      })
+    );
+  }
+  for (const change of [{ boot: "two" }, { operation: "shell.mapSelection" }])
+    assert.throws(() =>
+      parseShellReply(request, {
+        ...answer,
+        ...change,
+        result: { kind: "refused", reason: "unavailable" },
+      })
+    );
 });

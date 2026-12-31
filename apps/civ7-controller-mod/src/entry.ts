@@ -25,7 +25,7 @@ export function createRealmEntry(current: ReadDocument) {
       result: PingReply["result"] | GameReply["result"] | ShellReply["result"]
     ) => {
       const data = { version, requestId, realm, operation, boot, result };
-      if (operation === "shell.mapSelection") return parseShellReply(request, data);
+      if (!ping && realm === "shell") return parseShellReply(request, data);
       return ping ? parseReply(request, data) : parseGameReply(request, data);
     };
     const document = current();
@@ -43,6 +43,14 @@ export function createRealmEntry(current: ReadDocument) {
         return reply(evidence.boot, { kind: "observed", gameActive: evidence.gameActive });
       }
       const target = { expectedBoot: request.expectedBoot };
+      if (request.operation === "shell.moduleStatus") {
+        const read = await client.shell.moduleStatus({ ...target, query: request.input });
+        return reply(read.boot, { kind: "observed", evidence: read.evidence });
+      }
+      if (request.operation === "shell.mapEligibility") {
+        const read = await client.shell.mapEligibility({ ...target, query: request.input });
+        return reply(read.boot, { kind: "observed", evidence: read.evidence });
+      }
       if (request.operation === "shell.mapSelection") {
         const read = await client.shell.mapSelection(target);
         return reply(read.boot, { kind: "observed", evidence: read.evidence });

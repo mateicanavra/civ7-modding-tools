@@ -22,6 +22,11 @@ import { Effect, Tracer } from "effect";
 
 type Target = Readonly<{ realm: "game" | "shell"; boot: string; epoch: number }>;
 type Call = Readonly<{ requestId: string; target: Target }>;
+type ShellResult<K extends ShellReply["operation"]> = Extract<
+  ShellReply,
+  { operation: K }
+>["result"];
+type Eligibility = Extract<ShellRequest, { operation: "shell.mapEligibility" }>["input"];
 type Query<K extends GameRequest["operation"]> = Extract<GameRequest, { operation: K }>["input"];
 type Receipt<T> =
   | Readonly<{ status: "matched"; requestId: string; target: Target; value: T }>
@@ -292,7 +297,33 @@ export function createController(connection: Connection) {
       },
     },
     shell: {
-      mapSelection({ requestId, target }: Call): Effect.Effect<Receipt<ShellReply["result"]>> {
+      moduleStatus({
+        requestId,
+        target,
+        moduleIds,
+      }: Call & { moduleIds: readonly string[] }): Effect.Effect<
+        Receipt<ShellResult<"shell.moduleStatus">>
+      > {
+        if (!target || !Array.isArray(moduleIds)) return Effect.succeed(refused);
+        const admitted = { realm: target.realm, boot: target.boot, epoch: target.epoch };
+        const request: ShellRequest = {
+          version: 1,
+          realm: "shell",
+          operation: "shell.moduleStatus",
+          requestId,
+          expectedBoot: admitted.boot,
+          input: { moduleIds: [...moduleIds] },
+        };
+        return exchange(connection, request, admitted, (data) => {
+          const reply = parseShellReply(request, data);
+          if (reply.operation !== request.operation) throw new Error("Mismatched module status");
+          return { boot: reply.boot, value: reply.result };
+        });
+      },
+      mapSelection({
+        requestId,
+        target,
+      }: Call): Effect.Effect<Receipt<ShellResult<"shell.mapSelection">>> {
         if (!target) return Effect.succeed(refused);
         const admitted = { realm: target.realm, boot: target.boot, epoch: target.epoch };
         const request: ShellRequest = {
@@ -305,6 +336,29 @@ export function createController(connection: Connection) {
         };
         return exchange(connection, request, admitted, (data) => {
           const reply = parseShellReply(request, data);
+          if (reply.operation !== request.operation) throw new Error("Mismatched shell selection");
+          return { boot: reply.boot, value: reply.result };
+        });
+      },
+      mapEligibility({
+        requestId,
+        target,
+        desiredScript,
+      }: Call & Eligibility): Effect.Effect<Receipt<ShellResult<"shell.mapEligibility">>> {
+        if (!target) return Effect.succeed(refused);
+        const admitted = { realm: target.realm, boot: target.boot, epoch: target.epoch };
+        const request: ShellRequest = {
+          version: 1,
+          realm: "shell",
+          operation: "shell.mapEligibility",
+          requestId,
+          expectedBoot: admitted.boot,
+          input: { desiredScript },
+        };
+        return exchange(connection, request, admitted, (data) => {
+          const reply = parseShellReply(request, data);
+          if (reply.operation !== request.operation)
+            throw new Error("Mismatched shell eligibility");
           return { boot: reply.boot, value: reply.result };
         });
       },

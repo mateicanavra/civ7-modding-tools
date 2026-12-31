@@ -616,6 +616,59 @@ test("a verified replacement refuses the traced read without targeting the new b
   ]);
 });
 
+test("module observation snapshots the shell and requested IDs and rejects substitution", async () => {
+  const shell = { ...target, realm: "shell" } as const;
+  const input = { requestId: "modules", target: { ...shell }, moduleIds: ["draft"] };
+  const header = {
+    version: 1,
+    realm: "shell",
+    requestId: input.requestId,
+    operation: "shell.moduleStatus",
+  };
+  const row = {
+    moduleId: "draft",
+    configuredCount: 1,
+    installedCount: 1,
+    enabledCount: 1,
+    activeCount: 0,
+  };
+  const observed = { kind: "observed", evidence: [row] };
+  let boot: string = shell.boot;
+  let result: unknown = observed;
+  let submissions = 0;
+  const controller = createSharedController(
+    peer((request, execution) => {
+      submissions++;
+      assert.equal(execution.expectedConnectionEpoch, shell.epoch);
+      assert.deepEqual(request, {
+        ...header,
+        expectedBoot: shell.boot,
+        input: { moduleIds: ["draft"] },
+      });
+      return { boot, output: JSON.stringify({ ...header, boot, result }) };
+    })
+  );
+  const read = controller.shell.moduleStatus(input);
+  input.moduleIds[0] = "other";
+  input.target.epoch++;
+  assert.deepEqual(await Effect.runPromise(read), {
+    status: "matched",
+    target: shell,
+    requestId: input.requestId,
+    value: observed,
+  });
+  result = { ...observed, evidence: [{ ...row, moduleId: "other" }] };
+  assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
+  boot = "second";
+  result = { kind: "replaced" };
+  assert.deepEqual(await Effect.runPromise(read), { status: "refused" });
+  assert.deepEqual(
+    await Effect.runPromise(controller.shell.moduleStatus({ ...call, moduleIds: ["draft"] })),
+    { status: "refused" }
+  );
+  assert.equal(submissions, 3);
+});
+
 test("shell selection snapshots the shell target and never retargets or substitutes counts", async () => {
   const shell = { ...target, realm: "shell" } as const;
   const input = { requestId: "selection", target: { ...shell, boot: "first" } };
@@ -657,4 +710,62 @@ test("shell selection snapshots the shell target and never retargets or substitu
     status: "refused",
   });
   assert.equal(submissions, 4);
+});
+
+test("eligibility pins the desired file separately from an observed selection", async () => {
+  const shell = { ...target, realm: "shell" } as const;
+  const desiredScript = "{mod-swooper-studio-run}/maps/studio-run.js";
+  const input = { requestId: "eligibility", target: { ...shell }, desiredScript };
+  const header = {
+    version: 1,
+    realm: "shell",
+    operation: "shell.mapEligibility",
+    requestId: input.requestId,
+  };
+  const evidence = {
+    selectedScript: "catalog",
+    desiredScript,
+    rowCount: 21,
+    matchingRowCount: 2,
+    standardRowCount: 1,
+    matchingChoiceCount: 1,
+    eligibleChoiceCount: 1,
+  };
+  const observed = { kind: "observed", evidence };
+  let result: unknown = observed;
+  let submissions = 0;
+  const controller = createSharedController(
+    peer((request, execution) => {
+      submissions++;
+      assert.equal(execution.expectedConnectionEpoch, shell.epoch);
+      assert.deepEqual(request, { ...header, expectedBoot: shell.boot, input: { desiredScript } });
+      return { output: JSON.stringify({ ...header, boot: shell.boot, result }) };
+    })
+  );
+  const read = controller.shell.mapEligibility(input);
+  input.desiredScript = "changed";
+  input.target.epoch++;
+  assert.deepEqual(await Effect.runPromise(read), {
+    status: "matched",
+    requestId: input.requestId,
+    target: shell,
+    value: observed,
+  });
+  result = { kind: "observed", evidence: { ...evidence, desiredScript: "catalog" } };
+  assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
+  result = { kind: "refused", reason: "unavailable" };
+  assert.deepEqual(await Effect.runPromise(read), {
+    status: "matched",
+    requestId: input.requestId,
+    target: shell,
+    value: result,
+  });
+  for (const invalid of [
+    { ...call, desiredScript },
+    { ...input, desiredScript: " " },
+  ])
+    assert.deepEqual(await Effect.runPromise(controller.shell.mapEligibility(invalid)), {
+      status: "refused",
+    });
+  assert.equal(submissions, 3);
 });
