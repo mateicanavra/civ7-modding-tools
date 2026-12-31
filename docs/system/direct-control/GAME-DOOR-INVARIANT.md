@@ -36,12 +36,18 @@ typed procedure envelope; it never generates a mature operation body.
 ### Completion over Tuner
 
 App UI serializes a returned Promise as `{}` before it settles. The host calls
-`Civ7ControllerV1.begin` once with a fresh token and the typed request. The
-synchronous ticket binds the token to the request ID, realm, operation and
-document boot. Only `take` on that same App UI connection epoch may collect the
-reply. Only a matching `pending` permits another collection attempt, up to seven
-reads within two seconds. The document holds at most 128 tickets for five
-seconds each and releases each reply on first consumption.
+`Civ7ControllerV1.begin` once with a fresh token and the typed request. For
+`instance.ping` with `discover: true`, a current document in the other realm
+can return `unavailable` synchronously, echoing the token, request ID, operation
+and requested realm. This ends discovery without a ticket, target or `take`.
+Malformed or uncorrelated responses leave the outcome indeterminate.
+
+For admitted requests the synchronous ticket binds the token to the request ID,
+realm, operation and document boot. Only `take` on that same App UI connection
+epoch may collect the reply. Only a matching `pending` permits another
+collection attempt, up to seven reads within two seconds. The document holds
+at most 128 tickets for five seconds each and releases each reply on first
+consumption.
 
 The host validates the completed reply against the original request and ticket.
 A verified replacement refusal prevents retargeting. If collection fails after

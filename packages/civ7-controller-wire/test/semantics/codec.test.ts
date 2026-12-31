@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  parseBegin,
   parseCompletion,
   parseGameReply,
   parseGameRequest,
@@ -375,6 +376,32 @@ test("the reply must identify the requested own component", () => {
   }
   assert.throws(() => parseGameRequest({ ...request, input: { unitId, radius: 6 } }));
   assert.throws(() => parseGameRequest({ ...request, input: { unitId, target: "B" } }));
+});
+
+test("only discovery can return a correlated unavailable without a boot", () => {
+  const token = crypto.randomUUID();
+  const discovery = parseRequest({ ...ping, discover: true });
+  const refusal = {
+    token,
+    requestId: "r",
+    operation: "instance.ping",
+    realm: "game",
+    status: "unavailable",
+  };
+  assert.deepEqual(parseBegin(refusal, token, discovery), refusal);
+  assert.throws(() => parseTicket(refusal, token, discovery));
+  assert.throws(() => parseBegin(refusal, token, parseRequest(target)));
+  assert.throws(() => parseBegin(refusal, token, parseGameRequest(write)));
+  for (const change of [
+    { token: crypto.randomUUID() },
+    { realm: "shell" },
+    { requestId: "other" },
+    { operation: "game.autoplayStart" },
+    { status: "pending" },
+    { boot: "A" },
+    { extra: 1 },
+  ])
+    assert.throws(() => parseBegin({ ...refusal, ...change }, token, discovery));
 });
 
 test("only a closed, correlated ticket can carry a pending or ready completion", () => {

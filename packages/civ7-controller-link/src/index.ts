@@ -7,12 +7,12 @@ import {
   matchesTicket,
   type PingReply,
   type PingRequest,
+  parseBegin,
   parseCompletion,
   parseGameReply,
   parseReply,
   parseShellReply,
   parseSubmission,
-  parseTicket,
   type ShellReply,
   type ShellRequest,
   type Ticket,
@@ -62,6 +62,7 @@ function prepare(request: ControllerRequest) {
 }
 
 type Attempt =
+  | { outcome: "unavailable" }
   | { outcome: "ticket"; ticket: Ticket; epoch: number; stateId?: string }
   | { outcome: "ready"; reply: unknown }
   | { outcome: "pending" | "invalid" | "missing" | "not-dispatched" | "indeterminate" };
@@ -199,13 +200,18 @@ function exchange<T extends { kind: string }>(
         },
         "tuner.begin",
         traced,
-        (raw, response) => ({
-          outcome: "ticket",
-          ticket: parseTicket(raw, prepared.success.token, request),
-          epoch: response.connectionEpoch,
-          stateId: response.state.id,
-        })
+        (raw, response) => {
+          const ticket = parseBegin(raw, prepared.success.token, request);
+          if ("status" in ticket) return { outcome: ticket.status };
+          return {
+            outcome: "ticket",
+            ticket,
+            epoch: response.connectionEpoch,
+            stateId: response.state.id,
+          };
+        }
       );
+      if (submission.outcome === "unavailable") return unavailable;
       if (submission.outcome !== "ticket")
         return submission.outcome === "not-dispatched" ? unavailable : indeterminate;
       // Once submitted, even an unsent collection command leaves the original

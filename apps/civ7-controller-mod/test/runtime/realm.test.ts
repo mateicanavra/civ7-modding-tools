@@ -1434,6 +1434,49 @@ test("synchronous Tuner reads collect one completed activation only in its own d
   ]);
 });
 
+test("wrong-realm discovery returns synchronously without reserving a ticket", async () => {
+  for (const realm of ["shell", "game"] as const) {
+    const f = setup();
+    const enter = await f.load(realm);
+    const request = { ...ping, realm: realm === "shell" ? "game" : "shell" };
+    const token = crypto.randomUUID();
+    const refusal = JSON.parse(enter.begin({ token, request }));
+    assert.deepEqual(refusal, {
+      token,
+      operation: ping.operation,
+      requestId: ping.requestId,
+      realm: request.realm,
+      status: "unavailable",
+    });
+    const pinned = {
+      version: 1,
+      requestId: ping.requestId,
+      realm: request.realm,
+      expectedBoot: "A",
+    };
+    assert.throws(() => enter.begin({ token, request: { ...pinned, operation: ping.operation } }));
+    assert.throws(() => enter.begin({ token, request: { ...request, expectedBoot: "A" } }));
+    assert.throws(() =>
+      enter.begin({
+        token,
+        request: {
+          ...pinned,
+          operation: realm === "shell" ? "game.turnObserve" : "shell.mapSelection",
+          input: {},
+        },
+      })
+    );
+    assert.deepEqual(f.calls, []);
+    assert.equal(f.reads(), 0);
+    // The same token is still free. Once admitted it must fail the duplicate guard even for discovery.
+    const ticket = JSON.parse(enter.begin({ token, request: { ...ping, realm } }));
+    assert.equal(ticket.realm, realm);
+    assert.throws(() => enter.begin({ token, request }));
+    await settle();
+    assert.equal(JSON.parse(enter.take(ticket)).status, "ready");
+  }
+});
+
 test("a replaced document can neither publish nor retrieve the original completion", async () => {
   const f = setup();
   const enter = await f.load("shell");
@@ -1443,6 +1486,7 @@ test("a replaced document can neither publish nor retrieve the original completi
   const next = await f.load("shell");
   await settle();
   assert.throws(() => enter.begin({ ...submission, token: crypto.randomUUID() }));
+  assert.throws(() => enter.begin({ token: crypto.randomUUID(), request: ping }));
   for (const owner of [enter, next])
     assert.deepEqual(JSON.parse(owner.take(ticket)), { status: "missing" });
   const current = JSON.parse(next.begin({ ...submission, token: crypto.randomUUID() }));
@@ -1463,6 +1507,7 @@ test("expired replies cannot surface late and abandoned slots are bounded withou
   const ticket = submit();
   for (let i = 1; i < 128; i++) submit();
   assert.throws(submit);
+  assert.throws(() => enter.begin({ token: crypto.randomUUID(), request: ping }));
   now += 5000;
   await settle();
   assert.deepEqual(JSON.parse(enter.take(ticket)), { status: "expired" });

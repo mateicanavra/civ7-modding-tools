@@ -536,6 +536,45 @@ test("only a sampled host trace gets child spans, without payload or repeated su
   }
 });
 
+test("only a correlated discovery refusal ends at begin with no target, take or retry", async () => {
+  for (const [change, status] of [
+    [{}, "unavailable"],
+    [{ requestId: "other" }, "indeterminate"],
+    [{ boot: "fabricated" }, "indeterminate"],
+    [{ realm: "shell" }, "indeterminate"],
+  ] as const) {
+    let commands = 0;
+    const controller = createSharedController({
+      execute({ command }) {
+        commands++;
+        const prefix = "globalThis.Civ7ControllerV1.begin(";
+        assert(command.startsWith(prefix));
+        const { token, request } = JSON.parse(command.slice(prefix.length, -1));
+        return delivery([
+          JSON.stringify({
+            token,
+            operation: "instance.ping",
+            realm: request.realm,
+            requestId: request.requestId,
+            status: "unavailable",
+            ...change,
+          }),
+        ]);
+      },
+    });
+    const { receipt, spans } = await record(controller.instance.ping({ requestId: "poll" }), true);
+    assert.deepEqual(receipt, { status });
+    assert.equal(commands, 1);
+    assert.deepEqual(spans.slice(1), [
+      ["tuner.begin", { "tuner.outcome": status === "unavailable" ? status : "invalid" }],
+    ]);
+    assert.deepEqual(await Effect.runPromise(controller.game.turnSend({ ...call, expected })), {
+      status: "indeterminate",
+    });
+    assert.equal(commands, 2);
+  }
+});
+
 test("trace distinguishes an unsent begin, lost completion and untrusted nested evidence", async () => {
   const failed = () => Effect.fail({ dispatchStatus: "not-dispatched", message: "private error" });
   const ping = { requestId: "private-id" };

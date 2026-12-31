@@ -2,48 +2,13 @@ import { createSharedController } from "@civ7/controller-link";
 import { Context, Effect, Tracer } from "effect";
 import { afterEach, expect, it, vi } from "vitest";
 import { createStudioStart } from "../../src/runtime/adapters/studio-start.js";
+import { desiredScript, installed, request, requestId } from "./studio-fixture.js";
 
-type Attempt = ReturnType<ReturnType<typeof createStudioStart>["forAttempt"]>;
-type Request = Parameters<Attempt["prepare"]>[0];
 type Evidence = Parameters<
   ReturnType<typeof createSharedController>["shell"]["setupApply"]
 >[0]["expected"];
 
-const requestId = "draft-A";
 const target = { realm: "shell", boot: "shell-a", epoch: 3 } as const;
-const desiredScript = "{mod-swooper-studio-run}/maps/studio-run.js";
-const request: Request = {
-  correlation: {
-    requestId,
-    runArtifactId: "run-a",
-    generationManifestDigest: "manifest",
-    launchEnvelopeDigest: "envelope",
-    canonicalConfigDigest: "config",
-  },
-  desiredScript,
-  playerIds: [0, 1, 2, 3, 4, 5],
-  launchEnvelope: {
-    seed: -456,
-    gameSeed: 789,
-    worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6 },
-    setupConfig: { gameOptions: {}, mapOptions: {}, playerOptions: [] },
-    canonicalConfig: {
-      id: "studio-current",
-      name: "Current",
-      description: "Draft",
-      recipe: "standard",
-      sortIndex: 0,
-      latitudeBounds: { topLatitude: 80, bottomLatitude: -80 },
-      config: {},
-    },
-  },
-};
-const installed = {
-  correlation: request.correlation,
-  deployedModId: "mod-swooper-studio-run",
-  deployedModDigest: "tree",
-  materialization: { mapScript: desiredScript },
-};
 const ready: Evidence = {
   mapScript: desiredScript,
   mapSize: "MAPSIZE_STANDARD",
