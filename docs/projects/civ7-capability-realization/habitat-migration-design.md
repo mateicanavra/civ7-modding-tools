@@ -38,6 +38,7 @@ branch that breaks a caller.
 | --- | --- | --- |
 | Offline map preview | MapGen supplies the headless adapter. Studio and CLI consume it. | A real worker and CLI dump change and restore the two river layers. Neither imports test instrumentation. Neither result proves native equivalence. |
 | Save and shared operations | Map Operations owns admission and receipts. The Local API projects them to Studio and CLI. | A lost response and reconnect cannot cause a second write. A competing writer cannot enter during cleanup. |
+| Try an unsaved draft | Studio and the daemon select local authoring. Operations admits each Start. Controller checks the shell. | [Test the built pair](#what-a-run-can-report) across two revisions without changing the named catalog. Keep unverified loads explicit. |
 | Native player actions | Live Control supplies observations and conditional sends. Play owns intent. CLI and the daemon consume them. | Distinguish check from send. No cross-boot credit, fabricated readback, UI automation fallback or replay. |
 | Managed hosts | CLI owns the five topic projections. Studio owns web and worker. Platform verifies the selected graphs. | Built callers use the actual selected owners. No Effect 3, patched integration, direct-control, Control, Studio Server or standalone Studio contract remains. |
 
@@ -393,7 +394,7 @@ as peer modules beside it. The instance probe is common to both realms.
 | strategy: civilian-route-triage, formation-snapshot, front-summary, tactical-reads | Play retains all four. Use Controller world and unit observations, not a game-side strategy service. |
 | unit: command, target-action | Play `unit/{command,target-action}` owns intent and reconciliation; Controller `game/unit-{observe,command,target-action}` owns exact operands and actions. |
 | turn: complete | Play `turn/{check,request}` and `src/service/modules/turn/model/policy/completion-postcondition.ts`. Controller `game/turn-{observe,send}`. |
-| readiness: current; world: current, map-reads | Controller `instance.ping`, `game.mapVisibility` and `game.mapGrid`. Use a 1x1 grid for a plot. A full world summary is separate. The host reports Tuner availability. |
+| readiness: current; world: current, map-reads | Controller `instance.ping`, `game.mapVisibility`, `game.mapGrid` and [one manual summary](#manual-map-summary). Use a 1x1 grid for a plot. A full world summary is separate. The host reports Tuner availability. |
 | lifecycle: single-player-start; display: explore-request, queue | Qualify the native start realm; keep direct lifecycle start refused by the Local API. No queue dependency for Explore or capture. |
 | view: camera-focus, appshot-capture | Controller `ui/camera-focus` only. Capture belongs to the selected host provider. |
 
@@ -490,7 +491,7 @@ supersedes the previous setup request, including a late response for the
 same snapshot ID. The Run verifier still needs the actual map grid.
 This supersedes the sample requirement in the older Studio shell plan.
 
-**Current Studio at `fb78ad066`.** In
+**Earlier Studio at `fb78ad066`.** In
 `plugins/web/app/mapgen-studio/src/app/StudioShell.tsx`, use `useRunInGame`
 to observe previous runs. The editor does not consume `useRunInGameLaunch`
 or supply `onRunInGame` to
@@ -754,6 +755,29 @@ flowchart LR
   class S,B,C,O,H,F host
 ```
 
+### Manual map summary
+
+After Restart, use one explicit read to answer which seeds the game
+reports now. CLI calls Play's `map.summary`. Controller reads the game
+realm through `game.mapSummary` for the expected local player. Preserve
+`Configuration.getMap().mapSeed` and `Configuration.getGame().gameSeed`
+as [signed 32-bit values](native-execution.md#which-launch-produced-this-map),
+including zero. Report both with dimensions, player and turn. Reject
+missing evidence, a replaced target or a change of viewer, turn,
+dimensions or seeds during the read.
+A summary cannot identify the loaded script or prove a Restart occurred.
+
+**Next Studio action.** On explicit request, project that same Play read
+through the authenticated Local API. Reuse the managed Controller
+connection. Keep the read separate from the autoplay client and shared
+writer. Show both labeled values together with turn and observation time. Discard late responses on disconnect
+or a changed target. Leave the open draft and prior receipts untouched.
+The [turn watcher](../../../apps/civ7-daemon/src/runtime/observations.ts)
+supplies no snapshot ID. The [setup reader](../../../apps/civ7-daemon/src/runtime/adapters/host-reads.ts)
+cannot supply a live setup. Without any matching suggestion, [Studio](../../../plugins/web/app/mapgen-studio/src/app/hooks/useRunInGame.ts)
+already hides **Apply to Studio**. Keep setup sync off. A manual read
+needs neither a synthetic snapshot nor a request on every turn update.
+
 ### CLI comparison
 
 The [ownership contract](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.36.0/openspec/specs/app-runtime-realization/spec.md#requirement-cli-source-bundles-preserve-topic-ownership)
@@ -781,7 +805,10 @@ camera capture separate. The [visual audit](../native-map-controls/visual-audit.
 is a real caller of the old capture command. Its existing pictures remain
 usable, but the offline workflow cannot refresh them.
 
-For acceptance, rerun the [five-topic comparison](habitat-migration-discovery-replay.md#compare-managed-cli-discovery).
+Compare the active five topics with and without the discovery manifest.
+Check aliases, command metadata and invalid arguments through the built CLI.
+Keep the [historical comparison](habitat-migration-discovery-replay.md#compare-managed-cli-discovery)
+as evidence for the earlier loader.
 [HAB-237](https://linear.app/mateic/issue/HAB-237) shipped in 0.35.0.
 Omit JSON support by default. For native JSON, set `enableJsonFlag: true`
 and return a JSON-ready value. Use `cli.log` for human output. For
@@ -1403,15 +1430,17 @@ five correlation fields. Neither can grant itself launch authority.
 
 ### What a Run can report
 
-The production daemon supplies no launch observer. Operations must refuse
-before it claims a writer, creates a file or contacts the game. The paths
-below also apply when recovering an earlier request or exercising the
-service with a controlled adapter.
+The default daemon supplies no Start adapter. Operations refuses a new
+Start before claiming a writer, creating a file or contacting the game.
+The [selected local session](habitat-architecture.md#run-in-game-delivery)
+can dispatch once per eligible request. Its [Start adapter](../../../apps/civ7-daemon/src/runtime/adapters/studio-start.ts)
+returns no separate setup, runtime or log samples. The table distinguishes
+what Operations can verify when those observations are available.
 
 | Question | Owner and evidence | Limit |
 | --- | --- | --- |
 | Did the intended files arrive? | The daemon reads the deployed bytes. Operations checks both scripts and their exact marker sets before launch. | A contradiction stops dispatch. It cannot undo a promotion. |
-| What did generation report? | The daemon reads a fresh, bounded pair of messages. Operations compares each payload with the admitted manifest. | Missing observations are gaps, not contradictions. Matching messages do not identify a load. |
+| What did generation report? | Given fresh, bounded log messages, Operations compares each payload with the admitted manifest. | Missing observations are gaps, not contradictions. Matching messages do not identify a load. |
 | Which game is open? | Controller reports the current observation. Operations retains it separately from setup and generation. | Without `runtime.loadedArtifact`, a sent request remains uncertain even if both seeds and dimensions agree. |
 | What can a client do? | Read the receipt or copy diagnostics. Studio and the CLI use the same Local API. | Do not retry a launch, expose raw payloads or turn a healthy connection or a successful Save into Run success. |
 
@@ -1424,11 +1453,19 @@ can return A's original record. Missing, expired or mismatched evidence leaves
 A unknown. Reconcile by reading, never by resending. The tested service and
 hook do not enable the production button.
 
-**Desktop interaction in isolation.** `mapgen-studio:test:run` selects the
-[private trial](habitat-architecture.md#run-in-game-delivery) in code.
-The ordinary build in `mapgen-studio:test:shared` shows **Run in Game**
-as **Unavailable**. The daemon checks the default refusal before writes
-in `civ7-daemon:test:runtime`.
+**Desktop interaction in isolation.** Exercise the built editor and daemon
+with `mapgen-studio:test:run`. Use the shipping editor and startup flags
+without substituting a test editor or injecting the Start adapter.
+Compare the submitted recipe and emitted program with the expected draft.
+In the mesh example, eight and nine plates produce 16 and 18 worker sites.
+A changed script header alone cannot establish that the edit arrived.
+
+Check both halves independently. Ordinary or static Studio must hide
+Start even with a selected daemon. Authoring preview with an ordinary
+daemon must also hide it. Keep the [original attempt](../../../packages/studio-run-workspace/src/launch-envelope.ts)
+available for Check when selection disappears. Confirm default refusal
+before writes in `civ7-daemon:test:runtime` and ordinary editor behavior
+in `mapgen-studio:test:shared`.
 
 [The draft panel](../../../plugins/web/app/mapgen-studio/src/app/DraftGameConsole.tsx)
 keeps two submissions across reload alongside the current edit. Compare
@@ -1458,6 +1495,12 @@ can produce the same receipt. It cannot diagnose settings or rule out
 file replacement. **Check** in **History and diagnostics** reads the
 saved result. It cannot test a corrected setup. When allowed, only a
 deliberate new **Start** submits the current draft.
+
+**Control loss at setup.** In the desktop rehearsal a watcher polled
+between inspection and the first setup write. With the compiled
+Controller's opposite-realm refusal delivered, each draft reached the
+simulated host once. Losing that reply to a closed socket withheld the
+second Start before setup writes. Reload and History replayed neither.
 
 **Trace a lost host reply.** Run `nx run mapgen-studio:test:run`. Only the
 paired fresh Small trial enables the daemon's private loopback collector.
@@ -1748,7 +1791,7 @@ console.log([...studio].sort().join("\n"));
    for the invalid read. On a future failure, inspect the
    [bounded rejection category](../../system/cli/OPERATIONS.md#trace-a-local-api-read)
    on the failing `tuner.take`. Do not repeat Start to recover a reply.
-3. **Operations:** keep Run disabled. Require [the link to the first live load](native-execution.md#which-launch-produced-this-map)
+3. **Map Operations** requires [the link to the first live load](native-execution.md#which-launch-produced-this-map)
    for verified completion. A generation log can identify the draft used in
    that execution. It cannot identify the current game. Keep preview and
    Save independent. A recovered Save proves a past effect, not the current

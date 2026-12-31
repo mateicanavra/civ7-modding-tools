@@ -40,7 +40,7 @@ async function readAutoplay(controller: Controller, signal: AbortSignal, run = E
 
 /** Operation invalidations are passive. Only an explicit live subscription can start polling. */
 export function observations(
-  identity: OperationsAdapters["identity"],
+  identity: OperationsAdapters["identity"] & { studioStart?: true },
   controller: () => Controller,
   shutdown: AbortSignal
 ) {

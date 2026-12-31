@@ -69,7 +69,7 @@ async function checkGameBar(page: Page) {
         dialog?.querySelector('button[aria-label="Copy Run in Game diagnostics"]:enabled')
       ),
       launch: actions.find((label) =>
-        /^(?:Play|Run in Game|Run Current|Retry Run)(?:\n|$)|Launches the current config/i.test(
+        /^(?:Play|Run in Game|Run Current|Retry Run|Start a new game with this draft)(?:\n|$)|Launches the current config/i.test(
           label ?? ""
         )
       ),
@@ -399,6 +399,8 @@ async function checkUnavailableProxy(page: Page) {
         "Stage tabs obscured a dock at 800px"
       );
       await checkPipeline(page);
+      await page.setViewportSize(1440, 1000);
+      await checkGameBar(page);
       console.log("Studio: both tabs remained usable during a proxy outage");
     },
     "unavailable"
@@ -523,7 +525,11 @@ async function checkStudio(page: Page) {
       await page.evaluate(() => document.body.innerText),
       /Offline preview · Run in Game unavailable/
     );
-    for (const name of ["Connect to live game", "Save & Deploy"]) {
+    for (const name of [
+      "Connect to live game",
+      "Save & Deploy",
+      "Start a new game with this draft",
+    ]) {
       assert.equal(await page.getByRole("button", { name, exact: true }).count(), 0);
     }
     await checkPipeline(page);

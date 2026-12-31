@@ -18,6 +18,7 @@ import { qualifyLostStart } from "./lost-start.js";
 import { qualifyShellDiscovery } from "./shell-discovery.js";
 import { shellPeer } from "./shell-peer.js";
 import { verifyStatusTrace } from "./status-trace.js";
+import { qualifyStudioEntry } from "./studio-entry.js";
 
 async function qualifyLostSetup() {
   const peer = await shellPeer();
@@ -324,6 +325,7 @@ try {
   await qualifyLostSetup();
   await qualifyShellDiscovery();
   await qualifyHostTake();
+  await qualifyStudioEntry();
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));
   await qualifyStartDiscovery(join(await realpath(root), "start-discovery"));

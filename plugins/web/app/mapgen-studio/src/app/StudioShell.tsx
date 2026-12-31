@@ -372,7 +372,7 @@ export function StudioShell(props: StudioShellProps) {
     lastRunInGameToastRef.current = requestId;
   }, []);
 
-  useStudioEvents({
+  const studioStart = useStudioEvents({
     enabled: hasLocalApi,
     onDaemonReady: recoverSetupData,
     onInstallationContext,
@@ -488,6 +488,7 @@ export function StudioShell(props: StudioShellProps) {
           <GameBar
             draft={{
               origin: daemon,
+              studioStart,
               seed,
               gameSeed,
               worldSettings,
@@ -502,7 +503,7 @@ export function StudioShell(props: StudioShellProps) {
               toast,
             }}
             liveRuntime={liveRuntime}
-            onSyncFromLiveGame={syncStudioFromLiveGame}
+            onSyncFromLiveGame={props.GameBar ? undefined : syncStudioFromLiveGame}
             {...autoplay}
             onToggleLive={() => setWatching((value) => !value)}
             isWatching={watching}

@@ -258,7 +258,7 @@ Play uses the host's typed link to the Controller running inside Civ7.
 
 ```text
 civ7-play       -> civ7-controller
-civ7-operations -> civ7-controller  (planned guarded shell call, currently disabled)
+civ7-operations -> civ7-controller  (guarded shell Start via the opted-in local daemon)
 civ7-operations -> civ7-play        (contested player actions)
 ```
 

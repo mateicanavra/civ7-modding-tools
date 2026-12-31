@@ -91,13 +91,15 @@ export function DraftGameConsole({ draft, ...activity }: StudioGameBarProps) {
     ? "Cannot verify the saved request in this tab."
     : !draft.origin
       ? "Waiting for the Studio connection."
-      : activity.operationControlsDisabled
-        ? (activity.operationBusyLabel ?? "Wait for the current operation to finish.")
-        : run.draftInvalid
-          ? "Correct the draft inputs before starting another game."
-          : !run.canStart
-            ? "Check the pending attempt before starting another game."
-            : draftProblem(draft);
+      : !draft.studioStart
+        ? "Draft Start is off on this daemon."
+        : activity.operationControlsDisabled
+          ? (activity.operationBusyLabel ?? "Wait for the current operation to finish.")
+          : run.draftInvalid
+            ? "Correct the draft inputs before starting another game."
+            : !run.canStart
+              ? "Check the pending attempt before starting another game."
+              : draftProblem(draft);
   const attempts: Review["attempts"][number][] = [];
   for (const entry of [latest, previous]) {
     if (!entry) continue;
@@ -131,6 +133,7 @@ export function DraftGameConsole({ draft, ...activity }: StudioGameBarProps) {
       draftReview={{
         attempts,
         editing: describeInputs(draft),
+        hideStart: !draft.studioStart,
         reason,
         onStart: reason ? undefined : run.handleRunInGame,
       }}

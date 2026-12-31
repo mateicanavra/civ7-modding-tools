@@ -339,12 +339,18 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
 - **Console glyph registry (v3):** autoplay idle = composed glyph (one
   `Play` triangle inside the clockwise `RotateCw` loop — "keep playing
   forward"). Stop uses `Square`. Connect and disconnect use `Plug` and `Unplug`.
-- In expanded status, **Run in Game** shows **Unavailable** alongside any
+- Only the built local authoring host mounts the draft controls. Offer a
+  new Start after the authenticated stream advertises draft Start and
+  the current operation snapshot matches both parts of the daemon identity.
+  Clear that offer on disconnect or mismatch. Keep the draft and exact
+  receipt checks through an ordinary daemon replacement. No live setup
+  sync or automatic launch accompanies the selection.
+- In ordinary Studio, **Run in Game** shows **Unavailable** alongside any
   prior run and its diagnostics. **Run outcome uncertain** keeps a
   warning dot even when live observations resume. Show the receipt’s own
   Start response when available. An acknowledgement cannot identify the
   loaded map. Keep a lost response distinct from an uncertain receipt.
-  In the isolated draft editor, lead with the current turn and **Map
+  In the local draft session, lead with the current turn and **Map
   unverified**. Replace the new game button and draft seeds with guidance
   to keep editing, preview with **Run** and return to Civ’s main menu before
   starting a new game.

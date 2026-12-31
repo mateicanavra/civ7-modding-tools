@@ -228,6 +228,8 @@ const event = Type.Union([
       observedAt: Type.String(),
       serverInstanceId: Type.String(),
       serverStartedAt: Type.String(),
+      // The host selected draft Start. Operations checks the shell and target on every request.
+      studioStart: Type.Optional(Type.Literal(true)),
     },
     closed
   ),

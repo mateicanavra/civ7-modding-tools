@@ -48,6 +48,7 @@ type FixtureArgs = UseRunInGameArgs & RunLaunchArgs;
 function makeArgs(over: Partial<FixtureArgs> = {}): FixtureArgs {
   return {
     origin: { serverInstanceId: "first", serverStartedAt: "now" },
+    studioStart: true,
     seed: "123",
     gameSeed: "456",
     worldSettings: { ...DEFAULT_WORLD_SETTINGS },

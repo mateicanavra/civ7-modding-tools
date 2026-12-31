@@ -1,9 +1,9 @@
-/** The browser reaches the ordinary authenticated API. Only the test parent
+/** The browser reaches the built daemon's authenticated API. Only the test parent
  * can change the game bindings behind the compiled Controller, over stdin.
  */
 import { spyOn } from "bun:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { createLocalClient } from "@civ7/local-api/client";
@@ -19,12 +19,8 @@ import {
   buildSwooperStudioMapModFilePlan,
 } from "@swooper/map-realization";
 import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
-import { startDaemon } from "../../server.js";
-import * as maps from "../../src/runtime/adapters/map-realization.js";
-import * as storage from "../../src/runtime/adapters/operation-records.js";
-import { createStudioStart } from "../../src/runtime/adapters/studio-start.js";
-import * as targets from "../../src/runtime/adapters/target-ownership.js";
-import { appUiPeer } from "./controller-peer.js";
+import { maps, startDaemon, storage, targets } from "./built-daemon.js";
+import { appUiPeer, gameDocument } from "./controller-peer.js";
 import { checkProgram } from "./installed-script.js";
 import { saveWorkspace } from "./shared.js";
 import { shellPeer } from "./shell-peer.js";
@@ -34,16 +30,32 @@ import { type Batch, receiveTraces } from "./telemetry.js";
 const token = process.env.CIV7_LOCAL_API_TOKEN;
 assert(token);
 const peer = await shellPeer();
+let game: Awaited<ReturnType<typeof gameDocument>> | undefined;
 let dropped = 0;
 // Every command must reuse the current socket until the peer drops a ready reply.
-const socket = await appUiPeer(async (command) => {
+const socket = await appUiPeer(async (command, tickets) => {
   assert.equal(socket.connections(), dropped + 1);
+  if (game) return game.answer(command, tickets);
   const reply = await peer.command(command);
   if (reply === null) dropped++;
   return reply;
 });
 const workspace = await saveWorkspace(token, socket);
 const { modsDirectory } = workspace.config;
+// Neither the authored sources nor the installed menu maps belong to a temporary Start.
+async function catalogs() {
+  const files = new Map<string, string>();
+  for (const root of [workspace.catalog, join(modsDirectory, SWOOPER_PHYSICS_MOD_ID)]) {
+    for (const name of (await readdir(root, { recursive: true })).sort()) {
+      const path = join(root, name);
+      const stat = await lstat(path);
+      if (stat.isDirectory()) continue;
+      assert(stat.isFile());
+      files.set(path, Bun.SHA256.hash(await readFile(path), "hex"));
+    }
+  }
+  return files;
+}
 const batches: Batch[] = [];
 const receiver = process.argv.includes("--trace-start") ? receiveTraces(batches) : undefined;
 const counter = () => ({ admissions: 0, deployments: 0, promotions: 0 });
@@ -124,10 +136,11 @@ try {
   });
   const slot = join(modsDirectory, STUDIO_RUN_MOD_ID);
   await applyGeneratedFilePlan(buildSwooperStudioMapModFilePlan(), { outputRoot: slot });
-  const { origin, stop } = await startDaemon(
-    { ...workspace.config, tracePort: receiver?.port },
-    createStudioStart
-  );
+  const before = await catalogs();
+  let ordinary: Awaited<ReturnType<typeof startDaemon>> | undefined;
+  const { origin, stop } = await startDaemon({ ...workspace.config, tracePort: receiver?.port }, [
+    "--studio",
+  ]);
   try {
     const guest = createLocalClient({ url: origin + "/rpc" });
     await assert.rejects(guest.operations.current({}), { code: "UNAUTHORIZED" });
@@ -143,7 +156,30 @@ try {
         waitForSettlement,
         attempt,
       } = JSON.parse(line);
-      if (phase === "arm") {
+      if (phase === "turn") {
+        assert.equal(dropped, 1);
+        assert.equal(peer.counts().hostCalls, 1);
+        game = await gameDocument(1);
+        console.log(JSON.stringify({ phase }));
+      } else if (phase === "leave") {
+        assert(game && game.operations.includes("game.autoplayObserve"));
+        game.setGameActive(false);
+        console.log(JSON.stringify({ phase }));
+      } else if (phase === "ordinary") {
+        assert.equal(peer.counts().hostCalls, 2);
+        await stop();
+        await socket.assertReleased();
+        ordinary = await startDaemon({ ...workspace.config, port: Number(new URL(origin).port) });
+        assert.equal(ordinary.origin, origin);
+        console.log(JSON.stringify({ phase }));
+      } else if (phase === "arm") {
+        if (game) {
+          assert.deepEqual(game.calls, []);
+          assert(
+            game.operations.every((op) => op === "instance.ping" || op === "game.autoplayObserve")
+          );
+          game = undefined;
+        }
         assert(
           ["unready", "lost-host", "accepted", "roster-drift", "spare-capacity"].includes(next)
         );
@@ -154,6 +190,7 @@ try {
         if (next === "roster-drift") peer.driftBeforeNextHost();
         console.log(JSON.stringify({ phase }));
       } else if (phase === "installed") {
+        assert.deepEqual(await catalogs(), before);
         await assert.rejects(guest.runInGame.start(attempt), { code: "UNAUTHORIZED" });
         // Compare the file on disk to the actual browser POST, not the daemon receipt.
         const { origin: _origin, requestId: id, ...launchEnvelope } = attempt;
@@ -213,8 +250,9 @@ try {
       }
     }
   } finally {
-    await stop();
+    await (ordinary?.stop() ?? stop());
     await socket.assertReleased();
+    assert.deepEqual(await catalogs(), before);
   }
   if (receiver) {
     assert.equal(dropped, 1);

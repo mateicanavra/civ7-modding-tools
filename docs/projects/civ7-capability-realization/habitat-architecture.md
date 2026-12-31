@@ -16,8 +16,8 @@ direction of service calls.
 ## Where the implementation stands
 
 The [offline workflow on main](workspace-qualification.md#offline-map-authoring-on-main)
-uses these owners. The diagrams also show where a later live launch would
-fit. The [qualification record](workspace-qualification.md) separates an
+uses these owners. The diagrams include the selected local session for
+trying an unsaved draft. The [qualification record](workspace-qualification.md) separates an
 installed file, a running Controller and a verified game load.
 
 | User action | Executing owners | Limit |
@@ -25,9 +25,8 @@ installed file, a running Controller and a verified game load.
 | Preview a map | The Studio worker and CLI diagnostics use the headless adapter and the same authored Standard recipe. | A [static editor](workspace-qualification.md#studio-host-capabilities) needs neither a daemon nor a game. Matching outputs do not establish engine fidelity. |
 | Open, Save and inspect | The Local API routes Open to host reads and Save to Operations. The daemon supplies storage and installation. The CLI reads operation history. | [Reload](workspace-qualification.md#reopening-a-draft-after-reload) can recover the draft from another tab. The [submitting tab](habitat-migration-design.md#lost-save-reply) checks its original request separately. |
 | Read a running game | A host supplies Tuner. The Controller runs in Civ VII. Play interprets native facts for the caller. | The [installed read](workspace-qualification.md#river-trial-in-the-installed-game) proved a bounded observation, not which launch produced the world. [CLI coverage](habitat-migration-design.md#cli-comparison) is narrower than before the host replacement. |
+| Try an unsaved draft | [Local Studio](#run-in-game-delivery) submits one Start to Operations through the same Local API. | Ordinary Studio offers no Start. The default daemon refuses before writing. |
 
-**Run in Game is unavailable.** Operations refuses before admitting a
-write. The dotted route below is the [target for a single guarded Start](#run-in-game-delivery).
 Keep [uncertain results](workspace-qualification.md#run-receipts-and-offline-replay) distinct
 from confirmed effects. Do not reconstruct the retired display queue
 workaround for [native visibility](native-execution.md#explore-remove-the-workaround-from-the-plan).
@@ -43,11 +42,11 @@ flowchart TB
     subgraph Host["Civ 7 daemon"]
         API["Civ 7 Local API"]
         API --> Ops["Civ 7 Operations"]
-        Play["Play: five autoplay calls"]
+        Play["Play: autoplay"]
         API --> FilesRead["Project and setup files"]
         API --> Reads["Live game reads"]
         Ops --> Files["Deployment and records"]
-        Ops -.->|"Planned shell Start, disabled"| Link["Typed game calls"]
+        Ops -->|"Guarded Start in local authoring only"| Link["Typed game calls"]
         Ops -->|"Shared admission"| Play
         Play --> Link
         Reads --> Link
@@ -55,7 +54,7 @@ flowchart TB
     end
     Studio -->|"Shared host only: same-origin RPC"| API
     CLI -->|"Shared target or request"| API
-    Local -->|"Player query"| Reader["Play: eight reads"]
+    Local -->|"Player query"| Reader["Play: independent reads"]
     Reader --> Read["CLI Tuner provider"]
     Local -->|"Other independent reads"| Read
     subgraph Civ["Civilization VII"]
@@ -91,9 +90,10 @@ flowchart TB
     API -->|"Shared actions"| R["Civ 7 Operations"]
     API -->|"Project snapshots"| H["Host effects"]
     API -->|"Authorized reads via host"| C["Controller service"]
-    R -.->|"Planned shell Start, disabled"| C
+    API -.->|"Next Studio read of both seeds"| P
+    R -->|"Guarded Start in local authoring only"| C
     R -->|"Player decision"| P
-    P -->|"Native actions"| C
+    P -->|"Native reads and actions"| C
     R -->|"Admitted effects"| H
     C --> Engine["Civ 7 native API"]
     classDef projection fill:#155942,color:#fff,stroke:#57c999
@@ -328,10 +328,11 @@ flowchart TD
     Poll -->|Read succeeds| Fresh["Current turn, target and autoplay"]
     Poll -->|Read fails| Lost["Clear the old turn and show unavailable"]
     Poll -->|Last viewer leaves| Stop["Stop polling and discard late results"]
-    API["Start via the default Local API"] --> Refuse["Refuse before writing"]
+    API["Start on an ordinary daemon"] --> Refuse["Refuse before writing"]
+    Edit -->|Explicit Start in local authoring| Attempt["Operations checks this attempt"]
     classDef live fill:#234f82,color:#fff,stroke:#83b8f4
     classDef passive fill:#19583f,color:#fff,stroke:#76cfac
-    class Watch,Poll,Fresh,Lost,Stop live
+    class Watch,Poll,Fresh,Lost,Stop,Attempt live
     class Edit,Read,History passive
 ```
 
@@ -346,7 +347,7 @@ last release stops it even during a pending read. By default,
 [the daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) binds no Start adapter.
 `startRun` in Civ 7 Operations returns `dependency-unavailable` before a
 write. A live snapshot cannot identify which save was loaded. In the
-[isolated desktop trial](#run-in-game-delivery), disconnect the browser and check
+[desktop check](#run-in-game-delivery), disconnect the browser and check
 that the daemon retains the admitted attempt without sending it again.
 
 Keep the attempt, draft and current view separate. For example, the
@@ -355,6 +356,15 @@ receipt still describes the attempt with 123. If the game returns to
 the shell and the next read fails, clear turn 41, not the edit or the
 receipt. A turn update has no setup snapshot, seed or map identity.
 It cannot supply a setup suggestion or verify which draft loaded.
+
+**Inspect seeds after Restart.** The [manual map summary](habitat-migration-design.md#manual-map-summary)
+belongs to Play. Read both signed seeds together from one game target.
+A [named catalog map](../../../packages/swooper-map-realization/README.md#when-to-restart-in-civ-or-return-to-studio)
+uses Civ's map and game seeds. A Studio draft embeds its map seed but
+still reads Civ's game seed. If Restart reuses that script, changing
+only Civ's map seed leaves the draft's calculation seed unchanged.
+Keep this read separate from turn polling, automatic setup changes and
+the evidence for an accepted Start.
 
 A game poll can reach the shell while the author returns to setup.
 For an opposite-realm discovery ping, the
@@ -365,7 +375,7 @@ on the same connection. If the connection itself changes after inspection,
 the old inspection cannot authorize setup writes. Neither outcome tells
 the editor that setup is ready.
 
-In [the local Studio build](workspace-qualification.md#studio-controls-at-fb78ad066)
+In [the ordinary Studio build](workspace-qualification.md#studio-controls-at-fb78ad066)
 the footer **Run** starts the offline worker. The Game bar can show a
 previous run, including its diagnostics, but offers no launch or retry,
 even while connected. Reading status must never require starting a run.
@@ -954,28 +964,42 @@ needs the release build.
 
 ### Run in Game delivery
 
-**Activate once, deliver each draft separately.** The ordinary catalog
-contains named maps. Preview and Save need no draft companion. For the
-private workflow, [install and enable the optional Studio map](../../system/mods/swooper-maps/architecture.md#install-the-optional-studio-map)
-and enable the Controller. First discovery may require reopening Civ.
-Once the shell recognizes the map, a new draft replaces its content at
-the same script path. Recheck eligibility on every Start.
+**Select the session explicitly.** The [local authoring command](../../../apps/mapgen-studio/README.md#local-draft-session)
+pairs the built Studio preview with the built [daemon](../../../apps/civ7-daemon/server.ts)
+on loopback. Studio uses the same origin for the editor and authenticated
+Local API. The host supplies the token, installation paths and Controller
+provider. The browser selects none of them. Both hosts use the same
+`CIV7_LOCAL_API_TOKEN`. With `--studio`, set `CIV7_MODS_DIR` to an accessible
+absolute directory. Otherwise startup stops before listening. Ordinary
+startup needs no Mods directory.
 
-The [Desktop test](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
-pairs the [draft controls](../../../apps/mapgen-studio/test/acceptance/DraftEditor.tsx)
-with [daemon startup](../../../apps/civ7-daemon/test/runtime/run-session.ts)
-that supplies `createStudioStart`. The [private game trial](native-execution.md#two-drafts-in-one-civ-process)
-selected those controls and adapter separately. The ordinary editor has
-no draft Start action and the ordinary daemon refuses Run before writing.
+Offer **Start** only when both conditions hold.
 
-The [daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) authenticates
-the same Local API and routes requests through Operations. Play, game
-observation and trial Start share one managed Controller. Its socket opens
-on demand. In the desktop test the local socket provider reaches a loopback peer
-running the compiled shell with synthetic game APIs. All writes stay in
-temporary roots. This checks dispatch and recovery without proving a live load.
-The [River Trial start](workspace-qualification.md#same-map-different-starts)
-used the catalog, not Studio's temporary map.
+1. The local preview explicitly serves the editor in authoring mode.
+2. The authenticated `hello` matches the identity in `operations.current` and
+   carries `studioStart: true`. Only a daemon started with `--studio`
+   and a selected Mods directory advertises it.
+
+That signal says which adapter the host selected. Operations still checks
+the caller and target on every request. On disconnect or replacement,
+clear the old signal and retain the draft and exact request for **Check**.
+An older or ordinary daemon omits the signal. An ordinary daemon can
+still recover a matching record from the original installation.
+
+**Register once.** Preview and Save need no draft companion. For Start,
+[install and enable the optional Studio map](../../system/mods/swooper-maps/architecture.md#install-the-optional-studio-map)
+with its matching catalog and enable Controller. Initial discovery may
+require reopening Civ. Recheck eligibility each time, replacing the draft
+at the registered script path. The [private trial](native-execution.md#two-drafts-in-one-civ-process)
+used that path twice. [River Trial](workspace-qualification.md#same-map-different-starts)
+used a named catalog map.
+
+**Test the built pair.** Run the [desktop check](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
+through those same entry points. Substitute only the environment, using
+disposable roots and a loopback peer running the compiled Controller
+with synthetic game APIs. Play, observation and Start share one managed
+Controller connection on demand. Check [dispatch and recovery](habitat-migration-design.md#what-a-run-can-report)
+separately from proof of a live load.
 
 ```mermaid
 flowchart TD

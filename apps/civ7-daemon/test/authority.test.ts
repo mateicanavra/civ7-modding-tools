@@ -28,6 +28,7 @@ async function compose(studioStart?: typeof createStudioStart) {
   const { app, close } = await composeDaemon(
     {
       repoRoot: root,
+      modsDirectory: root,
       coordinationRoot: join(root, "state"),
       token: "offline",
       port: 0,
@@ -91,7 +92,7 @@ it("selects one Operations writer between the Local API and Play", async () => {
   expect(writer.mock.calls[0][1].observation).toBeNull();
 });
 
-it("shares the one managed Play Controller between watch and the private Studio trial", async () => {
+it("shares the one managed Play Controller between watch and opt-in Studio Start", async () => {
   const play = vi.spyOn(playClient, "makePlay");
   const observations = vi.spyOn(watch, "observations");
   const factory = vi.spyOn(link, "createSharedController");
