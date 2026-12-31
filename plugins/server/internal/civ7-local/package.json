@@ -20,7 +20,7 @@
     "@civ7/mapgen-config": "workspace:*",
     "@civ7/operations": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
-    "@habitat-ai/sdk": "0.43.2",
+    "@habitat-ai/sdk": "0.43.4",
     "@orpc/client": "2.0.0-beta.54",
     "@orpc/contract": "2.0.0-beta.54",
     "@orpc/server": "2.0.0-beta.54",
