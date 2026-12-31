@@ -1,5 +1,5 @@
 import { mapConfigEnvelopeSchema, mapConfigIdSchema } from "@civ7/mapgen-config";
-import { runAttempt } from "@civ7/studio-run-workspace/launch-envelope";
+import { runAttempt, runCancellation } from "@civ7/studio-run-workspace/launch-envelope";
 import { standard } from "@habitat-ai/sdk/service/schema";
 import { oc } from "@orpc/contract";
 import { type TSchema, Type } from "typebox";
@@ -94,9 +94,10 @@ const start = oc.errors({
   CONFLICT: { status: 409, data: refusal },
   SERVICE_UNAVAILABLE: { status: 503, data: refusal },
 });
-export const recordRead = oc.errors({
+const recordErrors = {
   INTERNAL_SERVER_ERROR: { status: 500, message: "Operation records are unavailable." },
-});
+} as const;
+export const recordRead = oc.errors(recordErrors);
 const byId = recordRead.errors({
   NOT_FOUND: { status: 404, message: "Operation receipt not found." },
   GONE: { status: 410, message: "Operation receipt expired." },
@@ -150,11 +151,22 @@ const saveReceipt = Type.Union([
   ),
 ]);
 
-const run = { requestId: id, diagnosticsId: id, recoveryActions };
+// Missing fields on earlier receipts carry no evidence of execution or settlement.
+const run = {
+  requestId: id,
+  diagnosticsId: id,
+  recoveryActions,
+  setupWrites: Type.Optional(Type.Enum(["none", "possible", "observed"] as const)),
+  host: Type.Optional(
+    Type.Enum(["withheld", "returned-true", "returned-false", "unknown"] as const)
+  ),
+};
+const terminalRun = { ...run, settled: Type.Optional(Type.Literal(true)) };
 const runReceipt = Type.Union([
   Type.Object(
     {
       ...run,
+      canCancel: Type.Optional(Type.Boolean()),
       status: Type.Literal("running"),
       phase: Type.Enum([
         "admitting-config",
@@ -168,7 +180,7 @@ const runReceipt = Type.Union([
   ),
   Type.Object(
     {
-      ...run,
+      ...terminalRun,
       status: Type.Literal("cancelled"),
       phase: Type.Literal("cancelled"),
       safeFailureCategory: Type.Literal("operation-cancelled"),
@@ -177,7 +189,7 @@ const runReceipt = Type.Union([
   ),
   Type.Object(
     {
-      ...run,
+      ...terminalRun,
       status: Type.Literal("failed"),
       phase: Type.Literal("failed"),
       safeFailureCategory: runFailure,
@@ -186,7 +198,7 @@ const runReceipt = Type.Union([
   ),
   Type.Object(
     {
-      ...run,
+      ...terminalRun,
       status: Type.Literal("uncertain"),
       phase: Type.Literal("uncertain"),
       safeFailureCategory: runFailure,
@@ -267,9 +279,9 @@ export const saveDeploy = {
     .output(saveResult),
 };
 export const runInGame = {
-  start: start.input(attempt).output(runResult),
+  start: start.errors(recordErrors).input(attempt).output(runResult),
   status: byId.input(attempt).output(runResult),
-  cancel: byId.input(attempt).output(runResult),
+  cancel: byId.input(standard(runCancellation)).output(runResult),
   diagnostics: oc
     .input(standard(Type.Object({ diagnosticsId: id }, closed)))
     .output(standard(report)),

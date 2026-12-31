@@ -1,5 +1,5 @@
 import { mapConfigEnvelopeSchema, mapConfigIdSchema } from "@civ7/mapgen-config";
-import { runAttempt } from "@civ7/studio-run-workspace/launch-envelope";
+import { runAttempt, runCancellation } from "@civ7/studio-run-workspace/launch-envelope";
 import { type Static, type TSchema, Type } from "typebox";
 
 const closed = { additionalProperties: false } as const;
@@ -62,6 +62,8 @@ export const SaveLookup = Type.Object(
 export type SaveLookup = Static<typeof SaveLookup>;
 export const RunInput = runAttempt;
 export type RunInput = Static<typeof RunInput>;
+export const RunCancellation = runCancellation;
+export type RunCancellation = Static<typeof RunCancellation>;
 
 const recoveryActions = Type.Array(
   Type.Union([
@@ -145,7 +147,16 @@ export const SaveReceipt = Type.Union([
   ),
 ]);
 export type SaveReceipt = Static<typeof SaveReceipt>;
-const run = { ...shared, diagnosticsId: id };
+// Missing fields on earlier receipts carry no evidence of execution or settlement.
+const run = {
+  ...shared,
+  diagnosticsId: id,
+  setupWrites: Type.Optional(Type.Enum(["none", "possible", "observed"] as const)),
+  host: Type.Optional(
+    Type.Enum(["withheld", "returned-true", "returned-false", "unknown"] as const)
+  ),
+};
+const terminalRun = { ...run, settled: Type.Optional(Type.Literal(true)) };
 const runCategory = Type.Union([
   ...failures,
   Type.Literal("artifact-generation"),
@@ -158,6 +169,7 @@ export const RunReceipt = Type.Union([
   Type.Object(
     {
       ...run,
+      canCancel: Type.Optional(Type.Boolean()),
       status: Type.Literal("running"),
       phase: Type.Union([
         Type.Literal("admitting-config"),
@@ -171,7 +183,7 @@ export const RunReceipt = Type.Union([
   ),
   Type.Object(
     {
-      ...run,
+      ...terminalRun,
       status: Type.Literal("cancelled"),
       phase: Type.Literal("cancelled"),
       safeFailureCategory: Type.Literal("operation-cancelled"),
@@ -180,7 +192,7 @@ export const RunReceipt = Type.Union([
   ),
   Type.Object(
     {
-      ...run,
+      ...terminalRun,
       status: Type.Literal("failed"),
       phase: Type.Literal("failed"),
       safeFailureCategory: runCategory,
@@ -189,7 +201,7 @@ export const RunReceipt = Type.Union([
   ),
   Type.Object(
     {
-      ...run,
+      ...terminalRun,
       recoveryActions: Type.Array(
         Type.Union([Type.Literal("copy-diagnostics"), Type.Literal("retry-status")])
       ),

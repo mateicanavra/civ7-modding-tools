@@ -164,7 +164,7 @@ describe("Run in Game deployment snapshot", () => {
     const installation = await f.ports.deployTemporary(generated, f.signal);
     const path = join(f.root, "scripting.log");
     const prepare = createFreshLogReader(path, 0);
-    const request = { installation, launchEnvelope: f.launchEnvelope };
+    const request = { correlation: installation.correlation, launchEnvelope: f.launchEnvelope };
     const payload = {
       ...installation.correlation,
       seed: f.launchEnvelope.seed,
@@ -266,17 +266,11 @@ describe("Run scripting log continuity", () => {
     onTestFinished(() => rm(root, { recursive: true, force: true }));
     const launchEnvelope = preparedRequest();
     const { reference } = prepareStudioRunManifestFile({ requestId: "log-cursor", launchEnvelope });
-    const installation = {
-      correlation: reference.correlation,
-      deployedModId: STUDIO_RUN_MOD_ID,
-      deployedModDigest: "log-fixture",
-      materialization: {},
-    };
-    const request = { installation, launchEnvelope };
+    const request = { correlation: reference.correlation, launchEnvelope };
     const path = join(root, "scripting.log");
     const prepare = (timeout = 0) => createFreshLogReader(path, timeout)(request);
     const payload = {
-      ...installation.correlation,
+      ...request.correlation,
       seed: launchEnvelope.seed,
       dimensions: { width: 84, height: 54 },
       recipePlan: "x".repeat(1800),
@@ -297,7 +291,7 @@ describe("Run scripting log continuity", () => {
     await delay(10);
     await writeFile(path, pair);
     expect(await observe()).toMatchObject({
-      requestId: request.installation.correlation.requestId,
+      requestId: request.correlation.requestId,
     });
   });
 

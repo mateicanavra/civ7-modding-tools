@@ -2,7 +2,7 @@ import { LAYOUT, Toaster, TooltipProvider } from "@civ7/mapgen-studio-ui";
 import { useEffect } from "react";
 import { useThemePreference } from "../ui/hooks";
 
-import { StudioShell } from "./StudioShell";
+import { StudioShell, type StudioShellProps } from "./StudioShell";
 
 /**
  * `StudioProviders` — the provider shell (architecture/10 §4). It owns the
@@ -14,7 +14,7 @@ import { StudioShell } from "./StudioShell";
  * root in `main.tsx` (client-data slice) so the query cache survives the
  * dev-only StrictMode skip. App.tsx now reduces to re-exporting this shell.
  */
-export function StudioProviders() {
+export function StudioProviders({ GameBar }: Pick<StudioShellProps, "GameBar">) {
   const { preference, isLightMode, cyclePreference } = useThemePreference();
 
   // Runtime half of the single-`.dark`-class strategy: the index.html bootstrap
@@ -32,7 +32,11 @@ export function StudioProviders() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <StudioShell themePreference={preference} cyclePreference={cyclePreference} />
+      <StudioShell
+        GameBar={GameBar}
+        themePreference={preference}
+        cyclePreference={cyclePreference}
+      />
       <Toaster
         offset={{ bottom: LAYOUT.FOOTER_HEIGHT + 2 * LAYOUT.SPACING }}
         mobileOffset={{ bottom: LAYOUT.FOOTER_HEIGHT + 2 * LAYOUT.SPACING }}

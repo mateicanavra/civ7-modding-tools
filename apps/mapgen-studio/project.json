@@ -126,6 +126,19 @@
         "cwd": "apps/mapgen-studio"
       }
     },
+    "test:run": {
+      "command": "node --experimental-strip-types apps/mapgen-studio/test/acceptance/studio-run.ts",
+      "dependsOn": [
+        "verify",
+        "check:test",
+        {
+          "projects": ["civ7-daemon", "civ7-controller-mod"],
+          "target": "build"
+        }
+      ],
+      "cache": false,
+      "outputs": []
+    },
     "test:shared": {
       "command": "node --experimental-strip-types apps/mapgen-studio/test/acceptance/studio-save.ts",
       "dependsOn": [

@@ -71,6 +71,22 @@ export interface GameConsoleProps {
   runInGameStatus?: RunDisplay | null;
   /** Whether the recorded operation matches the current authored Studio state */
   runInGameCurrentRelation?: RunInGameRelation;
+  /** Submitted attempts are independent of other activity on the same host. */
+  draftReview?: {
+    editing: string;
+    reason?: string;
+    onStart?: () => void;
+    attempts: ReadonlyArray<{
+      requestId: string;
+      original: boolean;
+      inputs: string;
+      comparison: "matches" | "different" | "invalid";
+      message: string;
+      onCheck?: () => void;
+      onCancel?: () => void;
+      onWithdraw?: () => void;
+    }>;
+  };
   /** Omit when the host only displays Run in Game history. */
   onRunInGame?: () => void;
   /** Whether the current config must be corrected before Run in Game can start. */
@@ -110,6 +126,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
   isRunInGameRunning,
   runInGameStatus,
   runInGameCurrentRelation = "unknown",
+  draftReview,
   onRunInGame,
   runInGameDisabled = false,
   runInGameDisabledReason,
@@ -160,7 +177,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     : "Run in Game";
   const runInGameSafeFailureCategory = runInGameStatus?.safeFailureCategory;
   const runInGameStateLabel =
-    runInGameStatus && !isRunInGameRunning
+    runInGameStatus && !isRunInGameRunning && !draftReview
       ? runInGameCurrentRelation === "stale"
         ? "Draft edited"
         : runInGameCurrentRelation === "current"
@@ -382,7 +399,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
           <TooltipContent>{liveTitle}</TooltipContent>
         </Tooltip>
 
-        {onRunInGame ? (
+        {onRunInGame && !draftReview ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -410,6 +427,75 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
           className="w-80 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto bg-popover/95 p-0 backdrop-blur-sm"
         >
           <div className="flex flex-col divide-y divide-border-subtle">
+            {draftReview ? (
+              <>
+                <section aria-label="Current draft" className="flex flex-col gap-1.5 px-3 py-2.5">
+                  <span className={eyebrowClass}>Editing</span>
+                  <p className="text-data break-words">{draftReview.editing}</p>
+                  {draftReview.reason ? (
+                    <p className="text-data text-muted-foreground">{draftReview.reason}</p>
+                  ) : null}
+                  <Button
+                    size="sm"
+                    onClick={draftReview.onStart}
+                    disabled={!draftReview.onStart || operationControlsDisabled}
+                  >
+                    Start a new game with this draft
+                  </Button>
+                </section>
+                {draftReview.attempts.map((attempt) => (
+                  <section
+                    key={attempt.requestId}
+                    aria-label={attempt.original ? "Previous attempt" : "Latest attempt"}
+                    className="flex flex-col gap-1.5 px-3 py-2.5"
+                  >
+                    <span className={eyebrowClass}>
+                      {attempt.original ? "Previous attempt" : "Latest attempt"}
+                    </span>
+                    <p className="text-data break-words">{attempt.inputs}</p>
+                    <p className="text-data font-medium">
+                      {attempt.comparison === "matches"
+                        ? "Matches the current draft."
+                        : attempt.comparison === "different"
+                          ? "Differs from the current draft."
+                          : "Cannot compare while the draft has invalid inputs."}
+                    </p>
+                    <span className={cn("text-label break-all", textMuted)}>
+                      {attempt.requestId}
+                    </span>
+                    <p role="status" className="text-data">
+                      {attempt.message}
+                    </p>
+                    {attempt.onWithdraw ? (
+                      <p className="text-data text-muted-foreground">
+                        Withdrawal blocks a late request only if the host has not admitted it. A
+                        start already in progress will continue.
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!attempt.onCheck}
+                        onClick={attempt.onCheck}
+                      >
+                        {attempt.original ? "Check original attempt" : "Check latest attempt"}
+                      </Button>
+                      {attempt.onWithdraw ? (
+                        <Button size="sm" variant="outline" onClick={attempt.onWithdraw}>
+                          Withdraw pending request
+                        </Button>
+                      ) : attempt.onCancel ? (
+                        <Button size="sm" variant="outline" onClick={attempt.onCancel}>
+                          Cancel start
+                        </Button>
+                      ) : null}
+                    </div>
+                  </section>
+                ))}
+              </>
+            ) : null}
+
             {/* Live runtime */}
             <div className="flex flex-col gap-1.5 px-3 py-2.5">
               <div className="flex items-center gap-2">
@@ -485,9 +571,11 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
             {/* Run in Game operation */}
             <div className="flex flex-col gap-1.5 px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className={eyebrowClass}>Run in Game</span>
+                <span className={eyebrowClass}>
+                  {draftReview ? "Shared activity" : "Run in Game"}
+                </span>
                 <div className="flex items-center gap-1">
-                  {!onRunInGame ? (
+                  {!onRunInGame && !draftReview ? (
                     <span className={cn("text-data", textMuted)}>Unavailable</span>
                   ) : null}
                   {runInGameStatus && onCopyRunInGameDiagnostics ? (

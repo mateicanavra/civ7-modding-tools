@@ -2,6 +2,8 @@ import {
   buildStudioRunGenerationManifest,
   buildStudioRunGenerationManifestPayload,
   runCorrelationForManifest,
+  STUDIO_RUN_MAP_SCRIPT_PATH,
+  STUDIO_RUN_MOD_ID,
 } from "@civ7/studio-run-workspace";
 import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
 import type { RunReceipt } from "../dto/index.js";
@@ -14,6 +16,29 @@ export type Run = Extract<Snapshot, { kind: "run-in-game" }>;
 type Phase = Extract<RunReceipt, { status: "running" }>["phase"];
 type Failure = Extract<RunReceipt, { status: "failed" }>["safeFailureCategory"];
 
+const desiredScript = "{" + STUDIO_RUN_MOD_ID + "}/" + STUDIO_RUN_MAP_SCRIPT_PATH;
+const playerIds = Object.freeze([0, 1, 2, 3, 4, 5] as const);
+
+export function supportedLaunch({ canonicalConfig, worldSettings, setupConfig }: LaunchEnvelope) {
+  // The sparse options do not define the roster. Balanced is carried metadata.
+  return (
+    canonicalConfig.recipe === "standard" &&
+    worldSettings.mapSize === "MAPSIZE_STANDARD" &&
+    worldSettings.playerCount === playerIds.length &&
+    (worldSettings.resources === undefined || worldSettings.resources === "balanced") &&
+    setupConfig.savedConfig === undefined &&
+    (setupConfig.mapScript === undefined || setupConfig.mapScript === desiredScript) &&
+    !Object.keys(setupConfig.gameOptions).length &&
+    !Object.keys(setupConfig.mapOptions).length &&
+    setupConfig.playerOptions.every(
+      ({ playerId, options }) =>
+        playerIds.some((id) => id === playerId) && !Object.keys(options).length
+    )
+  );
+}
+
+type Exposure = Required<Pick<RunReceipt, "setupWrites" | "host">>;
+
 export async function executeRun(
   owner: Ownership,
   writer: MapReservation,
@@ -23,6 +48,7 @@ export async function executeRun(
 ): Promise<Run> {
   const { requestId, diagnosticsId } = initial.receipt;
   const base = { requestId, diagnosticsId };
+  const exposure: Exposure = { setupWrites: "none", host: "withheld" };
   const { signal } = writer.abort;
   const { realization } = writer.installation;
   let generated: GeneratedRun | undefined;
@@ -30,9 +56,10 @@ export async function executeRun(
   let category: Failure = "artifact-generation";
   let sections: Record<string, unknown> = {};
   const failed = (safeFailureCategory: Failure): RunReceipt =>
-    writer.sent || unverifiedPromotion
+    exposure.setupWrites !== "none" || exposure.host !== "withheld" || unverifiedPromotion
       ? {
           ...base,
+          ...exposure,
           status: "uncertain",
           phase: "uncertain",
           safeFailureCategory,
@@ -40,17 +67,18 @@ export async function executeRun(
         }
       : {
           ...base,
+          ...exposure,
           status: "failed",
           phase: "failed",
           safeFailureCategory,
           recoveryActions: ["copy-diagnostics"],
         };
-  const progress = async (phase: Phase) => {
+  const progress = async (phase: Phase, pending: Partial<Exposure> = {}) => {
     signal.throwIfAborted();
     await owner.progress(writer, {
       ...initial,
       sections,
-      receipt: { ...base, status: "running", phase, recoveryActions: [] },
+      receipt: { ...base, ...exposure, ...pending, status: "running", phase, recoveryActions: [] },
     });
     signal.throwIfAborted();
   };
@@ -61,6 +89,14 @@ export async function executeRun(
       buildStudioRunGenerationManifest(buildStudioRunGenerationManifestPayload(input))
     );
     sections = { correlation: expected };
+    category = "runtime-control";
+    const session = await observation.prepare({
+      launchEnvelope,
+      correlation: expected,
+      desiredScript,
+      playerIds,
+    });
+    category = "artifact-generation";
     await progress("generating-artifacts");
     const manifest = await realization.writeManifest(input, signal);
     signal.throwIfAborted();
@@ -84,19 +120,36 @@ export async function executeRun(
     unverifiedPromotion = false;
     sections = { ...sections, materialization: installation.materialization };
     category = "runtime-control";
-    const session = await observation.prepare({ launchEnvelope, installation });
-    await progress("starting-game");
-    // No await between the last cancellation check and entering native dispatch.
     signal.throwIfAborted();
-    writer.sent = true;
-    const dispatch = await session.launch();
-    sections = { ...sections, dispatch };
-    if (dispatch === "refused") {
-      writer.sent = false;
-      receipt = failed("runtime-control");
-    } else if (dispatch !== "sent") {
+    // Persist the worst possible exposure before crossing each native boundary.
+    // A lost setup response can never leave a deferred host call behind.
+    let ready = true;
+    if (session.apply) {
+      await progress("starting-game", { setupWrites: "possible" });
+      signal.throwIfAborted();
+      writer.cancellationClosed = true;
+      exposure.setupWrites = "possible";
+      const result = await session.apply(installation);
+      exposure.setupWrites = result.setupWrites;
+      ready = result.ready;
+    }
+    if (ready) {
+      await progress("starting-game", { host: "unknown" });
+      signal.throwIfAborted();
+      writer.cancellationClosed = true;
+      exposure.host = "unknown";
+      exposure.host = await session.hostStart(installation);
+    }
+    if (exposure.host === "withheld" && exposure.setupWrites === "none")
+      sections = { ...sections, dispatch: "refused" };
+    if (exposure.host === "unknown") sections = { ...sections, dispatch: "indeterminate" };
+    if (exposure.host !== "returned-true") {
+      // A withheld or negative host result is evidence too. Preserve it
+      // before cleanup, which can fail independently of the native call.
+      await progress("starting-game");
       receipt = failed("runtime-control");
     } else {
+      sections = { ...sections, dispatch: "sent" };
       category = "runtime-observation";
       await progress("observing-runtime");
       const { evidence, readFailed } = await observe(
@@ -110,9 +163,10 @@ export async function executeRun(
     }
   } catch {
     receipt =
-      signal.aborted && !writer.sent && !unverifiedPromotion
+      signal.aborted && !writer.cancellationClosed && !unverifiedPromotion
         ? {
             ...base,
+            ...exposure,
             status: "cancelled",
             phase: "cancelled",
             safeFailureCategory: "operation-cancelled",
@@ -120,6 +174,7 @@ export async function executeRun(
           }
         : failed(category);
   }
+  writer.cancellationClosed = true;
   if (generated) {
     try {
       await generated.cleanup();

@@ -95,6 +95,9 @@ test("a lost Run reply cannot credit A's log to game B or replay the launch on r
   expect(receipt).toEqual({
     requestId,
     diagnosticsId,
+    setupWrites: "none",
+    host: "returned-true",
+    settled: true,
     status: "uncertain",
     phase: "uncertain",
     safeFailureCategory: "attribution",
@@ -267,10 +270,7 @@ test("an unsupported Run verdict fails closed without invalidating the same-ID S
     reason: "unavailable",
   });
   expect(await reader.saveDeploy.status({ requestId })).toEqual(saved);
-  await expect(reader.runInGame.start(run)).rejects.toMatchObject({
-    code: "SERVICE_UNAVAILABLE",
-    data: { beforeWrite: true },
-  });
+  await expect(reader.runInGame.start(run)).rejects.toMatchObject(invalid);
   expect([...disk]).toEqual(before);
   expect(calls).toEqual(effects);
 });
@@ -360,7 +360,9 @@ test("unknown, unreadable and malformed records stay distinct and refuse unsafe 
     code: "SERVICE_UNAVAILABLE",
     data: { beforeWrite: true },
   });
-  await expect(client.runInGame.start(run)).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+  await expect(client.runInGame.start(run)).rejects.toMatchObject({
+    code: "INTERNAL_SERVER_ERROR",
+  });
   expect(calls).not.toContain("write");
   expect(calls).not.toContain("launch");
 });
@@ -417,9 +419,13 @@ test("a failed final write keeps the confirmed dispatch without repeating it", a
     (r) => r.status !== "running"
   );
   expect(local).toMatchObject({ status: "uncertain", safeFailureCategory: "cleanup" });
+  expect(local).not.toHaveProperty("settled");
   const replacement = boot({ ...host, observation: null })();
   const recovered = await replacement.runInGame.cancel({ ...run, requestId });
+  expect(recovered).not.toHaveProperty("settled");
   expect(recovered).toMatchObject({
+    setupWrites: "none",
+    host: "returned-true",
     status: "uncertain",
     safeFailureCategory: "ownership",
     recoveryActions: ["copy-diagnostics", "retry-status"],
@@ -436,13 +442,13 @@ test("a failed final write keeps the confirmed dispatch without repeating it", a
   ]);
 });
 
-test("expired Run keeps private diagnostics without disturbing a live Save using the same ID", async () => {
+test("a settled failure outlives recent history without disturbing a live Save using the same ID", async () => {
   const { host, realization, client, disk } = fixture();
   const prepare = host.observation.prepare;
   host.observation.prepare = async (options) => ({
     ...(await prepare(options)),
-    async launch() {
-      return "refused" as const;
+    async hostStart() {
+      return "withheld" as const;
     },
   });
   const { requestId, diagnosticsId } = await client.runInGame.start(run);
@@ -468,9 +474,7 @@ test("expired Run keeps private diagnostics without disturbing a live Save using
   };
   await client.saveDeploy.start({ ...save, requestId });
   expect((await client.operations.current({})).runInGame.recent).toEqual([]);
-  await expect(client.runInGame.status({ ...run, requestId })).rejects.toMatchObject({
-    code: "GONE",
-  });
+  expect(await client.runInGame.status({ ...run, requestId })).toEqual(refused);
   const detail = await client.runInGame.diagnostics({ diagnosticsId });
   expect(detail.ok && detail.diagnostics.sections).toEqual({
     operation: refused,
@@ -483,6 +487,36 @@ test("expired Run keeps private diagnostics without disturbing a live Save using
     () => client.saveDeploy.status({ requestId }),
     (v) => v.status === "complete"
   );
+});
+
+test("after expiry only an exact, durably settled cancellation can be recovered", async () => {
+  const { client, host, disk, boot } = fixture();
+  const receipt = await client.runInGame.cancel({ ...run, condition: "only-if-unadmitted" });
+  const key = "run-in-game/" + run.requestId;
+  const record = disk.get(key);
+  if (!record) throw new Error("Missing withdrawal");
+  const aged = { ...JSON.parse(record.content), createdAt: 1, updatedAt: 2 };
+  disk.set(key, { ...record, content: JSON.stringify(aged) });
+  const peer = boot({
+    ...host,
+    identity: { ...host.identity, serverInstanceId: "new" },
+    observation: null,
+  })();
+  expect((await peer.operations.current({})).runInGame.recent).toEqual([]);
+  expect(await peer.runInGame.status(run)).toEqual(receipt);
+  for (const changed of [
+    { ...run, gameSeed: 0 },
+    { ...run, origin: { ...run.origin, serverStartedAt: "new" } },
+  ])
+    await expect(peer.runInGame.status(changed)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  await expect(client.runInGame.start(run)).rejects.toMatchObject({ code: "CONFLICT" });
+  expect((await peer.operations.current({})).runInGame.recent).toEqual([]);
+
+  // Older records lack settlement evidence, even when the status looks terminal.
+  delete aged.receipt.settled;
+  disk.set(key, { ...record, content: JSON.stringify(aged) });
+  await expect(peer.runInGame.status(run)).rejects.toMatchObject({ code: "GONE" });
+  await expect(client.runInGame.start(run)).rejects.toMatchObject({ code: "CONFLICT" });
 });
 
 test("replacing an admitted config after submission cannot change the source snapshot", async () => {

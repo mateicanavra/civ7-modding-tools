@@ -47,19 +47,23 @@ The [earlier browser trial](https://github.com/mateicanavra/civ7-modding-tools/b
 reached turn one and resumed the same request after browser reload using
 `{swooper-maps}/maps/studio-current.js`. Neither that trial nor the
 [River Trial catalog start](workspace-qualification.md#river-trial-in-the-installed-game)
-qualifies today's temporary slot. Test the [target workflow](habitat-architecture.md#run-in-game-delivery)
-offline first. Keep Run and setup sync disabled.
+qualifies today's temporary slot. Replay the [isolated workflow](habitat-architecture.md#run-in-game-delivery)
+with `nx run mapgen-studio:test:run`. It uses a disposable installation,
+an authenticated daemon and a desktop test editor. Only the test selects
+the launch adapter. Keep Run and setup sync disabled in production.
 
-| Parallel outcome | Owners | What must work before integration |
+| Integrated outcome | Owners | What the offline check covers |
 | --- | --- | --- |
-| Recognize the Studio map | Mod Authoring and Delivery | Offer a playable companion on first install. A repeat must not overwrite the author's draft. Later Runs reuse its registration. |
-| Apply the requested setup | Live Control and Game Knowledge | Exercise the emitted shell on fixtures. Recheck the actual six slots and both seeds before a single host call. A late callback cannot launch. |
-| Try, inspect and revise | Operations, Studio and Testing Design | Preserve the exact attempt across reload, including partial setup or a missing host reply. Keep later edits. Try B explicitly after A settles without ever resending A. |
+| Stage the Studio map | Mod Authoring and Delivery | The [optional companion](../../system/mods/swooper-maps/architecture.md) requires the selected catalog. Repeating installation cannot replace a draft. |
+| Apply the requested setup | Live Control and Game Knowledge | The emitted shell checks six ordered slots and both seeds before one host call. Changed targets, roster drift and missing setup replies stop dispatch. |
+| Try, inspect and revise | Operations, Studio and Testing Design | A missing host reply and a browser reload preserve A and later edits. A status check never resends A. B is a separate choice. |
 
-Combine the three paths through the managed Local API and emitted Controller
-in isolation. Only a separately approved game trial can demonstrate Add-Ons
-discovery, a playable world and a second draft after returning to the shell.
-Record exactly what was sent separately from [which world loaded](native-execution.md#which-launch-produced-this-map).
+**Next live question, only with separate authorization.** Can an author
+enable the companion and Controller, try a draft from a six-player shell,
+play, return to the same Studio tab and try a visibly different draft?
+Retain the first attempt even if its world is unknown. Report the action
+and the [evidence of which world loaded](native-execution.md#which-launch-produced-this-map)
+separately. Never borrow a player's active game for qualification.
 
 The two flattened comparison commits are not the delivery history.
 `5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.
@@ -204,7 +208,7 @@ integrated results. Use Linear for changing status.
 | Verified on isolated sources | At `39d3bccca`, Studio [installed directly](workspace-qualification.md#direct-catalog-installation), picked up a sibling edit and reopened Earthlike. CLI and worker meshes matched. | [Intervening Save](workspace-qualification.md#intervening-saves): a second editor silently replaced newer work. |
 | Verified with two editors | At `873716dd0`, a [stale Save](workspace-qualification.md#two-editors-one-map) left 29 intact. The author saved 30 separately. | This protects the starting document. It does not attribute an installed map to a game. |
 | Verified in isolation | At `6d3bd1138`, Studio [checked the full catalog](#6w-check-a-saved-installation) for a saved project copy without writing. | Check again after a replacement. The observation applies only to the displayed time. |
-| Target only | [Attempt Start once](#6b-bind-the-launch-to-the-first-load) and report what the game acknowledged. The next explicit game can use the latest revision. | Keep Run unavailable. A matching seed, boot or CLI receipt alone cannot verify completion. |
+| Verified in isolation | [Attempt Start once](#6b-bind-the-launch-to-the-first-load) through the compiled Controller and report its reply. The next explicit game can use the latest revision. | Game bindings are simulated. Keep Run unavailable. A matching seed, boot or CLI receipt alone cannot verify completion. |
 | Unresolved | Native Explore, ordinary turn completion and the selection of player-only commands. | Defer those decisions. No UI fallback, forced turn or unobserved retry. |
 
 ### Stack ownership
@@ -510,12 +514,11 @@ passes through the public client and after recovery. It establishes
 that a matching generation is insufficient. It does not establish which
 world loaded. Platform qualified the paired patch separately.
 
-**Then, Live Control and Game Knowledge, with Operations and Testing Design.**
-Use fixtures to challenge [selection and dispatch](habitat-migration-design.md#map-realization)
-with a hidden duplicate, a missing dependency and a conflicting Save
-during Start. [Lose the reply](habitat-migration-design.md#what-a-run-can-report)
-and reload Studio with a changed draft. Require no replay and allow a
-fresh request for the new revision once the writer is free.
+**Dispatch is distinct from verification.** The [desktop check](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
+loses the reply and reloads Studio with a changed draft. The old request
+remains recoverable. A new request can use the same path after cleanup.
+The [compiled shell](habitat-migration-design.md#map-realization) receives
+simulated native bindings. No assertion here identifies the loaded world.
 At a separately authorized trial, check the already enabled temporary
 slot in the real shell. For verified completion, challenge [the first-load witness](native-execution.md#which-launch-produced-this-map)
 with a missed first read, Restart, reload and a fresh start. Never launch

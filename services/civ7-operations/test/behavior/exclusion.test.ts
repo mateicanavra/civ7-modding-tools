@@ -198,17 +198,24 @@ test("cancellation during installed readback cannot erase promotion", async () =
   ]);
 });
 
-test("cancelling during preparation prevents launch and retains the verified installation privately", async () => {
-  const { host, client, calls, disk, boot } = fixture();
+test("cancelling after installation verification prevents launch and retains materialization privately", async () => {
+  const { host, realization, client, calls, disk, boot } = fixture();
   const preparing = barrier();
   const resume = barrier();
-  const prepare = host.observation.prepare;
-  const installations: Parameters<typeof prepare>[0]["installation"][] = [];
-  host.observation.prepare = async (options) => {
-    installations.push(structuredClone(options.installation));
-    preparing.open();
-    await resume.wait;
-    return prepare(options);
+  const deploy = realization.deployTemporary;
+  const installations: Awaited<ReturnType<typeof deploy>>[] = [];
+  realization.deployTemporary = async (...args) => {
+    const installation = await deploy(...args);
+    installations.push(structuredClone(installation));
+    return installation;
+  };
+  const write = host.records.write;
+  host.records.write = async (record, revision) => {
+    if (JSON.parse(record.content).receipt.phase === "starting-game") {
+      preparing.open();
+      await resume.wait;
+    }
+    return write(record, revision);
   };
   const { requestId, diagnosticsId } = await client.runInGame.start(run);
   await preparing.wait;
@@ -251,7 +258,7 @@ test("late cancel after launch cannot replace uncertain dispatch with cancellati
   const prepare = host.observation.prepare;
   host.observation.prepare = async (options) => ({
     ...(await prepare(options)),
-    async launch() {
+    async hostStart() {
       calls.push("launch");
       pending.open();
       await resume.wait;

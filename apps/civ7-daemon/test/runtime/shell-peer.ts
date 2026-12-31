@@ -6,9 +6,7 @@ import { Effect } from "effect";
 
 type Shell = ReturnType<typeof createSharedController>["shell"];
 type Inspect = Parameters<Shell["setupInspect"]>[0];
-type Change = Parameters<Shell["setupApply"]>[0];
-type Applied = { setupWrites: "none" | "possible" | "observed"; ready?: Change["expected"] };
-type Counts = { setupCalls: number; hostCalls: number };
+type Counts = { setupCalls: number; hostCalls: number; hosted?: unknown };
 
 /** Exercise the emitted shell with the Studio map already registered, without a game process. */
 export async function shellPeer() {
@@ -18,6 +16,12 @@ export async function shellPeer() {
   );
   const modules = ["swooper-maps", "civ7-controller", "mod-swooper-studio-run"];
   const script = "{mod-swooper-studio-run}/maps/studio-run.js";
+  const river = "{swooper-maps}/maps/river-trial.js";
+  const hash = (size: string) => (size === "MAPSIZE_STANDARD" ? 10 : -54);
+  const choices: Record<string, string[]> = {
+    Map: [river, script],
+    MapSize: ["MAPSIZE_SMALL", "MAPSIZE_STANDARD"],
+  };
   const ids = [0, 1, 2, 3, 4, 5];
   const game = {
     gameMode: 5,
@@ -25,7 +29,7 @@ export async function shellPeer() {
     isSavedGame: false,
     enabledModCount: modules.length,
     getEnabledModId: (i: number) => modules[i],
-    participatingPlayerIDs: ids,
+    participatingPlayerIDs: [...ids],
     hiddenPlayerCount: 0,
     aiPlayerIDs: [...ids],
     humanPlayerIDs: [] as number[],
@@ -41,20 +45,29 @@ export async function shellPeer() {
   };
   const counts = new Map<string, Counts>();
   let active: Counts | undefined;
-  let drift = false,
+  let registered = true,
+    drift = false,
     loseHost = false,
     loseSetup = false;
+  function countSetter() {
+    assert.ok(active);
+    active.setupCalls++;
+  }
   const setup = {
     currentRevision: 6,
     findGameParameter: (key: string) => ({
       readOnly: false,
       invalidReason: 0,
       value: { invalidReason: 0, value: values[key] },
-      domain: { possibleValues: [{ value: values[key], invalidReason: 0 }] },
+      domain: {
+        possibleValues: (choices[key] ?? [values[key]]).map((value) => ({
+          value,
+          invalidReason: 0,
+        })),
+      },
     }),
-    setGameParameterValue(key: string, value: number) {
-      assert.ok(active);
-      active.setupCalls++;
+    setGameParameterValue(key: string, value: string | number) {
+      countSetter();
       values[key] = value;
     },
   };
@@ -66,22 +79,40 @@ export async function shellPeer() {
       GameSetup: setup,
       GameSetupDomainValueInvalidReason: { Valid: 0 },
       Modding: {
-        getInstalledMods: () => modules.map((id) => ({ id, enabled: true })),
+        getInstalledMods: () =>
+          (registered ? modules : modules.slice(0, -1)).map((id) => ({ id, enabled: true })),
         getActiveMods: () => [],
         getModInfo: () => assert.fail(),
       },
       Database: {
-        makeHash: (name: string) => (name === "MAPSIZE_STANDARD" ? 10 : 0),
+        makeHash: hash,
         changes: () => 1,
-        query: () => [{ File: script, Domain: "StandardMaps", WorldBuilderOnly: false }],
+        query: () =>
+          [river, script].map((File) => ({
+            File,
+            Domain: "StandardMaps",
+            WorldBuilderOnly: false,
+          })),
       },
       SlotStatus: { SS_TAKEN: 3, SS_COMPUTER: 1 },
       ServerType: { SERVER_TYPE_NONE: 7 },
       Network: {
         hostGame(server: number) {
-          assert.equal(server, 7);
           assert.ok(active);
           active.hostCalls++;
+          // The Controller can turn a thrown native assertion into an unknown outcome.
+          // Capture by value before a later shell changes the bindings.
+          active.hosted = {
+            server,
+            map: { ...map },
+            parameters: { ...values },
+            gameSeed: game.gameSeed,
+            players: [...game.participatingPlayerIDs],
+            human: [...game.humanPlayerIDs],
+            ai: [...game.aiPlayerIDs],
+            hidden: game.hiddenPlayerCount,
+            slot: player.slotStatus,
+          };
           return true;
         },
       },
@@ -90,27 +121,45 @@ export async function shellPeer() {
         getMap: () => map,
         getPlayer: () => player,
         editMap: () => ({
+          setScript(value: string) {
+            countSetter();
+            map.script = value;
+          },
+          setMapSize(value: string) {
+            countSetter();
+            map.mapSize = hash(value);
+            // Standard expands the roster. Only explicit subsequent setters can shrink it.
+            map.maxMajorPlayers = 8;
+            game.participatingPlayerIDs.push(6, 7);
+            game.aiPlayerIDs.push(6, 7);
+          },
+          setMaxMajorPlayers(value: number) {
+            countSetter();
+            map.maxMajorPlayers = value;
+          },
           setMapSeed(seed: number) {
-            assert.ok(active);
-            active.setupCalls++;
+            countSetter();
             map.mapSeed = seed;
           },
         }),
         editGame: () => ({
+          setParticipatingPlayerCount(value: number) {
+            countSetter();
+            game.participatingPlayerIDs.length = value;
+            game.aiPlayerIDs.length = value - game.humanPlayerIDs.length;
+          },
           setGameSeed(seed: number) {
-            assert.ok(active);
-            active.setupCalls++;
+            countSetter();
             game.gameSeed = seed;
           },
         }),
         editPlayer: (id: number) => ({
           setSlotStatus(status: number) {
+            countSetter();
             assert.equal(id, 0);
             assert.equal(status, 3);
-            assert.ok(active);
-            active.setupCalls++;
             player.slotStatus = status;
-            game.aiPlayerIDs = ids.slice(1);
+            game.aiPlayerIDs = game.participatingPlayerIDs.slice(1);
             game.humanPlayerIDs = [id];
           },
         }),
@@ -154,7 +203,7 @@ export async function shellPeer() {
               setup.currentRevision++;
             return { ...frame, output: [ticket] };
           } finally {
-            if (swap) game.participatingPlayerIDs = ids;
+            if (swap) game.participatingPlayerIDs = [...ids];
             active = undefined;
           }
         }
@@ -180,8 +229,38 @@ export async function shellPeer() {
   return {
     controller,
     inspect,
-    async replaceDocument() {
+    setRegistered(value: boolean) {
+      registered = value;
+    },
+    async replaceDocument(initial: "small" | "spare-capacity" | "retained" = "retained") {
+      if (initial === "small") {
+        setup.currentRevision = 6;
+        Object.assign(values, {
+          Map: river,
+          MapSize: "MAPSIZE_SMALL",
+          MapRandomSeed: -1,
+          GameRandomSeed: 2,
+        });
+        Object.assign(map, {
+          script: river,
+          mapSize: hash("MAPSIZE_SMALL"),
+          maxMajorPlayers: 6,
+          mapSeed: -1,
+        });
+        game.gameSeed = 2;
+        game.participatingPlayerIDs = [...ids];
+        game.aiPlayerIDs = [...ids];
+        game.humanPlayerIDs = [];
+        player.slotStatus = 1;
+      } else if (initial === "spare-capacity") {
+        assert.deepEqual(game.participatingPlayerIDs, ids);
+        assert.equal(map.maxMajorPlayers, 6);
+        map.maxMajorPlayers = 8;
+      }
       entry = await boot();
+    },
+    hosted(requestId: string) {
+      return counts.get(requestId)?.hosted;
     },
     loseNextHostReply() {
       loseHost = true;
@@ -200,34 +279,6 @@ export async function shellPeer() {
           result.hostCalls += n.hostCalls;
         }
       return result;
-    },
-    // One synthetic frame between settings and readback. Never retry a failed step or host here.
-    async apply({ requestId, target, setup: desired, expected }: Change): Promise<Applied> {
-      const call = { requestId, target, setup: desired };
-      let setupWrites: "none" | "possible" | "observed" = "none";
-      for (const step of ["settings", "human"] as const) {
-        if (expected.step !== step) continue;
-        const result = await Effect.runPromise(controller.shell.setupApply({ ...call, expected }));
-        if (result.status !== "matched") {
-          if (result.status === "indeterminate" && setupWrites === "none") setupWrites = "possible";
-          return { setupWrites };
-        }
-        if (result.value.kind === "partial")
-          return {
-            setupWrites: setupWrites === "observed" ? setupWrites : result.value.setupWrites,
-          };
-        if (result.value.kind !== "applied") return { setupWrites };
-        setupWrites = "observed";
-        const fresh = await inspect(call);
-        if (
-          !fresh ||
-          fresh.step === step ||
-          (step === "settings" && fresh.revision === result.value.revision)
-        )
-          return { setupWrites };
-        expected = fresh;
-      }
-      return { setupWrites, ready: expected.step === "ready" ? expected : undefined };
     },
   };
 }

@@ -853,7 +853,7 @@ flowchart LR
     Catalog --> Release["Standalone release build"]
     Release --> R["dist/mod + sibling inventory"]
     R -->|Standalone deployment| Install
-    Draft -.->|Target only| Run["Try an unsaved draft"]
+    Draft -.->|Isolated test only| Run["Try an unsaved draft"]
     Run --> Temp["mod-swooper-studio-run"]
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
     classDef output fill:#216044,color:#fff,stroke:#62cb95
@@ -944,10 +944,14 @@ needs the release build.
 
 ### Run in Game delivery
 
-**Target only.** Try an unsaved draft from the open game shell, play if
-the game starts, then return to Studio to revise it. Save is a separate
-choice. Today the daemon has no launch adapter and Operations refuses Run
-before writing. The [River Trial start](workspace-qualification.md#same-map-different-starts)
+**Isolated desktop test, not live play.** Preview an unsaved draft, try it
+from an editable shell and return to Studio to revise it. Save is a separate
+choice. [The test editor](../../../apps/mapgen-studio/test/acceptance/DraftEditor.tsx)
+selects the draft controls. [Its daemon](../../../apps/civ7-daemon/test/runtime/run-session.ts)
+binds the real Start adapter to the compiled Controller in an isolated
+shell. The game APIs and transport are simulated. The ordinary editor has
+no Start action and the production daemon refuses Run before writing.
+The [River Trial start](workspace-qualification.md#same-map-different-starts)
 used the catalog, not Studio's temporary map.
 
 ```mermaid
@@ -964,6 +968,10 @@ flowchart TD
     Send --> Status["Show dispatch evidence or uncertainty"]
     A -->|Reply lost| Recover["Check the same attempt without resending"]
     Stop -->|Another copy may have arrived| Recover
+    Recover -->|No matching receipt| Withdraw["Withdraw only if never admitted"]
+    Withdraw -->|Already admitted| Status
+    Withdraw -->|Recorded before delivery| Closed["Refuse delayed copies"]
+    Closed --> Status
     Admit -->|Existing attempt| Status
     Recover --> Status
     Report --> Status
@@ -974,9 +982,9 @@ flowchart TD
     classDef check fill:#754512,color:#fff,stroke:#efbb71
     classDef held fill:#812f39,color:#fff,stroke:#fa939b
     classDef known fill:#19583f,color:#fff,stroke:#83bfa8
-    class A,Edit,Recover author
+    class A,Edit,Recover,Withdraw author
     class Admit,Shell,Install,Check,Send,Status check
-    class Stop,Report held
+    class Stop,Report,Closed held
     class Proof known
 ```
 
@@ -985,6 +993,9 @@ flowchart TD
 cleanup. Keep [the attempt and its status](habitat-migration-design.md#what-a-run-can-report)
 separate from the draft. If the reply for draft A is missing, the author
 can still edit, export and preview draft B.
+Withdrawing a missing request is conditional. The original daemon can
+record a cancellation before A arrives, but that action cannot cancel a
+game it already admitted. A lost withdrawal reply needs a status check.
 
 **Next game.** Once A has settled, a fresh, explicit request can install
 the latest revision at the same path. Check the new setup and both seeds
@@ -1008,6 +1019,7 @@ flowchart LR
     Definitions["Catalog selection"] --> Release["Map release app"]
     Data --> Release
     Release --> Stable["Stable catalog"]
+    Release -->|Optional first install only| Starter["Earthlike with the game's seed"]
     Save["Daemon: current map sources"] --> Stable
     Data --> Save
     Definitions --> Save
@@ -1015,14 +1027,15 @@ flowchart LR
     Data --> Daemon
     Daemon --> Planned["Four planned files"]
     Planned --> Check["Compare staged and installed bytes"]
-    Check --> Temporary["Temporary map mod"]
+    Check -->|Replace the draft| Temporary["Studio map registration"]
+    Starter -->|Only when absent| Temporary
     Temporary -.->|requires| Stable
     classDef build fill:#244e83,color:#fff,stroke:#82bafa
     classDef host fill:#754512,color:#fff,stroke:#efbb71
     classDef artifact fill:#19583f,color:#fff,stroke:#83bfa8
     class Recipe,Native,Compiler,Data build
     class Daemon,Release,Save,Check host
-    class Stable,Temporary artifact
+    class Stable,Temporary,Starter artifact
 ```
 
 A request ID identifies a directory, not its contents. Two valid requests

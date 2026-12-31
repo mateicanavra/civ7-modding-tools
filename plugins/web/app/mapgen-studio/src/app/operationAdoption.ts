@@ -18,6 +18,15 @@ export function mergeRunInGameOperation(
   incoming: RunInGameOperationStatus
 ): RunInGameOperationStatus {
   if (current?.requestId === incoming.requestId && current.status !== "running") {
+    // Another writer's running receipt may have been projected as uncertain.
+    if (
+      current.status === "uncertain" &&
+      !current.settled &&
+      current.diagnosticsId === incoming.diagnosticsId &&
+      incoming.status !== "running" &&
+      incoming.settled === true
+    )
+      return incoming;
     return current;
   }
   return incoming;

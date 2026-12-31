@@ -1260,14 +1260,14 @@ The active list was empty before a successful catalog start. Neither
 read authorizes a launch. Confirm the temporary row, native choice codes
 and module collection shapes in the actual game before relying on them.
 
-**First use (target).** Offer an optional, distinctly named Studio map
-beside the standalone catalog. Install only when absent. The starter uses
-a shipped map and the native seed, not a fabricated Run receipt. The author
-enables the mod. Keep the registration fixed when a later Run replaces
-the script. This is different from asking a running shell to discover a
-new map every time the author changes the draft.
+**First use.** The release app's [optional Studio map](../../../apps/swooper-physics-map-mod/src/runtime/adapters/local-mod-install.ts)
+requires a matching installed catalog and an absent destination.
+`build:studio-map` stages the four files. `deploy:studio-map` installs
+Earthlike with the game's seed, without inventing a Run receipt.
+The author enables the mods. Later attempts replace the script at the
+same registration. Discovery in a real shell still needs a live trial.
 
-**First supported draft (target).** Require Standard, six ordered major
+**First supported draft in isolation.** Require Standard, six ordered major
 slots (0 through 5, local human in slot 0), explicit signed map and game
 seeds, no saved setup and no option overrides. Empty per-player records
 are not a roster. Standard defaults to eight players, so recheck the
@@ -1275,15 +1275,17 @@ actual slots after applying size. Preserve the resource label as
 [request metadata](../../../openspec/changes/studio-run-browser-originated-contract/workstream/browser-originated-live-check.md);
 do not claim it changed the native resource distribution.
 
-In `services/civ7-operations/src/service/model/policy/run.ts`, use the
-read-only `prepare` to check the shell and registration before generating
-or installing a new draft. Recovering an existing
-request must not require a shell. The launch adapter must check the actual
-selection **after** setup writes and **before** the native start. Recheck
-the shell identity, roster, settings and both effective seeds. Retain
-that sample for `evidence.ts`, not a new read of a later shell. Once
-setup has written, a failed check is not a zero-write refusal. A matching
-log and runtime dimensions still cannot identify the current launch.
+[Operations](../../../services/civ7-operations/src/service/model/policy/run.ts)
+calls the [daemon adapter](../../../apps/civ7-daemon/src/runtime/adapters/studio-start.ts)
+before generating or installing a draft. Its read-only `prepare` pins the
+shell boot and connection epoch. Controller checks the registered map
+and six existing slots. It does not turn an arbitrary eight-player
+setup into six. After changing settings, the adapter can reread the same
+shell while the revision settles. It never repeats a setter or schedules
+Start on a timer. [Controller checks again](../../../services/civ7-controller/src/service/modules/shell/model/policy/start.ts)
+immediately before hosting. A failed check after setup is not a zero-write
+refusal. The guard lacks a raw Maps row count. Do not invent that count
+or use a later shell to fill in the missing evidence.
 
 **Protect one Start.** Operations claims the writer and installation
 before admission. Hold both through verified installation, setup, the
@@ -1402,8 +1404,9 @@ can return A's original record. Missing, expired or mismatched evidence leaves
 A unknown. Reconcile by reading, never by resending. The tested service and
 hook do not enable the production button.
 
-**Desktop interaction (target).** After reload, show A beside the edited
-draft B without replacing B or adopting another tab's latest request.
+**Desktop interaction in isolation.** [The draft panel](../../../plugins/web/app/mapgen-studio/src/app/DraftGameConsole.tsx)
+keeps two submissions across reload alongside the current edit. Compare
+their normalized launch inputs, not edit counters or the loaded world.
 One click can deliver the same POST more than once if the connection
 closes before headers arrive. A `beforeWrite` conflict or outage describes
 one delivery. It cannot rule out another copy of B. Keep B available for
@@ -1412,12 +1415,22 @@ admissions, installations and host calls by request ID, not HTTP requests.
 Conversely, after A settles without identifying the current world,
 the author can explicitly try B. Neither action retries A.
 
+**Withdraw a missing request.** Only after a lookup misses on the original
+daemon can Studio ask to cancel with `condition: "only-if-unadmitted"`.
+Operations records the exact cancellation before accepting any delayed
+delivery or returns the existing attempt without cancelling it. Read the
+same receipt after a lost response, even after it leaves recent activity.
+An empty history or a new daemon cannot close a missing request.
+
 **Report only confirmed effects.** Allow cancellation only before
 Operations enters native dispatch for that exact attempt. Cancellation
 does not undo installation. A native refusal requires proof of zero native
 writes. Partial setup or a lost native reply leaves the outcome uncertain.
-Only a recorded `sent` supports “Start sent. Current map unconfirmed.”
-A progress phase or an empty active list cannot establish dispatch.
+Report setup writes separately from the host result. A true return means
+the game acknowledged Start, not that the map loaded. A lost host reply
+means the game may have started. A progress phase or an empty active list
+cannot establish dispatch. Neither status recovery nor a later explicit
+game requires attributing the previous world.
 
 Keep the offline comparison separate. A complete archived packet is an
 input to Standard's parity analysis, not a service receipt. The renderer's

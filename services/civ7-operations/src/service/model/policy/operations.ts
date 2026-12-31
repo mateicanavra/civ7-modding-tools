@@ -6,6 +6,7 @@ import type {
   Diagnostics,
   InstallationCheck,
   InstallationObservation,
+  RunCancellation,
   RunInput,
   RunReceipt,
   SaveInput,
@@ -15,7 +16,7 @@ import type {
 import type { Snapshot } from "../entities/index.js";
 import type { MapRealization, OperationsAdapters } from "../ports/index.js";
 import { type Admission, Ownership } from "./ownership.js";
-import { executeRun, type Run } from "./run.js";
+import { executeRun, type Run, supportedLaunch } from "./run.js";
 import { executeSave, type Save } from "./save.js";
 
 // Freeze the exact write conditions before the first await. Start and recovery
@@ -93,7 +94,7 @@ export class Operations {
     return initial.receipt;
   }
   async startRun(actor: string, input: RunInput): Promise<RunReceipt | Admission> {
-    if (!this.host.observation) return "dependency-unavailable";
+    const observation = this.host.observation;
     const { requestId } = input;
     const origin = { ...input.origin };
     const launch = snapshotRun(input);
@@ -106,18 +107,27 @@ export class Operations {
       receipt: {
         requestId,
         diagnosticsId,
+        setupWrites: "none",
+        host: "withheld",
         status: "running",
         phase: "admitting-config",
         recoveryActions: [],
       },
     };
-    const writer = await this.owner.reserve(initial, origin);
+    const refusal = !observation
+      ? "dependency-unavailable"
+      : !supportedLaunch(launch)
+        ? "request-validation"
+        : undefined;
+    const writer = await this.owner.reserve(initial, origin, refusal);
     if (typeof writer === "string") return writer;
-    if ("kind" in writer) return writer.kind === initial.kind ? writer.receipt : "ownership";
-    void executeRun(this.owner, writer, initial, launch, this.host.observation).then((result) =>
+    if ("kind" in writer)
+      return writer.kind === initial.kind ? this.owner.runReceipt(writer) : "ownership";
+    if (!observation) throw new Error("Run admitted without a shell adapter.");
+    void executeRun(this.owner, writer, initial, launch, observation).then((result) =>
       this.owner.finish(writer, result)
     );
-    return initial.receipt;
+    return this.owner.runReceipt(initial);
   }
   async checkInstallation({
     configId,
@@ -150,18 +160,44 @@ export class Operations {
     if (record === "expired") return record;
     return record?.kind === "save-deploy" ? record.receipt : undefined;
   }
-  async runStatus(actor: string, input: RunInput, cancel = false) {
+  async runStatus(
+    actor: string,
+    input: RunInput,
+    intent?: "cancel" | RunCancellation["condition"]
+  ) {
     const launch = snapshotRun(input);
     if (!launch) return undefined;
-    const record = await this.owner.lookup(
-      { kind: "run-in-game", requestId: input.requestId },
-      actor,
-      { origin: { ...input.origin }, fingerprint: canonicalValueDigest(launch) }
-    );
+    const { requestId } = input;
+    const origin = { ...input.origin };
+    const metadata = this.metadata(actor, launch);
+    if (intent === "only-if-unadmitted") {
+      await this.owner.withdraw(
+        {
+          ...metadata,
+          kind: "run-in-game",
+          sections: {},
+          receipt: {
+            requestId,
+            diagnosticsId: crypto.randomUUID(),
+            status: "cancelled",
+            phase: "cancelled",
+            settled: true,
+            setupWrites: "none",
+            host: "withheld",
+            safeFailureCategory: "operation-cancelled",
+            recoveryActions: [],
+          },
+        },
+        origin
+      );
+    }
+    const record = await this.owner.lookup({ kind: "run-in-game", requestId }, actor, {
+      origin,
+      fingerprint: metadata.fingerprint,
+    });
     if (record === "expired") return record;
     if (record?.kind !== "run-in-game") return undefined;
-    if (cancel) this.owner.cancel(record);
-    return record.receipt;
+    return this.owner.runReceipt(record, intent === "cancel");
   }
   async current(actor: string): Promise<Current> {
     const snapshots = await this.owner.list(actor);
