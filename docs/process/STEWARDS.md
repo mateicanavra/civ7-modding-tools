@@ -14,6 +14,7 @@ reporting lines, teams to provision or steps in a review.
 - [Platform](../../.codex/agents/civ7-platform-steward.toml) makes the supported way to compose, build and verify a capability work across the workspace. When a decision spans domains, trace one caller through a failure with the owners. Ask who can authorize the next effect and what evidence survives the loss of a dependency. The director uses that example to choose what to prove next.
 - [Testing Design](../../.codex/agents/civ7-testing-design-steward.toml) asks whether a plausible wrong result could still pass. Ask which cheaper test would catch it and what still needs the game.
 - [Delivery](../../.codex/agents/civ7-delivery-steward.toml) follows the selected artifact to its destination. Ask which copy was activated and whether the previous one can be restored.
+- [Skills](../../.codex/agents/civ7-skills-steward.toml) helps an agent find the right first action across [local skills](../../.agents/skills/README.md). Ask when a request falls between guides or an example no longer works. This peer repairs the guidance with the owners and tests the route with real requests. Domain stewards still decide product behavior.
 
 ### Game and player
 
