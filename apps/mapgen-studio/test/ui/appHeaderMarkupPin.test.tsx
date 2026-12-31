@@ -28,6 +28,9 @@ import type { Civ7StudioSetupConfig } from "@/features/civ7Setup/setupConfig";
 // `app-header-setup-panel` to `React.useId()`, which the React-lint domain's
 // `useUniqueElementIds` requires.
 //
+// Advance 3 (CIV-96) adds the labelled Game seed input in the two open
+// scenes and gives the two story frames room for the expanded setup panel.
+//
 // Generated ids are NORMALIZED out of both capture and fixture (see
 // `normalizeGeneratedIds`): a `useId()` value is a React implementation detail
 // whose text depends on hook ordering and render entry point, so pinning it
@@ -190,7 +193,7 @@ function Bar({ children }: { children: ReactNode }) {
   return (
     <div
       className="relative bg-background"
-      style={{ width: 920, height: 72, borderRadius: 8, overflow: "hidden" }}
+      style={{ width: 920, height: 260, borderRadius: 8, overflow: "hidden" }}
     >
       {children}
     </div>
@@ -222,6 +225,8 @@ function header(scene: Scene): ReactElement {
       onCivilizationChange={noop}
       onDifficultyChange={noop}
       onGameSpeedChange={noop}
+      gameSeed="123"
+      onGameSeedChange={noop}
       gameConsole={scene.gameConsole}
     />
   );

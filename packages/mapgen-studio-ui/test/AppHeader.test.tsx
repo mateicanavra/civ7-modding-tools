@@ -1,3 +1,4 @@
+import { fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AppHeader, type AppHeaderProps } from "../src/components/composites/AppHeader.js";
@@ -11,8 +12,8 @@ import { TooltipProvider } from "../src/components/ui/tooltip.js";
 // Args are the E4a `AppHeaderSetupState` view-model (structure-rewire §5) —
 // the app container derives it; here it is a plain structural fixture.
 
-function renderHeader(overrides: Partial<AppHeaderProps> = {}) {
-  return renderToStaticMarkup(
+function header(overrides: Partial<AppHeaderProps> = {}) {
+  return (
     <TooltipProvider>
       <AppHeader
         themePreference="dark"
@@ -41,11 +42,35 @@ function renderHeader(overrides: Partial<AppHeaderProps> = {}) {
         onCivilizationChange={vi.fn()}
         onDifficultyChange={vi.fn()}
         onGameSpeedChange={vi.fn()}
+        gameSeed="123"
+        onGameSeedChange={vi.fn()}
         {...overrides}
       />
     </TooltipProvider>
   );
 }
+
+function renderHeader(overrides: Partial<AppHeaderProps>) {
+  return renderToStaticMarkup(header(overrides));
+}
+
+it("keeps signed text and its correction available across the setup disclosure", () => {
+  const onGameSeedChange = vi.fn();
+  const view = render(header({ onGameSeedChange }));
+  const gear = screen.getByRole("button", { name: "Game setup" });
+  fireEvent.click(gear);
+  const input = screen.getByRole("textbox", { name: "Game seed" });
+  fireEvent.change(input, { target: { value: "-" } });
+  expect(onGameSeedChange).toHaveBeenCalledWith("-");
+  view.rerender(header({ gameSeed: "-", gameSeedError: "Enter a whole number." }));
+  expect(input.getAttribute("aria-invalid")).toBe("true");
+  expect(input.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
+  fireEvent.click(gear);
+  expect(screen.getByRole("alert").textContent).toContain("Game setup");
+  fireEvent.click(gear);
+  expect(screen.getByRole("textbox", { name: "Game seed" }).getAttribute("value")).toBe("-");
+  view.unmount();
+});
 
 describe("AppHeader saved-config precedence display", () => {
   it("claims the saved config cleanly when the setup state matches the file", () => {

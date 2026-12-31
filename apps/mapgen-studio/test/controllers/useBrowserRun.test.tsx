@@ -33,6 +33,7 @@ function resetStores() {
     worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
     seed: "123",
     gameSeed: "789",
+    invalidGameSeed: null,
     setupConfig: {
       gameOptions: {},
       mapOptions: {},
@@ -343,6 +344,58 @@ describe("useBrowserRun revision state", () => {
       "Finish the current Studio operation before rerolling.",
       { variant: "info" }
     );
+  });
+
+  it.each(["", "-", "2.5", "-2147483649", "2147483648"])(
+    "pauses every preview while editing %j and persists unrelated edits",
+    (text) => {
+      vi.useFakeTimers();
+      const { result, runnerActions } = setup();
+      const { triggerRun, reroll } = result.current;
+      const { editGameSeed, setSeed, setCanonicalConfig } = useAuthoringStore.getState();
+      act(triggerRun);
+      runnerActions.start.mockClear();
+      act(() => result.current.setAutoRunEnabled(true));
+      act(() => {
+        editGameSeed(text);
+        setSeed("-456");
+        setCanonicalConfig({ ...canonicalConfig, name: "Unsaved changes" });
+        triggerRun();
+        reroll();
+      });
+      act(() => vi.advanceTimersByTime(500));
+      expect(result.current.isDirty).toBe(true);
+      expect(runnerActions.start).not.toHaveBeenCalled();
+      expect(useAuthoringStore.getState()).toMatchObject({ invalidGameSeed: text, seed: "-456" });
+      const persisted = JSON.parse(
+        jsdom.window.localStorage.getItem(STUDIO_AUTHORING_STATE_KEY) ?? "null"
+      );
+      expect(persisted).toMatchObject({
+        seed: "-456",
+        gameSeed: "789",
+        canonicalConfig: { name: "Unsaved changes" },
+      });
+      expect(persisted).not.toHaveProperty("invalidGameSeed");
+      act(() => editGameSeed("-2147483648"));
+      act(() => vi.advanceTimersByTime(300));
+      expect(runnerActions.start).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ gameSeed: -2147483648, mapSeed: -456 })
+      );
+      expect(result.current.isDirty).toBe(false);
+    }
+  );
+
+  it("keeps the edited game seed through a map reroll and clears incomplete text on setup replacement", () => {
+    const { result, runnerActions } = setup();
+    const { editGameSeed, setGameSeed } = useAuthoringStore.getState();
+    act(() => editGameSeed("2147483647"));
+    act(() => result.current.reroll());
+    expect(runnerActions.start).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ mapSeed: 456, gameSeed: 2147483647 })
+    );
+    act(() => editGameSeed("-"));
+    act(() => setGameSeed("123"));
+    expect(useAuthoringStore.getState()).toMatchObject({ gameSeed: "123", invalidGameSeed: null });
   });
 
   it("refuses invalid game-seed updates without changing value or revision", () => {

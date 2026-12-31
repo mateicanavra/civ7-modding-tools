@@ -4,6 +4,16 @@ The Habitat app selects the [Studio web plugin](../../plugins/web/app/mapgen-stu
 and mounts its editor through Vite. The plugin owns React state, the Local API
 client and a dedicated offline preview worker. See [the design guide](../../plugins/web/app/mapgen-studio/src/design/system.md).
 
+## Choose the two seeds
+
+In **World**, **Seed** controls the map. Open **Game setup** with the gear
+and edit **Game seed** independently. Both accept whole numbers from
+`-2147483648` to `2147483647`. Re-roll changes only the map seed.
+
+While the game seed is incomplete or out of range, Studio pauses preview
+and re-roll. Correct the value to continue. Reload restores the last valid
+game seed along with your other saved local edits.
+
 ## Compare a preview with a diagnostic dump
 
 **File → Export…** downloads the current map config. Setup stays in Studio.
@@ -12,8 +22,8 @@ status. Copy the map ID, both seeds, map size ID and player IDs in order.
 History copies just the map seed.
 
 For example, start with a fresh **Studio Current** draft, Standard size and
-six players. Set **Seed** to `-456`, run, and check that the game seed reads
-`123`. Export without editing. From the download directory, run the linked CLI
+six players. Set **Seed** to `-456` and **Game seed** to `123`. Run and
+check both values, then export without editing. From the download directory, run the linked CLI
 with the values shown for that preview.
 
 ```sh

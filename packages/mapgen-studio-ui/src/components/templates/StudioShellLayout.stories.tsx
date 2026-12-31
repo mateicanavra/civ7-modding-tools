@@ -274,6 +274,8 @@ export const FullShell: Story = {
             onCivilizationChange={noop}
             onDifficultyChange={noop}
             onGameSpeedChange={noop}
+            gameSeed="123"
+            onGameSeedChange={noop}
             gameConsole={<GameConsole {...gameConsoleProps} />}
           />
         }

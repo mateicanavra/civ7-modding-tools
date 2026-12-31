@@ -313,6 +313,60 @@ async function checkPipeline(page: Page) {
   console.log("Studio: Pipeline loaded once and kept the draft, map canvas and expanded selection");
 }
 
+async function checkGameSeed(page: Page) {
+  await page.setViewportSize(800, 600);
+  const setup = page.getByRole("button", { name: "Game setup", exact: true });
+  const game = page.getByRole("textbox", { name: "GAME SEED", exact: true });
+  const map = page.locator('input[aria-label^="Generation seed"]');
+  await setup.click();
+  assert.equal(await game.inputValue(), "123");
+  await map.fill("-456");
+  await game.fill("-");
+  assert(await page.waitForSelector('input[aria-invalid="true"]', { timeout: 5000 }));
+  for (const name of ["Run current map generation", "Re-roll: New seed and run"]) {
+    assert.equal(await page.locator(`button[aria-label="${name}"]:disabled`).count(), 1);
+  }
+  assert(
+    await page.evaluate(() => {
+      const field = document.querySelector('header input[aria-invalid="true"]');
+      const dock = document.querySelector("footer > div");
+      return [field, dock].every((element) => {
+        if (!element) return false;
+        const box = element.getBoundingClientRect();
+        return (
+          box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
+        );
+      });
+    }),
+    "Game seed or World controls clipped after editing at 800px"
+  );
+  await game.fill("789");
+  assert.equal(await map.inputValue(), "-456");
+  await page.reload();
+  assert(await page.waitForSelector('button[aria-label="Game setup"]', { timeout: 15000 }));
+  await setup.click();
+  assert.equal(await game.inputValue(), "789");
+  assert.equal(await map.inputValue(), "-456");
+  await page.getByRole("button", { name: "Run current map generation", exact: true }).click();
+  assert(
+    await page.waitForSelector('button[aria-label="Preview inputs and limits"]', { timeout: 90000 })
+  );
+  await page.getByRole("button", { name: "Preview inputs and limits", exact: true }).click();
+  const values = '[role="dialog"][aria-label="Preview inputs and limits"] dd';
+  assert(await page.waitForSelector(values, { timeout: 5000 }));
+  assert.deepEqual(
+    await page.evaluate(
+      (selector) => Array.from(document.querySelectorAll(selector), (dd) => dd.textContent),
+      values
+    ),
+    ["studio-current", "-456", "789", "MAPSIZE_STANDARD", "0,1,2,3,4,5"]
+  );
+  await page.keyPress("Escape");
+  console.log(
+    "Studio: edited the game seed independently and previewed the restored setup at 800px"
+  );
+}
+
 async function checkUnavailableProxy(page: Page) {
   await inspect(
     "dist",
@@ -480,6 +534,7 @@ async function checkStudio(page: Page) {
     );
     await page.keyPress("Escape");
     await checkRiverDensity(page);
+    await checkGameSeed(page);
     console.log(
       `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`
     );
