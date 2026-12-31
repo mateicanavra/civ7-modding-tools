@@ -954,18 +954,24 @@ needs the release build.
 
 ### Run in Game delivery
 
-**Isolated Desktop trial.** Preview an unsaved draft, try it
-from an editable shell and return to Studio to revise it. Save is a separate
-choice. Only the [Desktop test](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
+**Activate once, deliver each draft separately.** The ordinary catalog
+contains named maps. Preview and Save need no draft companion. For the
+private workflow, [install and enable the optional Studio map](../../system/mods/swooper-maps/architecture.md#install-the-optional-studio-map)
+and enable the Controller. First discovery may require reopening Civ.
+Once the shell recognizes the map, a new draft replaces its content at
+the same script path. Recheck eligibility on every Start.
+
+The [Desktop test](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
 pairs the [draft controls](../../../apps/mapgen-studio/test/acceptance/DraftEditor.tsx)
 with [daemon startup](../../../apps/civ7-daemon/test/runtime/run-session.ts)
-that supplies `createStudioStart`. The ordinary editor has no draft Start
-action and the ordinary daemon refuses Run before writing.
+that supplies `createStudioStart`. The [private game trial](native-execution.md#two-drafts-in-one-civ-process)
+selected those controls and adapter separately. The ordinary editor has
+no draft Start action and the ordinary daemon refuses Run before writing.
 
 The [daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) authenticates
 the same Local API and routes requests through Operations. Play, game
 observation and trial Start share one managed Controller. Its socket opens
-on demand. In the trial the local socket provider reaches a loopback peer
+on demand. In the desktop test the local socket provider reaches a loopback peer
 running the compiled shell with synthetic game APIs. All writes stay in
 temporary roots. This checks dispatch and recovery without proving a live load.
 The [River Trial start](workspace-qualification.md#same-map-different-starts)
@@ -1014,9 +1020,10 @@ Withdrawing a missing request is conditional. The original daemon can
 record a cancellation before A arrives, but that action cannot cancel a
 game it already admitted. A lost withdrawal reply needs a status check.
 
-**Next game.** Once A has settled, a fresh, explicit request can install
-the latest revision at the same path. Check the new setup and both seeds
-again. The world that loaded for A may remain unknown. Only
+**Next game.** Inspect the turn and revise the draft. Return to Civ's main
+menu. Once A has settled, choose Start in Studio for B with a fresh
+request. Check the current shell, editable setup and both seeds again.
+The world that loaded for A may remain unknown. Only
 [evidence linking an accepted Start to generation
 and first load](native-execution.md#which-launch-produced-this-map)
 verifies completion for that load. After a disconnect or document change,

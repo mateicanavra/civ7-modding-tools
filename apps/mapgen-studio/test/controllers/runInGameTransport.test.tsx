@@ -243,6 +243,84 @@ it("checks a lost Start during play and submits the edited draft only on a new c
   expect(request).toHaveBeenCalledTimes(3);
 });
 
+it("separates an active turn from a settled missing Host reply and restores recovery on loss", async () => {
+  const input = editor();
+  const view = render(review(input));
+  const start = "Start a new game with this draft";
+  request.mockRejectedValueOnce(new Error("lost"));
+  fireEvent.click(screen.getByRole("button", { name: start }));
+  await screen.findByText(/Run in Game status unknown/);
+  const a = await sent(0, "start");
+  const receipt = {
+    ...uncertainRun(a.requestId),
+    safeFailureCategory: "runtime-control",
+    host: "unknown",
+    setupWrites: "observed",
+    settled: true,
+  } as const;
+  const game = { status: "ok", turn: 1 } as const;
+  const check = () => screen.getByText("Check original attempt");
+  const chip = () => screen.getByRole("button", { name: /expand game status/ });
+  const draft = () => screen.getByLabelText("Current draft");
+  // Shared Current is not the result of checking our saved request.
+  view.rerender(review(input, receipt, game));
+  expect(check().closest("details")).toBeNull();
+  expect(screen.queryByText(start)).toBeNull();
+  for (const partial of [
+    { settled: false },
+    { host: undefined },
+    { safeFailureCategory: "cleanup" },
+  ]) {
+    request.mockResolvedValueOnce(Response.json({ json: { ...receipt, ...partial } }));
+    await act(async () => fireEvent.click(check()));
+    expect(check().closest("details")).toBeNull();
+  }
+  request.mockResolvedValueOnce(Response.json({ json: receipt }));
+  await act(async () => fireEvent.click(check()));
+  expect(check().closest("details")?.open).toBe(false);
+  expect(chip().getAttribute("aria-label")).not.toMatch(/may have started|uncertain/i);
+  expect(screen.getByText("Map unverified")).toBeTruthy();
+  expect(draft().textContent).toContain("main menu");
+  expect(screen.queryByText(start)).toBeNull();
+
+  const edited = { ...input, gameSeed: "789", authoringRevision: 3 };
+  view.rerender(review(edited, receipt, game));
+  expect(draft().textContent).toContain("Draft changed");
+  expect(
+    screen
+      .getByText(/The game may have started\./, { selector: "p[role=status]" })
+      .closest("details")
+  ).toBeTruthy();
+  view.rerender(review(edited, { ...receipt, diagnosticsId: "different" }, game));
+  expect(chip().getAttribute("aria-label")).toContain("Run outcome uncertain");
+  view.rerender(review(edited, { ...receipt, requestId: "other" }, game));
+  expect(chip().getAttribute("aria-label")).toContain("Run outcome uncertain");
+  expect(screen.getByText("Other request")).toBeTruthy();
+
+  for (const state of [
+    { status: "idle", turn: 1 },
+    { status: "error", turn: 1 },
+    { status: "ok" },
+  ] as const) {
+    view.rerender(review(edited, receipt, state));
+    expect(check().closest("details")).toBeNull();
+    expect(chip().getAttribute("aria-label")).toContain("The game may have started.");
+    expect(draft().textContent).toContain("Game seed 789");
+    expect(draft().textContent).toContain("Check Civ before starting a new game.");
+    expect(draft().textContent).not.toContain("main menu");
+  }
+  view.rerender(review(edited, receipt, game));
+  fireEvent.click(screen.getByText("History and diagnostics"));
+  const release = holdReply();
+  fireEvent.click(check());
+  expect(screen.getByText("Waiting for a response…").closest("details")).toBeNull();
+  await act(async () => release(new Response(null, { status: 503 })));
+  expect(check().closest("details")).toBeNull();
+  expect(await sent(5, "status")).toEqual(a);
+  expect(request).toHaveBeenCalledTimes(6);
+  expect(readRunSession()).toEqual(a);
+});
+
 it("keeps a different shared request separate from the checked draft attempt", async () => {
   const props = editor();
   const other = { ...uncertainRun("other"), host: "returned-true", settled: true } as const;
@@ -393,7 +471,7 @@ it("moves only the recovered refusal to History and starts the new draft on an e
   fireEvent.click(history);
   menu.rerender(review(current, null, { status: "ok", turn: 41 }));
   expect(screen.queryByText(withheldSummary)).toBeNull();
-  expect(screen.getByText(/return to single-player setup/)).toBeTruthy();
+  expect(screen.getByText(/return to Civ’s main menu/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: start })).toBeNull();
   menu.rerender(review(current, null, { status: "error", turn: 41 }));
   expect(screen.getByText(withheldSummary)).toBeTruthy();

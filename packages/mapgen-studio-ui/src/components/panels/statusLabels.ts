@@ -33,6 +33,7 @@ export type RunDisplay = Readonly<{
   requestId: string;
   diagnosticsId?: string;
   hostMessage?: string;
+  settledHostUnknown?: boolean;
   safeFailureCategory?: string;
   canRetry: boolean;
 }>;

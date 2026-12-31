@@ -13,7 +13,7 @@ show the intended ownership, not proof that all four boundaries work.
 
 ## Which launch produced this map?
 
-**Run remains disabled.** The [target workflow](habitat-architecture.md#run-in-game-delivery)
+**Production Run remains disabled.** The [target workflow](habitat-architecture.md#run-in-game-delivery)
 separates asking the shell to start once from proving which world loaded.
 To verify completion, connect the accepted Start, its generation and its
 first live load. A Controller boot identifies a document and a Tuner
@@ -47,11 +47,10 @@ not a way to identify the current world. No use of `Game.getHash()` as
 a launch identifier is established.
 
 Ordinary [daemon startup](../../../apps/civ7-daemon/server.ts) supplies
-no Start adapter. Operations refuses Run before writing. Only the
-[isolated desktop trial](habitat-architecture.md#run-in-game-delivery)
-supplies `createStudioStart` and a simulated game. A host reply describes
-that call, not the map on screen. Once the attempt settles, a new game
-can use a newer revision at the same path.
+no Start adapter. Operations refuses Run before writing. The
+[desktop test](habitat-architecture.md#run-in-game-delivery) exercises
+`createStudioStart` with a simulated game. The [private trial](#two-drafts-in-one-civ-process)
+used the same adapter against Civ.
 
 **What a fresh scripting log proves.** On the migration candidate,
 `apps/civ7-daemon/src/runtime/adapters/maps/fresh-log-files.ts`
@@ -140,6 +139,38 @@ Rediscover the game after the shell changes and keep the target stable
 during readback. If an accepted dispatch loses its response, report an
 uncertain outcome and do not resend it. A newer log line alone cannot
 resolve that uncertainty.
+
+### Two drafts in one Civ process
+
+In CIV-119 at `574410f9a` on Civ VII 1.5.1 (1334128, Metal), the shell
+already recognized one eligible `{mod-swooper-studio-run}/maps/studio-run.js`
+row. The author returned to Civ's main menu and explicitly started B
+from Studio without restarting Civ. Both games used Standard with six
+players. The game menu confirmed both seed pairs. Studio observed turn 1
+in each game.
+
+| Draft | Mantle plates | Preview sites | Map seed | Game seed |
+| --- | ---: | ---: | ---: | ---: |
+| A | 8 | 16 | 417301 | 613021 |
+| B | 9 | 18 | 417302 | 613022 |
+
+For each request, the submitted draft, manifest and captured script
+matched the ordered generation and completion records in its fresh log
+window. Each recorded plan matched the independently compiled Standard plan.
+Substituting the other mesh at the same setup changed the plan fingerprint.
+For both drafts the offline comparison rejected missing evidence, the
+other log, the other script and the other operation. Restoring each
+matching set reproduced the original comparison. This check uses
+captured inputs, not a wait or a log reader in the editor.
+
+Both receipts had already settled with setup writes observed and the
+host return unknown. Each `shell.hostStart` issued a ticket and its single
+`take` was classified `invalid`. The independent comparison identifies
+the draft used for each generation. It leaves both receipts uncertain
+and supplies no durable identity for the active world. The trial did
+not exercise Civ's **Restart** button or first discovery of a new row.
+The [earlier browser trial](https://github.com/mateicanavra/civ7-modding-tools/blob/e2974becff85a50a3c767134e7920456b03f5613/docs/projects/civ7-direct-control/workstream/studio-run-in-game-robustness/proof-ledger.md#L47-L94)
+used the former catalog path `{swooper-maps}/maps/studio-current.js`.
 
 ### Which draft did this world use?
 

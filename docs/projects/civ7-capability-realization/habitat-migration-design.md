@@ -1272,8 +1272,9 @@ and module collection shapes in the actual game before relying on them.
 requires a matching installed catalog and an absent destination.
 `build:studio-map` stages the four files. `deploy:studio-map` installs
 Earthlike with the game's seed, without inventing a Run receipt.
-The author enables the mods. Later attempts replace the script at the
-same registration. Discovery in a real shell still needs a live trial.
+The author enables the mods. [Both private Starts](native-execution.md#two-drafts-in-one-civ-process)
+used the existing registration, replacing only the draft script between
+games. Neither tested adding a new registration to an open shell.
 This is an optional way to make a script selectable before the first
 Start, not a requirement to install a default Studio map. Preview and
 Save never install it. A first-use path that stages the actual draft
@@ -1441,8 +1442,14 @@ admissions, deployment attempts, promotions and host calls by request ID.
 **Distinguish admission from the outcome.** A normal Start response can
 arrive while Operations still owns the writer. Its initial `none` and
 `withheld` describe the point of admission. Show **In progress** and offer
-**Check** for that attempt. Keep warnings about possible setup changes or
-an unknown host result. Never turn a running snapshot into a refusal.
+**Check** for that attempt. Never turn a running snapshot into a refusal.
+
+**A turn answers a different question.** If this tab has a settled
+`runtime-control` receipt with `host: unknown` and a current turn,
+show the turn and **Map unverified**. Keep the receipt and read-only
+check in **History and diagnostics**. Restore the warning when the
+observation goes stale. A missing browser response still needs the
+original request checked. An unrelated caller's activity cannot settle it.
 
 For a settled `runtime-control` failure with `setupWrites: none` and
 `host: withheld`, show **Last Start withheld. No setup commands ran.**
@@ -1736,11 +1743,11 @@ console.log([...studio].sort().join("\n"));
    reproducible when the SDK or a consumer changes. Check the outputs each
    host actually loads. Neither a graph comparison nor local CI proves a
    hosted run.
-2. **Controller:** both realms answered in the [installed catalog trial](workspace-qualification.md#river-trial-in-the-installed-game).
-   The newer [shell selection read](workspace-qualification.md#selection-and-studio-at-e7658ac54)
-   ran on fixtures. At the next authorized trial verify that the real
-   shell selected exactly one row for the temporary script, not the catalog
-   script. Do not repeat a start just to verify this read.
+2. **Live Control.** The [two private Starts](native-execution.md#two-drafts-in-one-civ-process)
+   reused the registered temporary row. Neither trace recorded the reason
+   for the invalid read. On a future failure, inspect the
+   [bounded rejection category](../../system/cli/OPERATIONS.md#trace-a-local-api-read)
+   on the failing `tuner.take`. Do not repeat Start to recover a reply.
 3. **Operations:** keep Run disabled. Require [the link to the first live load](native-execution.md#which-launch-produced-this-map)
    for verified completion. A generation log can identify the draft used in
    that execution. It cannot identify the current game. Keep preview and

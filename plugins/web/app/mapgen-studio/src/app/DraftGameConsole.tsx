@@ -1,5 +1,9 @@
 import { GameConsole, type GameConsoleProps } from "@civ7/mapgen-studio-ui";
-import { describeRunHost, type RunInGameOperationStatus } from "../features/runInGame/status";
+import {
+  describeRunHost,
+  type RunInGameOperationStatus,
+  settledHostUnknown,
+} from "../features/runInGame/status";
 import { type RunLaunchArgs, useRunInGameLaunch } from "./hooks/useRunInGameLaunch";
 import type { StudioGameBarProps } from "./StudioShell";
 
@@ -67,6 +71,7 @@ function describeAttempt(receipt: RunInGameOperationStatus) {
 
 function attemptReview(receipt?: RunInGameOperationStatus) {
   if (!receipt || receipt.status === "running" || receipt.settled !== true) return "pending";
+  if (settledHostUnknown(receipt)) return "host-unknown";
   if (receipt.status === "uncertain" && receipt.host === "returned-true") return "acknowledged";
   if (
     receipt.status === "failed" &&
@@ -101,7 +106,9 @@ export function DraftGameConsole({ draft, ...activity }: StudioGameBarProps) {
     attempts.push({
       requestId: attempt.requestId,
       original,
-      review: attemptReview(receipt),
+      diagnosticsId: receipt?.diagnosticsId,
+      review:
+        pending === attempt.requestId || unavailable || error ? "pending" : attemptReview(receipt),
       inputs: describeInputs(attempt),
       comparison: entry === latest ? run.latestRelation : run.previousRelation,
       message:

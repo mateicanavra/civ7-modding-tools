@@ -19,11 +19,11 @@ to different maps.
   built callers, installed files and independent expectations. The private
   director handoff **Civ-7-Migration-Restart.md** indexes the receipts.
 
-**Run in Game and setup sync are unavailable.** The [installed Controller
-read](workspace-qualification.md#river-trial-in-the-installed-game) passed.
-[Restart and reload](workspace-qualification.md#same-map-different-starts)
-reused identifiers. Selection and generation still cannot prove
-[which launch produced the current world](native-execution.md#which-launch-produced-this-map).
+**Run in Game and setup sync remain unavailable in production.** In a
+[private trial](native-execution.md#two-drafts-in-one-civ-process), two
+Studio drafts reached turn one in a single Civ process. The second used
+the revised script at the same registered path. Neither a current turn nor
+a generation record proves [which launch produced the current world](native-execution.md#which-launch-produced-this-map).
 Operations owns that verdict. Gameplay-only decisions do not gate the map
 pipeline. Neither hosting nor a live trial follows from a code merge.
 

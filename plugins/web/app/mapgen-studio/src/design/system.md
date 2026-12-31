@@ -344,12 +344,17 @@ the trailing-disclosure placement; keeps the icon-only contract + zoning):
   warning dot even when live observations resume. Show the receipt’s own
   Start response when available. An acknowledgement cannot identify the
   loaded map. Keep a lost response distinct from an uncertain receipt.
-  Lead with the turn. In the isolated draft editor, a current turn replaces
-  draft seeds and the new game button with a direction back to single-player
-  setup in Civ. A lost or idle view cannot establish setup readiness.
-  Keep recovery visible for pending attempts, possible setup changes and
-  unknown host outcomes. After acknowledgement, show whether the draft
-  changed. For a settled runtime control failure with no setup commands
+  In the isolated draft editor, lead with the current turn and **Map
+  unverified**. Replace the new game button and draft seeds with guidance
+  to keep editing, preview with **Run** and return to Civ’s main menu before
+  starting a new game.
+- Only a current turn and this tab’s settled runtime control receipt with
+  an unknown Host reply move that uncertainty into **History and diagnostics**.
+  Suppress the matching chip warning only for the same request and diagnostics
+  ID. Keep other activity, cleanup failures and pending or failed checks
+  visible. Restore the uncertainty if the turn disappears. A lost or idle
+  view cannot establish setup readiness. After acknowledgement, show whether
+  the draft changed. For a settled runtime control failure with no setup commands
   and Start withheld, show **Last Start withheld. No setup commands ran.**
   A current turn takes precedence over that line. In both cases, keep
   the full reply and read-only check in **History and diagnostics** with

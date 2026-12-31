@@ -7,11 +7,11 @@ is lost, [recover that request](habitat-migration-design.md#lost-save-reply)
 without resubmitting. [Check installation](#6w-check-a-saved-installation)
 separately to compare the saved catalog with disk.
 
-Keep Launch, Run in Game and setup sync unavailable. Do not start the
+Keep production Launch, Run in Game and setup sync unavailable. Do not start the
 game, change a player's profile, publish a release or alter hosted checks.
-The [live Controller read](workspace-qualification.md#river-trial-in-the-installed-game)
-passed and the director restored the original profile. [Shell selection](workspace-qualification.md#selection-and-studio-at-e7658ac54)
-passed on fixtures. Neither identifies [which start loaded a particular map](native-execution.md#which-launch-produced-this-map).
+The [catalog read](workspace-qualification.md#river-trial-in-the-installed-game)
+and [two private Starts](native-execution.md#two-drafts-in-one-civ-process)
+establish different facts. Neither identifies the world currently on screen.
 
 ## Integration order
 
@@ -41,18 +41,15 @@ as review evidence.
 | Which caller can use autoplay? | [Play gives Operations the autoplay methods](habitat-migration-design.md#service-and-caller-contracts) and the CLI a separate read client. Operations authorizes each request and owns the shared writer. The [Start fixture](#6r-limit-managed-play-callers) distinguishes shutdown from a lost response. |
 | Did faster checks drop coverage? | [MapGen checks](workspace-qualification.md#mapgen-source-checks) still require matching subjects and finding ranges. [#2412](https://github.com/mateicanavra/civ7-modding-tools/pull/2412) checked both test import families against 434 files and retained all 87 fixture ranges. One matcher's timing cannot predict total CI time. |
 
-**Next author need.** Try an unsaved change from an open game shell,
-play if it starts, inspect the result and return to Studio to revise it.
-The [earlier browser trial](https://github.com/mateicanavra/civ7-modding-tools/blob/e2974becff85a50a3c767134e7920456b03f5613/docs/projects/civ7-direct-control/workstream/studio-run-in-game-robustness/proof-ledger.md#L47-L94)
-reached turn one and resumed the same request after browser reload using
-`{swooper-maps}/maps/studio-current.js`. Neither that trial nor the
-[River Trial catalog start](workspace-qualification.md#river-trial-in-the-installed-game)
-qualifies today's temporary slot. Replay the [isolated workflow](habitat-architecture.md#run-in-game-delivery)
-with `nx run mapgen-studio:test:run`. It uses a disposable installation,
-the ordinary authenticated daemon and a desktop test editor. Only the
-test supplies the Start adapter. It uses the same managed Controller
-as Play and live observation, with a simulated game on loopback.
-Keep Run and setup sync disabled in production.
+**Try, inspect and revise.** In the [private trial](native-execution.md#two-drafts-in-one-civ-process),
+the author returned to Civ's main menu and chose Start in Studio for
+the revised draft. One registered companion served both drafts in the
+same Civ process. Ordinary Save & Deploy installs a named catalog map.
+A temporary Start leaves that catalog alone.
+
+Replay the [isolated workflow](habitat-architecture.md#run-in-game-delivery)
+with `nx run mapgen-studio:test:run`. The desktop test supplies the Start
+adapter, disposable installation and simulated peer on loopback.
 
 | Integrated outcome | Owners | What the offline check covers |
 | --- | --- | --- |
@@ -69,12 +66,18 @@ reached the simulated host once. Dropping that reply by closing the socket
 withheld the second Start before any setup write. Reload and History
 replayed neither request. This checks the loopback path, not a live load.
 
-**Next live question, only with separate authorization.** Can an author
-enable the companion and Controller, try a draft from a six-player shell,
-play, return to the same Studio tab and try a visibly different draft?
-Retain the first attempt even if its world is unknown. Report the action
-and the [evidence of which world loaded](native-execution.md#which-launch-produced-this-map)
-separately. Never borrow a player's active game for qualification.
+**Returning to Studio.** The [isolated editor](../../../apps/mapgen-studio/README.md#verify-the-browser-experience)
+shows the current turn and **Map unverified**. A missing browser reply
+still needs **Check original attempt**. Once this tab has a settled
+receipt with an unknown Host result, the author can inspect it in
+**History and diagnostics** while editing and previewing. If the turn
+goes stale, the warning returns. Checking never repeats Start.
+
+**Next decision.** Review what a local author needs to use this path
+outside the test editor. Keep first-time registration separate from
+replacing a draft. A [rejected reply](../../system/cli/OPERATIONS.md#trace-a-local-api-read)
+can explain a communication failure, not which game is open. Keep
+production activation separate from qualification.
 
 The two flattened comparison commits are not the delivery history.
 `5626ac2b1` reproduces `873716dd0`; `1744f8b95` reproduces `3ff5e7a67`.
@@ -220,6 +223,7 @@ integrated results. Use Linear for changing status.
 | Verified with two editors | At `873716dd0`, a [stale Save](workspace-qualification.md#two-editors-one-map) left 29 intact. The author saved 30 separately. | This protects the starting document. It does not attribute an installed map to a game. |
 | Verified in isolation | At `6d3bd1138`, Studio [checked the full catalog](#6w-check-a-saved-installation) for a saved project copy without writing. | Check again after a replacement. The observation applies only to the displayed time. |
 | Verified in isolation | [Attempt Start once](#6b-bind-the-launch-to-the-first-load) through the compiled Controller and report its reply. The next explicit game can use the latest revision. | Game bindings are simulated. Keep Run unavailable. A matching seed, boot or CLI receipt alone cannot verify completion. |
+| Verified in Civ VII | [Two private Studio Starts](native-execution.md#two-drafts-in-one-civ-process) reached turn one with different drafts and seeds in one Civ process. | Both Host replies remained unknown. Generation and an observed turn do not identify the current world. |
 | Unresolved | Native Explore, ordinary turn completion and the selection of player-only commands. | Defer those decisions. No UI fallback, forced turn or unobserved retry. |
 
 ### Stack ownership
@@ -530,8 +534,9 @@ loses the reply and reloads Studio with a changed draft. The old request
 remains recoverable. A new request can use the same path after cleanup.
 The [compiled shell](habitat-migration-design.md#map-realization) receives
 simulated native bindings. No assertion here identifies the loaded world.
-At a separately authorized trial, check the already enabled temporary
-slot in the real shell. For verified completion, challenge [the first-load witness](native-execution.md#which-launch-produced-this-map)
+The [two native generations](native-execution.md#two-drafts-in-one-civ-process)
+used one enabled registration. Neither returned a Host acknowledgement.
+For verified completion, challenge [the first-load witness](native-execution.md#which-launch-produced-this-map)
 with a missed first read, Restart, reload and a fresh start. Never launch
 just to collect telemetry.
 

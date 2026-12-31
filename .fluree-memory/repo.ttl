@@ -1030,3 +1030,16 @@ mem:decision-01mb5kpxhtzy8wy19z7pzcxp64 a mem:Decision ;
     mem:branch "main" ;
     mem:createdAt "2026-12-31T08:33:21.467021+00:00"^^xsd:dateTime ;
     mem:rationale "Fresh and reimported drafts both submitted Current for an unchosen preview label. The existing create action handles names and collisions, while a confirmed project copy already supports guarded updates. Testing in an isolated game profile is an operator precaution, not a deployment requirement." .
+
+mem:fact-01mb5xjed7z7a60t2d9qxdng4q a mem:Fact ;
+    mem:content "Civ VII 1.5.1 (1334128, Metal) generated and reached turn one for two Studio drafts in one process using the same registered companion and script path. The author returned to the main menu before starting the revision. Matched scripts, native generation markers and compiled plans distinguished the drafts despite both Host replies remaining unknown. This verifies same-process reuse, not the Restart button, new registration, or durable identity of the current world." ;
+    mem:tag "civ7" ;
+    mem:tag "controller" ;
+    mem:tag "mapgen" ;
+    mem:tag "registration" ;
+    mem:tag "revision" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:branch "main" ;
+    mem:createdAt "2026-12-31T11:25:40.647752+00:00"^^xsd:dateTime .

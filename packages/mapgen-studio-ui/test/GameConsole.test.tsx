@@ -239,7 +239,8 @@ describe("GameConsole Run in Game status", () => {
     });
     const draft = screen.getByRole("region", { name: "Current draft" });
     expect(draft.textContent).toContain("Draft changed since Start was acknowledged.");
-    expect(draft.textContent).toContain("For a new game, return to single-player setup in Civ.");
+    expect(draft.textContent).toContain("Keep editing here. Use Run to preview your changes.");
+    expect(draft.textContent).toContain("To start a new game, return to Civ’s main menu first.");
     expect(draft.textContent).not.toContain("Game seed");
     expect(screen.queryByText("Start a new game with this draft")).toBeNull();
     expect(screen.getByLabelText("Expanded game status").textContent).toContain(`Turn ${turn}`);
