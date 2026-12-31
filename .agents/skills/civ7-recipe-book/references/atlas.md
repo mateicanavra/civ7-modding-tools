@@ -55,6 +55,16 @@ Label previews separately from recorded turns. Check missing or blocked
 worker assets and a return path to the text. Keep app links relative when
 the release may be mounted below a prefix.
 
+For a rerollable edition, build the trusted recipe separately. Never infer a
+script to execute from a Markdown entry. Give previews a distinct address
+from saved turns, even for the same seed. Resolve random links to the actual
+seed after success. Check zero, signed bounds, repeated rolls, browser Back,
+same-layer comparisons, and switching to an observed world mid-generation.
+Do not reuse a recorded opening, caption or print for a new seed. Compare
+the causal fields against the pinned model; report what native placement
+can still change. An example of the evidence split is in
+[recipe verification](../../civ7-mapgen-recipe/references/verification.md).
+
 ## Before handoff
 
 1. Serve just the selected static tree on loopback using the approved local

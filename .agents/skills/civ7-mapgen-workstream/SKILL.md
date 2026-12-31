@@ -1,7 +1,7 @@
 ---
 name: civ7-mapgen-workstream
 description: |
-  Use in the Civ7 Modding Tools repo for durable Swooper Physics map-generation work: "improve rivers", "make the map more Earth-like", "split a recipe stage", "add an operation strategy", "why is placement wrong", "compare generated maps", "the Studio visualization looks wrong", "verify this map in Civ7", or "run a mapgen workstream". Trace the issue to the recipe, generated map, Studio, operation or game observation that first differs.
+  Use in the Civ7 Modding Tools repo for Swooper Physics and map diagnosis: "make a drier Standard preset", "improve rivers", "make the map more Earth-like", "split a recipe stage", "add an operation strategy", "why is placement wrong", "compare generated maps", "the Studio visualization looks wrong", "verify this map in Civ7", or "run a mapgen workstream". Trace the issue to the recipe, generated map, Studio, operation or game observation that first differs.
 ---
 
 # Civ7 Map-Generation Workstream
@@ -53,8 +53,12 @@ PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
 
 ## Route The Request
 
+For a new generator, begin with [recipe authoring](../civ7-mapgen-recipe/SKILL.md).
+For an illustrated account of a recipe, use [recipe books](../civ7-recipe-book/SKILL.md).
+
 | Request | Primary edit owner | Required evidence |
 | --- | --- | --- |
+| Make a variant of a Standard map with the same graph | [Authored configuration](../../../packages/swooper-physics/src/maps/configs) | Compare on the same setup and both seeds. Keep a distinct ID for a new map. |
 | Change a physical or gameplay-facing map outcome | Swooper definition under `src/domain` and `src/recipes` | focused semantics, metric cohort, generated evidence, then live realization for engine-facing claims |
 | Change recipe structure without changing output | Swooper definition | contract/type tests plus explicit identity and output invariants |
 | Change reusable authoring/execution mechanics | `packages/mapgen-core` | package contract and deterministic execution proof across consumers |
@@ -64,8 +68,15 @@ PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
 | Wrong browser rendering with correct diagnostic values | Studio web projection or retained UI package | diagnostic-value comparison plus browser display/interaction proof |
 | Wrong live map readback | Controller game operations and Play’s visibility rules | correlated native evidence within the observed area |
 
+For a preset, change inputs first. In Studio, preview or export without
+deploying. To keep both project maps when deployment is requested, use
+[Save & Deploy As](../../../apps/mapgen-studio/README.md#save-a-map).
+The installed catalog does not retain both custom maps.
+
 When a symptom could be generation or display, prove the branch before editing.
-See `references/facet-verification.md`.
+See `references/facet-verification.md`. For a missing layer from a second
+recipe, [check registration and emitted fields](../civ7-mapgen-recipe/references/verification.md)
+before changing the renderer.
 
 ## Default Workflow
 

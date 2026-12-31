@@ -1,0 +1,118 @@
+// Run via stdin from the definition package. No file access or game required.
+import assert from "node:assert/strict";
+import { createHeadlessAdapter } from "@civ7/adapter";
+import { CIV7_STANDARD_MAP_SIZE_PRESETS } from "@civ7/map-policy";
+import { admitMapSetup, createLabelRng, createMapContext } from "@civ7/mapgen-core";
+import {
+  createRecipe, createStage, createStep, defineArtifact, defineStep,
+  readArtifact, Type, TypedArraySchemas,
+} from "@civ7/mapgen-core/authoring";
+
+function field(name, description) {
+  return defineArtifact({
+    id: "artifact:windward." + name,
+    name,
+    schema: Type.Object({
+      values: TypedArraySchemas.u8({ cardinality: "map-grid", description }),
+    }, { additionalProperties: false }),
+  });
+}
+
+const ridge = field("ridge", "Relative elevation, 0 to 100, one byte per hex.");
+const lift = field("lift", "Uphill rise from one upwind neighbour; not rainfall.");
+
+// A deliberately simple wandering ridge. X wraps; Y does not.
+const relief = createStep(
+  defineStep({ id: "raise", requires: [], provides: [ridge] }),
+  {
+    run({ setup }, _config, _ops, { artifacts }) {
+      const { width, height } = setup.dimensions;
+      const phase = createLabelRng(setup.mapSeed)(100003, "ridge-origin") / 100003;
+      const values = new Uint8Array(width * height);
+      for (let y = 0; y < height; y++) {
+        const crest = phase * width + 4 * Math.sin(y / 6);
+        for (let x = 0; x < width; x++) {
+          const dx = x - crest;
+          const distance = Math.abs(dx - Math.round(dx / width) * width);
+          values[y * width + x] = Math.round(Math.max(0, 100 - 12 * distance));
+        }
+      }
+      artifacts.ridge.publish({ values });
+    },
+  },
+);
+
+const orography = createStep(
+  defineStep({
+    id: "ascend",
+    requires: [ridge],
+    provides: [lift],
+    schema: Type.Object({ fromWest: Type.Boolean({ default: true }) }, { additionalProperties: false }),
+  }),
+  {
+    run({ setup }, { fromWest }, _ops, { artifacts }) {
+      const { width } = setup.dimensions;
+      const z = artifacts.ridge.read().values;
+      const values = z.map((elevation, i) => {
+        const x = i % width;
+        const upwind = (x + (fromWest ? -1 : 1) + width) % width;
+        return Math.max(0, elevation - z[i - x + upwind]);
+      });
+      artifacts.lift.publish({ values });
+    },
+  },
+);
+
+const recipe = createRecipe({
+  namespace: "windward",
+  id: "windward",
+  operations: {},
+  stages: [createStage({
+    id: "uplands",
+    knobsSchema: Type.Object({}, { additionalProperties: false, default: {} }),
+    steps: [relief, orography],
+  })],
+});
+
+// This harness stands in for a consumer, not a step or a production recipe export.
+function preview(mapSeed, fromWest) {
+  const { dimensions, mapInfo, defaultPlayers, id } =
+    CIV7_STANDARD_MAP_SIZE_PRESETS.find(p => p.id === "MAPSIZE_LARGE");
+  const setup = admitMapSetup({
+    dimensions, mapSeed, latitudeBounds: { topLatitude: 74, bottomLatitude: -74 },
+  });
+  const plan = recipe.compile(setup, { uplands: { knobs: {}, ascend: { fromWest } } });
+  const adapter = createHeadlessAdapter({
+    dimensions, mapInfo, mapSizeId: id, rng: createLabelRng(mapSeed),
+    aliveMajorPlayerIds: Array.from({ length: defaultPlayers }, (_, i) => i),
+  });
+  const ctx = createMapContext({ setup: plan.setup, adapter });
+  recipe.execute(ctx, plan);
+  assert.deepEqual(adapter.readExecutionEvidence().unavailable, []);
+  return {
+    dimensions, z: readArtifact(ctx, ridge).values, rise: readArtifact(ctx, lift).values,
+  };
+}
+
+const zero = preview(0, true);
+assert.notDeepEqual(zero.z, preview(-7, true).z);
+assert.deepEqual(zero, preview(0, true));
+
+// Seed 0 is flat at the wrap. Seed 9 puts the crest on both sides in different rows.
+const west = preview(9, true);
+const east = preview(9, false);
+assert.deepEqual(west.z, east.z);
+assert.notDeepEqual(west.rise, east.rise);
+const { width, height } = west.dimensions;
+assert.equal(west.rise.length, width * height);
+let westCrossings = 0;
+let eastCrossings = 0;
+for (let row = 0; row < height; row++) {
+  const i = row * width;
+  assert.equal(west.rise[i], Math.max(0, west.z[i] - west.z[i + width - 1]));
+  assert.equal(east.rise[i + width - 1], Math.max(0, east.z[i + width - 1] - east.z[i]));
+  if (west.rise[i] > 0) westCrossings++;
+  if (east.rise[i + width - 1] > 0) eastCrossings++;
+}
+assert(westCrossings > 0 && eastCrossings > 0, "Choose a ridge with uphill crossings both ways.");
+console.log("Windward:", west.rise.length, "hexes. Replay, seed response, wind reversal and wrap passed.");
