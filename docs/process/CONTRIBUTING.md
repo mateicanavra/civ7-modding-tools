@@ -37,8 +37,12 @@ Both Node results should match `.nvmrc` and Bun should match `.bun-version`.
 A Bun process can still find a different Node executable through `PATH`.
 
 ## Getting Started
+The CLI and Studio builds verify generated policy against the pinned
+[resource snapshot](resources-submodule.md). Initialize it in each checkout.
+
 ```bash
 bun install --frozen-lockfile
+bun run resources:init
 bun run build
 bun run test
 ```
@@ -104,11 +108,11 @@ the workspace copy of Nx wherever a command below starts with `nx`.
 - Defaults:
   - Base outputs: `.civ7/outputs`
   - Zip archives: `.civ7/outputs/archives`
-  - Unzip directory: `.civ7/outputs/resources` (**git submodule**)
+  - Unzip directory: `.civ7/outputs/extracted`
 - Graph exports: `.civ7/outputs/graph/<seed>`
-- The unzip directory is a git submodule that publishes snapshots to `mateicanavra/civ7-official-resources`.
-  - One-time setup: `bun install` (Husky installs Habitat hooks via the root `prepare` script)
-  - Init on a fresh clone: `bun run resources:init` (or `git submodule update --init --recursive`)
+- The pinned snapshot lives separately in the `.civ7/outputs/resources`
+  submodule. Do not extract an archive into it.
+  - Update to a changed pin with `bun run resources:init`.
   - `bun run refresh:data` stages and validates an exact installed-source
     snapshot before replacing the submodule working tree; diffs show up in the
     submodule. `bun run resources:publish` is the explicit and sole resource

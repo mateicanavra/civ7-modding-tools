@@ -141,10 +141,18 @@ live-proof runbook in `MILESTONE-PROOFS.md`).
 ## DEF-015: Studio Civ7 restart recovery affordance
 
 **Deferred:** 2026-06-13
-**Trigger:** The next MapGen Studio recovery/UX slice that surfaces daemon health or tuner wedge state to the operator.
-**Context:** The runtime simplification program made tuner wedge state observable through the daemon's shared `Civ7TunerSession` health (`wedgeSuspected`, gate state, consecutive response timeouts). S4.1 closed the ownership invariant by keeping Studio session construction restricted to the shared daemon service and the direct-control package per-flow wrapper; adding a "Restart Civ7" UI/action affordance is a product interaction decision, not part of the runtime ownership closeout. Owner: MapGen Studio product/runtime.
-**Scope:** Design the operator-facing recovery surface, decide whether restart is a button, guided action, or linked run flow, wire it to the existing direct-control restart capability, and prove it against tuner-wedged and game-not-running states.
-**Impact:** Studio can report wedge suspicion, but it does not yet give the operator a first-class one-click recovery affordance from that health signal.
+**Trigger:** A playtest leaves the author unable to tell whether to reconnect,
+return to the menu or relaunch Civ VII.
+**Context:** Restarting a map in Civ VII, restarting the application and
+checking an uncertain Start are different actions. The direct-control
+package is retired. [Native Restart](../projects/civ7-capability-realization/native-execution.md#the-local-authoring-loop)
+can reuse a submitted script. It cannot send a new edit.
+**Scope:** Show the applicable recovery action. Any automated regeneration
+needs shared admission and a fresh observation after one request. Do not
+retry a lost Start.
+**Impact:** Authors use the game's own controls and can
+[check a prior attempt](../../apps/mapgen-studio/README.md#editor-and-daemon)
+without dispatching again.
 
 ## DEF-018: Placement product-step dependency direction authority
 
@@ -173,17 +181,18 @@ live-proof runbook in `MILESTONE-PROOFS.md`).
 ## DEF-021: Controller-only production event wakeups
 
 **Deferred:** 2026-07-29
-**Trigger:** The production vertical reaches Container 2 after the controller
-foundation proves listener lifecycle, request correlation, timeout, and live
-unit/project/constructible evidence.
-**Context:** Official Civ7 production sends are fire-and-forget.
-`CityProductionChanged` and `CityProductionQueueChanged` are authoritative
-wakeups for a fresh queue/blocker read, not standalone acceptance receipts. The
-current host-injected path has only one-shot Tuner execution and therefore uses
-bounded readback. Event waiting belongs in the selected same-realm controller;
-adding listener state to the transition path would duplicate that authority.
-**Scope:** Subscribe before dispatch, correlate native production events to the requested city and choice, perform one authoritative post-event queue/blocker read, preserve timeout and no-repeat behavior, prove live parity across production item kinds, then retire the one-shot production atom and polling together.
-**Impact:** Production confirmation currently performs bounded 250 ms polling rather than event-triggered readback. The result remains honest and fail-closed, with a small avoidable observation delay.
+**Trigger:** A player can review current production choices and their legal
+placements, and needs to submit one through Play.
+**Context:** The [former production workflow](../projects/civ7-live-play-support/topics/production-build-placement.md#live-proof)
+needed a specific city, item and sometimes a plot. An engine notification
+alone could not prove the choice entered the queue or cleared the blocker.
+**Scope:** If a wakeup is needed, subscribe in the in-game Controller
+before dispatch. Correlate `CityProductionChanged` or
+`CityProductionQueueChanged` with the requested city and choice, then
+verify the actual queue and blocker. Do not repeat a send on timeout.
+**Impact:** The [current inspection command](cli/OPERATIONS.md#inspect-a-local-city)
+does not choose or queue production. The former polling path is not a
+current implementation to optimize.
 
 ## Project-scoped deferrals
 

@@ -80,9 +80,11 @@ Imports are evidence of those relations, not the architecture itself.
   installation claim while its
   [daemon adapter](../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts)
   deploys the current project versions of those maps plus the selected map.
-- **Run in Game** remains unavailable. The daemon cannot verify which map
-  Civ VII loaded, so [Operations](../../services/civ7-operations/src/service/model/policy/operations.ts)
-  refuses launch requests before writing files or starting the game.
+- **Start** requires an explicit [local draft session](../../apps/mapgen-studio/README.md#local-draft-session).
+  The default daemon refuses it before writing. In a local session,
+  Operations owns admission and the outcome of the original request.
+  Starting a draft does not replace the named catalog. An observed turn
+  does not [identify the loaded revision](../projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
 
 ## Construction Gate
 

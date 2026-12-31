@@ -90,6 +90,23 @@ inputs only. Check `execution` for headless limitations and compare the
 layers themselves to assess results. A plan fingerprint cannot recover
 missing setup values.
 
+### Did the starting positions change?
+
+Repeat the example with `--game-seed=789` and a new receipt name. Compare
+the two `outputDir` values with `mapgen diagnostics diff` and
+`--data-type-key placement.starts.startPosition`. Both representations
+are currently **unsupported** by that command: the grid uses `u16` and the
+points are not a grid. That is not evidence that the starts match.
+
+The [Standard projection](../../../../../packages/swooper-physics/src/recipes/standard/stages/placement/steps/assign-starts/viz.ts)
+encodes the same assignments twice. Use just one representation. Zero in
+the grid means no start. A positive value `n` means seat `n - 1`, whose
+[player ID](../../../../../packages/swooper-physics/src/domain/placement/modules/starts/ops/plan-starts/rules/seat-identity.ts)
+is `inputs.aliveMajorPlayerIds[n - 1]` in that run's receipt. Changing
+`--players 0,1,2,3,4,5` to `--players 1,0,2,3,4,5` can exchange the first
+two players' starts without changing any grid bytes. Without the ordered
+roster, compare seats only. These are modeled starts, not observed units.
+
 ## Canonical metrics
 
 Dump inspection answers where evidence changed. Product thresholds, cohorts, and map-identity

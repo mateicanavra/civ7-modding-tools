@@ -53,6 +53,7 @@ checks separately so a working URL cannot be mistaken for fresh game evidence.
 
 The definition-owned `src/tools/compare-coherence.ts` regenerates portable network
 comparisons; see its owning study for configuration and source requirements.
-Native screenshots use the existing CLI camera/capture workflow rather than
-reconstructed map artwork. Workspace setup and useful game operations live
-in the [portable operating guide](CIV-DEVELOPMENT-HOST.md).
+Label native screenshots separately from reconstructed map artwork. The
+[historical camera and capture commands](../system/cli/OPERATIONS.md#legacy-game-commands)
+are not available in the current CLI. For supported game operations see
+the [portable operating guide](CIV-DEVELOPMENT-HOST.md).

@@ -35,9 +35,15 @@ leaves are finite, explicit capabilities.
 - **Standalone mods.** Release apps package definitions for Civ VII.
   [Swooper Maps](system/mods/swooper-maps/architecture.md) shares its map
   program with the daemon. Saving in Studio does not run a release build.
+- **Local playtests.** The [local Studio launcher](../apps/mapgen-studio/README.md#local-draft-session)
+  enables one deliberate Start per attempt through Operations. The ordinary
+  Studio host leaves Start disabled.
 - **Live observations.** The CLI can [inspect visible plots](system/cli/OPERATIONS.md#inspect-one-plot-or-a-small-area)
   through Play and the in-game Controller over Tuner. This read cannot
-  establish which launch produced the map. **Run in Game** remains unavailable.
+  establish which launch produced the map.
+- **Study reading.** [Civ VII Atlas](../apps/civ7-atlas/README.md) builds
+  a static reader. Selected books and their assets are separate from the
+  build. Neither Studio nor the Local API serves as its backend.
 
 ## Toolchain
 
