@@ -58,7 +58,8 @@ Keep Run and setup sync disabled in production.
 | --- | --- | --- |
 | Stage the Studio map | Mod Authoring and Delivery | The [optional companion](../../system/mods/swooper-maps/architecture.md) requires the selected catalog. Repeating installation cannot replace a draft. |
 | Apply the requested setup | Live Control and Game Knowledge | The emitted shell checks six ordered slots and both seeds before one host call. Changed targets, roster drift and missing setup replies stop dispatch. |
-| Try, inspect and revise | Operations, Studio and Testing Design | A missing host reply and a browser reload preserve A and later edits. A status check never resends A. B is a separate choice. |
+| Carry an unsaved edit into the game script | MapGen, Studio and Testing Design | The [desktop check](../../../apps/mapgen-studio/README.md#verify-the-browser-experience) changes the mantle mesh from eight to nine plates. The worker produces 16 then 18 sites. The script must contain the requested recipe and the expected program, not just the new header. |
+| Try, inspect and revise | Operations, Studio and Testing Design | A loses its host reply. B first reports work in progress, then acknowledges Start without claiming a loaded map. After another edit and reload, checking both requests preserves the edit and starts no game. |
 
 **Next live question, only with separate authorization.** Can an author
 enable the companion and Controller, try a draft from a six-player shell,

@@ -126,6 +126,19 @@ Node version and a local Chrome installation.
 | `nx run mapgen-studio:test:shared` | Recover a named Save across a daemon restart in the open editor, then start autoplay in the Game bar and stop it through the built CLI. |
 | `nx run mapgen-studio:test:run` | Try and revise a draft through the authenticated Local API and compiled Controller. Uses a test editor, disposable Mods directory and simulated game bindings. No game or player profile is required. |
 
+The private draft check changes the mantle mesh from eight to nine plates
+without saving. With two cells per plate, the completed previews must have
+16 and 18 mesh sites. The check compares the worker inputs with the draft,
+then checks the Start request, the installed script's embedded input and
+the compiled program digest. A matching manifest header alone cannot
+detect a stale recipe.
+
+The first simulated host reply is lost. For the second draft, **In progress**
+means the daemon received the request. **Check** reads the result without
+resending it. After a further edit and reload, both attempts must still be
+recoverable without losing the edit. Neither the preview nor a host reply
+proves which world loaded in Civ.
+
 The shared check uses **Save & Deploy As** to create “River Trial” in the
 built editor through an authenticated preview proxy. While the test holds
 the catalog read open, the CLI sees the same request and a conflicting autoplay
