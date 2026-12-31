@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { buffer } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { localBrowser, type Page, Stagehand } from "@browserbasehq/stagehand";
+import { STANDARD_RECIPE_CONFIG } from "@swooper/swooper-physics/standard/artifacts";
 import { createServer } from "vite";
+import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
 import type { RunAttempt } from "@/features/runInGame/session";
+import type { RunInGameOperationStatus } from "@/features/runInGame/status";
 import { studioHost, studioProxy } from "../../src/proxy.ts";
 
 type Scenario = "accepted" | "roster-drift" | "unready" | "spare-capacity";
@@ -31,7 +35,11 @@ const editing = 'section[aria-label="Current draft"]';
 const previous = 'section[aria-label="Previous attempt"]';
 const latest = 'section[aria-label="Latest attempt"]';
 const lostHost = "Setup commands ran. The game may have started.";
+const lostReply = "Run in Game status unknown";
+const admitted = "In progress. Check this attempt again for an update.";
 const acknowledged = "The game acknowledged Start. The loaded map is unverified.";
+const startRoute = "/rpc/runInGame/start";
+const statusRoute = "/rpc/runInGame/status";
 
 async function visible(page: Page, selector: string, ...words: string[]) {
   assert(
@@ -73,7 +81,71 @@ async function edit(page: Page, gameSeed: string, mapSeed = "-456") {
   assert.equal(await game.inputValue(), gameSeed);
 }
 
-async function previewDraft(page: Page, expected: string, mapSeed = "-456") {
+async function editPlates(page: Page) {
+  for (const selector of [
+    'button[aria-controls$="-config-section"][aria-expanded="false"]',
+    'button[aria-label="Enable Overrides"]',
+    'button[aria-label="Show All Steps"]',
+  ]) {
+    const button = page.locator(selector);
+    if (await button.count()) await button.click();
+  }
+  let path = "";
+  for (const key of ["foundation-mantle", "mesh", "computeMesh", "config"]) {
+    path += "/" + key;
+    const toggle = `header[data-config-pointer="${path}"] > button[aria-expanded]`;
+    assert(await page.waitForSelector(toggle, { timeout: 5000 }));
+    const collapsed = page.locator(toggle + '[aria-expanded="false"]');
+    if (await collapsed.count()) await collapsed.click();
+  }
+  const plates = page.locator(
+    'section[data-config-pointer="/foundation-mantle"] input[type=number][id*="computeMesh"][id$="plateCount"]'
+  );
+  assert.equal(await plates.count(), 1);
+  assert.equal(await plates.inputValue(), "8");
+  await plates.fill("9");
+  await page.keyPress("Tab");
+  assert.equal(await plates.inputValue(), "9");
+}
+
+// The preview dialog omits recipe fields. Observe the real worker across reloads.
+function observePreview() {
+  Worker.prototype.postMessage = new Proxy(Worker.prototype.postMessage, {
+    apply(post, worker: Worker, args) {
+      const request: BrowserRunRequest = args[0];
+      if (request?.type === "run.start") {
+        const { runToken, generation, pipelineConfig, initialSetup } = structuredClone(request);
+        const { mapSeed, gameSeed } = initialSetup;
+        let sites: number | undefined;
+        worker.addEventListener("message", ({ data }: MessageEvent<BrowserRunEvent>) => {
+          if (data.runToken !== runToken || data.generation !== generation) return;
+          if (
+            data.type === "viz.layer.upsert" &&
+            data.layer.kind === "points" &&
+            data.layer.dataTypeKey === "foundation.mesh.sites"
+          )
+            sites = data.layer.count;
+          if (data.type === "run.finished")
+            document.documentElement.dataset.preview = JSON.stringify({
+              mapSeed,
+              gameSeed,
+              pipelineConfig,
+              sites,
+            });
+        });
+      }
+      return Reflect.apply(post, worker, args);
+    },
+  });
+}
+
+async function previewDraft(
+  page: Page,
+  expected: string,
+  mapSeed: string,
+  pipelineConfig: unknown,
+  sites: number
+) {
   await page.getByRole("button", { name: "Run current map generation", exact: true }).click();
   assert(
     await page.waitForSelector('button[aria-label="Preview inputs and limits"]', { timeout: 90000 })
@@ -88,13 +160,21 @@ async function previewDraft(page: Page, expected: string, mapSeed = "-456") {
     ),
     ["studio-current", mapSeed, expected, "MAPSIZE_STANDARD", "0,1,2,3,4,5"]
   );
+  const preview = await page.evaluate(() => document.documentElement.dataset.preview);
+  assert(preview, "Missing completed worker preview");
+  assert.deepEqual(JSON.parse(preview), {
+    mapSeed: Number(mapSeed),
+    gameSeed: Number(expected),
+    pipelineConfig,
+    sites,
+  });
   await page.keyPress("Escape");
 }
 
-async function start(page: Page, section: string) {
+async function start(page: Page, section: string, expected = lostReply) {
   assert(await page.waitForSelector(editing + " button:enabled", { timeout: 15000 }));
   await page.getByRole("button", { name: "Start a new game with this draft", exact: true }).click();
-  await visible(page, section, "Run in Game status unknown");
+  await visible(page, section + ' [role="status"]', expected);
   assert.equal(await page.locator(editing + " button:disabled").count(), 1);
 }
 
@@ -117,6 +197,8 @@ async function verify(host: Host, scenario: Trial) {
   });
   const starts: RunAttempt[] = [];
   const deliveries: number[] = [];
+  const admissions: RunInGameOperationStatus[] = [];
+  let checked: RunInGameOperationStatus | undefined;
   const withdrawals: unknown[] = [];
   let recent: string[] | undefined;
   let issuer: RunAttempt["origin"] | undefined;
@@ -124,14 +206,16 @@ async function verify(host: Host, scenario: Trial) {
   const unexpected: string[] = [];
   let release: (() => Promise<void>) | undefined;
   const authenticate = proxy.bypass!;
-  // Drop Start and withdrawal replies. The delayed request survives navigation
+  // Drop fault-case replies. The delayed request survives navigation
   // independently of the browser socket, so reload cannot cancel its later admission.
   proxy.bypass = async (req, res, options) => {
     const result = await authenticate(req, res, options);
     if (result !== undefined || !res) return result;
     const route = req.url;
+    // Let accepted B travel both ways through the ordinary authenticated proxy.
+    if (route === startRoute && scenario === "accepted" && starts.length === 1) return;
     const withdrawing = scenario === "withdraw" && route === "/rpc/runInGame/cancel";
-    if (route === "/rpc/runInGame/start" || withdrawing) {
+    if (route === startRoute || withdrawing) {
       const body = await buffer(req);
       const { json } = JSON.parse(body.toString());
       if (withdrawing) withdrawals.push(json);
@@ -173,7 +257,7 @@ async function verify(host: Host, scenario: Trial) {
       return "/rpc";
     }
     if (
-      (req.url?.startsWith("/rpc/runInGame/") && req.url !== "/rpc/runInGame/status") ||
+      (req.url?.startsWith("/rpc/runInGame/") && req.url !== statusRoute) ||
       req.url === "/rpc/saveDeploy/start" ||
       req.url?.startsWith("/rpc/autoplay/")
     )
@@ -181,22 +265,34 @@ async function verify(host: Host, scenario: Trial) {
   };
   proxy.configure = (server) => {
     server.on("proxyRes", (res, req) => {
-      if (req.url !== "/rpc/operations/current" || res.statusCode !== 200) return;
+      const start = req.url === startRoute;
+      const status = req.url === statusRoute;
+      if (res.statusCode !== 200 || (req.url !== "/rpc/operations/current" && !start && !status))
+        return;
       const chunks: Buffer[] = [];
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
       res.once("end", () => {
-        const { serverInstanceId, serverStartedAt, runInGame } = JSON.parse(
-          Buffer.concat(chunks).toString()
-        ).json;
+        const { json } = JSON.parse(Buffer.concat(chunks).toString());
+        if (start) {
+          deliveries.push(200);
+          admissions.push(json);
+          return;
+        }
+        if (status) {
+          checked = json;
+          return;
+        }
+        const { serverInstanceId, serverStartedAt, runInGame } = json;
         issuer = { serverInstanceId, serverStartedAt };
         recent = runInGame.recent.map(({ requestId }: { requestId: string }) => requestId);
       });
     });
     server.on("start", (req) => {
-      if (req.url !== "/rpc/runInGame/status") return;
+      if (req.url !== startRoute && req.url !== statusRoute) return;
+      const requests = req.url === startRoute ? starts : lookups;
       const chunks: Buffer[] = [];
       req.on("data", (chunk: Buffer) => chunks.push(chunk));
-      req.once("end", () => lookups.push(JSON.parse(Buffer.concat(chunks).toString()).json));
+      req.once("end", () => requests.push(JSON.parse(Buffer.concat(chunks).toString()).json));
     });
   };
   async function exercise(page: Page, url: string) {
@@ -212,10 +308,11 @@ async function verify(host: Host, scenario: Trial) {
     };
     await host.arm("lost-host", fresh);
     await page.setViewportSize(1440, 900);
+    if (fresh) await page.addInitScript(observePreview);
     await page.goto(url);
     assert(await page.waitForSelector('button[aria-label="Game setup"]', { timeout: 30000 }));
     await edit(page, "123");
-    if (scenario === "accepted") await previewDraft(page, "123");
+    if (fresh) await previewDraft(page, "123", "-456", STANDARD_RECIPE_CONFIG, 16);
     await openBar(page, "123");
     await page.evaluate(() => performance.clearResourceTimings());
     await start(page, previous);
@@ -258,6 +355,15 @@ async function verify(host: Host, scenario: Trial) {
     await page.keyPress("Escape");
     const revised = scenario === "accepted" ? "654" : "-456";
     await edit(page, "789", revised);
+    const expectedConfig = structuredClone(a.canonicalConfig);
+    if (fresh) {
+      assert.deepEqual(a.canonicalConfig.config, STANDARD_RECIPE_CONFIG);
+      await editPlates(page);
+      // Only the mantle mesh changes. Its two cells per plate predict 16 then 18 sites.
+      const mantle = structuredClone(STANDARD_RECIPE_CONFIG)["foundation-mantle"];
+      mantle.mesh.computeMesh.config.plateCount = 9;
+      expectedConfig.config["foundation-mantle"] = mantle;
+    }
     await page.reload();
     await openBar(page, "789", revised);
     await visible(page, previous, a.requestId, "Game seed 123", "Differs from the current draft.");
@@ -332,18 +438,20 @@ async function verify(host: Host, scenario: Trial) {
     await host.arm(scenario, fresh);
     if (scenario === "accepted") {
       await page.keyPress("Escape");
-      await previewDraft(page, "789", revised);
+      await previewDraft(page, "789", revised, expectedConfig.config, 18);
       await openBar(page, "789", revised);
     }
     await visible(page, previous, a.requestId, lostHost);
     assert.deepEqual(await host.counts(a.requestId, false), { ...sent, totals: sent });
     assert.deepEqual(starts, [a]);
-    await start(page, latest);
+    assert.equal(admissions.length, 0);
+    await start(page, latest, fresh ? admitted : lostReply);
     assert.equal(starts.length, 2);
     const b = starts[1]!;
     assert.notEqual(b.requestId, a.requestId);
     assert.deepEqual(b, {
       ...a,
+      canonicalConfig: expectedConfig,
       origin: issuer,
       seed: Number(revised),
       gameSeed: 789,
@@ -367,10 +475,42 @@ async function verify(host: Host, scenario: Trial) {
     };
     assert.deepEqual(await host.counts(b.requestId, true), { ...effects, totals });
     await host.checkInstalled(refused ? a : b);
+    const priorChecks = scenario === "unready" ? [a, a] : [a];
+    if (fresh) {
+      assert.equal(admissions.length, 1);
+      const [admission] = admissions;
+      assert(admission?.diagnosticsId);
+      // Admission describes initial exposure. It cannot predict the host outcome.
+      assert.deepEqual(admission, {
+        requestId: b.requestId,
+        diagnosticsId: admission.diagnosticsId,
+        status: "running",
+        phase: "admitting-config",
+        setupWrites: "none",
+        host: "withheld",
+        canCancel: true,
+        recoveryActions: [],
+      });
+      await visible(page, latest, b.requestId, "Game seed 789", admitted);
+      await visible(page, previous, a.requestId, lostHost);
+      assert.deepEqual(lookups, priorChecks);
+      await check(page, false, b, acknowledged);
+      assert.partialDeepStrictEqual(checked, {
+        requestId: b.requestId,
+        diagnosticsId: admission.diagnosticsId,
+        status: "uncertain",
+        settled: true,
+        setupWrites: "observed",
+        host: "returned-true",
+      });
+      priorChecks.push(b);
+      assert.deepEqual(lookups, priorChecks);
+    }
     await page.keyPress("Escape");
     await edit(page, "321", revised);
     await page.reload();
     await openBar(page, "321", revised);
+    if (fresh) await visible(page, latest, b.requestId, "Check this attempt for its outcome.");
     await check(page, true, a, lostHost);
     await check(
       page,
@@ -386,7 +526,7 @@ async function verify(host: Host, scenario: Trial) {
     await visible(page, previous, a.requestId, lostHost);
     await visible(page, latest, b.requestId, "Differs from the current draft.");
     await visible(page, editing, "Game seed 321");
-    assert.deepEqual(lookups, scenario === "unready" ? [a, a, a, b] : [a, a, b]);
+    assert.deepEqual(lookups, [...priorChecks, a, b]);
     assert.deepEqual(starts, [a, b]);
     assert.deepEqual(unexpected, []);
     assert.deepEqual(await host.counts(a.requestId, false), { ...sent, totals });
@@ -412,9 +552,16 @@ async function verify(host: Host, scenario: Trial) {
     ],
   });
   try {
-    await vite.listen();
-    const address = vite.httpServer?.address();
+    // Vite's dev server treats port zero as its default. Let the OS choose instead.
+    const { httpServer } = vite;
+    assert(httpServer);
+    const listening = once(httpServer, "listening");
+    httpServer.listen(0, "127.0.0.1");
+    await listening;
+    const address = httpServer.address();
     assert(address && typeof address !== "string");
+    assert.equal(address.address, "127.0.0.1");
+    assert(address.port > 0 && address.port !== 5173);
     const browser = await localBrowser.launch({ headless: true });
     try {
       const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });

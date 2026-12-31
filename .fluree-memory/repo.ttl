@@ -988,3 +988,17 @@ mem:decision-01mb50q36wexq7k7gwyyfz89e1 a mem:Decision ;
     mem:createdAt "2026-12-31T03:01:24.316034+00:00"^^xsd:dateTime ;
     mem:updatedAt "2026-12-31T03:02:03.414065+00:00"^^xsd:dateTime ;
     mem:rationale "The delayed read was an artificial fixture, not observed native behavior. Replacing a script for a subsequent game is intended. A failure to attribute the first world must not silently retry or block the next explicit game." .
+
+mem:decision-01mb5a64aabfmac4861b9fj75m a mem:Decision ;
+    mem:content "Treat a running Studio Start as in progress. The initial admitting-config values setupWrites=none and host=withheld are not a refusal. Check the same request for the outcome. An acknowledged host call alone cannot identify the loaded map." ;
+    mem:tag "admission" ;
+    mem:tag "operations" ;
+    mem:tag "recovery" ;
+    mem:tag "start" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "apps/mapgen-studio/test/acceptance/studio-run.ts" ;
+    mem:artifactRef "plugins/web/app/mapgen-studio/src/app/DraftGameConsole.tsx" ;
+    mem:branch "main" ;
+    mem:createdAt "2026-12-31T05:46:54.154940+00:00"^^xsd:dateTime ;
+    mem:rationale "Both normal starts through the authenticated proxy returned those initial values before the simulated host acknowledged them. Interpret each observation at its stage without replaying Start." .

@@ -13,7 +13,6 @@ import {
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
   SWOOPER_PHYSICS_MOD_ID,
-  studioRunMapScriptHeader,
 } from "@civ7/studio-run-workspace";
 import {
   buildSwooperCatalogModFilePlan,
@@ -26,6 +25,7 @@ import * as storage from "../../src/runtime/adapters/operation-records.js";
 import { createStudioStart } from "../../src/runtime/adapters/studio-start.js";
 import * as targets from "../../src/runtime/adapters/target-ownership.js";
 import { appUiPeer } from "./controller-peer.js";
+import { checkProgram } from "./installed-script.js";
 import { saveWorkspace } from "./shared.js";
 import { shellPeer } from "./shell-peer.js";
 import { checkStartTraces } from "./start-trace.js";
@@ -159,7 +159,16 @@ try {
         const { origin: _origin, requestId: id, ...launchEnvelope } = attempt;
         const { reference } = prepareStudioRunManifestFile({ requestId: id, launchEnvelope });
         const code = await readFile(join(slot, STUDIO_RUN_MAP_SCRIPT_PATH), "utf8");
-        assert(code.startsWith(studioRunMapScriptHeader(reference.generationManifestDigest)));
+        const receipt = new URL(
+          "../../../../packages/swooper-map-realization/dist/program.json",
+          import.meta.url
+        );
+        const { programSha256 } = JSON.parse(await readFile(receipt, "utf8"));
+        checkProgram(code, launchEnvelope.canonicalConfig, programSha256, {
+          correlation: reference.correlation,
+          seed: attempt.seed,
+          gameSeed: attempt.gameSeed,
+        });
         if (peer.counts(id).hostCalls) {
           const { seed, gameSeed } = attempt;
           const script = "{mod-swooper-studio-run}/maps/studio-run.js";
