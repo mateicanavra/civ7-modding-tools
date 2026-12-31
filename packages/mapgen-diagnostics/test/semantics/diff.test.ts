@@ -150,7 +150,7 @@ describe("diagnostic layer pairing", () => {
     });
   });
 
-  it("reports non-grid and unsupported scalar pairs as closed unsupported states", () => {
+  it("reports non-grid pairs as unsupported without reading the payloads", () => {
     const pointLeft = manifest("left", [pointLayer("test.points", "data/left-points.bin")]);
     const pointRight = manifest("right", [pointLayer("test.points", "data/right-points.bin")]);
     const pointPair = pairComparableLayers({
@@ -174,29 +174,6 @@ describe("diagnostic layer pairing", () => {
       layerKindA: "points",
       layerKindB: "points",
     });
-
-    const scalarLeft = manifest("left", [
-      gridLayer("test.scalar", "data/left-scalar.bin", { format: "i8" }),
-    ]);
-    const scalarRight = manifest("right", [
-      gridLayer("test.scalar", "data/right-scalar.bin", { format: "i8" }),
-    ]);
-    const scalarPair = pairComparableLayers({
-      manifestA: scalarLeft,
-      manifestB: scalarRight,
-    }).pairs[0];
-    if (!scalarPair) throw new Error("Expected one unsupported scalar fixture pair.");
-
-    expect(
-      diffComparableLayerPair({
-        runDirA: "/not-read/left",
-        runDirB: "/not-read/right",
-        manifestA: scalarLeft,
-        manifestB: scalarRight,
-        left: scalarPair[0],
-        right: scalarPair[1],
-      })
-    ).toMatchObject({ outcome: "unsupported", reason: "scalar-format", format: "i8" });
   });
 
   it("keeps the first swapped cell in both directions and only locates full tile grids", () => {
@@ -327,44 +304,46 @@ describe("diagnostic layer pairing", () => {
     }
   });
 
-  it("compares signed 16-bit grids through the integer result state", () => {
-    const root = mkdtempSync(join(tmpdir(), "swooper-diff-i16-"));
-    try {
-      const leftDirectory = join(root, "left");
-      const rightDirectory = join(root, "right");
-      mkdirSync(join(leftDirectory, "data"), { recursive: true });
-      mkdirSync(join(rightDirectory, "data"), { recursive: true });
-      writeFileSync(join(leftDirectory, "data", "values.bin"), new Int16Array([-2, -32768]));
-      writeFileSync(join(rightDirectory, "data", "values.bin"), new Int16Array([-2, 7]));
-      const left = manifest("left", [
-        gridLayer("test.i16", "data/values.bin", { width: 2, format: "i16" }),
-      ]);
-      const right = manifest("right", [
-        gridLayer("test.i16", "data/values.bin", { width: 2, format: "i16" }),
-      ]);
-      const pair = pairComparableLayers({ manifestA: left, manifestB: right }).pairs[0];
-      if (!pair) throw new Error("Expected one signed-integer fixture pair.");
+  for (const [format, Values, low, high] of [
+    ["u8", Uint8Array, 0, 255],
+    ["i8", Int8Array, -128, 127],
+    ["u16", Uint16Array, 0, 65535],
+    ["i16", Int16Array, -32768, 32767],
+    ["i32", Int32Array, -2147483648, 2147483647],
+  ] as const) {
+    it(`preserves the full ${format} range and locates changes by cell`, () => {
+      const root = mkdtempSync(join(tmpdir(), "swooper-diff-integer-"));
+      try {
+        const options = { width: 2, height: 2, format };
+        const manifestA = manifest("A", [gridLayer("test.integer", "a.bin", options)]);
+        const manifestB = manifest("B", [gridLayer("test.integer", "b.bin", options)]);
+        const [left, right] = pairComparableLayers({ manifestA, manifestB }).pairs[0];
+        writeFileSync(join(root, "a.bin"), new Values([0, 1, low, high]));
+        writeFileSync(join(root, "b.bin"), new Values([0, 1, high, high - 1]));
+        const compare = () =>
+          diffComparableLayerPair({
+            runDirA: root,
+            runDirB: root,
+            manifestA,
+            manifestB,
+            left,
+            right,
+          });
+        expect(compare()).toMatchObject({
+          outcome: "integer-comparison",
+          format,
+          hamming: 2,
+          hammingPct: 0.5,
+          firstDifference: { index: 2, valueA: low, valueB: high, x: 0, y: 1 },
+        });
 
-      expect(
-        diffComparableLayerPair({
-          runDirA: leftDirectory,
-          runDirB: rightDirectory,
-          manifestA: left,
-          manifestB: right,
-          left: pair[0],
-          right: pair[1],
-        })
-      ).toMatchObject({
-        outcome: "integer-comparison",
-        format: "i16",
-        hamming: 1,
-        hammingPct: 0.5,
-        firstDifference: { index: 1, valueA: -32768, valueB: 7, x: 1, y: 0 },
-      });
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+        writeFileSync(join(root, "b.bin"), new Values(3));
+        expect(compare).toThrow(`requires exactly ${4 * Values.BYTES_PER_ELEMENT} bytes`);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+  }
 
   it("reads and diffs complete run directories through the public capability", () => {
     const root = mkdtempSync(join(tmpdir(), "swooper-diff-runs-"));

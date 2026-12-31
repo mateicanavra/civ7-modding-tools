@@ -215,7 +215,7 @@ describe.sequential("MapGen diagnostic command workflow", () => {
     for (const row of diffs) {
       expect(row.dataTypeKey).toMatch(/^foundation\./);
       if (row.outcome === "unsupported") {
-        expect(["non-grid", "scalar-format"]).toContain(row.reason);
+        expect(row.reason).toBe("non-grid");
         expect(row).not.toHaveProperty("firstDifference");
         continue;
       }
@@ -232,6 +232,29 @@ describe.sequential("MapGen diagnostic command workflow", () => {
       compared++;
     }
     expect(compared).toBeGreaterThan(0);
+  });
+
+  test("diff measures the Standard start grid and leaves its point overlay unsupported", async () => {
+    const key = "placement.starts.startPosition";
+    const rows = await diffAgainst(runDir, "--data-type-key", key);
+    expect(rows).toHaveLength(2);
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        outcome: "integer-comparison",
+        format: "u16",
+        hamming: 0,
+        hammingPct: 0,
+        firstDifference: null,
+      })
+    );
+    const points = rows.find((row) => row.outcome === "unsupported");
+    expect(points).toMatchObject({
+      reason: "non-grid",
+      layerKindA: "points",
+      layerKindB: "points",
+    });
+    expect(points).not.toHaveProperty("hamming");
+    expect(points).not.toHaveProperty("firstDifference");
   });
 
   test("diff distinguishes equal counts on opposite sides of a row boundary", async () => {

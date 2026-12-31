@@ -1,6 +1,6 @@
 import { xyFromIndex } from "@civ7/mapgen-core/lib/grid";
-import type { VizScalarFormat } from "@civ7/mapgen-viz";
-import { inventoryPathVizLayers, readF32Grid, readI16Grid, readU8Grid } from "./binary.js";
+import type { VizScalarFormat, VizScalarSource } from "@civ7/mapgen-viz";
+import { inventoryPathVizLayers, readGridBinary } from "./binary.js";
 import { type PathVizManifest, readPathVizManifest } from "./evidence.js";
 
 type LayerDiffIdentity = Readonly<{
@@ -13,7 +13,6 @@ type LayerDiffIdentity = Readonly<{
 
 type LayerDimensions = Readonly<{ width: number; height: number }>;
 type LayerKind = PathVizManifest["layers"][number]["kind"];
-type UnsupportedScalarFormat = Exclude<VizScalarFormat, "u8" | "i16" | "f32">;
 type DiffValue = number | "-0" | "NaN" | "Infinity" | "-Infinity";
 type FirstDifference = Readonly<{
   index: number;
@@ -51,15 +50,8 @@ export type LayerDiffRow =
     >
   | Readonly<
       LayerDiffIdentity & {
-        outcome: "unsupported";
-        reason: "scalar-format";
-        format: UnsupportedScalarFormat;
-      }
-    >
-  | Readonly<
-      LayerDiffIdentity & {
         outcome: "integer-comparison";
-        format: "u8" | "i16";
+        format: Exclude<VizScalarFormat, "f32">;
         firstDifference: FirstDifference | null;
         hamming: number;
         hammingPct: number;
@@ -165,6 +157,19 @@ function tileCoordinates(a: GridLayer, b: GridLayer, index: number) {
   return xyFromIndex(index, a.dims.width);
 }
 
+const gridArrays = {
+  u8: Uint8Array,
+  i8: Int8Array,
+  u16: Uint16Array,
+  i16: Int16Array,
+  i32: Int32Array,
+  f32: Float32Array,
+} satisfies {
+  [F in VizScalarFormat]: new (
+    buffer: ArrayBuffer
+  ) => Extract<VizScalarSource, { format: F }>["values"];
+};
+
 /** Diffs one canonical cross-run layer pair after refusing incompatible grid shapes. */
 export function diffComparableLayerPair(args: {
   runDirA: string;
@@ -213,15 +218,11 @@ export function diffComparableLayerPair(args: {
   }
 
   const format = left.format;
-  if (format !== "u8" && format !== "i16" && format !== "f32") {
-    return { ...identity, outcome: "unsupported", reason: "scalar-format", format };
-  }
-
   const layerA = requireGridLayer(manifestA, left);
   const layerB = requireGridLayer(manifestB, right);
-  const readGrid = format === "u8" ? readU8Grid : format === "i16" ? readI16Grid : readF32Grid;
-  const { values: valuesA } = readGrid(runDirA, layerA);
-  const { values: valuesB } = readGrid(runDirB, layerB);
+  const Values = gridArrays[format];
+  const valuesA = new Values(readGridBinary(runDirA, layerA, format).buffer);
+  const valuesB = new Values(readGridBinary(runDirB, layerB, format).buffer);
   if (valuesA.length !== valuesB.length) {
     throw new Error(`Hamming length mismatch: ${valuesA.length} vs ${valuesB.length}`);
   }
