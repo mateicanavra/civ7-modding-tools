@@ -26,10 +26,10 @@ const nativeModules = new Map<string, string[]>([
 ]);
 
 const tiny = getCiv7StandardMapSizePreset("MAPSIZE_TINY");
-const nativeSeed = 98765;
 const marker = "[mapgen-evidence]";
 
-type Run = { correlation: RunCorrelation; seed: number; gameSeed: number };
+type Seeds = { seed: number; gameSeed: number };
+type Run = Seeds & { correlation: RunCorrelation };
 
 export function checkProgram(
   code: string,
@@ -66,13 +66,15 @@ export function checkProgram(
 export async function exerciseInstalledScript(
   code: string,
   config: StandardMapConfigEnvelope,
-  run?: Run
+  launch: Seeds | Run
 ) {
+  const run = "correlation" in launch ? launch : undefined;
   const hooks = new Map<string, (params?: unknown) => void>();
   const calls: unknown[] = [];
   const lines: string[] = [];
   const compiled = new Error("Stop after Standard plan inspection, before native terrain work");
-  const gameSeed = run?.gameSeed ?? -54321;
+  let nativeSeed = launch.seed;
+  let gameSeed = launch.gameSeed;
   let seedReads = 0;
   const context = createContext({
     engine: {
@@ -152,39 +154,53 @@ export async function exerciseInstalledScript(
   assert(initialize && generate);
   initialize(init);
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [["SetMapInitData", init]]);
-  assert.throws(
-    () => generate(),
-    (error: unknown) => error === compiled
-  );
-  assert.equal(seedReads, run ? 0 : 1);
+  const inspectGeneration = () => {
+    lines.length = 0;
+    seedReads = 0;
+    assert.throws(
+      () => generate(),
+      (error: unknown) => error === compiled
+    );
+    assert.equal(seedReads, run ? 0 : 1);
 
-  const series = decodeBoundedJsonLogSeries(lines, marker);
-  assert.equal(series.length, 1);
-  const payload = series[0].payload as Record<string, unknown>;
-  const seed = run?.seed ?? nativeSeed;
-  assert.equal(payload.seed, seed);
-  assert.equal(payload.mapId, config.id);
-  assert.equal(payload.sourceConfigId, config.id);
-  assert.equal(payload.mapSize, tiny.id);
-  assert.deepEqual(payload.dimensions, tiny.dimensions);
-  const identity = run?.correlation ?? {
-    requestId: null,
-    runArtifactId: null,
-    canonicalConfigDigest: null,
-    generationManifestDigest: null,
-    envelopeHash,
+    const series = decodeBoundedJsonLogSeries(lines, marker);
+    assert.equal(series.length, 1);
+    const payload = series[0].payload as Record<string, unknown>;
+    const seed = run?.seed ?? nativeSeed;
+    assert.equal(payload.seed, seed);
+    assert.equal(payload.mapId, config.id);
+    assert.equal(payload.sourceConfigId, config.id);
+    assert.equal(payload.mapSize, tiny.id);
+    assert.deepEqual(payload.dimensions, tiny.dimensions);
+    const identity = run?.correlation ?? {
+      requestId: null,
+      runArtifactId: null,
+      canonicalConfigDigest: null,
+      generationManifestDigest: null,
+      envelopeHash,
+    };
+    for (const [key, value] of Object.entries(identity)) assert.equal(payload[key], value, key);
+    assert.equal("launchEnvelopeDigest" in payload, !!run);
+    assert.equal("envelopeHash" in payload, !run);
+    const plan = payload.recipePlan as {
+      recipeId: string;
+      planFingerprint: string;
+      initialSetup: { value: { map: { mapSeed: number }; gameSeed: number } };
+    };
+    assert.equal(plan.recipeId, "standard");
+    assert.equal(plan.initialSetup.value.map.mapSeed, seed);
+    assert.equal(plan.initialSetup.value.gameSeed, gameSeed);
+    assert.match(plan.planFingerprint, /^[0-9a-f]{64}$/);
+    return plan.planFingerprint;
   };
-  for (const [key, value] of Object.entries(identity)) assert.equal(payload[key], value, key);
-  assert.equal("launchEnvelopeDigest" in payload, !!run);
-  assert.equal("envelopeHash" in payload, !run);
-  const plan = payload.recipePlan as {
-    recipeId: string;
-    planFingerprint: string;
-    initialSetup: { value: { map: { mapSeed: number }; gameSeed: number } };
-  };
-  assert.equal(plan.recipeId, "standard");
-  assert.equal(plan.initialSetup.value.map.mapSeed, seed);
-  assert.equal(plan.initialSetup.value.gameSeed, gameSeed);
-  assert.match(plan.planFingerprint, /^[0-9a-f]{64}$/);
-  return plan.planFingerprint;
+
+  // Keep the registered script and its identity. Vary one native input at a time.
+  const first = inspectGeneration();
+  nativeSeed = 98765;
+  const afterNativeMapSeedChange = inspectGeneration();
+  if (run) assert.equal(afterNativeMapSeedChange, first);
+  else assert.notEqual(afterNativeMapSeedChange, first);
+  gameSeed = -54321;
+  assert.notEqual(inspectGeneration(), afterNativeMapSeedChange);
+  return first;
 }

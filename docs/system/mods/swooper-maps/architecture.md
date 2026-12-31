@@ -107,25 +107,17 @@ loaded the mod. Installing a temporary map cannot enable Run in Game.
 
 ### Install the optional Studio map
 
-Install Swooper Maps first. To make the Studio map available in Add-Ons,
-set `SWOOPER_STUDIO_DEPLOY_MODS_DIR` to the absolute path of the existing
-Mods directory. The installer expects the shipped catalog by default.
-If you installed a saved revision, also set `SWOOPER_STUDIO_DEPLOY_CONFIG_ID`
-to its map ID and `SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256` to the SHA-256
-of the saved `<id>.config.json` bytes. The selected catalog must match
-the installed files. The installer never updates Swooper Maps.
+Follow [Install the Studio mods](../../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
+for first use, a saved catalog or an existing draft. The standalone
+`swooper-physics-mod:deploy:studio-map` target depends on
+`swooper-physics-mod:build:studio-map`. The build alone stages four files
+in `dist/studio-map/` and their inventory in `dist/studio-map.json`.
+Neither target runs during ordinary catalog deployment, Save or preview.
 
-Run `nx run swooper-physics-mod:deploy:studio-map` once. It stages the
-four files in `dist/studio-map/` with a separate `dist/studio-map.json`
-inventory, then installs them in `mod-swooper-studio-run` only if that
-destination is absent. To inspect the output without installing, run
-`nx run swooper-physics-mod:build:studio-map`. Neither target runs during
-an ordinary catalog build, deployment, Save or preview.
-
-Enable **Swooper Maps** and **Swooper Studio Map** in Add-Ons. Reopen
-the game if needed for discovery. The starter plays Earthlike with the
-game's seed. It carries no Run request. Repeating the installation stops
-before replacing an existing starter or draft.
+The installer checks the selected catalog and refuses an existing
+`mod-swooper-studio-run` destination. The starter plays shipped Earthlike
+with the game's seed and carries no Run request. A later draft replaces
+the script under the same registration.
 
 ### Authored maps
 

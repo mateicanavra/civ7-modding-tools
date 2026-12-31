@@ -139,11 +139,19 @@ test("first install preserves the catalog and later provisioning cannot reset a 
   expect(snapshot(studio)).toEqual(afterRun);
 });
 
-test("a separately saved catalog qualifies by the selected revision and stays intact", async () => {
+test("a saved map ID qualifies only its exact installed catalog and cannot reset a draft", async () => {
   const { appRoot, modsDir, stable, studio, install } = await fixture();
   const extra = serializeSwooperMapConfig({ ...earth, id: "river-trial", name: "River Trial" });
   const saved = { configId: extra.configId, sourceSha256: hash(extra.content) };
-  writeFileSync(join(appRoot, "river-trial.config.json"), extra.content);
+  const source = join(appRoot, "river-trial.config.json");
+  writeFileSync(source, extra.content);
+  const provision = async () => {
+    const configs = await loadSwooperStudioDeployConfigRegistry({
+      configDirectory: appRoot,
+      installedConfigId: extra.configId,
+    });
+    return installStudioMap({ appRoot, modsDir, configs });
+  };
   const selected = await loadSwooperStudioDeployConfigRegistry({ configDirectory: appRoot, saved });
   const plan = buildSwooperCatalogModFilePlan({ configs: selected });
   const save = () => {
@@ -158,10 +166,30 @@ test("a separately saved catalog qualifies by the selected revision and stays in
   const before = snapshot(stable);
   expect(install).toThrow("SWOOPER_STUDIO_DEPLOY_CONFIG_ID");
   expect(existsSync(studio)).toBe(false);
-  expect(installStudioMap({ appRoot, modsDir, configs: selected }).filesCopied).toBe(4);
+  writeFileSync(
+    source,
+    JSON.stringify({ ...JSON.parse(extra.content), name: "Changed after Save" })
+  );
+  await expect(provision()).rejects.toThrow("differs from the selected catalog");
+  expect(existsSync(studio)).toBe(false);
   expect(snapshot(stable)).toEqual(before);
+  writeFileSync(source, extra.content);
+  const script = join(stable, "maps/river-trial.js");
+  const bytes = readFileSync(script);
+  writeFileSync(script, Buffer.alloc(bytes.length));
+  const changed = snapshot(stable);
+  await expect(provision()).rejects.toThrow("differs from the selected catalog");
+  expect(existsSync(studio)).toBe(false);
+  expect(snapshot(stable)).toEqual(changed);
+  writeFileSync(script, bytes);
+  const restored = snapshot(stable);
+  expect((await provision()).filesCopied).toBe(4);
+  expect(snapshot(stable)).toEqual(restored);
   replaceWithDraft(modsDir, studio);
   const installed = snapshot(studio);
+  await expect(provision()).rejects.toThrow("already exists");
+  expect(snapshot(studio)).toEqual(installed);
+  expect(snapshot(stable)).toEqual(restored);
   save();
   expect(snapshot(studio)).toEqual(installed);
 });

@@ -17,9 +17,37 @@ and embeds its ESM bytes as a string in `dist/index.js`. The catalog supplies an
 configuration and catalog hashes. The game supplies the native seed. A Run authenticates the
 manifest, repeats Standard admission and supplies the requested seed and five correlation fields.
 Each script starts with an optional Run header, then one line of JSON data and the shared program.
-Only the game evaluates the program and its static Civ7 imports.
+The game supplies the native imports. Offline checks substitute test bindings for them.
+
+## When to restart in Civ or return to Studio
+
+**To try another seed with a saved recipe**, select its named map in Civ.
+Each generation reads Civ’s current map and game seeds. Restart can change
+both. The companion also works this way before its first Studio Run.
+
+**To try an edited draft or choose a new map seed**, return to the main
+menu, change the draft in Studio, preview it and start a new Run when
+available. Check an uncertain submission before starting another one.
+
+A Studio Run embeds the draft and its map seed. If Restart uses that same
+script, a different native map seed alone leaves Standard’s calculation
+seed unchanged. The script still reads Civ’s game seed on each generation.
+That seed affects resource placement and breaks ties between starting sites.
+The same Run identifiers can therefore accompany a different opening.
+
+Compare the preview’s map and game seeds with the generated plan’s
+`initialSetup.value.map.mapSeed` and `initialSetup.value.gameSeed`.
+Also check recipe settings, map size, latitudes, player order and setup
+options. When an option is unavailable in both environments, the recorded
+reasons can differ and change the plan fingerprint. Compare actual map
+layers separately to assess the world.
 
 ## Offline qualification
+
+`nx run civ7-daemon:test:installed-program` exercises the installed Earthlike
+catalog entry, companion and Run scripts on Tiny with one player. It changes
+the native map seed, then the game seed, under the same registered hooks.
+Inspection stops at the Standard plan, before native terrain generation.
 
 Run the package build before the contract, semantic and type checks. The tests read the
 emitted package through its public root. Each Bun suite runs separately to isolate module mocks.
