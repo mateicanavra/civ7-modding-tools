@@ -334,6 +334,35 @@ describe("assign starts step", () => {
     ).toEqual([...assignment.positions].sort((a, b) => a - b));
   });
 
+  it("limits the region reassignment warning to the selected resource support band", () => {
+    const { adapter, context } = createAssignStartsContext([4, 9]);
+    const landTiles = Array.from(
+      { length: 80 },
+      (_value, index) => [1 + (index % 10), 1 + Math.floor(index / 10)] as const
+    );
+    const config = assignStartsConfig();
+    config.supportRequirements = { supportFloor: 0, supportRadiusTiles: 1, equityTolerance: 0 };
+    runAssignStartsStep(context, landTiles, config, {
+      starts: (input, selection) => {
+        // Only the corner at (1, 1) borders the resource at (1, 0).
+        // That band cannot seat both players, but the corner is a regular candidate.
+        const slotByTile = input.slotByTile.slice();
+        slotByTile[input.width + 1] = 2;
+        const plan = ASSIGN_STARTS_OPS.starts(
+          { ...input, slotByTile, plannedResourcePlotIndices: [1] },
+          selection
+        );
+        expect(plan.candidates.some((tile) => tile.regionSlot === 2)).toBe(true);
+        return plan;
+      },
+    });
+
+    expect(adapter.calls.emitRuntimeWarning).toContain(
+      "[Placement] 1 seat(s) region-reassigned (seat indices: 1). " +
+        "The requested landmass region had no regular start candidates in the selected resource support band."
+    );
+  });
+
   it("excludes natural wonders observed on the current feature layer", () => {
     const landTiles = Array.from(
       { length: 80 },
