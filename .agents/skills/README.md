@@ -15,6 +15,7 @@ use this repository's `bulletproof-react` even if a global skill shares its name
 | “Why is this valley dry?” | [Investigate the map](civ7-mapgen-workstream/SKILL.md#route-the-request). Check the run and the fields at that hex before proposing a change. |
 | “Replace Standard’s stage sequence with my own erosion and drainage model” | [Author a recipe](civ7-mapgen-recipe/SKILL.md). Try the causal model headlessly. |
 | “Show players the valley with photos and an interactive plate” | [Compose a recipe book](civ7-recipe-book/SKILL.md). Publishing an edition is separate. |
+| “Back takes me to the wrong photo” | [Atlas React](bulletproof-react/SKILL.md). Check the opened occurrence in the reader. |
 | “Did Re-roll use my edit?” or “fix the Studio worker” | [Studio React](bulletproof-react/SKILL.md). Check the draft revision and completed browser run. |
 | “Did Civ load that draft?” or “I lost the reply to Save or autoplay Start” | [Operational debugging](civ7-operational-debugging/SKILL.md). Recover the original request and check independent evidence. |
 | “Can I end this turn?” | [Play](civ7-play-game/SKILL.md). The CLI can check readiness only. |

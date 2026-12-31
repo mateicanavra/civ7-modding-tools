@@ -1,14 +1,16 @@
 ---
 name: bulletproof-react
-description: Design, implement and review React features in Civ 7 MapGen Studio. Use for "did Re-roll use my edit?", "why is the preview stale?", "fix the worker", "trace a late Save", "add a Storybook story" or "verify Studio with Stagehand". For a lost Run in Game reply use civ7-operational-debugging.
+description: Design and review React behavior in Civ 7 Atlas and MapGen Studio. Use for "Back opens the wrong photo", "fix Atlas chapter navigation", "did Re-roll use my edit?", "why is the preview stale?", "trace a late Save", "add a Storybook story" or "verify Studio with Stagehand". For book content use civ7-recipe-book. For a lost Run in Game reply use civ7-operational-debugging.
 license: MIT
 ---
 
 # Bulletproof React for Civ 7
 
-Start from one author action and trace it to the owner of the result. Read
-the [Studio guide](../../../apps/mapgen-studio/README.md) and the relevant
-guide below. The upstream example is not the Studio architecture.
+Start with the action that changed.
+
+- **Atlas content.** For Markdown, photos or a link to a trusted browser study, use [recipe books](../civ7-recipe-book/references/atlas.md). The linked study owns its worker.
+- **Atlas reader.** Follow the [Atlas guide](../../../apps/civ7-atlas/README.md), [document and URL handling](../../../plugins/web/app/civ7-atlas/src/reader.ts) and [React view](../../../plugins/web/app/civ7-atlas/src/Atlas.tsx). Check navigation with a small book. Open the same photo in two chapters and verify Back returns to the occurrence you opened.
+- **Studio.** Follow the [Studio guide](../../../apps/mapgen-studio/README.md) and the Studio sections below for draft state, preview and host requests.
 
 | Question | Where to start |
 | --- | --- |
@@ -19,7 +21,7 @@ guide below. The upstream example is not the Studio architecture.
 | How should it run and how will we know? | [Performance](references/docs/performance.md), [testing](references/docs/testing.md), [deployment](references/docs/deployment.md) |
 | What does the upstream example assume? | [Overview](references/docs/application-overview.md), [further reading](references/docs/additional-resources.md) |
 
-## Which Run?
+## Studio · Which Run?
 
 [Re-roll](../../../plugins/web/app/mapgen-studio/src/app/hooks/useBrowserRun.ts)
 edits the draft’s map seed and requests a browser run. The game seed stays
@@ -34,7 +36,7 @@ The Game bar’s [Run in Game](../../../plugins/web/app/mapgen-studio/src/app/ho
 takes its own draft snapshot. For a lost reply, follow the
 [original request](../civ7-operational-debugging/references/debugging-workflow.md#save-or-run-in-game-is-unclear).
 
-## Trace the implementation
+## Studio implementation
 
 - Start at `plugins/web/app/mapgen-studio/src/App.tsx`. Paths below are
   relative to the web plugin. Put workflow state beside its feature in

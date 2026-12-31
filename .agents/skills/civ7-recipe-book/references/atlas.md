@@ -66,10 +66,9 @@ worker files and the return path to the chapter. Load only trusted builds.
 Never infer a script to execute from a Markdown entry. Keep app links
 relative under a path prefix.
 
-Test Back from the second occurrence of a repeated photo. If focus returns
-to the first, check the reader’s plate lookup with the same URL in two
-chapters. On readers that match only by URL, link to the original section
-as a workaround. Keep enlarged plates outside other links.
+Keep enlarged plates outside other links. When reusing a photo, open the
+second occurrence and check that Back returns there. If it returns to
+the first, trace [Atlas reader behavior](../../bulletproof-react/SKILL.md).
 
 ## Before handoff
 

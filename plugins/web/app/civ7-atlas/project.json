@@ -8,7 +8,7 @@
       "options": { "cwd": "plugins/web/app/civ7-atlas" }
     },
     "test": {
-      "command": "node --test src/reader.test.mjs",
+      "command": "node --import tsx --test src/reader.test.mjs",
       "options": { "cwd": "plugins/web/app/civ7-atlas" }
     },
     "check": { "executor": "nx:noop", "dependsOn": ["...", "typecheck", "test"] }
