@@ -566,7 +566,12 @@ test("only a correlated discovery refusal ends at begin with no target, take or 
     assert.deepEqual(receipt, { status });
     assert.equal(commands, 1);
     assert.deepEqual(spans.slice(1), [
-      ["tuner.begin", { "tuner.outcome": status === "unavailable" ? status : "invalid" }],
+      [
+        "tuner.begin",
+        status === "unavailable"
+          ? { "tuner.outcome": status }
+          : { "tuner.outcome": "invalid", "tuner.rejection": "envelope" },
+      ],
     ]);
     assert.deepEqual(await Effect.runPromise(controller.game.turnSend({ ...call, expected })), {
       status: "indeterminate",
@@ -586,9 +591,16 @@ test("trace distinguishes an unsent begin, lost completion and untrusted nested 
       collect
     );
   const ok = { kind: "observed", gameActive: true };
-  for (const [connection, receiptStatus, outcome, begin, take] of [
+  for (const [connection, receiptStatus, outcome, begin, take, rejection] of [
     [{ execute: failed }, "unavailable", "unavailable", "not-dispatched", undefined],
-    [{ execute: () => delivery(["{}"]) }, "indeterminate", "indeterminate", "invalid", undefined],
+    [
+      { execute: () => delivery(["{}"]) },
+      "indeterminate",
+      "indeterminate",
+      "invalid",
+      undefined,
+      "envelope",
+    ],
     [answer(ok, failed), "indeterminate", "indeterminate", "ticket", "not-dispatched"],
     [
       answer(ok, () => delivery(['{"status":"missing"}'])),
@@ -597,7 +609,36 @@ test("trace distinguishes an unsent begin, lost completion and untrusted nested 
       "ticket",
       "missing",
     ],
-    [answer(ok, () => delivery(["{}"])), "indeterminate", "indeterminate", "ticket", "invalid"],
+    [
+      answer(ok, () => delivery(["{}"])),
+      "indeterminate",
+      "indeterminate",
+      "ticket",
+      "invalid",
+      "envelope",
+    ],
+    [
+      answer(ok, (_, ready) => delivery([ready], 4)),
+      "indeterminate",
+      "indeterminate",
+      "ticket",
+      "invalid",
+      "invalid-context",
+    ],
+    [
+      answer(ok, (_, ready) =>
+        Effect.succeed({
+          connectionEpoch: 3,
+          state: { name: "App UI", id: "other" },
+          output: [ready],
+        })
+      ),
+      "indeterminate",
+      "indeterminate",
+      "ticket",
+      "invalid",
+      "state-changed",
+    ],
     [answer({ private: "invalid reply" }), "indeterminate", "indeterminate", "ticket", "ready"],
     [answer({ kind: "unavailable" }), "matched", "unavailable", "ticket", "ready"],
     [answer(ok), "matched", "observed", "ticket", "ready"],
@@ -612,8 +653,24 @@ test("trace distinguishes an unsent begin, lost completion and untrusted nested 
         "controller.exchange",
         { "controller.method": "instance.ping", "controller.outcome": outcome },
       ],
-      ["tuner.begin", { "tuner.outcome": begin }],
-      ...(take ? [["tuner.take", { "tuner.outcome": take }]] : []),
+      [
+        "tuner.begin",
+        {
+          "tuner.outcome": begin,
+          ...(begin === "invalid" ? { "tuner.rejection": rejection } : {}),
+        },
+      ],
+      ...(take
+        ? [
+            [
+              "tuner.take",
+              {
+                "tuner.outcome": take,
+                ...(take === "invalid" ? { "tuner.rejection": rejection } : {}),
+              },
+            ],
+          ]
+        : []),
     ]);
   }
 });

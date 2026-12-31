@@ -16,6 +16,7 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
       "controller.method",
       "controller.outcome",
       "tuner.outcome",
+      "tuner.rejection",
     ],
     exportedAttributeValues: {
       "controller.method": [
@@ -46,6 +47,15 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
         "invalid",
         "not-dispatched",
         "indeterminate",
+      ],
+      "tuner.rejection": [
+        "invalid-context",
+        "empty",
+        "multiple",
+        "non-json",
+        "state-changed",
+        "invalid-ticket",
+        "envelope",
       ],
       "rpc.method": [
         "operations.current",
