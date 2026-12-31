@@ -75,7 +75,11 @@ function requireGridLayer(layer: PathVizManifest["layers"][number]): PathVizGrid
   return layer;
 }
 
-function readGridBinary(
+/**
+ * Return an exact-size buffer for a typed view after checking the grid format,
+ * run-relative path, byte count and any slot and payload digests in the filename.
+ */
+export function readGridBinary(
   runDirectory: string,
   layer: PathVizManifest["layers"][number],
   format: VizScalarFormat

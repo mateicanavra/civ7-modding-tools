@@ -92,20 +92,30 @@ missing setup values.
 
 ### Did the starting positions change?
 
-Repeat the example with `--game-seed=789` and a new receipt name. Compare
-the two `outputDir` values with `mapgen diagnostics diff` and
-`--data-type-key placement.starts.startPosition`. Both representations
-are currently **unsupported** by that command: the grid uses `u16` and the
-points are not a grid. That is not evidence that the starts match.
+Repeat the example with `--game-seed=789` and save the receipt as
+`preview-789.json`. Compare the two saved runs from the same directory.
+
+```sh
+run_a=$(node -p "require('./preview-123.json').outputDir")
+run_b=$(node -p "require('./preview-789.json').outputDir")
+civ7 mapgen diagnostics diff "$run_a" "$run_b" --data-type-key placement.starts.startPosition
+```
+
+Look in `diffs` for the `integer-comparison` row with format `u16`.
+`hamming` counts cells whose seat value changed. A move to an empty
+cell changes two cells. `firstDifference` locates the first change, or
+is `null` when every seat value matches. The points row reports
+`unsupported` with reason `non-grid` and contributes no measurement.
 
 The [Standard projection](../../../../../packages/swooper-physics/src/recipes/standard/stages/placement/steps/assign-starts/viz.ts)
-encodes the same assignments twice. Use just one representation. Zero in
+encodes the same assignments as a grid and as points. Zero in
 the grid means no start. A positive value `n` means seat `n - 1`, whose
 [player ID](../../../../../packages/swooper-physics/src/domain/placement/modules/starts/ops/plan-starts/rules/seat-identity.ts)
 is `inputs.aliveMajorPlayerIds[n - 1]` in that run's receipt. Changing
 `--players 0,1,2,3,4,5` to `--players 1,0,2,3,4,5` can exchange the first
 two players' starts without changing any grid bytes. Without the ordered
-roster, compare seats only. These are modeled starts, not observed units.
+roster, compare seats only. Neither representation proves where Civ VII
+placed a player.
 
 ## Canonical metrics
 
@@ -140,7 +150,7 @@ civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key hydrology.hydro
 civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key map.rivers.projectedRiverMask
 ```
 
-For each comparable `u8`, `i16` or `f32` grid, `hamming` counts all changed
+For each comparable `u8`, `i8`, `u16`, `i16`, `i32` or `f32` grid, `hamming` counts all changed
 cells and `hammingPct` gives their fraction. Read `firstDifference` for the
 lowest zero-based element index that differs. For example, on a grid 60
 cells wide, this change is at the start of the second row.

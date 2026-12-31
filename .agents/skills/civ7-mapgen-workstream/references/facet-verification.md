@@ -33,6 +33,12 @@ changing a renderer. Check both seeds, the ordered players and setup options.
 An unavailable option can carry different reasons in the browser and game,
 which can change the plan fingerprint even when the displayed seeds agree.
 
+For [starting positions](../../../../docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#did-the-starting-positions-change),
+read the grid result. The points repeat the same assignments. The count
+measures changed cells. Even identical grids can assign players differently
+if the ordered rosters differ. Check each run’s receipt before naming a
+player. Neither representation proves native placement.
+
 ## Behavioral Expectation Gate
 
 Before tuning, copy `assets/earthlike-expectation-ledger.md` into the workstream
