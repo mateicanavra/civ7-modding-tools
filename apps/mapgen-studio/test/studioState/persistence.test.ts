@@ -43,7 +43,7 @@ describe("Studio authoring-state persistence", () => {
         seed: "-987654321",
         gameSeed: "-123456789",
         setupConfig,
-        projectCopy: "standalone",
+        projectCopy: "unnamed",
         canonicalConfig,
       },
       storage
@@ -68,7 +68,7 @@ describe("Studio authoring-state persistence", () => {
     const hydrated = loadStudioAuthoringState(storage);
     expect(hydrated).toMatchObject({
       schemaVersion: 6,
-      projectCopy: "standalone",
+      projectCopy: "unnamed",
       seed: "-987654321",
       gameSeed: "-123456789",
       worldSettings,
@@ -77,6 +77,27 @@ describe("Studio authoring-state persistence", () => {
     });
     expect(Object.isFrozen(hydrated?.canonicalConfig)).toBe(true);
     expect(Object.isFrozen(hydrated?.canonicalConfig.config)).toBe(true);
+  });
+
+  it("keeps edits when an older standalone snapshot still has the recipe placeholder", () => {
+    const storage = memoryStorage();
+    const draft = {
+      worldSettings,
+      setupConfig,
+      seed: "789",
+      gameSeed: "321",
+      projectCopy: "standalone" as const,
+      canonicalConfig,
+    };
+    saveStudioAuthoringState(draft, storage);
+    expect(loadStudioAuthoringState(storage)).toMatchObject({ ...draft, projectCopy: "unnamed" });
+    saveStudioAuthoringState({ ...draft, projectCopy: canonicalConfig }, storage);
+    expect(loadStudioAuthoringState(storage)?.projectCopy).toEqual(canonicalConfig);
+    saveStudioAuthoringState(
+      { ...draft, canonicalConfig: { ...canonicalConfig, name: "My draft" } },
+      storage
+    );
+    expect(loadStudioAuthoringState(storage)?.projectCopy).toBe("standalone");
   });
 
   it.each([

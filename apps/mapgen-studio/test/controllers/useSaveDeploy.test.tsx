@@ -36,7 +36,12 @@ const statusRpc = vi.mocked(orpcClient.saveDeploy.status);
 
 function makeArgs(over: Partial<UseSaveDeployArgs> = {}): UseSaveDeployArgs {
   return {
-    getDocument: vi.fn(() => ({ documentGeneration: 1, canonicalConfig, startingCopy })),
+    getDocument: vi.fn(() => ({
+      documentGeneration: 1,
+      projectCopy: "standalone" as const,
+      canonicalConfig,
+      startingCopy,
+    })),
     setSaveDeployOperation: vi.fn(),
     saveDeployOperation: null,
     setPendingSaveId: vi.fn(),
@@ -241,6 +246,7 @@ describe("useSaveDeploy config ownership", () => {
       if (!edited) throw new Error("Expected the edited canonical config to remain valid");
       vi.mocked(props.getDocument).mockReturnValue({
         documentGeneration: 1,
+        projectCopy: "standalone" as const,
         startingCopy,
         canonicalConfig: edited,
       });
@@ -424,6 +430,7 @@ describe("useSaveDeploy config ownership", () => {
           : result.current.handleSaveToCurrent();
       vi.mocked(props.getDocument).mockReturnValue({
         documentGeneration: 2,
+        projectCopy: "standalone" as const,
         startingCopy,
         canonicalConfig: { ...canonicalConfig },
       });
@@ -450,6 +457,7 @@ describe("useSaveDeploy config ownership", () => {
     const edited = replaceCanonicalConfig(canonicalConfig, alternate.config)!;
     vi.mocked(props.getDocument).mockReturnValue({
       documentGeneration: 1,
+      projectCopy: "standalone" as const,
       startingCopy,
       canonicalConfig: edited,
     });
@@ -719,6 +727,7 @@ describe("useSaveDeploy config ownership", () => {
     const { result, props } = setup({
       getDocument: () => ({
         documentGeneration: 1,
+        projectCopy: "standalone" as const,
         startingCopy,
         canonicalConfig: { ...canonicalConfig, config: {} },
       }),
@@ -817,7 +826,12 @@ describe("interrupted submission in this tab", () => {
       for (let i = 0; i < 2; i++) {
         const { result, props, unmount } = setup(
           {
-            getDocument: () => ({ documentGeneration: 1, canonicalConfig: next, startingCopy }),
+            getDocument: () => ({
+              documentGeneration: 1,
+              projectCopy: "standalone" as const,
+              canonicalConfig: next,
+              startingCopy,
+            }),
             toast,
           },
           false
@@ -901,7 +915,12 @@ describe("interrupted submission in this tab", () => {
     await interrupt();
     let documentGeneration = 1;
     const { result, props, unmount } = setup({
-      getDocument: () => ({ documentGeneration, canonicalConfig, startingCopy }),
+      getDocument: () => ({
+        documentGeneration,
+        projectCopy: "standalone" as const,
+        canonicalConfig,
+        startingCopy,
+      }),
     });
     act(() => result.current.saveReview!.onKeepDraft());
     const reply = deferred<MapConfigSaveDeployStatus>();
@@ -919,6 +938,16 @@ describe("interrupted submission in this tab", () => {
     expect(result.current.saveAsOnly).toBe(true);
     unmount();
     expect(setup().result.current.saveAsOnly).toBe(true);
+  });
+
+  it("keeps an interrupted Save available when selecting a new recipe", async () => {
+    const first = await interrupt();
+    const { result, props } = setup({}, false);
+    act(() => result.current.openConfig(canonicalConfig, "unnamed"));
+    expect(props.installCanonicalConfig).toHaveBeenCalledWith(canonicalConfig, "unnamed");
+    expect(result.current.saveReview?.requestId).toBe(first.requestId);
+    expect(result.current.checkSaveStatus).toBeDefined();
+    expect(saveRpc).toHaveBeenCalledOnce();
   });
 
   it("does not use the latest receipt as proof, or overwrite a new submission on a late response", async () => {

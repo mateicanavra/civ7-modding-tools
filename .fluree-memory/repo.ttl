@@ -1016,3 +1016,17 @@ mem:decision-01mb5gdqbs5mq147agmhskjb31 a mem:Decision ;
     mem:branch "main" ;
     mem:createdAt "2026-12-31T07:35:54.489219+00:00"^^xsd:dateTime ;
     mem:rationale "The desktop loopback trial on d161c3a1c placed the poll between inspection and application. Both drafts reached the host once with the refusal delivered. Closing the socket instead withheld B before any setup write. A prior receipt check cannot test corrected setup or identify the map on screen." .
+
+mem:decision-01mb5kpxhtzy8wy19z7pzcxp64 a mem:Decision ;
+    mem:content "Studio asks for a name before deploying a new recipe draft. An export with only the recipe's default identity carries no project authority. Preserve its edits on import or reload and offer creation, not an implicit update. Never ban a name the author deliberately chose. Ordinary Save installs the catalog and selected map only. A temporary playtest registration is not a shipped map." ;
+    mem:tag "authoring" ;
+    mem:tag "installation" ;
+    mem:tag "mods" ;
+    mem:tag "save" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "apps/mapgen-studio/test/acceptance/studio-save.ts" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:branch "main" ;
+    mem:createdAt "2026-12-31T08:33:21.467021+00:00"^^xsd:dateTime ;
+    mem:rationale "Fresh and reimported drafts both submitted Current for an unchosen preview label. The existing create action handles names and collisions, while a confirmed project copy already supports guarded updates. Testing in an isolated game profile is an operator precaution, not a deployment requirement." .

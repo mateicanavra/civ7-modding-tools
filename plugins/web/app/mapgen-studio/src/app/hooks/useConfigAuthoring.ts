@@ -4,6 +4,7 @@ import { type ChangeEvent, useCallback, useEffect, useLayoutEffect, useMemo, use
 import {
   admitCanonicalConfig,
   getRecipeDefaultCanonicalConfig,
+  hasRecipePlaceholder,
   replaceCanonicalConfig,
 } from "../../features/configAuthoring/canonicalConfig";
 import {
@@ -74,16 +75,6 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
     installCanonicalConfig
   );
 
-  // Whole-envelope installs (recipe select, config select, import) refresh
-  // the working-change baseline; pipeline edits below go through
-  // `setCanonicalConfig` and leave it untouched.
-  const install = useCallback(
-    (next: MapConfigEnvelope) => {
-      installCanonicalConfig(next);
-    },
-    [installCanonicalConfig]
-  );
-
   const setPipelineConfig = useCallback(
     (next: PipelineConfig) => {
       if (!configIsAdmitted) return;
@@ -104,9 +95,9 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
         toast(`Recipe is not available: ${recipeId}`, { variant: "error" });
         return;
       }
-      install(getRecipeDefaultCanonicalConfig(recipeId));
+      installCanonicalConfig(getRecipeDefaultCanonicalConfig(recipeId), "unnamed");
     },
-    [install, toast]
+    [installCanonicalConfig, toast]
   );
 
   const exportConfig = useCallback(() => {
@@ -162,10 +153,13 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
         toast(`Config import failed: ${parsed.message}`, { variant: "error" });
         return;
       }
-      install(parsed.value);
+      installCanonicalConfig(
+        parsed.value,
+        hasRecipePlaceholder(parsed.value) ? "unnamed" : undefined
+      );
       toast("Config imported", { variant: "success" });
     },
-    [install, toast]
+    [installCanonicalConfig, toast]
   );
 
   return {

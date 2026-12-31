@@ -54,7 +54,10 @@ export type UseSaveDeployArgs = {
   enabled?: boolean;
   onSaveStart?(): void;
   /** A store edit or import can precede the next React render. */
-  getDocument(): Pick<AuthoringState, "documentGeneration" | "canonicalConfig" | "startingCopy">;
+  getDocument(): Pick<
+    AuthoringState,
+    "documentGeneration" | "canonicalConfig" | "startingCopy" | "projectCopy"
+  >;
   saveDeployOperation: StudioOperations["saveDeployOperation"];
   setPendingSaveId: StudioOperations["setPendingSaveId"];
   setSaveDeployOperation: StudioOperations["setSaveDeployOperation"];
@@ -281,7 +284,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
 
   const openConfig = useCallback<AuthoringState["installCanonicalConfig"]>(
     (next, project) => {
-      if (project && session && !resolveReview(null)) return;
+      if (project && project !== "unnamed" && session && !resolveReview(null)) return;
       installCanonicalConfig(next, project);
     },
     [installCanonicalConfig, resolveReview, session]
@@ -461,7 +464,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
 
   const handleSaveDialogConfirm = useCallback(
     async ({ name, description }: { name: string; description?: string }) => {
-      const { canonicalConfig } = getDocument();
+      const { canonicalConfig, projectCopy } = getDocument();
       const next = createNamedCanonicalConfig({
         current: canonicalConfig,
         id: toConfigId(name),
@@ -473,7 +476,7 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
         closeSaveDialog();
         return;
       }
-      if (next.id === canonicalConfig.id) {
+      if (projectCopy !== "unnamed" && next.id === canonicalConfig.id) {
         toast(saveDeployFailureMessage("config-exists"), { variant: "error" });
         return;
       }
@@ -499,7 +502,8 @@ export function useSaveDeploy(args: UseSaveDeployArgs): UseSaveDeployResult {
   );
 
   const handleSaveAsNew = useCallback(() => {
-    const { canonicalConfig } = getDocument();
+    const { canonicalConfig, projectCopy } = getDocument();
+    if (projectCopy === "unnamed") return openSaveDialog();
     openSaveDialog({
       name: `Copy of ${canonicalConfig.name}`,
       description: canonicalConfig.description,

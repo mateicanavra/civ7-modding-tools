@@ -67,7 +67,10 @@ export type AuthoringState = AuthoringData & {
    * A project open or confirmed Save As supplies the observed project copy.
    * It may differ from the working draft if the author kept editing.
    */
-  installCanonicalConfig: (next: MapConfigEnvelope, projectCopy?: MapConfigEnvelope) => void;
+  installCanonicalConfig: (
+    next: MapConfigEnvelope,
+    projectCopy?: MapConfigEnvelope | "unnamed"
+  ) => void;
   /**
    * Save adoption WITHOUT an install: a successful save-to-current makes the
    * just-saved values the loaded baseline, but must not touch the canonical
@@ -84,7 +87,7 @@ function baseline(draft: MapConfigEnvelope, projectCopy: AuthoringData["projectC
     projectCopy,
     baselineConfig: copy.config,
     startingCopy:
-      projectCopy === "unverified"
+      projectCopy === "unverified" || projectCopy === "unnamed"
         ? null
         : { digest: canonicalValueDigest(copy), mustExist: projectCopy !== "standalone" },
   };
@@ -101,7 +104,7 @@ function buildInitialAuthoringData(): AuthoringData {
     gameSeed: "123",
     setupConfig: createDefaultCiv7StudioSetupConfig(),
     canonicalConfig: getRecipeDefaultCanonicalConfig(DEFAULT_STUDIO_RECIPE_ID),
-    projectCopy: "standalone",
+    projectCopy: "unnamed",
   };
 }
 

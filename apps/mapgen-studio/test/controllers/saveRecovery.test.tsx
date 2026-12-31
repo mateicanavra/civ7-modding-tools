@@ -62,6 +62,7 @@ it("renders a declared refusal without adding a daemon row or exposing transport
       ...ops,
       getDocument: () => ({
         documentGeneration: 1,
+        projectCopy: "standalone",
         canonicalConfig: draft,
         startingCopy: { digest: canonicalValueDigest(draft), mustExist: false },
       }),
@@ -422,6 +423,49 @@ function renderSaveEditor() {
   result.current.save.reconcileSaveDeploy(current);
   return { result, current, toast };
 }
+
+it.each(["River Trial", "Studio Current"])(
+  "names a new recipe draft before its first Save, including an explicit %s",
+  async (name) => {
+    const initial = useAuthoringStore.getInitialState();
+    expect(initial.startingCopy).toBeNull();
+    initial.installCanonicalConfig(initial.canonicalConfig, "unnamed");
+    const edited = replaceCanonicalConfig(
+      initial.canonicalConfig,
+      getRecipeArtifacts("standard").catalogConfigs[0]!.config
+    )!;
+    initial.setCanonicalConfig(edited);
+    await useAuthoringStore.persist.rehydrate();
+    const { result } = renderSaveEditor();
+    expect(result.current.editor.projectCopy).toBe("unnamed");
+    expect(result.current.editor.startingCopy).toBeNull();
+    act(() => result.current.save.handleSaveAsNew());
+    expect(result.current.save.saveDialogState).toEqual({ open: true, name: "", description: "" });
+    act(() => result.current.save.closeSaveDialog());
+    expect(fetchRpc).not.toHaveBeenCalled();
+    fetchRpc.mockImplementation(async (req) => {
+      const { json } = await req.clone().json();
+      return Response.json({ json: completeStatus(json.requestId) });
+    });
+    act(() => result.current.save.handleSaveAsNew());
+    await act(() => result.current.save.handleSaveDialogConfirm({ name }));
+    const created = (await fetchRpc.mock.calls[0]![0].json()).json;
+    expect(created.intent).toBe("create");
+    expect(created).not.toHaveProperty("startingCopy");
+    expect(created.canonicalConfig.name).toBe(name);
+    expect(created.canonicalConfig.config).toEqual(edited.config);
+    expect(result.current.editor.projectCopy).toEqual(created.canonicalConfig);
+    await act(() => result.current.save.handleSaveToCurrent());
+    const saved = (await fetchRpc.mock.calls[1]![0].json()).json;
+    expect(saved.intent).toBe("current");
+    expect(saved.canonicalConfig).toEqual(created.canonicalConfig);
+    expect(saved.startingCopy).toEqual({
+      digest: canonicalValueDigest(created.canonicalConfig),
+      mustExist: true,
+    });
+    expect(fetchRpc).toHaveBeenCalledTimes(2);
+  }
+);
 
 it.each([false, true])(
   "compares Current after reload with the opened project (edited %s)",
