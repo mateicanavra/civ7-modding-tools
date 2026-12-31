@@ -47,6 +47,19 @@ export function createDefaultCiv7StudioSetupConfig(): Civ7StudioSetupConfig {
   });
 }
 
+/** Includes overrides the header cannot display, such as other player slots. */
+export function hasStudioSetupOptions(config: Civ7StudioSetupConfig): boolean {
+  return Boolean(
+    config.savedConfig ||
+      config.mapScript !== undefined ||
+      Object.keys(config.gameOptions).length ||
+      Object.keys(config.mapOptions).length ||
+      config.playerOptions.some(
+        ({ playerId, options }) => playerId !== 0 || Object.keys(options).length
+      )
+  );
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }

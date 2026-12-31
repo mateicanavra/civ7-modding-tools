@@ -14,6 +14,19 @@ While the game seed is incomplete or out of range, Studio pauses preview
 and re-roll. Correct the value to continue. Reload restores the last valid
 game seed along with your other saved local edits.
 
+## Clear game setup options
+
+**No saved config** deselects the file but keeps its options. To remove
+those options, open **Game setup**, choose **Clear options…** and confirm.
+This clears the saved selection, map script and game, map and player
+overrides from this draft only. It leaves both seeds, World settings,
+the map recipe and saved files alone.
+
+**Undo clear** restores the setup without reverting later seed or World
+edits. It remains available until you change setup options, replace the
+draft or reload. Neither action starts a preview. Choose **Run** to
+refresh it.
+
 ## Compare a preview with a diagnostic dump
 
 **File → Export…** downloads the current map config. Setup stays in Studio.

@@ -18,6 +18,7 @@ import { type ComponentType, useCallback, useMemo, useRef, useState } from "reac
 import { useBrowserRunner } from "../features/browserRunner/useBrowserRunner";
 import { getCiv7PlayerCountOptions } from "../features/civ7Setup/mapSizes";
 import { CIV7_STUDIO_SEED_MAX, CIV7_STUDIO_SEED_MIN } from "../features/civ7Setup/seedPolicy";
+import { hasStudioSetupOptions } from "../features/civ7Setup/setupConfig";
 import { saveDisplay } from "../features/mapConfigSave/status";
 import { runDisplay } from "../features/runInGame/status";
 import { getRecipeDagId } from "../recipes/catalog";
@@ -74,6 +75,9 @@ export function StudioShell(props: StudioShellProps) {
   const editGameSeed = useAuthoringStore((s) => s.editGameSeed);
   const setGameSeed = useAuthoringStore((s) => s.setGameSeed);
   const setupConfig = useAuthoringStore((s) => s.setupConfig);
+  const canUndoSetupClear = useAuthoringStore((s) => s.setupBeforeClear !== null);
+  const clearSetupOptions = useAuthoringStore((s) => s.clearSetupOptions);
+  const undoClearSetupOptions = useAuthoringStore((s) => s.undoClearSetupOptions);
   const setSetupConfig = useAuthoringStore((s) => s.setSetupConfig);
   const canonicalConfig = useAuthoringStore((s) => s.canonicalConfig);
   const setCanonicalConfig = useAuthoringStore((s) => s.setCanonicalConfig);
@@ -463,6 +467,13 @@ export function StudioShell(props: StudioShellProps) {
           : undefined
       }
       setup={headerSetupState}
+      setupAction={
+        canUndoSetupClear
+          ? { kind: "undo", onSelect: () => undoClearSetupOptions(setupConfig) }
+          : hasStudioSetupOptions(setupConfig)
+            ? { kind: "clear", onSelect: () => clearSetupOptions(setupConfig) }
+            : undefined
+      }
       setupOptions={setupControlOptions}
       savedConfigModified={savedSetupConfigModified}
       onSavedConfigChange={hasLocalApi ? handleSavedSetupConfigChange : undefined}

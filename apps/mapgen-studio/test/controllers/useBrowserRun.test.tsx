@@ -11,6 +11,10 @@ vi.mock("@/features/civ7Setup/seedPolicy", async (importOriginal) => {
 });
 
 import { type UseBrowserRunArgs, useBrowserRun } from "@/app/hooks/useBrowserRun";
+import {
+  createDefaultCiv7StudioSetupConfig,
+  hasStudioSetupOptions,
+} from "@/features/civ7Setup/setupConfig";
 import { STUDIO_AUTHORING_STATE_KEY } from "@/features/studioState/persistence";
 import { getRecipeArtifacts } from "@/recipes/catalog";
 import { useAuthoringStore } from "@/stores/authoringStore";
@@ -41,6 +45,8 @@ function resetStores() {
     },
     canonicalConfig,
     authoringRevision: 0,
+    manualPreviewRevision: null,
+    setupBeforeClear: null,
   });
   useViewStore.setState({ configEditingEnabled: true });
   useRunStore.setState({ lastRunSnapshot: null });
@@ -312,6 +318,113 @@ describe("useBrowserRun revision state", () => {
     rerender({ ...props, browserRunning: false });
     act(() => vi.runAllTimers());
 
+    expect(runnerActions.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears only setup and restores it without replaying saved seeds or replacing the project", () => {
+    const state = useAuthoringStore.getState;
+    const saved = {
+      savedConfig: {
+        id: "saved-alpha",
+        displayName: "Saved Alpha",
+        fileName: "saved-alpha.Civ7Cfg",
+      },
+      mapScript: "{swooper-maps}/maps/swooper-earthlike.js",
+      gameOptions: { Difficulty: "DIFFICULTY_SOVEREIGN" },
+      mapOptions: { StartPosition: "START_POSITION_STANDARD" },
+      playerOptions: [{ playerId: 3, options: { PlayerLeader: "LEADER_AMINA" } }],
+    };
+    state().installCanonicalConfig(canonicalConfig, canonicalConfig);
+    state().setSetupConfig(saved);
+    state().setSeed("-");
+    state().editGameSeed("-");
+    const before = state();
+    state().clearSetupOptions(saved);
+    const cleared = state();
+    expect(cleared.setupConfig).toEqual(createDefaultCiv7StudioSetupConfig());
+    expect(hasStudioSetupOptions(cleared.setupConfig)).toBe(false);
+    for (const key of [
+      "seed",
+      "gameSeed",
+      "invalidGameSeed",
+      "canonicalConfig",
+      "projectCopy",
+      "baselineConfig",
+      "startingCopy",
+      "documentGeneration",
+      "worldSettings",
+    ] as const) {
+      expect(cleared[key]).toBe(before[key]);
+    }
+    state().setSeed("-002");
+    state().editGameSeed("-005");
+    state().setWorldSettings({ ...before.worldSettings, playerCount: 4 });
+    state().undoClearSetupOptions(cleared.setupConfig);
+    expect(state().setupConfig).toBe(saved);
+    expect(state()).toMatchObject({
+      seed: "-002",
+      gameSeed: "-005",
+      worldSettings: { playerCount: 4 },
+      setupBeforeClear: null,
+    });
+    expect(JSON.parse(localStorage.getItem(STUDIO_AUTHORING_STATE_KEY)!)).not.toHaveProperty(
+      "setupBeforeClear"
+    );
+  });
+
+  it("rejects stale Clear and Undo after a setup edit or a document replacement", () => {
+    const state = useAuthoringStore.getState;
+    const custom = {
+      ...createDefaultCiv7StudioSetupConfig(),
+      mapOptions: { StartPosition: "START_POSITION_STANDARD" },
+    };
+    const later = { ...custom, gameOptions: { GameSpeeds: "GAMESPEED_STANDARD" } };
+    state().setSetupConfig(custom);
+    state().clearSetupOptions(custom);
+    const cleared = state().setupConfig;
+    state().setSetupConfig(later);
+    const edited = state();
+    state().undoClearSetupOptions(cleared);
+    state().clearSetupOptions(custom);
+    expect(state()).toBe(edited);
+    expect(state().setupBeforeClear).toBeNull();
+    state().clearSetupOptions(later);
+    const again = state().setupConfig;
+    state().undoClearSetupOptions(cleared);
+    expect(state().setupConfig).toBe(again);
+    state().installCanonicalConfig(canonicalConfig);
+    state().undoClearSetupOptions(again);
+    expect(state().setupConfig).toBe(again);
+    expect(state().setupBeforeClear).toBeNull();
+  });
+
+  it("keeps Clear and Undo out of both queued and debounced Auto-run", () => {
+    vi.useFakeTimers();
+    const { result, runnerActions, props, rerender } = setup();
+    const state = useAuthoringStore.getState;
+    act(() => result.current.triggerRun());
+    const snapshot = useRunStore.getState().lastRunSnapshot;
+    runnerActions.start.mockClear();
+    act(() => result.current.setAutoRunEnabled(true));
+    act(() =>
+      state().setSetupConfig({
+        ...state().setupConfig,
+        gameOptions: { GameSpeeds: "GAMESPEED_STANDARD" },
+      })
+    );
+    act(() => state().clearSetupOptions(state().setupConfig));
+    act(() => vi.runAllTimers());
+    expect(runnerActions.start).not.toHaveBeenCalled();
+    rerender({ ...props, browserRunning: true });
+    act(() => state().setSeed("456"));
+    act(() => state().undoClearSetupOptions(state().setupConfig));
+    rerender(props);
+    act(() => vi.runAllTimers());
+    expect(runnerActions.start).not.toHaveBeenCalled();
+    expect(useRunStore.getState().lastRunSnapshot).toBe(snapshot);
+    expect(result.current.isDirty).toBe(true);
+    act(() => state().setSeed("654"));
+    act(() => vi.advanceTimersByTime(300));
     expect(runnerActions.start).toHaveBeenCalledTimes(1);
   });
 

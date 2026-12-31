@@ -4,6 +4,14 @@ import { cn } from "../../lib/utils.js";
 import type { ThemePreference } from "../../types/index.js";
 import { Badge } from "../ui/badge.js";
 import { Button } from "../ui/button.js";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "../ui/dialog.js";
 import { Input } from "../ui/input.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
 import { AppBrand } from "./AppBrand.js";
@@ -42,6 +50,7 @@ export interface AppHeaderProps {
   onShowGridChange: (show: boolean) => void;
   /** View-model for the Game bar + setup panel (package-owned, structural). */
   setup: AppHeaderSetupState;
+  setupAction?: { kind: "clear" | "undo"; onSelect: () => void };
   setupOptions: {
     savedConfigOptions: ReadonlyArray<{ value: string; label: string }>;
     leaderOptions: ReadonlyArray<{ value: string; label: string }>;
@@ -94,6 +103,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   showGrid,
   onShowGridChange,
   setup,
+  setupAction,
   setupOptions,
   savedConfigModified = false,
   onSavedConfigChange,
@@ -336,6 +346,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 className="w-28"
               />
             </div>
+
+            {setupAction && <SetupOptionsButton action={setupAction} />}
           </div>
         ) : null}
         {gameSeedError ? (
@@ -361,3 +373,55 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     </header>
   );
 };
+
+// Keep the same focus target across Clear and Undo. Confirm only the draft the player reviewed.
+function SetupOptionsButton({ action }: { action: NonNullable<AppHeaderProps["setupAction"]> }) {
+  const button = React.useRef<HTMLButtonElement>(null);
+  const [pending, setPending] = React.useState<AppHeaderProps["setupAction"]>();
+  const clear = action.kind === "clear";
+  return (
+    <Dialog
+      open={Boolean(pending)}
+      onOpenChange={(open) => {
+        if (!open) setPending(undefined);
+      }}
+    >
+      <Button
+        ref={button}
+        type="button"
+        size="sm"
+        variant="outline"
+        aria-haspopup={clear ? "dialog" : undefined}
+        onClick={clear ? () => setPending(action) : action.onSelect}
+      >
+        {clear ? "Clear options…" : "Undo clear"}
+      </Button>
+      <DialogContent
+        className="max-w-sm"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          button.current?.focus();
+        }}
+      >
+        <DialogTitle>Clear game setup options?</DialogTitle>
+        <DialogDescription>
+          This removes the saved config selection, map script, and all game, map and player
+          overrides from this draft. Both seeds, World settings, your map recipe and saved files
+          stay unchanged.
+        </DialogDescription>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" size="sm" variant="outline">
+              Cancel
+            </Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button type="button" size="sm" onClick={pending?.onSelect}>
+              Clear options
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
