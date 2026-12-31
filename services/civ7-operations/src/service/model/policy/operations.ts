@@ -94,11 +94,11 @@ export class Operations {
     return initial.receipt;
   }
   async startRun(actor: string, input: RunInput): Promise<RunReceipt | Admission> {
-    const observation = this.host.observation;
     const { requestId } = input;
     const origin = { ...input.origin };
     const launch = snapshotRun(input);
     if (!launch) return "request-validation";
+    const observation = this.host.observation?.forAttempt();
     const diagnosticsId = crypto.randomUUID();
     const initial: Run = {
       ...this.metadata(actor, launch),

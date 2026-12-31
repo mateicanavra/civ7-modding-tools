@@ -155,12 +155,17 @@ function collect(
   }).pipe(Effect.timeout(2000));
 }
 
-// The service encodes unavailable activity as a ping result, and unavailable
-// game evidence as a refusal. Keep both forms distinct from a blocked request.
-function observationOutcome(receipt: Receipt<{ kind: string }>) {
+// Classify only the decoded reply. A setter returning does not prove readiness,
+// and a host return says nothing about the loaded world.
+function exchangeOutcome(receipt: Receipt<{ kind: string }>) {
   if (receipt.status !== "matched") return receipt.status;
   const { value } = receipt;
-  if (value.kind === "observed") return "observed";
+  if (value.kind === "observed" || value.kind === "shell") return "observed";
+  if (value.kind === "applied" || value.kind === "unknown") return value.kind;
+  if (value.kind === "partial" && "setupWrites" in value)
+    return value.setupWrites === "observed" ? "partial-observed" : "partial-possible";
+  if (value.kind === "returned" && "accepted" in value)
+    return value.accepted ? "returned-true" : "returned-false";
   if (
     value.kind === "unavailable" ||
     (value.kind === "refused" && "reason" in value && value.reason === "unavailable")
@@ -221,15 +226,19 @@ function exchange<T extends { kind: string }>(
       };
     });
   const method = request.operation;
-  if (request.realm !== "game" || (method !== "instance.ping" && method !== "game.autoplayObserve"))
-    return run(false);
-  // Only continue an existing host trace. A ready envelope alone does not
-  // establish that the typed operation produced an observation.
+  const selected =
+    method === "instance.ping" ||
+    method === "game.autoplayObserve" ||
+    method === "shell.setupInspect" ||
+    method === "shell.setupApply" ||
+    method === "shell.hostStart";
+  if (!selected) return run(false);
+  // Only continue a sampled host trace. A ready envelope still needs a valid reply.
   return Effect.flatMap(Effect.serviceOption(Tracer.ParentSpan), (parent) => {
     if (parent._tag === "None" || !parent.value.sampled) return run(false);
     return run(true).pipe(
       Effect.tap((receipt) =>
-        Effect.annotateCurrentSpan("controller.outcome", observationOutcome(receipt))
+        Effect.annotateCurrentSpan("controller.outcome", exchangeOutcome(receipt))
       ),
       Effect.withSpan("controller.exchange", {
         captureStackTrace: false,

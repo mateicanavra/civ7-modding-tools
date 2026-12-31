@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { createLocalClient } from "@civ7/local-api/client";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
-import { type Batch, type Span, stopWithDeadline } from "./telemetry.js";
+import { type Batch, receiveTraces, type Span, spanOwner, stopWithDeadline } from "./telemetry.js";
 
 type Scenario = "observed" | "bad-ping" | "bad-final" | "offline" | "disabled";
 
@@ -58,20 +58,7 @@ function checkTrace(batches: Batch[], scenario: Scenario, methods: string[]) {
   for (const span of [...servers, ...services])
     assert.equal(attr(span, "rpc.method"), "autoplay.status");
 
-  // Native oRPC spans can intervene. Follow IDs, not adjacency or matching method names.
-  function owner(span: Span, name: string) {
-    let id = span.parentSpanId;
-    const seen = new Set<string>();
-    while (id) {
-      assert(!seen.has(id));
-      seen.add(id);
-      const parent = byId.get(id);
-      assert(parent);
-      if (parent.name === name) return parent;
-      id = parent.parentSpanId;
-    }
-    return undefined;
-  }
+  const owner = spanOwner(byId);
   const operations = services.find((span) => !owner(span, "service.operation"));
   assert(operations && owner(operations, "server.operation") === servers[0]);
   const play = services.find((span) => owner(span, "service.operation") === operations);
@@ -108,16 +95,7 @@ function checkTrace(batches: Batch[], scenario: Scenario, methods: string[]) {
 export async function verifyStatusTrace(root: string) {
   const peer = await controllerPeer();
   const batches: Batch[] = [];
-  const receiver = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    async fetch(request) {
-      if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/traces")
-        return new Response(null, { status: 404 });
-      batches.push(JSON.parse(await request.text()));
-      return Response.json({});
-    },
-  });
+  const receiver = receiveTraces(batches);
   // Hold the port and drop connections without an HTTP response. No free-port race.
   let drops = 0;
   const offline = createServer((socket) => {

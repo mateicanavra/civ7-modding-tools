@@ -19,6 +19,36 @@ export type Batch = {
   }[];
 };
 
+export function receiveTraces(batches: Batch[], status = () => 200) {
+  return Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/traces")
+        return new Response(null, { status: 404 });
+      batches.push(JSON.parse(await request.text()));
+      return Response.json({}, { status: status() });
+    },
+  });
+}
+
+export function spanOwner(byId: ReadonlyMap<string, Span>) {
+  // Native oRPC spans can intervene. Follow IDs, not adjacency or matching method names.
+  return function owner(span: Span, name: string) {
+    let id = span.parentSpanId;
+    const seen = new Set<string>();
+    while (id) {
+      assert(!seen.has(id));
+      seen.add(id);
+      const parent = byId.get(id);
+      assert(parent);
+      if (parent.name === name) return parent;
+      id = parent.parentSpanId;
+    }
+    return undefined;
+  };
+}
+
 /** Exercise the real process lease without requiring a developer's collector. */
 export async function verifyLocalTrace(
   config: DaemonConfig,
@@ -27,16 +57,7 @@ export async function verifyLocalTrace(
 ) {
   const batches: Batch[] = [];
   let receiverStatus = 200;
-  const receiver = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    async fetch(request) {
-      if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/traces")
-        return new Response(null, { status: 404 });
-      batches.push(JSON.parse(await request.text()));
-      return Response.json({}, { status: receiverStatus });
-    },
-  });
+  const receiver = receiveTraces(batches, () => receiverStatus);
   try {
     const settings = (port?: string, tunerPort = config.tunerPort) =>
       daemonConfig(config.repoRoot, {

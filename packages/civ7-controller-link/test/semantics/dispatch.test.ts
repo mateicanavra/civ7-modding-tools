@@ -771,7 +771,7 @@ test("eligibility pins the desired file separately from an observed selection", 
   assert.equal(submissions, 3);
 });
 
-test("only the shared shell snapshots a ready start and never resubmits a lost collection", async () => {
+function readyShell() {
   const setup: StudioSetup = {
     mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
     mapSize: "MAPSIZE_STANDARD",
@@ -779,15 +779,57 @@ test("only the shared shell snapshots a ready start and never resubmits a lost c
     gameSeed: 789,
     playerIds: [0, 1, 2, 3, 4, 5],
   };
-  const expected = {
+  const ready = {
     mapScript: setup.mapScript,
     mapSize: setup.mapSize,
-    mapSeed: -456,
-    gameSeed: 789,
+    mapSeed: setup.mapSeed,
+    gameSeed: setup.gameSeed,
     revision: 7,
     human: true,
     step: "ready" as const,
   };
+  return { setup, ready };
+}
+
+test("a ready shell envelope preserves partial setup and uncertain or negative host returns", async () => {
+  const { setup, ready } = readyShell();
+  const input = { ...call, target: { ...target, realm: "shell" as const }, setup };
+  for (const [result, outcome] of [
+    [{ kind: "partial", setupWrites: "possible" }, "partial-possible"],
+    [{ kind: "partial", setupWrites: "observed" }, "partial-observed"],
+    [{ kind: "unknown" }, "unknown"],
+    [{ kind: "returned", accepted: false }, "returned-false"],
+    [{ kind: "refused", reason: "unavailable" }, "unavailable"],
+  ] as const) {
+    const { shell } = createSharedController(
+      peer(({ operation }) => ({
+        output: JSON.stringify({ ...reply, operation, realm: "shell", result }),
+      }))
+    );
+    const apply = result.kind === "partial";
+    const { receipt, spans } = apply
+      ? await record(
+          shell.setupApply({ ...input, expected: { ...ready, step: "human", human: false } }),
+          true
+        )
+      : await record(shell.hostStart({ ...input, expected: ready }), true);
+    assert.equal(receipt.status, "matched");
+    assert.deepEqual(spans, [
+      [
+        "controller.exchange",
+        {
+          "controller.method": apply ? "shell.setupApply" : "shell.hostStart",
+          "controller.outcome": outcome,
+        },
+      ],
+      ["tuner.begin", { "tuner.outcome": "ticket" }],
+      ["tuner.take", { "tuner.outcome": "ready" }],
+    ]);
+  }
+});
+
+test("only the shared shell snapshots a ready start and never resubmits a lost collection", async () => {
+  const { setup, ready: expected } = readyShell();
   const shell = { ...target, realm: "shell" } as const;
   const input = { target: { ...shell }, requestId: "start", setup, expected };
   const original = structuredClone({ setup, expected });

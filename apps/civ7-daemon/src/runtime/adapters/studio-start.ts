@@ -2,10 +2,11 @@ import { isDeepStrictEqual } from "node:util";
 import type { createSharedController } from "@civ7/controller-link";
 import type { OperationsAdapters } from "@civ7/operations/client";
 import { STUDIO_RUN_MAP_SCRIPT_PATH, STUDIO_RUN_MOD_ID } from "@civ7/studio-run-workspace";
-import { Effect } from "effect";
+import { Context, Effect, Fiber, Tracer } from "effect";
 
 type Controller = ReturnType<typeof createSharedController>;
-type Observation = NonNullable<OperationsAdapters["observation"]>;
+type Start = NonNullable<OperationsAdapters["observation"]>;
+type Observation = ReturnType<Start["forAttempt"]>;
 type Session = Awaited<ReturnType<Observation["prepare"]>>;
 type Install = Parameters<Session["hostStart"]>[0];
 type Change = Parameters<Controller["shell"]["setupApply"]>[0];
@@ -24,7 +25,21 @@ async function afterSettings(inspect: () => Promise<Evidence | undefined>, exitR
 }
 
 /** Operations owns admission, verified installation and the durable exposure record. */
-export function createStudioStart(controller: () => Controller): Observation {
+export function createStudioStart(controller: () => Controller): Start {
+  return {
+    forAttempt() {
+      // Admission can end before the writer runs. Carry no request scope or cancellation.
+      const caller = Fiber.getCurrent()?.context;
+      const run =
+        caller && Context.getOrUndefined(caller, Tracer.ParentSpan)?.sampled
+          ? Effect.runPromiseWith(Context.pick(Tracer.Tracer, Tracer.ParentSpan)(caller))
+          : Effect.runPromise;
+      return studioAttempt(controller, run);
+    },
+  };
+}
+
+function studioAttempt(controller: () => Controller, run: typeof Effect.runPromise): Observation {
   return {
     async prepare({ launchEnvelope, correlation, desiredScript, playerIds }) {
       const {
@@ -44,7 +59,7 @@ export function createStudioStart(controller: () => Controller): Observation {
       const identity = { ...correlation };
       const { requestId } = identity;
       const { instance, shell } = controller();
-      const ping = await Effect.runPromise(instance.ping({ requestId, realm: "shell" }));
+      const ping = await run(instance.ping({ requestId, realm: "shell" }));
       if (
         ping.status !== "matched" ||
         ping.value.kind !== "shell" ||
@@ -61,7 +76,7 @@ export function createStudioStart(controller: () => Controller): Observation {
       const pinned = (reply: Pick<Change, "requestId" | "target">) =>
         reply.requestId === requestId && isDeepStrictEqual(reply.target, target);
       async function inspect() {
-        const read = await Effect.runPromise(shell.setupInspect(call));
+        const read = await run(shell.setupInspect(call));
         if (read.status === "matched" && pinned(read) && read.value.kind === "observed")
           return read.value.evidence;
       }
@@ -80,7 +95,7 @@ export function createStudioStart(controller: () => Controller): Observation {
         try {
           for (const step of ["settings", "human"] as const) {
             if (expected.step !== step) continue;
-            const result = await Effect.runPromise(shell.setupApply({ ...call, expected }));
+            const result = await run(shell.setupApply({ ...call, expected }));
             if (result.status !== "matched") {
               if (result.status === "indeterminate") return { setupWrites: writes, ready: false };
               return { setupWrites: writes === "observed" ? "observed" : "none", ready: false };
@@ -120,7 +135,7 @@ export function createStudioStart(controller: () => Controller): Observation {
           ready = undefined;
           if (!expected || !matches(installation)) return "withheld";
           try {
-            const result = await Effect.runPromise(shell.hostStart({ ...call, expected }));
+            const result = await run(shell.hostStart({ ...call, expected }));
             if (result.status !== "matched")
               return result.status === "indeterminate" ? "unknown" : "withheld";
             if (!pinned(result) || result.value.kind === "unknown") return "unknown";

@@ -168,7 +168,8 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
       return installation(generated);
     },
   };
-  const host: OperationsAdapters & { observation: NonNullable<OperationsAdapters["observation"]> } =
+  type Observer = NonNullable<OperationsAdapters["observation"]>;
+  const host: OperationsAdapters & { observation: Observer & ReturnType<Observer["forAttempt"]> } =
     {
       identity: { serverInstanceId: "server", serverStartedAt: "boot" },
       target: { game: "game", installation: "mods", source: "repo-a" },
@@ -215,6 +216,9 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
         },
       },
       observation: {
+        forAttempt() {
+          return this;
+        },
         async prepare({ correlation, desiredScript }) {
           const { requestId, canonicalConfigDigest, launchEnvelopeDigest } = correlation;
           return {
