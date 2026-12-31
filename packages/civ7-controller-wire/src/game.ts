@@ -16,6 +16,9 @@ import {
   AutoplayOptions,
   closed,
   Id,
+  MapSummaryEvidence,
+  MapSummaryQuery,
+  matchesMapSummary,
   type NativeCall,
   TurnDispatch,
   TurnEvidence,
@@ -38,6 +41,10 @@ const autoplayWrite = Type.Union([
   Type.Literal("game.autoplayStop"),
 ]);
 const Request = Type.Union([
+  Type.Object(
+    { ...target, operation: Type.Literal("game.mapSummary"), input: MapSummaryQuery },
+    closed
+  ),
   Type.Object(
     { ...target, operation: Type.Literal("game.mapGrid"), input: VisibilityQuery },
     closed
@@ -92,6 +99,17 @@ const refusal = Type.Union([
 ]);
 const response = { ...header, boot: Id };
 const Reply = Type.Union([
+  Type.Object(
+    {
+      ...response,
+      operation: Type.Literal("game.mapSummary"),
+      result: Type.Union([
+        refusal,
+        Type.Object({ kind: Type.Literal("observed"), evidence: MapSummaryEvidence }, closed),
+      ]),
+    },
+    closed
+  ),
   Type.Object(
     {
       ...response,
@@ -255,6 +273,11 @@ export function parseGameReply(original: unknown, raw: unknown): GameReply {
     throw new Error("Inconsistent Controller boot");
   if (result.kind === "observed") {
     const evidence = result.evidence;
+    if (
+      request.operation === "game.mapSummary" &&
+      (!("mapSeed" in evidence) || !matchesMapSummary(request.input, evidence))
+    )
+      throw new Error("Inconsistent map summary");
     if (
       request.operation === "game.unitPath" &&
       (!("plots" in evidence) ||

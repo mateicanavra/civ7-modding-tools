@@ -3,6 +3,8 @@ import type {
   AutoplayEvidence,
   AutoplayOptions,
   MapGridEvidence,
+  MapSummaryEvidence,
+  MapSummaryQuery,
   NotificationsEvidence,
   TurnDispatch,
   TurnEvidence,
@@ -25,7 +27,7 @@ type Read<A> = Refusal | { kind: "observed"; evidence: A };
 type AutoplayWrite = Refusal | AutoplayDispatch;
 
 type Operation<A, O> = (input: Observation & A) => Effect.Effect<Receipt<O>>;
-export type MapRead<T> = Operation<VisibilityQuery, Read<T>>;
+export type MapRead<Q, T> = Operation<Q, Read<T>>;
 type AutoplayChange = Operation<
   { expected: AutoplayEvidence; options: AutoplayOptions },
   AutoplayWrite
@@ -39,8 +41,9 @@ export interface Controller {
     readonly unitReady?: Operation<UnitInput, Read<Unit>>;
     readonly unitPath?: Operation<UnitPathQuery, Read<UnitPathEvidence>>;
     readonly cityReady?: Operation<CityInput, Read<City>>;
-    readonly mapVisibility?: MapRead<VisibilityEvidence>;
-    readonly mapGrid?: MapRead<MapGridEvidence>;
+    readonly mapVisibility?: MapRead<VisibilityQuery, VisibilityEvidence>;
+    readonly mapGrid?: MapRead<VisibilityQuery, MapGridEvidence>;
+    readonly mapSummary?: MapRead<MapSummaryQuery, MapSummaryEvidence>;
     readonly autoplayObserve: Operation<unknown, Read<AutoplayEvidence>>;
     /** Independent Controller bindings omit the sender even when a turn is ready. */
     readonly turnSend?: Operation<{ expected: TurnEvidence }, Refusal | TurnDispatch>;

@@ -75,10 +75,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Live Control",
     "need": "Read loaded Civ7 AI policy levers from runtime GameInfo",
-    "evidence": "commands/game/control.test.ts"
+    "evidence": "commands/game/control.test.ts",
+    "remaining": "Require a bounded loaded-row comparison for the tested build and mods. Values alone cannot prove AI behavior."
   },
   "game:autoplay": {
     "topic": "game",
@@ -98,10 +99,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "retired",
     "owner": "Live Control",
     "need": "Generate the current Civ7 capability catalog",
-    "evidence": "commands/game/control.test.ts"
+    "evidence": "commands/game/control.test.ts",
+    "remaining": "A list of old wrappers cannot attest runtime capability. Use installed help for commands and generated declarations for static API names."
   },
   "game:exec": {
     "topic": "game",
@@ -112,7 +114,8 @@
     "state": "retired",
     "owner": "CLI",
     "need": "Arbitrary JavaScript execution bypasses Play and shared operation authority.",
-    "evidence": "commands/game/control.test.ts"
+    "evidence": "commands/game/control.test.ts",
+    "remaining": "Use a named operation with an explicit owner. Never substitute a raw script."
   },
   "game:gameinfo": {
     "topic": "game",
@@ -120,10 +123,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Live Control",
     "need": "Read bounded Civ7 GameInfo rows",
-    "evidence": "commands/game/control.test.ts"
+    "evidence": "commands/game/control.test.ts",
+    "remaining": "A live table question needs bounded fields and evidence of the loaded revision. Static XML cannot answer it."
   },
   "game:health": {
     "topic": "game",
@@ -134,7 +138,7 @@
     "state": "selected",
     "owner": "Live Control",
     "need": "State discovery or a live gameplay probe.",
-    "evidence": "commands/game/control.test.ts",
+    "evidence": "apps/cli/test/support/controller-session.ts",
     "remaining": "Discovery and game turn probes are distinct. No map size or mutation readiness claim."
   },
   "game:inspect": {
@@ -143,10 +147,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "retired",
     "owner": "Live Control",
     "need": "Inspect available APIs in a Civ7 tuner scripting state",
-    "evidence": "commands/game/control.test.ts"
+    "evidence": "commands/game/control.test.ts",
+    "remaining": "Open-ended scripting root enumeration belongs outside the CLI. Qualify any needed fact for its specific build, realm and boot."
   },
   "game:local-data:inspect": {
     "topic": "game",
@@ -166,10 +171,12 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "consolidated",
     "owner": "Live Control",
     "need": "Read Civ7 current world and bounded map state",
-    "evidence": "commands/game/map/topic.test.ts"
+    "evidence": "commands/game/map/topic.test.ts",
+    "into": ["game:map:grid", "game:map:summary", "game:map:visibility"],
+    "remaining": "Use the map topic for individual reads. No combined snapshot, viewer override or unrestricted fields."
   },
   "game:map:grid": {
     "topic": "game",
@@ -189,11 +196,12 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "consolidated",
     "owner": "Live Control",
     "need": "Read one Civ7 plot",
     "evidence": "commands/game/map/topic.test.ts",
-    "remaining": "Use game map grid with explicit 1×1 bounds for a local plot. No separate plot command."
+    "remaining": "Use one plot with --bounds x,y,1,1. Terrain and biome require current sight. Other plot fields remain unavailable.",
+    "into": ["game:map:grid"]
   },
   "game:map:starts": {
     "topic": "game",
@@ -201,10 +209,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "retired",
     "owner": "Live Control",
-    "need": "Read founder-unit-derived start positions for alive major players",
-    "evidence": "commands/game/map/starts.test.ts"
+    "need": "Read the starting positions of major players.",
+    "evidence": "commands/game/map/starts.test.ts",
+    "remaining": "A first unit can move or be replaced. Actual starts need authorized, immutable placement evidence."
   },
   "game:map:summary": {
     "topic": "game",
@@ -212,10 +221,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
-    "owner": "Live Control",
-    "need": "Read the Civ7 current world summary",
-    "evidence": "commands/game/map/topic.test.ts"
+    "state": "selected",
+    "owner": "Play + Live Control",
+    "need": "Recover both signed seeds reported by the current game after Restart.",
+    "evidence": "commands/game/map/summary.test.ts",
+    "remaining": "Native configuration with dimensions, turn and local viewer only. No script identity, effective generation seed, plot details or automatic Studio update."
   },
   "game:map:visibility": {
     "topic": "game",
@@ -225,7 +235,7 @@
     "explicitJson": true,
     "state": "selected",
     "owner": "Play + Live Control",
-    "need": "Read, explore, or reveal Civ7 player visibility",
+    "need": "Count hidden, revealed and visible plots for the local player.",
     "evidence": "commands/game/map/visibility.test.ts",
     "remaining": "Local player counts for one explicit rectangle only. No viewer selection, grid, Explore or Reveal."
   },
@@ -235,10 +245,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Validate or assign a city growth worker",
-    "evidence": "commands/game/play/population-placement.test.ts"
+    "evidence": "commands/game/play/population-placement.test.ts",
+    "remaining": "Require current population, eligible plots and worker assignment readback."
   },
   "game:play:build-production": {
     "topic": "game",
@@ -246,10 +257,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Validate or choose city production",
-    "evidence": "commands/game/play/production.test.ts"
+    "evidence": "commands/game/play/production.test.ts",
+    "remaining": "Require current city candidates, costs and production queue readback."
   },
   "game:play:buy-attribute": {
     "topic": "game",
@@ -257,10 +269,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or buy an attribute tree node",
-    "evidence": "commands/game/play/attribute-tradition.test.ts"
+    "evidence": "commands/game/play/attribute-tradition.test.ts",
+    "remaining": "Require the current tree, eligible nodes, cost and ownership after purchase."
   },
   "game:play:change-tradition": {
     "topic": "game",
@@ -268,10 +281,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or change an active tradition",
-    "evidence": "commands/game/play/attribute-tradition.test.ts"
+    "evidence": "commands/game/play/attribute-tradition.test.ts",
+    "remaining": "Require the current slots, eligible replacements and updated loadout."
   },
   "game:play:choose-celebration": {
     "topic": "game",
@@ -279,10 +293,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or choose a celebration bonus",
-    "evidence": "commands/game/play/celebration-government.test.ts"
+    "evidence": "commands/game/play/celebration-government.test.ts",
+    "remaining": "Require the pending celebration, eligible bonuses and confirmed choice."
   },
   "game:play:choose-culture": {
     "topic": "game",
@@ -290,10 +305,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or choose a culture tree node",
-    "evidence": "commands/game/play/culture.test.ts"
+    "evidence": "commands/game/play/culture.test.ts",
+    "remaining": "Require current eligible civics and readback of the chosen node."
   },
   "game:play:choose-government": {
     "topic": "game",
@@ -301,10 +317,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or choose a government",
-    "evidence": "commands/game/play/celebration-government.test.ts"
+    "evidence": "commands/game/play/celebration-government.test.ts",
+    "remaining": "Require the pending government choice, eligible options and confirmed government."
   },
   "game:play:choose-narrative": {
     "topic": "game",
@@ -312,10 +329,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Validate or choose a narrative story direction",
-    "evidence": "commands/game/play/narrative.test.ts"
+    "evidence": "commands/game/play/narrative.test.ts",
+    "remaining": "Require the pending story instance, available directions and resolved decision."
   },
   "game:play:choose-tech": {
     "topic": "game",
@@ -323,10 +341,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or choose a technology node",
-    "evidence": "commands/game/play/technology.test.ts"
+    "evidence": "commands/game/play/technology.test.ts",
+    "remaining": "Require current eligible technologies and readback of the chosen node."
   },
   "game:play:civilian-route-triage": {
     "topic": "game",
@@ -334,10 +353,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read civilian route risk from settlement, battlefield, and destination lenses",
-    "evidence": "commands/game/play/tactical-read.test.ts"
+    "evidence": "commands/game/play/tactical-read.test.ts",
+    "remaining": "Require visible threats and explicit route coverage for the selected civilian."
   },
   "game:play:consider-attributes": {
     "topic": "game",
@@ -345,10 +365,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or close attribute assignment review",
-    "evidence": "commands/game/play/attribute-tradition.test.ts"
+    "evidence": "commands/game/play/attribute-tradition.test.ts",
+    "remaining": "Require the exact pending review and proof of closure independent of a purchase."
   },
   "game:play:consider-town-project": {
     "topic": "game",
@@ -356,10 +377,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or complete town project review",
-    "evidence": "commands/game/play/town-focus.test.ts"
+    "evidence": "commands/game/play/town-focus.test.ts",
+    "remaining": "Require the exact town review and evidence that the decision closed."
   },
   "game:play:consider-traditions": {
     "topic": "game",
@@ -367,10 +389,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or close tradition assignment review",
-    "evidence": "commands/game/play/attribute-tradition.test.ts"
+    "evidence": "commands/game/play/attribute-tradition.test.ts",
+    "remaining": "Require the pending review and proof of closure independent of a slot change."
   },
   "game:play:destination-analysis": {
     "topic": "game",
@@ -378,10 +401,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read tactical pressure around an intended destination",
-    "evidence": "commands/game/play/tactical-read.test.ts"
+    "evidence": "commands/game/play/tactical-read.test.ts",
+    "remaining": "Require viewer-scoped pressure and coverage at the destination. A path is insufficient."
   },
   "game:play:diplomacy:respond": {
     "topic": "game",
@@ -389,10 +413,11 @@
     "hiddenAliases": ["game:play:respond-diplomacy"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or send an ordinary diplomacy response",
-    "evidence": "commands/game/play/diplomacy/respond.test.ts"
+    "evidence": "commands/game/play/diplomacy/respond.test.ts",
+    "remaining": "Require the exact event, participants, valid replies and response readback."
   },
   "game:play:diplomacy:respond-first-meet": {
     "topic": "game",
@@ -400,10 +425,11 @@
     "hiddenAliases": ["game:play:respond-first-meet"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or send a first-meet diplomacy greeting",
-    "evidence": "commands/game/play/diplomacy/respond-first-meet.test.ts"
+    "evidence": "commands/game/play/diplomacy/respond-first-meet.test.ts",
+    "remaining": "Require a current first meeting, eligible greetings and response readback."
   },
   "game:play:end-turn": {
     "topic": "game",
@@ -413,8 +439,8 @@
     "explicitJson": true,
     "state": "selected",
     "owner": "Play + Live Control",
-    "need": "Check by default, conditional send only by explicit request.",
-    "evidence": "commands/game/play/end-turn.test.ts",
+    "need": "Check readiness for ordinary turn completion.",
+    "evidence": "commands/game/play/managed.test.ts",
     "remaining": "Readiness only. --send refuses before connection until the shared Local API admits ordinary turn completion and Controller qualifies that native action. Force is not a substitute."
   },
   "game:play:expand-city": {
@@ -423,10 +449,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Validate or send a city expansion placement",
-    "evidence": "commands/game/play/population-placement.test.ts"
+    "evidence": "commands/game/play/population-placement.test.ts",
+    "remaining": "Require current legal placements and readback of the chosen plot."
   },
   "game:play:formation-snapshot": {
     "topic": "game",
@@ -434,10 +461,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read ready-unit formation, escort, and civilian-screen context",
-    "evidence": "commands/game/play/tactical-read.test.ts"
+    "evidence": "commands/game/play/tactical-read.test.ts",
+    "remaining": "Require current nearby units and escort evidence beyond ready-unit identity."
   },
   "game:play:front:scan": {
     "topic": "game",
@@ -445,10 +473,11 @@
     "hiddenAliases": ["game:play:battlefield-scan"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read a tactical battlefield lens around one or more origins",
-    "evidence": "commands/game/play/tactical-read.test.ts"
+    "evidence": "commands/game/play/tactical-read.test.ts",
+    "remaining": "Require bounded viewer-safe forces and explicit coverage gaps."
   },
   "game:play:front:summary": {
     "topic": "game",
@@ -456,10 +485,11 @@
     "hiddenAliases": ["game:play:front-summary"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read a composed front and formation summary without sending operations",
-    "evidence": "commands/game/play/tactical-read.test.ts"
+    "evidence": "commands/game/play/tactical-read.test.ts",
+    "remaining": "Require compatible current scans and formation evidence for the same player and turn."
   },
   "game:play:front:target-candidates": {
     "topic": "game",
@@ -467,10 +497,11 @@
     "hiddenAliases": ["game:play:target-candidates"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read strategic target candidates from live city and unit summaries",
-    "evidence": "commands/game/play/tactical-read.test.ts"
+    "evidence": "commands/game/play/tactical-read.test.ts",
+    "remaining": "Require current visible targets and explicit coverage. A candidate cannot authorize attack."
   },
   "game:play:notifications:advisor-warning": {
     "topic": "game",
@@ -478,10 +509,11 @@
     "hiddenAliases": ["game:play:advisor-warning"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or acknowledge an advisor warning blocker",
-    "evidence": "commands/game/play/notifications/advisor-warning.test.ts"
+    "evidence": "commands/game/play/notifications/advisor-warning.test.ts",
+    "remaining": "Require the exact reviewed warning and evidence of acknowledgment."
   },
   "game:play:notifications:dismiss": {
     "topic": "game",
@@ -489,10 +521,11 @@
     "hiddenAliases": ["game:play:dismiss-notification"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Inspect or dismiss a reviewed notification",
-    "evidence": "commands/game/play/notifications/dismiss.test.ts"
+    "evidence": "commands/game/play/notifications/dismiss.test.ts",
+    "remaining": "Require the current reviewed notice, permission and dismissal readback."
   },
   "game:play:notifications:dismiss-reviewed": {
     "topic": "game",
@@ -500,10 +533,11 @@
     "hiddenAliases": ["game:play:dismiss-notification-queue"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "retired",
     "owner": "Play + Live Control",
     "need": "Bulk dismiss reviewed informational notifications from the live queue",
-    "evidence": "commands/game/play/notifications/dismiss-reviewed.test.ts"
+    "evidence": "commands/game/play/notifications/dismiss-reviewed.test.ts",
+    "remaining": "A dismissible notice is not necessarily reviewed. Bulk cleanup can erase a new decision."
   },
   "game:play:notifications:list": {
     "topic": "game",
@@ -514,7 +548,7 @@
     "state": "selected",
     "owner": "Play + Live Control",
     "need": "Read live play blockers with operation hints",
-    "evidence": "commands/game/play/notifications/list.test.ts",
+    "evidence": "commands/game/play/managed.test.ts",
     "remaining": "Live blockers and next decision only. No authority to dismiss, acknowledge or schedule notifications."
   },
   "game:play:notifications:schedule": {
@@ -523,10 +557,12 @@
     "hiddenAliases": ["game:play:notification-queue"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "consolidated",
     "owner": "Play + Live Control",
     "need": "Read and schedule the current notification decision queue",
-    "evidence": "commands/game/play/notifications/schedule.test.ts"
+    "evidence": "commands/game/play/notifications/schedule.test.ts",
+    "into": ["game:play:notifications:list", "game:play:priorities"],
+    "remaining": "Use blocker-first triage only. Queue-wide scheduling and action templates require separate evidence."
   },
   "game:play:priorities": {
     "topic": "game",
@@ -537,8 +573,8 @@
     "state": "selected",
     "owner": "Play + Live Control",
     "need": "Read a turn-priority dashboard without sending operations",
-    "evidence": "commands/game/play/priorities.test.ts",
-    "remaining": "Battlefield evidence remains unavailable. Read sourceStatus before relying on a dashboard."
+    "evidence": "commands/game/play/managed.test.ts",
+    "remaining": "Ranks inspections only. Battlefield is unavailable when requested and skipped with --no-battlefield."
   },
   "game:play:progress-dashboard": {
     "topic": "game",
@@ -546,10 +582,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read local victory, legacy, age, and reward progress",
-    "evidence": "commands/game/play/progression-read.test.ts"
+    "evidence": "commands/game/play/progression-read.test.ts",
+    "remaining": "Require current age, track and reward evidence for the local player."
   },
   "game:play:ready-city": {
     "topic": "game",
@@ -560,7 +597,7 @@
     "state": "selected",
     "owner": "Play + Live Control",
     "need": "Read selected or blocking city decision evidence",
-    "evidence": "commands/game/play/ready-city.test.ts",
+    "evidence": "commands/game/play/managed.test.ts",
     "remaining": "City identity and population only. Missing legal operations, production candidates, focus options and placement evidence are null."
   },
   "game:play:rehydrate": {
@@ -581,10 +618,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "retired",
     "owner": "Play + Live Control",
     "need": "Close queued Civ7 display requests via the official queue",
-    "evidence": "commands/game/play/screen/dismiss.test.ts"
+    "evidence": "commands/game/play/screen/dismiss.test.ts",
+    "remaining": "Driving the display queue can skip decisions. Leave screen handling to the player."
   },
   "game:play:screen:show": {
     "topic": "game",
@@ -592,10 +630,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "retired",
     "owner": "Play + Live Control",
     "need": "Show queued Civ7 display requests (read-only)",
-    "evidence": "commands/game/play/screen/show.test.ts"
+    "evidence": "commands/game/play/screen/show.test.ts",
+    "remaining": "A display queue does not establish which player decision is pending. Inspect the current blocker instead."
   },
   "game:play:set-culture-target": {
     "topic": "game",
@@ -603,10 +642,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or set a culture tree target",
-    "evidence": "commands/game/play/culture.test.ts"
+    "evidence": "commands/game/play/culture.test.ts",
+    "remaining": "Require the current tree and target readback distinct from a civic choice."
   },
   "game:play:set-tech-target": {
     "topic": "game",
@@ -614,10 +654,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or set a technology tree target",
-    "evidence": "commands/game/play/technology.test.ts"
+    "evidence": "commands/game/play/technology.test.ts",
+    "remaining": "Require the current tree and target readback distinct from a research choice."
   },
   "game:play:set-town-focus": {
     "topic": "game",
@@ -625,10 +666,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Check or change a town focus",
-    "evidence": "commands/game/play/town-focus.test.ts"
+    "evidence": "commands/game/play/town-focus.test.ts",
+    "remaining": "Require eligible focus options for that town and readback of its new focus."
   },
   "game:play:settlement-recommendations": {
     "topic": "game",
@@ -636,10 +678,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read official settlement recommendation hints",
-    "evidence": "commands/game/play/settlement-recommendations.test.ts"
+    "evidence": "commands/game/play/settlement-recommendations.test.ts",
+    "remaining": "Require viewer-safe suggestions with AI provenance. Hints cannot establish starts or hidden terrain."
   },
   "game:play:topics": {
     "topic": "game",
@@ -658,10 +701,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read current tradition slots and available policy actions",
-    "evidence": "commands/game/play/progression-read.test.ts"
+    "evidence": "commands/game/play/progression-read.test.ts",
+    "remaining": "Require the player's current slots, equipped traditions and eligible alternatives."
   },
   "game:play:unit:move-preview": {
     "topic": "game",
@@ -673,7 +717,7 @@
     "owner": "Play + Live Control",
     "need": "Read official unit movement, target, path, and queued-destination preview",
     "evidence": "commands/game/play/unit/move-preview.test.ts",
-    "remaining": "One explicit local unit and destination, complete visible path only. No reachability, target list, queued destination, arrival time or movement."
+    "remaining": "One local unit and explicit destination. A complete visible path cannot establish legality, ETA, movement or arrival."
   },
   "game:play:unit:promotion-readiness": {
     "topic": "game",
@@ -681,10 +725,11 @@
     "hiddenAliases": ["game:play:promotion-readiness"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Read promotion spend readiness for the selected or first ready unit",
-    "evidence": "commands/game/play/unit/promotion-readiness.test.ts"
+    "evidence": "commands/game/play/unit/promotion-readiness.test.ts",
+    "remaining": "Require promotion eligibility for the exact unit. A missing option list is unknown."
   },
   "game:play:unit:ready": {
     "topic": "game",
@@ -695,7 +740,7 @@
     "state": "selected",
     "owner": "Play + Live Control",
     "need": "Read the selected or first ready unit with stock-visible action candidates",
-    "evidence": "commands/game/play/unit/ready.test.ts",
+    "evidence": "commands/game/play/managed.test.ts",
     "remaining": "Unit identity, location and movement only. Missing legal operations, promotion and nearby evidence are null."
   },
   "game:play:unit:resettle": {
@@ -704,10 +749,11 @@
     "hiddenAliases": ["game:play:resettle-unit"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Validate or send a population resettle command",
-    "evidence": "commands/game/play/unit/resettle-upgrade.test.ts"
+    "evidence": "commands/game/play/unit/resettle-upgrade.test.ts",
+    "remaining": "Require the exact unit, eligible destination and settlement readback."
   },
   "game:play:unit:target": {
     "topic": "game",
@@ -715,10 +761,11 @@
     "hiddenAliases": ["game:play:unit-target"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "retained",
     "owner": "Play + Live Control",
     "need": "Resolve a unit plot target through the official right-click action order",
-    "evidence": "commands/game/play/unit/target.test.ts"
+    "evidence": "commands/game/play/unit/target.test.ts",
+    "remaining": "The navigation study needs one checked move and correlated arrival. A preview cannot prove arrival. Other right-click actions remain deferred."
   },
   "game:play:unit:upgrade": {
     "topic": "game",
@@ -726,10 +773,11 @@
     "hiddenAliases": ["game:play:upgrade-unit"],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Play + Live Control",
     "need": "Validate or send a unit upgrade command",
-    "evidence": "commands/game/play/unit/resettle-upgrade.test.ts"
+    "evidence": "commands/game/play/unit/resettle-upgrade.test.ts",
+    "remaining": "Require eligibility, cost and readback of the resulting unit."
   },
   "game:restart": {
     "topic": "game",
@@ -737,10 +785,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "deferred",
     "owner": "Map Operations + Live Control",
     "need": "Request a Civ7 restart through the direct tuner socket",
-    "evidence": "commands/game/restart.test.ts"
+    "evidence": "commands/game/restart.test.ts",
+    "remaining": "In-session regeneration needs shared admission and a fresh observation after a single request. Exclude automatic Begin and wait sequences."
   },
   "game:status": {
     "topic": "game",
@@ -751,7 +800,7 @@
     "state": "selected",
     "owner": "Live Control",
     "need": "Correlated game-target and turn observations; no mutation readiness claim.",
-    "evidence": "commands/game/control.test.ts",
+    "evidence": "apps/cli/test/support/controller-session.ts",
     "remaining": "Controller observation only. A live read is not permission to mutate."
   },
   "game:view:appshot": {
@@ -760,10 +809,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "retained",
     "owner": "Live Control + Capture",
     "need": "Capture a clean, window-scoped screenshot of the live Civ7 session",
-    "evidence": "commands/game/view/appshot.test.ts"
+    "evidence": "commands/game/view/appshot.test.ts",
+    "remaining": "The visual audit needs a verified window, center and zoom, an unobscured frame and proof of restoration."
   },
   "game:view:camera": {
     "topic": "game",
@@ -771,10 +821,12 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "gap",
+    "state": "consolidated",
     "owner": "Live Control + Capture",
     "need": "Move the live Civ7 camera to a plot (verified by readback)",
-    "evidence": "commands/game/view/camera.test.ts"
+    "evidence": "commands/game/view/camera.test.ts",
+    "into": ["game:view:appshot"],
+    "remaining": "Camera readback belongs to the unavailable capture workflow. Do not expose an independent camera mutation."
   },
   "game:watch": {
     "topic": "game",

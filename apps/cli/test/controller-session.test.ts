@@ -5,7 +5,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type TestContext, test } from "vitest";
 
-function runFixture(scenario: "grid" | "discovery" | "session", { onTestFinished }: TestContext) {
+function runFixture(
+  scenario: "grid" | "summary" | "discovery" | "session",
+  { onTestFinished }: TestContext
+) {
   const home = mkdtempSync(join(tmpdir(), "civ7-managed-loopback-"));
   onTestFinished(() => rmSync(home, { recursive: true, force: true, maxRetries: 3 }));
   const fixture = fileURLToPath(new URL("./support/controller-session.ts", import.meta.url));
@@ -38,5 +41,11 @@ test(
 test(
   "linked CLI reads a viewer-scoped grid and refuses stale or mismatched evidence",
   (ctx) => runFixture("grid", ctx),
+  95000
+);
+
+test(
+  "linked CLI reports both current seeds together and refuses incomplete or stale evidence",
+  (ctx) => runFixture("summary", ctx),
   95000
 );

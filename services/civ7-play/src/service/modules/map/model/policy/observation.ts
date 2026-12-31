@@ -1,33 +1,53 @@
 import {
   isVisibilityBounds,
   matchesMapGrid,
+  matchesMapSummary,
   matchesVisibility,
   type VisibilityQuery,
 } from "@civ7/controller-wire";
 import { Effect } from "effect";
 import { correlated, type Player, received } from "../../../../model/policy/index.js";
 import type { MapRead } from "../../../../model/ports/index.js";
-import type { MapInput } from "../dto/index.js";
+import type { MapInput, SummaryInput } from "../dto/index.js";
 
 export function visibility(play: Player, input: MapInput) {
-  return observe(play, input, play.game.mapVisibility, matchesVisibility);
+  return observe(
+    play,
+    input.requestId,
+    play.game.mapVisibility,
+    matchesVisibility,
+    rectangle(input)
+  );
 }
 
 export function grid(play: Player, input: MapInput) {
-  return observe(play, input, play.game.mapGrid, matchesMapGrid);
+  return observe(play, input.requestId, play.game.mapGrid, matchesMapGrid, rectangle(input));
 }
 
-function observe<T>(
+export function summary(play: Player, { requestId }: SummaryInput) {
+  return observe(play, requestId, play.game.mapSummary, matchesMapSummary, (expectedPlayerId) => ({
+    expectedPlayerId,
+  }));
+}
+
+function rectangle({ bounds }: MapInput) {
+  return (expectedPlayerId: number): VisibilityQuery | undefined =>
+    isVisibilityBounds(bounds) ? { expectedPlayerId, bounds: { ...bounds } } : undefined;
+}
+
+function observe<Q, T>(
   play: Player,
-  { requestId, bounds }: MapInput,
-  operation: MapRead<T> | undefined,
-  matches: (query: VisibilityQuery, evidence: T) => boolean
+  requestId: string,
+  operation: MapRead<Q, T> | undefined,
+  matches: (query: Q, evidence: T) => boolean,
+  queryFor: (expectedPlayerId: number) => Q | undefined
 ) {
   return Effect.gen(function* () {
     if (!play.allows("read") || play.playerId === undefined) {
       return { requestId, status: "refused" as const, reason: "permission-denied" };
     }
-    if (!isVisibilityBounds(bounds)) {
+    const query = queryFor(play.playerId);
+    if (!query) {
       return { requestId, status: "refused" as const, reason: "invalid-bounds" };
     }
     if (!operation) {
@@ -35,8 +55,7 @@ function observe<T>(
     }
 
     const call = play.observe(requestId);
-    const query = { expectedPlayerId: play.playerId, bounds: { ...bounds } };
-    // Keep the original target and rectangle independent of the dispatched request.
+    // Keep the original target and query independent of the dispatched request.
     const read = yield* operation(structuredClone({ ...call, ...query }));
     if (!correlated(call, read) || read.value.kind !== "observed") {
       return { requestId, status: "failed" as const, reason: "unavailable" };

@@ -40,6 +40,45 @@ const calls = [
 const sent = { kind: "dispatched", before, applied: calls, preActivation: { ...before, turns: 1 } };
 const reply = { ...header, operation: write.operation, boot: "A", result: sent };
 
+test("map summary requires the requested player and a complete signed configuration pair", () => {
+  const operation = "game.mapSummary";
+  const input = { expectedPlayerId: 3 };
+  const request = { ...header, expectedBoot: "A", operation, input };
+  const evidence = {
+    playerId: 3,
+    observerId: 3,
+    turn: 0,
+    mapSize: { width: 12, height: 5 },
+    mapSeed: -2147483648,
+    gameSeed: 2147483647,
+  };
+  const observe = (change: object, boot = "A") =>
+    parseGameReply(request, {
+      ...header,
+      operation,
+      boot,
+      result: { kind: "observed", evidence: { ...evidence, ...change } },
+    });
+  assert.deepEqual(observe({}).result, { kind: "observed", evidence });
+  assert.throws(() => observe({}, "B"));
+  for (const change of [
+    { playerId: 2, observerId: 2 },
+    { observerId: 2 },
+    { mapSeed: undefined },
+    { gameSeed: null },
+    { mapSeed: -2147483649 },
+    { gameSeed: 2147483648 },
+    { mapSeed: "0" },
+    { gameSeed: 0.5 },
+    { mapSize: { width: 0, height: 5 } },
+    { turn: -1 },
+    { script: "unknown" },
+  ])
+    assert.throws(() => observe(change));
+  for (const invalid of [{}, { expectedPlayerId: -1 }, { ...input, mapSeed: 1 }])
+    assert.throws(() => parseGameRequest({ ...request, input: invalid }));
+});
+
 test("grid replies cover the exact rectangle in order and withhold all nonvisible facts", () => {
   const operation = "game.mapGrid";
   const bounds = { x: 5, y: 3, width: 2, height: 2 };

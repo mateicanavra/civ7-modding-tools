@@ -1,4 +1,6 @@
 import { type Static, Type } from "typebox";
+import { Check } from "typebox/value";
+import { VisibilityEvidence, VisibilityQuery } from "./visibility.js";
 
 export const closed = { additionalProperties: false };
 export const Id = Type.String({
@@ -77,6 +79,31 @@ export type MapEligibilityEvidence = Static<typeof MapEligibilityEvidence>;
 
 const seed = Type.Integer({ minimum: -2147483648, maximum: 2147483647 });
 const seeds = { mapSeed: seed, gameSeed: seed };
+export const MapSummaryQuery = Type.Object(
+  { expectedPlayerId: VisibilityQuery.properties.expectedPlayerId },
+  closed
+);
+export type MapSummaryQuery = Static<typeof MapSummaryQuery>;
+/** The current game configuration cannot identify the map script's effective inputs. */
+export const MapSummaryEvidence = Type.Object(
+  {
+    playerId: VisibilityEvidence.properties.playerId,
+    observerId: VisibilityEvidence.properties.observerId,
+    turn: VisibilityEvidence.properties.turn,
+    mapSize: VisibilityEvidence.properties.mapSize,
+    ...seeds,
+  },
+  closed
+);
+export type MapSummaryEvidence = Static<typeof MapSummaryEvidence>;
+export function matchesMapSummary(query: MapSummaryQuery, evidence: MapSummaryEvidence) {
+  return (
+    Check(MapSummaryEvidence, evidence) &&
+    evidence.playerId === query.expectedPlayerId &&
+    evidence.observerId === evidence.playerId
+  );
+}
+
 export const StudioSetup = Type.Object(
   {
     ...seeds,

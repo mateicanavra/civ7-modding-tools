@@ -84,6 +84,43 @@ test("only the shared binding exposes mutations", () => {
   }
 });
 
+test("map summary binds the signed pair to the requested viewer and connection", async () => {
+  const operation = "game.mapSummary";
+  const evidence = {
+    playerId: 2,
+    observerId: 2,
+    turn: 41,
+    mapSize: { width: 9, height: 6 },
+    mapSeed: -17,
+    gameSeed: 0,
+  };
+  const value = { kind: "observed", evidence };
+  let epoch: number = target.epoch;
+  const controller = createController(
+    peer((submitted, { expectedConnectionEpoch }) => {
+      assert.equal(expectedConnectionEpoch, target.epoch);
+      assert.deepEqual(submitted, {
+        version: 1,
+        realm: "game",
+        requestId: call.requestId,
+        expectedBoot: target.boot,
+        operation,
+        input: { expectedPlayerId: 2 },
+      });
+      return { output: JSON.stringify({ ...reply, operation, result: value }), epoch };
+    })
+  );
+  const input = { ...call, expectedPlayerId: 2 };
+  const read = controller.game.mapSummary(input);
+  input.expectedPlayerId++;
+  assert.deepEqual(await Effect.runPromise(read), { status: "matched", ...call, value });
+  evidence.observerId++;
+  assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
+  evidence.observerId--;
+  epoch++;
+  assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
+});
+
 test("grid reads pin the viewer and rectangle and reject incomplete or forged replies", async () => {
   const bounds = { x: 5, y: 2, width: 1, height: 1 };
   const input = { expectedPlayerId: 0, bounds };

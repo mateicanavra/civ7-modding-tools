@@ -1,1 +1,1 @@
-export { grid, visibility } from "./observation.js";
+export { grid, summary, visibility } from "./observation.js";

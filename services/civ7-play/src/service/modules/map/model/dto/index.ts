@@ -1,1 +1,7 @@
-export { GridOutcome, MapInput, VisibilityOutcome } from "./operation.js";
+export {
+  GridOutcome,
+  MapInput,
+  SummaryInput,
+  SummaryOutcome,
+  VisibilityOutcome,
+} from "./operation.js";

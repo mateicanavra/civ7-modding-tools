@@ -3,7 +3,7 @@ import { Check } from "typebox/value";
 import type { Document } from "../../../../base.js";
 import { field, method } from "./native.js";
 
-export function mapViewer(document: Document, expectedPlayerId: number) {
+export function mapIdentity(document: Document, expectedPlayerId: number) {
   if (document.manager?.isGameActive() !== true || field(document.autoplay, "isActive") !== false)
     return;
   const playerId = field(document.gameContext, "localPlayerID");
@@ -18,9 +18,9 @@ export function mapViewer(document: Document, expectedPlayerId: number) {
   )
     return;
 
-  const bindings = document.visibility?.();
+  const bindings = document.map?.();
   if (!bindings) return;
-  const { gameplayMap, players, playerIds, revealedStates } = bindings;
+  const { gameplayMap, players, playerIds } = bindings;
   const noPlayer = field(playerIds, "NO_PLAYER");
   const observer = field(playerIds, "OBSERVER_ID");
   if (
@@ -36,6 +36,13 @@ export function mapViewer(document: Document, expectedPlayerId: number) {
     height: method(gameplayMap, "getGridHeight")?.(),
   };
   if (!Check(VisibilityEvidence.properties.mapSize, mapSize)) return;
+  return { playerId, observerId, turn, mapSize, gameplayMap };
+}
+
+export function mapViewer(document: Document, expectedPlayerId: number) {
+  const identity = mapIdentity(document, expectedPlayerId);
+  if (!identity) return;
+  const revealedStates = document.revealedStates?.();
   const hidden = field(revealedStates, "HIDDEN");
   const revealed = field(revealedStates, "REVEALED");
   const visible = field(revealedStates, "VISIBLE");
@@ -48,19 +55,26 @@ export function mapViewer(document: Document, expectedPlayerId: number) {
     )
   )
     return;
-  return { playerId, observerId, turn, mapSize, hidden, revealed, visible, gameplayMap };
+  return { ...identity, hidden, revealed, visible };
 }
 
+type Identity = NonNullable<ReturnType<typeof mapIdentity>>;
 type Viewer = NonNullable<ReturnType<typeof mapViewer>>;
 
-export function sameViewer(before: Viewer, after: Viewer | undefined) {
+export function sameMapIdentity(before: Identity, after: Identity) {
   return (
-    after !== undefined &&
     before.playerId === after.playerId &&
     before.observerId === after.observerId &&
     before.turn === after.turn &&
     before.mapSize.width === after.mapSize.width &&
-    before.mapSize.height === after.mapSize.height &&
+    before.mapSize.height === after.mapSize.height
+  );
+}
+
+export function sameViewer(before: Viewer, after: Viewer | undefined) {
+  return (
+    after !== undefined &&
+    sameMapIdentity(before, after) &&
     before.hidden === after.hidden &&
     before.revealed === after.revealed &&
     before.visible === after.visible

@@ -25,7 +25,7 @@ a separate app-lifecycle task.
 
 ## Connection Failure
 
-Separate three layers:
+Check four layers individually.
 
 1. **App composition:** did the CLI app select/acquire the Tuner provider and
    bind the controller/Play clients for this command?
@@ -63,7 +63,8 @@ Elapsed time and command completion do not prove the next turn is ready.
 3. Route blockers to the owning play module: attention/notifications,
    progression, city, diplomacy, planning, turn, or unit.
 4. Resolve one blocker, then re-read the situation.
-5. Request turn completion only after a fresh check admits it.
+5. Report the result to the player. The current CLI refuses `--send`
+   even if the check confirms readiness.
 
 Do not repeatedly request turn completion against a known blocker.
 

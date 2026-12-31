@@ -102,6 +102,7 @@ let replaceBefore:
   | "game.turnObserve"
   | "game.mapVisibility"
   | "game.mapGrid"
+  | "game.mapSummary"
   | "game.unitPath"
   | undefined;
 let discoveredBoot: string | undefined;
@@ -146,6 +147,7 @@ function controllerPeer() {
       const mapRead =
         operation === "game.mapVisibility" ||
         operation === "game.mapGrid" ||
+        operation === "game.mapSummary" ||
         operation === "game.unitPath";
       if (mapRead) readRequestId = requestId;
       assert.equal(realm, "game");
@@ -281,7 +283,7 @@ async function invoke(argv: string[], expected: boolean | number = true, host = 
     [argv.join(" "), status, stdout, stderr].join("\n")
   );
   assert.equal(sockets.size, 0, "Tuner socket outlived CLI finalization");
-  if (argv[2] === "grid" && (expected === 0 || expected === 1)) {
+  if ((argv[2] === "grid" || argv[2] === "summary") && (expected === 0 || expected === 1)) {
     assert.equal(stderr, "");
     assert.match(stdout, /^[^\r\n]+\n$/);
   }
@@ -291,7 +293,7 @@ const visibility = ["game", "map", "visibility", "--json"];
 const grid = ["game", "map", "grid", "--json"];
 const preview = ["game", "play", "unit", "move-preview", "--json"];
 async function readMap(
-  operation: "game.mapVisibility" | "game.mapGrid" | "game.unitPath",
+  operation: "game.mapVisibility" | "game.mapGrid" | "game.mapSummary" | "game.unitPath",
   argv: string[],
   expected: 0 | 1
 ) {
@@ -325,6 +327,50 @@ function readGrid(bounds: string, expected: 0 | 1) {
 
 const states = { VISIBLE: 0, REVEALED: 7, HIDDEN: 3 };
 const playerIds = { NO_PLAYER: -1, OBSERVER_ID: 99 };
+
+async function checkSummary() {
+  const command = ["game", "map", "summary"];
+  const argv = [...command, "--json"];
+  assert.match(await invoke([...command, "--help"]), /game seeds/);
+  await invoke([...argv, "--player-id", "7"], false);
+  assert.equal(connections, 0);
+
+  // A nonzero player, distinct signed limits and no plot or sight bindings.
+  context.PlayerIds = playerIds;
+  context.GameContext = { ...gameContext, localPlayerID: 7, localObserverID: 7 };
+  context.Players = { isParticipant: (id: number) => id === 7 };
+  context.GameplayMap = { getGridWidth: () => 32, getGridHeight: () => 16 };
+  let mapSeed = -2147483648;
+  let gameSeed: number | undefined = 2147483647;
+  context.Configuration = { getMap: () => ({ mapSeed }), getGame: () => ({ gameSeed }) };
+  const read = (expected: 0 | 1) => readMap("game.mapSummary", argv, expected);
+  const first = await read(0);
+  assert.deepEqual(first, {
+    target: { realm: "game", boot: discoveredBoot, epoch: 1 },
+    playerId: 7,
+    observerId: 7,
+    turn: 41,
+    mapSize: { width: 32, height: 16 },
+    mapSeed,
+    gameSeed,
+  });
+  const human = await invoke(command);
+  assert.match(human, /Map seed: -2147483648/);
+  assert.match(human, /Game seed: 2147483647/);
+  assert.match(human, /override the map seed/);
+
+  gameSeed = undefined;
+  await read(1);
+  mapSeed = 0;
+  gameSeed = 0;
+  replaceBefore = "game.mapSummary";
+  await read(1);
+  assert.equal(replaceBefore, undefined);
+  const fresh = await read(0);
+  assert.notEqual(fresh.target.boot, first.target.boot);
+  assert.equal(fresh.mapSeed, 0);
+  assert.equal(fresh.gameSeed, 0);
+}
 
 async function checkGrid() {
   await invoke([...grid, "--help"]);
@@ -897,9 +943,10 @@ async function checkSession() {
 try {
   const scenario = process.argv[2];
   if (scenario === "grid") await checkGrid();
+  else if (scenario === "summary") await checkSummary();
   else if (scenario === "discovery") await checkDiscovery();
   else if (scenario === "session") await checkSession();
-  else assert.fail("Expected a grid, discovery or session fixture");
+  else assert.fail("Expected a grid, summary, discovery or session fixture");
   assert.equal(nativeActions, 0);
 } finally {
   for (const socket of sockets) socket.destroy();

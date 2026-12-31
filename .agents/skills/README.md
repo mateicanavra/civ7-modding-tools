@@ -20,8 +20,8 @@ not duplicate the packet or freeze a migration snapshot.
 | `civ7-architecture-authority` | Placing code, moving boundaries, changing MapGen stage/step/domain shape, separating core/mod/adapter/generated concerns, or reviewing architecture drift. |
 | `civ7-product-authority` | Deciding product/domain ownership, public SDK/CLI/mod behavior, official game-data authority, consumer contract claims, or proof boundaries. |
 | `civ7-operational-debugging` | Debugging build/deploy/log/in-game evidence across generated mod output, deployed Civ7 Mods folders, official resources, and proof boundaries. |
-| `civ7-orpc-control-architecture` | Placing Civ7 control, play, MapGen-runs, API projection, app composition, and provider boundaries while delegating exact oRPC/Effect mechanics to the published vendor skills. |
-| `civ7-play-game` | Playing a live, already-running Civ7 game turn-by-turn via the `civ7` CLI (`bun apps/cli/bin/run.js game …`) and FireTuner: reading priorities/notifications/ready entities and issuing unit, city, research, civic, diplomacy, and end-turn actions. Self-describing read→action loop for a small agent. Not for designing the control surface (`civ7-orpc-control-architecture`) or launching/log debugging (`civ7-operational-debugging`). |
+| `civ7-orpc-control-architecture` | Deciding which responsibilities belong to Controller, Play, Civ 7 Operations, the Local API, apps and providers. Use the published vendor skills for oRPC and Effect mechanics. |
+| `civ7-play-game` | Inspect a running game with the built CLI, check turn readiness and preview a visible path. See [current limits](../../docs/system/cli/OPERATIONS.md#legacy-game-commands) before planning any action. |
 
 ## Global Skills
 

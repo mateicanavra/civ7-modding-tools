@@ -87,11 +87,12 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       gameContext: host.GameContext,
       autoplay: host.Autoplay,
       // Optional map bindings may throw on access in an unrelated game document.
-      visibility: () => ({
+      configuration: () => host.Configuration,
+      revealedStates: () => host.RevealedStates,
+      map: () => ({
         gameplayMap: host.GameplayMap,
         players: host.Players,
         playerIds: host.PlayerIds,
-        revealedStates: host.RevealedStates,
       }),
       actionPanel: () => {
         const panel = document.querySelector<Element & { maybeComponent?: unknown }>(

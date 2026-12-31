@@ -430,6 +430,13 @@ export function createController(connection: Connection) {
       },
     },
     game: {
+      mapSummary: ({ requestId, target, expectedPlayerId }: Call & Query<"game.mapSummary">) =>
+        game(
+          connection,
+          { requestId, target },
+          { operation: "game.mapSummary", input: { expectedPlayerId } },
+          (r) => (r.operation === "game.mapSummary" ? r.result : undefined)
+        ),
       mapGrid: ({ requestId, target, expectedPlayerId, bounds }: Call & Query<"game.mapGrid">) =>
         game(
           connection,
