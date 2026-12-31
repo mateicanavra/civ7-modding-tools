@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, renderHook } from "@testing-library/react";
+import { TooltipProvider } from "@civ7/mapgen-studio-ui";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import "./_setup";
 
@@ -10,6 +11,7 @@ const request = vi.hoisted(() => {
   return fetch;
 });
 
+import { DraftGameConsole } from "@/app/DraftGameConsole";
 import { type RunLaunchArgs, useRunInGameLaunch } from "@/app/hooks/useRunInGameLaunch";
 import {
   getRecipeDefaultCanonicalConfig,
@@ -17,6 +19,7 @@ import {
   replaceCanonicalConfig,
 } from "@/features/configAuthoring/canonicalConfig";
 import { type RunAttempt, readRunSession } from "@/features/runInGame/session";
+import { parseStudioAuthoringState } from "@/features/studioState/persistence";
 import { DEFAULT_WORLD_SETTINGS } from "@/ui/constants/defaults";
 
 const key = "mapgen-studio.run-in-game.v1";
@@ -66,6 +69,63 @@ async function sent(index: number, action: string): Promise<RunAttempt> {
   expect(call.url).toContain("/rpc/runInGame/" + action);
   return (await call.clone().json()).json;
 }
+
+it("submits a restored Strategic draft unchanged while still refusing setup overrides", async () => {
+  const props = editor();
+  const restore = (resources: string) =>
+    parseStudioAuthoringState(
+      JSON.stringify({
+        schemaVersion: 6,
+        savedAt: "now",
+        worldSettings: { ...props.worldSettings, resources },
+        seed: props.seed,
+        gameSeed: props.gameSeed,
+        setupConfig: props.setupConfig,
+        canonicalConfig: props.canonicalConfig,
+        projectCopy: "standalone",
+      })
+    );
+  expect(restore("unknown")).toBeNull();
+  const restored = restore("strategic");
+  if (!restored) throw new Error("Missing Strategic draft");
+  const draft = { ...props, ...restored };
+  const review = (input: RunLaunchArgs) => (
+    <TooltipProvider>
+      <DraftGameConsole
+        draft={input}
+        defaultStatusOpen
+        operationControlsDisabled={false}
+        isRunInGameRunning={false}
+      />
+    </TooltipProvider>
+  );
+  const view = render(
+    review({
+      ...draft,
+      setupConfig: { ...draft.setupConfig, gameOptions: { Difficulty: "DIFFICULTY_SOVEREIGN" } },
+    })
+  );
+  const start = () => screen.getByRole("button", { name: "Start a new game with this draft" });
+  expect(start().hasAttribute("disabled")).toBe(true);
+  expect(screen.getByText(/without saved settings or overrides/)).toBeTruthy();
+  expect(request).not.toHaveBeenCalled();
+  view.rerender(review(draft));
+  expect(start().hasAttribute("disabled")).toBe(false);
+  request.mockRejectedValueOnce(new Error("lost reply"));
+  fireEvent.click(start());
+  await waitFor(() =>
+    expect(props.setLocalError).toHaveBeenCalledWith(expect.stringContaining("status unknown"))
+  );
+  const attempt = await sent(0, "start");
+  expect(attempt.worldSettings.resources).toBe("strategic");
+  expect(screen.getByText("Matches the current draft.")).toBeTruthy();
+  view.rerender(
+    review({ ...draft, worldSettings: { ...draft.worldSettings, resources: "balanced" } })
+  );
+  expect(screen.getByText("Differs from the current draft.")).toBeTruthy();
+  expect(readRunSession()).toEqual(attempt);
+  expect(request).toHaveBeenCalledOnce();
+});
 
 async function lostLaunch() {
   request.mockRejectedValueOnce(new Error("private-sentinel"));
