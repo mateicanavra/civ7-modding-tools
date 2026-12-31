@@ -1,67 +1,26 @@
-import {
-  freezeSnapshot,
-  type MapConfigEnvelope,
-  serializeMapConfigEnvelope,
-  snapshotMapConfigEnvelope,
-} from "@civ7/mapgen-config";
 import type { RunInGameRelation } from "@civ7/mapgen-studio-ui";
-import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
-import { runInGameWorldSettings, setupConfig } from "@civ7/studio-run-workspace/launch-envelope";
-import { Value } from "typebox/value";
-import type { Civ7StudioSetupConfig } from "../civ7Setup/setupConfig";
+import {
+  type LaunchEnvelope,
+  snapshotLaunchEnvelope,
+} from "@civ7/studio-run-workspace/launch-envelope";
 import type { RunInGameOperationStatus } from "./status";
 
 export type RunInGameClientSnapshot = Readonly<{
   requestId: string;
   authoringRevision: number;
-  launchEnvelope: Readonly<{
-    seed: string;
-    gameSeed: string;
-    worldSettings: Readonly<WorldSettings>;
-    setupConfig: Civ7StudioSetupConfig;
-    canonicalConfig: MapConfigEnvelope;
-  }>;
+  launchEnvelope: LaunchEnvelope;
 }>;
 
 export type RunInGameCurrentRelation = RunInGameRelation;
 
-/** Capture once, before dispatch. Only the daemon can assign a request id. */
-export function snapshotRunInGameInputs(args: {
+/** The authoring revision is meaningful only within the submitting editor. */
+export function snapshotRunInGameInputs({
+  authoringRevision,
+  ...launch
+}: LaunchEnvelope & {
   authoringRevision: number;
-  seed: string;
-  gameSeed: string;
-  worldSettings: WorldSettings;
-  setupConfig: Civ7StudioSetupConfig;
-  canonicalConfig: MapConfigEnvelope;
 }): Omit<RunInGameClientSnapshot, "requestId"> {
-  const canonicalConfig = snapshotMapConfigEnvelope(args.canonicalConfig);
-  if (canonicalConfig === undefined)
-    throw new TypeError("Run in Game config must be portable JSON.");
-  return freezeSnapshot({
-    authoringRevision: args.authoringRevision,
-    launchEnvelope: {
-      seed: args.seed,
-      gameSeed: args.gameSeed,
-      worldSettings: structuredClone(args.worldSettings),
-      setupConfig: structuredClone(args.setupConfig),
-      canonicalConfig,
-    },
-  });
-}
-
-/** The wire request must not share mutable values with the submitted draft. */
-export function serializeRunInGameInputs(launch: RunInGameClientSnapshot["launchEnvelope"]) {
-  const setup: unknown = structuredClone(launch.setupConfig);
-  const world: unknown = structuredClone(launch.worldSettings);
-  Value.Assert(setupConfig, setup);
-  Value.Assert(runInGameWorldSettings, world);
-  return {
-    seed: launch.seed,
-    gameSeed: launch.gameSeed,
-    setupConfig: setup,
-    worldSettings: world,
-    canonicalConfig: serializeMapConfigEnvelope(launch.canonicalConfig),
-  };
+  return Object.freeze({ authoringRevision, launchEnvelope: snapshotLaunchEnvelope(launch) });
 }
 
 /** Classifies an incoming operation against the client's active request and authoring revision. */

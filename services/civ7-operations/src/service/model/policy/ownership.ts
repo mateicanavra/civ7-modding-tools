@@ -26,8 +26,9 @@ export type Reservation = Pending & { readonly lease: TargetLease };
 export type MapReservation = Reservation & { readonly installation: InstallationLease };
 export type Admission = "ownership" | "dependency-unavailable" | "request-validation";
 
+type MapOperation = Exclude<Snapshot, { kind: "autoplay" }>;
 type Origin = OperationsAdapters["identity"];
-export function sameOrigin(a: Origin, b: Origin) {
+function sameOrigin(a: Origin, b: Origin) {
   return a.serverInstanceId === b.serverInstanceId && a.serverStartedAt === b.serverStartedAt;
 }
 
@@ -76,11 +77,7 @@ export class Ownership {
           snapshot.target.source === this.host.target.source))
     );
   }
-  async lookup(
-    key: OperationKey,
-    actor: string,
-    expected?: { origin: Origin; fingerprint: string }
-  ) {
+  private async read(key: OperationKey) {
     let snapshot = this.local(key);
     if (!snapshot) {
       const record = await this.host.records.read(key);
@@ -88,6 +85,14 @@ export class Ownership {
       snapshot =
         this.local(key) ?? (record ? withoutLocalOwner(decode(record).snapshot) : undefined);
     }
+    return snapshot;
+  }
+  async lookup(
+    key: OperationKey,
+    actor: string,
+    expected?: { origin: Origin; fingerprint: string }
+  ) {
+    const snapshot = await this.read(key);
     if (!snapshot || !this.matched(snapshot, actor)) return undefined;
     if (
       expected &&
@@ -115,13 +120,20 @@ export class Ownership {
     if (active && this.matched(active, actor)) snapshots.push(active);
     return snapshots.sort((a, b) => b.updatedAt - a.updatedAt);
   }
-  cancel(key: OperationKey, actor: string) {
+  cancel(verified: Extract<Snapshot, { kind: "run-in-game" }>) {
     const live = this.writer;
+    const current = live?.entry?.snapshot;
+    // Progress may have advanced while the exact read was in flight. Only
+    // signal the local writer for this admission, still before dispatch.
     if (
-      live?.entry &&
-      sameKey(live.key, key) &&
-      this.matched(live.entry.snapshot, actor) &&
-      !live.sent
+      live &&
+      !live.sent &&
+      current?.kind === "run-in-game" &&
+      current.receipt.diagnosticsId === verified.receipt.diagnosticsId &&
+      sameKey(live.key, keyOf(verified)) &&
+      this.matched(current, verified.actor) &&
+      sameOrigin(current, verified) &&
+      current.fingerprint === verified.fingerprint
     )
       live.abort.abort();
   }
@@ -154,9 +166,39 @@ export class Ownership {
       return "dependency-unavailable";
     }
   }
-  async acquire(
-    snapshot: Exclude<Snapshot, { kind: "autoplay" }>
-  ): Promise<MapReservation | Admission> {
+  async reserve(initial: MapOperation, origin: Origin) {
+    const key = keyOf(initial);
+    const ticket = this.ticket();
+    const recover = async (): Promise<MapOperation | Admission | undefined> => {
+      try {
+        const prior = await this.read(key);
+        if (!prior) return undefined;
+        if (
+          !this.matched(prior, initial.actor) ||
+          expired(prior, Date.now()) ||
+          prior.kind !== initial.kind ||
+          !sameOrigin(prior, origin) ||
+          prior.fingerprint !== initial.fingerprint
+        )
+          return "ownership";
+        return prior;
+      } catch {
+        return "dependency-unavailable";
+      }
+    };
+    const prior = await recover();
+    if (prior) return prior;
+    // A replacement may return the admitting daemon's receipt but cannot act on its behalf.
+    if (!sameOrigin(initial, origin)) return "ownership";
+    if (typeof ticket === "string") return ticket;
+    // An identical submission may have won between lookup and acquisition.
+    // Reconcile once without trying to claim or execute the operation again.
+    if (ticket !== this.ticket()) return (await recover()) ?? "ownership";
+    const writer = await this.acquire(initial);
+    if (typeof writer === "string") return (await recover()) ?? writer;
+    return writer;
+  }
+  private async acquire(snapshot: MapOperation): Promise<MapReservation | Admission> {
     if (!snapshot.target.source?.trim() || !snapshot.target.installation?.trim())
       return "dependency-unavailable";
     const key = keyOf(snapshot);

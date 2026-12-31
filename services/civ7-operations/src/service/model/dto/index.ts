@@ -17,7 +17,6 @@ export {
   InstallationCheck,
   InstallationObservation,
   Invocation,
-  Lookup,
   Refusal,
   RunInput,
   RunReceipt,

@@ -32,7 +32,7 @@ for (const variant of ["resolve", "reject", "shutdown"]) {
       await deploying.wait;
       const stopped = variant === "shutdown" ? shutdown() : undefined;
       for (let i = 0; i < 2; i++)
-        expect((await other.runInGame.cancel({ requestId })).status).toBe("running");
+        expect((await other.runInGame.cancel({ ...run, requestId })).status).toBe("running");
       await expect(other.saveDeploy.start(save)).rejects.toMatchObject({
         code: stopped ? "SERVICE_UNAVAILABLE" : "CONFLICT",
         data: { beforeWrite: true, requestId: save.requestId },
@@ -41,7 +41,9 @@ for (const variant of ["resolve", "reject", "shutdown"]) {
       resume.open();
       await cleanup.wait;
       expect((await client.operations.current({})).runInGame.active?.requestId).toBe(requestId);
-      await expect(other.runInGame.start(run)).rejects.toMatchObject({
+      await expect(
+        other.runInGame.start({ ...run, requestId: crypto.randomUUID() })
+      ).rejects.toMatchObject({
         code: stopped ? "SERVICE_UNAVAILABLE" : "CONFLICT",
       });
       expect((await other.autoplay.configure({ requestId: "busy", turns: 2 })).status).toBe(
@@ -52,11 +54,11 @@ for (const variant of ["resolve", "reject", "shutdown"]) {
       finish.open();
       await stopped;
       const terminal = await until(
-        () => client.runInGame.status({ requestId }),
+        () => client.runInGame.status({ ...run, requestId }),
         (v) => v.status !== "running"
       );
       expect(terminal.status).toBe("cancelled");
-      expect(await client.runInGame.cancel({ requestId })).toEqual(terminal);
+      expect(await client.runInGame.cancel({ ...run, requestId })).toEqual(terminal);
       expect(calls).not.toContain("launch");
       expect(calls.filter((v) => v === "cleanup" || v === "release")).toEqual([
         "cleanup",
@@ -89,7 +91,9 @@ test("Save gates Run and autoplay across clients and daemon instances without bl
     defined: true,
     data: { beforeWrite: true },
   });
-  await expect(other.runInGame.start(run)).rejects.toMatchObject({ code: "CONFLICT" });
+  await expect(
+    other.runInGame.start({ ...run, origin: { ...run.origin, serverInstanceId: "other" } })
+  ).rejects.toMatchObject({ code: "CONFLICT" });
   expect((await client.autoplay.stop({ requestId: "busy" })).status).toBe("refused");
   expect(calls).not.toContain("play");
   expect((await client.autoplay.status({ requestId: "observe" })).before?.isActive).toBe(false);
@@ -132,6 +136,36 @@ test("caller abort never releases the autoplay owner or schedules a second write
   await shutdown();
 });
 
+test("a late cancellation for A cannot stop B with identical settings", async () => {
+  const { realization, client, calls } = fixture();
+  const deploy = realization.deployTemporary;
+  const attempts = [run, { ...run, requestId: crypto.randomUUID() }];
+  for (const attempt of attempts) {
+    const pending = barrier();
+    const resume = barrier();
+    realization.deployTemporary = async (...args) => {
+      pending.open();
+      await resume.wait;
+      return deploy(...args);
+    };
+    await client.runInGame.start(attempt);
+    try {
+      await pending.wait;
+      const cancelled = await client.runInGame.cancel(run);
+      expect(cancelled.requestId).toBe(run.requestId);
+      expect(cancelled.status).toBe(attempt === run ? "running" : "cancelled");
+    } finally {
+      resume.open();
+    }
+    const receipt = await until(
+      () => client.runInGame.status(attempt),
+      (r) => r.status !== "running"
+    );
+    expect(receipt.status).toBe(attempt === run ? "cancelled" : "uncertain");
+  }
+  expect(calls.filter((c) => c === "temporary" || c === "launch")).toEqual(["temporary", "launch"]);
+});
+
 test("cancellation during installed readback cannot erase promotion", async () => {
   const { realization, client, calls } = fixture();
   const promoted = barrier(),
@@ -145,10 +179,10 @@ test("cancellation during installed readback cannot erase promotion", async () =
   };
   const { requestId } = await client.runInGame.start(run);
   await promoted.wait;
-  await client.runInGame.cancel({ requestId });
+  await client.runInGame.cancel({ ...run, requestId });
   resume.open();
   const receipt = await until(
-    () => client.runInGame.status({ requestId }),
+    () => client.runInGame.status({ ...run, requestId }),
     (r) => r.status !== "running"
   );
   expect(receipt).toMatchObject({
@@ -179,13 +213,13 @@ test("cancelling during preparation prevents launch and retains the verified ins
   const { requestId, diagnosticsId } = await client.runInGame.start(run);
   await preparing.wait;
   try {
-    expect((await client.runInGame.cancel({ requestId })).status).toBe("running");
+    expect((await client.runInGame.cancel({ ...run, requestId })).status).toBe("running");
     expect(calls).not.toContain("release");
   } finally {
     resume.open();
   }
   const receipt = await until(
-    () => client.runInGame.status({ requestId }),
+    () => client.runInGame.status({ ...run, requestId }),
     (v) => v.status !== "running"
   );
   expect(receipt.status).toBe("cancelled");
@@ -204,7 +238,7 @@ test("cancelling during preparation prevents launch and retains the verified ins
     materialization: verified.materialization,
   });
   const recovered = boot()().runInGame;
-  expect(await recovered.status({ requestId })).toEqual(receipt);
+  expect(await recovered.status({ ...run, requestId })).toEqual(receipt);
   const detail = await recovered.diagnostics({ diagnosticsId });
   expect(detail.ok && detail.diagnostics.sections).toEqual({ operation: receipt });
   expect(JSON.stringify(receipt)).not.toContain("script-hash");
@@ -226,10 +260,10 @@ test("late cancel after launch cannot replace uncertain dispatch with cancellati
   });
   const { requestId } = await client.runInGame.start(run);
   await pending.wait;
-  expect((await client.runInGame.cancel({ requestId })).phase).toBe("starting-game");
+  expect((await client.runInGame.cancel({ ...run, requestId })).phase).toBe("starting-game");
   resume.open();
   const receipt = await until(
-    () => client.runInGame.status({ requestId }),
+    () => client.runInGame.status({ ...run, requestId }),
     (v) => v.status !== "running"
   );
   expect(receipt.status).toBe("uncertain");
@@ -276,7 +310,7 @@ test("successive Save and Run installations use only their own live acquisition"
   );
   const { requestId } = await client.runInGame.start(run);
   await until(
-    () => client.runInGame.status({ requestId }),
+    () => client.runInGame.status({ ...run, requestId }),
     (r) => r.status === "uncertain" && r.safeFailureCategory === "attribution"
   );
   expect(events).toEqual([

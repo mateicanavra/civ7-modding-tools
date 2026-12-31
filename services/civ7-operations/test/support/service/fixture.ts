@@ -43,9 +43,11 @@ export const save: Extract<SaveInput, { intent: "current" }> = {
   canonicalConfig: config,
 };
 export const run: RunInput = {
+  requestId: crypto.randomUUID(),
+  origin: { ...save.origin },
   canonicalConfig: config,
-  seed: "43",
-  gameSeed: "47",
+  seed: 43,
+  gameSeed: 47,
   worldSettings: { mapSize: "MAPSIZE_STANDARD" },
   setupConfig: { gameOptions: {}, mapOptions: {}, playerOptions: [{ playerId: 0, options: {} }] },
 };

@@ -1,16 +1,11 @@
 import { mapConfigEnvelopeSchema, mapConfigIdSchema } from "@civ7/mapgen-config";
-import { runInGameWorldSettings, setupConfig } from "@civ7/studio-run-workspace/launch-envelope";
+import { runAttempt } from "@civ7/studio-run-workspace/launch-envelope";
 import { standard } from "@habitat-ai/sdk/service/schema";
 import { oc } from "@orpc/contract";
 import { type TSchema, Type } from "typebox";
 
 const closed = { additionalProperties: false } as const;
 const id = Type.String({ pattern: "^(?!\\.{1,2}$)[A-Za-z0-9._:-]{1,191}$" });
-const lookup = standard(Type.Object({ requestId: id }, closed));
-const seed = Type.Union([
-  Type.Integer({ minimum: -2147483648, maximum: 2147483647 }),
-  Type.String({ pattern: "^-?[0-9]{1,10}$" }),
-]);
 
 // The editor freezes the verified hello/current identity before sending the draft.
 const draft = {
@@ -52,16 +47,6 @@ const saveInput = Type.Union([
   Type.Object({ requestId: id, ...createDraft }, closed),
   Type.Object({ requestId: id, ...currentDraft }, closed),
 ]);
-const launch = Type.Object(
-  {
-    canonicalConfig: mapConfigEnvelopeSchema,
-    seed,
-    gameSeed: seed,
-    worldSettings: runInGameWorldSettings,
-    setupConfig,
-  },
-  closed
-);
 
 const recoveryActions = Type.Array(
   Type.Enum([
@@ -261,6 +246,7 @@ const current = Type.Object(
 
 const saveResult = standard(saveReceipt);
 const runResult = standard(runReceipt);
+const attempt = standard(runAttempt);
 export const saveDeploy = {
   checkInstallation: oc
     .input(standard(installationCheck))
@@ -281,9 +267,9 @@ export const saveDeploy = {
     .output(saveResult),
 };
 export const runInGame = {
-  start: start.input(standard(launch)).output(runResult),
-  status: byId.input(lookup).output(runResult),
-  cancel: byId.input(lookup).output(runResult),
+  start: start.input(attempt).output(runResult),
+  status: byId.input(attempt).output(runResult),
+  cancel: byId.input(attempt).output(runResult),
   diagnostics: oc
     .input(standard(Type.Object({ diagnosticsId: id }, closed)))
     .output(standard(report)),

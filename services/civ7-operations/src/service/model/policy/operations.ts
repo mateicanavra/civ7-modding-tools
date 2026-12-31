@@ -14,7 +14,7 @@ import type {
 } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
 import type { MapRealization, OperationsAdapters } from "../ports/index.js";
-import { type Admission, Ownership, sameOrigin } from "./ownership.js";
+import { type Admission, Ownership } from "./ownership.js";
 import { executeRun, type Run } from "./run.js";
 import { executeSave, type Save } from "./save.js";
 
@@ -28,6 +28,14 @@ function snapshotSave(
   return input.intent === "current"
     ? { intent: input.intent, canonicalConfig, startingCopy: { ...input.startingCopy } }
     : { intent: input.intent, canonicalConfig };
+}
+
+function snapshotRun(input: RunInput) {
+  try {
+    return snapshotLaunchEnvelope(input);
+  } catch {
+    return undefined;
+  }
 }
 
 export class Operations {
@@ -45,7 +53,7 @@ export class Operations {
     return {
       actor,
       ...this.host.identity,
-      target: this.host.target,
+      target: { ...this.host.target },
       createdAt: now,
       updatedAt: now,
       fingerprint: canonicalValueDigest(input),
@@ -62,34 +70,9 @@ export class Operations {
       kind: "save-deploy",
       receipt: { requestId, status: "running", phase: "queued", ok: true, recoveryActions: [] },
     };
-    const key = { kind: initial.kind, requestId };
-    const ticket = this.owner.ticket();
-    const recover = async (): Promise<SaveReceipt | Admission | undefined> => {
-      try {
-        const prior = await this.owner.lookup(key, actor);
-        if (!prior) return undefined;
-        if (
-          prior === "expired" ||
-          prior.kind !== initial.kind ||
-          !sameOrigin(prior, origin) ||
-          prior.fingerprint !== initial.fingerprint
-        )
-          return "ownership";
-        return prior.receipt;
-      } catch {
-        return "dependency-unavailable";
-      }
-    };
-    const prior = await recover();
-    if (prior) return prior;
-    // A replacement may return the admitting daemon's receipt but cannot act on its behalf.
-    if (!sameOrigin(initial, origin)) return "ownership";
-    if (typeof ticket === "string") return ticket;
-    // An identical submission may have won between lookup and acquisition.
-    // Reconcile once without trying to claim or execute the operation again.
-    if (ticket !== this.owner.ticket()) return (await recover()) ?? "ownership";
-    const writer = await this.owner.acquire(initial);
-    if (typeof writer === "string") return (await recover()) ?? writer;
+    const writer = await this.owner.reserve(initial, origin);
+    if (typeof writer === "string") return writer;
+    if ("kind" in writer) return writer.kind === initial.kind ? writer.receipt : "ownership";
     // Admission has its own durable receipt. The writer's lifetime is independent
     // of the transport and is joined by the daemon's shutdown hook.
     void executeSave(this.owner, writer, initial, draft)
@@ -109,22 +92,12 @@ export class Operations {
       .then((result) => this.owner.finish(writer, result));
     return initial.receipt;
   }
-  async startRun(
-    actor: string,
-    requestId: string,
-    input: RunInput
-  ): Promise<RunReceipt | Admission> {
+  async startRun(actor: string, input: RunInput): Promise<RunReceipt | Admission> {
     if (!this.host.observation) return "dependency-unavailable";
-    let launch;
-    try {
-      launch = snapshotLaunchEnvelope({
-        ...input,
-        seed: Number(input.seed),
-        gameSeed: Number(input.gameSeed),
-      });
-    } catch {
-      return "request-validation";
-    }
+    const { requestId } = input;
+    const origin = { ...input.origin };
+    const launch = snapshotRun(input);
+    if (!launch) return "request-validation";
     const diagnosticsId = crypto.randomUUID();
     const initial: Run = {
       ...this.metadata(actor, launch),
@@ -138,8 +111,9 @@ export class Operations {
         recoveryActions: [],
       },
     };
-    const writer = await this.owner.acquire(initial);
+    const writer = await this.owner.reserve(initial, origin);
     if (typeof writer === "string") return writer;
+    if ("kind" in writer) return writer.kind === initial.kind ? writer.receipt : "ownership";
     void executeRun(this.owner, writer, initial, launch, this.host.observation).then((result) =>
       this.owner.finish(writer, result)
     );
@@ -176,12 +150,18 @@ export class Operations {
     if (record === "expired") return record;
     return record?.kind === "save-deploy" ? record.receipt : undefined;
   }
-  async runStatus(actor: string, requestId: string, cancel = false) {
-    const key = { kind: "run-in-game", requestId } as const;
-    if (cancel) this.owner.cancel(key, actor);
-    const record = await this.owner.lookup(key, actor);
+  async runStatus(actor: string, input: RunInput, cancel = false) {
+    const launch = snapshotRun(input);
+    if (!launch) return undefined;
+    const record = await this.owner.lookup(
+      { kind: "run-in-game", requestId: input.requestId },
+      actor,
+      { origin: { ...input.origin }, fingerprint: canonicalValueDigest(launch) }
+    );
     if (record === "expired") return record;
-    return record?.kind === "run-in-game" ? record.receipt : undefined;
+    if (record?.kind !== "run-in-game") return undefined;
+    if (cancel) this.owner.cancel(record);
+    return record.receipt;
   }
   async current(actor: string): Promise<Current> {
     const snapshots = await this.owner.list(actor);

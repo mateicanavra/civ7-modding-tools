@@ -61,37 +61,38 @@ try {
   });
   assert.equal(retired.status, 404);
   assert.match(retired.headers.get("content-type") ?? "", /^text\/plain\b/);
-  await assert.rejects(
-    client.runInGame.start({
-      canonicalConfig,
-      seed: "43",
-      gameSeed: "47",
-      worldSettings: { mapSize: "MAPSIZE_STANDARD" },
-      setupConfig: {
-        gameOptions: {},
-        mapOptions: {},
-        playerOptions: [{ playerId: 0, options: {} }],
-      },
-    }),
-    (error: unknown) => {
-      assert(error instanceof Error && "code" in error && "data" in error);
-      assert.equal(error.code, "SERVICE_UNAVAILABLE");
-      const data = error.data;
-      assert(
-        data &&
-          typeof data === "object" &&
-          "requestId" in data &&
-          typeof data.requestId === "string"
-      );
-      assert.deepEqual(data, {
-        requestId: data.requestId,
-        beforeWrite: true,
-        safeFailureCategory: "dependency-unavailable",
-        recoveryActions: [],
-      });
-      return true;
-    }
-  );
+  const attempt = {
+    requestId: randomUUID(),
+    origin,
+    canonicalConfig,
+    seed: 43,
+    gameSeed: 47,
+    worldSettings: { mapSize: "MAPSIZE_STANDARD" },
+    setupConfig: {
+      gameOptions: {},
+      mapOptions: {},
+      playerOptions: [{ playerId: 0, options: {} }],
+    },
+  };
+  for (const action of [client.runInGame.start, client.runInGame.status, client.runInGame.cancel]) {
+    await assert.rejects(action({ ...attempt, requestId: "outside:workspace" }), {
+      code: "BAD_REQUEST",
+    });
+  }
+  await assert.rejects(client.runInGame.start(attempt), (error: unknown) => {
+    assert(error instanceof Error && "code" in error && "data" in error);
+    assert.equal(error.code, "SERVICE_UNAVAILABLE");
+    assert.deepEqual(error.data, {
+      requestId: attempt.requestId,
+      beforeWrite: true,
+      safeFailureCategory: "dependency-unavailable",
+      recoveryActions: [],
+    });
+    return true;
+  });
+  await assert.rejects(client.runInGame.status(attempt), { code: "NOT_FOUND" });
+  await assert.rejects(client.runInGame.cancel(attempt), { code: "NOT_FOUND" });
+  assert.deepEqual((await client.operations.current({})).runInGame, { active: null, recent: [] });
   assert.deepEqual((await readdir(f.catalog)).sort(), f.members);
   const abort = new AbortController();
   const events = await client.studio.eventsWatch({}, { signal: abort.signal });

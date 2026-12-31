@@ -13,12 +13,8 @@ vi.mock("@/lib/orpc", () => ({
   },
 }));
 
-import {
-  type RunLaunchArgs,
-  type UseRunInGameArgs,
-  useRunInGame,
-  useRunInGameLaunch,
-} from "@/app/hooks/useRunInGame";
+import { type UseRunInGameArgs, useRunInGame } from "@/app/hooks/useRunInGame";
+import { type RunLaunchArgs, useRunInGameLaunch } from "@/app/hooks/useRunInGameLaunch";
 import { useRunInGameTerminalToast } from "@/app/hooks/useRunInGameTerminalToast";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import { buildLiveRuntimeSuggestionRecords } from "@/features/liveRuntime/model";
@@ -29,6 +25,7 @@ import { DEFAULT_WORLD_SETTINGS } from "@/ui/constants/defaults";
 import { uncertainRun } from "../runInGame/fixtures";
 
 const canonicalConfig = getRecipeDefaultCanonicalConfig("standard");
+const requestId = "12345678-1234-4567-89ab-123456789abc";
 const runRpc = vi.mocked(orpcClient.runInGame.start);
 const setupConfig = {
   gameOptions: {},
@@ -50,6 +47,7 @@ type FixtureArgs = UseRunInGameArgs & RunLaunchArgs;
 
 function makeArgs(over: Partial<FixtureArgs> = {}): FixtureArgs {
   return {
+    origin: { serverInstanceId: "first", serverStartedAt: "now" },
     seed: "123",
     gameSeed: "456",
     worldSettings: { ...DEFAULT_WORLD_SETTINGS },
@@ -76,6 +74,7 @@ function makeArgs(over: Partial<FixtureArgs> = {}): FixtureArgs {
 }
 
 function setup(over: Partial<FixtureArgs> = {}) {
+  vi.spyOn(crypto, "randomUUID").mockReturnValue(requestId);
   const setRunInGameSnapshot = vi.fn<FixtureArgs["setRunInGameSnapshot"]>();
   const props = makeArgs({ ...over, setRunInGameSnapshot });
   const view = renderHook(
@@ -88,6 +87,7 @@ function setup(over: Partial<FixtureArgs> = {}) {
 }
 
 afterEach(() => {
+  sessionStorage.clear();
   useRunStore.getState().setRunInGameSnapshot(null);
   vi.restoreAllMocks();
   vi.clearAllMocks();
@@ -97,24 +97,14 @@ describe("useRunInGame config handoff", () => {
   it("sends the complete config and retains an immutable submitted snapshot", async () => {
     const read = vi.spyOn(Storage.prototype, "getItem");
     const write = vi.spyOn(Storage.prototype, "setItem");
-    // Prove the negative assertions below can see both stores in this window.
-    expect(window.location.origin).not.toBe("null");
-    const key = crypto.randomUUID();
-    try {
-      window.localStorage.setItem(key, "local");
-      sessionStorage.setItem(key, "session");
-      expect(window.localStorage.getItem(key)).toBe("local");
-      expect(sessionStorage.getItem(key)).toBe("session");
-      for (const spy of [read, write]) {
-        expect(spy.mock.contexts[0]).toBe(window.localStorage);
-        expect(spy.mock.contexts[1]).toBe(sessionStorage);
-        spy.mockClear();
-      }
-    } finally {
-      window.localStorage.removeItem(key);
-      sessionStorage.removeItem(key);
-    }
-    runRpc.mockResolvedValue(runningStatus("config-run"));
+    runRpc.mockImplementation(async (attempt) => {
+      expect(write.mock.contexts).toEqual([sessionStorage]);
+      expect(read.mock.contexts.every((store) => store === sessionStorage)).toBe(true);
+      expect(JSON.parse(sessionStorage.getItem("mapgen-studio.run-in-game.v1") ?? "null")).toEqual(
+        attempt
+      );
+      return runningStatus(attempt.requestId);
+    });
     const { result, setRunInGameSnapshot } = setup();
 
     await act(async () => result.current.handleRunInGame());
@@ -122,8 +112,8 @@ describe("useRunInGame config handoff", () => {
     expect(runRpc).toHaveBeenCalledWith(
       expect.objectContaining({
         canonicalConfig,
-        seed: "123",
-        gameSeed: "456",
+        seed: 123,
+        gameSeed: 456,
       })
     );
     expect(runRpc.mock.calls[0]?.[0].canonicalConfig).not.toBe(canonicalConfig);
@@ -133,17 +123,16 @@ describe("useRunInGame config handoff", () => {
     }
     const snapshot = snapshotUpdate;
     expect(snapshot).toMatchObject({
-      requestId: "config-run",
+      requestId,
       authoringRevision: 3,
-      launchEnvelope: { seed: "123", gameSeed: "456", canonicalConfig },
+      launchEnvelope: { seed: 123, gameSeed: 456, canonicalConfig },
     });
     expect(snapshot?.launchEnvelope.canonicalConfig).not.toBe(canonicalConfig);
     expect(Object.isFrozen(snapshot?.launchEnvelope.canonicalConfig)).toBe(true);
     if (!snapshot) throw new Error("Missing submitted snapshot");
     useRunStore.getState().setRunInGameSnapshot(snapshot);
     expect(useRunStore.getState().runInGameSnapshot).toBe(snapshot);
-    expect(read).not.toHaveBeenCalled();
-    expect(write).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledOnce();
   });
 
   it("keeps the submitted settings when editing continues before acknowledgement", async () => {
@@ -159,7 +148,7 @@ describe("useRunInGame config handoff", () => {
       expect(setRunInGameSnapshot).not.toHaveBeenCalled();
       draft.gameOptions.Victories.length = 0;
       world.playerCount = 8;
-      response.resolve(runningStatus("delayed"));
+      response.resolve(runningStatus(requestId));
       await launch;
     });
 
@@ -168,8 +157,14 @@ describe("useRunInGame config handoff", () => {
     expect(sent?.worldSettings.playerCount).toBe(6);
     expect(setRunInGameSnapshot).toHaveBeenCalledWith({
       authoringRevision: 3,
-      requestId: "delayed",
-      launchEnvelope: sent,
+      requestId,
+      launchEnvelope: {
+        seed: 123,
+        gameSeed: 456,
+        canonicalConfig,
+        setupConfig: sent?.setupConfig,
+        worldSettings: sent?.worldSettings,
+      },
     });
   });
 
@@ -198,14 +193,12 @@ describe("useRunInGame config handoff", () => {
   });
 
   it("submits distinct negative signed map and game seeds", async () => {
-    runRpc.mockResolvedValue(runningStatus("negative-seeds"));
+    runRpc.mockResolvedValue(runningStatus(requestId));
     const { result } = setup({ seed: "-123", gameSeed: "-456" });
 
     await act(async () => result.current.handleRunInGame());
 
-    expect(runRpc).toHaveBeenCalledWith(
-      expect.objectContaining({ seed: "-123", gameSeed: "-456" })
-    );
+    expect(runRpc).toHaveBeenCalledWith(expect.objectContaining({ seed: -123, gameSeed: -456 }));
   });
 
   it("keeps a matching draft receipt without offering Apply for a turn-only observation", () => {
@@ -215,7 +208,10 @@ describe("useRunInGame config handoff", () => {
       useRunInGame({
         ...props,
         runInGameOperation: uncertainRun(requestId),
-        runInGameSnapshot: { ...snapshotRunInGameInputs(props), requestId },
+        runInGameSnapshot: {
+          ...snapshotRunInGameInputs({ ...props, seed: 123, gameSeed: 456 }),
+          requestId,
+        },
         liveRuntime: {
           status: "ok",
           turn: 41,
@@ -331,7 +327,7 @@ describe("useRunInGame config handoff", () => {
         code: "CONFLICT",
         defined: false,
         message: "private transport error",
-        data: { beforeWrite: true },
+        data: { beforeWrite: true, requestId },
       }),
       "status unknown",
     ],
@@ -340,7 +336,7 @@ describe("useRunInGame config handoff", () => {
         code: "CONFLICT",
         defined: true,
         message: "private owner",
-        data: { beforeWrite: true },
+        data: { beforeWrite: true, requestId },
       }),
       "Another operation",
     ],
@@ -349,7 +345,7 @@ describe("useRunInGame config handoff", () => {
         code: "BAD_REQUEST",
         defined: true,
         message: "private input",
-        data: { beforeWrite: true },
+        data: { beforeWrite: true, requestId },
       }),
       "Check the map",
     ],
@@ -358,7 +354,7 @@ describe("useRunInGame config handoff", () => {
         code: "SERVICE_UNAVAILABLE",
         defined: true,
         message: "private resource",
-        data: { beforeWrite: true },
+        data: { beforeWrite: true, requestId },
       }),
       "unavailable",
     ],
@@ -381,7 +377,6 @@ describe("useRunInGame config handoff", () => {
   });
 
   it("does not regress a terminal event when the accepted start response arrives later", async () => {
-    const requestId = "run-terminal-before-response";
     const response = deferred<RunInGameOperationStatus>();
     const toastStamp = { current: null as string | null };
     let operation: RunInGameOperationStatus | null = null;

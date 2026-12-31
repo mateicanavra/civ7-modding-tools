@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { module } from "../module.js";
 export const status = module.status.effect(function* ({ context, input, errors }) {
   const receipt = yield* Effect.tryPromise({
-    try: () => context.operations.runStatus(context.actor, input.requestId),
+    try: () => context.operations.runStatus(context.actor, input),
     catch: () => errors.INTERNAL_SERVER_ERROR(),
   });
   if (receipt === "expired") return yield* Effect.fail(errors.GONE());
