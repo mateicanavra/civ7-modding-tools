@@ -1,0 +1,13 @@
+{
+  "name": "civ7-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@civ7/web-civ7-atlas": "workspace:*",
+    "@habitat-ai/sdk": "0.43.8"
+  },
+  "devDependencies": {
+    "vite": "^7.3.1"
+  }
+}

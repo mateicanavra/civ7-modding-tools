@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "web-civ7-atlas",
+  "tags": ["role:web-plugin"],
+  "targets": {
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "options": { "cwd": "plugins/web/app/civ7-atlas" }
+    },
+    "test": {
+      "command": "node --test src/reader.test.mjs",
+      "options": { "cwd": "plugins/web/app/civ7-atlas" }
+    },
+    "check": { "executor": "nx:noop", "dependsOn": ["...", "typecheck", "test"] }
+  }
+}

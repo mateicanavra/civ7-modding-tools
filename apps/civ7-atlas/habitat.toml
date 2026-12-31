@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "civ7-atlas"
+ownerProject = "civ7-atlas"
+blueprint = "app"
+blueprintVersion = 2
+
+[roots]
+project = "apps/civ7-atlas"
+
+[selections]

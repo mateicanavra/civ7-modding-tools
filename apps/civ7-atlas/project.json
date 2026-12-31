@@ -1,0 +1,33 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "civ7-atlas",
+  "tags": ["kind:app"],
+  "targets": {
+    "build": {
+      "command": "vite build --config src/vite.config.ts",
+      "options": {
+        "cwd": "apps/civ7-atlas"
+      },
+      "dependsOn": ["typecheck", "^typecheck"],
+      "inputs": ["default", "^default", "typescriptRuntime"],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "options": {
+        "cwd": "apps/civ7-atlas"
+      }
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "verify"]
+    },
+    "verify": {
+      "command": "node --test test/build.test.mjs",
+      "options": {
+        "cwd": "apps/civ7-atlas"
+      },
+      "dependsOn": ["build"]
+    }
+  }
+}

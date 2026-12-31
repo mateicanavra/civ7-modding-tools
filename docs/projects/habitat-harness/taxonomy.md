@@ -97,6 +97,7 @@ projects in the Civ7 graph.
 | provider-civ7-tuner-local-socket | `resources/civ7-tuner/providers/local-socket` | `type:provider`, `resource:civ7-tuner`, `provider:local-socket` |
 | resource-window-capture | `resources/window-capture` | `type:resource`, `resource:window-capture` |
 | provider-window-capture-macos-screencapturekit | `resources/window-capture/providers/macos-screencapturekit` | `type:provider`, `resource:window-capture`, `provider:macos-screencapturekit` |
+| civ7-atlas | `apps/civ7-atlas` | `kind:app` |
 | civ7-cli | `apps/cli` | `kind:app` |
 | civ7-daemon | `apps/civ7-daemon` | `kind:app` |
 | civ7-controller-mod | `apps/civ7-controller-mod` | `kind:app` |
@@ -121,6 +122,7 @@ projects in the Civ7 graph.
 | civ7-play | `services/civ7-play` | `type:service`, `role:servicepackage`, `role:play` |
 | civ7-operations | `services/civ7-operations` | `type:service`, `role:servicepackage`, `role:civ7-operations` |
 | civ7-local-api | `plugins/server/internal/civ7-local` | `role:local-api` |
+| web-civ7-atlas | `plugins/web/app/civ7-atlas` | `role:web-plugin` |
 | web-mapgen-studio | `plugins/web/app/mapgen-studio` | `role:web-plugin` |
 | mapgen-config | `packages/mapgen-config` | `kind:library` |
 | studio-run-workspace | `packages/studio-run-workspace` | `kind:library` |

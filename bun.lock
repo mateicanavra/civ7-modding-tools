@@ -37,6 +37,17 @@
       "name": "@civ7/api-materializer",
       "version": "0.1.0",
     },
+    "apps/civ7-atlas": {
+      "name": "civ7-atlas",
+      "version": "0.1.0",
+      "dependencies": {
+        "@civ7/web-civ7-atlas": "workspace:*",
+        "@habitat-ai/sdk": "0.43.8",
+      },
+      "devDependencies": {
+        "vite": "^7.3.1",
+      },
+    },
     "apps/civ7-controller-mod": {
       "name": "@civ7/controller-mod",
       "version": "0.1.0",
@@ -525,6 +536,18 @@
         "@orpc/server": "2.0.0-beta.54",
         "effect": "4.2.2",
         "typebox": "1.4.9",
+      },
+    },
+    "plugins/web/app/civ7-atlas": {
+      "name": "@civ7/web-civ7-atlas",
+      "version": "0.1.0",
+      "dependencies": {
+        "@habitat-ai/sdk": "0.43.8",
+        "micromark": "4.0.2",
+        "micromark-extension-gfm-table": "2.1.1",
+      },
+      "devDependencies": {
+        "jsdom": "29.1.1",
       },
     },
     "plugins/web/app/mapgen-studio": {
@@ -1042,6 +1065,8 @@
     "@civ7/studio-run-workspace": ["@civ7/studio-run-workspace@workspace:packages/studio-run-workspace"],
 
     "@civ7/tuner": ["@civ7/tuner@workspace:resources/civ7-tuner"],
+
+    "@civ7/web-civ7-atlas": ["@civ7/web-civ7-atlas@workspace:plugins/web/app/civ7-atlas"],
 
     "@civ7/web-mapgen-studio": ["@civ7/web-mapgen-studio@workspace:plugins/web/app/mapgen-studio"],
 
@@ -2372,6 +2397,8 @@
     "ci-info": ["ci-info@3.9.0", "", {}, "sha512-NIxF55hv4nSqQswkAeiOi1r83xy8JldOFDTWiug55KBu9Jnblncd2U6ViHmYgHf01TPZS77NJBhBMKdWj9HQMQ=="],
 
     "civ-mod-dacia": ["civ-mod-dacia@workspace:apps/dacia-civ-mod"],
+
+    "civ7-atlas": ["civ7-atlas@workspace:apps/civ7-atlas"],
 
     "cjs-module-lexer": ["cjs-module-lexer@2.3.0", "", {}, "sha512-lmNyBzi6iYiqyrExTctfmjd8tInx+dHu9PBomTfH5RXS53c27JMFJgzNv5TyAnm3PgGf+MLy0+Ws41/HlVxdKQ=="],
 
