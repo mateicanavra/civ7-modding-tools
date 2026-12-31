@@ -6,7 +6,7 @@
   "dependencies": {
     "@civ7/mapgen-core": "workspace:*",
     "@civ7/web-mapgen-studio": "workspace:*",
-    "@habitat-ai/sdk": "0.43.4"
+    "@habitat-ai/sdk": "0.43.8"
   },
   "devDependencies": {
     "@browserbasehq/stagehand": "4.5.0",
