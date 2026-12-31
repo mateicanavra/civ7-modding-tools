@@ -14,116 +14,50 @@ interruption behavior, and runtime/scoping only after inspecting that exact
 published source and declarations and passing a discriminating fixture. This
 reference deliberately freezes none of that syntax.
 
-## Standalone Service
+## Service clients
 
-The accepted Civ7 service packet has one authority with three views:
+Use the [service and caller contracts](../../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#service-and-caller-contracts)
+to check which client a caller receives. A service exports its `./client`
+entry. Its aggregate contract, router, schemas and procedure DTOs stay
+private. Use the exported client, managed types and declared host ports.
+Do not derive caller types from private procedure files.
 
-```text
-services/<service>/
-  src/
-    client.ts                  # public caller and construction face
-    service/                   # private service authority
-      base.ts
-      contract.ts
-      impl.ts
-      router.ts
-      modules/<module>/
-```
+## Selected service dependencies
 
-- The contract is public boundary truth owned by the service.
-- The client is the public callable projection and may re-export that contract.
-- The complete router and implementation remain private.
-- A qualified app composition root supplies ready typed dependencies and
-  receives the resulting client. Ordinary callers and API context receive only
-  the bound client.
-- A service never acquires a provider, starts a host, mounts transport, imports
-  an app, or asks a caller to assemble its dependency context.
+- The controller mod uses Controller’s direct client inside the game.
+  A host uses the typed [Controller link](../../../../packages/civ7-controller-link/src/index.ts)
+  over a ready Tuner resource. The host does not generate operation bodies.
+- [Play](../../../../services/civ7-play/src/client.ts) selects individual
+  procedures from its guarded router. The CLI binds `makePlayReader` for
+  independent reads. Only [Operations](../../../../services/civ7-operations/src/client.ts)
+  receives `makePlay` for autoplay. Neither selection grants `turn.request`.
+- The daemon owns the lifetime of one Operations writer. It supplies
+  host adapters. For CIV-127, both Play selections share one managed
+  Controller and Tuner connection. No second writer or connection is needed
+  for an independent read.
 
-These are views of one authority, not parallel method vocabularies. Consumers
-do not derive types from private contract leaves, define look-alike interfaces,
-or import router implementation.
+## Local API projection
 
-## Selected Service Dependencies
+Inspect the [package exports](../../../../plugins/server/internal/civ7-local/package.json)
+and [registration](../../../../plugins/server/internal/civ7-local/src/api.ts).
+`@civ7/local-api/client` serves callers and `@civ7/local-api` registers the
+plugin. Each API route owns its caller shape and delegates explicitly to a
+bound client or host capability. Use the plugin’s actual layout.
 
-```text
-controller mod app
-  -> bundles the civ7-controller TypeScript router
-  -> publishes a versioned realm-local ingress
+For the [manual seed read](../../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#manual-map-summary),
+the Local API authenticates the caller and projects only `map.summary`
+through `control.reportedSeeds`. The internal reader has additional methods.
+Keep those siblings and direct autoplay access out of the projection.
+Shared actions still go through Operations.
 
-qualified host app
-  -> acquires the selected Tuner provider
-  -> binds the public controller client to that ingress with typed envelopes
-  -> supplies the bound controller client to civ7-play construction
-  -> supplies exact app adapters and bound capabilities to mapgen-runs
-  -> gives ordinary consumers the resulting public clients
-```
+## App composition
 
-`civ7-controller` owns typed native operations executed in Civ7. Its outer
-groups follow official runtime realms and APIs. `civ7-play` owns the
-actor-facing modules proved by baseline behavior and depends only on the public
-controller client. `mapgen-runs` owns request-correlated run-operation meaning
-and remains separate from controller semantics and pure MapGen definition
-truth.
-
-Within the controller, `game` composes explicit native city, diplomacy, notification,
-player, progression, turn, and unit subdomains. Their leaves are exact `observe`,
-`check`, and single-dispatch `send` operations, not generic operation unions.
-Play composes those atoms into actor-facing requests and owns gameplay polling,
-postconditions, no-repeat policy, and reconciliation. Separately named
-controller operations may perform bounded observation required by their own
-explicit contract, but never replay a mutation or decide actor meaning.
-
-Caller-authored JavaScript remains an explicit app-owned diagnostic path over
-the ready Tuner resource. Window capture is separate generic diagnostic/app
-evidence. Neither path constructs or feeds the controller.
-
-Public service dependency descriptors may be implemented by qualified app
-adapters. The app constructs the ready adapter from public definitions, pure
-packages, and its host APIs, then supplies it to service-client construction.
-The service never imports the app or another app's targets.
-
-## Server API Plugin
-
-A network caller receives an API projection with its own caller contract:
-
-```text
-plugins/server/api/<api>/
-  src/
-    client.ts                  # public caller face
-    api.ts                     # public server-registration face
-    service/                   # private API-owned projection packet
-      base.ts
-      contract.ts
-      impl.ts
-      router.ts
-      modules/<projection>/
-```
-
-The API contract owns each caller-facing leaf. Its private routers delegate
-explicitly through public service clients and exact public capabilities
-supplied in API context. The API may add caller policy, auth, transport
-metadata, and translation, but it owns no product state or provider lifecycle.
-
-The API does not copy a whole service contract subtree or expose a private
-service router. `client.ts` is for callers; `api.ts` is the app-mounted
-registration face. The qualified app materializes request context from bound
-clients and app-selected adapters before registration.
-
-## App Composition
-
-The qualified app owns the concrete process graph:
-
-1. Select and acquire providers.
-2. Construct ready resource values and qualified app adapters.
-3. Bind the controller, Play, and MapGen-runs public clients in dependency order.
-4. Materialize API context from those bound clients and exact public
-   capabilities.
-5. Mount API, CLI, web, or native host roles.
-6. Observe interruption and dispose every admitted scope.
-
-This composition is not semantic product authority. Services retain their
-facts and policies; API plugins retain caller meaning; providers retain foreign
-lifecycle facts.
+Trace provider selection, acquisition, binding and disposal from the
+[application boundary](../../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#application-boundaries).
+The app supplies ready dependencies, mounts the selected plugins and
+owns process lifetime. Services own their decisions and records. Window
+capture remains separate evidence. Never substitute arbitrary execution
+for a missing typed operation.
 
 ## Durable Workflow Gate
 

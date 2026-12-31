@@ -2,67 +2,50 @@
 
 ## 1. Ground The Slice
 
-- Read the ratified product, system, outcome, topology, and workstream packet.
+- Check the [architecture guidance](../SKILL.md#purpose) and the selected revision.
 - Identify the actor outcome, current callers, current owner, destination
   owner, preserved behavior, and deletion trigger.
-- Use `bunx nx show project <project> --json` to discover the real project and
+- Use `nx show project <project> --json` to discover the real project and
   target names before choosing verification commands.
 - Treat current implementation shape as migration evidence, not destination
   authority.
 
 ## 2. Close Semantic Ownership
 
-- Native behavior lands in `services/civ7-controller`, under the official
-  runtime realm/API group that owns it, and executes inside the controller mod.
-- Actor-facing gameplay meaning lands in the Play module proved by baseline
-  behavior and consumes only the public controller client.
-- Run intent, state, ordering, cancellation, correlation, reconciliation, and
-  final outcome remain in MapGen-runs, separate from Controller, Play, portable
-  definition truth, and app-qualified physical effects.
-- No operation has two fact writers or depends on a current route/file name for
-  its meaning.
+- Trace the [decision](civ7-procedure-map.md) from the caller to its owner.
+  Controller executes native operations in the game. Play interprets player
+  outcomes. Civ 7 Operations admits shared work and reconciles receipts.
+- Identify who owns portable definitions and who performs host effects.
+  A shared route or provider does not transfer ownership.
 
 ## 3. Close The Service Boundary
 
-- The service owns one public contract and callable client over one private
-  complete router.
-- `src/client.ts` is the ordinary consumer face; private service source is not
-  imported across the boundary.
-- Ready dependencies are declared through the public construction face and
-  supplied only by qualified app or API composition.
-- Consumers neither recreate a method interface nor derive types from private
-  contract or implementation leaves.
+- Check the service’s public `./client` export and the actual selection
+  supplied to each caller. Contracts, schemas, procedure DTOs and routers
+  remain private to that service.
+- Confirm the app supplies ready dependencies and the consumer uses public
+  client types without duplicating the interface.
 - Expected failures, defects, interruption, cancellation, and context
   requirements are preserved at the one native procedure boundary selected by
   the exact installed vendor lane.
 
 ## 4. Close The API Projection
 
-- Every caller-facing route leaf is owned by the API contract.
-- `src/client.ts` is the public caller face and `src/api.ts` is the public
-  registration face.
-- API contract, implementation, and router stay private under
-  `src/service/**`.
-- Each projection delegates explicitly to a bound public service client or
-  exact app-supplied public capability.
-- The API does not copy a service contract subtree, import a service-private
-  router, acquire providers, or own service operation state.
-- The qualified app materializes request context and mounts the registration
-  face.
+- Follow the [Local API projection](orpc-server-shape.md#local-api-projection)
+  from its caller contract through authentication to the selected bound
+  client or declared host capability.
+- Check that the manual seed route reaches only Play’s `map.summary`.
+  Confirm that shared actions still reach Operations and the plugin has
+  no direct autoplay binding. Check that no other plugin receives the reader.
 
 ## 5. Close App Composition
 
-- One qualified app selects each provider, plugin, host role, configuration
-  root, and adapter identity exactly once.
-- The app acquires providers, constructs ready resource values and adapters,
-  binds service clients in dependency order, and supplies API context.
-- A host controller binding transports typed envelopes only; it never
-  regenerates a mature operation body. Raw JavaScript remains an explicit
-  app-owned diagnostic, and window capture remains separate app evidence.
-- Ordinary commands, projections, and services receive only their declared
-  bound capabilities.
-- Success, failure, partial startup, cancellation, and interruption all reach
-  app-owned disposal without duplicating provider or service policy.
+- Check one Operations writer and one managed Controller connection for
+  both Play selections within the daemon. Verify the actual graph against
+  the [relationship proof](../../../../docs/projects/civ7-capability-realization/TOPOLOGY.md#relationship-proof).
+- Match each resource and provider to the app that selects it. The host
+  link carries typed calls. The game executes native operations.
+- Check disposal on success, failure, partial startup and interruption.
 
 ## 6. Pass The Vendor Source Gate
 
@@ -81,17 +64,13 @@
 
 ## 7. Verify The Owning Proof
 
-- Service contract: public client and contract type coherence.
-- Service semantics: one mirrored suite for each affected module operation;
-  preserve refusal, partial, stale, unavailable, and uncertain outcomes.
-- Service execution: request isolation, interruption, cancellation, ordering,
-  and once-only root behavior when affected.
-- API contract/projection: caller schema and exact delegation/output/error
-  mapping without choosing transport.
-- API execution: only API-owned stream or projection lifecycle.
-- App assembly/execution: provider/plugin/adapter selection, client binding,
-  host mounting, interruption, and disposal.
-- Run the discovered affected Nx lint, typecheck, test, and build targets.
+- Exercise the public client, including a valid result and relevant refusal,
+  stale, unavailable or uncertain outcomes. Check authorization at runtime.
+- Check projection and assembly separately. For example, a working direct
+  turn request cannot establish that the reader can send it. Prove that
+  the managed client omits the request with a working sender present.
+- Run the affected Nx targets for the changed code. Distinguish contract,
+  behavior, execution and app assembly evidence.
 
 ## 8. Bound Live Claims
 
@@ -99,27 +78,26 @@
 - Mutate only with explicit authorization and a scope tied to the current
   player and game state.
 - Preserve stable no-repeat identity for uncertain play mutations and require
-  fresh controller evidence before retry.
+  reconciliation against the original game. A new boot cannot justify replay.
 - Label type, contract, semantics, execution, projection, assembly, generated,
   installed, loader, and live claims independently.
 
 ## Stop Conditions
 
-Return to design when:
+Revisit the design if any of these conditions apply.
 
-- Controller and Play require shared semantic write authority;
-- Play needs a provider, resource value, transport, raw execution capability,
-  or private controller source;
-- an API cannot state a caller contract distinct from a service mirror;
-- a service or API must expose private router source;
-- a concrete vendor mechanism cannot be proven against the installed source;
-- a workflow has no process-independent resumption need;
-- relationship labels outrun official relationship evidence; or
-- local proof is being used to claim live Civ7 behavior.
+- Controller and Play require shared semantic write authority.
+- Play policy needs raw transport, provider access or private Controller source.
+- An API cannot state a caller contract distinct from a service mirror.
+- A service or API must expose private router source.
+- A concrete vendor mechanism cannot be proven against the installed source.
+- A workflow has no process-independent resumption need.
+- Relationship labels outrun official relationship evidence.
+- Local proof is being used to claim live Civ7 behavior.
 
 ## Bounded Residue Review
 
 Search the changed service, API, app, tests, and guidance roots only. The slice
-must contain no private cross-service imports, provider acquisition outside an
-app, copied service-contract subtrees in an API, parallel method interfaces,
-unselected peer modules, or claims that one proof class establishes another.
+must contain no private cross-service imports, caller-selected providers,
+copied service contracts, duplicate writers or claims that one proof class
+establishes another.

@@ -399,10 +399,10 @@ as peer modules beside it. The instance probe is common to both realms.
 | lifecycle: single-player-start; display: explore-request, queue | Qualify the native start realm; keep direct lifecycle start refused by the Local API. No queue dependency for Explore or capture. |
 | view: camera-focus, appshot-capture | Controller `ui/camera-focus` only. Capture belongs to the selected host provider. |
 
-Treat the retired Direct Control [capability map](../../../.agents/skills/civ7-orpc-control-architecture/references/civ7-procedure-map.md)
-as a list of user intentions, not a list of handlers to recreate. A new
-single-player game is prepared and started in the **shell**, not in the
-game document that appears afterward. Read selection and module state
+Use the [capability map](../../../.agents/skills/civ7-orpc-control-architecture/references/civ7-procedure-map.md)
+to find the current owner of each player intent. Retired Direct Control
+handlers are historical evidence. The **shell** prepares and starts a
+single-player game. Read selection and module state
 through the Controller's [shell operations](#map-realization). Map and UI
 are native API groups, not extra bootstrap processes. Restarting Civ is
 not part of trying a draft.

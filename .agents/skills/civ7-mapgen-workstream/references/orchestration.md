@@ -10,7 +10,7 @@ Classify the requested outcome before studying files:
 - portable definition behavior;
 - reusable MapGen mechanics;
 - realization/build/deploy behavior;
-- MapGen-runs operation behavior;
+- Save and Run behavior in Civ 7 Operations;
 - foundational live observation;
 - caller projection/display behavior.
 
@@ -54,7 +54,7 @@ For meaningful behavioral work, use independent lanes:
 | Physics/gameplay | Which process or player outcome is wrong, and what is modeled/approximated/absent? |
 | Civ7 policy | Which official/static/runtime legality and intent facts constrain the solution? |
 | Verification | Which proof could actually close the claim, and which identity/correlation links may remain? |
-| Realization/run | Does the change cross generated artifact, installation, loader, MapGen-runs, host-access, or controller boundaries? |
+| Realization/run | Does the change cross generated artifact, installation, loader, Civ 7 Operations, host-access, or controller boundaries? |
 | Projection | Could correct values be rendered or translated incorrectly? |
 
 Use `cognition:team-design` for lane ownership and synthesis mechanics. Keep
@@ -116,8 +116,8 @@ display work, declare the raw-value and interaction truth the view must preserve
 Slice by complete behavior, not directory:
 
 - definition slice: operation/strategy/artifact/step/stage plus focused proof;
-- realization slice: compiler/runtime/artifact/deploy behavior plus receipts;
-- run slice: MapGen-runs contract/semantics plus exact app adapter and
+- realization slice: shared program and file plan, then the relevant release or daemon receipt;
+- run slice: Civ 7 Operations contract/semantics plus exact app adapter and
   projection changes;
 - observation slice: controller operation plus public consumer;
 - display slice: projection/UI behavior over fixed owner evidence.
@@ -129,7 +129,7 @@ a superseded ownership shape.
 ## 7. Verify Each Slice
 
 Run the narrowest graph-owned checks for the owner. Record target names from
-`bunx nx show project <name> --json` at execution time.
+`bunx --no-install nx show project <name> --json` at execution time.
 
 Per slice:
 
@@ -143,8 +143,8 @@ At a behavior milestone:
 
 - stable metric cohort against the pre-declared ledger;
 - exact realization build and install receipt;
-- MapGen-runs operation/correlation evidence when involved;
-- fresh logs and controller/access-correlated native map readback;
+- request identity and matching receipts from Civ 7 Operations when involved;
+- for authorized live claims, fresh logs and correlated native observations within their visibility limits;
 - parity only when every required identity link is present.
 
 Use `facet-verification.md` and `assets/live-verification-runbook.md`.
@@ -176,7 +176,7 @@ Return to the earliest failed layer:
 - values right but display wrong -> projection;
 - generated artifact wrong -> realization;
 - physical receipt wrong -> app adapter;
-- service phase/outcome wrong -> MapGen-runs;
+- service phase/outcome wrong -> Civ 7 Operations;
 - live observation stale/partial -> access/controller correlation;
 - identity unresolved -> preserve the block rather than weakening parity.
 

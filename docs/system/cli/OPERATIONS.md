@@ -224,7 +224,10 @@ Use the pair only on exit 0 with `ok: true` and `result.status` equal to
 `observerId` against the game you intended to inspect. `mapSize.width` and
 `mapSize.height` count plots. They do not identify a size preset.
 
-Copy both values from that same result into [Studio](../../../apps/mapgen-studio/README.md#choose-the-two-seeds).
+To use **Civ's settings** in [Studio](../../../apps/mapgen-studio/README.md#choose-the-two-seeds),
+take both values from the same result. To repeat a **Studio draft** after
+native Restart, keep the draft's embedded map seed and use the reported
+game seed. [Both settings changed in Civ while the draft kept its map seed](../../projects/civ7-capability-realization/native-execution.md#the-local-authoring-loop).
 
 | Civ VII field | Studio field |
 | --- | --- |

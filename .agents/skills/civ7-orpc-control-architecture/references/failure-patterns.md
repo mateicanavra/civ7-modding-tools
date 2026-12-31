@@ -31,8 +31,9 @@ types from another surface, or imports private contract/router leaves.
 **Why it fails:** one service now has competing descriptions and private
 implementation becomes caller authority.
 
-**Repair:** expose the service-owned contract through its public client face.
-Qualified composition constructs the bound client; consumers call it directly.
+**Repair** — Use the service’s public `./client` entry. Keep the contract, router,
+schemas and procedure DTOs private. Check the managed selection at the
+actual caller.
 
 ## Service Internals At The API Boundary
 
@@ -43,14 +44,16 @@ caller contract.
 **Why it fails:** caller policy and product authority collapse, and service
 internals become externally coupled.
 
-**Repair:** author API-owned contract leaves, a public API client, and a public
-registration face. Keep API implementation private and delegate each leaf to
-the matching bound public client.
+**Repair** — Trace the [Local API](orpc-server-shape.md#local-api-projection) from
+its caller contract to the selected client. For CIV-127, allowing one
+authenticated seed read does not grant access to every Play method.
+Reject a second reader binding, direct autoplay access or a second writer.
+Check that an absent seed or changed game withholds the entire pair.
 
 ## App Becomes Product Policy
 
-**Symptom:** composition code decides gameplay outcomes, MapGen operation
-meaning, or API caller semantics because it already owns provider and host
+**Symptom:** composition code decides gameplay outcomes, shared admission
+policy, or API caller semantics because it already owns provider and host
 lifecycle.
 
 **Why it fails:** constructing and running the graph does not transfer semantic
@@ -68,7 +71,7 @@ strings, or an unbounded `call` payload.
 semantics proof disappear.
 
 **Repair:** expose only closed typed operations owned by a selected service
-module. Keep raw diagnostics explicit and owner-qualified.
+module. Never use arbitrary execution as a fallback.
 
 ## Family Dispatcher Recreates The Facade
 
@@ -79,12 +82,9 @@ discriminated union covering several native operations.
 selection, lowering, and authority to the caller. It preserves the aggregate
 facade under a family-shaped name.
 
-**Repair:** keep controller groups aligned to official runtime realms/APIs;
-nest explicit native gameplay subdomains under `game`, and expose exact `observe`, `check`, or
-single-dispatch `send` leaves. Put actor-facing `request`, polling,
-postconditions, no-repeat behavior, and reconciliation in Play. A separately
-named controller operation may own bounded observation required by its own
-contract, but must not replay a mutation or decide an actor outcome.
+**Repair** — Use the named Controller operation with validated operands in the
+correct realm. Keep player postconditions and next actions in Play.
+Reconcile shared work through Operations before authorizing a new effect.
 
 ## Vendor Mechanism By Memory
 

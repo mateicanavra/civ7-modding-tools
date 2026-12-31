@@ -15,9 +15,9 @@ direction of service calls.
 
 ## Where the implementation stands
 
-The [offline workflow on main](workspace-qualification.md#offline-map-authoring-on-main)
-uses these owners. The diagrams include the selected local session for
-trying an unsaved draft. The [qualification record](workspace-qualification.md) separates an
+The [offline workflow](workspace-qualification.md#offline-map-authoring-on-main)
+and the [local authoring loop](native-execution.md#the-local-authoring-loop)
+use these owners. The [qualification record](workspace-qualification.md) separates an
 installed file, a running Controller and a verified game load.
 
 | User action | Executing owners | Limit |
@@ -368,8 +368,8 @@ belongs to Play. Show both signed seeds together with the returned turn
 and observation time. Copying them makes no game call and changes no draft.
 A [named catalog map](../../../packages/swooper-map-realization/README.md#when-to-restart-in-civ-or-return-to-studio)
 uses Civ's map and game seeds. A Studio draft embeds its map seed but
-still reads Civ's game seed. If Restart reuses that script, changing
-only Civ's map seed leaves the draft's calculation seed unchanged.
+still reads Civ's game seed. On [native Restart](native-execution.md#the-local-authoring-loop)
+the draft reused its embedded map seed even as both displayed values changed.
 Keep this read separate from turn polling, automatic setup changes and
 the evidence for an accepted Start.
 
@@ -1437,38 +1437,53 @@ Use the [integration order](migration-resumption.md#integration-order) for
 delivery and the [qualification record](workspace-qualification.md) for
 tested revisions. This diagram shows dependencies, not completion status.
 
-Verify the replacement at its destination. Preview, the Controller
-fixture and Save can read one verified build concurrently. Give Save
-its own source files, state and installation. Do not rebuild shared
-outputs during the trial. Live qualification remains separate.
+The [local Studio session](migration-resumption.md#local-studio-session)
+uses the editor and daemon built by Nx. Preview, the Controller fixture and
+Save can check the same build independently. Each deliberate Start can
+dispatch once. After A settles, the author can start B without changing
+the named catalog.
 
 ```mermaid
 flowchart TD
-    B["Pinned control and independent policy"] --> Q["Verify the integrated build"]
-    H["Shipping resources and Habitat pair"] --> Q
+    B["Pinned control and independent policy"] --> Q["Verify one integrated build"]
+    H["Resources and Habitat pair"] --> Q
     P["Replacement owners and Effect 4 services"] --> Q
-    Q --> S["Identify the files every caller will use"]
-    S --> O["Studio and CLI: compare preview grids"]
-    S --> C["Controller: read a grid on a fixture"]
-    S --> W["One Save, Studio recovery and CLI inspection"]
-    O --> A["Accept offline authoring and delivery"]
-    C --> A
+    Q --> O["Compare Studio and CLI previews"]
+    Q --> C["Check Controller on a fixture"]
+    Q --> W["Recover Save and inspect via CLI"]
+    O --> A["Accept offline authoring"]
     W --> A
-    A --> I["Compare catalog and temporary installation"]
-    A -->|"Authenticated Studio"| D["Compare the full saved catalog with disk"]
-    C -.->|"Live approval"| L["Qualify the installed Controller"]
-    L --> T["Verify the actual shell selection"]
-    I -.->|"Live approval"| T
-    T --> R["Attribute the current load to the requested launch"]
-    classDef baseline fill:#216044,color:#fff,stroke:#62cb95
-    classDef workspace fill:#244e83,color:#fff,stroke:#82bafa
-    classDef proof fill:#784b0c,color:#fff,stroke:#efbd51
-    class B,H,P baseline
-    class Q,S workspace
-    class O,C,W,A,I,D proof
-    classDef live fill:#663d85,color:#fff,stroke:#cda0ef
-    class L,T,R live
+    C --> A
+    A --> D["Check the saved catalog on disk"]
+    A --> I["Check the separate draft installation"]
+    A --> T["Preview A in local Studio"]
+    T --> U["Choose Start and check shell selection"]
+    I --> U
+    U --> V["Inspect the turn"]
+    V --> N["Edit B and return to the menu"]
+    N --> E["Choose Start for B"]
+    V --> S["Read both Civ seeds on demand"]
+    C -.-> L["Qualify the installed Controller"]
+    L --> M["Compare Studio and CLI with the pause menu"]
+    S --> M
+    U -.-> F["Link dispatch to generation and first load"]
+    F -.-> R["Verify which draft loaded"]
+    classDef baseline fill:#244e83,color:#fff,stroke:#82bafa
+    classDef author fill:#216044,color:#fff,stroke:#62cb95
+    classDef live fill:#784b0c,color:#fff,stroke:#efbd51
+    classDef future fill:#663d85,color:#fff,stroke:#cda0ef
+    class B,H,P,Q,O,C,W,A,I,D baseline
+    class T,U,V,N,E,S author
+    class L,M live
+    class F,R future
 ```
 
+The [seed comparison](habitat-migration-design.md#manual-map-summary)
+checks what Civ reports for that turn. The author can compare the seeds
+and try a revision even when the loaded draft is unknown. The dotted
+purple branch shows the additional evidence a future
+[current-world identity check](native-execution.md#which-launch-produced-this-map)
+would need.
+
 [Recovered source review](pre-migration-reconciliation.md#recovered-source-review)
-clears the workspace change only. Neither workflow grants release authority.
+clears the workspace change only. These checks grant no release authority.

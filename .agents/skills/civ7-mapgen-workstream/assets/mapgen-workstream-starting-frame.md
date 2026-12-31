@@ -22,17 +22,14 @@ Hold these boundaries throughout the work:
   `packages/swooper-physics`.
 - Reusable MapGen mechanics: `packages/mapgen-*` by named package authority.
 - Static Civ7 map policy: `packages/civ7-map-policy`.
-- Deployable Swooper realization and engine-bound map script:
-  `apps/swooper-physics-map-mod`.
-- Save & Deploy / Run in Game intent, state, ordering, correlation,
-  reconciliation, and semantic outcome: `services/mapgen-runs`.
-- Exact physical host effects and receipts: qualified app adapters.
+- Map script and file plans in `packages/swooper-map-realization`.
+- Release staging and first-use installation in `apps/swooper-physics-map-mod`.
+- Shared Save and Run decisions in `services/civ7-operations`.
+- Host effects and receipts in `apps/civ7-daemon/src/runtime/adapters`.
 - Tuner and window acquisition: selected resource providers.
 - Typed native Civ7 facts and operations executed in Civ7:
   `services/civ7-controller` through its dedicated controller mod.
 - Actor-facing gameplay meaning: `services/civ7-play`.
-- Tuner transport and raw diagnostics: selected resource/provider plus qualified
-  app binding; raw JavaScript never implements a mature operation.
 - Caller interaction and presentation: CLI/API/web projections.
 - Provider selection, client binding, mounting, and disposal: qualified apps.
 
@@ -72,7 +69,7 @@ Carry independent questions far enough to discriminate:
 
 - Which causal artifact or operation first becomes wrong?
 - Is the symptom definition truth, browser projection, realization output,
-  installation, MapGen-runs state, or live readback?
+  installation, Civ 7 Operations state, or live readback?
 - Which official/static/runtime Civ7 facts constrain the solution?
 - What is modeled, approximated, and absent?
 - What would a structurally different alternative look like?
@@ -94,7 +91,7 @@ process, resource epochs, and current run are shared mutable state.
 6. **Deterministic proof:** exact config/seeds/cohort and evidence ids recorded.
 7. **Realization proof:** generated, installed, loader, and live claims remain
    separate.
-8. **Run proof:** MapGen-runs phases, adapter receipts, correlation,
+8. **Run proof:** Civ 7 Operations phases, adapter receipts, correlation,
    reconciliation, and terminal outcome remain visible.
 9. **Closure:** proof labels and unresolved links are honest.
 
@@ -103,8 +100,8 @@ process, resource epochs, and current run are shared mutable state.
 - Prefer one complete behavior per slice.
 - Use current Nx target discovery instead of remembered commands.
 - Never edit generated or installed files.
-- Never use provider access or raw execution as a shortcut around control,
-  play, or MapGen-runs.
+- Never use provider access or raw execution as a shortcut around Controller,
+  Play or Civ 7 Operations.
 - Never import one app as another app's runtime implementation.
 - Preserve uncertain mutation outcomes and reconcile before retry.
 - Keep task state out of skills and `AGENTS.md`; store it in the workstream.

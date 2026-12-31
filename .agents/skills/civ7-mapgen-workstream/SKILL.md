@@ -1,29 +1,30 @@
 ---
 name: civ7-mapgen-workstream
 description: |
-  Use in the Civ7 Modding Tools repo for durable Swooper Physics map-generation work: "improve rivers", "make the map more Earth-like", "split a recipe stage", "add an operation strategy", "why is placement wrong", "compare MapGen runs", "the Studio visualization looks wrong", "verify this map in Civ7", or "run a mapgen workstream". Routes definition, realization, MapGen-runs, projection, and live-proof work through the accepted capability topology.
+  Use in the Civ7 Modding Tools repo for durable Swooper Physics map-generation work: "improve rivers", "make the map more Earth-like", "split a recipe stage", "add an operation strategy", "why is placement wrong", "compare generated maps", "the Studio visualization looks wrong", "verify this map in Civ7", or "run a mapgen workstream". Trace the issue to the recipe, generated map, Studio, operation or game observation that first differs.
 ---
 
 # Civ7 Map-Generation Workstream
 
 ## Purpose
 
-Take a Swooper Physics request from symptom to an honestly proven outcome while
-preserving the destination ownership model:
+Trace a map symptom to its first cause. Start with the owner of the
+evidence you need. Paths in code spans are relative to the repository root
+unless a package or skill directory is named.
 
-- `packages/swooper-physics` owns the portable map product: domains,
-  recipe, authored configuration, diagnostics, metrics, trace, and
-  visualization semantics.
-- `packages/mapgen-core` owns reusable MapGen authoring and execution mechanics.
-- `apps/swooper-physics-map-mod` owns the deployable Civ7 realization produced
-  by its own Nx targets, including engine-bound map-script code and deployment.
-- `services/mapgen-runs` owns Save & Deploy and Run in Game intent, operation
-  state, ordering, correlation, reconciliation, and semantic outcomes.
-- Qualified app adapters own physical host effects and receipts. Projections
-  present public capabilities; they do not become product owners.
-- The in-engine controller supplies typed native app/game/map/UI facts.
-  Actor-facing Play supplies gameplay decisions. Neither is MapGen definition
-  authority.
+- [Swooper Physics](../../../packages/swooper-physics/AGENTS.md) owns Standard,
+  authored maps, domains and the meaning of diagnostic layers.
+  [MapGen Core](../../../packages/mapgen-core/AGENTS.md) owns reusable authoring and execution.
+- [Map realization](../../../packages/swooper-map-realization/README.md)
+  compiles the shared game program and renders file plans. The
+  [release app](../../../apps/swooper-physics-map-mod/AGENTS.md) stages the
+  catalog and optional first-use companion.
+- [Studio](../../../apps/mapgen-studio/README.md) edits and previews maps.
+  [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md) owns shared
+  requests and recovery. The [daemon](../../../apps/civ7-daemon/src/runtime/adapters)
+  supplies storage, installation and native observations.
+- [Controller](../../../services/civ7-controller/AGENTS.md) supplies typed
+  native facts. [Play](../../../services/civ7-play) owns player decisions.
 
 Read the accepted platform packet before changing an owner boundary:
 `docs/projects/civ7-capability-realization/{destination-platform-reference.md,
@@ -57,10 +58,11 @@ PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
 | Change a physical or gameplay-facing map outcome | Swooper definition under `src/domain` and `src/recipes` | focused semantics, metric cohort, generated evidence, then live realization for engine-facing claims |
 | Change recipe structure without changing output | Swooper definition | contract/type tests plus explicit identity and output invariants |
 | Change reusable authoring/execution mechanics | `packages/mapgen-core` | package contract and deterministic execution proof across consumers |
-| Change generated map-script or Civ7 engine integration | Swooper realization app | artifact/runtime proof, deploy receipt, then loader/live proof |
-| Save & Deploy or Run in Game behavior | `services/mapgen-runs`; physical effects at the qualified app adapter | service semantics, adapter execution receipts, projection proof, live reconciliation where claimed |
+| Change generated map-script or Civ7 engine integration | `packages/swooper-map-realization` | compiled artifact, then separate installation and loader evidence |
+| Change release staging or first-use installation | `apps/swooper-physics-map-mod` | selected file plan and installation receipt |
+| Save & Deploy or Run in Game behavior | `services/civ7-operations` and `apps/civ7-daemon` | admission, adapter receipts, caller status and recovery |
 | Wrong browser rendering with correct diagnostic values | Studio web projection or retained UI package | diagnostic-value comparison plus browser display/interaction proof |
-| Wrong live map readback | controller `map` capability or realization proof | controller realm/boot plus host-access epoch correlation; never a caller-local Tuner script |
+| Wrong live map readback | Controller game operations and Play’s visibility rules | correlated native evidence within the observed area |
 
 When a symptom could be generation or display, prove the branch before editing.
 See `references/facet-verification.md`.
@@ -68,8 +70,8 @@ See `references/facet-verification.md`.
 ## Default Workflow
 
 1. **Ground owners.** Read the accepted capability packet, the nearest
-   `AGENTS.md`, and the three owning Nx project descriptions:
-   `swooper-physics`, `swooper-physics-mod`, and any affected projection/app.
+   `AGENTS.md`, and the affected Nx project descriptions. Use the owner map in
+   [Pipeline and ownership](references/pipeline-map.md).
 2. **Frame the claim.** Name the actor outcome, the proof class needed, and what
    would falsify the leading explanation.
 3. **Re-derive the live pipeline.** Read the definition's domain contracts,
@@ -81,13 +83,13 @@ See `references/facet-verification.md`.
    from this skill.
 4. **Diagnose.** Compare causal artifacts and diagnostic layers before blaming
    rendering. For live disagreement, preserve correlation and use the public
-   MapGen-runs/controller path.
+   Operations and Controller clients.
 5. **Design alternatives.** Carry at least one meaningfully different model or
    placement. For behavioral work, fill
    `assets/earthlike-expectation-ledger.md` before tuning.
 6. **Implement at one owner.** Use `assets/recipe-scaffolds.md` for definition
-   authoring. Keep engine globals and deployment inside the realization app;
-   keep operation state inside MapGen-runs.
+   authoring. Keep engine globals in the map script, installation in the host
+   and request state in Civ 7 Operations.
 7. **Verify in layers.** Contract/semantics, deterministic run, metric cohort,
    generated artifact, deployment, logs/readback, and live behavior are
    separate claims. Use `assets/live-verification-runbook.md` when Civ7 proof is
@@ -99,42 +101,44 @@ See `references/facet-verification.md`.
 
 ## Command Currency
 
-Do not freeze remembered commands in a workstream. Discover current
-surfaces first:
+From the workspace root use the pinned runtimes in
+[Contributing](../../../docs/process/CONTRIBUTING.md). Inspect the affected
+owners with `bunx --no-install nx show project <name> --json`. These commands cover common map changes.
 
 ```bash
-bunx nx show project swooper-physics --json
-bunx nx show project swooper-physics-mod --json
-bunx nx show project cli-mapgen --json
-bun apps/cli/bin/run.js mapgen --help
+bunx --no-install nx show project swooper-physics --json
+bunx --no-install nx show project swooper-map-realization --json
+bunx --no-install nx show project swooper-physics-mod --json
+bunx --no-install nx show project cli-mapgen --json
 ```
 
-Select the required family and leaf from native help, then ask the leaf for
-`--help` before recording flags. Invoke live proof through an owning Nx target,
-not a remembered script path.
+Follow the [CLI operating contract](../../../docs/system/cli/OPERATIONS.md)
+to build the shell before using `bun apps/cli/bin/run.js mapgen --help`.
+Check the selected leaf’s help. Read the verifier’s source before inferring
+live capability from a target name.
 
 ## Reference Map
 
 | File | Open when |
 | --- | --- |
-| `references/pipeline-map.md` | Locating definition, realization, run, projection, and artifact boundaries |
-| `references/facet-physics.md` | Designing or reviewing a physically grounded behavioral change |
-| `references/facet-civ7-domain.md` | Resolving official-data, legality, runtime, and gameplay-intent evidence |
-| `references/facet-verification.md` | Choosing proof, separating generation from display, or reading live evidence |
-| `references/orchestration.md` | Running a substantial request end to end |
-| `assets/recipe-scaffolds.md` | Copying current definition-authoring skeletons after checking live source |
-| `assets/earthlike-expectation-ledger.md` | Pre-declaring behavioral expectations |
-| `assets/live-verification-runbook.md` | Running the realization and live-proof gates |
-| `assets/mapgen-workstream-starting-frame.md` | Starting a substantial workstream with a durable owner/proof frame |
+| [pipeline-map](references/pipeline-map.md) | Locating definition, realization, run, projection, and artifact boundaries |
+| [facet-physics](references/facet-physics.md) | Designing or reviewing a physically grounded behavioral change |
+| [facet-civ7-domain](references/facet-civ7-domain.md) | Resolving official-data, legality, runtime, and gameplay-intent evidence |
+| [facet-verification](references/facet-verification.md) | Choosing proof, separating generation from display, or reading live evidence |
+| [orchestration](references/orchestration.md) | Running a substantial request end to end |
+| [recipe-scaffolds](assets/recipe-scaffolds.md) | Copying current definition-authoring skeletons after checking live source |
+| [earthlike-expectation-ledger](assets/earthlike-expectation-ledger.md) | Pre-declaring behavioral expectations |
+| [live-verification-runbook](assets/live-verification-runbook.md) | Running the realization and live-proof gates |
+| [mapgen-workstream-starting-frame](assets/mapgen-workstream-starting-frame.md) | Starting a substantial workstream with a durable owner/proof frame |
 
 ## Invariants
 
 <invariants>
 <invariant name="definition-realization-split">Portable Swooper truth stays in `packages/swooper-physics`; engine-bound generation, generated artifacts, deployment, loader behavior, and live proof stay with qualified realization owners.</invariant>
-<invariant name="mapgen-runs-owns-operations">MapGen-runs owns operation intent, ordering, state, correlation, reconciliation, and semantic outcome. Qualified app adapters own physical host effects and receipts.</invariant>
+<invariant name="operation-ownership">Civ 7 Operations owns shared operation state and recovery. The daemon supplies host effects and receipts.</invariant>
 <invariant name="truth-before-projection">A deterministic artifact is MapGen truth; Studio pixels and Civ7 readback are projections. Neither silently replaces the other.</invariant>
 <invariant name="source-before-snapshot">Re-derive paths, stage order, operation keys, target names, and command flags from current source, Nx, and CLI discovery.</invariant>
 <invariant name="expectations-before-tuning">Behavioral changes declare target movements and hold guards before implementation.</invariant>
 <invariant name="proof-stays-disjoint">Tests, generated files, deployment receipts, logs, readback, and live behavior support different claims.</invariant>
-<invariant name="no-private-live-bypass">MapGen work consumes public controller, Play, run, definition, and diagnostic capabilities. It never acquires a provider or invents caller-local live control.</invariant>
+<invariant name="no-private-live-bypass">MapGen work consumes public Controller, Play, Civ 7 Operations, definition and diagnostic capabilities. It never acquires a provider or invents caller-local live control.</invariant>
 </invariants>

@@ -1,6 +1,7 @@
 # Civ7 Capability Realization Workstream
 
-**[Offline map authoring is on main](workspace-qualification.md#offline-map-authoring-on-main).**
+**[Author a map](workspace-qualification.md#offline-map-authoring-on-main)
+and [try a revision in Civ VII](native-execution.md#the-local-authoring-loop).**
 Preview the shipped recipe, open a project map, save it against its starting
 copy, install it and inspect the same operation from the CLI. A [lost
 reply](habitat-migration-design.md#lost-save-reply) does not authorize a
@@ -26,10 +27,12 @@ to different maps.
   built callers, installed files and independent expectations. The private
   director handoff **Civ-7-Migration-Restart.md** indexes the receipts.
 
-**Run in Game and setup sync remain unavailable in production.** In a
-[private trial](native-execution.md#two-drafts-in-one-civ-process), two
-Studio drafts reached turn one in a single Civ process. The second used
-the revised script at the same registered path. Neither a current turn nor
+**Run in Game and setup sync remain unavailable in production.** The
+[local authoring session](migration-resumption.md#local-studio-session)
+reached turn one with A, a native Restart and B in one Civ process.
+Restart reused A's embedded map seed even though the pause menu showed a
+different one. Start B used the revised script at the same registered path.
+Neither a current turn nor
 a generation record proves [which launch produced the current world](native-execution.md#which-launch-produced-this-map).
 Operations owns that verdict. Gameplay-only decisions do not gate the map
 pipeline. Neither hosting nor a live trial follows from a code merge.

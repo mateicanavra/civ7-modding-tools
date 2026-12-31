@@ -1,7 +1,7 @@
 # Proof Boundaries
 
-Use the product authority's disjoint proof classes. Never promote one receipt
-into a later outcome.
+Use the [owner map](operational-paths.md) to identify who issued each
+receipt. Never promote one receipt into a later outcome.
 
 ## Evidence Classes
 
@@ -13,12 +13,12 @@ into a later outcome.
 | Generated artifact | Exact source/config produced recorded files or digests | Installation or execution |
 | Installation receipt | Exact tree replacement at the selected Mods root | Loader acceptance or live behavior |
 | Provider health/epoch | Concrete resource acquisition state at one epoch | Civ7 semantic readiness or gameplay success |
-| Raw Tuner result | Command disposition in one named scripting state and epoch | Typed controller meaning or actor outcome |
+| Tuner state discovery | The endpoint advertised a named state | A Controller reply or a playable turn |
 | Window-capture receipt | Selected raw window/image evidence | Controller readiness or gameplay state |
 | Controller result | Typed native Civ7 fact, dispatch, or readback for one realm/boot/operation correlation | Gameplay recommendation or final run outcome |
 | Play result | Actor-facing check/request/reconciliation and next action | Unobserved engine or external effects |
 | App-adapter receipt | One exact physical filesystem/process effect | Service-owned semantic outcome |
-| MapGen-runs result | Request-correlated run state and final semantic operation outcome | Unrecorded loader/live behavior |
+| Civ 7 Operations result | Recorded disposition for the matched request | Current installed bytes or which world loaded |
 | Projection test | Caller contract and translation behave as tested | Underlying owner correctness outside supplied facts |
 | Fresh log window | Civ7 emitted the recorded lines during the bounded window | Absence of unsearched behavior or general success |
 | Live observation | Exact exercised build/config/game path behaved as observed | Other seeds, sizes, patches, eras, or mod sets |
@@ -26,7 +26,7 @@ into a later outcome.
 
 ## Report Labels
 
-Prefer the normative proof-set vocabulary when recording durable evidence:
+Use these labels for durable evidence.
 
 - `contract`
 - `semantics`
@@ -42,9 +42,9 @@ Operational prose may add precise qualifiers such as `resource-epoch-observed`,
 `capture-receipt`, `logged`, or `unresolved`, but those qualifiers do not
 collapse the normative classes.
 
-## Honest Outcome Chain
+## Mutation evidence
 
-For mutations, record each stage separately:
+For mutations, record each observed stage separately.
 
 ```text
 intent admitted
@@ -60,7 +60,7 @@ Not every capability has every stage, but no missing stage may be inferred. An
 ambiguous dispatch remains uncertain until its owner supplies fresh
 reconciliation evidence.
 
-## Minimum Closeout
+## What to report
 
 - Name the owner and public capability.
 - Name exact input/config/build/resource epoch and operation/request identity.

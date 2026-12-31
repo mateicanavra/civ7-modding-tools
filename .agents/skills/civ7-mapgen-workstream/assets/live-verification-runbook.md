@@ -14,19 +14,19 @@ are earlier evidence classes; none alone closes a live claim.
 - Correlation identities required for parity: `<...>`
 - Stop/retry rule: `<...>`
 
-## 1. Discover Current Owners And Targets
+## 1. Identify the owner and the limit of the check
 
-```bash
-bunx nx show project swooper-physics --json
-bunx nx show project swooper-physics-mod --json
-bunx nx show project mapgen-studio --json
-bun apps/cli/bin/run.js game --help
-bun apps/cli/bin/run.js mapgen --help
-```
+Follow [Command currency](../SKILL.md#command-currency). Check the selected
+target’s implementation and help before treating it as a live operation.
+The target name alone cannot establish what it verifies.
 
-Derive live, build, deployment, dependencies, outputs, and entrypoint targets
-from the returned Nx project. Ask each selected entrypoint for `--help`; do not
-reuse a target name or flag from an old proof record.
+- [Release and installation](../../../../apps/swooper-physics-map-mod/AGENTS.md)
+  distinguishes the release, a standalone saved revision and the optional companion.
+- [Studio](../../../../apps/mapgen-studio/README.md) describes the available
+  actions and recovery. [Operations](../../../../services/civ7-operations/AGENTS.md)
+  owns shared requests, and the daemon supplies physical effects.
+- [Map realization](../../../../packages/swooper-map-realization/README.md)
+  explains the shared program, native seed selection and offline checks.
 
 ## 2. Prove The Definition First
 
@@ -38,83 +38,46 @@ reuse a target name or flag from an old proof record.
 
 If deterministic truth is wrong, stop. Live execution will not repair it.
 
-## 3. Build The Realization
+## 3. Identify the generated and installed files
 
-1. Invoke the realization app's Nx `build` target so graph dependencies are
-   respected.
-2. Record the generated mod tree, map-script identity, digest, and runtime
-   compatibility results.
-3. Never edit generated output. Fix definition or realization source and rebuild.
+Record the selected configuration, program, file plan, destination and
+installation receipt for the path under test. Preserve digests and counts.
+Compare the actual installed bytes with the intended output. Never edit
+generated files. Keep loader acceptance separate.
 
-This proves `generated`, not `installed` or `live-behavior`.
+- **Release** follows the release app’s selected Nx targets.
+- **Interactive Save** writes a named revision and installs the corresponding
+  catalog through the daemon. The standalone build tree can be stale.
+- **Studio Run** uses a draft manifest and a temporary companion. Its map
+  row can also refer to the untouched Earthlike starter. Identify the script
+  and request, including the effective map and game seeds.
 
-## 4. Install Through The Qualified App
+## 4. Check what existing evidence supports
 
-1. Invoke the realization app's deployment target selected from the Nx project
-   discovery result.
-2. Record the qualified install adapter receipt: selected Mods root, mod id,
-   source/destination tree identities, replacement result, and digest/counts.
-3. Compare generated and installed identities only through that receipt.
+The [Studio verifier](../../../../apps/swooper-physics-map-mod/test/live/studio-run-in-game.live.test.ts)
+can compare one installed script against a staged reference or inspect a
+saved completion for the supplied map seed. Neither check ties a Save to
+the current world. Its mutation mode refuses before dispatch.
 
-Do not infer loader acceptance from file presence.
+The [parity verifier](../../../../apps/swooper-physics-map-mod/test/live/final-surface-parity.live.test.ts)
+replays archived authorship evidence with its validated generation manifest.
+A public receipt alone is insufficient. A successful replay without a
+qualified full-grid observation returns `observation-unqualified` (exit 2).
 
-## 5. Prepare The Live Scope
+## 5. Prepare an authorized live observation
 
-1. Confirm Civ7 Tuner support is enabled.
-2. Have the qualified app select/acquire the local-socket Tuner provider and
-   bind the public controller client. Acquire generic window capture separately
-   only when exterior visual evidence is needed.
-3. Record the Tuner resource epoch and selected endpoint from provider facts.
-4. Confirm the controller reports the required realm/boot and native readiness
-   facts; keep any Play readiness interpretation separate.
-5. Snapshot the relevant logs before any launch/mutation.
-6. If Studio is involved, record the Studio app process identity and the
-   MapGen-runs operation/request identity.
+For a separate live claim, use the selected app’s supported path and confirm
+the relevant permission and readiness first. Record process, connection
+epoch, Controller document and boot, map setup, and the request if applicable.
+Snapshot logs before the action. Keep window capture separate. If the action
+or observation is unavailable, report the missing evidence.
 
-Raw resource health does not mean a controller is current or that an actor
-mutation is lawful. Controller identity and native readiness remain distinct
-from Play admission.
+## 6. Follow the original operation
 
-## 6. Run The Live Operation
-
-Choose the path that matches the claim.
-
-### Realization-Owned Live Target
-
-Use the realization-owned live-behavior target selected from the Nx project
-discovery result. Obtain its exact arguments from the owning entrypoint's help.
-Invoke through Nx so prerequisite build evidence stays in the graph.
-
-Record:
-
-- target and resolved arguments;
-- exact generated and installed artifact identities;
-- app/process and resource epoch;
-- setup/map inputs;
-- request/proof id;
-- fresh log window;
-- controller admission, dispatch, and readback results;
-- terminal status and exit code.
-
-### Studio Save & Deploy / Run In Game
-
-Use the public MapGen-runs operation through the selected Studio projection.
-Record each owner-local stage:
-
-```text
-operation intent
-  -> authored config prepare/write receipt
-  -> materialization receipt
-  -> installation receipt
-  -> setup/controller facts
-  -> fresh run/log evidence
-  -> reconciliation
-  -> terminal MapGen-runs outcome
-```
-
-Do not call the Swooper realization app as Studio's implementation. The Studio
-app constructs its own qualified realization adapter from the public Swooper
-definition and pure packages.
+For a shared action, retain its origin and request ID. Distinguish admission,
+installation and any Start reply from evidence of generation and the current
+load. Check an uncertain request through the existing caller. Never submit
+another Start to recover the first reply.
 
 ## 7. Bound Logs And Readback
 
@@ -123,25 +86,24 @@ definition and pure packages.
   log facts, not as a substitute for the complete outcome.
 - Treat any current-run engine/runtime exception as a failed or unresolved live
   gate even when deterministic tests passed.
-- Read the live map through the public controller `map` capability.
-- Require the observation to retain one controller realm/boot identity, one
-  host-access epoch, and one coherent map identity; if either owner reports
-  stale or changed state, reacquire/reconcile.
+- Record the area, visibility and fields covered by the observation.
+  [Play’s map grid](../../../../plugins/cli/topics/game/src/commands/game/map/grid.ts)
+  limits terrain and biome details to visible plots. It cannot establish
+  complete terrain, river, feature and resource parity.
+- Check that document, boot, access epoch and map identity remain coherent.
+  If they change, preserve the gap. Restart can reuse identifiers.
 - Keep window-capture evidence separate. A modal, occluded window, permission
   failure, or stale frame can block visual QA without invalidating unrelated
   log/readback evidence.
 
 ## 8. Run Parity Only With Honest Correlation
 
-Use the realization-owned parity target selected from the Nx project discovery
-result when the claim requires deterministic-versus-live surface comparison.
-Obtain selectors and flags from the owning entrypoint's help.
-
+Check the replay and any independent full-grid evidence separately.
 Parity must join:
 
 - exact authored config and deterministic run evidence;
 - generation/materialization manifest;
-- MapGen-runs operation or diagnostics identity;
+- request identity from Civ 7 Operations or the matching diagnostics identity;
 - exact realization/install identity;
 - one coherent controller map observation;
 - controller realm/boot, access epoch, and game/map/process identity.
@@ -170,12 +132,12 @@ Route the first failed layer to its owner:
 | Installed-tree mismatch | qualified install adapter and app config |
 | Tuner acquisition/epoch failure | Tuner provider/resource and app scope |
 | Wrong native Civ7 readiness/map/UI fact | controller module |
-| Wrong operation phase/reconciliation | MapGen-runs |
+| Wrong operation phase/reconciliation | Civ 7 Operations |
 | Wrong API/browser translation | projection plugin |
 | Missing identity link | preserve unresolved; add owner-issued identity capability rather than guessing |
 
-After a source fix, rebuild and redeploy before rerunning live proof. Never
-repeat an uncertain mutation until fresh owner facts make repetition lawful.
+After a source fix, repeat the affected checks. A new deployment or live
+trial still needs its own authorization. Preserve any uncertain dispatch.
 
 ## 10. Proof Record
 
@@ -184,7 +146,7 @@ repeat an uncertain mutation until fresh owner facts make repetition lawful.
 - Generated artifact identity: `<...>`
 - Installation receipt: `<...>`
 - App/process identity: `<...>`
-- MapGen-runs request/operation identity: `<...>`
+- Civ 7 Operations request/operation identity: `<...>`
 - Tuner resource epoch: `<...>`
 - Fresh log boundary and findings: `<...>`
 - Controller realm/boot and map/UI observation: `<...>`

@@ -1,88 +1,36 @@
-# Operational Surfaces
+# Find the owner of a result
 
-Use this map to find the owner of an observation. Confirm actual roots and
-targets through Nx before running anything.
+Use the [system architecture](../../../../docs/system/ARCHITECTURE.md)
+to separate code that makes a decision from code that presents it.
 
-## Owner Roots
-
-| Fact or effect | Durable owner root |
+| Question | Start here |
 | --- | --- |
-| Tuner contract and failure vocabulary | `resources/civ7-tuner` |
-| Local Tuner acquisition/session/epoch | `resources/civ7-tuner/providers/local-socket` |
-| Generic selected-window capture contract | `resources/window-capture` |
-| macOS capture/helper/process execution | `resources/window-capture/providers/macos-screencapturekit` |
-| Typed native Civ7 facts and operations | `services/civ7-controller`, running inside the controller mod |
-| Actor-facing gameplay outcomes | `services/civ7-play` |
-| Controller-client transport binding | qualified host app over selected Tuner provider |
-| Raw JavaScript diagnostics | explicit qualified app adapter and diagnostic projection |
-| Save & Deploy / Run in Game operation outcomes | `services/mapgen-runs` |
-| Swooper portable definition | `packages/swooper-physics` |
-| Swooper deployable realization | `apps/swooper-physics-map-mod` |
-| Studio host effects and composition | `apps/mapgen-studio` |
-| Game and MapGen CLI projections | `plugins/cli/topics/{game,mapgen}` |
-| Official resource evidence | `.civ7/outputs/resources` |
+| Which official scripts and declarations were inspected? | [Game API](../../../../packages/civ7-game-api/AGENTS.md) and its [source receipt](../../../../packages/civ7-game-api/src/provenance.ts) |
+| Which recipe and inputs ran offline? | [Swooper Physics](../../../../packages/swooper-physics/AGENTS.md) and the [Studio preview comparison](../../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump) |
+| Which files were produced or installed? | [Map realization](../../../../packages/swooper-map-realization/README.md), [release app](../../../../apps/swooper-physics-map-mod/AGENTS.md) and [installation checks](../../../../docs/system/cli/OPERATIONS.md#mod-replacement) |
+| Did the game answer? | [Tuner resource](../../../../resources/civ7-tuner/AGENTS.md), [socket provider](../../../../resources/civ7-tuner/providers/local-socket/AGENTS.md), [host link](../../../../packages/civ7-controller-link/src/index.ts) and [wire](../../../../packages/civ7-controller-wire/AGENTS.md) |
+| What could this UI document observe or do? | [Controller](../../../../services/civ7-controller/AGENTS.md) in the [Controller mod](../../../../apps/civ7-controller-mod/AGENTS.md) |
+| What does the result mean for the local player? | [Play](../../../../services/civ7-play/src/client.ts) |
+| Who admitted a shared request and recorded the outcome? | [Civ 7 Operations](../../../../services/civ7-operations/src/client.ts) behind the [Local API](../../../../plugins/server/internal/civ7-local/src/api.ts). The [daemon](../../../../apps/civ7-daemon/src/runtime/composition.ts) binds the host adapters. |
+| Where did the presentation change? | [CLI shell](../../../../apps/cli/AGENTS.md), [game](../../../../plugins/cli/topics/game/AGENTS.md) or [mapgen](../../../../plugins/cli/topics/mapgen/AGENTS.md) topic, or [Studio web plugin](../../../../plugins/web/app/mapgen-studio/src/) |
 
-## Discover Project And Command Surfaces
+## Files and logs
 
-```bash
-bunx nx show projects
-bunx nx show project <project-name> --json
-bun apps/cli/bin/run.js game --help
-bun apps/cli/bin/run.js mapgen --help
-```
+Use the selected host configuration and install receipt to locate the
+destination. Do not guess a profile from the checkout. Compare the mod ID,
+relative paths and digests with the exact source revision that produced it.
 
-For Swooper, current project identities are discoverable as
-`swooper-physics` (definition), `swooper-physics-mod` (realization), and
-`cli-mapgen` (CLI projection). Do not infer a target name from a directory or
-copy an invocation from an old proof note.
+For authorized log review, record the file identity and starting offset or
+time before the action. Check for rotation or truncation. Use `Modding.log`
+for discovery, `Database.log` for data imports, `Scripting.log` for map
+generation and `UI.log` for UI failures. Report only matching events in the
+bounded interval. A missing interval leaves that part of the claim open.
 
-## Generated And Installed Evidence
+## Window capture
 
-The Swooper realization project declares its generated output in Nx. At the
-time of use, read that `outputs` field and the realization's build/deploy
-entrypoints. Inspect generated files only after the owning target completes.
-
-The installed Civ7 Mods root is an app configuration fact. Prefer the path and
-receipt emitted by the qualified install adapter over hard-coded OS guesses.
-Common locations can help diagnose configuration, but are not selection
-authority:
-
-| Platform | Common game-data root |
-| --- | --- |
-| macOS | `~/Library/Application Support/Civilization VII` |
-| Windows | `%USERPROFILE%/Documents/My Games/Sid Meier's Civilization VII` |
-| Linux/other | `~/.local/share/civ7` |
-
-Installation evidence should record mod identity, source and destination tree
-digests, replacement counts, target root, and adapter-issued receipt. It does
-not prove loader acceptance.
-
-## Civ7 Logs
-
-Logs commonly live below `<game-data>/Logs`. The selected app configuration is
-the authority for the actual root.
-
-- `Modding.log`: discovery and load signals.
-- `Database.log`: XML import and schema/data failures.
-- `Scripting.log`: map/runtime JavaScript and authored diagnostic output.
-- `UI.log`: App UI JavaScript/module failures.
-- `Game.log` and `GameCore.log`: game-flow and simulation evidence.
-- `Engine.log`, `General.log`, and `output.log`: process/runtime context.
-- `Localization.log`: localization import or lookup failures.
-- network debug logs: connection and transport evidence.
-
-Always record a pre-action offset, size/digest, or timestamp and read only the
-fresh window. A search over an unbounded log is not run-specific evidence.
-
-## Live Resource Evidence
-
-Tuner host/port, timeouts, and endpoint discovery belong to the selected
-local-socket provider configuration. Window selection, helper preparation,
-permissions, child processes, and image installation belong to the selected
-capture provider. Discover these through their resource/provider source and
-app composition, not through a service or command implementation.
-
-Raw health or execution belongs to the Tuner resource surface. Typed native
-Civ7 readiness and map observation belong to the controller. Window capture is
-separate generic diagnostic/app evidence, and gameplay meaning belongs to Play.
-Preserve that distinction in every report.
+The [capture resource](../../../../resources/window-capture/AGENTS.md) and
+[macOS provider](../../../../resources/window-capture/providers/macos-screencapturekit/AGENTS.md)
+cover window selection and image evidence. The [product boundary](../../../../docs/system/ARCHITECTURE.md#durable-boundaries)
+keeps camera control and capture deferred. For an existing authorized
+capture, verify the selected window and time. Report an obscured frame
+as such. Do not dismiss screens or move the camera to improve it.

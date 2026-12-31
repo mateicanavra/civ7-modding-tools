@@ -15,19 +15,15 @@ description: |
 
 ## Purpose
 
-Use this skill to place Civ7 service and projection behavior in the accepted
-destination model. It owns Civ7-specific semantic boundaries, dependency
-direction, mutation safety, and proof classification. It does not teach vendor
-syntax, runtime construction, transport setup, Effect lifecycle primitives, or
-Inngest APIs.
+Use this guide to decide which Civ VII service owns an outcome, which
+client the caller can use and what the evidence proves.
 
-Ground decisions in the sealed platform packet before following current source:
-
-- `docs/projects/civ7-capability-realization/PRODUCT-AUTHORITY.md`
-- `docs/projects/civ7-capability-realization/SYSTEM-MODEL.md`
-- `docs/projects/civ7-capability-realization/OUTCOME-MODEL.md`
-- `docs/projects/civ7-capability-realization/TOPOLOGY.md`
-- `docs/projects/civ7-capability-realization/WORKSTREAM.md`
+Start with the decision the caller needs. For live play instructions use
+[civ7-play-game](../civ7-play-game/SKILL.md). For ownership, trace the call
+using the [application boundaries](../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#application-boundaries),
+[service and caller contracts](../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#service-and-caller-contracts)
+and [relationship proof](../../../docs/projects/civ7-capability-realization/TOPOLOGY.md#relationship-proof).
+Check the selected revision before claiming a route is available.
 
 ## Vendor Authority
 
@@ -46,66 +42,30 @@ dependency, or remembered examples.
 
 ## Destination Boundaries
 
-### Services
+### Services and callers
 
-Each service is one semantic authority with a public contract and callable
-client over one private complete router. `src/client.ts` is the public caller
-and qualified construction face; `src/service/**` is private implementation.
-The controller mod app constructs the in-engine service; qualified host apps
-bind its public client through a narrow Tuner-backed transport and supply that
-client to callers or API context. Ordinary consumers receive the client and do
-not supply dependencies, extract private types, import router source, or know
-the transport.
+Use each service’s `./client` entry. Keep service contracts, routers, schemas
+and procedure DTOs private. Check the actual selection on the bound client.
 
-- `services/civ7-controller` owns typed native operations executed inside Civ7.
-  Its root groups follow the official runtime realms and APIs; narrower gameplay
-  nouns stay nested beneath the gameplay group.
-- `services/civ7-play` owns actor-facing gameplay meaning in the modules proven
-  by baseline behavior and consumes only the public controller client.
-- `services/mapgen-runs` remains the separate request-correlated run-operation
-  authority.
+| Decision | Follow this path |
+| --- | --- |
+| Which native operation ran, and in which document? | [Controller](../../../services/civ7-controller/AGENTS.md) executes inside Civ VII. The host uses the typed Controller link over its selected Tuner resource. |
+| What can this player conclude or do next? | [Play](../../../services/civ7-play/AGENTS.md) interprets Controller evidence. Independent CLI reads use `makePlayReader` in the CLI process. |
+| May a shared action proceed or be repeated? | [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md) owns admission, records and reconciliation for Save and Deploy, Run in Game and contested autoplay. Studio and CLI reach the same writer through the authenticated Local API. Only Operations receives Play’s autoplay methods through `makePlay`. |
+| Which seeds does the connected game report? | CIV-127 selects one authenticated Local API read, `control.reportedSeeds` → Play reader `map.summary`. See the [manual map summary](../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#manual-map-summary). |
 
-The controller's gameplay group composes explicit native subdomains such as `city`,
-`diplomacy`, `notifications`, `player`, `progression`, `turn`, and `unit`; those nouns do
-not become peer platform modules. Native leaves use `observe`, `check`, and
-`send`. A `send` performs one fresh native check and at most one invocation,
-then returns exact dispatch evidence and optional same-evaluation
-`immediateAfter` readback. A generic operation union or caller-authored
-operation name is the deleted facade under another spelling.
+### Local API and apps
 
-Those native action leaves do not own polling, gameplay postconditions,
-no-repeat policy, actor-facing `request`, reconciliation, or next action. A
-separately named controller operation may perform bounded observation
-required by its own explicit contract, but cannot replay a mutation or decide
-actor meaning. Play may preserve native evidence returned by the controller,
-but only Play interprets it as a gameplay outcome. MapGen-runs owns run intent, ordering,
-state, correlation,
-reconciliation, and final semantic outcome; it does not own portable MapGen
-definition truth or app-qualified physical effects.
+The [Local API](../../../plugins/server/internal/civ7-local/src/api.ts)
+owns caller contracts, authentication and explicit delegation. Project only
+the selected route. A bound reader does not publish its sibling procedures.
+Neither managed Play selection exposes `turn.request`.
 
-### API Plugins
-
-An API plugin owns the caller boundary, not another product service:
-
-- `src/client.ts` is the public caller face.
-- `src/api.ts` is the public server-registration face.
-- `src/service/**` is the private API-owned contract, router, implementation,
-  and projection modules.
-
-Every caller-facing contract leaf is API-owned and delegates explicitly to a
-matching public service client or exact public capability supplied in context.
-The API does not copy a service contract subtree, import a private service
-router, acquire a provider, or own service state. The app materializes request
-context and mounts the API registration face.
-
-### Apps
-
-Qualified apps select and acquire concrete providers, construct ready typed
-resource values and app adapters, bind public service clients, materialize API
-context, mount selected plugins and native hosts, observe the process, and
-dispose the scope. Services and projections receive only the ready values they
-declare. Provider selection, process lifetime, and transport mounting do not
-transfer semantic authority to the app.
+The [daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) composes
+the writer, ready dependencies and host adapters. For CIV-127, both Play
+selections share its managed Controller and Tuner connection. Provider selection,
+host lifetime and disposal belong to the app. Keep native dispatch in the
+game and gameplay decisions in Play.
 
 ### Durable Workflows
 
@@ -122,7 +82,7 @@ effect identities; it never becomes the writer of service-owned facts.
 - Preserve stale, partial, unavailable, refused, and uncertain results rather
   than translating them into success.
 - An uncertain gameplay mutation retains a no-repeat identity and is reconciled
-  through fresh controller facts before retry.
+  against the original target. A later boot cannot prove success or authorize replay.
 - Owner mismatch, proximity, or attack legality is not proof of
   hostile/enemy/opponent/threat status. Require official relationship, team,
   war, suzerain, or equivalent validator evidence.
@@ -134,46 +94,45 @@ effect identities; it never becomes the writer of service-owned facts.
 
 ## Default Workflow
 
-1. Read the sealed model and classify the actor outcome as Controller, Play,
-   MapGen-runs, API projection, app composition, or a still-deferred workflow.
+1. Trace the caller to Controller, Play, Civ 7 Operations, a host adapter or a
+   local computation. Identify any shared action before choosing a route.
 2. Load the applicable global vendor skills and complete the exact-source gate
    before choosing an implementation mechanism.
 3. Place the operation in one selected module and name its stable input,
    output, failure, uncertainty, and proof boundary.
-4. Keep the service contract/client public, the complete router private, and
-   all ready dependencies supplied by qualified composition.
+4. Use the public client with the grants selected by the app. Keep the
+   service contract and router private.
 5. For a network caller, author an API-owned contract leaf and explicit
-   delegation through bound public clients; do not expose service internals.
+   delegation through bound public clients or declared host capabilities.
 6. Verify the owning contract, semantics, execution, projection, or assembly
    layer, then label any live evidence separately.
-7. Run `references/migration-gates.md` and the bounded residue checks before
-   handoff.
+7. Use the [migration checks](references/migration-gates.md) before handoff.
 
 ## Reference Map
 
 | Reference | Open when |
 | --- | --- |
-| `references/orpc-server-shape.md` | Placing public/private service, API, and app composition faces |
-| `references/civ7-procedure-map.md` | Selecting the owning Civ7 service and finite module |
-| `references/migration-gates.md` | Planning or closing a migration slice |
-| `references/failure-patterns.md` | Reviewing ownership, safety, or proof drift |
+| [oRPC server shape](references/orpc-server-shape.md) | Checking service exports, API routes and app composition |
+| [Civ7 procedure map](references/civ7-procedure-map.md) | Choosing the owner of a decision |
+| [Migration gates](references/migration-gates.md) | Planning or closing a migration slice |
+| [Failure patterns](references/failure-patterns.md) | Reviewing ownership, safety, or proof drift |
 
 ## Asset Map
 
-Use `assets/procedure-slice-preflight.md` as the scratch template for a
-non-trivial service or API slice.
+Use the [preflight template](assets/procedure-slice-preflight.md) when a
+change spans service or API boundaries.
 
 ## Core Invariants
 
 <invariants>
-<invariant name="one-semantic-owner">Controller, Play, and MapGen-runs retain distinct facts, transitions, and correction laws.</invariant>
-<invariant name="native-controller-kernel">Controller TypeScript executes inside Civ7, exposes realm/boot identity, and nests explicit native gameplay subdomains whose leaves are observe, check, or single-dispatch send, never generic operation unions.</invariant>
-<invariant name="public-client-private-router">Consumers call public service clients; complete service routers and implementation stay private.</invariant>
-<invariant name="apps-compose">The controller mod app constructs the in-engine service; qualified host apps acquire providers and bind its public client without regenerating operation bodies.</invariant>
-<invariant name="api-owns-caller-contract">An API owns its caller contract and delegates to bound public clients without copying service authority.</invariant>
-<invariant name="play-depends-on-controller">Play consumes only the public controller client and never receives a resource, provider, transport, or private controller source.</invariant>
-<invariant name="raw-execution-is-diagnostic">Caller-authored JavaScript exists only behind an explicit qualified diagnostic adapter and never implements a mature Controller, Play, or MapGen-runs operation.</invariant>
-<invariant name="uncertainty-survives">Dispatch is not acceptance; uncertainty and no-repeat reconciliation remain explicit.</invariant>
+<invariant name="one-semantic-owner">Controller owns native facts, Play owns player decisions and Civ 7 Operations owns shared admission and recovery.</invariant>
+<invariant name="native-controller-kernel">Controller runs typed operations inside the selected Civ VII document and preserves dispatch evidence.</invariant>
+<invariant name="public-client-private-router">Consumers use public clients. Service contracts, routers and implementation stay private.</invariant>
+<invariant name="apps-compose">Apps select providers and bind ready capabilities. The controller mod runs native operations.</invariant>
+<invariant name="api-owns-caller-contract">The Local API publishes only selected caller routes and delegates to bound clients or host capabilities.</invariant>
+<invariant name="play-depends-on-controller">Play uses typed Controller operations without acquiring providers or accessing raw transport.</invariant>
+<invariant name="raw-execution-is-diagnostic">Raw diagnostics confer no authority to dispatch gameplay operations or execute caller scripts.</invariant>
+<invariant name="uncertainty-survives">Keep dispatch, observed acceptance and uncertainty distinct. Never replay a possible effect on a lost reply.</invariant>
 <invariant name="vendor-mechanism-is-source-gated">Concrete vendor APIs are selected only from the exact installed source, declarations, and discriminating fixtures.</invariant>
 <invariant name="proof-stays-scoped">Contract, semantics, execution, projection, assembly, generated, installed, and live evidence are not interchangeable.</invariant>
 </invariants>

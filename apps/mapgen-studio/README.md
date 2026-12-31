@@ -253,9 +253,10 @@ turn and UTC time. Copy before leaving the game. Studio keeps the reading
 as turns advance and clears it on another read, a disconnect or a change
 of game or connection. If either value is unavailable, neither is shown.
 
-These are Civ settings. A Studio map can keep its own map seed through a
-native Restart. Compare the reported pair with the draft and edit only
-the fields you want to change. Reading or copying never changes the draft.
+These are Civ settings. On a native Restart of a Studio draft, Civ can
+display a new map seed while the script [uses the original one](../../docs/projects/civ7-capability-realization/native-execution.md#the-local-authoring-loop).
+To preview that combination, keep the submitted draft's map seed and use
+the new game seed. Reading or copying never changes the draft.
 
 Use **Review autoplay start** in the Game bar or **Check autoplay start**
 under **History and diagnostics** to read the previous autoplay request.

@@ -4,7 +4,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
-    mem:content "Use the Habitat hosts for offline preview, Open, guarded Save and Save As, installation and CLI inspection. Check status reads the original Save receipt. Check installation is a separate authenticated Operations read of the whole catalog for a verified saved copy at the observation time. It excludes draft edits and proves neither that request nor a live load. Keep Run and setup sync unavailable without attributable live evidence. Of 96 legacy CLI commands, 47 were retained, 48 unavailable and game:exec retired." ;
+    mem:content "Use the Habitat hosts for offline preview, Open, guarded Save and Save As, installation and CLI inspection. Status reads the original receipt. Check installation compares a saved catalog with disk, not an unsaved draft or a live game. Only the explicitly launched local author session can Start a draft. Keep production Run and automatic setup sync off; check an uncertain attempt, never replay it. Of 96 old commands, 48 are selected, four consolidated, two kept as study needs, 35 deferred and seven retired. The added operations status read makes 49 managed commands." ;
     mem:tag "cli" ;
     mem:tag "migration" ;
     mem:tag "operations" ;
@@ -16,7 +16,7 @@ mem:decision-01mb1pjm08krwaay3bx3pw7ajr a mem:Decision ;
     mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:branch "agent-civ7-workflow-guide" ;
     mem:createdAt "2026-12-29T20:06:28.616359+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-30T06:25:41.948138+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-31T19:45:03.726198+00:00"^^xsd:dateTime ;
     mem:rationale "An author can edit, install and inspect a map without a live launch. Keeping the previous hosts would split authority. A generation receipt cannot identify the active game, and the missing player commands need outcome-specific decisions." .
 
 mem:decision-01mb1pjm637qt3jg53rkg8et42 a mem:Decision ;
@@ -538,7 +538,7 @@ mem:decision-01max4z592qt2ep29em9ey4h7y a mem:Decision ;
     mem:rationale "The game can finish a turn before a lost HTTP reply is noticed, or restart between viewing the Game bar and acting." .
 
 mem:decision-01max7zdxksrxq8aj8akr62qje a mem:Decision ;
-    mem:content "Use the matched Habitat CLI and SDK from the workspace manifests and bun.lock with service@11 for Controller, Play and Operations (CIV-87, HAB-265). Keep contracts, schemas, DTOs and routers private. Managed services declare @orpc/client directly for consumer types. Direct-only Controller does not. The realm entry uses Controller's direct client with a current-document callback. Seal the final guarded procedures inline for Play's eight reader and five autoplay calls. Neither managed view grants turn.request; the direct client stays complete. Plugins use useService; Operations uses serviceDep for Play. The Local API authenticates and projects Operations; it never owns a write. A daemon constructs one Operations writer and registers its drain before sealing. Project ready dependencies per binding, never per call. Capture the actor, target and permissions by value where applicable; authorize every invocation. Two writers could also conflict on disk: verify one acquisition and zero excluded dispatches with valid senders. Check emitted types through the consuming packages, not just the producing build." ;
+    mem:content "Use matched Habitat CLI and SDK from the manifests and lock with service@11 for Controller, Play and Operations. Keep contracts, schemas, DTOs and routers private. Managed services declare @orpc/client directly for consumer types. The realm entry uses the direct Controller client with a current-document callback. Seal Play's nine reads and five autoplay procedures separately; neither grants turn.request. Plugins use useService. The Local API authenticates and projects Operations and the Play map summary. Operations uses serviceDep for Play and owns one writer. Register drain before sealing. Project ready dependencies per binding, not per call. Capture actor, target and permissions by value and authorize every invocation. Verify one acquisition, zero excluded dispatches and emitted types through consumers." ;
     mem:tag "contracts" ;
     mem:tag "habitat" ;
     mem:tag "local-api" ;
@@ -547,7 +547,7 @@ mem:decision-01max7zdxksrxq8aj8akr62qje a mem:Decision ;
     mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-28T02:34:22.003999+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-30T11:25:17.972573+00:00"^^xsd:dateTime .
+    mem:updatedAt "2026-12-31T19:45:03.772197+00:00"^^xsd:dateTime .
 
 mem:decision-01max7ze0vy0eacjwt41wt532d a mem:Decision ;
     mem:content "Recover authorized autoplay receipts by actor, game, action, request and payload without Tuner or Mods. New writes share one nonwaiting writer through cleanup; recheck a miss under exclusion before admission. Only file work needs the installation lease. A standalone installer alone must not prevent Stop; an active Save or Run must still block another game write." ;
@@ -1032,7 +1032,7 @@ mem:decision-01mb5kpxhtzy8wy19z7pzcxp64 a mem:Decision ;
     mem:rationale "Fresh and reimported drafts both submitted Current for an unchosen preview label. The existing create action handles names and collisions, while a confirmed project copy already supports guarded updates. Testing in an isolated game profile is an operator precaution, not a deployment requirement." .
 
 mem:fact-01mb5xjed7z7a60t2d9qxdng4q a mem:Fact ;
-    mem:content "Civ VII 1.5.1 (1334128, Metal) generated and reached turn one for two Studio drafts in one process using the same registered companion and script path. The author returned to the main menu before starting the revision. Matched scripts, native generation markers and compiled plans distinguished the drafts despite both Host replies remaining unknown. This verifies same-process reuse, not the Restart button, new registration, or durable identity of the current world." ;
+    mem:content "CIV-129 on Civ VII 1.5.1 (1334128, Metal) reached turn one for draft A, native Restart and draft B in one process with the same registered script path. Menu, Studio and CLI agreed on both displayed settings. Restart changed both settings but generation used A's embedded map seed. Compiled plans distinguished the drafts at the recorded setups. Both Host replies stayed unknown; status checks did not launch again. This proves same-process registration reuse, not final-grid equality or current-world identity." ;
     mem:tag "civ7" ;
     mem:tag "controller" ;
     mem:tag "mapgen" ;
@@ -1042,4 +1042,5 @@ mem:fact-01mb5xjed7z7a60t2d9qxdng4q a mem:Fact ;
     mem:scope mem:repo ;
     mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
     mem:branch "main" ;
-    mem:createdAt "2026-12-31T11:25:40.647752+00:00"^^xsd:dateTime .
+    mem:createdAt "2026-12-31T11:25:40.647752+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-31T19:45:03.818497+00:00"^^xsd:dateTime .
