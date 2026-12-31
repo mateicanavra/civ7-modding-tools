@@ -64,8 +64,8 @@ function warnStartDegradations(
   if (reassigned.length) {
     const seatIndices = reassigned.map((seat) => seat.seatIndex);
     emitRuntimeWarning(
-      `[Placement] ${reassigned.length} seat(s) region-reassigned (seat indices: ` +
-        `${seatIndices.join(", ")}); their configured landmass region has zero start candidates on this map.`
+      `[Placement] ${reassigned.length} seat(s) region-reassigned (seat indices: ${seatIndices.join(", ")}). ` +
+        "The requested landmass region had no regular start candidates in the selected resource support band."
     );
     context.trace.event(() => ({
       type: "placement.starts.regionReassigned",
