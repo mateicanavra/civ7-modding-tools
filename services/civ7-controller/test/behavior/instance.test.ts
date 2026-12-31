@@ -62,3 +62,33 @@ test("selection checks the shell document at execution before accessing native b
   await assert.rejects(client.shell.mapSelection({ expectedBoot: boot }), { code: "UNAVAILABLE" });
   assert.equal(reads, 1);
 });
+
+test("eligibility rechecks the document and refuses missing native bindings", async () => {
+  let boot = "first";
+  let realm: "shell" | "game" = "shell";
+  let reads = 0;
+  const client = controller.createClient({
+    deps: {
+      instance: () => ({
+        realm,
+        boot,
+        selection() {
+          reads++;
+          return {};
+        },
+      }),
+    },
+  });
+  const input = { expectedBoot: boot, query: { desiredScript: "draft" } };
+  const pending = client.shell.mapEligibility(input);
+  boot = "second";
+  await assert.rejects(pending, { code: "REPLACED", data: { actualBoot: boot } });
+  realm = "game";
+  await assert.rejects(client.shell.mapEligibility(input), { code: "WRONG_DOCUMENT" });
+  assert.equal(reads, 0);
+  realm = "shell";
+  await assert.rejects(client.shell.mapEligibility({ ...input, expectedBoot: boot }), {
+    code: "UNAVAILABLE",
+  });
+  assert.equal(reads, 1);
+});

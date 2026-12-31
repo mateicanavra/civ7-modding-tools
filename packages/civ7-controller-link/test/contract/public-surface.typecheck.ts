@@ -36,7 +36,15 @@ shared.execute;
 
 const shell = { requestId: "s", target: { realm: "shell", boot: "b", epoch: 3 } } as const;
 void shared.shell.mapSelection(shell);
+void shared.shell.moduleStatus({ ...shell, moduleIds: ["maps", "draft"] as const });
+// @ts-expect-error An unscoped inventory is not exposed.
+void shared.shell.moduleStatus(shell);
 // @ts-expect-error The actual selection cannot be replaced by a caller's script.
 void shared.shell.mapSelection({ ...shell, mapScript: "other" });
 // @ts-expect-error A selection read cannot discover its own boot.
 void shared.shell.mapSelection({ requestId: "s" });
+void shared.shell.mapEligibility({ ...shell, desiredScript: "draft" });
+// @ts-expect-error The desired script is required even if the shell has a selected map.
+void shared.shell.mapEligibility(shell);
+// @ts-expect-error Eligibility must be read in the pinned shell.
+void shared.shell.mapEligibility({ requestId: "s", desiredScript: "draft" });

@@ -1503,7 +1503,7 @@ async function configuredShell() {
   const parameter = {
     value: selected,
     invalidReason: 0,
-    domain: { possibleValues: [{ value: river }] },
+    domain: { possibleValues: [{ value: river, invalidReason: 0 }] },
   };
   const map = { script: river };
   const config = {
@@ -1543,6 +1543,7 @@ async function configuredShell() {
     UI: ui,
     Configuration: config,
     GameSetup: setupState,
+    GameSetupDomainValueInvalidReason: { Valid: 0 },
     Database: database,
     Modding: { getActiveMods: () => [] },
   });
@@ -1600,6 +1601,257 @@ test("shell ticket counts exact raw Files against the actual selection without a
   assert.deepEqual(await s.ask(), observed(0, 0));
   assert.equal(s.reads(), 4);
   assert.deepEqual(s.f.calls, []);
+});
+
+const draft = "{mod-swooper-studio-run}/maps/studio-run.js";
+
+const moduleIds = ["swooper-maps", "civ7-controller", "mod-swooper-studio-run"];
+async function moduleShell() {
+  const s = await configuredShell();
+  const [maps, controller] = moduleIds;
+  const configured = [maps, controller];
+  const installed = configured.map((id) => ({ id, enabled: true }));
+  const active: string[] = [];
+  const game = {
+    gameMode: -17,
+    isAnyMultiplayer: false,
+    isSavedGame: false,
+    get enabledModCount() {
+      return configured.length;
+    },
+    getEnabledModId(index: number) {
+      return configured[index];
+    },
+  };
+  const modding = {
+    getInstalledMods: () => installed,
+    getActiveMods: () => active.map((_, i) => i),
+    getModInfo: (index: number) => ({ id: active[index] }),
+  };
+  Object.assign(s.f.sandbox.Configuration, { getGame: () => game });
+  Object.assign(s.f.sandbox, { Modding: modding, GameModeTypes: { SINGLEPLAYER: -17 } });
+  const request = { ...s.request, operation: "shell.moduleStatus", input: { moduleIds } };
+  const read = async () => {
+    const ticket = JSON.parse(s.enter.begin({ token: crypto.randomUUID(), request }));
+    await settle();
+    const ready = JSON.parse(s.enter.take(ticket));
+    assert.deepEqual(ready.ticket, ticket);
+    assert.equal(ready.status, "ready");
+    return ready.reply.result;
+  };
+  return { ...s, request, read, configured, installed, active, modding, game };
+}
+
+test("shell module counts separate the current configuration, installed flags and active handles", async () => {
+  const s = await moduleShell();
+  const [maps, controller, temporary] = moduleIds;
+  const row = (
+    moduleId: string,
+    configuredCount: number,
+    installedCount: number,
+    enabledCount: number,
+    activeCount: number
+  ) => ({ moduleId, configuredCount, installedCount, enabledCount, activeCount });
+  const catalog = [row(maps, 1, 1, 1, 0), row(controller, 1, 1, 1, 0), row(temporary, 0, 0, 0, 0)];
+  assert.deepEqual(await s.read(), { kind: "observed", evidence: catalog });
+  s.active.push(maps, controller);
+  assert.deepEqual(await s.read(), {
+    kind: "observed",
+    evidence: [row(maps, 1, 1, 1, 1), row(controller, 1, 1, 1, 1), row(temporary, 0, 0, 0, 0)],
+  });
+  s.installed.push(
+    { id: temporary, enabled: true },
+    { id: temporary.toUpperCase(), enabled: true }
+  );
+  s.installed[0].enabled = false;
+  s.configured.push(controller);
+  s.active.push(controller);
+  assert.deepEqual(await s.read(), {
+    kind: "observed",
+    evidence: [row(maps, 1, 1, 0, 1), row(controller, 2, 1, 1, 2), row(temporary, 0, 1, 1, 0)],
+  });
+  s.installed.push({ id: temporary, enabled: false });
+  s.installed.shift();
+  s.configured.push(temporary);
+  assert.deepEqual(await s.read(), {
+    kind: "observed",
+    evidence: [row(maps, 1, 0, 0, 1), row(controller, 2, 1, 1, 2), row(temporary, 1, 2, 1, 0)],
+  });
+  assert.equal(s.reads(), 0);
+  assert.deepEqual(s.f.calls, []);
+});
+
+test("module evidence needs one stable, new single-player shell with supported values", async () => {
+  const s = await moduleShell();
+  const refused = { kind: "refused", reason: "unavailable" };
+  const stale = { ...s.request, expectedBoot: "prior" };
+  assert.deepEqual(JSON.parse(JSON.stringify(await s.enter(stale))).result, { kind: "replaced" });
+  await assert.rejects((await setup().load("game"))(s.request));
+  for (const [object, key, value] of [
+    [s.game, "gameMode", 17],
+    [s.game, "isSavedGame", true],
+    [s.game, "isAnyMultiplayer", true],
+    [s.game, "isAnyMultiplayer", 0],
+    [s.f.sandbox, "GameModeTypes", undefined],
+    [s.ui, "isInLoading", () => true],
+    [s.modding, "getInstalledMods", undefined],
+    [s.installed[0], "enabled", 1],
+    [s.configured, 0, ""],
+    [s.modding, "getModInfo", undefined],
+    [s.modding, "getActiveMods", () => [31]],
+  ] as const) {
+    const original = Reflect.get(object, key);
+    Reflect.set(object, key, value);
+    assert.deepEqual(await s.read(), refused);
+    Reflect.set(object, key, original);
+  }
+  s.modding.getActiveMods = () => {
+    s.configured[0] = moduleIds[2];
+    return [];
+  };
+  assert.deepEqual(await s.read(), refused);
+  s.modding.getActiveMods = () => {
+    s.setupState.currentRevision++;
+    return [];
+  };
+  assert.deepEqual(await s.read(), refused);
+  s.modding.getActiveMods = () => [];
+  assert.equal((await s.read()).kind, "observed");
+  s.modding.getActiveMods = () => {
+    s.f.sandbox.document = {};
+    return [];
+  };
+  assert.deepEqual(JSON.parse(JSON.stringify(await s.enter(s.request))).result, refused);
+});
+
+async function eligibilityShell() {
+  const s = await configuredShell();
+  const request = {
+    ...s.request,
+    operation: "shell.mapEligibility",
+    input: { desiredScript: draft },
+  };
+  async function inspect() {
+    const ticket = JSON.parse(s.enter.begin({ token: crypto.randomUUID(), request }));
+    await settle();
+    const ready = JSON.parse(s.enter.take(ticket));
+    assert.equal(ready.status, "ready");
+    assert.deepEqual(ready.ticket, ticket);
+    assert.equal(ready.reply.operation, request.operation);
+    return ready.reply.result;
+  }
+  return { ...s, inspect, eligibility: request, choices: s.parameter.domain.possibleValues };
+}
+
+test("the shell separates a desired ordinary map from the current selection and hidden duplicates", async () => {
+  const s = await eligibilityShell();
+  const evidence = {
+    selectedScript: river,
+    desiredScript: draft,
+    rowCount: 21,
+    matchingRowCount: 0,
+    standardRowCount: 0,
+    matchingChoiceCount: 0,
+    eligibleChoiceCount: 0,
+  };
+  const check = async () => assert.deepEqual(await s.inspect(), { kind: "observed", evidence });
+  await check();
+  s.rows[1].File = draft;
+  evidence.matchingRowCount = evidence.standardRowCount = 1;
+  // A registered file can be excluded by the current setup.
+  await check();
+  s.choices.push({ value: draft, invalidReason: 0 });
+  evidence.matchingChoiceCount = evidence.eligibleChoiceCount = 1;
+  await check();
+  assert.equal(s.selected.value, river);
+  s.selected.value = s.map.script = evidence.selectedScript = draft;
+  await check();
+  // Hold the selected strings and effective menu fixed while changing the sole matching row.
+  s.rows[1].WorldBuilderOnly = true;
+  evidence.standardRowCount = evidence.eligibleChoiceCount = 0;
+  await check();
+  s.rows[1].WorldBuilderOnly = false;
+  s.rows[1].Domain = "OtherMaps";
+  await check();
+  s.rows[2].File = draft;
+  evidence.matchingRowCount = 2;
+  evidence.standardRowCount = evidence.eligibleChoiceCount = 1;
+  await check();
+  s.rows[1].File = draft.toUpperCase();
+  evidence.matchingRowCount = 1;
+  s.choices[1].invalidReason = 7;
+  evidence.eligibleChoiceCount = 0;
+  await check();
+  s.choices[1].invalidReason = 0;
+  s.choices.push({ value: draft, invalidReason: 0 });
+  evidence.matchingChoiceCount = evidence.eligibleChoiceCount = 2;
+  await check();
+  assert.deepEqual(s.f.calls, []);
+});
+
+test("unsupported shell fields and torn eligibility reads cannot become a zero count", async () => {
+  const s = await eligibilityShell();
+  const unavailable = { kind: "refused", reason: "unavailable" };
+  s.rows[1].File = draft;
+  s.choices.push({ value: draft, invalidReason: 0 });
+  const stale = { ...s.eligibility, expectedBoot: "old" };
+  assert.deepEqual(JSON.parse(JSON.stringify(await s.enter(stale))).result, { kind: "replaced" });
+  await assert.rejects((await setup().load("game"))(s.eligibility));
+  s.ui.isInLoading = () => true;
+  assert.deepEqual(await s.inspect(), unavailable);
+  assert.equal(s.reads(), 0);
+  s.ui.isInLoading = () => false;
+  for (const [object, key, invalid] of [
+    [s.rows[1], "WorldBuilderOnly", 0],
+    [s.rows[1], "Domain", undefined],
+    [s.parameter.domain, "possibleValues", undefined],
+    [s.choices[1], "invalidReason", undefined],
+    [s.choices[1], "invalidReason", "0"],
+    [s.f.sandbox, "GameSetupDomainValueInvalidReason", undefined],
+    [s.f.sandbox, "GameSetupDomainValueInvalidReason", { Valid: 1 }],
+  ] as const) {
+    const previous = Reflect.get(object, key);
+    Reflect.set(object, key, invalid);
+    assert.deepEqual(await s.inspect(), unavailable);
+    Reflect.set(object, key, previous);
+  }
+  for (const change of [
+    () => s.setupState.currentRevision++,
+    () => s.changeDatabase(),
+    () => {
+      s.choices[1].value = "other";
+    },
+    () => {
+      s.choices[1].invalidReason = 1;
+    },
+    () => {
+      s.map.script = s.selected.value = draft;
+    },
+  ]) {
+    s.choices[1] = { value: draft, invalidReason: 0 };
+    s.duringQuery(change);
+    assert.deepEqual(await s.inspect(), unavailable);
+  }
+  s.duringQuery(() => {});
+  assert.equal((await s.inspect()).evidence.eligibleChoiceCount, 1);
+  s.duringQuery(() => {
+    s.f.sandbox.document = {};
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(await s.enter(s.eligibility))).result, unavailable);
+});
+
+test("the selected file remains observable without eligibility capabilities", async () => {
+  const s = await eligibilityShell();
+  s.rows[1].File = draft;
+  s.choices.push({ value: draft, invalidReason: 0 });
+  assert.equal((await s.inspect()).evidence.eligibleChoiceCount, 1);
+  s.f.sandbox.GameSetupDomainValueInvalidReason = {
+    get Valid() {
+      throw new Error("unavailable in this document");
+    },
+  };
+  assert.deepEqual(await s.inspect(), { kind: "refused", reason: "unavailable" });
+  assert.equal((await s.ask()).evidence.mapScript, river);
 });
 
 test("shell selection needs an unchanged document, configuration and valid parameter", async () => {

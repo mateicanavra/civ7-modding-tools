@@ -1,6 +1,6 @@
 import type { ContextManager } from "/core/ui/context-manager/context-manager.js";
 
-type MapRow = { File: unknown };
+type MapRow = { File: unknown; Domain?: unknown; WorldBuilderOnly?: unknown };
 type Empty = Readonly<Record<PropertyKey, never>>;
 /** Unqualified game globals stay unknown until a native read verifies them. */
 export type Document = {
@@ -13,6 +13,25 @@ export type Document = {
   readonly ignoreNotificationType?: unknown;
   readonly gameContext?: unknown;
   readonly autoplay?: unknown;
+  readonly modules?: () => {
+    UI?: { isInShell(): unknown; isInGame(): unknown; isInLoading(): unknown };
+    GameModeTypes?: { SINGLEPLAYER: unknown };
+    Configuration?: {
+      getGame(): {
+        gameMode: unknown;
+        isAnyMultiplayer: unknown;
+        isSavedGame: unknown;
+        enabledModCount: unknown;
+        getEnabledModId(index: number): unknown;
+      };
+    };
+    Modding?: {
+      getInstalledMods(): readonly { id: unknown; enabled: unknown }[];
+      getActiveMods(): readonly unknown[];
+      getModInfo(handle: unknown): { id: unknown };
+    };
+    GameSetup?: { currentRevision: unknown };
+  };
   readonly visibility?: () => {
     gameplayMap: unknown;
     players: unknown;
@@ -22,12 +41,14 @@ export type Document = {
   readonly selection?: () => {
     UI?: { isInShell(): unknown; isInGame(): unknown; isInLoading(): unknown };
     Configuration?: { getMap(): { script: unknown } };
+    GameSetupDomainValueInvalidReason?: { Valid: unknown };
     GameSetup?: {
       currentRevision: unknown;
       findGameParameter(name: "Map"):
         | {
             invalidReason: unknown;
             value?: { value: unknown; invalidReason: unknown };
+            domain?: { possibleValues?: readonly { value: unknown; invalidReason?: unknown }[] };
           }
         | undefined;
     };

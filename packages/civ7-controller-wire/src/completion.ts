@@ -32,7 +32,7 @@ export type ControllerRequest = PingRequest | ShellRequest | GameRequest;
 export function parseControllerRequest(raw: unknown): ControllerRequest {
   if (raw && typeof raw === "object" && "operation" in raw) {
     if (raw.operation === "instance.ping") return parseRequest(raw);
-    if (raw.operation === "shell.mapSelection") return parseShellRequest(raw);
+    if ("realm" in raw && raw.realm === "shell") return parseShellRequest(raw);
   }
   return parseGameRequest(raw);
 }

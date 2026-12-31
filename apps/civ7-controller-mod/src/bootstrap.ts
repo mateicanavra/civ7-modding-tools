@@ -7,7 +7,8 @@ type Entry = ReturnType<typeof createRealmEntry> & {
   [installed]?: { document: Document; realm: DocumentState["realm"] };
 };
 type RealmGlobal = typeof globalThis &
-  ReturnType<NonNullable<DocumentState["selection"]>> & {
+  ReturnType<NonNullable<DocumentState["selection"]>> &
+  ReturnType<NonNullable<DocumentState["modules"]>> & {
     Civ7ControllerV1?: Entry;
     Game?: unknown;
     Units?: unknown;
@@ -41,10 +42,20 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       return {
         realm,
         boot,
+        modules: () => ({
+          UI: host.UI,
+          GameModeTypes: host.GameModeTypes,
+          Configuration: host.Configuration,
+          Modding: host.Modding,
+          GameSetup: host.GameSetup,
+        }),
         selection: () => ({
           UI: host.UI,
           Configuration: host.Configuration,
           GameSetup: host.GameSetup,
+          get GameSetupDomainValueInvalidReason() {
+            return host.GameSetupDomainValueInvalidReason;
+          },
           Database: host.Database,
         }),
       };

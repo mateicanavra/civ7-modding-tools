@@ -49,6 +49,25 @@ submission, even before a `take` reaches the socket, the operation remains
 indeterminate. The binding never resubmits it. Deploy matching host and mod
 versions and load the mod in a fresh document.
 
+### Shell module status
+
+After discovery, `shell.moduleStatus` inspects one to three distinct module IDs
+on the expected connection epoch and shell boot. Use the module ID from the
+manifest, not its directory. The shell must report the native single-player
+mode, no multiplayer, no saved game and no loading transition.
+
+For each requested ID, in order, the Controller counts exact matches in
+the game configuration, installed mods, explicitly enabled installed mods
+and active handles resolved to IDs. Preserve duplicates and disagreements.
+A missing module yields zero matches. Unreadable evidence, a changed setup
+revision or disagreement between the two samples withholds the observation.
+The indexed configuration scan stops at a reader limit of 4,096 entries.
+
+An empty active list occurred before a successful catalog start in the
+[River Trial](../../projects/civ7-capability-realization/workspace-qualification.md#same-map-different-starts).
+The list cannot establish setup readiness. None of these counts proves
+editability, script selection, installed byte identity or execution.
+
 ### Shell map selection
 
 After shell discovery, the private `shell.mapSelection` read requires that
@@ -64,6 +83,28 @@ Unreadable rows or a changing selection withhold the observation. Operations
 compares the script to the installed artifact and requires one match. A
 selection establishes neither module activation nor execution of installed
 bytes. Any later start must recheck its preconditions at dispatch.
+
+### Shell map eligibility
+
+Use `shell.mapEligibility` on the same pinned shell to inspect an ordinary
+StandardMaps candidate before changing the selection. Supply `desiredScript`
+from the verified installation. The shell independently reads `selectedScript`
+from the valid Map selection and configuration. These paths can differ.
+
+Count exact desired files across all raw rows (`matchingRowCount`), then
+count the subset with domain `StandardMaps` and Boolean `WorldBuilderOnly`
+false (`standardRowCount`). Count exact values in the current Map parameter's
+`domain.possibleValues` separately (`matchingChoiceCount`). Only a choice
+whose `invalidReason` matches the native domain's `Valid` code and which has
+one ordinary backing row contributes to `eligibleChoiceCount`. Without
+validity evidence for a matching choice, return unavailable. The pinned
+setup query filters by WorldBuilder mode and other setup inputs can remove
+a choice. A valid selection string alone cannot establish eligibility.
+
+Require all four counts to equal one for a unique ordinary candidate.
+A hidden duplicate can yield two raw matches and one eligible choice.
+These observations establish neither editability nor module activation.
+Recheck after dependent settings change. This read applies no setup.
 
 Raw JavaScript uses a separate, explicit app-owned diagnostic adapter. Window
 capture is likewise generic diagnostic or app evidence and never enters this

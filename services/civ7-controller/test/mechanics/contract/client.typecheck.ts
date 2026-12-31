@@ -25,5 +25,14 @@ export type {
 } from "@civ7/controller/client";
 
 void client.shell.mapSelection({ expectedBoot: "A" });
+void client.shell.moduleStatus({ expectedBoot: "A", query: { moduleIds: ["maps"] } });
+// @ts-expect-error Module evidence requires an expected shell boot.
+void client.shell.moduleStatus({ query: { moduleIds: ["maps"] } });
 // @ts-expect-error The shell supplies the selected script.
 void client.shell.mapSelection({ expectedBoot: "A", mapScript: "other" });
+void client.shell.mapEligibility({ expectedBoot: "A", query: { desiredScript: "draft" } });
+void client.shell.mapEligibility({
+  expectedBoot: "A",
+  // @ts-expect-error Only the shell can supply the actual selection.
+  query: { desiredScript: "draft", selectedScript: "draft" },
+});
