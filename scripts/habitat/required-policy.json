@@ -536,6 +536,14 @@
     {
       "project": "civ7-daemon",
       "target": "test:installed-program"
+    },
+    {
+      "project": "civ7-atlas",
+      "target": "verify"
+    },
+    {
+      "project": "web-civ7-atlas",
+      "target": "test"
     }
   ],
   "owners": [
@@ -562,6 +570,17 @@
         "sha256": "69b81e5262b0dcc7e7bef8c9b3ce0756ffc6b745a6f1cc1d95d17ae0ab2d87f4"
       },
       "overlay": "361f023574403da5fd34165f57d83e8dae5c872419066cdbfeb44af506dbfa26"
+    },
+    {
+      "owner": "civ7-atlas",
+      "root": "apps/civ7-atlas",
+      "instance": {
+        "id": "civ7-atlas",
+        "blueprint": "app",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "21c10bbbab9fdc1a4156b2ffccaf09dfccbb07d150b2078eff6559b4b40d1fb3"
+      }
     },
     {
       "owner": "civ7-cli",
@@ -1048,6 +1067,17 @@
         "version": 1,
         "source": "@habitat-ai/sdk",
         "sha256": "103a52d802e7af6069688799d01eac5a0594734e4f10bacecada2916fea636f2"
+      }
+    },
+    {
+      "owner": "web-civ7-atlas",
+      "root": "plugins/web/app/civ7-atlas",
+      "instance": {
+        "id": "web-civ7-atlas",
+        "blueprint": "plugin",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "63592afcfdb9a6a5ffabe57810b734f9c2d70c7ee7b1b545a5edc0cd3291ba9e"
       }
     },
     {

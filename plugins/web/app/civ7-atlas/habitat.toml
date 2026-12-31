@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "web-civ7-atlas"
+ownerProject = "web-civ7-atlas"
+blueprint = "plugin"
+blueprintVersion = 2
+
+[roots]
+project = "plugins/web/app/civ7-atlas"
+
+[selections]

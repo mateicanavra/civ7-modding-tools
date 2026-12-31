@@ -6,6 +6,9 @@ See [public content boundaries](../DOCS.md#public-content-boundary).
 
 ## Find The Evidence
 
+- [Civ VII Atlas](../../apps/civ7-atlas/README.md) opens illustrated recipe
+  books and links to independent studies. Build the reader separately from
+  the operator's selected reading copies.
 - [Delivery inventory](../projects/native-map-controls/delivery-inventory.md):
   milestone status, dated build identities and relative gallery artifact names.
 - [Visual audit](../projects/native-map-controls/visual-audit.md): native camera
