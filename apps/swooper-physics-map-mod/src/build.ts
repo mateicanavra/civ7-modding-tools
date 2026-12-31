@@ -1,13 +1,16 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import { basename, dirname, relative, resolve, sep } from "node:path";
+import { readFile } from "node:fs/promises";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   applyGeneratedFilePlan,
   type GeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
 import type { CatalogRevision } from "@civ7/studio-run-workspace";
-import { buildSwooperCatalogModFilePlan } from "@swooper/map-realization";
+import {
+  buildSwooperCatalogModFilePlan,
+  buildSwooperStudioMapModFilePlan,
+} from "@swooper/map-realization";
 import {
   admitMapConfigCatalogIds,
   fileNameForConfigId,
@@ -16,7 +19,12 @@ import {
   projectSwooperMapConfigCatalog,
 } from "@swooper/swooper-physics/authoring";
 import type { ValidatedMapConfig } from "@swooper/swooper-physics/standard/map-config";
-import { catalogStagingDirectory, savedMapRevision } from "./runtime/file-plan.js";
+import { plannedInventory, readVerifiedMod } from "./runtime/adapters/local-mod-install.js";
+import {
+  catalogStagingDirectory,
+  savedMapRevision,
+  studioMapStaging,
+} from "./runtime/file-plan.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -45,42 +53,18 @@ export async function loadSwooperStudioDeployConfigRegistry(
   return projectSwooperDeployCatalog(MAP_CONFIG_CATALOG_IDS, { configId, value });
 }
 
-/** Record the producer's plan beside the tree, never by scanning files left in it. */
-export async function stageCatalog(
-  appRoot: string,
-  plan: GeneratedFilePlan,
-  studioDeploy: boolean,
-  saved: CatalogRevision | null
-): Promise<void> {
-  const outputRoot = resolve(appRoot, catalogStagingDirectory(studioDeploy));
-  const inventory = {
-    mode: studioDeploy ? "studio" : "release",
-    saved,
-    files: plan.files.map(({ relativePath, content }) => ({
-      path: relativePath,
-      sha256: createHash("sha256").update(content).digest("hex"),
-    })),
-  };
+type Selection =
+  { mode: "studio" | "release"; saved: CatalogRevision | null } | typeof studioMapStaging.selection;
+
+/** Stage each complete plan and its own inventory as separate siblings. */
+async function stageMod(outputRoot: string, plan: GeneratedFilePlan, selection: Selection) {
+  const inventory = { ...selection, files: plannedInventory(plan) };
   await applyGeneratedFilePlan(plan, { outputRoot });
-  // Nx caches the entire output tree, including files outside the renderer's cleanup sets.
-  const expected = new Map(inventory.files.map(({ path, sha256 }) => [path, sha256]));
-  for (const entry of await readdir(outputRoot, { recursive: true, withFileTypes: true })) {
-    if (entry.isDirectory()) continue;
-    const file = resolve(entry.parentPath, entry.name);
-    const key = relative(outputRoot, file).split(sep).join("/");
-    if (!entry.isFile() || !expected.has(key)) {
-      throw new Error(`Unexpected catalog output: ${key}. Inspect and clean the build directory.`);
-    }
-    if (
-      createHash("sha256")
-        .update(await readFile(file))
-        .digest("hex") !== expected.get(key)
-    ) {
-      throw new Error(`Catalog output changed during build: ${key}`);
-    }
-    expected.delete(key);
-  }
-  if (expected.size) throw new Error("Missing catalog output during build.");
+  readVerifiedMod(
+    outputRoot,
+    inventory.files,
+    selection.mode === "studio-map" ? "Studio map output" : "catalog output"
+  );
   await applyGeneratedFilePlan(
     {
       exclusiveSets: [],
@@ -95,14 +79,41 @@ export async function stageCatalog(
   );
 }
 
+/** Stage the initial map registration without touching the installed draft. */
+export function stageStudioMap(appRoot: string) {
+  return stageMod(
+    resolve(appRoot, studioMapStaging.directory),
+    buildSwooperStudioMapModFilePlan(),
+    studioMapStaging.selection
+  );
+}
+
+/** Record the producer's plan beside the tree, never by scanning files left in it. */
+export async function stageCatalog(
+  appRoot: string,
+  plan: GeneratedFilePlan,
+  studioDeploy: boolean,
+  saved: CatalogRevision | null
+): Promise<void> {
+  const outputRoot = resolve(appRoot, catalogStagingDirectory(studioDeploy));
+  await stageMod(outputRoot, plan, { mode: studioDeploy ? "studio" : "release", saved });
+}
+
 async function main(): Promise<void> {
   const [mode, configDirectory, ...rest] = process.argv.slice(2);
+  if (mode === "--studio-map" && configDirectory === undefined) {
+    await stageStudioMap(appRoot);
+    console.log("Staged the optional Studio map.");
+    return;
+  }
   const studioDeploy = mode === "--studio-deploy";
   if (
     rest.length ||
     (studioDeploy ? !configDirectory : mode !== "--release" || configDirectory !== undefined)
   ) {
-    throw new Error("Usage: bun ./src/build.ts --release | --studio-deploy <config-directory>");
+    throw new Error(
+      "Usage: bun ./src/build.ts --release | --studio-map | --studio-deploy <config-directory>"
+    );
   }
   const saved = studioDeploy
     ? savedMapRevision(

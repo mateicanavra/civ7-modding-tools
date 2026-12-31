@@ -10,12 +10,12 @@ import {
   canonicalSortedJson,
   parseStudioRunGenerationManifest,
   runCorrelationForManifest,
-  STUDIO_RUN_MAP_ROW_ID,
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
   type StudioRunGenerationManifest,
   studioRunMapScriptHeader,
 } from "@civ7/studio-run-workspace";
+import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { SWOOPER_MAPS_MOD_DEFINITION } from "@swooper/swooper-physics/mod-definition";
 import { STANDARD_RECIPE_ID } from "@swooper/swooper-physics/standard";
 import { CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS } from "@swooper/swooper-physics/standard/civ7-plot-effects";
@@ -41,28 +41,32 @@ function renderMapScript(input: SwooperMapInput): string {
   return `const __swooperMapInput = JSON.parse(${literal});\n${__swooperMapProgram}`;
 }
 
-function mapLocalizationTag(id: string, field: "name" | "description"): string {
-  const suffix = field === "name" ? "NAME" : "DESCRIPTION";
-  return `LOC_MAP_${id.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_${suffix}`;
-}
+type MapRegistration = Pick<StandardMapConfigEnvelope, "name" | "description" | "sortIndex"> & {
+  tag: string;
+  script: Payload;
+};
+
+// Outside LOC_MAP_* so even a custom catalog id of "map-studio-run" cannot share these rows.
+const studioMap = {
+  name: "Swooper Studio Map",
+  description: "Play the latest map sent from Studio. Starts with Swooper Earthlike.",
+  sortIndex: 504,
+  tag: "LOC_SWOOPER_STUDIO_MAP",
+} as const;
 
 function moduleLocalizationTag(field: "name" | "description"): string {
   const suffix = field === "name" ? "NAME" : "DESCRIPTION";
   return `LOC_MODULE_${SWOOPER_MAPS_MOD_DEFINITION.id.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}_${suffix}`;
 }
 
-function renderConfigXml(
-  configs: readonly StandardMapConfigEnvelope[],
-  options: Readonly<{ moduleId?: string; outputFile?: string; mapRowId?: string }> = {}
-): string {
-  const moduleId = options.moduleId ?? SWOOPER_MAPS_MOD_DEFINITION.id;
-  const rows = configs
+function renderConfigXml(moduleId: string, maps: readonly MapRegistration[]): string {
+  const rows = maps
     .map(
-      (config) => `\t\t<Row
-\t\t\tFile="{${moduleId}}/${options.outputFile ?? `maps/${config.id}.js`}"
-\t\t\tName="${mapLocalizationTag(options.mapRowId ?? config.id, "name")}"
-\t\t\tDescription="${mapLocalizationTag(options.mapRowId ?? config.id, "description")}"
-\t\t\tSortIndex="${config.sortIndex}"
+      ({ script, tag, sortIndex }) => `\t\t<Row
+\t\t\tFile="{${moduleId}}/${script.relativePath}"
+\t\t\tName="${tag}_NAME"
+\t\t\tDescription="${tag}_DESCRIPTION"
+\t\t\tSortIndex="${sortIndex}"
 \t\t/>`
     )
     .join("\n");
@@ -75,15 +79,12 @@ ${rows}
 `;
 }
 
-function renderMapText(configs: readonly StandardMapConfigEnvelope[], runMapId?: string): string {
-  const rows = configs.flatMap((config) => {
-    const id = runMapId ?? config.id;
-    return [
-      { tag: mapLocalizationTag(id, "name"), text: config.name },
-      { tag: mapLocalizationTag(id, "description"), text: config.description },
-    ];
-  });
-  if (!runMapId) {
+function renderMapText(maps: readonly MapRegistration[], catalog: boolean): string {
+  const rows = maps.flatMap(({ tag, name, description }) => [
+    { tag: `${tag}_NAME`, text: name },
+    { tag: `${tag}_DESCRIPTION`, text: description },
+  ]);
+  if (catalog) {
     for (const { customHazard } of CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS) {
       rows.push({ tag: customHazard.localizationTag, text: customHazard.localizationText });
     }
@@ -146,17 +147,20 @@ ${plotEffectRows}
 
 type Payload = GeneratedFilePlan["files"][number];
 
-/** A Studio run imports the stable mod's shared data instead of registering it twice. */
-function assembleMapFiles(input: {
-  scripts: readonly Payload[];
-  config: Payload;
-  mapText: Payload;
-  catalog?: { hazards: Payload; moduleText: Payload };
-}): GeneratedFilePlan["files"] {
-  const { scripts, config, mapText, catalog } = input;
+/** Only the catalog registers shared hazards and module text. */
+function assembleMapFiles(
+  maps: readonly MapRegistration[],
+  catalog?: { hazards: Payload; moduleText: Payload }
+): GeneratedFilePlan["files"] {
   const mod = SWOOPER_MAPS_MOD_DEFINITION;
   const id = catalog ? mod.id : STUDIO_RUN_MOD_ID;
   const criteria = catalog ? "always" : `always-${id}`;
+  const scripts = maps.map(({ script }) => script);
+  const config = { relativePath: "config/config.xml", content: renderConfigXml(id, maps) };
+  const mapText = {
+    relativePath: "text/en_us/MapText.xml",
+    content: renderMapText(maps, !!catalog),
+  };
   const before = [...scripts, config];
   const after = catalog ? [catalog.hazards, mapText, catalog.moduleText] : [mapText];
   const textAction = { kind: "UpdateText", items: [mapText.relativePath] } as const;
@@ -164,8 +168,8 @@ function assembleMapFiles(input: {
     id,
     version: mod.version,
     properties: {
-      name: moduleLocalizationTag("name"),
-      description: moduleLocalizationTag("description"),
+      name: catalog ? moduleLocalizationTag("name") : studioMap.name,
+      description: catalog ? moduleLocalizationTag("description") : studioMap.description,
       authors: mod.authors.join(", "),
       package: mod.packageKind,
     },
@@ -200,29 +204,35 @@ function assembleMapFiles(input: {
   return [...before, manifest, ...after];
 }
 
+function renderCatalogScript(config: StandardMapConfigEnvelope): string {
+  return renderMapScript({
+    kind: "catalog",
+    config,
+    configHash: canonicalMapConfigContentDigest(config),
+    envelopeHash: canonicalMapConfigDigest(config),
+  });
+}
+
 /** Render the selected catalog with native map seed and stable configuration evidence. */
 export function buildSwooperCatalogModFilePlan(
   options: Readonly<{ configs: readonly ValidatedMapConfig[] }>
 ): GeneratedFilePlan {
   const ids = new Set<string>();
-  const configs = options.configs.map(({ fileName, canonicalConfig }) => {
+  const maps = options.configs.map(({ fileName, canonicalConfig }) => {
     const { canonicalConfig: config } = validateCanonicalMapConfig({
       fileName,
       raw: canonicalConfig,
     });
     if (ids.has(config.id)) throw new Error(`Duplicate catalog map: ${config.id}`);
     ids.add(config.id);
-    return config;
+    return {
+      name: config.name,
+      description: config.description,
+      sortIndex: config.sortIndex,
+      tag: `LOC_MAP_${config.id.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`,
+      script: { relativePath: `maps/${config.id}.js`, content: renderCatalogScript(config) },
+    };
   });
-  const generatedMapFiles = configs.map((config) => ({
-    relativePath: `maps/${config.id}.js`,
-    content: renderMapScript({
-      kind: "catalog",
-      config,
-      configHash: canonicalMapConfigContentDigest(config),
-      envelopeHash: canonicalMapConfigDigest(config),
-    }),
-  }));
   return {
     exclusiveSets: [
       {
@@ -242,16 +252,27 @@ export function buildSwooperCatalogModFilePlan(
         fileExtension: ".xml",
       },
     ],
-    files: assembleMapFiles({
-      scripts: generatedMapFiles,
-      config: { relativePath: "config/config.xml", content: renderConfigXml(configs) },
-      mapText: { relativePath: "text/en_us/MapText.xml", content: renderMapText(configs) },
-      catalog: {
-        hazards: { relativePath: "data/biome-hazards.xml", content: renderBiomeHazardData() },
-        moduleText: { relativePath: "text/en_us/ModuleText.xml", content: renderModuleText() },
-      },
+    files: assembleMapFiles(maps, {
+      hazards: { relativePath: "data/biome-hazards.xml", content: renderBiomeHazardData() },
+      moduleText: { relativePath: "text/en_us/ModuleText.xml", content: renderModuleText() },
     }),
   };
+}
+
+function studioMapPlan(content: string): GeneratedFilePlan {
+  return {
+    exclusiveSets: [{ relativeDir: ".source/maps", fileExtension: ".ts" }],
+    files: assembleMapFiles([
+      { ...studioMap, script: { relativePath: STUDIO_RUN_MAP_SCRIPT_PATH, content } },
+    ]),
+  };
+}
+
+/** Start the optional companion with shipped Earthlike, native seed and no Run evidence. */
+export function buildSwooperStudioMapModFilePlan(): GeneratedFilePlan {
+  const earthlike = standardMapConfigs.find(({ id }) => id === "swooper-earthlike");
+  if (!earthlike) throw new Error("The shipped Swooper catalog is missing Earthlike.");
+  return studioMapPlan(renderCatalogScript(admitStandardMapConfig(earthlike)));
 }
 
 /** Authenticate the request and reapply Standard admission before rendering its four files. */
@@ -270,36 +291,10 @@ export function buildSwooperRunGeneratedModFilePlan(
   if (canonicalMapConfigDigest(config) !== runCorrelation.canonicalConfigDigest) {
     throw new Error("Studio run canonical config digest does not match the launch config.");
   }
-  return {
-    exclusiveSets: [
-      {
-        relativeDir: ".source/maps",
-        fileExtension: ".ts",
-      },
-    ],
-    files: assembleMapFiles({
-      scripts: [
-        {
-          relativePath: STUDIO_RUN_MAP_SCRIPT_PATH,
-          content:
-            studioRunMapScriptHeader(runCorrelation.generationManifestDigest) +
-            renderMapScript({ kind: "run", config, seed: numericLaunchSeed(seed), runCorrelation }),
-        },
-      ],
-      config: {
-        relativePath: "config/config.xml",
-        content: renderConfigXml([config], {
-          moduleId: STUDIO_RUN_MOD_ID,
-          outputFile: STUDIO_RUN_MAP_SCRIPT_PATH,
-          mapRowId: STUDIO_RUN_MAP_ROW_ID,
-        }),
-      },
-      mapText: {
-        relativePath: "text/en_us/MapText.xml",
-        content: renderMapText([config], STUDIO_RUN_MAP_ROW_ID),
-      },
-    }),
-  };
+  return studioMapPlan(
+    studioRunMapScriptHeader(runCorrelation.generationManifestDigest) +
+      renderMapScript({ kind: "run", config, seed: numericLaunchSeed(seed), runCorrelation })
+  );
 }
 
 function numericLaunchSeed(seed: number): number {

@@ -22,8 +22,11 @@ import { build } from "esbuild";
 import { SaxesParser } from "saxes";
 import { expectCiv7MapScriptCompatibility } from "./civ7-map-script-compatibility.fixture.js";
 
-const { buildSwooperCatalogModFilePlan: catalog, buildSwooperRunGeneratedModFilePlan: run } =
-  realization;
+const {
+  buildSwooperCatalogModFilePlan: catalog,
+  buildSwooperRunGeneratedModFilePlan: run,
+  buildSwooperStudioMapModFilePlan: starter,
+} = realization;
 const configs = projectSwooperMapConfigCatalog();
 const earth = configs.find(({ canonicalConfig }) => canonicalConfig.id === "swooper-earthlike")!;
 const renderer = new URL(import.meta.resolve("@swooper/map-realization"));
@@ -76,10 +79,11 @@ function unpack(script: string, manifest?: StudioRunGenerationManifest) {
   return { input, body };
 }
 
-test("the emitted host exports only two synchronous producers and imports no compiler or game", async () => {
+test("the emitted host exports only three synchronous producers and imports no compiler or game", async () => {
   expect(Object.keys(realization).sort()).toEqual([
     "buildSwooperCatalogModFilePlan",
     "buildSwooperRunGeneratedModFilePlan",
+    "buildSwooperStudioMapModFilePlan",
   ]);
   expect(renderer.pathname.endsWith("/dist/index.js")).toBe(true);
   const host = readFileSync(renderer, "utf8");
@@ -117,6 +121,7 @@ async function forbiddenHostImports(host: string) {
     "@civ7/map-policy/setup",
     "@civ7/mod-format",
     "@civ7/studio-run-workspace",
+    "@swooper/swooper-physics/catalog",
     "@swooper/swooper-physics/mod-definition",
     "@swooper/swooper-physics/standard",
     "@swooper/swooper-physics/standard/civ7-plot-effects",
@@ -143,6 +148,41 @@ test("every catalog script carries native seed semantics and the same loader-com
     await expectCiv7MapScriptCompatibility(script, config.id, body);
   }
 }, 30000);
+
+test("Studio starts with shipped Earthlike and keeps its registration across custom drafts", () => {
+  const initial = starter();
+  const code = content(initial, STUDIO_RUN_MAP_SCRIPT_PATH);
+  expect(sha256(code)).toBe(sha256(content(catalog({ configs }), "maps/swooper-earthlike.js")));
+  expect(unpack(code).input.kind).toBe("catalog");
+
+  // This valid custom id used to map to the same text tags as the Studio row.
+  const custom = validateCanonicalMapConfig({
+    fileName: "map-studio-run.config.json",
+    raw: {
+      ...earth.canonicalConfig,
+      id: "map-studio-run",
+      name: "Custom draft",
+      description: "Saved separately",
+      sortIndex: 333,
+    },
+  });
+  const saved = catalog({ configs: [...configs, custom] });
+  const text = content(saved, "text/en_us/MapText.xml");
+  expect(text).toContain('Tag="LOC_MAP_MAP_STUDIO_RUN_NAME"');
+  expect(text).not.toContain("LOC_SWOOPER_STUDIO_MAP_");
+
+  const manifest = request("custom-run", custom.canonicalConfig);
+  const draft = run(manifest);
+  expect(draft.files).toHaveLength(initial.files.length);
+  expect(
+    initial.files
+      .filter((file) => file.content !== content(draft, file.relativePath))
+      .map((file) => file.relativePath)
+  ).toEqual([STUDIO_RUN_MAP_SCRIPT_PATH]);
+  const { input } = unpack(content(draft, STUDIO_RUN_MAP_SCRIPT_PATH), manifest);
+  expect(input.config).toEqual(custom.canonicalConfig);
+  expect(input.runCorrelation.generationManifestDigest).toBe(manifest.generationManifestDigest);
+});
 
 test("changing only request identity changes exactly the script and three correlation fields", () => {
   const a = request();
@@ -288,6 +328,7 @@ test("the temporary mod registers exactly four files and depends on the stable c
   expect(stable.id).toBe("swooper-maps");
   expect(stable.title).toBe("LOC_MODULE_SWOOPER_MAPS_NAME");
   expect(temporary.id).toBe("mod-swooper-studio-run");
+  expect(temporary.title).toBe("Swooper Studio Map");
   expect(temporary.dependencies).toEqual([{ id: stable.id, title: stable.title }]);
   expect(temporary.registrations).toEqual([
     ["game", "UpdateText", "text/en_us/MapText.xml"],
@@ -305,10 +346,12 @@ test("the temporary mod registers exactly four files and depends on the stable c
   expect(modInfo).not.toContain('id="game-swooper-maps"');
   expect(modInfo).not.toContain('id="shell-swooper-maps"');
   expect(configXml).toContain('File="{mod-swooper-studio-run}/maps/studio-run.js"');
-  expect(configXml).toContain('Name="LOC_MAP_MAP_STUDIO_RUN_NAME"');
+  expect(configXml).toContain('Name="LOC_SWOOPER_STUDIO_MAP_NAME"');
+  expect(configXml).toContain('SortIndex="504"');
+  expect(mapText).toContain("<Text>Swooper Studio Map</Text>");
   for (const label of ["NAME", "DESCRIPTION"]) {
-    expect(mapText.split(`Tag="LOC_MAP_MAP_STUDIO_RUN_${label}"`)).toHaveLength(2);
-    expect(configXml.split(`="LOC_MAP_MAP_STUDIO_RUN_${label}"`)).toHaveLength(2);
+    expect(mapText.split(`Tag="LOC_SWOOPER_STUDIO_MAP_${label}"`)).toHaveLength(2);
+    expect(configXml.split(`="LOC_SWOOPER_STUDIO_MAP_${label}"`)).toHaveLength(2);
   }
   expect(configXml.split('File="{mod-swooper-studio-run}/maps/studio-run.js"')).toHaveLength(2);
   for (const id of ["always", "game", "shell"]) {

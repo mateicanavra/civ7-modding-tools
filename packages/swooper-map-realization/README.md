@@ -1,9 +1,16 @@
 # Swooper map realization
 
 The release app calls `buildSwooperCatalogModFilePlan({ configs })` for the shipped catalog or
-a selected save. The daemon calls `buildSwooperRunGeneratedModFilePlan(manifest)` for a temporary
-Studio Run. Both functions synchronously return file plans. The callers own paths, writes,
+a selected save. For the optional **Swooper Studio Map** companion, the release app calls
+`buildSwooperStudioMapModFilePlan()`. The daemon calls `buildSwooperRunGeneratedModFilePlan(manifest)`
+for a Studio Run. Each function synchronously returns a file plan. Callers own paths, writes,
 installation claims and cleanup.
+
+The companion depends on `swooper-maps`. It starts with the shipped Earthlike script at
+`maps/studio-run.js`, uses the native seed and carries no Run request identity. A Run replaces
+only the script bytes. The Add-Ons label, map name, description and sort order stay fixed
+across drafts. The companion’s localization tags live outside the catalog’s `LOC_MAP_*`
+namespace so custom maps can coexist with it.
 
 The package builds after `swooper-physics:build:standard`. It compiles the typed game entry once
 and embeds its ESM bytes as a string in `dist/index.js`. The catalog supplies an admitted

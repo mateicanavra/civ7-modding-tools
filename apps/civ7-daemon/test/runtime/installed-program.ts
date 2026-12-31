@@ -27,6 +27,7 @@ import {
 import {
   buildSwooperCatalogModFilePlan,
   buildSwooperRunGeneratedModFilePlan,
+  buildSwooperStudioMapModFilePlan,
 } from "@swooper/map-realization";
 import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
 import {
@@ -105,7 +106,16 @@ function checkTree(root: string, expected: Tree) {
   return identity;
 }
 
-function checkLoader(root: string, configs: readonly StandardMapConfigEnvelope[], run: boolean) {
+function checkLoader(root: string, catalog?: readonly StandardMapConfigEnvelope[]) {
+  const studio = catalog === undefined;
+  const configs = catalog ?? [
+    {
+      id: "studio-run",
+      name: "Swooper Studio Map",
+      description: "Play the latest map sent from Studio. Starts with Swooper Earthlike.",
+      sortIndex: 504,
+    },
+  ];
   const parser = new XMLParser({
     ignoreAttributes: false,
     attributeNamePrefix: "@",
@@ -117,18 +127,19 @@ function checkLoader(root: string, configs: readonly StandardMapConfigEnvelope[]
     assert.equal(XMLValidator.validate(text), true, path);
     return parser.parse(text);
   }
-  const id = run ? runFolder : "swooper-maps";
-  const scripts = configs.map((config) => (run ? script : "maps/" + config.id + ".js"));
+  const id = studio ? runFolder : "swooper-maps";
+  const scripts = configs.map((config) => (studio ? script : "maps/" + config.id + ".js"));
   const mod = xml(id + ".modinfo").Mod;
   assert.equal(mod["@id"], id);
+  assert.equal(mod.Properties.Name, studio ? "Swooper Studio Map" : "LOC_MODULE_SWOOPER_MAPS_NAME");
   assert.equal(mod["@xmlns"], "ModInfo");
   assert.deepEqual(
     mod.Dependencies.Mod,
-    run
+    studio
       ? { "@id": "swooper-maps", "@title": "LOC_MODULE_SWOOPER_MAPS_NAME" }
       : { "@id": "base-standard", "@title": "LOC_MODULE_BASE_STANDARD_NAME" }
   );
-  const criteria = run ? "always-" + id : "always";
+  const criteria = studio ? "always-" + id : "always";
   assert.deepEqual(mod.ActionCriteria.Criteria, { "@id": criteria, AlwaysMet: "" });
   const UpdateText = { Item: [textPath] };
   assert.deepEqual(mod.ActionGroups.ActionGroup, [
@@ -139,7 +150,7 @@ function checkLoader(root: string, configs: readonly StandardMapConfigEnvelope[]
       Actions: {
         UpdateText,
         ImportFiles: { Item: scripts },
-        ...(run ? {} : { UpdateDatabase: { Item: ["data/biome-hazards.xml"] } }),
+        ...(studio ? {} : { UpdateDatabase: { Item: ["data/biome-hazards.xml"] } }),
       },
     },
     {
@@ -155,10 +166,11 @@ function checkLoader(root: string, configs: readonly StandardMapConfigEnvelope[]
   const rows = xml(configPath).Database.Maps.Row;
   const text = xml(textPath).Database.EnglishText.Row as { "@Tag": string; Text: string }[];
   assert.equal(rows.length, configs.length);
-  if (run) assert.equal(text.length, 2);
+  if (studio) assert.equal(text.length, 2);
   for (const [index, config] of configs.entries()) {
-    const tag =
-      "LOC_MAP_" + (run ? "MAP_STUDIO_RUN" : config.id.toUpperCase().replaceAll("-", "_"));
+    const tag = studio
+      ? "LOC_SWOOPER_STUDIO_MAP"
+      : "LOC_MAP_" + config.id.toUpperCase().replaceAll("-", "_");
     const Name = tag + "_NAME";
     const Description = tag + "_DESCRIPTION";
     assert.deepEqual(rows[index], {
@@ -206,8 +218,7 @@ async function qualify(root: string, catalog?: string) {
   const original = checkTree(stable, catalogFiles);
   checkLoader(
     stable,
-    configs.map((entry) => entry.canonicalConfig),
-    false
+    configs.map((entry) => entry.canonicalConfig)
   );
   const earth = configs.find(
     (entry) => entry.canonicalConfig.id === "swooper-earthlike"
@@ -224,11 +235,22 @@ async function qualify(root: string, catalog?: string) {
   }
   assert(catalogProgramSha256);
 
+  // Model the optional companion already present before a Run, in this disposable Mods tree.
+  const starterPlan = buildSwooperStudioMapModFilePlan();
+  const starter = expectedTree(starterPlan);
+  await applyGeneratedFilePlan(starterPlan, { outputRoot: installed });
+  checkTree(installed, starter);
+  checkLoader(installed);
+  const starterCode = readFileSync(join(installed, script), "utf8");
+  assert.equal(sha(Buffer.from(starterCode)), sha(catalogFiles.get("maps/swooper-earthlike.js")!));
+  checkProgram(starterCode, earth, receipt.programSha256);
+  await exerciseInstalledScript(starterCode, earth);
+
   const records = new Map<string, string>();
   async function install(
     requestId: string,
     canonicalConfig: StandardMapConfigEnvelope,
-    refusal?: { previous: Tree; path: typeof script | typeof configPath }
+    refusal?: { previous: Tree; fault: "starter" | "forged-script" | "redirected-row" }
   ) {
     const launchEnvelope = {
       seed: 1234,
@@ -285,17 +307,20 @@ async function qualify(root: string, catalog?: string) {
 
       if (refusal) {
         // A refused attempt consumes this generation too. Restore bytes solely for cleanup.
-        const { previous, path } = refusal;
-        const old = previous.get(script)!.toString("utf8");
-        const content =
-          path === script
-            ? "// Civ7 run manifest: " +
-              correlation.generationManifestDigest +
-              "\n// " +
-              JSON.stringify(correlation) +
-              "\n" +
-              old.slice(old.indexOf("\n") + 1)
-            : files.get(configPath)!.toString("utf8").replace(script, "maps/elsewhere.js");
+        const { previous, fault } = refusal;
+        const path = fault === "redirected-row" ? configPath : script;
+        let content = previous.get(script)!.toString("utf8");
+        if (fault === "forged-script") {
+          content =
+            "// Civ7 run manifest: " +
+            correlation.generationManifestDigest +
+            "\n// " +
+            JSON.stringify(correlation) +
+            "\n" +
+            content.slice(content.indexOf("\n") + 1);
+        } else if (fault === "redirected-row") {
+          content = files.get(configPath)!.toString("utf8").replace(script, "maps/elsewhere.js");
+        }
         const before = checkTree(installed, previous);
         const target = join(stage, path);
         assert.notEqual(content, files.get(path)!.toString("utf8"));
@@ -327,7 +352,7 @@ async function qualify(root: string, catalog?: string) {
         assert.equal(evidence?.sha256, sha(files.get(script)!));
       }
       checkTree(installed, files);
-      checkLoader(installed, [canonicalConfig], true);
+      checkLoader(installed);
       const code = readFileSync(join(installed, script), "utf8");
       const run = { correlation, seed: launchEnvelope.seed, gameSeed: launchEnvelope.gameSeed };
       const runProgramSha256 = checkProgram(code, canonicalConfig, receipt.programSha256, run);
@@ -346,11 +371,24 @@ async function qualify(root: string, catalog?: string) {
     name: 'East "A" & <B> 🌍',
     description: 'Literal \\n, </script>, ` + ${42}, " ); throw Error(); //\nNext line\u2028end',
   });
+  assert.equal(
+    await install("starter-substitution", earth, { previous: starter, fault: "starter" }),
+    null
+  );
   const a = await install("installed-a", draft);
   assert(a);
-  assert.equal(await install("forged-script", draft, { previous: a.files, path: script }), null);
+  assert.deepEqual(
+    a.inventory
+      .filter((file) => file.sha256 !== sha(starter.get(file.path)!))
+      .map((file) => file.path),
+    [script]
+  );
   assert.equal(
-    await install("redirected-row", draft, { previous: a.files, path: configPath }),
+    await install("forged-script", draft, { previous: a.files, fault: "forged-script" }),
+    null
+  );
+  assert.equal(
+    await install("redirected-row", draft, { previous: a.files, fault: "redirected-row" }),
     null
   );
   const b = await install("installed-b", draft);
