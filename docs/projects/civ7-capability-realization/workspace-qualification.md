@@ -1,6 +1,6 @@
 # Civ 7 workspace qualification
 
-Start with [offline map authoring on main](#offline-map-authoring-on-main)
+Start with [integrated local authoring](#integrated-local-authoring)
 and the [delivery order](migration-resumption.md#integration-order).
 For policy results, distinguish [one matcher, an owner and the whole check](#mapgen-source-checks).
 Use the [design](habitat-migration-design.md) for ownership. The older
@@ -35,6 +35,29 @@ and through Bun. A version file does not change a running process.
 | `cb93c27fa` | Habitat CLI and SDK 0.36.0. Nested path verification passed; the product launcher is unchanged. |
 
 ## Verification
+
+### Integrated local authoring
+
+[PR 2450](https://github.com/mateicanavra/civ7-modding-tools/pull/2450)
+merged at `6d059c810` with the tested tree `4b81223c0`. The matched
+Habitat 0.43.8 CLI and SDK passed 390 local CI tasks and 383 check tasks.
+All 47 owners evaluated the expected 160 policy applications. The only
+new graph dependencies connected the Local API to Play. These are local
+results, not a hosted deployment or a release.
+
+| Question | Reproduce without a running game | What passed |
+| --- | --- | --- |
+| Can I use the editor without granting game access? | `nx run mapgen-studio:verify:browser` | The built editor and Storybook ran offline. The [local launcher](../../../apps/mapgen-studio/README.md#local-draft-session) also started without making a Tuner call or a write. |
+| Does the original request survive a lost reply? | `nx run mapgen-studio:test:shared` | Studio and the CLI recovered one Save without overwriting later edits. See [interrupted Save As](#interrupted-save-as-in-two-tabs). |
+| Can I try a revision and read the game's settings? | `nx run mapgen-studio:test:run` | Two explicit Starts, no replay on an unknown reply, recovery from the ordinary daemon, and no copying a partial or stale pair. The game globals are fixtures. |
+| Does stopping a caller prevent a write? | `nx run civ7-daemon:test:controller` | Shutdown during held discovery produced zero commands. Disconnecting HTTP did not cancel an admitted action. The [autoplay test](#managed-play-callers) stopped the writer after activation and observed one activation, not a second dispatch. |
+
+The [installation checks](#catalog-and-temporary-map-installation)
+distinguish a saved catalog from the optional draft. All 15 files in the
+[three-mod installation](../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
+matched the checked build. For observed game behavior, including why
+Restart and a fresh Studio Start differ, see the
+[live comparison](native-execution.md#the-local-authoring-loop).
 
 ### Shipping boundaries and the paired upgrade
 

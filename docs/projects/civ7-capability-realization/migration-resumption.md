@@ -1,4 +1,4 @@
-# Civ 7 migration: restart goals
+# Civ 7 migration: scope and verification
 
 **Start from the checked-out main revision.** Studio can edit and preview
 a map offline. For a project map, use the authenticated daemon to Open,
@@ -10,7 +10,7 @@ separately to compare the saved catalog with disk.
 Keep production Launch, Run in Game and setup sync unavailable. Do not start the
 game, change a player's profile, publish a release or alter hosted checks.
 The [catalog read](workspace-qualification.md#river-trial-in-the-installed-game)
-and [two private Starts](native-execution.md#two-drafts-in-one-civ-process)
+and [local authoring loop](native-execution.md#the-local-authoring-loop)
 establish different facts. Neither identifies the world currently on screen.
 
 ## Integration order
@@ -26,11 +26,10 @@ does not edit the draft.
 [Restart can change the game seed](habitat-architecture.md#live-game-demand)
 even when the script keeps its embedded map seed.
 
-**Integrated qualification.** On one matching build, the [owners](../../process/STEWARDS.md)
-check two different programs, the unchanged catalog, refusal paths and
-recovery after a lost reply. In a separately authorized live session,
-compare both reads with the pause menu, observe return to setup and
-refuse a stale target. Keep three claims separate: what Studio sent,
+**Integrated qualification.** The [checked build](workspace-qualification.md#integrated-local-authoring)
+and [live comparison](native-execution.md#the-local-authoring-loop) cover
+two different drafts, the unchanged catalog, target refusal and recovery
+after a lost reply. Preserve the distinction between what Studio sent,
 what Civ generated and what is currently on screen. Only the last needs
 [current-world attribution](native-execution.md#which-launch-produced-this-map).
 
@@ -83,9 +82,10 @@ The [desktop check](../../../apps/mapgen-studio/README.md#verify-the-browser-exp
 uses the built editor and daemon with simulated game bindings. Verify two
 distinct installed programs, then replace the daemon with an ordinary one.
 Both original requests must remain readable without offering another Start.
-The [earlier live trial](native-execution.md#two-drafts-in-one-civ-process)
-reused one registration in a running Civ process. It predates the paired
-launcher. Neither check [identifies the current world](native-execution.md#which-launch-produced-this-map).
+The [live check of the launcher](native-execution.md#the-local-authoring-loop)
+reused one registration, including across native Restart. Compare the
+settings in the pause menu with the explicit read, not with the embedded
+generation seed. Neither check [identifies the current world](native-execution.md#which-launch-produced-this-map).
 
 ### Earlier comparisons
 
@@ -234,7 +234,7 @@ integrated results. Use Linear for changing status.
 | Verified with two editors | At `873716dd0`, a [stale Save](workspace-qualification.md#two-editors-one-map) left 29 intact. The author saved 30 separately. | This protects the starting document. It does not attribute an installed map to a game. |
 | Verified in isolation | At `6d3bd1138`, Studio [checked the full catalog](#6w-check-a-saved-installation) for a saved project copy without writing. | Check again after a replacement. The observation applies only to the displayed time. |
 | Verified in isolation | [Attempt Start once](#6b-bind-the-launch-to-the-first-load) through the compiled Controller and report its reply. The next explicit game can use the latest revision. | Game bindings are simulated. A matching seed, boot or CLI receipt alone cannot verify completion. |
-| Verified in Civ VII | [Two private Studio Starts](native-execution.md#two-drafts-in-one-civ-process) reached turn one with different drafts and seeds in one Civ process. | Both Host replies remained unknown. Generation and an observed turn do not identify the current world. |
+| Verified in Civ VII | [Local Studio, Restart and a revision](native-execution.md#the-local-authoring-loop) reached turn one three times. Both callers agreed with the pause menu. | Restart retained the draft's map seed. Both Host replies remained unknown. Neither generation nor an observed turn identifies the current world. |
 | Unresolved | Native Explore, ordinary turn completion and the selection of player-only commands. | Defer those decisions. No UI fallback, forced turn or unobserved retry. |
 
 ### Stack ownership
@@ -608,22 +608,19 @@ is a historical comparison. The [landed tree](workspace-qualification.md#offline
 includes the starting-copy guard and interrupted Save As recovery.
 Operations requires the starting copy, and Studio supplies it.
 
-1. **Accepted scope.** Replace the legacy hosts for offline preview, Open,
-   guarded Save and Save As, installation and CLI inspection. Do not enable
-   Run or setup sync. The [CLI comparison](habitat-migration-design.md#cli-comparison)
-   accounts for 96 legacy commands: 47 selected, 48 unavailable, one
-   retired (`game:exec`). The operation read does not restore the missing
-   commands. In particular, camera audits, native starts and restart
-   automation are not part of this delivery. Prove each retained outcome
-   with its actual caller.
+1. **Scope at that revision.** The replacement delivered offline preview,
+   Open, guarded Save and Save As, installation and CLI inspection. It did
+   not enable Run or setup sync. The [local session](#local-studio-session)
+   and [current CLI inventory](habitat-migration-design.md#cli-comparison)
+   supersede that initial selection. Camera capture and automatic Restart
+   are not part of this workflow.
 2. **Delivery.** Keep the external policy approval and pinned resources.
    Use normal Graphite checks on the selected scope, then verify main
    and restack any remaining work. [Hosting](workspace-qualification.md#hosted-checkout-and-preview)
    is separate. Do not enable workflows or publish an artifact.
 
-Keep the verified offline preview available. A new game trial needs
-a [discriminating observation](native-execution.md#which-launch-produced-this-map)
-and separate approval. Do not repeat a same-seed start for more logs.
+Keep the verified offline preview available. Coordinate any further game
+trial with the current operator. Do not repeat a same-seed start for more logs.
 
 ### 6j. Select the CI inputs
 

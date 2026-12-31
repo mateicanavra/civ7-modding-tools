@@ -9,9 +9,9 @@ setup fact, runtime row, placement constraint, or gameplay-intent judgment.
 - Generated policy packages own their public derived static contracts.
 - The Swooper definition owns product-specific use of those facts in domains,
   recipe, configuration, diagnostics, metrics, and visualization semantics.
-- The portable adapter package owns only its contract/static vocabulary/mock.
-- The realization app owns engine globals, loader entrypoints, and live map
-  execution.
+- `packages/civ7-adapter` owns the portable contract and headless simulation.
+- `packages/swooper-map-realization` binds Standard to game globals and
+  renders file plans. The release app stages the shipped catalog.
 - The Tuner provider owns raw runtime acquisition, transport, and epoch facts.
 - The in-engine controller owns typed native Civ7 app/game/map/UI facts and
   exposes realm/boot identity through its public client.
@@ -30,14 +30,10 @@ source revision. Useful source families include terrain/biome/feature/resource
 tables, setup and map-size definitions, leader start biases, discovery and
 narrative rules, and official map scripts.
 
-Use native CLI help and generator Nx project discovery to refresh or
-explore the corpus. Discover their syntax instead of copying a remembered
-command:
-
-```bash
-bun apps/cli/bin/run.js data --help
-bunx nx show project civ7-map-policy-tools --json
-```
+Use [resource setup and provenance](../../../../docs/process/resources-submodule.md)
+and inspect `bunx --no-install nx show project civ7-map-policy-tools --json` for policy generation.
+The [data topic](../../../../plugins/cli/topics/data/AGENTS.md) explores the
+corpus. Refreshing it from an installed game is a separate operation.
 
 Record the corpus revision with every claim. Corpus evidence does not prove the
 installed game has the same patch/DLC state.
@@ -55,35 +51,26 @@ thresholds or placement outcomes.
 Before authoring a new table inside the Swooper definition, search the policy
 package and official-source generator. Duplicate tables drift.
 
-### 3. Live Game Information
+### 3. Runtime Information
 
-Use a bounded table-inspection diagnostic only when the exact installed runtime
-must be checked. Discover the leaf from native game help:
-
-```bash
-bun apps/cli/bin/run.js game --help
-```
-
-Ask the selected leaf for `--help`. This is a qualified raw diagnostic over
-the app-bound Tuner resource. It is not a controller promise and must
-not be imported into ordinary play or MapGen domain logic. Record provider
-epoch, scripting state, game build/context, table, query bounds, and result.
+Check the [game topic](../../../../plugins/cli/topics/game/AGENTS.md)
+and [built CLI help](../SKILL.md#command-currency) for a supported observation.
+If an exact runtime table row is unavailable, name the missing evidence.
+Do not substitute a corpus row or issue raw Tuner expressions.
 
 ### 4. Installed-State Forensics
 
-Select an installed-state diagnostic from native game/data help for bounded
-inspection of SQLite, save, or log evidence when corpus and runtime disagree.
-Ask the selected leaf for help before use. Filesystem roots and reads belong to
-the qualified app adapter/projection, not to the Swooper definition or a
-semantic service.
+When authorized, [local data inspection](../../../../plugins/cli/topics/game/src/commands/game/local-data/inspect.ts)
+can inventory SQLite databases, saves and logs. Keep disk observations
+separate from current game state.
 
 ### 5. Controller Observation
 
-Use the public controller client when the needed fact is a typed Civ7 readiness,
-setup, current-game, map, or UI observation rather than an arbitrary table row.
-Map live readback belongs to the `map` module and must be correlated to the
-controller realm/boot identity, host-access epoch, and run identity. Actor
-recommendations belong to Play, not the controller.
+The [Controller game module](../../../../services/civ7-controller/src/service/modules/game/AGENTS.md)
+checks the original document boot. The [map grid command](../../../../plugins/cli/topics/game/src/commands/game/map/grid.ts)
+reads through Play for the identified actor. Terrain and biome keys cover
+visible plots only. Preserve the observation’s scope and correlate it to
+the intended generation before comparing it with the recipe.
 
 ## Evidence Order
 
@@ -151,9 +138,9 @@ bounded live proof.
 | --- | --- |
 | Static terrain/resource/start legality | `packages/civ7-map-policy` and its official-source generator |
 | Field not captured by policy | identified official-resource corpus |
-| Exact installed table row | qualified table-inspection diagnostic selected from native help |
+| Exact installed table row | supported observation if available, otherwise unresolved |
 | Installed SQLite/save/log fact | installed-state diagnostic projection and app adapter |
 | Current setup/game/map/UI native fact | public controller client |
 | What action is best or lawful for the actor | public play client |
 | Swooper habitat, fairness, or threshold | Swooper definition domain/metric study |
-| Did Civ7 accept the generated surface | realization/MapGen-runs proof plus correlated controller readback |
+| Did Civ7 accept the generated surface | correlated installation, generation and native surface evidence |

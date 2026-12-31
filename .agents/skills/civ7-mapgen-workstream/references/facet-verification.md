@@ -12,7 +12,7 @@ Do not choose an edit owner from a screenshot.
 2. Inspect or compare the raw layer values and metadata.
 3. Compare the browser projection against those values.
 4. If the claim involves Civ7, compare the admitted deterministic surface with
-   one correlated controller map observation.
+   a correlated native observation covering the claimed fields and area.
 
 | Evidence | Likely owner |
 | --- | --- |
@@ -21,18 +21,13 @@ Do not choose an edit owner from a screenshot.
 | Deterministic values are right; generated bundle differs | Swooper realization build/compiler |
 | Installed tree differs from generated tree | qualified install adapter |
 | Civ7 readback differs from admitted deterministic product | projection/realization or controller map observation; preserve exact controller and access correlation |
-| Run state/receipts are right but API/browser outcome is wrong | Studio API/web projection |
+| Run state/receipts are right but API/browser outcome is wrong | Local API or Studio web projection |
 
-Discover the current MapGen CLI projection before choosing a diagnostic or
-metric operation:
-
-```bash
-bun apps/cli/bin/run.js mapgen --help
-```
-
-Select the owning family and leaf from native help, then ask that leaf for
-`--help`. Do not keep a command inventory or copy remembered flags in durable
-guidance.
+Use [CLI discovery](../SKILL.md#command-currency) for diagnostics and metrics.
+Compare raw data for the same layer, step, coordinates and revision before
+changing a renderer. Check both seeds, the ordered players and setup options.
+An unavailable option can carry different reasons in the browser and game,
+which can change the plan fingerprint even when the displayed seeds agree.
 
 ## Behavioral Expectation Gate
 
@@ -78,62 +73,42 @@ a projection claim. It does not promote the browser to MapGen truth owner.
 
 ### 5. Realization Artifact
 
-Build through the `swooper-physics-mod` Nx project. Inspect the generated mod
-tree and runtime compatibility proof. Generated output is not installation.
+Test [map realization](../../../../packages/swooper-map-realization/README.md)
+for the shared program and file plans. For release output, inspect the
+[staged catalog](../../../../apps/swooper-physics-map-mod/AGENTS.md). For
+Studio output, compare the plan for the selected catalog or draft with
+the [daemon’s file checks](../../../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts).
+File checks cannot establish native terrain behavior.
 
 ### 6. Installation And Loader
 
-Run the qualified deploy target/adapter, record its receipt, then collect a
-separate Civ7 loader signal. An exact tree replacement does not prove the game
-selected or executed it.
+Use the matching host’s receipt to check which files were installed. A
+matching script, a shell selection and an accepted Start each establish
+different facts. None establishes the identity of the loaded world.
 
 ### 7. Live Behavior And Parity
 
-Use the uncached live targets selected by `swooper-physics-mod`, current
-MapGen-runs operation evidence, fresh logs, and one coherent foundational
-controller map observation. Record exact build/config/seeds/map size/game setup,
-operation id, controller realm/boot identity, host-access epoch, timestamps, and
-unresolved links.
+Read the [evidence checklist](../assets/live-verification-runbook.md).
+The release app’s [script and saved-log verifier](../../../../apps/swooper-physics-map-mod/test/live/studio-run-in-game.live.test.ts)
+and [archived replay](../../../../apps/swooper-physics-map-mod/test/live/final-surface-parity.live.test.ts)
+do not start the game. A replay without a qualified full grid leaves
+surface parity unresolved. Report exactly what ran and what is missing.
 
-Only a fully correlated comparison can claim parity. A successful live map
-generation with an unresolved identity link remains a bounded live observation,
-not complete parity.
+## Save And Run Evidence
 
-## Live Target Discovery
+Trace [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md)
+and the [daemon adapters](../../../../apps/civ7-daemon/src/runtime/adapters)
+for the selected request.
 
-The realization project owns its live target identities. Discover them at
-execution time:
+- For Save, compare the named source revision, selected catalog and
+  installation receipt. Save has no launch step.
+- For Run, distinguish the admitted draft, generation manifest, temporary
+  installation, setup, Start reply and subsequent native observation.
+  Keep the original request and origin when checking uncertain outcomes.
+  A missing reply does not justify another Start.
 
-```bash
-bunx nx show project swooper-physics-mod --json
-```
-
-Select the required target from that result, then derive its implementation and
-flags from the owning entrypoint and `--help`. Use
-`assets/live-verification-runbook.md` for ordering and proof capture.
-
-## MapGen-runs Evidence
-
-For Save & Deploy or Run in Game, inspect the operation as a transaction:
-
-```text
-intent admitted
-  -> authored config prepared/written
-  -> materialization receipt
-  -> installation receipt
-  -> setup/controller facts
-  -> fresh run/log evidence
-  -> reconciliation
-  -> terminal semantic outcome
-```
-
-MapGen-runs owns order, phases, cancellation, retention, correlation,
-reconciliation, and final outcome. Qualified app adapters own their physical
-effects and opaque receipts. A projection owns caller translation only.
-
-On failure, record the last service-owned phase and the exact lower-owner
-receipt/failure. Do not collapse every failure into deployment or infer rollback
-from absence of output.
+Record the last confirmed phase and exact failure. Missing output alone
+cannot establish rollback.
 
 ## Live Observation Discipline
 
@@ -141,8 +116,8 @@ from absence of output.
 - Record controller realm/boot identity and the independently owned host-access
   epoch used to reach it.
 - Keep map/game/process/operation identities distinct.
-- Use closed controller map operations; do not add caller-local raw scripts for
-  product proof.
+- Use supported Controller game observations or Play’s visible-map reads.
+  Keep hidden plots unknown. Never add a caller-local raw script for proof.
 - Preserve stale, partial, unavailable, refused, uncertain, and unresolved
   states.
 - Do not repeat a mutation when dispatch may already have occurred.
@@ -158,7 +133,7 @@ from absence of output.
 | Diagnostic/metric presentation change | package/CLI projection tests against fixed evidence |
 | Browser display change | raw-value agreement plus browser view/interaction proof |
 | Realization/compiler change | artifact/runtime compatibility, install receipt, loader/live proof |
-| MapGen-runs change | service semantics, app-adapter execution proof, projection proof, and live reconciliation when claimed |
+| Civ 7 Operations change | service semantics, app-adapter execution proof, projection proof, and live reconciliation when claimed |
 | Controller map observation change | controller contract/semantics/execution plus realm/boot and access-epoch-correlated live evidence |
 
 ## Failure Patterns
@@ -169,6 +144,6 @@ from absence of output.
 - A log line is generalized beyond its bounded run.
 - Seeds/dimensions are used as a substitute for missing game/process identity.
 - A projection recomputes a parity or failure classification already owned by
-  the definition, controller, or MapGen-runs.
+  the definition, controller, or Civ 7 Operations.
 - A superseded verification script is revived instead of using current CLI/Nx
   discovery.

@@ -4,7 +4,7 @@
 
 - Actor and outcome:
 - Current owner and callers:
-- Destination kind: Controller / Play / MapGen-runs / API / app / workflow candidate
+- Destination kind: Controller / Play / Civ 7 Operations / Local API / app / workflow candidate
 - Destination service and selected module:
 - Fact, transition, and correction-law owner:
 - Preserved behavior:
@@ -23,8 +23,8 @@
 
 ## Service Boundary
 
-- Public contract/client face:
-- Private router/implementation:
+- Public client and selected methods:
+- Private contract, router, schemas and procedure DTOs:
 - Ready typed dependencies:
 - Public lower-service clients:
 - Qualified construction root:
@@ -48,7 +48,7 @@
 - Caller policy and translation:
 - Public client face:
 - Public registration face:
-- Private API implementation:
+- Caller routes excluded from the projection:
 - App-owned mounting and request context:
 
 ## Vendor Source Gate
@@ -65,8 +65,8 @@
 - Intent, dispatch, observation, acceptance, and outcome remain distinct:
 - Play-owned stable no-repeat identity for uncertain gameplay mutation (N/A for a controller native atom):
 - Host binding carries envelopes only; no mature operation body:
-- Raw JavaScript and window evidence remain explicit app diagnostics:
-- Fresh evidence required before retry:
+- No arbitrary execution fallback or inference from window evidence:
+- Original target and evidence needed to reconcile uncertainty:
 - Relationship evidence for any non-neutral label:
 - Raw resource facts remain owner-qualified:
 

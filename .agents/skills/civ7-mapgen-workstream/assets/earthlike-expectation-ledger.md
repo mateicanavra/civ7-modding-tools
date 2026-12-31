@@ -8,7 +8,7 @@ Fill the declaration sections before implementation. Amendments are append-only.
 - **Workstream/request:** `<one sentence>`
 - **Actor outcome:** `<what the map author or player should experience>`
 - **Definition owner:** `packages/swooper-physics/<exact area>`
-- **Other owners touched:** `<none | mapgen-core | realization app | MapGen-runs | controller | projection | app adapter>`
+- **Other owners touched:** `<none | mapgen-core | map realization | release app | Civ 7 Operations | controller | projection | app adapter>`
 - **Recipe/config identity:** `<recipe, config id/digest>`
 - **Cohort:** `<map sizes, regime families, stable seeds>`
 - **Baseline evidence ids:** `<metric report/run ids>`
@@ -102,12 +102,12 @@ calibration amendment.
 
 ## 7. Measurement Discovery
 
-Discover current commands and targets at execution time:
+Use the built CLI and inspect the owning projects as described in [Command currency](../SKILL.md#command-currency).
 
 ```bash
 bun apps/cli/bin/run.js mapgen --help
-bunx nx show project swooper-physics --json
-bunx nx show project swooper-physics-mod --json
+bunx --no-install nx show project swooper-physics --json
+bunx --no-install nx show project swooper-physics-mod --json
 ```
 
 Select each command family and leaf from native help. Record the exact leaf
@@ -132,11 +132,11 @@ Fill only when the claim crosses into Civ7.
 
 - **Realization build/artifact identity:** `<...>`
 - **Installation receipt:** `<...>`
-- **MapGen-runs operation/request id:** `<...>`
+- **Civ 7 Operations request id:** `<...>`
 - **Tuner resource epoch:** `<...>`
 - **Game/setup/map identity:** `<...>`
 - **Fresh log evidence:** `<...>`
-- **Controller map readback:** `<...>`
+- **Native observation and visibility limits:** `<...>`
 - **Parity status and unresolved links:** `<...>`
 - **Supported proof class:** `<generated | installed | loader | live-behavior>`
 - **What remains unproved:** `<...>`

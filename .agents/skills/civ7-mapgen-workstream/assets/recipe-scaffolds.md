@@ -18,14 +18,13 @@ for the truth-vs-projection stage split and the vocabulary.
 | `@civ7/mapgen-core/authoring/contracts` | `defineOp`, `defineStrategy`, `defineStep`, `defineArtifact`, `defineArtifactCatalog`, `defineDomain`, `defineDomainSubdomain` — contracts, strategy definitions, artifact admission, and aggregate assembly | op and domain-module `contract.ts`, domain `contract.ts`, strategy and recipe-step `config.ts`, `*.artifact.ts`, artifact catalogs |
 | `@civ7/mapgen-core/authoring` | `createOp`, `createStrategy`, `createStep`, `createStage`, `createRecipe`, `createDomainSubdomainRouter`, `createDomainRouter`, `collectOperations` — attach executable implementations and compose canonical operation routers | operation implementation `index.ts`, module and domain `router.ts`, recipe-step `step.ts`, strategy, stage, and recipe files |
 
-`@mapgen/domain/<domain>` is the contract-only domain root. Recipe wiring imports
-the executable domain from `@mapgen/domain/<domain>/router`. Artifacts and model
-atoms are direct owner surfaces: import an artifact catalog from the exact
-`@mapgen/domain/<domain>/modules/<module>/artifacts/index.js` path and a model
-atom from its exact module `model/atoms/<atom>.schema.js` path. Do not add a root
-`/ops` runtime, aggregate artifact re-export, or alternate compatibility surface.
-ESM relative and exact-owner imports use the `.js` extension even though source
-files are `.ts`.
+Use relative ESM imports inside Swooper Physics. A step imports the domain’s
+contract-only `index.js` and the producing module’s `artifacts/index.js`.
+Recipe composition imports the executable `router.js`. See the
+[mesh step](../../../../packages/swooper-physics/src/recipes/standard/stages/foundation/mantle/steps/mesh/config.ts)
+and [Standard recipe](../../../../packages/swooper-physics/src/recipes/standard/recipe.ts).
+Adjust the relative depth to the stage. Keep the `.js` extension for TypeScript
+sources. Do not add a root ops runtime or aggregate artifact re-export.
 
 ---
 
@@ -170,16 +169,10 @@ domain router collected into the recipe's `operations` registry (section 4).
 
 ## (2) New strategy on an existing op
 
-The op contract already composes at least one semantic leaf definition. A strategy is a
-behavioral variant selected at config/compile time — see the multi-strategy op ids
-`hydrology/compute-precipitation` (`vector` default, `baseline`) and
-`ecology/pedology/classify` for live examples.
-
-Every strategy must satisfy the operation's exact shared input/output transition. If the
-candidate needs materially different inputs, produces a different output vintage, or represents
-a later semantic transition, define another operation instead. For example,
-`hydrology/refine-precipitation` consumes admitted baseline rainfall plus river evidence; it is
-not another `compute-precipitation` strategy.
+A strategy implements the operation’s shared input and output contract.
+For a current example, follow the three strategies in
+[Ecology’s pedology classifier](../../../../packages/swooper-physics/src/domain/ecology/modules/pedology/ops/pedology-classify/contract.ts).
+A different input, output vintage or transition calls for a separate operation.
 
 **Step A — define the leaf** in `strategies/my-variant/config.ts`.
 ```ts
@@ -277,10 +270,10 @@ use family nesting when the stage belongs to a larger semantic family. Step id i
 **`config.ts`** — `defineStep`. Import the domain contract from its root and
 artifacts from the exact producing module catalog.
 ```ts
-// steps/<step-name>/config.ts
-import someDomain from "@mapgen/domain/<domain>";
-import { artifacts as myModuleArtifacts } from "@mapgen/domain/<domain>/modules/<module>/artifacts/index.js";
-import { artifacts as otherModuleArtifacts } from "@mapgen/domain/<other-domain>/modules/<other-module>/artifacts/index.js";
+// src/recipes/standard/stages/<family>/<stage>/steps/<step-name>/config.ts
+import someDomain from "../../../../../../../domain/<domain>/index.js";
+import { artifacts as myModuleArtifacts } from "../../../../../../../domain/<domain>/modules/<module>/artifacts/index.js";
+import { artifacts as otherModuleArtifacts } from "../../../../../../../domain/<other-domain>/modules/<other-module>/artifacts/index.js";
 import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 
 /** Contract and compiled configuration boundary for the example recipe step. */
@@ -356,9 +349,9 @@ A stage is `createStage({ id, steps, knobsSchema?, public?, compile? })`. Start 
 surface into internal step configuration; `public` without `compile` is refused.
 
 ```ts
-// src/recipes/standard/stages/<semantic-stage-path>/index.ts
+// src/recipes/standard/stages/<family>/<stage>/index.ts
 import { createStage } from "@civ7/mapgen-core/authoring";
-import { orderStandardStageSteps } from "../../contract-manifest.js";
+import { orderStandardStageSteps } from "../../../contract-manifest.js";
 import { MyStep } from "./steps/<step-name>/step.js";
 
 export default createStage({
@@ -384,7 +377,7 @@ import myStage from "./stages/my-family/my-stage/index.js";
 const stages = orderStandardStages({ /* ...existing..., */ "my-stage-id": myStage } as const);
 
 // 3. recipe.ts — if the stage introduces a NEW domain, add its executable router to collectOperations:
-import myDomain from "@mapgen/domain/<my-domain>/router";
+import myDomain from "../../domain/<my-domain>/router.js";
 import { collectOperations, createRecipe } from "@civ7/mapgen-core/authoring";
 
 const operations = collectOperations(foundationDomain, morphologyDomain, myDomain);
@@ -480,7 +473,7 @@ export const artifacts = defineArtifactCatalog({ surfaceMask });
 **Wire the same catalog authority through a step (write-once publish, read by
 consumers):**
 ```ts
-import { artifacts as myModuleArtifacts } from "@mapgen/domain/<domain>/modules/<module>/artifacts/index.js";
+import { artifacts as myModuleArtifacts } from "../../../../../../../domain/<domain>/modules/<module>/artifacts/index.js";
 
 // producing step contract: provides: [myModuleArtifacts.surfaceMask]
 deps.artifacts.surfaceMask.publish({ width, height, landMask });

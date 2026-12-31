@@ -11,41 +11,34 @@ Swooper definition + pure MapGen packages
   -> deterministic recipe execution
   -> causal artifacts, diagnostics, metrics, trace, and visualization evidence
 
-Swooper definition
-  -> Swooper realization app Nx targets
-  -> generated deployable mod artifact
-  -> qualified installation effect and receipt
-  -> Civ7 loader/live evidence
+Standard + map realization
+  -> release app stages a catalog or first-use companion
+  -> installation receipt
+  -> separate loader and gameplay evidence
 
-Studio caller
-  -> Studio web/API projections
-  -> MapGen-runs public client
-  -> app-bound config/run/log/realization/controller capabilities
-  -> operation state, correlation, reconciliation, and semantic outcome
+Studio editor -> browser worker -> Standard with the headless adapter
+Studio shared action -> authenticated Local API -> Civ 7 Operations
+  -> daemon adapters for source, storage, rendering, installation or Start
+  -> operation receipt and status in the caller
 ```
-
-No part of this chain authorizes one owner to absorb another.
 
 ## Durable Owner Map
 
 | Concern | Owner |
 | --- | --- |
-| Swooper domains, recipe, product config, diagnostics, metrics, trace, and visualization semantics | `packages/swooper-physics` |
-| Generic authoring/execution language and deterministic runtime mechanics | `packages/mapgen-core` |
-| Neutral diagnostic, metric, and visualization mechanics | matching `packages/mapgen-*` package |
-| Static Civ7 map legality/policy derived from official sources | `packages/civ7-map-policy` |
-| Portable engine-adapter contract/static vocabulary/mock | `packages/civ7-adapter` |
-| Engine globals, map loader, generated map script, deployable outcome | `apps/swooper-physics-map-mod` |
-| Save & Deploy / Run in Game operation authority | `services/mapgen-runs` |
-| Studio physical materialization/install effects | `apps/mapgen-studio/src/runtime/adapters/swooper-map-realization.ts` |
-| Typed live Civ7 app/game/map/UI facts | `services/civ7-controller`, executed inside the controller mod |
-| CLI/API/web caller presentation | matching projection plugin |
-| Provider selection, client binding, host mount, process lifetime | matching app |
-
-The Swooper realization app and Studio's realization adapter have different
-outcomes. The app owns the deployable product produced by its Nx targets. The
-Studio adapter owns one ephemeral Studio operation's physical effects and
-receipts. Studio does not import the realization app or call its targets.
+| Domains, recipe, authored configuration, diagnostic and visualization meaning | [Swooper Physics](../../../../packages/swooper-physics/AGENTS.md) |
+| Generic authoring and deterministic execution | [MapGen Core](../../../../packages/mapgen-core/AGENTS.md) |
+| Diagnostic, metric and visualization mechanics | `packages/mapgen-diagnostics`, `packages/mapgen-metrics`, `packages/mapgen-viz` |
+| Static legality and generation from the official corpus | `packages/civ7-map-policy` and `packages/civ7-map-policy-tools` |
+| Adapter contracts and offline simulation | `packages/civ7-adapter` |
+| Game bindings, shared map program and file plans | [Map realization](../../../../packages/swooper-map-realization/README.md) |
+| Release catalog and optional companion staging | [Release app](../../../../apps/swooper-physics-map-mod/AGENTS.md) |
+| Map editing and preview | `plugins/web/app/mapgen-studio` mounted by `apps/mapgen-studio` |
+| MapGen CLI | [MapGen topic](../../../../plugins/cli/topics/mapgen/AGENTS.md) mounted by `apps/cli` |
+| Local API and host composition | `plugins/server/internal/civ7-local` and `apps/civ7-daemon` |
+| Save and Run admission, ordering, receipts and recovery | [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md) |
+| Run manifest, correlation and workspace layout | `packages/studio-run-workspace` |
+| Native game observations and player-facing reads | `services/civ7-controller` and `services/civ7-play` |
 
 ## Definition Source Grammar
 
@@ -77,7 +70,7 @@ src/recipes/standard/
     index.ts
     steps/<step>/{config,step}.ts
 
-authoring/{config,index,targets}.ts
+src/authoring/{config,index,targets}.ts
 src/maps/{catalog,configs}/
 test/{domains,recipes}/
 ```
@@ -170,15 +163,18 @@ compiler that translates a genuinely different public surface. Before tuning:
 
 ## Run And Realization Boundaries
 
-MapGen-runs consumes exact app-bound dependencies for authored config,
-run-files, fresh logs, realization, the public controller client, and clock. It owns
-accepted intent, phase transitions, operation records, correlation,
-cancellation, reconciliation, and final semantic outcomes.
+Trace the selected action through [daemon adapters](../../../../apps/civ7-daemon/src/runtime/adapters)
+and the matching [operation](../../../../services/civ7-operations/src/service/modules).
+The service’s public entry is `@civ7/operations/client`.
 
-The Studio app constructs adapters directly from public definition/package
-surfaces. The realization adapter owns physical materialization and installation
-receipts. The run service neither imports app source nor performs filesystem or
-provider acquisition.
+- Save writes the named configuration and installs the catalog with that
+  specific revision. Interactive Save does not run the release build.
+- Run admits a draft manifest and uses the separate temporary companion.
+  A request to try a draft is independent of a named Save. Check availability
+  and the original request status in the [Studio guide](../../../../apps/mapgen-studio/README.md).
+- The named catalog and untouched starter use Civ’s map seed. A Run script
+  embeds its requested map seed. Both read the current game seed. Compare
+  the effective pair and complete setup when investigating Restart.
 
 ## Verification Routing
 
@@ -187,11 +183,11 @@ provider acquisition.
 - Product expectation -> named metric study over a stable cohort.
 - Diagnostic comparison -> the diagnostic leaf selected from native MapGen CLI
   help.
-- Generated realization -> `swooper-physics-mod` artifact tests.
-- Installation -> realization adapter/deploy receipt.
-- Loader/live behavior -> uncached live target plus bounded logs/readback.
-- Save & Deploy / Run in Game -> MapGen-runs semantics, adapter receipts, and
-  caller projection proof.
+- Generated realization -> shared renderer tests and release artifact checks.
+- Installation -> selected producer’s receipt and installed bytes.
+- Save or Run -> Civ 7 Operations tests, daemon adapters and Studio acceptance.
+- Loader or native surface -> [verification limits](facet-verification.md)
+  and independently correlated evidence within the authorized scope.
 - Browser display -> web projection/UI tests after raw values are proven.
 
 Discover current targets with Nx and CLI help rather than recording remembered

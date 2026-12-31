@@ -141,6 +141,52 @@ during readback. If an accepted dispatch loses its response, report an
 uncertain outcome and do not resend it. A newer log line alone cannot
 resolve that uncertainty.
 
+### The local authoring loop
+
+In [CIV-129](https://linear.app/mateic/issue/CIV-129), the
+[ordinary local launcher](../../../apps/mapgen-studio/README.md#local-draft-session)
+served the editor and daemon from the tree merged at `6d059c810`.
+One desktop tab and one Civ VII 1.5.1 process ran Standard with six
+players. The author previewed A, started it once from the main menu,
+chose **Restart** in Civ, edited and previewed B, returned to the main
+menu and started B once. All three games reached turn one.
+
+| Action | Plates | Map seed in Civ settings | Map seed in generation | Game seed in both |
+| --- | ---: | ---: | ---: | ---: |
+| Start A | 8 | 417301 | 417301 | 613021 |
+| Native Restart | 8 | 1757683717 | 417301 | 1757683679 |
+| Start B | 9 | 417302 | 417302 | 613022 |
+
+**What the author can recover.** The pause menu, Studio and the CLI
+agreed on both **settings** at each turn. Studio confirmed each Copy
+and withheld the old pair during transitions. The same public Controller
+reader rejected the wrong realm and the previous game and shell boots,
+then answered valid requests on the same connection.
+
+**What generated.** The installed scripts matched the two submitted
+manifests. Each fresh log window contained one complete generation and
+completion pair. At the recorded setup, only the corresponding recipe
+reproduced the plan. Restart reused A's script and changed only the game
+seed in the recorded setup. Substituting the displayed map seed changed
+the plan. This comparison distinguishes the draft edit from changes to
+game options. It does not establish final grid equality.
+
+**Independent count.** In each of the three windows Civ recorded one
+`Network Session Hosted` in `net_connection_debug.log` and one complete
+`Stage_NewGame` in `AppStateLoadGame.log`. Count the hosted event, not
+the two setup lines describing the server and transport. The middle
+load came from native Restart, not a third Studio action. There was no
+additional load on reconnect or status check. These observations count
+effects, not outgoing commands.
+
+**What stayed unknown.** Operations recorded setup writes for two
+requests. Both Host replies were unreadable. Checking each original
+attempt did not dispatch again. The [daemon traces](habitat-architecture.md#what-a-hyperdx-trace-can-tell-us)
+showed two Starts, two status checks and three manual seed reads. They
+contained internal spans only, not a browser-to-server trace edge.
+Neither the traces nor the independent generation comparison turn an
+uncertain receipt into proof of the world on screen.
+
 ### Two drafts in one Civ process
 
 In CIV-119 at `574410f9a` on Civ VII 1.5.1 (1334128, Metal), the shell

@@ -1,118 +1,34 @@
-# Civ7 Tuner Runtime
+# Diagnose a Tuner or Controller read
 
-Use this reference when live evidence depends on the Civ7 Tuner capability.
-Tuner is a managed foreign resource, not the product-control API.
+Use the [game command guide](../../../../docs/system/cli/OPERATIONS.md#game-commands)
+for endpoint configuration, flags and current limits. Use the built CLI
+on the authorized game host. Select only the read the question requires.
 
-## Ownership
+| Question | Read | Limit |
+| --- | --- | --- |
+| Is a scripting state advertised? | `civ7 game health --json` | Discovery can succeed in the menu. |
+| Can the active game document report a turn? | `civ7 game status --json` | A verified turn can have an unassigned local player. |
+| What does the shared daemon report? | `civ7 game operations current --json` | Requires the authenticated Local API. Check the daemon instance and observation time. |
 
-| Concern | Owner |
-| --- | --- |
-| Provider-neutral session, health, epoch, raw-command, and failure vocabulary | `resources/civ7-tuner` |
-| Endpoint discovery, socket framing, state discovery, reconnect, command execution, and release | `resources/civ7-tuner/providers/local-socket` |
-| Provider selection, acquisition scope, client binding, and disposal | qualified app |
-| Closed typed native operations executed inside Civ7 | `services/civ7-controller` through the controller mod |
-| Gameplay policy and next action | `services/civ7-play` |
-| Typed controller-client transport binding | qualified host app over the selected Tuner provider |
-| Raw diagnostic presentation | an explicitly qualified CLI/API diagnostic projection |
+## Discovery succeeds but the read fails
 
-A service or ordinary command never opens its own socket. A caller consumes an
-app-bound resource value for raw diagnostics or an app-bound controller/Play
-client for semantic work. The host transport sends typed envelopes to the
-deployed controller; it never sends a mature operation implementation body.
+1. Check the [socket provider](../../../../resources/civ7-tuner/providers/local-socket/AGENTS.md)
+   for connection, interruption and release evidence. After reconnect,
+   discard previous session observations. After a game transition,
+   rediscover the target even if the connection survived.
+2. Match the Controller realm, boot, operation and request to the response.
+   A Tuner connection epoch and a UI document boot identify different
+   lifetimes. A ticket or a ready response can still contain an invalid
+   reply. Check the [Controller completion path](../../../../docs/projects/civ7-capability-realization/native-execution.md#controller-discriminate-three-boundaries).
+3. If the target changed, discard stale evidence. If an action may have
+   run, leave it uncertain and reconcile through the original owner.
+   Never resend it as a connectivity test.
+4. If Controller succeeded, inspect the applicable Play or Operations
+   decision. A valid observation does not grant permission to act.
 
-## Connection And Epoch
-
-- Tuner support must be enabled in the user's Civ7 configuration before the
-  local-socket provider can acquire it.
-- Host, port, connection timeouts, and endpoint discovery come from provider
-  configuration. Inspect the selected app composition and provider source
-  rather than hard-coding them in a task.
-- Acquisition returns a resource epoch. Reconnect creates a new epoch; every
-  observation tied to the previous epoch is stale.
-- Release closes admission, socket/session state, and any provider-owned work.
-  Post-release commands must be refused.
-
-Use current app/CLI discovery for health or bounded raw execution:
-
-```bash
-bun apps/cli/bin/run.js game --help
-```
-
-Only use command leaves present in that output, and ask the leaf for `--help`
-before recording flags.
-
-## Scripting States
-
-Civ7 exposes named scripting states whose availability changes across main
-menu, loading, game start, restart, and exit. Treat state inventory as runtime
-evidence:
-
-1. Discover states after acquisition.
-2. Refresh after every game lifecycle transition or provider epoch change.
-3. Execute a raw probe only in the named state that owns the inspected global.
-4. Record the state and epoch with the result.
-
-A successful state listing does not prove that gameplay globals are ready.
-The controller owns native readiness facts inside Civ7. The host binding keeps
-Tuner state and epoch evidence distinct from controller realm and boot identity.
-
-## Raw Execution Boundary
-
-Raw execution is a maintainer diagnostic. It may establish that one exact
-global or native primitive exists in one state at one epoch. It does not prove:
-
-- a gameplay request was lawful;
-- an uncertain mutation was accepted;
-- another scripting state exposes the same API;
-- the CLI, Studio, or a mod should publish the primitive directly.
-
-If a native primitive is needed by a product capability, add a closed typed
-operation to the appropriate controller module, compile it into the controller
-mod, and prove its admission, dispatch, and readback through the public client.
-Actor-facing checks, no-repeat policy, and next-action meaning then belong to
-Play.
-
-An authorized, bounded maintainer recovery is still a diagnostic use. For full
-application exit, the existing App UI `game exec` surface can invoke Civ's own
-`engine.call("exitToDesktop")`; independently verify process exit afterward.
-Follow [graceful-exit.md](graceful-exit.md) for restart selection, one-shot
-dispatch, uncertain shutdown results and the private inspector alternative.
-This is not a new product lifecycle API or a reason to extend frozen control
-implementations.
-
-## Runtime Evidence
-
-For each probe record:
-
-- qualified app/process identity;
-- resource epoch and scripting state;
-- command/request identity and input;
-- raw disposition or typed controller result;
-- pre-action log boundary and fresh matching lines;
-- whether mutation may have occurred;
-- required reconciliation before retry.
-
-For MapGen, pair host-access/controller evidence with the exact MapGen-runs operation and
-realization receipt. Fresh `Scripting.log` context creation, authored completion,
-context destruction, and absence of a matching failure in the bounded window
-are useful log facts. They do not by themselves prove surface parity or a
-gameplay outcome.
-
-## Native Primitive Discovery
-
-When an actor-facing blocker lacks a public operation:
-
-1. Find the official UI handler and the native game mutation it invokes.
-2. Find the corresponding UI/display closeout or observation primitive.
-3. Determine which scripting state owns each primitive.
-4. Decide whether this is a native controller operation or actor-facing Play
-   policy.
-5. Add one closed typed operation at the correct owner, then expose it through
-   play and the caller projection only when a concrete actor task requires it.
-6. Prove the controller leaf's exact check, single dispatch, and same-evaluation
-   readback. Then prove actor-facing postcondition, uncertainty, and no-repeat
-   policy in Play rather than adding them to the native leaf.
-
-Do not leave users with a raw script recipe as the permanent workflow for a
-product or actor-facing capability. Keep bounded maintainer diagnostics
-explicitly labeled and separate from those public operations.
+If a binding appears to be missing, compare the pinned source, realm
+and [generated declaration coverage](../../../../docs/projects/civ7-capability-realization/native-execution.md#what-the-generator-knows).
+The [emitted module tests](../../../../apps/civ7-controller-mod/test/runtime/realm.test.ts)
+can isolate a fixture failure. Only a matching game observation can
+establish native availability. Use the host's public clients. Do not
+open a second socket or send diagnostic expressions into the game.
