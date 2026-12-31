@@ -62,21 +62,20 @@ function describeAttempt(receipt: RunInGameOperationStatus) {
       return "Check again to confirm the work has finished.";
     if (receipt.host !== "returned-true") return "Outcome uncertain.";
   }
-  const checkSetup =
+  return [outcome(), setupMessage, hostMessage].filter(Boolean).join(" ");
+}
+
+function attemptReview(receipt?: RunInGameOperationStatus) {
+  if (!receipt || receipt.status === "running" || receipt.settled !== true) return "pending";
+  if (receipt.status === "uncertain" && receipt.host === "returned-true") return "acknowledged";
+  if (
     receipt.status === "failed" &&
-    receipt.settled === true &&
     receipt.safeFailureCategory === "runtime-control" &&
     receipt.setupWrites === "none" &&
-    receipt.host === "withheld";
-  return [
-    outcome(),
-    setupMessage,
-    hostMessage,
-    checkSetup &&
-      "In Civ, check that single-player setup is editable, with exactly six slots, all filled. Check that Swooper Studio Map is enabled in Add-Ons and available to select.",
-  ]
-    .filter(Boolean)
-    .join(" ");
+    receipt.host === "withheld"
+  )
+    return "withheld";
+  return "settled";
 }
 
 /** Keep the submission controller mounted while the Game bar popover is closed. */
@@ -102,12 +101,7 @@ export function DraftGameConsole({ draft, ...activity }: StudioGameBarProps) {
     attempts.push({
       requestId: attempt.requestId,
       original,
-      review:
-        !receipt || receipt.status === "running" || !receipt.settled
-          ? "pending"
-          : receipt.status === "uncertain" && receipt.host === "returned-true"
-            ? "acknowledged"
-            : "settled",
+      review: attemptReview(receipt),
       inputs: describeInputs(attempt),
       comparison: entry === latest ? run.latestRelation : run.previousRelation,
       message:

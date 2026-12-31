@@ -343,7 +343,9 @@ it("keeps an admitted Start in progress until a check returns an outcome", async
   expect(request).toHaveBeenCalledTimes(4);
 });
 
-it("shows Civ setup checks only on the withheld attempt recovered after reload", async () => {
+const withheldSummary = "Last Start withheld. No setup commands ran.";
+
+it("moves only the recovered refusal to History and starts the new draft on an explicit click", async () => {
   const { view, a, settled } = await reviseAfterUncertainty();
   request.mockRejectedValueOnce(new Error("lost reply"));
   await act(async () => view.result.current.handleRunInGame());
@@ -351,39 +353,61 @@ it("shows Civ setup checks only on the withheld attempt recovered after reload",
   view.unmount();
 
   const current = { ...editor(), gameSeed: "321" };
-  render(review(current));
+  const menu = render(review(current));
   const history = screen.getByText(/History and diagnostics · Check earlier attempt/);
-  expect(history.closest("details")?.open).toBe(false);
-  fireEvent.click(history);
+  const details = history.closest("details");
+  expect(details?.open).toBe(false);
+  const check = screen.getByRole("button", { name: "Check latest attempt" });
+  expect(check.closest("details")).toBeNull();
   expect(request).toHaveBeenCalledTimes(3);
-  const previous = within(screen.getByRole("region", { name: "Previous attempt" }));
-  const latest = within(screen.getByRole("region", { name: "Latest attempt" }));
-  expect(screen.queryByText(/Swooper Studio Map/)).toBeNull();
   request.mockResolvedValueOnce(Response.json({ json: withheld(b.requestId) }));
-  fireEvent.click(latest.getByRole("button", { name: "Check latest attempt" }));
-  const message = await latest.findByText(/Swooper Studio Map/);
-  expect(message.textContent).toContain("No setup commands ran. The game start was withheld.");
-  expect(message.textContent).toContain("single-player setup is editable");
-  expect(message.textContent).toContain("exactly six slots, all filled");
-  expect(message.textContent).toContain("Swooper Studio Map is enabled in Add-Ons and available");
-  expect(
-    screen
-      .getByRole("button", { name: "Start a new game with this draft" })
-      .hasAttribute("disabled")
-  ).toBe(true);
+  fireEvent.click(check);
+  const summary = await screen.findByText(withheldSummary);
+  expect(summary.closest("details")).toBeNull();
+  expect(screen.getByText("Check latest attempt").closest("details")).toBe(details);
+  expect(details?.open).toBe(false);
+  const panel = screen.getByLabelText("Expanded game status");
+  expect(panel.textContent).not.toMatch(/six slots|Add-Ons|setup is editable|ready/i);
+  const start = "Start a new game with this draft";
+  expect(screen.getByRole("button", { name: start }).hasAttribute("disabled")).toBe(true);
 
+  fireEvent.click(history);
+  const latest = screen.getByRole("region", { name: "Latest attempt" });
+  expect(latest.closest("details")).toBe(details);
+  expect(within(latest).getByRole("status").textContent).toBe(
+    "Start failed. No setup commands ran. The game start was withheld."
+  );
+  request.mockResolvedValueOnce(Response.json({ json: withheld(b.requestId) }));
+  fireEvent.click(within(latest).getByRole("button", { name: "Check latest attempt" }));
+  await within(latest).findByText(/Start failed/);
+  expect(await sent(3, "status")).toEqual(b);
+  expect(await sent(4, "status")).toEqual(b);
+  expect(screen.getByRole("button", { name: start }).hasAttribute("disabled")).toBe(true);
+
+  const previous = within(screen.getByRole("region", { name: "Previous attempt" }));
   request.mockResolvedValueOnce(Response.json({ json: settled }));
   fireEvent.click(previous.getByRole("button", { name: "Check original attempt" }));
   await previous.findByText(/The game may have started/);
-  expect(previous.queryByText(/Swooper Studio Map/)).toBeNull();
-  expect(latest.getByText(/Swooper Studio Map/)).toBeTruthy();
+  expect(await sent(5, "status")).toEqual(a);
+  expect(readRunSession()).toEqual({ previous: a, latest: b });
+  fireEvent.click(history);
+  menu.rerender(review(current, null, { status: "ok", turn: 41 }));
+  expect(screen.queryByText(withheldSummary)).toBeNull();
+  expect(screen.getByText(/return to single-player setup/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: start })).toBeNull();
+  menu.rerender(review(current, null, { status: "error", turn: 41 }));
+  expect(screen.getByText(withheldSummary)).toBeTruthy();
   expect(screen.getByRole("region", { name: "Current draft" }).textContent).toContain(
     "Game seed 321"
   );
-  expect(await sent(3, "status")).toEqual(b);
-  expect(await sent(4, "status")).toEqual(a);
-  expect(readRunSession()).toEqual({ previous: a, latest: b });
-  expect(request).toHaveBeenCalledTimes(5);
+  expect(request).toHaveBeenCalledTimes(6);
+  request.mockRejectedValueOnce(new Error("lost reply"));
+  fireEvent.click(screen.getByRole("button", { name: start }));
+  await screen.findByText(/Run in Game status unknown/);
+  const c = await sent(6, "start");
+  expect([a.requestId, b.requestId]).not.toContain(c.requestId);
+  expect(c).toEqual({ ...b, gameSeed: 321, requestId: c.requestId });
+  expect(request).toHaveBeenCalledTimes(7);
 });
 
 it.each([
@@ -402,15 +426,19 @@ it.each([
   },
   { safeFailureCategory: undefined },
   { safeFailureCategory: "deployment" },
-])("omits Civ setup advice for %j", async (change) => {
+])("keeps the original check in front for %j", async (change) => {
   request.mockImplementationOnce(async (call) => {
     const { json } = await call.clone().json();
     return Response.json({ json: { ...withheld(json.requestId), ...change } });
   });
   render(review(editor()));
   fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
-  await screen.findByText(/Start failed|Cancelled|Outcome uncertain/);
-  expect(screen.queryByText(/Swooper Studio Map/)).toBeNull();
+  const message = await screen.findByText(/Start failed|Cancelled|Outcome uncertain/);
+  expect(message.closest("details")).toBeNull();
+  expect(screen.queryByText(withheldSummary)).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Check original attempt" }).closest("details")
+  ).toBeNull();
   expect(request).toHaveBeenCalledOnce();
 });
 

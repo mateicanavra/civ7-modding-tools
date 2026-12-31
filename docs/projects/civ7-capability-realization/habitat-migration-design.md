@@ -1432,11 +1432,13 @@ arrive while Operations still owns the writer. Its initial `none` and
 **Check** for that attempt. Keep warnings about possible setup changes or
 an unknown host result. Never turn a running snapshot into a refusal.
 
-Only a settled `runtime-control` failure with no setup writes and Start
-withheld warrants the setup checklist. Check editable single-player setup,
-six slots with all six filled, and the enabled, selectable Studio map.
-That result does not identify the failed prerequisite or rule out a file
-replacement. **Check** reads the saved result; it does not probe Civ again.
+For a settled `runtime-control` failure with `setupWrites: none` and
+`host: withheld`, show **Last Start withheld. No setup commands ran.**
+A current turn takes precedence. Control loss and an ineligible setup
+can produce the same receipt. It cannot diagnose settings or rule out
+file replacement. **Check** in **History and diagnostics** reads the
+saved result. It cannot test a corrected setup. When allowed, only a
+deliberate new **Start** submits the current draft.
 
 **Trace a lost host reply.** Run `nx run mapgen-studio:test:run`. Only the
 paired fresh Small trial enables the daemon's private loopback collector.

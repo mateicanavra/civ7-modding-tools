@@ -61,12 +61,13 @@ Keep Run and setup sync disabled in production.
 | Carry an unsaved edit into the game script | MapGen, Studio and Testing Design | The [desktop check](../../../apps/mapgen-studio/README.md#verify-the-browser-experience) changes the mantle mesh from eight to nine plates. The worker produces 16 then 18 sites. The script must contain the requested recipe and the expected program, not just the new header. |
 | Try, inspect and revise | Operations, Studio and Testing Design | A loses its host reply. B first reports work in progress, then acknowledges Start without claiming a loaded map. After another edit and reload, checking both requests preserves the edit and starts no game. |
 
-In a separate [desktop rehearsal](habitat-architecture.md#live-game-demand),
-the author edited B while watching turn 41. Returning to the shell cleared
-the stale turn but kept the edit and A's receipt. Two explicit Starts and
-five status reads produced two host calls across reload. The fixture
-translated the shell's refusal of a game read into a failed observation.
-This tests Studio's response, not the game's transport during a transition.
+In the [desktop rehearsal](habitat-architecture.md#live-game-demand),
+editing during turn 41 and returning to setup preserved the edit and the
+earlier receipt. The watcher polled between inspection and the first
+setup write. With the emitted Controller's refusal delivered, each draft
+reached the simulated host once. Dropping that reply by closing the socket
+withheld the second Start before any setup write. Reload and History
+replayed neither request. This checks the loopback path, not a live load.
 
 **Next live question, only with separate authorization.** Can an author
 enable the companion and Controller, try a draft from a six-player shell,

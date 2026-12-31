@@ -82,8 +82,8 @@ export interface GameConsoleProps {
       inputs: string;
       comparison: "matches" | "different" | "invalid";
       message: string;
-      /** An acknowledged Start is history, not evidence of the current map. */
-      review: "pending" | "acknowledged" | "settled";
+      /** Keep the latest check in front unless its outcome has a compact summary. */
+      review: "pending" | "acknowledged" | "withheld" | "settled";
       onCheck?: () => void;
       onCancel?: () => void;
       onWithdraw?: () => void;
@@ -305,7 +305,8 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
     .filter(Boolean)
     .join("\n");
   const [latestAttempt, earlierAttempt] = draftReview?.attempts ?? [];
-  const acknowledged = latestAttempt?.review === "acknowledged";
+  const inHistory =
+    latestAttempt?.review === "acknowledged" || latestAttempt?.review === "withheld";
   const otherRequest =
     latestAttempt &&
     runInGameStatus &&
@@ -565,10 +566,10 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
               </div>
             ) : null}
 
-            {latestAttempt && !acknowledged ? renderAttempt(latestAttempt) : null}
+            {latestAttempt && !inHistory ? renderAttempt(latestAttempt) : null}
             {draftReview ? (
               <section aria-label="Current draft" className="flex flex-col gap-1.5 px-3 py-2.5">
-                {acknowledged ? (
+                {latestAttempt?.review === "acknowledged" ? (
                   <p role="status" className="text-data text-muted-foreground">
                     {latestAttempt.comparison === "different"
                       ? "Draft changed since Start was acknowledged."
@@ -582,6 +583,11 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   <p className="text-data">For a new game, return to single-player setup in Civ.</p>
                 ) : (
                   <>
+                    {latestAttempt?.review === "withheld" ? (
+                      <p role="status" className="text-data">
+                        Last Start withheld. No setup commands ran.
+                      </p>
+                    ) : null}
                     <p className="text-data break-words">{draftReview.editing}</p>
                     {draftReview.reason ? (
                       <p className="text-data text-muted-foreground">{draftReview.reason}</p>
@@ -673,7 +679,7 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                   History and diagnostics
                   {earlierAttempt?.review === "pending" ? " · Check earlier attempt" : ""}
                 </summary>
-                {acknowledged ? renderAttempt(latestAttempt) : null}
+                {inHistory ? renderAttempt(latestAttempt) : null}
                 {earlierAttempt ? renderAttempt(earlierAttempt) : null}
                 <div className="flex flex-col gap-2 px-3 pb-3">
                   {draftReview?.attempts.map((attempt) => (
