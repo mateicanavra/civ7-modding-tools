@@ -65,9 +65,18 @@ type Attempt =
   | { outcome: "unavailable" }
   | { outcome: "ticket"; ticket: Ticket; epoch: number; stateId?: string }
   | { outcome: "ready"; reply: unknown }
-  | { outcome: "pending" | "invalid" | "missing" | "not-dispatched" | "indeterminate" };
-
-const invalid = { outcome: "invalid" } as const;
+  | { outcome: "pending" | "missing" | "not-dispatched" | "indeterminate" }
+  | {
+      outcome: "invalid";
+      rejection:
+        | "invalid-context"
+        | "empty"
+        | "multiple"
+        | "non-json"
+        | "state-changed"
+        | "invalid-ticket"
+        | "envelope";
+    };
 
 // Classify the response inside the timing boundary. Neither the transport
 // error nor untrusted output is a span attribute or a failed span's cause.
@@ -91,19 +100,31 @@ function execute(
       !Number.isSafeInteger(epoch) ||
       epoch < 1 ||
       (execution.expectedConnectionEpoch !== undefined &&
-        execution.expectedConnectionEpoch !== epoch) ||
-      output.length !== 1
+        execution.expectedConnectionEpoch !== epoch)
     )
-      return invalid;
+      return { outcome: "invalid", rejection: "invalid-context" };
+    if (output.length === 0) return { outcome: "invalid", rejection: "empty" };
+    if (output.length !== 1) return { outcome: "invalid", rejection: "multiple" };
+    let raw: unknown;
     try {
-      return decode(JSON.parse(output[0]), result.success);
+      raw = JSON.parse(output[0]);
     } catch {
-      return invalid;
+      return { outcome: "invalid", rejection: "non-json" };
+    }
+    try {
+      return decode(raw, result.success);
+    } catch {
+      return { outcome: "invalid", rejection: "envelope" };
     }
   });
   return traced
     ? attempt.pipe(
-        Effect.tap(({ outcome }) => Effect.annotateCurrentSpan("tuner.outcome", outcome)),
+        Effect.tap((result) =>
+          Effect.annotateCurrentSpan({
+            "tuner.outcome": result.outcome,
+            ...(result.outcome === "invalid" ? { "tuner.rejection": result.rejection } : {}),
+          })
+        ),
         Effect.withSpan(phase, { captureStackTrace: false })
       )
     : attempt;
@@ -129,19 +150,17 @@ function collect(
         "tuner.take",
         traced,
         (raw, response) => {
-          if (response.state.id !== stateId) return invalid;
+          if (response.state.id !== stateId)
+            return { outcome: "invalid", rejection: "state-changed" };
           if (raw && typeof raw === "object" && "status" in raw) {
+            if ("ticket" in raw && !matchesTicket(ticket, raw.ticket))
+              return { outcome: "invalid", rejection: "invalid-ticket" };
             if (
               (raw.status === "missing" || raw.status === "expired") &&
               Object.keys(raw).length === 1
             )
               return { outcome: "missing" };
-            if (
-              raw.status === "failed" &&
-              "ticket" in raw &&
-              matchesTicket(ticket, raw.ticket) &&
-              Object.keys(raw).length === 2
-            )
+            if (raw.status === "failed" && "ticket" in raw && Object.keys(raw).length === 2)
               return { outcome: "missing" };
           }
           const completion = parseCompletion(ticket, raw);

@@ -12,6 +12,7 @@ import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { Effect } from "effect";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
+import { qualifyHostTake } from "./host-take.js";
 import { qualifyReplacedStart, qualifyStartDiscovery } from "./interrupted-start.js";
 import { qualifyLostStart } from "./lost-start.js";
 import { qualifyShellDiscovery } from "./shell-discovery.js";
@@ -322,6 +323,7 @@ const root = await mkdtemp(join(tmpdir(), "civ7-daemon-controller-"));
 try {
   await qualifyLostSetup();
   await qualifyShellDiscovery();
+  await qualifyHostTake();
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));
   await qualifyStartDiscovery(join(await realpath(root), "start-discovery"));

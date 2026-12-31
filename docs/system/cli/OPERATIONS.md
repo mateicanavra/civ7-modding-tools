@@ -344,6 +344,22 @@ invalid reply. Check `controller.outcome` for host validation and the
 matching client receipt for the actual decision. If the trace ends early,
 only the recorded steps are visible. The game exports no spans.
 
+If a shell Host ticket has an indeterminate outcome, follow its own
+`tuner.take` spans. For `tuner.outcome=invalid`, the first failed check
+determines `tuner.rejection`. Older traces lack this detail.
+
+| Rejection | What the link observed |
+| --- | --- |
+| `invalid-context` | The App UI name or connection epoch failed validation. |
+| `empty` or `multiple` | The response contained zero or several output parts. |
+| `non-json` | The single output part could not be parsed as JSON. |
+| `state-changed` | The App UI state ID differed from the one at submission. |
+| `invalid-ticket` | The completion supplied a malformed or mismatched ticket. |
+| `envelope` | The remaining envelope checks failed. |
+
+None establishes whether the host call ran. Keep the original receipt and
+avoid resubmitting the action.
+
 The daemon selects traces only. It exports timing, technical status,
 process identity, approved method names and fixed outcome categories.
 Keep arguments, credentials, paths and results out of telemetry.
