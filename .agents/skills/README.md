@@ -15,8 +15,10 @@ not duplicate the packet or freeze a migration snapshot.
 
 | Skill | Use When |
 |---|---|
+| [`civ7-mapgen-recipe`](civ7-mapgen-recipe/SKILL.md) | Authoring a new world generator, trying a causal model with the public SDK, or taking a prototype toward a playable map. |
+| [`civ7-recipe-book`](civ7-recipe-book/SKILL.md) | Writing an illustrated guide, deriving plates and evidence from a recipe, or staging a static book in Atlas. |
 | [`bulletproof-react`](bulletproof-react/SKILL.md) | Designing or reviewing Studio React features, UI package stories, worker boundaries, request state or Stagehand checks. The local guidance routes to a pinned, licensed reference, not a Habitat implementation. |
-| `civ7-mapgen-workstream` | Taking a map-generation request end-to-end (investigate → design → implement → verify in-game → review → finalize): routing between the technical (recipe structure) and behavioral (physical realism) arms and the generation-logic vs Studio-visualization problem classes. Composes cognition design skills + `civ7-*` skills + live mod source; adds physics/verification/Civ7-domain facets. |
+| [`civ7-mapgen-workstream`](civ7-mapgen-workstream/SKILL.md) | Creating a preset from an existing Standard map, changing Standard or tracing a result to the recipe, preview, delivered script or game. |
 | `civ7-architecture-authority` | Placing code, moving boundaries, changing MapGen stage/step/domain shape, separating core/mod/adapter/generated concerns, or reviewing architecture drift. |
 | `civ7-product-authority` | Deciding product/domain ownership, public SDK/CLI/mod behavior, official game-data authority, consumer contract claims, or proof boundaries. |
 | `civ7-operational-debugging` | Debugging build/deploy/log/in-game evidence across generated mod output, deployed Civ7 Mods folders, official resources, and proof boundaries. |

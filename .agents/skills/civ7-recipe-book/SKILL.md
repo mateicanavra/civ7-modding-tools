@@ -1,7 +1,7 @@
 ---
 name: civ7-recipe-book
 description: |
-  Use in Civ7 to "write a recipe book", "turn a map into an illustrated guide", "show how this watershed formed", "add a book to the Atlas", "update an edition" or "prepare a private Atlas reading copy". For readers, not for implementing a recipe or diagnosing a bad map.
+  Use in Civ7 to "write a recipe book", "turn a map into an illustrated guide", "explain this watershed to a player", "publish an explorable book", "add a book to the Atlas", "revise an Atlas edition" or "prepare a private Atlas reading copy". For readers, not for implementing a recipe or diagnosing a bad map.
 ---
 
 # Compose a map recipe book
@@ -9,7 +9,8 @@ description: |
 Make one real place legible to a player. Let a second reader follow the
 same place down to the algorithm, its inputs and what actually happened.
 The book is an independent publication: it can cover an existing recipe
-and need not ship a generator.
+and need not ship a generator. For a new procedural model, start with
+[recipe authoring](../civ7-mapgen-recipe/SKILL.md).
 
 1. **Choose an edition.** Identify the recipe revision, settings, seed,
    dimensions and available evidence. Pick one question that can be answered
