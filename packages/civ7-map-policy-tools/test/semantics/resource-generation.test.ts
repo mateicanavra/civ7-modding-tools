@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   RESOURCE_GAMEPLAY_SCHEMA,
@@ -12,6 +13,29 @@ const schema = readFileSync(
   join(import.meta.dir, "../../../../.civ7/outputs/resources", RESOURCE_GAMEPLAY_SCHEMA),
   "utf8"
 );
+
+it("explains how to initialize a missing resource snapshot before extracting map policy", () => {
+  const root = mkdtempSync(join(tmpdir(), "civ7-policy-"));
+  try {
+    const tools = join(import.meta.dir, "../..");
+    const fixture = join(root, "packages/civ7-map-policy-tools");
+    cpSync(join(tools, "src"), join(fixture, "src"), { recursive: true });
+    symlinkSync(join(tools, "node_modules"), join(fixture, "node_modules"), "junction");
+    const result = Bun.spawnSync(
+      [
+        process.execPath,
+        "--conditions",
+        "bun-source",
+        "packages/civ7-map-policy-tools/src/generate.ts",
+      ],
+      { cwd: root }
+    );
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr.toString()).toContain("bun run resources:init");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 describe("official resource schema normalization", () => {
   it("resolves omitted facts from the actual SQL defaults", () => {
