@@ -86,6 +86,27 @@ Imports are evidence of those relations, not the architecture itself.
   Starting a draft does not replace the named catalog. An observed turn
   does not [identify the loaded revision](../projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
 
+## Atlas and browser execution
+
+The [Atlas site](../../apps/civ7-atlas/README.md) serves a reader. Its
+[web plugin](../../plugins/web/app/civ7-atlas/src/index.ts) loads a shelf
+and the selected Markdown document relative to the site. Images and
+links resolve from the document. Editing a chapter or adding a photograph
+does not require a site build. The host chooses the shelf and who can
+reach it. Neither choice changes the reader.
+
+An interactive study is a linked page. It can bundle its own recipe and
+worker. The Markdown is content, not a module loader. A static chapter
+does not need the study, Studio or the daemon to run.
+
+Share **execution**, not the two sites' UI or worker protocols. A study
+can return a finished world for one seed. Studio streams progress and
+layers and can cancel a run. Both can use the same MapGen Core recipe
+machinery and headless adapter. Compile and execute inside the worker
+using the plan's setup. Exchange data with the page, not recipe functions
+or live adapter instances. A shared worker entry makes sense only when
+two callers actually need the same inputs, outputs and lifecycle.
+
 ## Construction Gate
 
 The shared Habitat platform defines how components are constructed.

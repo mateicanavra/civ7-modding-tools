@@ -54,14 +54,6 @@ The DEF-004…DEF-014 family is owned by the placement-realignment project
 (`docs/projects/placement-realignment/`; slice evidence under `evidence/`,
 live-proof runbook in `MILESTONE-PROOFS.md`).
 
-## DEF-005: Route `resolveActiveResourceAge` GameInfo read through the adapter
-
-**Deferred:** 2026-06-10
-**Trigger:** The next adapter-surface change that touches `domain/resources` policy signatures, or any new direct GameInfo/Database read proposed in the domain layer.
-**Context:** S6 removed `globalThis.GameInfo` from the recipe layer via `EngineAdapter.getResourceCatalog()`, but `resolveActiveResourceAge` (`domain/resources/policy/initial-map-authoring.ts`) still reads `globalThis.Game/GameInfo.Ages` with a safe offline default (AGE_ANTIQUITY); routing it would change a domain-policy signature chain beyond the cited S6 scope. Owner: placement-realignment (S6 decision log).
-**Scope:** Add an adapter age-read surface; thread it through the resource planning entry points; delete the globalThis access.
-**Impact:** One domain-layer engine global read remains; offline behavior is correct by default, but live age resolution bypasses the adapter boundary.
-
 ## DEF-006: First-class viz emitted-key registry
 
 **Deferred:** 2026-06-10
@@ -94,25 +86,6 @@ live-proof runbook in `MILESTONE-PROOFS.md`).
 **Scope:** Choose among: upstream ecology tundra coverage, corpus range recalibration by amendment, or accepting live legality divergence once measured.
 **Impact:** E2.7 sits at 33/34 types in range with a recorded shortfall instead of 100%.
 **Trigger fired (2026-06-11):** Milestone A3 measured live-legal SILVER tiles full-grid: 112 (ignoreWeight=true) / 88 (=false) vs the mock's 16 — the E2.7 exception is a MOCK-EMULATION artifact, not a map shortage. Disposition: calibrate the mock silver (and marine — WHALES/CRABS were the other strict lanes) legality emulation against the A3 disagreement classes, then re-run the E2.7 gate. Evidence: `docs/projects/placement-realignment/evidence/live-legality-agreement.json` + `milestone-a-2026-06-11.md` A3.
-
-## DEF-010: Hemisphere split derived from landmass capacity on single-continent maps
-
-**Deferred:** 2026-06-10
-**Trigger:** Milestone A's alive-major/seating probe (D3) results, or recurring `region-reassigned` degradations on single-continent seeds in evidence windows.
-**Context:** Config-driven west/east seat splits degenerate when a map generates one continent (seed 1348: east region = 21 land tiles, zero candidates); seats are region-reassigned loudly today. Deriving the split from actual landmass capacity is a seating-policy change that should follow the live id-semantics probe. Owner: placement-realignment (S4 decision log).
-**Scope:** Capacity-aware split policy in `plan-starts` seat identity/region assignment; expectations note for the E1.7 measurement frame.
-**Impact:** Single-continent maps seat everyone on one region via recorded degradations rather than a planned split.
-**Trigger evidence (2026-06-11):** Milestone A5/A7 — live alive-major ids are contiguous-from-zero, human first; live HUGE advertises 6/6 landmass slots while a 10-player game has 10 alive, so the pipeline seats 12 with 2 inert flagged `slot-index` surplus seats. Capacity/alive-aware seat count (`min(slots, alive)`) is the recorded correction; see `milestone-a-2026-06-11-a7-seat-parity.md`.
-**Resolved (2026-07-17):** `plan-starts` now treats a nonempty alive-major observation as exact demand capped by map-size seat capacity; slot-index identities are a whole-demand fallback only when no alive majors are observed.
-
-## DEF-011: Official resources submodule refresh (D4)
-
-**Deferred:** 2026-06-10
-**Trigger:** Access to a machine with the Civ7 game install (`bun run refresh:data`); rerun `nx run civ7-map-policy:generate` and `nx run civ7-map-policy:generated:check`, then re-prove byte-stability/diffs immediately after.
-**Context:** The `.civ7/outputs/resources` snapshot dates to 2026-01-24; all S2 policy tables ground against it and say so in their generated headers. Refresh requires the game install, which the workstream environment lacks. Owner: placement-realignment (refactor-plan D4, user dependency).
-**Scope:** Refresh submodule; regenerate tables; disposition any new/changed rows (the generator fails loudly on new DLC resource types); rerun placement gates.
-**Impact:** Policy data may lag official patches; any balance changes since 2026-01-24 are invisible to planning.
-**Resolved (2026-07-15):** The resources gitlink is now `c9f612ba19242a4add63acf9e5a344178898b725`; the map-policy generator adopted its four new Heian/Sengoku start-bias rows, and the subsequent generated-currentness, typecheck, test, and build graph passed. Generated provenance now records the exact submodule commit rather than a redundant snapshot date.
 
 ## DEF-012: DLC resource balancing
 
@@ -151,7 +124,7 @@ can reuse a submitted script. It cannot send a new edit.
 needs shared admission and a fresh observation after one request. Do not
 retry a lost Start.
 **Impact:** Authors use the game's own controls and can
-[check a prior attempt](../../apps/mapgen-studio/README.md#editor-and-daemon)
+[check a prior attempt](../../apps/mapgen-studio/README.md#local-draft-session)
 without dispatching again.
 
 ## DEF-018: Placement product-step dependency direction authority
@@ -201,6 +174,34 @@ Some deferrals are intentionally scoped to a specific project/milestone (e.g., E
 - Engine Refactor v1: `docs/projects/engine-refactor-v1/deferrals.md`
 
 ## Resolved Deferrals
+
+## DEF-005: Route `resolveActiveResourceAge` GameInfo read through the adapter
+
+**Deferred:** 2026-06-10
+**Resolution:** The ambient resolver was removed. The [initial resource
+policy](../../packages/swooper-physics/src/domain/resources/modules/demand/model/policy/initial-map-authoring.ts)
+uses Antiquity explicitly. Capturing a different starting age in setup
+does not select a new initial placement policy. No new adapter read is
+needed. Later-age placement would change [which resources are eligible](../projects/native-map-controls/resources.md#required-semantics).
+
+## DEF-010: Hemisphere split derived from landmass capacity on single-continent maps
+
+**Deferred:** 2026-06-10
+**Resolution:** The [start planner](../../packages/swooper-physics/src/domain/placement/modules/starts/ops/plan-starts/strategies/viability-fairness/index.ts)
+allocates seats using supported sites and spacing limits. On a map where
+only one region has enough viable sites, it can take all the players.
+The [placement tests](../../packages/swooper-physics/test/domains/placement/starts/ops/plan-starts/viability.test.ts)
+cover an empty region, overflow and preserving the admitted roster order.
+If a fallback moves a seat, the plan still records its requested region.
+
+## DEF-011: Official resources submodule refresh (D4)
+
+**Deferred:** 2026-06-10
+**Resolved:** 2026-07-15
+**Resolution:** The refresh added four Heian/Sengoku start-bias rows.
+Generated provenance identifies the resource commit. Use the checkout's
+current gitlink and the [map policy checks](../../packages/civ7-map-policy/project.json),
+not the historical snapshot or the latest installed game.
 
 ## DEF-001: Engine Elevation vs. Physics Heightfield Alignment
 

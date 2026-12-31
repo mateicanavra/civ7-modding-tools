@@ -170,7 +170,9 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
 
 ## Domain Routers
 
-- Studio React design, state, client boundaries and browser verification:
+- Find a [Civ 7 skill by request](.agents/skills/README.md). Open its
+  `SKILL.md` directly if the host catalog does not list it.
+- Atlas and Studio React design, state, client boundaries and browser verification:
   [Bulletproof React](.agents/skills/bulletproof-react/SKILL.md).
 - MapGen / Swooper Physics definition: `packages/swooper-physics/AGENTS.md`;
   shared game program and file plans: `packages/swooper-map-realization/README.md`;

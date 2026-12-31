@@ -44,14 +44,19 @@ History copies just the map seed.
 
 For example, start with a fresh **Studio Current** draft, Standard size and
 six players. Set **Seed** to `-456` and **Game seed** to `123`. Run and
-check both values, then export without editing. From the download directory, run the linked CLI
-with the values shown for that preview.
+check both values, then export without editing. From the download directory,
+run the linked CLI with the values shown for that preview. Choose an unused
+filename for the JSON receipt.
 
 ```sh
 civ7 mapgen diagnostics dump --config-file ./studio-current.config.json \
   --map-size MAPSIZE_STANDARD --map-seed=-456 --game-seed=123 \
-  --players 0,1,2,3,4,5 --output-root ./runs
+  --players 0,1,2,3,4,5 --output-root ./runs > preview-123.json
 ```
+
+To [check which starts moved](../../docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#did-the-starting-positions-change),
+change only **Game seed** to `789` and run again. Use the same exported
+file for both dumps. The grid marks seats, so keep the player IDs in order.
 
 Use your displayed game seed even if the map seed matches this example.
 Changing setup or opening another draft with the same ID clears the input
