@@ -5,7 +5,7 @@
 These skeletons are distilled from live definition source (the reference op is
 `packages/swooper-physics/src/domain/foundation/modules/mesh/ops/compute-mesh/`;
 the reference stage is `.../recipes/standard/stages/morphology/projection/`). They are not invented —
-re-derive any detail from those files if a skeleton looks stale. **Recipe-domain
+re-derive any detail from those files if a skeleton looks stale. **Standard recipe-domain
 authoring lands in `packages/swooper-physics/src/{domain,recipes}` — never in
 `packages/mapgen-core`** (that is engine substrate). See `references/pipeline-map.md`
 for the truth-vs-projection stage split and the vocabulary.
@@ -337,7 +337,7 @@ work; the canonical visualization ownership model lives in
 > from the step contract at invocation. Do not replace an artifact authority with
 > its raw `artifact:` id. Op keys in `ops:` must NOT
 > collide with any key in `schema:` — `defineStep` throws on collision.
-> `orderStandardStageSteps` throws if a runtime step id is absent from the manifest.
+> `orderStandardStageSteps` requires a runtime step for each manifest entry.
 
 ---
 
@@ -503,16 +503,16 @@ there is no authored provider runtime, map, or cache.
 
 ---
 
-## Where the type-checker catches you (registration symmetry)
+## Registration failures
 
 | Forget to... | Failure surface |
 |---|---|
 | add an op contract or implementation to the module `contract.ts` / `router.ts` | `createDomainSubdomainRouter` exact-key or canonical-contract mismatch |
 | add executable strategy to `strategies/index.ts` | `createOp` construction throws: contract definition has no matching executable strategy |
-| add step to `standardStageContractManifest` | `orderStandardStageSteps` throws (unknown step id) |
-| add stage to `recipe.ts` `orderStandardStages` | stage silently absent from the pipeline (no error) — verify the run |
+| add a runtime step’s contract to the [manifest](../../../../packages/swooper-physics/src/recipes/standard/contract-manifest.ts) | `orderStandardStageSteps` ignores extra registry entries. Check the ordered steps. |
+| supply a runtime step or stage required by the manifest | `orderStandardStageSteps` or `orderStandardStages` throws for the missing entry |
 | pass a new domain to `collectOperations` | recipe construction or compilation cannot resolve that domain's operations |
-| keep `default` strategy key | `defineOp`/`buildOpEnvelopeSchema` throws at module load |
+| replace a `default` strategy ID with a semantic ID | [`defineStrategy`](../../../../packages/mapgen-core/src/authoring/operation/strategy-definition.ts) rejects the reserved ID |
 
 After authoring, compilation proves only the contract/structure layer. Run the
 focused semantics and deterministic recipe proof described in

@@ -65,10 +65,11 @@ Swooper definition
   -> deterministic MapGen products
 
 Swooper definition
-  -> Swooper realization app's finite production targets
+  -> shared map renderer for catalog and companion file plans
+  -> release app staging and installation
   -> deployable production artifact and deployment outcome
 
-Swooper public definition + pure workspace/install packages
+Swooper public definition + shared map renderer + pure workspace/install packages
   -> daemon's Swooper realization adapter
   -> stable Save or ephemeral Run receipts
   -> Civ 7 Operations semantic ordering, state, reconciliation, and outcome

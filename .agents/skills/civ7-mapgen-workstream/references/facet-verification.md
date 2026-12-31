@@ -6,7 +6,11 @@ taxonomy; this reference adds MapGen-specific routing.
 
 ## The First Branch: Generation Or Display?
 
-Do not choose an edit owner from a screenshot.
+For a Studio result, first match the finished preview to the draft revision.
+Follow [Studio’s diagnostic dump example](../../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump).
+Export the unchanged map and record setup separately. If the dump cannot
+reproduce a setup override, report the mismatch. `--override` edits recipe
+config only. A screenshot alone cannot identify the cause.
 
 1. Capture deterministic diagnostic evidence for the exact recipe/config/seeds.
 2. Inspect or compare the raw layer values and metadata.

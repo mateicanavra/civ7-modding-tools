@@ -1,7 +1,7 @@
 ---
 name: civ7-product-authority
 description: |
-  Use in the Civ7 Modding Tools repo when deciding actor outcomes, product capability ownership, public behavior, consumer contracts, or honest proof claims. Trigger phrases include "what owns this product behavior", "is this controller or Play", "what does Swooper promise", "is this production or daemon realization", "who owns this MapGen operation", "does this surface change meaning", "can this proof support the claim", "what can the actor ask next", "does this break consumers", and "update product authority". Pair with civ7-architecture-authority for container placement, imports, lifecycle, and structural enforcement.
+  Use in the Civ7 Modding Tools repo when deciding actor outcomes, product capability ownership, public behavior, consumer contracts, or honest proof claims. Trigger phrases include "what owns this product behavior", "is this controller or Play", "what does Swooper promise", "what does a confirmed Save mean", "who owns this MapGen operation", "does this surface change meaning", "can this proof support the claim", "what can the actor ask next", "does this break consumers", and "update product authority". Pair with civ7-architecture-authority for container placement, imports, lifecycle, and structural enforcement.
 ---
 
 # Civ7 Product Authority
@@ -18,6 +18,9 @@ The overlay owns Civ7-specific product guardrails only. Law for selected shared
 kinds stays upstream in Habitat, while Civ7 service law and qualified product
 overlays stay repo-owned. Generic Effect/oRPC teaching stays in the global
 vendor skills and exact installed source.
+
+For a specific lost Save reply, [recover the request](../civ7-operational-debugging/SKILL.md).
+For a question about what Save promises across callers, start here.
 
 ## When To Use
 

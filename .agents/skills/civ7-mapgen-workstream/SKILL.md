@@ -1,7 +1,7 @@
 ---
 name: civ7-mapgen-workstream
 description: |
-  Use in the Civ7 Modding Tools repo for Swooper Physics and map diagnosis: "make a drier Standard preset", "improve rivers", "make the map more Earth-like", "split a recipe stage", "add an operation strategy", "why is placement wrong", "compare generated maps", "the Studio visualization looks wrong", "verify this map in Civ7", or "run a mapgen workstream". Trace the issue to the recipe, generated map, Studio, operation or game observation that first differs.
+  Use in the Civ7 Modding Tools repo for Swooper Physics and map diagnosis: "make a drier Standard preset", "why is this valley dry", "improve rivers", "make the map more Earth-like", "split a recipe stage", "add an operation strategy", "why is placement wrong", "compare generated maps", "the Studio visualization looks wrong", "verify this map in Civ7", or "run a mapgen workstream". For a new generator use civ7-mapgen-recipe. For an illustrated guide use civ7-recipe-book.
 ---
 
 # Civ7 Map-Generation Workstream
@@ -30,35 +30,41 @@ Read the accepted platform packet before changing an owner boundary:
 `docs/projects/civ7-capability-realization/{destination-platform-reference.md,
 PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
 
-## Use This For
-
-- Structural recipe work: domains, modules, operations, strategies, artifacts,
-  stages, steps, and authored configuration.
-- Behavioral work: terrain, climate, hydrology, ecology, placement, resource
-  distribution, playability, and physical realism.
-- Generation-versus-projection diagnosis.
-- Deterministic diagnostics, metric studies, realization proof, and live Civ7
-  verification.
-
-## Do Not Use This For
-
-- Generic MapGen engine changes with no Swooper product meaning.
-- Tuner, window capture, logs, or deployed-file diagnosis by itself; use
-  `civ7-operational-debugging`.
-- Turn-by-turn gameplay; use `civ7-play-game`.
-- Product-authority changes without reading `civ7-product-authority` and the
-  sealed capability packet.
-- Recreating service, projection, or vendor integration mechanics in skill
-  prose. Follow the owning source and installed vendor guidance.
-
 ## Route The Request
 
-For a new generator, begin with [recipe authoring](../civ7-mapgen-recipe/SKILL.md).
-For an illustrated account of a recipe, use [recipe books](../civ7-recipe-book/SKILL.md).
+- **Try a drier Earthlike.** In a copy of the [Standard config](../../../packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json),
+  change `config["hydrology-climate-baseline"].knobs.dryness` from `mix` to
+  `dry`. This [scales marine supply](../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/model/policy/climate-knob-policy.ts).
+  Hold setup and both seeds fixed. Look for lower total
+  [baseline precipitation](../../../packages/swooper-physics/src/domain/hydrology/modules/climate/artifacts/baseline-climate-field.artifact.ts)
+  and unchanged winds. A particular valley can still be wet. Preview or
+  export a draft without deploying.
+  To keep both project maps on an authorized deployment, use
+  [Save & Deploy As](../../../apps/mapgen-studio/README.md#save-a-map) with
+  a distinct ID. Save installs the shipped catalog with only the selected
+  project map. Other custom maps remain in the project.
+  Only a shipped preset needs [membership](../../../packages/swooper-physics/src/maps/catalog/membership.ts)
+  and a [shipped source](../../../packages/swooper-physics/src/maps/configs/shipped.ts).
+- **Why is this valley dry?** Follow [the run and the field](references/facet-verification.md)
+  at that hex. Separate atmospheric aridity from plant water stress.
+  Return the evidence and what it leaves open. A diagnosis alone calls
+  for neither tuning nor a publication. For an illustrated account, take
+  the supported findings to [recipe books](../civ7-recipe-book/SKILL.md).
+- **Change the calculation.** To change how uplift affects rainfall,
+  trace [moisture extraction](../../../packages/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-moisture-forcing/rules/index.ts).
+  A different [landmask](../../../packages/swooper-physics/src/domain/morphology/modules/terrain/ops/compute-landmask/contract.ts)
+  method with the same inputs, outputs and timing is a Standard strategy.
+  For more incision cycles, check [Standard’s existing loop](../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/steps/network/step.ts).
+  For a distinct generator with its own causal sequence, start with
+  [recipe authoring](../civ7-mapgen-recipe/SKILL.md).
+- **Did Run use this edit?** For the footer preview, check
+  [Studio state](../bulletproof-react/SKILL.md). For a lost Game bar
+  reply or a question about what Civ loaded, use
+  [operational debugging](../civ7-operational-debugging/SKILL.md).
+  For a player decision use [Play](../civ7-play-game/SKILL.md).
 
 | Request | Primary edit owner | Required evidence |
 | --- | --- | --- |
-| Make a variant of a Standard map with the same graph | [Authored configuration](../../../packages/swooper-physics/src/maps/configs) | Compare on the same setup and both seeds. Keep a distinct ID for a new map. |
 | Change a physical or gameplay-facing map outcome | Swooper definition under `src/domain` and `src/recipes` | focused semantics, metric cohort, generated evidence, then live realization for engine-facing claims |
 | Change recipe structure without changing output | Swooper definition | contract/type tests plus explicit identity and output invariants |
 | Change reusable authoring/execution mechanics | `packages/mapgen-core` | package contract and deterministic execution proof across consumers |
@@ -68,20 +74,16 @@ For an illustrated account of a recipe, use [recipe books](../civ7-recipe-book/S
 | Wrong browser rendering with correct diagnostic values | Studio web projection or retained UI package | diagnostic-value comparison plus browser display/interaction proof |
 | Wrong live map readback | Controller game operations and Play’s visibility rules | correlated native evidence within the observed area |
 
-For a preset, change inputs first. In Studio, preview or export without
-deploying. To keep both project maps when deployment is requested, use
-[Save & Deploy As](../../../apps/mapgen-studio/README.md#save-a-map).
-The installed catalog does not retain both custom maps.
-
 When a symptom could be generation or display, prove the branch before editing.
 See `references/facet-verification.md`. For a missing layer from a second
 recipe, [check registration and emitted fields](../civ7-mapgen-recipe/references/verification.md)
 before changing the renderer.
 
-## Default Workflow
+## For changes to the generator or its integration
 
-1. **Ground owners.** Read the accepted capability packet, the nearest
-   `AGENTS.md`, and the affected Nx project descriptions. Use the owner map in
+1. **Ground owners.** For product changes read [product authority](../civ7-product-authority/SKILL.md)
+   and the accepted capability packet. Check the nearest `AGENTS.md` and
+   the affected Nx project descriptions. Use the owner map in
    [Pipeline and ownership](references/pipeline-map.md).
 2. **Frame the claim.** Name the actor outcome, the proof class needed, and what
    would falsify the leading explanation.

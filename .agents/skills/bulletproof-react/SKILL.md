@@ -1,6 +1,6 @@
 ---
 name: bulletproof-react
-description: Design, implement and review React features in Civ 7 MapGen Studio. Use for feature structure, browser state, API ownership, worker isolation, UI components, Storybook and Stagehand verification.
+description: Design, implement and review React features in Civ 7 MapGen Studio. Use for "did Re-roll use my edit?", "why is the preview stale?", "fix the worker", "trace a late Save", "add a Storybook story" or "verify Studio with Stagehand". For a lost Run in Game reply use civ7-operational-debugging.
 license: MIT
 ---
 
@@ -18,6 +18,21 @@ guide below. The upstream example is not the Studio architecture.
 | What if a request is interrupted? | [Errors](references/docs/error-handling.md), [security](references/docs/security.md) |
 | How should it run and how will we know? | [Performance](references/docs/performance.md), [testing](references/docs/testing.md), [deployment](references/docs/deployment.md) |
 | What does the upstream example assume? | [Overview](references/docs/application-overview.md), [further reading](references/docs/additional-resources.md) |
+
+## Which Run?
+
+[Re-roll](../../../plugins/web/app/mapgen-studio/src/app/hooks/useBrowserRun.ts)
+edits the draft’s map seed and requests a browser run. The game seed stays
+fixed. Check for an invalid game seed or an active Save or Run in Game if
+Re-roll is blocked. Exploration uses the draft directly. With Auto-run off,
+a later edit can leave the old map visible. Match the finished run’s authoring revision
+to the current draft in [StudioShell](../../../plugins/web/app/mapgen-studio/src/app/StudioShell.tsx).
+If the inputs are stale, use the footer **Run** to refresh them. Matching
+seeds alone cannot establish that an edit was included.
+
+The Game bar’s [Run in Game](../../../plugins/web/app/mapgen-studio/src/app/hooks/useRunInGameLaunch.ts)
+takes its own draft snapshot. For a lost reply, follow the
+[original request](../civ7-operational-debugging/references/debugging-workflow.md#save-or-run-in-game-is-unclear).
 
 ## Trace the implementation
 

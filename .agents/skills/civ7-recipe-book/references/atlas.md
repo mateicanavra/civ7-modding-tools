@@ -3,7 +3,7 @@
 Use [Civ VII Atlas](../../../../apps/civ7-atlas/README.md) and the current
 [reader](../../../../plugins/web/app/civ7-atlas/src/reader.ts) as the format
 authority. Build the shell separately. Vite clears its build destination;
-do not author there. Use a fresh, private staging directory outside Git.
+do not author there. Stage the selected shelf outside Git in a fresh directory.
 Copy the prepared shell there, then add the selected books.
 
 ```text
@@ -14,6 +14,7 @@ books/
   riverlands/
     book.md                 the reading copy
     images/valley.webp
+    field.html              optional companion
 ```
 
 For an empty shelf:
@@ -31,39 +32,44 @@ anchor after changing punctuation or repeating a heading. Test direct
 reloads of e.g. `?book=riverlands#reading-the-evidence` at the intended
 base path, including its trailing slash.
 
-Keep plate URLs relative to the book and inside its folder. Place each
-PNG, JPEG or WebP in its own Markdown paragraph with a quoted title as
-caption. Give each enlarged plate a distinct file URL. Back returns to
-the first occurrence of that URL, so link to the original section instead
-of embedding the same file twice. Do not wrap plates in another link.
-The reader declines images from other books or sites. Use ordinary links
-for sources and optional studies, not injected HTML.
+## Photos and interactive plates
 
-## Optional interactive plate
+Keep each PNG, JPEG or WebP inside the book folder. Use its own paragraph
+with alt text and a quoted caption. Put a link to a trusted browser study
+beside the plate. The [reader](../../../../plugins/web/app/civ7-atlas/src/reader.ts)
+resolves both paths from `book.md`, escapes HTML and declines remote images.
 
-Link to a reviewed companion next to the chapter. Keep the static edition
-readable on its own: retain the recorded scenes and text, and omit both
-reroll links and worker references. Adding a study does not register a
-recipe in Studio.
+```md
+![A ridge above the valley](images/valley.webp "Recorded turn one. The pass is on the left.")
 
-To reopen a location, pin the recipe revision, settings, dimensions and
-map seed, plus game seed and ordered players where relevant. Identify the
-layer and hex in that world. Keep the reader independent of the recipe.
-Review the worker build and approve its exact files separately before release.
-A browser worker can generate a preview, not prove actual placements.
-Label previews separately from recorded turns. Check missing or blocked
-worker assets and a return path to the text. Keep app links relative when
-the release may be mounted below a prefix.
+[Explore the modeled watershed](field.html)
+```
 
-For a rerollable edition, build the trusted recipe separately. Never infer a
-script to execute from a Markdown entry. Give previews a distinct address
-from saved turns, even for the same seed. Resolve random links to the actual
-seed after success. Check zero, signed bounds, repeated rolls, browser Back,
-same-layer comparisons, and switching to an observed world mid-generation.
-Do not reuse a recorded opening, caption or print for a new seed. Compare
-the causal fields against the pinned model; report what native placement
-can still change. An example of the evidence split is in
-[recipe verification](../../civ7-mapgen-recipe/references/verification.md).
+Build the companion separately. Include its files with the book or link
+to an existing study at its original address. A Markdown link alone cannot
+register a recipe, start a worker or add inline controls. For inline
+interaction, check the web plugin’s current capabilities. Keep the
+explanation useful even when the study cannot load.
+
+For a photo link, reopen the identified observation. For a modeled view,
+pin the recipe revision, settings, dimensions, seeds, ordered players where
+relevant, layer and hex. Give the model its own address and captions. Even
+with the same seed, a preview cannot inherit recorded placements. To test
+reproduction, [compare fields at the same site](compose.md#choose-a-plate-for-the-question)
+and account for camera offset.
+
+For a companion with seed controls, check signed bounds, zero, repeated
+rolls and switching to a recorded view during generation. Resolve a random
+link to its actual seed after success. Check the same layer against the
+[pinned model](../../civ7-mapgen-recipe/references/verification.md), missing
+worker files and the return path to the chapter. Load only trusted builds.
+Never infer a script to execute from a Markdown entry. Keep app links
+relative under a path prefix.
+
+Test Back from the second occurrence of a repeated photo. If focus returns
+to the first, check the reader’s plate lookup with the same URL in two
+chapters. On readers that match only by URL, link to the original section
+as a workaround. Keep enlarged plates outside other links.
 
 ## Before handoff
 
@@ -75,8 +81,14 @@ can still change. An example of the evidence split is in
    orientation. Verify missing-book recovery. Compare one location with
    its underlying record, not just the thumbnail.
 3. Hand over the book folder and shelf addition separately from the shell.
-   Record hashes, rebuild instructions, media permissions and the previous
-   accepted edition outside the served directory. An authorized operator
-   can use [Local Study Viewers](../../../../docs/process/LOCAL-VIEWERS.md).
-   Verify the served bytes through the intended route. A localhost pass is
-   not a test from a phone on the private network.
+   Keep hashes, rebuild instructions, media permissions and the previous
+   edition outside the served directory.
+
+## Delivery
+
+For an authorized publication, confirm the edition and destination.
+Include the exact reviewed worker files if the study uses a worker.
+Follow [Local Study Viewers](../../../../docs/process/LOCAL-VIEWERS.md) for
+a local deployment. Private network access is one delivery choice.
+Preserve other routes and verify the selected files at the intended
+address. A loopback check cannot establish access from another device.

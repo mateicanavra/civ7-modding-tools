@@ -1,7 +1,7 @@
 ---
 name: civ7-mapgen-recipe
 description: |
-  Use in Civ7 for "author a new map recipe", "build a world generator", "prototype a recipe with MapGen Core", "turn my landscape model into a recipe", "make this procedural across seeds" or "take a headless recipe to a playable map". For a new generator, not a preset, a defect in an existing map or an illustrated Atlas book.
+  Use in Civ7 for "author a new map recipe", "build a world generator", "prototype a recipe with MapGen Core", "turn my landscape model into a recipe", "make this procedural across seeds" or "take a headless recipe to a playable map". Use civ7-mapgen-workstream for Standard presets, investigations and strategy changes. Use civ7-recipe-book for an illustrated guide.
 ---
 
 # Author a MapGen recipe
@@ -14,10 +14,9 @@ answer one question about a landscape, not merely compile a graph.
 
 | Intent | Where to work |
 | --- | --- |
-| Another balance of existing inputs | An authored map using the same recipe, such as a [Standard preset](../../../packages/swooper-physics/src/maps) |
-| Diagnose a result or change a strategy in Standard | Trace the first differing field in [the MapGen workstream](../civ7-mapgen-workstream/SKILL.md). |
-| A different causal sequence, state, or portable product | A new authored recipe. Continue here. |
-| Explain a world, including one you did not implement | [Compose a recipe book](../civ7-recipe-book/SKILL.md) |
+| A drier Earthlike, a different Standard landmask strategy or an unexplained valley | [Change or investigate Standard](../civ7-mapgen-workstream/SKILL.md#route-the-request). |
+| A new generator where drainage and erosion co-evolve in place of Standard’s stage sequence | Define the shared state and its first producer and consumer. Continue here. |
+| Explain a documented result to readers | [Compose a recipe book](../civ7-recipe-book/SKILL.md). |
 
 An algorithm can be pure, portable and used in three hosts without becoming
 part of the SDK. Keep the product's rules with its definition. Read
@@ -36,9 +35,10 @@ If ownership itself is changing, use
 2. **Run a thin graph.** The [Windward example](assets/windward.mjs.template)
    passes an elevation field between two steps and tests the response to wind.
    It is a runnable experiment, not a playable map or a production file layout.
-   From the [prepared repository root](../../../docs/process/CONTRIBUTING.md#prerequisites),
-   build the public dependencies. Run from the definition package so Bun
-   resolves those dependencies. The example does not import Standard.
+   [Prepare the workspace](../../../docs/process/CONTRIBUTING.md#getting-started)
+   including pinned resources. From the root, build the public dependencies.
+   The example runs in the definition package for dependency resolution
+   and does not import Standard.
 
    ```sh
    nx run-many -p mapgen-core civ7-adapter civ7-map-policy -t build

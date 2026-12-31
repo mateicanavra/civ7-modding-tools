@@ -1,7 +1,7 @@
 ---
 name: civ7-play-game
 description: |
-  Use in the Civ7 Modding Tools repo for "play Civ", "take a turn", "play through turn N", "what should I do this turn", "move this unit", "choose research", "set city production", "respond to diplomacy", "clear turn blockers", or "end the turn" in an already-running Civilization VII game. Uses the actor-facing game-play CLI and public Play capability, which consumes only the public controller client for typed native operations.
+  Use in a running Civ7 game for "can I end this turn?", "what is blocking my turn?", "inspect my city", "preview this unit’s path", "what can I see?" or "play through turn N". The CLI supports observations and readiness checks. Stop at an unsupported action. For a lost autoplay Start reply use civ7-operational-debugging.
 ---
 
 # Civ7 Play Game
@@ -49,7 +49,7 @@ those values; never invent them.
 
 ## Establish The Current Command Surface
 
-Run from the repo root:
+From a [built checkout](../../../docs/system/cli/OPERATIONS.md#build-and-discovery), run at the repo root:
 
 ```bash
 bun apps/cli/bin/run.js game --help
@@ -71,8 +71,12 @@ project confirms and runs its link target.
    Inspect a blocker, ready unit or city only while the target is current.
 3. For a movement preview, use the observed unit ID and an explicit
    destination. A visible path cannot establish legality or arrival.
-4. For turn completion, check readiness. Even a confirmed, available result
-   leaves the turn unchanged. Report what the player still needs to do.
+4. For “Can I end this turn?”, check the leaf help. With an authorized
+   read, use `bun apps/cli/bin/run.js game play end-turn --json`.
+   Report readiness, any observed blocker or why readiness is unknown.
+   If Play reports `turn-complete-sent`, reconcile the existing action.
+   For “End it if ready”, leave the action to the player. Do not try
+   `--send` or substitute autoplay.
 
 See `references/turn-loop.md` for the evidence a full turn would require.
 

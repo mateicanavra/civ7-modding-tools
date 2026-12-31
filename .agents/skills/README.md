@@ -1,29 +1,26 @@
 # Repo-Local Skills
 
-These skills encode durable Civ7-specific authority and operating guidance for
-Civ7 Modding Tools. They are not project status, migration notes, chat
-carry-forward, or local copies of published vendor or substrate guidance.
-A repo-local skill must add durable Civ7 product, domain, runtime, or repository
-authority.
+Use the local guides for Civ7 decisions. Check the accepted
+[capability model](../../docs/projects/civ7-capability-realization/),
+owning source and tests for the behavior in question.
 
-For MapGen and the wider Civ7 platform, the skills route agents to the accepted
-capability-realization packet, current owner source, and repository proof
-surfaces. They shape ownership, proof, sequencing, and domain judgment; they do
-not duplicate the packet or freeze a migration snapshot.
+## Find the first action
 
-## Skills
+If the host lists only global skills, open the local file below. For Studio,
+use this repository's `bulletproof-react` even if a global skill shares its name.
 
-| Skill | Use When |
+| Request | Start here |
 |---|---|
-| [`civ7-mapgen-recipe`](civ7-mapgen-recipe/SKILL.md) | Authoring a new world generator, trying a causal model with the public SDK, or taking a prototype toward a playable map. |
-| [`civ7-recipe-book`](civ7-recipe-book/SKILL.md) | Writing an illustrated guide, deriving plates and evidence from a recipe, or staging a static book in Atlas. |
-| [`bulletproof-react`](bulletproof-react/SKILL.md) | Designing or reviewing Studio React features, UI package stories, worker boundaries, request state or Stagehand checks. The local guidance routes to a pinned, licensed reference, not a Habitat implementation. |
-| [`civ7-mapgen-workstream`](civ7-mapgen-workstream/SKILL.md) | Creating a preset from an existing Standard map, changing Standard or tracing a result to the recipe, preview, delivered script or game. |
-| `civ7-architecture-authority` | Placing code, moving boundaries, changing MapGen stage/step/domain shape, separating core/mod/adapter/generated concerns, or reviewing architecture drift. |
-| `civ7-product-authority` | Deciding product/domain ownership, public SDK/CLI/mod behavior, official game-data authority, consumer contract claims, or proof boundaries. |
-| `civ7-operational-debugging` | Debugging build/deploy/log/in-game evidence across generated mod output, deployed Civ7 Mods folders, official resources, and proof boundaries. |
-| `civ7-orpc-control-architecture` | Deciding which responsibilities belong to Controller, Play, Civ 7 Operations, the Local API, apps and providers. Use the published vendor skills for oRPC and Effect mechanics. |
-| `civ7-play-game` | Inspect a running game with the built CLI, check turn readiness and preview a visible path. See [current limits](../../docs/system/cli/OPERATIONS.md#legacy-game-commands) before planning any action. |
+| “Make Earthlike drier” or “change how Standard turns uplift into rain” | [MapGen workstream](civ7-mapgen-workstream/SKILL.md#route-the-request) distinguishes an existing control from a change to the calculation. |
+| “Why is this valley dry?” | [Investigate the map](civ7-mapgen-workstream/SKILL.md#route-the-request). Check the run and the fields at that hex before proposing a change. |
+| “Replace Standard’s stage sequence with my own erosion and drainage model” | [Author a recipe](civ7-mapgen-recipe/SKILL.md). Try the causal model headlessly. |
+| “Show players the valley with photos and an interactive plate” | [Compose a recipe book](civ7-recipe-book/SKILL.md). Publishing an edition is separate. |
+| “Did Re-roll use my edit?” or “fix the Studio worker” | [Studio React](bulletproof-react/SKILL.md). Check the draft revision and completed browser run. |
+| “Did Civ load that draft?” or “I lost the reply to Save or autoplay Start” | [Operational debugging](civ7-operational-debugging/SKILL.md). Recover the original request and check independent evidence. |
+| “Can I end this turn?” | [Play](civ7-play-game/SKILL.md). The CLI can check readiness only. |
+| “What should the CLI promise after a failed Save?” | [Product authority](civ7-product-authority/SKILL.md). Identify the actor, outcome and evidence. |
+| “Where should the shared map compiler live?” | [Architecture authority](civ7-architecture-authority/SKILL.md). Follow the package and app boundaries. |
+| “Which Play methods can this Local API route call?” | [oRPC control architecture](civ7-orpc-control-architecture/SKILL.md). Trace the selected client and its grants. |
 
 ## Global Skills
 
@@ -51,4 +48,4 @@ provider under its exact skill name rather than recreating it locally:
 - Keep `SKILL.md` files lean. Put deeper rules in `references/` and copy-forward templates in `assets/`.
 - Do not store temporary workstream state in these skills. Use `docs/projects/<project>/...` for project state and phase artifacts.
 - Use `openspec/` for implementation change records once a project slice becomes an OpenSpec workstream.
-- Update a skill only when durable authority changes.
+- Fix stale examples and ambiguous routes against the owning source.

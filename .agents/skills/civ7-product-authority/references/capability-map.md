@@ -52,8 +52,9 @@ An empty active list never authorizes replay.
 | Boundary | Owns | Does not own |
 | --- | --- | --- |
 | `packages/swooper-physics` | Portable product domains, recipe, config, diagnostics, metrics, trace, visualization, and cold authoring metadata | Filesystem effects, deployment, provider acquisition, live runtime |
-| `apps/swooper-physics-map-mod` | Finite build/deploy entrypoints, deployable artifact, realization-local engine integration, production install/loader/live evidence | Definition truth, reusable Studio runtime |
-| `apps/civ7-daemon/src/runtime/adapters/map-realization.ts` | Stable Save and ephemeral Run materialization/install effects and opaque receipts from the public definition plus pure packages | Production target outcome, semantic run state, final operation result |
+| [Shared map renderer](../../../../packages/swooper-map-realization/README.md) | Game program, engine bindings and file plans for both producers | Installation, host paths, operation state |
+| `apps/swooper-physics-map-mod` | Catalog and companion staging, production install/loader/live evidence | Definition truth, reusable Studio runtime |
+| `apps/civ7-daemon/src/runtime/adapters/map-realization.ts` | Stable Save and ephemeral Run materialization/install effects and opaque receipts from the definition and shared renderer | Production target outcome, semantic run state, final operation result |
 | `services/civ7-operations` | Intent, transaction order, operation state, correlation, cancellation, retention, reconciliation, and final semantic outcome | Definition truth, physical filesystem/deployment effects |
 
 ## Product Surfaces
