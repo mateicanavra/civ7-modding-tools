@@ -973,3 +973,18 @@ mem:fact-01mb0h21s1hf9fm1taghzd4dvm a mem:Fact ;
     mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T09:10:48.353838+00:00"^^xsd:dateTime .
+
+mem:decision-01mb50q36wexq7k7gwyyfz89e1 a mem:Decision ;
+    mem:content "A deliberate new Studio game may install the latest map script once normal Operations ownership is free. Keep the installation claim for one operation through setup, dispatch and cleanup. A lost reply recovers only the original status. Use fresh inputs and identity for a new game. No file lease between games or attribution prerequisite for a separate Start. Sent is not proof of which world loaded." ;
+    mem:tag "attribution" ;
+    mem:tag "installation" ;
+    mem:tag "operations" ;
+    mem:tag "start" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "services/civ7-operations/src/service/model/policy/ownership.ts" ;
+    mem:artifactRef "services/civ7-operations/src/service/model/policy/run.ts" ;
+    mem:branch "main" ;
+    mem:createdAt "2026-12-31T03:01:24.316034+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2026-12-31T03:02:03.414065+00:00"^^xsd:dateTime ;
+    mem:rationale "The delayed read was an artificial fixture, not observed native behavior. Replacing a script for a subsequent game is intended. A failure to attribute the first world must not silently retry or block the next explicit game." .

@@ -13,10 +13,11 @@ show the intended ownership, not proof that all four boundaries work.
 
 ## Which launch produced this map?
 
-The daemon must not dispatch Run until it can connect the accepted start,
-the generated map and the **current load**. A matching seed proves none of
-those links. A Controller boot identifies a document and a Tuner epoch
-identifies a connection. Neither is a launch receipt.
+**Run remains disabled.** The [target workflow](habitat-architecture.md#run-in-game-delivery)
+separates asking the shell to start once from proving which world loaded.
+To verify completion, connect the accepted Start, its generation and its
+first live load. A Controller boot identifies a document and a Tuner
+epoch identifies a connection. Neither is a launch receipt.
 
 Of the four startup files below under `Base/modules/`, only the main
 menu changed between `9f6b93e12` and `9cca6c652`. Neither revision
@@ -45,10 +46,10 @@ valid log. These are [controlled substitutions](workspace-qualification.md#run-r
 not a way to identify the current world. No use of `Game.getHash()` as
 a launch identifier is established.
 
-Keep `observation: null` in `apps/civ7-daemon/src/runtime/composition.ts`
-until the game supplies evidence that distinguishes those cases. The
-production service refuses Run before writing. Offline Save does not
-need this adapter.
+Keep `observation: null` in `apps/civ7-daemon/src/runtime/composition.ts`.
+The production service refuses Run before writing. A future dispatch
+report may establish that Start was sent while the current map remains
+unconfirmed. A later game can use a newer revision at the same path.
 
 **What a fresh scripting log proves.** On the migration candidate,
 `apps/civ7-daemon/src/runtime/adapters/maps/fresh-log-files.ts`
@@ -476,7 +477,7 @@ between call return and callback; compare against the original request.
 | Play and Testing Design | Compare an immediate native action, a native rejection and an acknowledged but unfinished action. Change target between client invocation and callback. | At the last synchronous point, check the target tied to this request. Return immediate evidence. Do not make completion depend on a UI transition or silently repeat an uncertain send. |
 
 Even a verified reply leaves [launch attribution](#which-launch-produced-this-map)
-open. Keep Run unavailable until the current load can be tied to the accepted start.
+open. Keep the current refusal and require that link for verified completion.
 
 The earlier scan for Effect sleep/iterate/retry/repeat, timers and polling
 found 18 files in the retired `services/civ7-control/src/service/modules`.

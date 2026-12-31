@@ -78,7 +78,7 @@ that produced it and the exact proof it carries.
 | Live controller access | Authorized supporting capability | Host resource/provider plus app binding | Repair from the mixed direct-control estate |
 | Civ7 Play | Authorized | Play service | Reconstruct from actor-facing behavior |
 | Raw Tuner diagnostics | Authorized supporting surface | Qualified app adapter and diagnostic projection | Narrow and protect |
-| Map configuration and run operations | Authorized | Swooper config admission, Civ 7 Operations and daemon adapters | Keep Save available and refuse Run before writes until launch attribution is possible |
+| Map configuration and run operations | Authorized | Swooper config admission, Civ 7 Operations and daemon adapters | Keep Run disabled. Distinguish [one Start attempt from verified completion](#map-configuration-and-run-operations). |
 | Product projections | Authorized | CLI, API, web, and mod projection owners | Preserve caller contracts; remove semantic ownership |
 
 ## Capability Cards
@@ -199,10 +199,15 @@ that produced it and the exact proof it carries.
 
 ### Map Configuration And Run Operations
 
-- **Actor outcome:** a map author can save a canonical draft and inspect
-  the result. A playtester can inspect an existing Run and its diagnostics.
-  Run in Game requires a link from an accepted start to its generation
-  and first live load. Until then, refuse Run before writing.
+- **Available today.** An author can preview, save and inspect a map.
+  Studio can display Run history and diagnostics. Operations refuses
+  Run in Game before any write. Setup sync stays disabled.
+- **Target.** Try an unsaved draft from an already running shell, inspect
+  the result and return to editing without saving over the catalog.
+  Operations protects [one Start attempt](habitat-architecture.md#run-in-game-delivery)
+  against conflicting writes. The next game can use the author's latest
+  revision. Verified completion still requires a link from the accepted
+  Start to its generation and first live load.
 - **Authority:** Swooper admits and serializes the configuration. Civ 7
   Operations owns authorization, admission, ordering, correlation, phases,
   cancellation, receipt retention, adoption and reconciliation. A Run is

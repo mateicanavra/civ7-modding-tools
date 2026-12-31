@@ -397,14 +397,13 @@ as peer modules beside it. The instance probe is common to both realms.
 | lifecycle: single-player-start; display: explore-request, queue | Qualify the native start realm; keep direct lifecycle start refused by the Local API. No queue dependency for Explore or capture. |
 | view: camera-focus, appshot-capture | Controller `ui/camera-focus` only. Capture belongs to the selected host provider. |
 
-Split `packages/civ7-direct-control/src/{play,runtime,setup}` by effect.
-Native reads and sends move into those Controller operations. From
-`setup/{reads,prepare,start}.ts` separate `shell/readiness` from
-`game/setup-{read,prepare}` and the lifecycle operation. Follow the
-[capability map](../../../.agents/skills/civ7-orpc-control-architecture/references/civ7-procedure-map.md).
-Module name does not select an execution realm: verify setup/start in
-the shell before launch. Map and UI are native API groups, not extra
-bootstrap processes. OS restart stays in the host's `src/runtime/adapters/game-process.ts`.
+Treat the retired Direct Control [capability map](../../../.agents/skills/civ7-orpc-control-architecture/references/civ7-procedure-map.md)
+as a list of user intentions, not a list of handlers to recreate. A new
+single-player game is prepared and started in the **shell**, not in the
+game document that appears afterward. Read selection and module state
+through the Controller's [shell operations](#map-realization). Map and UI
+are native API groups, not extra bootstrap processes. Restarting Civ is
+not part of trying a draft.
 Keep saved-file parsing on the host. Preserve signed seeds, resolved options
 and player readback. Replace generic mutation wrappers with operation-specific
 checks, preserving correlation. Never use raw JavaScript as a fallback.
@@ -499,8 +498,8 @@ or supply `onRunInGame` to
 The panel can show the last request ID, status and diagnostics without
 a launch callback. Keep [the editor and connected story](workspace-qualification.md#studio-controls-at-fb78ad066)
 consistent. The Local API still refuses an unsupported start independently
-of the UI. Only [load attribution](native-execution.md#which-launch-produced-this-map),
-not a live connection, could justify restoring that action.
+of the UI. The [target workflow](habitat-architecture.md#run-in-game-delivery)
+separates one guarded attempt from verified completion.
 
 **Ten without a browser call in the original census.** Recheck the need
 for recovery and process identity at the service, not by restoring the
@@ -1135,6 +1134,10 @@ size ID and player IDs in order under **Preview inputs and limits**.
 History copies only the map seed. CLI `--override` changes recipe config
 and cannot supply map, game or player setup overrides.
 
+In the desktop change at `14969cf1b`, **World → Seed** sets the map
+seed and **Game setup → Game seed** sets the game seed independently.
+Re-roll changes only the map seed. Capture both values for each attempt.
+
 In [the CLI comparison](https://github.com/mateicanavra/civ7-modding-tools/pull/2418),
 both exports were identical and the map seed stayed at `-456`. Repeating
 game seed `123` changed none of 238 comparable grids. After restoring
@@ -1223,15 +1226,17 @@ Exercise the temporary producer with the release app unavailable.
 Require the intended manifest and referenced files, the stable mod
 dependency and no writes to the stable installation.
 
-**Qualify selection separately from installation.** Start with one genuine
-four-file Run mod visible at startup. The user must have enabled
+**Qualify selection separately from installation.** The target is a
+temporary map already recognized in the intended running shell. A
+[newly installed row](../../../openspec/changes/studio-live-civ7-proof-gates/workstream/live-proof-ledger.md#running-shell-visibility-before-restart)
+once remained invisible after refresh. The user must have enabled
 `mod-swooper-studio-run` and its dependency `swooper-maps`. The latter's
 folder is `mod-swooper-maps`, not its module ID. After applying the intended
 setup, require both effective modules, exactly one matching `Maps.File` row
 and that exact selected script: `{mod-swooper-studio-run}/maps/studio-run.js`.
 `MAP_STUDIO_RUN` supplies localization, not the database lookup. Refuse
-before starting on missing or ambiguous selection. Do not enable mods or
-reload the UI on the user's behalf.
+before starting on missing, ineligible or ambiguous selection. Do not
+enable mods, restart the game or reload the UI on the user's behalf.
 
 **Read the selection, not a prediction.** Keep `instance.ping` for
 discovery. The private `shell.mapSelection` read targets the expected
@@ -1243,23 +1248,64 @@ selection or a torn sample is not a count of zero. Do not accept a
 caller-supplied script as the observation. Operations compares it with
 the installed file. In the [catalog trial](workspace-qualification.md#same-map-different-starts),
 21 rows with one exact match was valid. A second match hidden from
-the menu must still block the start. This is a read, not authorization.
+the menu must still block the start.
 
-In `services/civ7-operations/src/service/model/policy/run.ts`, the
-current `prepare` is read-only. The launch adapter must check the actual
-selection **after** setup writes and **before** the native start. Retain
+**Implemented and tested with the emitted shell.** The Controller's
+[`shell.mapEligibility` and `shell.moduleStatus`](../../system/direct-control/GAME-DOOR-INVARIANT.md#shell-module-status)
+inspect the candidate without selecting it. A WorldBuilder-only row is
+not an ordinary choice. Count matches before filtering and require exactly
+one raw row, one standard row, one choice and one eligible choice. Count
+configured, installed, explicitly enabled and active mods independently.
+The active list was empty before a successful catalog start. Neither
+read authorizes a launch. Confirm the temporary row, native choice codes
+and module collection shapes in the actual game before relying on them.
+
+**First use (target).** Offer an optional, distinctly named Studio map
+beside the standalone catalog. Install only when absent. The starter uses
+a shipped map and the native seed, not a fabricated Run receipt. The author
+enables the mod. Keep the registration fixed when a later Run replaces
+the script. This is different from asking a running shell to discover a
+new map every time the author changes the draft.
+
+**First supported draft (target).** Require Standard, six ordered major
+slots (0 through 5, local human in slot 0), explicit signed map and game
+seeds, no saved setup and no option overrides. Empty per-player records
+are not a roster. Standard defaults to eight players, so recheck the
+actual slots after applying size. Preserve the resource label as
+[request metadata](../../../openspec/changes/studio-run-browser-originated-contract/workstream/browser-originated-live-check.md);
+do not claim it changed the native resource distribution.
+
+In `services/civ7-operations/src/service/model/policy/run.ts`, use the
+read-only `prepare` to check the shell and registration before generating
+or installing a new draft. Recovering an existing
+request must not require a shell. The launch adapter must check the actual
+selection **after** setup writes and **before** the native start. Recheck
+the shell identity, roster, settings and both effective seeds. Retain
 that sample for `evidence.ts`, not a new read of a later shell. Once
 setup has written, a failed check is not a zero-write refusal. A matching
 log and runtime dimensions still cannot identify the current launch.
 
-**Test reuse in one game process.** Return to the shell after request A.
-Replace the Run tree with B, changing only the request. Keep path, version,
-settings and seeds identical. Verify B's installed bytes independently.
-Require exactly one fresh generation and completion pair with B's request,
-artifact, manifest, configuration and launch digests. The latter two match
-A. Reject a stale A, mixed or duplicate series and a lost log prefix.
-This tests whether B executed, not first-time discovery in a running shell
-or [which game is current](native-execution.md#which-launch-produced-this-map).
+**Protect one Start.** Operations claims the writer and installation
+before admission. Hold both through verified installation, setup, the
+single launch call and cleanup. In a fixture, pause dispatch and try
+a conflicting Save, another Run and a standalone deployment to the same
+installation. Require no competing writes. In `ownership.ts`, release
+the installation after cleanup and keep the writer through the final
+record update. A lost reply never schedules another launch.
+
+**Try the next revision.** Keep status recovery read-only. Give the
+author a separate action to start a new game with a fresh request ID
+and the current settings. Once the writer is free, that request can
+replace the temporary script at the same path. Verify the latest bytes
+and the effective setup again. Keep A's status separate from B's.
+
+For a controlled comparison, change only the request. Keep version,
+settings and seeds identical. Match B's request, artifact, manifest,
+configuration and launch digests to one fresh generation and completion
+pair. The last two digests also match A. Reject stale A, mixed or
+duplicate series and a lost log prefix. This tests which draft executed.
+[Which game is current](native-execution.md#which-launch-produced-this-map)
+requires separate evidence.
 
 **Keep Save stable and Run ephemeral.** An interactive Save renders the
 [complete current catalog](habitat-architecture.md#source-and-build-outputs)
@@ -1346,6 +1392,32 @@ service with a controlled adapter.
 | What did generation report? | The daemon reads a fresh, bounded pair of messages. Operations compares each payload with the admitted manifest. | Missing observations are gaps, not contradictions. Matching messages do not identify a load. |
 | Which game is open? | Controller reports the current observation. Operations retains it separately from setup and generation. | Without `runtime.loadedArtifact`, a sent request remains uncertain even if both seeds and dimensions agree. |
 | What can a client do? | Read the receipt or copy diagnostics. Studio and the CLI use the same Local API. | Do not retry a launch, expose raw payloads or turn a healthy connection or a successful Save into Run success. |
+
+**Recover a lost reply.** The [tab session](../../../plugins/web/app/mapgen-studio/src/features/runInGame/session.ts)
+stores the original daemon identity, UUID and frozen launch inputs, including
+both seeds. Start, status and cancellation take the same [attempt](../../../packages/studio-run-workspace/src/launch-envelope.ts).
+If the browser cannot retain the submission, stop before sending. Operations
+checks the actor, installation, source and game target. A replacement daemon
+can return A's original record. Missing, expired or mismatched evidence leaves
+A unknown. Reconcile by reading, never by resending. The tested service and
+hook do not enable the production button.
+
+**Desktop interaction (target).** After reload, show A beside the edited
+draft B without replacing B or adopting another tab's latest request.
+One click can deliver the same POST more than once if the connection
+closes before headers arrive. A `beforeWrite` conflict or outage describes
+one delivery. It cannot rule out another copy of B. Keep B available for
+an exact status check even if the first lookup finds nothing. Count
+admissions, installations and host calls by request ID, not HTTP requests.
+Conversely, after A settles without identifying the current world,
+the author can explicitly try B. Neither action retries A.
+
+**Report only confirmed effects.** Allow cancellation only before
+Operations enters native dispatch for that exact attempt. Cancellation
+does not undo installation. A native refusal requires proof of zero native
+writes. Partial setup or a lost native reply leaves the outcome uncertain.
+Only a recorded `sent` supports “Start sent. Current map unconfirmed.”
+A progress phase or an empty active list cannot establish dispatch.
 
 Keep the offline comparison separate. A complete archived packet is an
 input to Standard's parity analysis, not a service receipt. The renderer's
@@ -1602,8 +1674,8 @@ console.log([...studio].sort().join("\n"));
    ran on fixtures. At the next authorized trial verify that the real
    shell selected exactly one row for the temporary script, not the catalog
    script. Do not repeat a start just to verify this read.
-3. **Operations:** [connect the start to its first live load](native-execution.md#which-launch-produced-this-map)
-   before enabling Run. A generation log can identify the draft used in
+3. **Operations:** keep Run disabled. Require [the link to the first live load](native-execution.md#which-launch-produced-this-map)
+   for verified completion. A generation log can identify the draft used in
    that execution. It cannot identify the current game. Keep preview and
    Save independent. A recovered Save proves a past effect, not the current
    installation or permission to write again.

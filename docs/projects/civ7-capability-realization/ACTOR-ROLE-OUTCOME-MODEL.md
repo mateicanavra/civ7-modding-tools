@@ -194,11 +194,11 @@ This scene is intentionally separate from ordinary control and Play.
 
 ### Scene 7: Run A Map In Civ7
 
-Run in Game is unavailable while the host cannot link an accepted start
-to its generation and first live load. Civ 7 Operations refuses the
-request before any write. Studio can still show history and diagnostics.
-
-The [success path](OUTCOME-MODEL.md#map-run-operation) requires every step.
+Run in Game is unavailable. Civ 7 Operations refuses the request before
+any write. Studio can still show history and diagnostics. In the
+[target workflow](habitat-architecture.md#run-in-game-delivery) the author
+can return to editing while the world remains unconfirmed. The
+[verified success path](OUTCOME-MODEL.md#map-run-operation) requires every step.
 
 ```text
 map playtester
