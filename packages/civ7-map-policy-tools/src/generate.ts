@@ -168,6 +168,12 @@ function indexByOrder(values: string[]): Record<string, number> {
   return Object.fromEntries(values.map((v, i) => [v, i]));
 }
 
+if (!statSync(resolve(SUBMODULE_ROOT, BASE_TERRAIN), { throwIfNoEntry: false })) {
+  fatal(
+    `Missing .civ7/outputs/resources/${BASE_TERRAIN}. Run \`bun run resources:init\` from the repository root to initialize the pinned Civ VII resources, then retry.`
+  );
+}
+
 const terrainOrder = rowsIn(BASE_TERRAIN, "Terrains")
   .map((r) => r.TerrainType)
   .filter((v): v is string => Boolean(v));
