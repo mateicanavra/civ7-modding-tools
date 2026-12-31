@@ -20,12 +20,14 @@ const desiredScript = "{" + STUDIO_RUN_MOD_ID + "}/" + STUDIO_RUN_MAP_SCRIPT_PAT
 const playerIds = Object.freeze([0, 1, 2, 3, 4, 5] as const);
 
 export function supportedLaunch({ canonicalConfig, worldSettings, setupConfig }: LaunchEnvelope) {
-  // The sparse options do not define the roster. Balanced is carried metadata.
+  // Resource labels identify the draft. Neither controls native placement.
   return (
     canonicalConfig.recipe === "standard" &&
     worldSettings.mapSize === "MAPSIZE_STANDARD" &&
     worldSettings.playerCount === playerIds.length &&
-    (worldSettings.resources === undefined || worldSettings.resources === "balanced") &&
+    (worldSettings.resources === undefined ||
+      worldSettings.resources === "balanced" ||
+      worldSettings.resources === "strategic") &&
     setupConfig.savedConfig === undefined &&
     (setupConfig.mapScript === undefined || setupConfig.mapScript === desiredScript) &&
     !Object.keys(setupConfig.gameOptions).length &&

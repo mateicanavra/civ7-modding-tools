@@ -24,8 +24,9 @@ function draftProblem({ canonicalConfig, setupConfig, worldSettings }: RunLaunch
     worldSettings.playerCount !== 6
   )
     return "Choose Standard with six players.";
+  if (worldSettings.resources !== "balanced" && worldSettings.resources !== "strategic")
+    return "This draft has an unsupported resource setting.";
   if (
-    worldSettings.resources !== "balanced" ||
     setupConfig.savedConfig ||
     setupConfig.mapScript ||
     Object.keys(setupConfig.gameOptions).length ||

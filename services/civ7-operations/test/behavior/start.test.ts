@@ -14,7 +14,11 @@ test("unsupported intent never claims a writer or touches the shell", async () =
   ])
     await expect(client.runInGame.start({ ...run, worldSettings })).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      data: { requestId: run.requestId, beforeWrite: true },
+      data: {
+        requestId: run.requestId,
+        beforeWrite: true,
+        safeFailureCategory: "request-validation",
+      },
     });
   for (const overrides of [
     { mapScript: "unrelated" },
@@ -24,8 +28,53 @@ test("unsupported intent never claims a writer or touches the shell", async () =
     await expect(
       client.runInGame.start({ ...run, setupConfig: { ...run.setupConfig, ...overrides } })
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  await expect(
+    client.runInGame.start({
+      ...run,
+      worldSettings: { ...run.worldSettings, resources: "strategic" },
+      setupConfig: { ...run.setupConfig, gameOptions: { Difficulty: "DIFFICULTY_SOVEREIGN" } },
+    })
+  ).rejects.toMatchObject({
+    code: "BAD_REQUEST",
+    data: { safeFailureCategory: "request-validation", beforeWrite: true },
+  });
   expect(calls).toEqual([]);
   expect(disk.size).toBe(0);
+});
+
+test("the resource label survives admission and distinguishes otherwise identical attempts", async () => {
+  const { client, host, calls } = fixture();
+  const api = client.runInGame;
+  const labeled = (resources: string) => ({
+    ...run,
+    worldSettings: { ...run.worldSettings, resources },
+  });
+  const original = labeled("strategic");
+  const prepare = host.observation.prepare;
+  const labels: (string | undefined)[] = [];
+  host.observation.prepare = async (input) => {
+    labels.push(input.launchEnvelope.worldSettings.resources);
+    return prepare(input);
+  };
+  const opening = await api.start(original);
+  const receipt = await until(
+    () => api.status(original),
+    (r) => r.status !== "running"
+  );
+  expect(receipt).toMatchObject({ diagnosticsId: opening.diagnosticsId, settled: true });
+  for (const changed of [labeled("balanced"), run]) {
+    await expect(api.status(changed)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(api.start(changed)).rejects.toMatchObject({ code: "CONFLICT" });
+  }
+  expect(await api.start(original)).toEqual(receipt);
+  const fresh = { ...labeled("balanced"), requestId: crypto.randomUUID() };
+  await api.start(fresh);
+  await until(
+    () => api.status(fresh),
+    (r) => r.status !== "running"
+  );
+  expect(labels).toEqual(["strategic", "balanced"]);
+  expect(calls.filter((c) => c === "launch")).toHaveLength(2);
 });
 
 test("unready shell stops an admitted attempt before manifest, installation or setup", async () => {
