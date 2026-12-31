@@ -145,6 +145,24 @@ describe("import into the live draft", () => {
     expect(useAuthoringStore.getState().canonicalConfig).toEqual(b);
   });
 
+  it("keeps an exported recipe draft unnamed on import and reload without losing edits", async () => {
+    const edited = {
+      ...defaultConfig,
+      config: getRecipeArtifacts("standard").catalogConfigs[0]!.config,
+    };
+    expect(edited.config).not.toEqual(defaultConfig.config);
+    const file = serializeMapConfigFile(edited);
+    initial.installCanonicalConfig(defaultConfig, defaultConfig);
+    const { result } = editor();
+    await act(() => result.current.importFile(importEvent(file.json)));
+    const expected = { canonicalConfig: edited, projectCopy: "unnamed", startingCopy: null };
+    expect(useAuthoringStore.getState()).toMatchObject(expected);
+    await act(async () => {
+      await useAuthoringStore.persist.rehydrate();
+    });
+    expect(useAuthoringStore.getState()).toMatchObject(expected);
+  });
+
   it("exports only the working map and reopens it as a standalone draft across reload", async () => {
     initial.installCanonicalConfig(defaultConfig, defaultConfig);
     initial.setCanonicalConfig(b);
@@ -249,7 +267,10 @@ describe("useConfigAuthoring", () => {
     expect(args.installCanonicalConfig).toHaveBeenLastCalledWith(catalogConfig);
 
     act(() => result.current.selectRecipe("standard"));
-    expect(args.installCanonicalConfig).toHaveBeenLastCalledWith(artifacts.defaultCanonicalConfig);
+    expect(args.installCanonicalConfig).toHaveBeenLastCalledWith(
+      artifacts.defaultCanonicalConfig,
+      "unnamed"
+    );
     // Whole-envelope installs must not travel the working-edit path — that
     // would leave the baseline stale and every freshly-loaded config dirty.
     expect(args.setCanonicalConfig).not.toHaveBeenCalled();

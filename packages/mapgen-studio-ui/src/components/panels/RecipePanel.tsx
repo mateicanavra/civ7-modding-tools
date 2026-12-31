@@ -74,6 +74,8 @@ export interface RecipePanelProps {
   recipeId: string;
   /** Installs the selected recipe's complete default config. */
   onRecipeChange: (recipeId: string) => void;
+  /** A new recipe has no target to overwrite or previous project to recover. */
+  isUnnamedDraft?: boolean;
   /** Callback to save the active config to its current identity */
   onSaveToCurrent?: () => void;
   /** Callback to save the active config under a new identity */
@@ -126,6 +128,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   selectedStep,
   recipeId,
   onRecipeChange,
+  isUnnamedDraft,
   onSaveToCurrent,
   onSaveAsNew,
   onCheckSaveStatus,
@@ -183,7 +186,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
     ? formatMapConfigSaveDeployPhaseLabel(saveDeployStatus.phase)
     : "Save & Deploy Config";
   const fileOnly = Boolean(saveReview || onCheckSaveStatus || (!onSaveToCurrent && !onSaveAsNew));
-  const saveAsOnly = !fileOnly && !onSaveToCurrent;
+  const saveAsOnly = !fileOnly && !onSaveToCurrent && !isUnnamedDraft;
   const saveHintId = useId();
   const saveHint = "Save a new map to keep your edits. Reopen a project map to start over.";
   const saveTitle = fileOnly

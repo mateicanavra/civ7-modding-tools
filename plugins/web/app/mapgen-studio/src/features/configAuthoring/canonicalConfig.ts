@@ -50,3 +50,14 @@ export function createNamedCanonicalConfig(args: {
 export function getRecipeDefaultCanonicalConfig(recipeId: string): MapConfigEnvelope {
   return getRecipeArtifacts(recipeId).defaultCanonicalConfig;
 }
+
+/** Portable files and older snapshots carry no project origin. Pipeline edits keep this metadata. */
+export function hasRecipePlaceholder(draft: MapConfigEnvelope): boolean {
+  const initial = findRecipeArtifacts(draft.recipe)?.defaultCanonicalConfig;
+  return (
+    !!initial &&
+    draft.id === initial.id &&
+    draft.name === initial.name &&
+    draft.description === initial.description
+  );
+}

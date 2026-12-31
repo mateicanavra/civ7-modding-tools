@@ -15,7 +15,7 @@ import {
   migrateLegacyStudioSetupConfig,
   normalizeStudioSetupConfig,
 } from "../civ7Setup/setupConfig";
-import { admitCanonicalConfig } from "../configAuthoring/canonicalConfig";
+import { admitCanonicalConfig, hasRecipePlaceholder } from "../configAuthoring/canonicalConfig";
 
 /** One origin-wide snapshot pairs the working draft with its own project copy. */
 export const STUDIO_AUTHORING_STATE_KEY = "mapgen-studio.authoring-state.v6";
@@ -32,7 +32,7 @@ export type StudioAuthoringStateSnapshot = Readonly<{
   setupConfig: Civ7StudioSetupConfig;
   canonicalConfig: MapConfigEnvelope;
   /** Only an explicitly standalone draft can create a missing file with Current. */
-  projectCopy: MapConfigEnvelope | "standalone" | "unverified";
+  projectCopy: MapConfigEnvelope | "unnamed" | "standalone" | "unverified";
 }>;
 
 type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -119,7 +119,8 @@ function recoverProjectCopy(
   value: unknown,
   draft: MapConfigEnvelope
 ): StudioAuthoringData["projectCopy"] {
-  if (value === "standalone") return value;
+  if (value === "unnamed") return value;
+  if (value === "standalone") return hasRecipePlaceholder(draft) ? "unnamed" : "standalone";
   const copy = admitCanonicalConfig(value);
   return copy && copy.id === draft.id && copy.recipe === draft.recipe ? copy : "unverified";
 }

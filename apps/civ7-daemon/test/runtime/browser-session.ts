@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { isMapConfigEnvelope } from "@civ7/mapgen-config";
-import { canonicalValueDigest } from "@civ7/studio-run-workspace";
+import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
+import { MAP_CONFIG_CATALOG_IDS } from "@swooper/swooper-physics/authoring";
 import { startDaemon } from "../../server.js";
 import { controllerPeer } from "./controller-peer.js";
 import { sharedFixture } from "./shared.js";
@@ -57,6 +59,11 @@ try {
     assert.deepEqual(
       (await readdir(fixture.catalog)).sort(),
       [...fixture.members, "river-trial.config.json"].sort()
+    );
+    const installedMaps = join(fixture.config.modsDirectory, SWOOPER_PHYSICS_MOD_ID, "maps");
+    assert.deepEqual(
+      (await readdir(installedMaps)).filter((file) => file.endsWith(".js")).sort(),
+      [...MAP_CONFIG_CATALOG_IDS, "river-trial"].map((id) => id + ".js").sort()
     );
     const canonicalConfig: unknown = JSON.parse(await readFile(fixture.source, "utf8"));
     assert(isMapConfigEnvelope(canonicalConfig));

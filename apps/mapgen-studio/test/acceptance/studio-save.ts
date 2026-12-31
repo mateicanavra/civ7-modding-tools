@@ -192,6 +192,10 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           await page.keyPress("Escape");
           await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
           assert(await page.waitForSelector('[role="menuitem"]', { timeout: 5000 }));
+          assert.equal(
+            await page.getByRole("menuitem", { name: "Save & Deploy", exact: true }).count(),
+            0
+          );
           const create = page.getByRole("menuitem", { name: "Save & Deploy As…", exact: true });
           assert.equal(await create.count(), 1, "Missing Save & Deploy As menu item");
           await create.click();
@@ -204,6 +208,9 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           });
           assert(nameSelector, "Save Config has no input labeled Name");
           const field = page.locator(nameSelector);
+          assert.equal(await field.inputValue(), "");
+          assert.equal(await page.locator('[role="dialog"] button:disabled').count(), 1);
+          assert.equal(writes, 0);
           await field.fill(name);
           assert.equal(await field.inputValue(), name);
           const confirm = page.getByRole("button", { name: "Save", exact: true });
@@ -215,6 +222,7 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           assert.equal(submission.requestId, requestId);
           assert.deepEqual(submission.origin, issuer);
           assert.equal(submission.intent, "create");
+          assert(!("startingCopy" in submission));
           assert.equal(submission.canonicalConfig.id, "river-trial");
           assert.equal(submission.canonicalConfig.name, name);
           // The original daemon closes its stream before the producer finishes.
@@ -264,6 +272,13 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
             name,
             "Studio did not adopt the saved config and re-enable Save"
           );
+          await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
+          assert(await page.waitForSelector('[role="menuitem"]', { timeout: 5000 }));
+          assert.equal(
+            await page.getByRole("menuitem", { name: "Save & Deploy", exact: true }).count(),
+            1
+          );
+          await page.keyPress("Escape");
           await checkpoint("saved");
           assert.equal(writes, 1, "Studio repeated the Save");
           assert.equal(live, 0, "Save opened a live game subscription");

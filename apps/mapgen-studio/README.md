@@ -139,11 +139,13 @@ resending it. After a further edit and reload, both attempts must still be
 recoverable without losing the edit. Neither the preview nor a host reply
 proves which world loaded in Civ.
 
-The shared check uses **Save & Deploy As** to create “River Trial” in the
-built editor through an authenticated preview proxy. While the test holds
-the catalog read open, the CLI sees the same request and a conflicting autoplay
-start is refused. The daemon closes its event stream, finishes the Save
-and shuts down. A replacement daemon listens at the same address.
+The shared check verifies that a new draft offers only **Save & Deploy As**
+for writing, starts with a blank name and sends one create request for
+“River Trial” through the built editor’s authenticated preview proxy.
+While the test holds the catalog read open, the CLI sees the same
+request. The daemon refuses a conflicting autoplay start, closes its event
+stream, finishes the Save and shuts down. A replacement daemon listens
+at the same address.
 
 The test holds the editor’s status request until it checks that the old
 selection remains and the Game bar has withheld **Saved**. After the exact
@@ -152,9 +154,10 @@ The CLI confirms the same request. Save opens zero Tuner connections.
 
 The fixture contains copies of the authored maps and an empty Mods
 directory. The daemon renders the catalog and installs it under its own
-claim. The check compares the installed River Trial script with the saved
-config and the built map program. It neither runs the release build nor
-loads the mod in Civ VII.
+claim. The check verifies that the installed scripts match the shipped
+catalog plus River Trial. It also compares the River Trial script with
+the saved config and the built map program. The test uses a disposable
+installation and never loads the mod in Civ VII.
 
 The Game bar then connects to a loopback fixture running the built Controller
 with simulated game globals. Reviewing Start makes no changes. One explicit
@@ -255,12 +258,24 @@ Studio never sends another start on its own.
 Studio waits for the daemon’s greeting and current operations to identify
 the same instance before it sends a Save. You can keep editing offline.
 
-**Save & Deploy** uses the current map ID. An existing project map must
-still match the copy you opened or last saved, including its metadata.
+For a new recipe draft, open **Save & Deploy** and choose **Save &
+Deploy As…**. Enter a name and select **Save**. The initial “Studio Current”
+label is for preview. Studio keeps the draft unnamed across edits and reloads
+until you choose a name and the Save succeeds. Cancel leaves the draft alone.
+
+After the first Save, **Save & Deploy** uses the current map ID.
+An existing project map must still match the copy you opened or last
+saved, including its metadata.
 If you opened a project map or confirmed a Save, deleting that source
-also blocks replacement, even after a reload. New drafts, bundled maps
-and imported files can create a missing file. Export includes only the
-working map, so importing it starts a new draft.
+also blocks replacement, even after a reload. Bundled maps and named
+imports can create a missing file under their existing ID.
+
+Export includes only the working map. If you export an unnamed draft
+from offline Studio, the connected editor asks for a name on first Save.
+A portable file or restored standalone draft with the recipe’s original
+ID, name and description has no evidence of a chosen name. Studio keeps
+the edits and asks you to name it. You can deliberately enter the same
+name. A map opened from the project or confirmed by Save keeps its identity.
 
 Studio keeps the draft and its starting copy together in browser storage.
 Open tabs keep their own edits. Reloading restores the last draft stored
@@ -275,8 +290,8 @@ your edits, or reopen the project map to start over.
 If another author saves first, Studio keeps your edits. Use **Save &
 Deploy As** to keep both versions before reopening the other author's
 map. Choose a distinct name. "My Map" and "My Map!" produce the same
-ID. The new ID must differ from the open draft, shipped maps and saved
-files.
+ID. The new ID must differ from an already named draft, shipped maps
+and saved files.
 
 Each deployment replaces the installed catalog with the current project
 copies of the shipped maps plus the selected map if it is not one of

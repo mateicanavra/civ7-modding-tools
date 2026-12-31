@@ -570,6 +570,14 @@ invalid. A current read error allows retry; an edit keeps the newer work.
 [The browser trial](workspace-qualification.md#studio-import-order)
 covers a shared filename and map ID. No server or worker is involved.
 
+**Naming a draft.** The web plugin's `stores/authoringStore.ts` marks a
+new recipe as unnamed. Files carry content, not project history.
+`features/configAuthoring/canonicalConfig.ts` recognizes the recipe's
+default ID, name and description on import and standalone recovery.
+Keep the edits and offer [Save As](../../../apps/mapgen-studio/README.md#save-a-map)
+with a blank name. A matching label on an opened or confirmed project
+map does not make it unnamed. Operations still checks creation conflicts.
+
 **Protecting the open copy.** In the web plugin, `stores/authoringStore.ts`
 captures the complete document digest and whether the file must exist.
 `app/hooks/useSaveDeploy.ts` snapshots these with the edits. Local API
@@ -1266,6 +1274,10 @@ requires a matching installed catalog and an absent destination.
 Earthlike with the game's seed, without inventing a Run receipt.
 The author enables the mods. Later attempts replace the script at the
 same registration. Discovery in a real shell still needs a live trial.
+This is an optional way to make a script selectable before the first
+Start, not a requirement to install a default Studio map. Preview and
+Save never install it. A first-use path that stages the actual draft
+instead must still confirm discovery before dispatch.
 
 **First supported draft in isolation.** Require Standard, six ordered major
 slots (0 through 5, local human in slot 0), explicit signed map and game

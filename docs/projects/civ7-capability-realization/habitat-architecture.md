@@ -838,7 +838,9 @@ the build outputs; there is no Git or workspace selector in the service.
 
 ```mermaid
 flowchart LR
-    Draft["Studio draft"] --> Admit["Swooper: admit and serialize"]
+    Draft["Studio draft"] -->|Unnamed| Name["Save As: author chooses a name"]
+    Name --> Admit["Swooper: admit and serialize"]
+    Draft -->|Named map: Current or Save As| Admit
     Admit --> Choice{"Save intent"}
     Choice -->|Current| Match{"Does the file still match the opening copy?"}
     Match -->|Yes or allowed first file| Store["Write current ID"]
@@ -863,12 +865,18 @@ flowchart LR
     class Install,Temp output
 ```
 
+**First Save.** A new recipe has a preview label, not a project file.
+Studio asks for a name and sends one create request. Cancelling writes
+nothing. The [saved catalog](../../system/mods/swooper-maps/architecture.md)
+contains the shipped maps plus the selected map, never an extra entry
+for the editor. Trying an unsaved revision uses a separate registration.
+
 **Save to current** compares the complete starting document, including
 metadata, with the source protected by the writer. Compare admitted
 values, not JSON key order. A project file opened or saved in this
-editor must still exist, including after an ordinary reload. Only an
-explicitly standalone draft (new, bundled or imported) can create its
-first file with Current. An unknown origin is not a new document.
+editor must still exist, including after an ordinary reload. Only a
+named standalone map (bundled or imported) can create its first file
+with Current. An unknown origin is not a new document.
 Keep the starting copy independent of edits; a confirmed Save advances
 it to the submitted version, not to any later edits.
 

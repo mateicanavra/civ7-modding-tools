@@ -84,6 +84,7 @@ export function StudioShell(props: StudioShellProps) {
   const installCanonicalConfig = useAuthoringStore((s) => s.installCanonicalConfig);
   const adoptSavedBaseline = useAuthoringStore((s) => s.adoptSavedBaseline);
   const baselineConfig = useAuthoringStore((s) => s.baselineConfig);
+  const isUnnamedDraft = useAuthoringStore((s) => s.projectCopy === "unnamed");
   const hasStartingCopy = useAuthoringStore((s) => s.startingCopy !== null);
   const authoringRevision = useAuthoringStore((s) => s.authoringRevision);
 
@@ -543,6 +544,7 @@ export function StudioShell(props: StudioShellProps) {
       selectedStep={selectedStageId}
       recipeId={canonicalConfig.recipe}
       onRecipeChange={selectRecipe}
+      isUnnamedDraft={isUnnamedDraft}
       onSaveToCurrent={
         hasLocalApi && hasStartingCopy && !saveAsOnly && !saveReview
           ? handleSaveToCurrent
