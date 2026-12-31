@@ -22,7 +22,10 @@ This guide covers `apps/swooper-physics-map-mod/**`.
   under `dist/studio-deploy/` with its inventory at `dist/studio-deploy.json`.
   An unselected build is for inspection only. The standalone `deploy:studio`
   target requires a saved revision and an explicit Mods directory.
-- Interactive Save installs independently and leaves both build trees alone.
+- Only `build:studio-map` and `deploy:studio-map` stage the optional first-use
+  Studio map. Keep `dist/studio-map/` and its inventory separate. Verify the
+  selected catalog and refuse any existing Studio map destination.
+- Interactive Save installs independently and leaves the build trees alone.
   The verifier's `--studio-deploy` flag compares one installed script with
   the standalone reference. A match cannot establish which Save ran or
   whether any sibling script matches.

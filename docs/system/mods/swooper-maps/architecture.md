@@ -18,11 +18,12 @@ maps, metrics, visualizations and diagnostics. A preview runs the recipe
 with the headless adapter. It does not build or install a mod.
 
 `@swooper/map-realization` builds one private program for the game and
-returns file plans for three workflows:
+returns plans for these workflows.
 
 | Caller | Input | Output and owner |
 | --- | --- | --- |
 | Release application | Shipped catalog at build time | Stages stable `mod-swooper-maps` for standalone deployment. |
+| Optional Studio map installation | Shipped Earthlike with the game's seed | Stages and installs the first `mod-swooper-studio-run` only on request. |
 | Civ 7 daemon: Save | Current release members plus the exact saved revision | Renders and installs stable `mod-swooper-maps` directly. |
 | Civ 7 daemon: Run | Reread, admitted draft manifest | Verifies and installs temporary `mod-swooper-studio-run` beside the stable mod. |
 
@@ -103,6 +104,30 @@ saved revision use Studio Save & Deploy. Both install as `mod-swooper-maps`.
 The standalone `deploy:studio` target requires an explicit Mods directory
 and a saved revision. None of these checks establishes that the game
 loaded the mod. Installing a temporary map cannot enable Run in Game.
+
+### Install the optional Studio map
+
+Install Swooper Maps first. To make the Studio map available in Add-Ons,
+set `SWOOPER_STUDIO_DEPLOY_MODS_DIR` to the absolute path of the existing
+Mods directory. The installer expects the shipped catalog by default.
+If you installed a saved revision, also set `SWOOPER_STUDIO_DEPLOY_CONFIG_ID`
+to its map ID and `SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256` to the SHA-256
+of the saved `<id>.config.json` bytes. The selected catalog must match
+the installed files. The installer never updates Swooper Maps.
+
+Run `nx run swooper-physics-mod:deploy:studio-map` once. It stages the
+four files in `dist/studio-map/` with a separate `dist/studio-map.json`
+inventory, then installs them in `mod-swooper-studio-run` only if that
+destination is absent. To inspect the output without installing, run
+`nx run swooper-physics-mod:build:studio-map`. Neither target runs during
+an ordinary catalog build, deployment, Save or preview.
+
+Enable **Swooper Maps** and **Swooper Studio Map** in Add-Ons. Reopen
+the game if needed for discovery. The starter plays Earthlike with the
+game's seed. It carries no Run request. Repeating the installation stops
+before replacing an existing starter or draft.
+
+### Authored maps
 
 Do not hand-author shipped map wrappers or shipped `.config.ts` files. Generated
 TypeScript entrypoints and a tracked deployment tree are intentionally absent:

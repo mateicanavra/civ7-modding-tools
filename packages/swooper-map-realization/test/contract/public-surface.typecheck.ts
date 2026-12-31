@@ -3,6 +3,7 @@ import type { StudioRunGenerationManifest } from "@civ7/studio-run-workspace";
 import {
   buildSwooperCatalogModFilePlan,
   buildSwooperRunGeneratedModFilePlan,
+  buildSwooperStudioMapModFilePlan,
 } from "@swooper/map-realization";
 import type { ValidatedMapConfig } from "@swooper/swooper-physics/standard/map-config";
 
@@ -10,7 +11,10 @@ declare const configs: readonly ValidatedMapConfig[];
 declare const manifest: StudioRunGenerationManifest;
 buildSwooperCatalogModFilePlan({ configs }) satisfies GeneratedFilePlan;
 buildSwooperRunGeneratedModFilePlan(manifest) satisfies GeneratedFilePlan;
+buildSwooperStudioMapModFilePlan() satisfies GeneratedFilePlan;
 
+// @ts-expect-error The starter never accepts a Run or saved draft.
+buildSwooperStudioMapModFilePlan(manifest);
 // @ts-expect-error Only the renderer supplies executable bytes.
 buildSwooperCatalogModFilePlan({ configs, mapScripts: [] });
 // @ts-expect-error A supplied script cannot replace the program.
