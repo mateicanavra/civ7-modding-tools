@@ -17,7 +17,7 @@ type Outcome = InstalledStartOutcome;
 export function prepareStart({ operations: { host } }: Scope, submitted: InstalledStartInput) {
   const input = structuredClone(submitted);
   return Effect.tryPromise(async () => {
-    const start = host.installedStart;
+    const start = host.installedStart?.forAttempt();
     if (!start || !host.target.installation) return null;
     const map = await start.read(input);
     if (!map || map.modId !== input.modId) return null;
@@ -97,6 +97,7 @@ export function sendStart(context: Scope, submitted: StartRequest) {
         const installation = writer.lease.tryBindInstallation();
         if (!installation) return refuse("installation-busy");
         Object.assign(writer, { installation });
+        const start = host.installedStart.forAttempt();
         const read = () => installation.readInstalledMap?.(input);
         const map = await read();
         if (
@@ -107,7 +108,7 @@ export function sendStart(context: Scope, submitted: StartRequest) {
         )
           return refuse("installation-changed");
         const { mapScript } = map;
-        const session = await host.installedStart.bind(input, mapScript, async () => {
+        const session = await start.bind(input, mapScript, async () => {
           const current = await read();
           return (
             current?.inventoryDigest === inventoryDigest &&

@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import { isAbsolute, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { mapCatalog } from "@civ7/mapgen-catalog/editor";
+import { studioControllerRegistration } from "@civ7/map-realization";
+import { mapCatalog, supportsStudioDraftSetup } from "@civ7/mapgen-catalog/editor";
 import type { OperationsAdapters } from "@civ7/operations/client";
 import {
   applyGeneratedFilePlan,
@@ -52,47 +53,43 @@ type RunHandoff = {
     generated: Generated;
     files: ReturnType<typeof plannedFiles>;
     check: () => Promise<void>;
-    assertFresh: () => undefined;
+    script: Extract<ReturnType<Installation["bindScript"]>, { status: "ready" }>;
   };
 };
 
 // Keep the renderer's intent independent of the first directory listing.
 function plannedFiles(plan: GeneratedFilePlan) {
-  const remaining = new Set([
-    STUDIO_RUN_MOD_ID + ".modinfo",
-    STUDIO_RUN_MAP_SCRIPT_PATH,
-    "config/config.xml",
-    "text/en_us/MapText.xml",
-  ]);
-  const files = plan.files.map(({ relativePath: path, content }) => {
-    if (!remaining.delete(path) || !content.length)
-      throw new Error("Unexpected or empty file in the Run plan.");
-    const bytes = typeof content === "string" ? Buffer.from(content) : content;
-    return {
-      path,
+  const [script] = plan.files;
+  if (
+    plan.files.length !== 1 ||
+    script.relativePath !== STUDIO_RUN_MAP_SCRIPT_PATH ||
+    !script.content.length ||
+    plan.exclusiveSets.length
+  )
+    throw new Error("Expected only the registered draft script.");
+  const bytes = typeof script.content === "string" ? Buffer.from(script.content) : script.content;
+  return [
+    {
+      path: script.relativePath,
       sizeBytes: bytes.length,
       sha256: createHash("sha256").update(bytes).digest("hex"),
-    };
-  });
-  if (remaining.size) throw new Error("Incomplete Run plan.");
-  return files.sort((a, b) => a.path.localeCompare(b.path));
+    },
+  ];
 }
 
 async function verifiedTree(
   root: string,
   expected: RunCorrelation,
   files: ReturnType<typeof plannedFiles>,
-  signal: AbortSignal
+  signal: AbortSignal,
+  source: "generated" | "installed"
 ) {
-  const tree = await snapshotRunMod(root, expected, signal);
+  const tree = await snapshotRunMod(root, expected, signal, source);
   if (!isDeepStrictEqual(tree.files, files))
     throw new Error("Run files changed from the admitted plan.");
-  if (
-    !tree.script?.matchesManifest ||
-    tree.script.content.markers.some((marker) => !marker.present)
-  )
+  if (!tree.script.matchesManifest || tree.script.content.markers.some((marker) => !marker.present))
     throw new Error("The map script does not identify the admitted request.");
-  return { ...tree, script: tree.script };
+  return tree;
 }
 
 /** Inspect the same stable catalog as Save without constructing a writer. */
@@ -133,14 +130,12 @@ function selectDraft({ canonicalConfig }: Launch) {
   return draft;
 }
 
-/** Check the draft registration, map size and player count before reserving the installation. */
+/** Check product bounds here. The shell still has to accept the requested setup. */
 export function supportsDraft(input: Launch) {
   try {
     const draft = selectDraft(input);
-    return (
-      draft.mapSizeId === input.worldSettings.mapSize &&
-      draft.playerCount === input.worldSettings.playerCount
-    );
+    const { mapSize, playerCount } = input.worldSettings;
+    return playerCount !== undefined && supportsStudioDraftSetup(draft, mapSize, playerCount);
   } catch {
     return false;
   }
@@ -158,19 +153,38 @@ export function createMapRealization({
   // One installation lease serves one request. Reserve it before writing and
   // consume each original object before yielding, even when the next step fails.
   let request: RunHandoff | undefined;
-  function checkRegistration(plan: GeneratedFilePlan): undefined {
+  let registration: ReturnType<Installation["bindScript"]> | undefined;
+  function bindScript() {
     installation.assertOwned();
-    if (
-      !installation.matchesRegistration({
-        modId: STUDIO_RUN_MOD_ID,
-        files: plan.files,
-        scriptPath: STUDIO_RUN_MAP_SCRIPT_PATH,
-      })
-    )
+    if (!registration) {
+      const host = studioControllerRegistration();
+      if (host.modId !== STUDIO_RUN_MOD_ID || host.scriptPath !== STUDIO_RUN_MAP_SCRIPT_PATH)
+        throw new Error("Unexpected Controller registration.");
+      registration = installation.bindScript(host);
+    }
+    return registration;
+  }
+
+  function checkRegistration() {
+    const script = bindScript();
+    if (script.status !== "ready")
       throw new Error("The installed draft registration does not match the plan.");
+    script.assertCurrent();
+    return script;
   }
 
   return {
+    async checkDraftRegistration(launch) {
+      selectDraft(launch);
+      const script = bindScript();
+      if (script.status !== "ready") return script.status;
+      try {
+        script.assertCurrent();
+        return "ready";
+      } catch {
+        return "mismatch";
+      }
+    },
     async prepareSource(input) {
       const config = mapCatalog.admit(input.canonicalConfig);
       const { project } = mapHost(config.recipe);
@@ -208,7 +222,7 @@ export function createMapRealization({
         buildStudioRunGenerationManifestPayload(manifestInput)
       );
       const plan = draft.plan(manifest);
-      checkRegistration(plan);
+      checkRegistration();
       const { read, ...reference } = await writeStudioRunGenerationManifest({
         manifestInput,
         workspaceRoot,
@@ -235,7 +249,7 @@ export function createMapRealization({
       if (!isDeepStrictEqual(runCorrelationForManifest(manifest), correlation))
         throw new Error("Run generation input changed after admission.");
       signal.throwIfAborted();
-      checkRegistration(plan);
+      const script = checkRegistration();
       const files = plannedFiles(plan);
       signal.throwIfAborted();
       installation.assertOwned();
@@ -252,7 +266,7 @@ export function createMapRealization({
         await check();
         await applyGeneratedFilePlan(plan, { outputRoot: generatedModRoot });
         await check();
-        tree = await verifiedTree(generatedModRoot, correlation, files, signal);
+        tree = await verifiedTree(generatedModRoot, correlation, files, signal, "generated");
         await check();
       } catch (cause) {
         await assertOwned();
@@ -263,7 +277,7 @@ export function createMapRealization({
       const generated: Generated = Object.freeze({
         correlation,
         generatedModRoot,
-        generatedModDigest: tree.digest,
+        generatedModDigest: tree.script.identity.sha256,
         generatedModFileCount: files.length,
         async cleanup() {
           if (cleaned) return;
@@ -277,42 +291,32 @@ export function createMapRealization({
           cleaned = true;
         },
       });
-      bound.output = { generated, files, check, assertFresh: () => checkRegistration(plan) };
+      bound.output = { generated, files, check, script };
       return generated;
     },
     async deployTemporary(generated, signal, onPromotion) {
       if (!request?.output || request.output.generated !== generated)
         throw new Error("Run generation changed or already consumed.");
-      const { files, check, assertFresh } = request.output;
+      const { files, check, script } = request.output;
       delete request.output;
       signal.throwIfAborted();
       const { correlation, generatedModRoot, generatedModDigest, generatedModFileCount } =
         generated;
       await check();
-      const staged = await verifiedTree(generatedModRoot, correlation, files, signal);
+      const staged = await verifiedTree(generatedModRoot, correlation, files, signal, "generated");
       await check();
       signal.throwIfAborted();
-      let targetDir;
-      try {
-        ({ targetDir } = installation.deploy({
-          inputDir: generatedModRoot,
-          modId: STUDIO_RUN_MOD_ID,
-          expectedFiles: files,
-          assertFresh,
-        }));
-      } catch (cause) {
-        // The installer reports a failed restoration as well as the original failure.
-        if (cause instanceof AggregateError) onPromotion?.();
-        throw cause;
-      }
+      const targetDir = script.replace({ inputDir: generatedModRoot, sha256: generatedModDigest });
       onPromotion?.();
-      const installed = await verifiedTree(targetDir, correlation, files, signal);
+      script.assertCurrent();
+      const installed = await verifiedTree(targetDir, correlation, files, signal, "installed");
       await check();
+      script.assertCurrent();
       signal.throwIfAborted();
       return {
         correlation,
         deployedModId: STUDIO_RUN_MOD_ID,
-        deployedModDigest: installed.digest,
+        deployedModDigest: installed.script.identity.sha256,
         materialization: {
           path: relative(repoRoot, generatedModRoot),
           mapScript: "{" + STUDIO_RUN_MOD_ID + "}/" + STUDIO_RUN_MAP_SCRIPT_PATH,

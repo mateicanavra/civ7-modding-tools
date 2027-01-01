@@ -8,7 +8,7 @@ import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 import { setupConfig as setupConfigSchema } from "@civ7/studio-run-workspace/launch-envelope";
 import { Value } from "typebox/value";
 import { findRecipeArtifacts } from "../../recipes/catalog";
-import { CIV7_STUDIO_MIN_PLAYER_COUNT, normalizeCiv7WorldSettings } from "../civ7Setup/mapSizes";
+import { getCiv7MapSizePreset, normalizeCiv7WorldSettings } from "../civ7Setup/mapSizes";
 import { parseCiv7StudioSeed } from "../civ7Setup/seedPolicy";
 import {
   type Civ7StudioSetupConfig,
@@ -66,15 +66,17 @@ function parseWorldSettings(value: unknown): WorldSettings | undefined {
   if (
     typeof value.mapSize !== "string" ||
     resourceMode === undefined ||
-    !Number.isInteger(value.playerCount) ||
-    (value.playerCount as number) < CIV7_STUDIO_MIN_PLAYER_COUNT
+    typeof value.playerCount !== "number" ||
+    !Number.isInteger(value.playerCount)
   ) {
     return undefined;
   }
   try {
+    const mapSize = value.mapSize as WorldSettings["mapSize"];
+    if (value.playerCount < getCiv7MapSizePreset(mapSize).minPlayers) return undefined;
     return normalizeCiv7WorldSettings({
-      mapSize: value.mapSize as WorldSettings["mapSize"],
-      playerCount: value.playerCount as number,
+      mapSize,
+      playerCount: value.playerCount,
       resources: resourceMode,
     });
   } catch {

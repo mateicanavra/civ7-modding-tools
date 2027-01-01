@@ -55,6 +55,7 @@ export interface GameConsoleProps {
       observedAt: string;
       turn: number;
       onCopy(): void;
+      onAdopt?(): void;
     };
   };
   /** Whether a Civ7 autoplay start/stop request is in flight */
@@ -91,6 +92,8 @@ export interface GameConsoleProps {
       requestId: string;
       original: boolean;
       inputs: string;
+      setupDetails?: React.ReactNode;
+      warning?: string;
       comparison: "matches" | "different" | "invalid";
       message: string;
       /** Keep the latest check in front unless its outcome has a compact summary. */
@@ -240,7 +243,12 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
       : liveRuntime?.autoplayActive
         ? `Stop Civ7 autoplay${liveRuntime.autoplayPaused ? " (paused)" : ""}`
         : "Review autoplay start";
-  const liveTitle = isWatching ? "Disconnect from live game" : "Connect to live game";
+  const liveTitle = isWatching ? "Stop watching Civ VII" : "Watch Civ VII";
+  const playReason = operationControlsDisabled
+    ? (operationBusyLabel ?? "An operation is in progress.")
+    : draftReview?.reason;
+  const playHelp =
+    playReason ?? "Start the current draft from Civ VII’s main menu. No Save or preview required.";
   const saveDeployLabel = saveDeployStatus
     ? formatMapConfigSaveDeployPhaseLabel(saveDeployStatus.phase)
     : null;
@@ -349,6 +357,10 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
         <p role="status" className="text-data">
           {attempt.message}
         </p>
+        {attempt !== latestAttempt && attempt.warning ? (
+          <p className="text-data text-warning">{attempt.warning}</p>
+        ) : null}
+        {attempt.setupDetails}
         {attempt.onWithdraw ? (
           <p className="text-data text-muted-foreground">
             Withdrawal blocks a late request only if the host has not admitted it. A start already
@@ -469,8 +481,34 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
               {isWatching ? <Unplug className="w-3.5 h-3.5" /> : <Plug className="w-3.5 h-3.5" />}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{liveTitle}</TooltipContent>
+          <TooltipContent>
+            {isWatching
+              ? "Stop receiving live updates"
+              : "Watch the current game. Play works without watching."}
+          </TooltipContent>
         </Tooltip>
+
+        {draftReview && !draftReview.hideStart && !turn ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex shrink-0">
+                <Button
+                  aria-label="Play"
+                  aria-description={playHelp}
+                  disabled={!draftReview.onStart || operationControlsDisabled}
+                  onClick={() => {
+                    setStatusOpen(true);
+                    draftReview.onStart?.();
+                  }}
+                >
+                  <Play className="h-3 w-3" />
+                  Play
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{playHelp}</TooltipContent>
+          </Tooltip>
+        ) : null}
 
         {onRunInGame && !draftReview ? (
           <Tooltip>
@@ -534,6 +572,11 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                         Copy Civ seeds
                       </Button>
                     ) : null}
+                    {pair?.onAdopt ? (
+                      <Button variant="outline" size="sm" onClick={pair.onAdopt}>
+                        Use both seeds
+                      </Button>
+                    ) : null}
                   </div>
                   {reportedSeeds.unavailable ? (
                     <p role="status" className="text-data text-muted-foreground">
@@ -592,6 +635,11 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
               </div>
             ) : null}
 
+            {latestAttempt?.warning ? (
+              <p role="status" className="px-3 py-2 text-data text-warning">
+                {latestAttempt.warning}
+              </p>
+            ) : null}
             {latestAttempt && !inHistory ? renderAttempt(latestAttempt) : null}
             {draftReview ? (
               <section aria-label="Current draft" className="flex flex-col gap-1.5 px-3 py-2.5">
@@ -636,16 +684,6 @@ export const GameConsole: React.FC<GameConsoleProps> = ({
                     <p className="text-data break-words">{draftReview.editing}</p>
                     {draftReview.reason ? (
                       <p className="text-data text-muted-foreground">{draftReview.reason}</p>
-                    ) : null}
-                    {!draftReview.hideStart ? (
-                      <Button
-                        size="sm"
-                        variant={latestAttempt ? "outline" : "default"}
-                        onClick={draftReview.onStart}
-                        disabled={!draftReview.onStart || operationControlsDisabled}
-                      >
-                        Start a new game with this draft
-                      </Button>
                     ) : null}
                   </>
                 )}

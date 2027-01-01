@@ -1,5 +1,6 @@
 import { type MapConfigEnvelope, snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
 import type { RecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
+import type { StudioDraftSetup } from "@civ7/mapgen-game/setup";
 import type { XSchema } from "typebox/schema";
 
 type AuthoringStep = Readonly<{
@@ -16,7 +17,7 @@ export type MapMetadata = Readonly<{
   configSchema: XSchema;
   defaultCanonicalConfig: MapConfigEnvelope;
   catalogConfigs: readonly MapConfigEnvelope[];
-  draft?: Readonly<{ mapSizeId: string; playerCount: number }>;
+  draft?: StudioDraftSetup;
   uiMeta: Readonly<{
     namespace: string;
     recipeId: string;

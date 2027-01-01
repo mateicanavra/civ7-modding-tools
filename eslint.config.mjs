@@ -319,6 +319,11 @@ export default [
     rules: boundaries(depConstraints, "^/core/ui/context-manager/context-manager\\.js$"),
   },
   {
+    // Only assembly renders the installed map. Neither Controller UI realm loads the renderer.
+    files: ["apps/civ7-controller-mod/src/build.ts"],
+    rules: boundaries(withMapRole("kind:app", "role:map-realization")),
+  },
+  {
     files: ["packages/civ7-game-api/src/generated/**/*.d.ts"],
     rules: boundaries(
       depConstraints,

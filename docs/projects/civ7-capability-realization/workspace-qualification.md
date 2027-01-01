@@ -54,8 +54,8 @@ results, not a hosted deployment or a release.
 
 The [installation checks](#catalog-and-temporary-map-installation)
 distinguish a saved catalog from the optional draft. All 15 files in the
-[three-mod installation](../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
-matched the checked build. For observed game behavior, including why
+earlier three-mod installation matched that build. This historical result
+does not qualify the [single Controller installation](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller). For observed game behavior, including why
 Restart and a fresh Studio Start differ, see the
 [live comparison](native-execution.md#the-local-authoring-loop).
 

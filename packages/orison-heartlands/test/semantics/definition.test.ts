@@ -3,6 +3,7 @@ import { createHeadlessAdapter } from "@civ7/adapter";
 import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
 import { admitMapSetup, createLabelRng } from "@civ7/mapgen-core";
 import type { Proposal } from "@civ7/mapgen-game";
+import { studioDraftSetup } from "@civ7/mapgen-game/setup";
 import definition from "@civ7/orison-heartlands";
 import { mapCatalogEntry as entry, heartlandsRelease } from "@civ7/orison-heartlands/catalog";
 import { heartlandsRecipeDag } from "@civ7/orison-heartlands/dag";
@@ -166,7 +167,7 @@ test("cold editor and playable selection agree on the portable member, paths and
   expect(heartlandsRelease.memberIds).toEqual([saved.id]);
   expect(entry.defaultCanonicalConfig.id).toBe("heartlands-current");
   expect(entry.defaultCanonicalConfig.config).toEqual(saved.config);
-  expect(entry.draft).toEqual({ mapSizeId: "MAPSIZE_STANDARD", playerCount: 6 });
+  expect(entry.draft).toEqual(studioDraftSetup);
   const dag = await entry.loadDag();
   expect(dag).toEqual(heartlands.graph());
   const final = dag.stages.at(-1)!.steps[0]!;

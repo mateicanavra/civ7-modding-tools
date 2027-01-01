@@ -1,18 +1,10 @@
 import { renderEnglishText, escapeXml as xmlEscape } from "@civ7/mod-format";
-import { STUDIO_RUN_MOD_ID, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
+import { SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import standard from "@swooper/swooper-physics/map";
 import { SWOOPER_MAPS_MOD_DEFINITION } from "@swooper/swooper-physics/mod-definition";
 import { CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS } from "@swooper/swooper-physics/standard/civ7-plot-effects";
 import type { HostDeclaration } from "../declarations.js";
-
-// Outside LOC_MAP_* so even a custom catalog id of "map-studio-run" cannot share these rows.
-export const studioMap = {
-  name: "Swooper Studio Map",
-  description: "Play the latest map sent from Studio. Starts with Swooper Earthlike.",
-  sortIndex: 504,
-  tag: "LOC_SWOOPER_STUDIO_MAP",
-} as const;
 
 function moduleLocalizationTag(field: "name" | "description"): string {
   const suffix = field === "name" ? "NAME" : "DESCRIPTION";
@@ -52,14 +44,20 @@ function renderModuleText(): string {
 // Loaded via a gameplay-scope UpdateDatabase action in the modinfo. (Contrast the high-level
 // <GameEffects xmlns="GameEffects"> <Modifier> form - a DIFFERENT root that rolls back if
 // nested in <Database>. No modifier needed here: PlotEffects.Damage is the whole mechanism.)
-function renderBiomeHazardData(): string {
-  const typeRows = CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS.map(
-    ({ engineKey }) => `    <Row Type="${xmlEscape(engineKey)}" Kind="KIND_PLOTEFFECT"/>`
-  ).join("\n");
-  const plotEffectRows = CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS.map(
-    ({ engineKey, customHazard }) =>
-      `    <Row PlotEffectType="${xmlEscape(engineKey)}" Name="${xmlEscape(customHazard.localizationTag)}" TimeDecay="${customHazard.timeDecay}" UnoccupiedDecay="${customHazard.unoccupiedDecay}" TimeValue="${customHazard.timeValue}" Damage="${customHazard.damage}" Defense="${customHazard.defense}" AllowOnWater="${customHazard.allowOnWater}"/>`
-  ).join("\n");
+type Hazard = Readonly<{
+  engineKey: string;
+  customHazard: (typeof CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS)[number]["customHazard"];
+}>;
+function renderBiomeHazardData(hazards: readonly Hazard[]): string {
+  const typeRows = hazards
+    .map(({ engineKey }) => `    <Row Type="${xmlEscape(engineKey)}" Kind="KIND_PLOTEFFECT"/>`)
+    .join("\n");
+  const plotEffectRows = hazards
+    .map(
+      ({ engineKey, customHazard }) =>
+        `    <Row PlotEffectType="${xmlEscape(engineKey)}" Name="${xmlEscape(customHazard.localizationTag)}" TimeDecay="${customHazard.timeDecay}" UnoccupiedDecay="${customHazard.unoccupiedDecay}" TimeValue="${customHazard.timeValue}" Damage="${customHazard.damage}" Defense="${customHazard.defense}" AllowOnWater="${customHazard.allowOnWater}"/>`
+    )
+    .join("\n");
   return `<?xml version="1.0" encoding="utf-8"?>
 <Database>
   <Types>
@@ -72,6 +70,32 @@ ${plotEffectRows}
 `;
 }
 
+function hazardFiles(hazards: readonly Hazard[]) {
+  return {
+    gameData: [{ relativePath: "data/biome-hazards.xml", content: renderBiomeHazardData(hazards) }],
+    extraText: hazards.map(({ customHazard }) => ({
+      tag: customHazard.localizationTag,
+      text: customHazard.localizationText,
+    })),
+  };
+}
+
+// Installed catalogs insert plain rows. Use separate physical keys in either load order.
+const controllerHazards = CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS.map(
+  ({ engineKey, customHazard }) => {
+    const key = engineKey.replace(/^PLOTEFFECT_/, "PLOTEFFECT_CIV7_CONTROLLER_");
+    return {
+      original: engineKey,
+      engineKey: key,
+      customHazard: { ...customHazard, localizationTag: `LOC_${key}_NAME` },
+    };
+  }
+);
+export const controllerHazardFiles = hazardFiles(controllerHazards);
+const controllerPlotEffectAliases = Object.freeze(
+  Object.fromEntries(controllerHazards.map(({ original, engineKey }) => [original, engineKey]))
+);
+
 const mod = SWOOPER_MAPS_MOD_DEFINITION;
 export const layout = {
   configPath: "config/config.xml",
@@ -80,6 +104,7 @@ export const layout = {
 } as const;
 export const standardHost: HostDeclaration = {
   definition: standard,
+  draftBindings: { plotEffectAliases: controllerPlotEffectAliases },
   directory: "packages/swooper-physics/src/maps/configs",
   memberIds: standardMapConfigs.map(({ id }) => id),
   installId: SWOOPER_PHYSICS_MOD_ID,
@@ -111,23 +136,7 @@ export const standardHost: HostDeclaration = {
       { relativeDir: "data", fileExtension: ".xml" },
       { relativeDir: "text/en_us", fileExtension: ".xml" },
     ],
-    gameData: [{ relativePath: "data/biome-hazards.xml", content: renderBiomeHazardData() }],
+    ...hazardFiles(CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS),
     moduleText: { relativePath: "text/en_us/ModuleText.xml", content: renderModuleText() },
-    extraText: CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS.map(({ customHazard }) => ({
-      tag: customHazard.localizationTag,
-      text: customHazard.localizationText,
-    })),
   },
 };
-
-export const companion = {
-  id: STUDIO_RUN_MOD_ID,
-  version: mod.version,
-  properties: {
-    name: studioMap.name,
-    description: studioMap.description,
-    authors: mod.authors.join(", "),
-    package: mod.packageKind,
-  },
-  dependencies: [{ id: mod.id, title: moduleLocalizationTag("name") }],
-} as const;

@@ -5,20 +5,20 @@ import { createContext, SourceTextModule } from "node:vm";
 type Counts = { setupCalls: number; hostCalls: number; hosted?: unknown };
 
 /** Exercise the emitted shell with the Studio map already registered, without a game process. */
-export async function shellPeer(
-  installed = { modId: "swooper-maps", scripts: ["{swooper-maps}/maps/river-trial.js"] }
-) {
+export async function shellPeer(installed?: { modId: string; scripts: string[] }) {
   const code = await readFile(
     new URL("../../../civ7-controller-mod/dist/mod/ui/shell.js", import.meta.url),
     "utf8"
   );
-  const modules = [installed.modId, "civ7-controller", "mod-swooper-studio-run"];
-  const script = "{mod-swooper-studio-run}/maps/studio-run.js";
-  const [initialScript] = installed.scripts;
-  const hash = (size: string) => (size === "MAPSIZE_STANDARD" ? 10 : -54);
+  const modules = installed ? [installed.modId, "civ7-controller"] : ["civ7-controller"];
+  const script = "{civ7-controller}/maps/studio-run.js";
+  const otherMaps = installed?.scripts ?? ["{base-standard}/maps/continents.js"];
+  const [initialScript] = otherMaps;
+  const hash = (size: string) =>
+    size === "MAPSIZE_STANDARD" ? 10 : size === "MAPSIZE_LARGE" ? 20 : -54;
   const choices: Record<string, string[]> = {
-    Map: [...installed.scripts, script],
-    MapSize: ["MAPSIZE_SMALL", "MAPSIZE_STANDARD"],
+    Map: [...otherMaps, script],
+    MapSize: ["MAPSIZE_SMALL", "MAPSIZE_STANDARD", "MAPSIZE_LARGE"],
   };
   const ids = [0, 1, 2, 3, 4, 5];
   const game = {
@@ -33,6 +33,12 @@ export async function shellPeer(
     humanPlayerIDs: [] as number[],
     gameSeed: 2,
   };
+  function roster(count: number) {
+    game.participatingPlayerIDs = Array.from({ length: count }, (_, i) => i);
+    game.aiPlayerIDs = game.participatingPlayerIDs.filter(
+      (id) => !game.humanPlayerIDs.includes(id)
+    );
+  }
   const map = { script, mapSize: 10, maxMajorPlayers: 6, mapSeed: -1 };
   const player = { slotStatus: 1 };
   const values: Record<string, string | number> = {
@@ -41,6 +47,39 @@ export async function shellPeer(
     MapRandomSeed: -1,
     GameRandomSeed: 2,
   };
+  const saved = {
+    location: 1,
+    locationCategories: 2,
+    type: 3,
+    contentType: 4,
+    fileName: "River Trial.Civ7Cfg",
+    displayName: "River Trial",
+    slot: 1,
+    additionalInfo: "",
+  };
+  let loaded: string | undefined;
+  const players = new Map<number, Record<string, string>>();
+  const domains: Record<string, string[]> = {
+    Difficulty: ["DIFFICULTY_PRINCE", "DIFFICULTY_DEITY"],
+    GameSpeeds: ["GAMESPEED_QUICK", "GAMESPEED_STANDARD"],
+    StartPosition: ["START_POSITION_HISTORICAL", "START_POSITION_STANDARD"],
+    PlayerLeader: ["LEADER_AMINA", "LEADER_AUGUSTUS"],
+    PlayerCivilization: ["CIVILIZATION_EGYPT", "CIVILIZATION_ROME"],
+  };
+  function parameter(key: string, value: string | number | undefined) {
+    if (value === undefined) return;
+    return {
+      readOnly: false,
+      invalidReason: 0,
+      value: { invalidReason: 0, value },
+      domain: {
+        possibleValues: (choices[key] ?? domains[key] ?? [value]).map((v) => ({
+          value: v,
+          invalidReason: 0,
+        })),
+      },
+    };
+  }
   const counts = new Map<string, Counts>();
   let active: Counts | undefined;
   let lostRequest: string | undefined;
@@ -54,24 +93,51 @@ export async function shellPeer(
   }
   const setup = {
     currentRevision: 6,
-    findGameParameter: (key: string) => ({
-      readOnly: false,
-      invalidReason: 0,
-      value: { invalidReason: 0, value: values[key] },
-      domain: {
-        possibleValues: (choices[key] ?? [values[key]]).map((value) => ({
-          value,
-          invalidReason: 0,
-        })),
-      },
-    }),
+    findGameParameter: (key: string) => parameter(key, values[key] ?? domains[key]?.[0]),
+    findPlayerParameter: (id: number, key: string) =>
+      parameter(key, players.get(id)?.[key] ?? domains[key]?.[0]),
+    setPlayerParameterValue(id: number, key: string, value: string) {
+      countSetter();
+      players.set(id, { ...players.get(id), [key]: value });
+    },
     setGameParameterValue(key: string, value: string | number) {
       countSetter();
       values[key] = value;
     },
   };
   async function boot() {
+    let nextQuery = 0;
+    const listeners = new Map<string, (...args: unknown[]) => void>();
     const context = createContext({
+      setTimeout,
+      clearTimeout,
+      engine: {
+        on(name: string, callback: (...args: unknown[]) => void) {
+          listeners.set(name, callback);
+        },
+        off(name: string, callback: (...args: unknown[]) => void) {
+          if (listeners.get(name) === callback) listeners.delete(name);
+        },
+      },
+      SaveLocations: { LOCAL_STORAGE: 1 },
+      SaveLocationCategories: { NORMAL: 2 },
+      SaveTypes: { SINGLE_PLAYER: 3 },
+      SaveFileTypes: { GAME_CONFIGURATION: 4 },
+      SerializerResult: { RESULT_OK: 0, RESULT_PENDING: 1 },
+      GameStateStorage: {
+        querySaveGameList(query: Record<string, unknown>) {
+          assert.deepEqual(
+            { ...query },
+            { Location: 1, Type: 3, ContentType: 4, LocationOptions: 2, ForceRefresh: true }
+          );
+          const id = ++nextQuery;
+          queueMicrotask(() => listeners.get("FileListQueryResults")?.(id, [saved]));
+          return id;
+        },
+        closeFileListQuery(id: number) {
+          assert.equal(id, nextQuery);
+        },
+      },
       document: {},
       UI: { isInShell: () => true, isInGame: () => false, isInLoading: () => false },
       GameModeTypes: { SINGLEPLAYER: 5 },
@@ -79,7 +145,9 @@ export async function shellPeer(
       GameSetupDomainValueInvalidReason: { Valid: 0 },
       Modding: {
         getInstalledMods: () =>
-          (registered ? modules : modules.slice(0, -1)).map((id) => ({ id, enabled: true })),
+          modules
+            .filter((id) => registered || id !== "civ7-controller")
+            .map((id) => ({ id, enabled: true })),
         getActiveMods: () => [],
         getModInfo: () => assert.fail(),
       },
@@ -88,7 +156,19 @@ export async function shellPeer(
         changes: () => 1,
         query: (_db: string, sql: string, size?: string) =>
           sql.includes("DefaultPlayers")
-            ? [{ DefaultPlayers: size === "MAPSIZE_STANDARD" ? 8 : 6 }]
+            ? [
+                {
+                  DefaultPlayers:
+                    size === "MAPSIZE_LARGE" ? 10 : size === "MAPSIZE_STANDARD" ? 8 : 6,
+                  ...(sql.includes("MinPlayers")
+                    ? {
+                        MinPlayers: 2,
+                        MaxPlayers:
+                          size === "MAPSIZE_LARGE" ? 10 : size === "MAPSIZE_STANDARD" ? 8 : 6,
+                      }
+                    : {}),
+                },
+              ]
             : choices.Map.map((File) => ({
                 File,
                 Domain: "StandardMaps",
@@ -98,6 +178,37 @@ export async function shellPeer(
       SlotStatus: { SS_TAKEN: 3, SS_COMPUTER: 1 },
       ServerType: { SERVER_TYPE_NONE: 7 },
       Network: {
+        loadGame(file: Record<string, unknown>, server: number) {
+          assert.equal(server, 7);
+          assert.deepEqual(
+            { ...file },
+            {
+              Location: 1,
+              LocationCategories: 2,
+              Type: 3,
+              ContentType: 4,
+              FileName: saved.fileName,
+              DisplayName: saved.displayName,
+              Slot: 1,
+              AdditionalInfo: "",
+            }
+          );
+          countSetter();
+          loaded = saved.fileName;
+          setup.currentRevision++;
+          Object.assign(values, {
+            Difficulty: "DIFFICULTY_PRINCE",
+            GameSpeeds: "GAMESPEED_QUICK",
+            StartPosition: "START_POSITION_HISTORICAL",
+          });
+          players.clear();
+          players.set(0, {
+            PlayerLeader: "LEADER_AMINA",
+            PlayerCivilization: "CIVILIZATION_EGYPT",
+          });
+          queueMicrotask(() => listeners.get("LoadComplete")?.({ result: 0 }));
+          return true;
+        },
         hostGame(server: number) {
           assert.ok(active);
           active.hostCalls++;
@@ -105,6 +216,15 @@ export async function shellPeer(
           // Capture by value before a later shell changes the bindings.
           active.hosted = {
             server,
+            ...(loaded ? { savedConfig: loaded } : {}),
+            ...(players.size
+              ? {
+                  playerOptions: [...players].map(([playerId, options]) => ({
+                    playerId,
+                    options: { ...options },
+                  })),
+                }
+              : {}),
             map: { ...map },
             parameters: { ...values },
             gameSeed: game.gameSeed,
@@ -129,10 +249,9 @@ export async function shellPeer(
           setMapSize(value: string) {
             countSetter();
             map.mapSize = hash(value);
-            // Standard expands the roster. Only explicit subsequent setters can shrink it.
-            map.maxMajorPlayers = 8;
-            game.participatingPlayerIDs.push(6, 7);
-            game.aiPlayerIDs.push(6, 7);
+            const count = value === "MAPSIZE_LARGE" ? 10 : value === "MAPSIZE_STANDARD" ? 8 : 6;
+            map.maxMajorPlayers = count;
+            roster(count);
           },
           setMaxMajorPlayers(value: number) {
             countSetter();
@@ -146,8 +265,7 @@ export async function shellPeer(
         editGame: () => ({
           setParticipatingPlayerCount(value: number) {
             countSetter();
-            game.participatingPlayerIDs.length = value;
-            game.aiPlayerIDs.length = value - game.humanPlayerIDs.length;
+            roster(value);
           },
           setGameSeed(seed: number) {
             countSetter();
@@ -187,18 +305,9 @@ export async function shellPeer(
       assert.equal(active, undefined);
       active = counts.get(requestId) ?? { setupCalls: 0, hostCalls: 0 };
       counts.set(requestId, active);
-      const before = active.setupCalls;
       try {
         const ticket = entry.begin(raw);
         await new Promise<void>((resolve) => setImmediate(resolve));
-        // Studio receives a later frame. Installed Start must also work when
-        // the settings and roster settle synchronously at the setter revision.
-        if (
-          operation === "shell.setupApply" &&
-          raw.request.input.expected.step === "settings" &&
-          active.setupCalls > before
-        )
-          setup.currentRevision++;
         return ticket;
       } finally {
         if (swap) game.participatingPlayerIDs = [...ids];
@@ -231,6 +340,9 @@ export async function shellPeer(
       loseHost = false;
       if (initial === "small") {
         setup.currentRevision = 6;
+        players.clear();
+        loaded = undefined;
+        for (const key of Object.keys(domains)) delete values[key];
         Object.assign(values, {
           Map: initialScript,
           MapSize: "MAPSIZE_SMALL",
@@ -260,6 +372,9 @@ export async function shellPeer(
     },
     loseNextHostReply() {
       loseHost = true;
+    },
+    advanceSetupRevision() {
+      setup.currentRevision++;
     },
     loseNextSetupReply() {
       loseSetup = true;

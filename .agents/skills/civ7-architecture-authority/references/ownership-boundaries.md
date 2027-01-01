@@ -26,7 +26,7 @@ in the workspace view of `habitat-architecture.md` before placing source.
 | `packages/mapgen-game` | Portable map definition and ordered proposal effect. Use `/registration` for file plans, `/compiler` in builds and `/loader` in game scripts. |
 | `packages/swooper-physics` | Standard recipe, domains, settings, setup projection, presets and authored evidence |
 | `packages/orison-heartlands` | Model, controls, placement preferences, forecasts and inspection projections |
-| Host map renderer | Combine selected membership, declared contributions and emitted program bytes through the same registration path for release, Save and draft Run |
+| Host map renderer | Combine selected membership, declared contributions and emitted program bytes for named packages and the registered Studio draft script |
 | `packages/mapgen-diagnostics` | Product-neutral diagnostic evidence, binary admission, dump/diff, and qualified publication mechanics |
 | `packages/mapgen-metrics` | Product-neutral measurements, summaries, projections, and target-evaluation mechanics |
 | `packages/mapgen-viz` | Environment-neutral visualization representations, geometry, projection, and injected materialization |
@@ -109,7 +109,7 @@ foundational services.
 
 ### Civ 7 Operations
 
-`services/civ7-operations` owns request-correlated Save & Deploy, Run in Game,
+`services/civ7-operations` owns request-correlated Save & Deploy, Studio Play,
 autoplay, adoption, inspection, and cancellation semantics:
 
 - intent admission and request identity;
@@ -121,7 +121,7 @@ autoplay, adoption, inspection, and cancellation semantics:
 
 The daemon supplies one host port, `OperationsAdapters`, for target ownership,
 records, realization and observations. Operations declares Play as its service
-dependency. Run requires a host observation tied to its launch. Operations
+dependency. Studio Play requires a host observation tied to its launch. Operations
 does not own recipe truth, filesystem effects, deployment receipts, controller
 semantics, HTTP projection, or app startup.
 
@@ -158,27 +158,29 @@ offline preview. Neither acquires Tuner nor coordinates shared writes.
 
 `apps/civ7-daemon` binds providers, mounts the Local API and owns process
 lifetime. Its `src/runtime/adapters/map-realization.ts` supplies physical
-effects to Civ 7 Operations. Save stages the selected stable revision;
-Run uses a separate ephemeral target. The holder of the installation
-claim performs the install. An adapter receipt is not the service outcome.
+effects to Civ 7 Operations. Save installs the selected named revision.
+Studio Play replaces only the registered draft script in the Controller
+add-on. The holder of the installation claim performs the write.
+An adapter receipt alone cannot establish the operation outcome.
 
 ### Map release and authoring hosts
 
 The [Swooper release](../../../../apps/swooper-physics-map-mod/AGENTS.md)
-stages its catalog or first-use companion. Heartlands ships as a separate
-mod. Both use the [map contract](../../../../docs/projects/civ7-capability-realization/SYSTEM-MODEL.md#mapgen-realization-chains).
+and Heartlands ship as independent mods. Both use the [map contract](../../../../docs/projects/civ7-capability-realization/SYSTEM-MODEL.md#mapgen-realization-chains).
 Keep dependencies, script choices and additional files in declared
 release data. A recipe must never need its own branch in a consumer.
 
-For a new draft Start, check that the preloaded registration supports
+For Studio Play, check that the enabled Controller registration supports
 the planned script and dependencies. For Save, verify the whole mod,
 including siblings. For recovery, use the original request even after a
 recipe switch. Never apply that result to an unrelated draft.
 
 ### Controller Mod Realization App
 
-`apps/civ7-controller-mod` bundles `services/civ7-controller` for the
-shell and game registrations. It emits the artifact, supplies the
+`apps/civ7-controller-mod` packages the Controller UI with the stable
+`{civ7-controller}/maps/studio-run.js` registration. This is the only add-on
+needed for local [Studio Play](../../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable).
+It bundles `services/civ7-controller`, supplies the
 versioned shell/game ingress, creates realm/boot instance identity, and keeps
 generated, installed, loader, and live proof separate. It owns no Play policy
 or host Tuner lifecycle.

@@ -57,11 +57,11 @@ PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
   For more incision cycles, check [Standard’s existing loop](../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/steps/network/step.ts).
   For a distinct generator with its own causal sequence, start with
   [recipe authoring](../civ7-mapgen-recipe/SKILL.md).
-- **Did Run use this edit?** For the footer preview, check
-  [Studio state](../bulletproof-react/SKILL.md). For a lost Game bar
-  reply or a question about what Civ loaded, use
+- **Did Run use this edit?** For the offline preview, check
+  [Studio state](../bulletproof-react/SKILL.md). **Play** sends the current
+  draft to Civ VII. For setup or a lost reply, use
   [operational debugging](../civ7-operational-debugging/SKILL.md).
-  For a player decision use [Play](../civ7-play-game/SKILL.md).
+  For a decision during a turn, use [gameplay](../civ7-play-game/SKILL.md).
 
 | Request | Primary edit owner | Required evidence |
 | --- | --- | --- |
@@ -69,8 +69,9 @@ PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
 | Change recipe structure without changing output | Selected definition | contract/type tests plus explicit identity and output invariants |
 | Change reusable authoring/execution mechanics | `packages/mapgen-core` | package contract and deterministic execution proof across consumers |
 | Change generated map-script or Civ7 engine integration | `packages/mapgen-game` | compiled artifact, then separate installation and loader evidence |
-| Change release staging or first-use installation | Selected release app | selected file plan and installation receipt |
-| Save & Deploy or Run in Game behavior | `services/civ7-operations` and `apps/civ7-daemon` | admission, adapter receipts, caller status and recovery |
+| Change named release staging | Selected release app | selected file plan and installation receipt |
+| Register the Studio draft script | `apps/civ7-controller-mod` | Controller package includes its UI and draft registration |
+| Save & Deploy or Studio Play behavior | `services/civ7-operations` and `apps/civ7-daemon` | admission, adapter receipts, caller status and recovery |
 | Wrong browser rendering with correct diagnostic values | Studio web projection or retained UI package | diagnostic-value comparison plus browser display/interaction proof |
 | Wrong live map readback | Controller game operations and Play’s visibility rules | correlated native evidence within the observed area |
 

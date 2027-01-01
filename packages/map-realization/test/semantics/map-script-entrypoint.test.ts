@@ -129,6 +129,11 @@ describe("selected native product", () => {
     expect(() => register(product, { ...runCorrelation } as any)).toThrow(
       "complete runCorrelation"
     );
+    // Unsigned values belong to the native bridge only, never to a submitted Run.
+    expect(() => register(product, { runCorrelation, seed: -1486618096 >>> 0 })).toThrow(
+      "complete runCorrelation"
+    );
+    expect(handlers.size).toBe(0);
     register(product, { sourceConfigId: "studio-current", runCorrelation, seed: 123 });
     handlers.get("RequestMapInitData")!({ mapSize: 4, width: 2, height: 2 });
     handlers.get("GenerateMap")!();

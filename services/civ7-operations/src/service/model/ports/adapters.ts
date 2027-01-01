@@ -5,7 +5,11 @@ import type {
   StudioRunGenerationManifestReference,
 } from "@civ7/studio-run-workspace";
 import type { RunInGameExactAuthorshipEvidence } from "@civ7/studio-run-workspace/authorship-evidence";
-import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
+import type {
+  LaunchEnvelope,
+  PreHostSetup,
+  SetupIssue,
+} from "@civ7/studio-run-workspace/launch-envelope";
 import type { RunInGameMaterializationStatus } from "@civ7/studio-run-workspace/materialization-evidence";
 
 import type {
@@ -37,6 +41,8 @@ export interface MapRealization {
     )
   ): Promise<PreparedSource>;
   deployStable(revision: Revision): Promise<{ deployed: true }>;
+  /** Check the installed Controller and its draft registration under the bound installation lease. */
+  checkDraftRegistration(launchEnvelope: LaunchEnvelope): Promise<"missing" | "mismatch" | "ready">;
   writeManifest(
     input: StudioRunGenerationManifestInput,
     signal: AbortSignal
@@ -55,6 +61,7 @@ export interface MapRealization {
 export type GeneratedRun = Readonly<{
   correlation: RunCorrelation;
   generatedModRoot: string; // Opaque host location passed back only to the deployment adapter.
+  /** SHA-256 of the single draft script. The Controller UI is never part of generation. */
   generatedModDigest: string;
   generatedModFileCount: number;
   cleanup(): Promise<void>;
@@ -69,7 +76,7 @@ type SetupRequest = Readonly<{
   launchEnvelope: LaunchEnvelope;
   correlation: RunCorrelation;
   desiredScript: string;
-  playerIds: readonly [0, 1, 2, 3, 4, 5];
+  report?: (sample: { setupIssue: SetupIssue } | { preHostSetup: PreHostSetup }) => void;
 }>;
 
 // The daemon owns the game writer through drain. The service serializes operations.
@@ -151,9 +158,10 @@ export interface RunObservation {
     hostStart(
       installation: InstalledRun
     ): Promise<"withheld" | "returned-true" | "returned-false" | "unknown">;
-    readSetup(): Promise<ObservedSetup | null>;
-    readRuntime(): Promise<Complete["runtime"] | null>;
-    readFreshLog(): Promise<Complete["log"] | null>;
+    // Optional post-dispatch samples. A shell-only adapter has no world evidence.
+    readSetup?(): Promise<ObservedSetup | null>;
+    readRuntime?(): Promise<Complete["runtime"] | null>;
+    readFreshLog?(): Promise<Complete["log"] | null>;
   }>;
 }
 export type OperationsAdapters = Readonly<{
@@ -169,9 +177,10 @@ export type OperationsAdapters = Readonly<{
     | ((copy: InstallationCheck) => Promise<InstallationObservation["result"]>)
     | null;
   records: OperationRecords;
+  // Capture the caller before the first asynchronous installation read.
+  installedStart?: { forAttempt(): InstalledStart };
   // Null until the host has qualified shell control and loaded-game observations.
   // Bind the caller synchronously. Only the admitted writer may prepare the shell.
-  installedStart?: InstalledStart;
   observation: { forAttempt(): RunObservation } | null;
   playContext(
     actor: string,

@@ -1,11 +1,12 @@
 import { createHeadlessAdapter } from "@civ7/adapter";
 import { findCiv7StandardMapSizePreset } from "@civ7/map-policy";
-import type {
-  Civ7GameOptionDescriptor,
-  Civ7MapOptionDescriptor,
-  Civ7PlayerOptionDescriptor,
+import {
+  assessCiv7SignedIntSeed,
+  type Civ7GameOptionDescriptor,
+  type Civ7MapOptionDescriptor,
+  type Civ7PlayerOptionDescriptor,
 } from "@civ7/map-policy/setup";
-import { createLabelRng } from "@civ7/mapgen-core";
+import { admitMapSetup, createLabelRng } from "@civ7/mapgen-core";
 import type {
   Civ7SetupOptionEvidence,
   Civ7SetupOptionEvidenceForDescriptors,
@@ -14,21 +15,48 @@ import type {
   MapInitialSetupProjection,
 } from "./setup.js";
 
-function requireSize(mapSizeId: string) {
+/** Validate the host envelope even when a recipe consumes only the physical setup. */
+export function requireHostSetup(input: MapHostSetup) {
+  const { mapSizeId, dimensions, mapSeed, latitudeBounds, aliveMajorPlayerIds: ids } = input;
   const preset = findCiv7StandardMapSizePreset(mapSizeId);
   if (!preset) throw new TypeError("Map setup requires an official Civ7 map-size id: " + mapSizeId);
-  return preset;
+  const physical = admitMapSetup({ mapSeed, dimensions, latitudeBounds });
+  if (
+    dimensions.width !== preset.dimensions.width ||
+    dimensions.height !== preset.dimensions.height
+  )
+    throw new RangeError(
+      `${mapSizeId} requires ${preset.dimensions.width}×${preset.dimensions.height} tiles`
+    );
+  if (!assessCiv7SignedIntSeed(input.gameSeed).ok)
+    throw new TypeError("Game seed must be a signed 32-bit integer");
+  if (!Array.isArray(ids) || !(ids.length >= preset.minPlayers && ids.length <= preset.maxPlayers))
+    throw new RangeError(
+      `${mapSizeId} requires ${preset.minPlayers}–${preset.maxPlayers} major players`
+    );
+  const players = input.options?.player;
+  if (!Array.isArray(players) || players.length !== ids.length)
+    throw new TypeError("Player options must match the active roster");
+  const seen = new Set<number>();
+  for (const [index, id] of ids.entries()) {
+    if (!Number.isInteger(id) || id < 0 || id > 63 || seen.has(id))
+      throw new TypeError("Major player IDs must be unique integers from 0 to 63");
+    if (players[index]?.playerId !== id)
+      throw new TypeError("Player options must follow the active roster order");
+    seen.add(id);
+  }
+  return { preset, physical };
 }
 
 /** Use the same explicit physical inputs and roster as the selected program. */
 export function createMapHeadlessAdapter(input: MapHostSetup) {
-  const size = requireSize(input.mapSizeId);
+  const { preset: size, physical } = requireHostSetup(input);
   return createHeadlessAdapter({
-    dimensions: input.dimensions,
+    dimensions: physical.dimensions,
     mapSizeId: size.id,
     mapInfo: size.mapInfo,
     aliveMajorPlayerIds: input.aliveMajorPlayerIds,
-    rng: createLabelRng(input.mapSeed),
+    rng: createLabelRng(physical.mapSeed),
   });
 }
 
@@ -79,14 +107,15 @@ export function projectHostSetup<
   M extends readonly Civ7MapOptionDescriptor[],
   G extends readonly Civ7GameOptionDescriptor[],
   P extends readonly Civ7PlayerOptionDescriptor[],
->(input: MapHostSetup, projection: MapInitialSetupProjection<Setup, M, G, P>) {
-  const preset = requireSize(input.mapSizeId);
+>(
+  input: MapHostSetup,
+  projection: MapInitialSetupProjection<Setup, M, G, P>,
+  { preset, physical }: ReturnType<typeof requireHostSetup>
+) {
   return projection.project({
-    mapSeed: input.mapSeed,
+    ...physical,
     gameSeed: input.gameSeed,
-    mapSizeId: input.mapSizeId,
-    dimensions: input.dimensions,
-    latitudeBounds: input.latitudeBounds,
+    mapSizeId: preset.id,
     mapInfo: preset.mapInfo,
     startSlotCapacity: {
       west: preset.mapInfo.PlayersLandmass1,

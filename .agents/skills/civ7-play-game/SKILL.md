@@ -41,9 +41,9 @@ those values; never invent them.
 
 - Launching Civ7, preparing setup, deploying mods, inspecting logs, or probing
   raw Tuner state. Use `civ7-operational-debugging` for those tasks.
-- Map generation or Run in Game orchestration. Use `civ7-mapgen-workstream`
-  for generation. [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md)
-  owns admission and reconciliation for Run in Game.
+- For map generation, use `civ7-mapgen-workstream`. To launch a draft,
+  follow [Studio Play setup](../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable).
+  [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md) owns the request and recovery.
 - Designing service, resource, provider, API, or CLI architecture.
 - Bypassing a missing actor-facing command with raw execution.
 

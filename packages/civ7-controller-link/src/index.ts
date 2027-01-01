@@ -181,7 +181,15 @@ function exchangeOutcome(receipt: Receipt<{ kind: string }>) {
   if (receipt.status !== "matched") return receipt.status;
   const { value } = receipt;
   if (value.kind === "observed" || value.kind === "shell") return "observed";
-  if (value.kind === "applied" || value.kind === "unknown") return value.kind;
+  // A matched Controller reply can itself report uncertainty about the native call.
+  if (value.kind === "indeterminate") return "native-indeterminate";
+  // Only a validated, explicit return distinguishes the call from a legacy reply.
+  if ("returned" in value) {
+    if (value.kind === "unknown" && value.returned === "void") return "unknown-void";
+    if (value.kind === "dispatched" && value.returned === true) return "dispatched-true";
+  }
+  if (value.kind === "applied" || value.kind === "unknown" || value.kind === "dispatched")
+    return value.kind;
   if (value.kind === "partial" && "setupWrites" in value)
     return value.setupWrites === "observed" ? "partial-observed" : "partial-possible";
   if (value.kind === "returned" && "accepted" in value)
@@ -255,6 +263,13 @@ function exchange<T extends { kind: string }>(
     method === "instance.ping" ||
     method === "game.autoplayObserve" ||
     method === "game.mapSummary" ||
+    method === "game.beginObserve" ||
+    method === "game.beginSend" ||
+    method === "game.restartObserve" ||
+    method === "game.restartSend" ||
+    method === "shell.namedInspect" ||
+    method === "shell.namedApply" ||
+    method === "shell.namedHost" ||
     method === "shell.setupInspect" ||
     method === "shell.setupApply" ||
     method === "shell.hostStart";

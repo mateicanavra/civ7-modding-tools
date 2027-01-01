@@ -108,6 +108,26 @@ describe("Civ7 standard map-size policy", () => {
     expect(CIV7_STANDARD_MAP_SIZE_PRESETS[0]!.mapInfo.GridWidth).toBe(60);
   });
 
+  it("keeps setup limits separate from the default roster and gameplay schema", () => {
+    expect(
+      CIV7_STANDARD_MAP_SIZE_PRESETS.map(({ id, minPlayers, defaultPlayers, maxPlayers }) => [
+        id,
+        minPlayers,
+        defaultPlayers,
+        maxPlayers,
+      ])
+    ).toEqual([
+      ["MAPSIZE_TINY", 2, 4, 4],
+      ["MAPSIZE_SMALL", 2, 6, 6],
+      ["MAPSIZE_STANDARD", 2, 8, 8],
+      ["MAPSIZE_LARGE", 2, 10, 10],
+      ["MAPSIZE_HUGE", 2, 10, 12],
+    ]);
+    const huge = getCiv7StandardMapSizePreset("MAPSIZE_HUGE");
+    expect(huge.mapInfo).not.toHaveProperty("MinPlayers");
+    expect(huge.mapInfo).not.toHaveProperty("MaxPlayers");
+  });
+
   it("distinguishes a complete custom map row from an official Standard row", () => {
     const custom = {
       ...getCiv7StandardMapSizePreset("MAPSIZE_TINY").mapInfo,

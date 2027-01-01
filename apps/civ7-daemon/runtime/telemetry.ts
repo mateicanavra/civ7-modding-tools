@@ -45,6 +45,10 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
         "returned-true",
         "returned-false",
         "unknown",
+        "unknown-void",
+        "dispatched",
+        "dispatched-true",
+        "native-indeterminate",
       ],
       "tuner.outcome": [
         "ticket",

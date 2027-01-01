@@ -26,7 +26,7 @@
 - A matching production realization app owns its own build/deploy outcome,
   qualified engine/host effects, and deployment/loader/live proof.
 - The daemon stages the selected revision and installs under its claim.
-  Keep the stable Save target separate from the ephemeral Run target.
+  Save installs a named map package. Studio Play replaces only the Controller draft script.
   The adapter returns physical receipts, not the operation outcome.
 - Studio does not import the production app or call its targets. The production
   app does not become a shared runtime.
@@ -63,7 +63,7 @@
 
 ## Civ 7 Operations Policy
 
-- Civ 7 Operations owns Save & Deploy, Run in Game, autoplay, adoption, inspection,
+- Civ 7 Operations owns Save & Deploy, Studio Play, autoplay, adoption, inspection,
   and cancellation as request-correlated semantic operations.
 - It owns admission, transaction order, operation records, phase evidence,
   retention, cancellation, correlation, timeout, reconciliation, and final

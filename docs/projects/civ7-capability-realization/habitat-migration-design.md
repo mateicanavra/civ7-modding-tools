@@ -890,7 +890,7 @@ router and daemon token out of the browser.
 
 | Mode | What the host serves |
 | --- | --- |
-| Local development | `mapgen-studio:dev` starts Vite. Without `CIV7_LOCAL_API_TOKEN`, it serves the offline editor. With the host token set, `src/vite.config.ts` installs `studioHost` from `src/proxy.ts`. Start `civ7-daemon:start` separately for shared operations. |
+| Local authoring | [Pair the editor and daemon](migration-resumption.md#local-studio-session) in one invocation. The host owns credentials and readiness. Serve the built editor through the loopback authoring proxy with CORS disabled. Preserve a separate developer path for hot reload. |
 | Served preview with shared operations | `mapgen-studio:test:shared` serves the built editor through Vite preview. `test/acceptance/studio-save.ts` explicitly supplies the same proxy for Save recovery and autoplay with the CLI. |
 | Static distribution | `src/railway.json` configures Caddy to serve `dist` for editing and offline preview only. `src/Caddyfile` excludes API, RPC, `/healthz` and missing assets from the HTML navigation fallback. |
 
@@ -963,6 +963,50 @@ those outcomes without exposing native diagnostics or retrying.
   once, edit B, then reconnect with C active. Only a matching retained A
   receipt can settle the submitted revision. Preserve B and C. Buffered
   progress must not undo steps already confirmed or hide a final rollback.
+
+### One listener for local Studio
+
+**Keep the pair for now.** Platform tested both selected surfaces in one
+`startApp` at Civ `0701a52fa` with SDK `0.43.8`. The primary constraint
+is who owns the listener. There is also an asset format mismatch.
+
+| Isolated test | Result |
+| --- | --- |
+| Give two descriptors one ID, then use Elysia alone for both surfaces | Registration rejected conflicting descriptors, then unsupported `web/app` (`dist/app/index.js:4422–4444`). |
+| Select both stock harnesses with different IDs | The [Studio route](../../../plugins/web/app/mapgen-studio/src/index.ts) resolves a browser module specifier. The web harness expected a Bun `HTMLBundle`. Elysia streamed an authenticated hello but returned 404 for the page and worker. |
+| Substitute a native HTML bundle | One process served HTML and RPC on separate ports. Each returned 404 for the other surface. Equal ports failed with `EADDRINUSE` and rolled back the first bind. |
+
+In the installed SDK, `dist/runtime/harnesses/web.js:15–49` and
+`elysia.js:368–409` each own a `Bun.serve` call. Upstream `62a4f029b`
+(SDK source `0.43.11`) retains the checks in
+`packages/core/sdk/src/app/integrations.ts:152–181` and separate mounts in
+`packages/core/runtime/harnesses/{web,elysia}/index.ts`. A web Effect
+handler still belongs to the web listener. Keep `admitHttp` for admission.
+Avoid a Civ dispatcher, second Studio server or new RPC implementation.
+
+**Dependency.** Habitat also checked the released `0.43.11` SDK. A single
+descriptor can serve multiple supported surfaces, but none ships with
+both `web/app` and `server/internal`. [HAB-291](https://linear.app/mateic/issue/HAB-291)
+tracks serving the built web app and streamed RPC on one listener.
+Civ retains authentication,
+Operations admission, editor reuse and recovery.
+
+**When to switch.** Once Habitat supports both surfaces on one listener,
+Platform and Delivery can replace everyday Vite preview after these checks.
+
+1. Load the same editor from the existing loopback origin. Run the
+   [browser check](../../../apps/mapgen-studio/src/tools/verify-browser.ts)
+   with Civ closed. Verify actual worker grids, chunks and MIME types.
+   A missing worker returns 404 even when the caller accepts HTML.
+2. Reserve `/rpc` and its descendants before navigation fallback, including
+   errors. Verify authenticated streaming hello, cancellation, readiness
+   and drain. Reject a foreign origin and unauthenticated direct calls.
+   Keep the bearer out of the browser. Mark only local, uncached HTML
+   on both direct and fallback navigation. Leave the built index unchanged.
+3. Exercise [reuse and recovery](habitat-architecture.md#open-local-studio-again)
+   with both clients. Preserve developer hot reload and the unmarked
+   standalone build. Neither shared hosting nor Play requires a Tuner
+   transport change.
 
 ### Trace a Local API read
 
@@ -1278,23 +1322,19 @@ See [delivery checks](habitat-architecture.md#run-in-game-delivery) and
 at `apps/swooper-physics-map-mod/` keeps the Nx name `swooper-physics-mod`.
 Paths inside the app are relative to its root, not to a checkout selected by Studio.
 `apps/orison-heartlands-mod` ships Heartlands independently. Neither
-release requires Controller or the temporary Studio slot. The daemon
+release requires Controller. The daemon
 replaces [the Studio launcher](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/studio/engines.ts).
-Exercise the temporary producer with the release app unavailable.
-Require the intended manifest and referenced files, the stable mod
-dependency and no writes to the stable installation.
+Exercise Play without either named map release. Verify that the installed
+Controller includes both UI realms, registration and an initial map script.
 
-**Qualify selection separately from installation.** The target is a
-temporary map already recognized in the intended running shell. A
+**Qualify selection separately from installation.** A
 [newly installed row](../../../openspec/changes/studio-live-civ7-proof-gates/workstream/live-proof-ledger.md#running-shell-visibility-before-restart)
-once remained invisible after refresh. The user must have enabled
-`mod-swooper-studio-run` and its dependency `swooper-maps`. The latter's
-folder is `mod-swooper-maps`, not its module ID. After applying the intended
-setup, require both effective modules, exactly one matching `Maps.File` row
-and that exact selected script: `{mod-swooper-studio-run}/maps/studio-run.js`.
-`MAP_STUDIO_RUN` supplies localization, not the database lookup. Refuse
-before starting on missing, ineligible or ambiguous selection. Do not
-enable mods, restart the game or reload the UI on the user's behalf.
+once remained invisible after refresh. The only add-on required for local
+Play is `civ7-controller`. After applying the requested setup, require
+exactly one eligible row for `{civ7-controller}/maps/studio-run.js` and
+check that precise script is selected. Do not infer eligibility from a
+localized label. Refuse missing or ambiguous selections. Do not enable
+mods, restart the game or reload the UI on the user's behalf.
 
 **Read the selection, not a prediction.** Keep `instance.ping` for
 discovery. The private `shell.mapSelection` read targets the expected
@@ -1318,44 +1358,82 @@ The active list was empty before a successful catalog start. Neither
 read authorizes a launch. Confirm the temporary row, native choice codes
 and module collection shapes in the actual game before relying on them.
 
-**First use.** The release app's [optional Studio map](../../../apps/swooper-physics-map-mod/src/runtime/adapters/local-mod-install.ts)
-requires a matching installed catalog and an absent destination.
-`build:studio-map` stages the four files. `deploy:studio-map` installs
-Earthlike with the game's seed, without inventing a Run receipt.
-The author enables the mods. [Both private Starts](native-execution.md#two-drafts-in-one-civ-process)
-used the existing registration, replacing only the draft script between
-games. Neither tested adding a new registration to an open shell.
-This is an optional way to make a script selectable before the first
-Start, not a requirement to install a default Studio map. Preview and
-Save never install it. A first-use path that stages the actual draft
-instead must still confirm discovery before dispatch.
+**First use.** [Install and enable Controller](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
+before starting Civ. The initial map is playable without a Studio request.
+Play replaces that script at its registered path without reloading Civ.
+The [earlier paired trial](native-execution.md#two-drafts-in-one-civ-process)
+demonstrated script reuse with a different registration; it does not
+qualify the combined add-on.
 
-**Draft setup.** Check the selected recipe's `draft.registration` and
-`studioDraftSetup` before writing. Both products currently require
-`MAPSIZE_STANDARD` and six ordered major
-slots (0 through 5, local human in slot 0), explicit signed map and game
-seeds, no saved setup and no option overrides. Empty per-player records
-are not a roster. The Standard map size defaults to eight players, so recheck the
-actual slots after applying size. Preserve the resource label as
-[request metadata](../../../openspec/changes/studio-run-browser-originated-contract/workstream/browser-originated-live-check.md);
-do not claim it changed the native resource distribution.
+#### Configured draft setup
 
-[Operations](../../../services/civ7-operations/src/service/model/policy/run.ts)
-calls the [daemon adapter](../../../apps/civ7-daemon/src/runtime/adapters/studio-start.ts)
-before generating or installing a draft. Its read-only `prepare` pins the
-shell boot and connection epoch. Controller checks the registered map
-and six existing slots. It does not turn an arbitrary eight-player
-setup into six. After changing settings, the adapter can reread the same
-shell while the revision settles. It never repeats a setter or schedules
-Start on a timer. [Controller checks again](../../../services/civ7-controller/src/service/modules/shell/model/policy/start.ts)
-immediately before hosting. A failed check after setup is not a zero-write
-refusal.
+**Baseline at `0701a52fa`.** The Standard-size, six-player case without
+overrides is one regression fixture. Its limits appear in the
+[editor](../../../plugins/web/app/mapgen-studio/src/app/hooks/useRunInGameLaunch.ts),
+generated catalog metadata, [host predicate](../../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts),
+[Operations](../../../services/civ7-operations/src/service/model/policy/run.ts),
+[daemon preparation](../../../apps/civ7-daemon/src/runtime/adapters/studio-start.ts)
+and shell. Change them together. Keep the Controller's registration fixed.
+Regenerate both products' metadata when changing `studioDraftSetup`.
+The resource label remains [request metadata](../../../openspec/changes/studio-run-browser-originated-contract/workstream/browser-originated-live-check.md)
+unless a native effect is demonstrated.
+
+**Target.** Studio's **Play** action calls `runInGame.start` once.
+Freeze one [launch envelope](../../../packages/studio-run-workspace/src/launch-envelope.ts)
+from the current draft. Preserve its full settings, both signed seeds,
+size, requested player count and setup through admission and recovery.
+Use the existing Local API and Operations writer for every caller. The
+daemon verifies the Controller's draft registration, pins the main-menu
+boot and connection epoch before generation, and verifies the installed
+draft under the same claim. Named Start keeps its installed script.
+Both paths share [Controller setup and Host](../../../services/civ7-controller/src/service/modules/shell/model/policy/start.ts).
+
+| Input | Apply and verify before Host |
+| --- | --- |
+| Saved setup, if selected | Recheck the exact ID, filename and display name against host inventory before generation and before load. Require native confirmation on the pinned shell at a new setup revision. A name cannot establish file-byte identity. |
+| Ruleset and age | Apply explicit choices over the loaded baseline first. Re-evaluate available sizes and choices under those rules. |
+| Map and roster | The draft fixes the registered script, map and game seeds and size. Check native limits. Size can reset slots. Resolve requested count or native default, then read actual active slots and verify the local human before applying player choices. |
+| Game, map and player overrides | Check availability, writability and legal values for the requested parameter and player. Preserve unedited saved choices. Report a conflict with a reserved input or missing slot instead of dropping it. |
+| Ready | Recheck script eligibility, effective values, roster, human and revision on the same shell immediately before one Host call. Withhold Host on drift or incomplete evidence. |
+
+Skip satisfied steps. After each applied step require a pinned read
+showing forward progress. Never repeat a setter to wait for a revision.
+Preserve possible or observed setup writes on partial failure and identify
+the failed check, parameter and player where known.
+
+**Saved settings and sync.** The [file reader](../../../apps/civ7-daemon/src/runtime/adapters/host-reads.ts)
+extracts a partial summary. Different names can produce the same ID.
+Disambiguate before selection. Keep inferred values separate from
+explicit edits. A guessed leader must never become a player override.
+Selecting another saved setup replaces prior overrides. Reading a
+pre-Host sample leaves the editor unchanged. Offer explicit adoption
+only for verified fields of that attempt. If the author has switched
+drafts or edited since the read, preserve those edits and ask again.
+Label that sample separately from current game settings and seed reads.
+
+Trace [difficulty and speed](../../../plugins/web/app/mapgen-studio/src/app/hooks/useSetupControls.ts)
+through `gameOptions` and leader and civilization through the intended
+`playerOptions` row. The [preview](../../../plugins/web/app/mapgen-studio/src/app/hooks/useBrowserRun.ts)
+also accepts `mapOptions`. Verify a real map option from the editor to
+native readback. The resource label cannot substitute for that check.
+
+**Acceptance.** From the main menu play unsaved Large Heartlands with
+seeds `-1486618096` and `-1486618097`, a valid leader and civilization,
+difficulty and speed. Verify actual choices and slots. The observed
+96 × 60 grid and ten founders are comparison evidence for this case.
+Load a saved setup, change one game, map and player option and verify
+precedence. Refuse a missing slot or unconfirmed load before Host.
+Then play an edited revision from the same tab and compare the unchanged
+named installation. Preserve standalone preview and the six-player case.
+
+#### Draft dispatch and recovery
 
 **Admission is not attribution.** [Controller counts the raw Maps rows](../../../services/civ7-controller/src/service/modules/shell/model/policy/map-selection.ts)
 and requires a unique matching registration and eligible choice before
 hosting. The [setup reply](../../../packages/civ7-controller-wire/src/values.ts)
-does not carry those counts. The daemon therefore returns no separate
-setup sample to [Operations](../../../services/civ7-operations/src/service/model/policy/evidence.ts).
+at the baseline omits those counts. A verified pre-Host sample can
+report applied choices to [Operations](../../../services/civ7-operations/src/service/model/policy/evidence.ts)
+without claiming a loaded world.
 Do not infer the counts from a successful Start or borrow a later shell's
 rows to fill in the missing evidence.
 
@@ -1390,18 +1468,16 @@ the verified tree. [Reinstalling A after B](workspace-qualification.md#reinstall
 does not require a release build. A standalone catalog build is a separate
 caller, not a prerequisite for Save. Neither a file plan nor a receipt
 from a previous installation proves the current state. Run uses only
-`draft.plan(manifest)` for `mod-swooper-studio-run`. The companion
-requires the installed `swooper-maps` module even for a Heartlands draft.
-Keep both permanent installations untouched.
+`draft.plan(manifest)` to produce `maps/studio-run.js` in the Controller.
+Neither named map installation is consulted or changed.
 
 ### One map program, two producers
 
 **Implemented at `b8e0e64b2`.** See the [catalog and installed draft comparison](workspace-qualification.md#catalog-and-temporary-map-installation).
-The [run operator](ACTOR-ROLE-OUTCOME-MODEL.md#run-operator) needs a
-temporary draft without changing the installed catalog. The real
-production caller of the retired `swooper-physics-mod:gen:run-manifest`
-was the daemon, not Studio. Its input-ID test did not read the emitted
-config and its two-file fixture could not prove a usable four-file mod.
+The [run operator](ACTOR-ROLE-OUTCOME-MODEL.md#run-operator) updates a
+draft without changing any installed catalog. The daemon consumes the
+selected product directly. The Controller app assembles the initial
+script, map registration, required data and UI scripts in one build.
 
 Follow [map configuration and operations](PRODUCT-AUTHORITY.md#map-configuration-and-run-operations),
 [realization chains](SYSTEM-MODEL.md#mapgen-realization-chains),
@@ -1414,7 +1490,7 @@ neither the daemon nor Studio imports the release application for Save or Run.
 | Sole owner | Files and relationships | What stays out |
 | --- | --- | --- |
 | Map realization | [`packages/map-realization`](../../../packages/map-realization/README.md) uses `package@3`, Nx project `map-realization` and tag `role:map-realization`. Its public `mapHosts` binds each recipe to project and draft plans. | No filesystem effects in the renderer, game exports or copy of the recipe. |
-| Release apps | `apps/swooper-physics-map-mod` stages the Swooper catalog. `apps/orison-heartlands-mod` stages its own module. Check each inventory and registration independently. | No Run manifest, daemon dependency or second compiler. |
+| Release apps | `apps/swooper-physics-map-mod` stages the Swooper catalog. `apps/orison-heartlands-mod` stages its own module. `apps/civ7-controller-mod` uses `buildStudioControllerModFilePlan` to assemble the local host. Check each inventory and registration independently. | No Run manifest, daemon dependency or second compiler. |
 | Map Operations | `apps/civ7-daemon/src/runtime/adapters/map-realization.ts` uses current sources for Save and the verified request manifest for Run. Both call the built renderer and install under a claim. `services/civ7-operations/src/service/model/policy/{run,evidence}.ts` checks correlation and owns cancellation and settlement. | No Nx child, no per-request bundler, no browser-selected paths. Keep the Local API and host lifetime independent of the release build. |
 | Platform | Transfer the embedded-import and file-plan checks with their code. Restrict the new role in `eslint.config.mjs` and the [taxonomy](../habitat-harness/taxonomy.md). Account for every new, moved and removed proof in the independent policy comparison. | No general permission for packages to import engine modules. No new generic plugin kind. |
 
@@ -1445,9 +1521,9 @@ five correlation fields. Neither can grant itself launch authority.
    and then B under fresh claims in a disposable destination. Change only
    request ID. Keep both input digests, change request, artifact and
    manifest identity. Bind paths, sizes and hashes **before** writing.
-   Compare the full staged and installed trees. Only the map script changes.
-   Preserve the stable sibling and both request records through cleanup.
-3. Independently read the dependency, shell row, game import and text.
+   Check the script digest before and after replacement. Verify all other
+   Controller files are unchanged. Preserve both request records.
+3. Independently read the shell row, game import, referenced data and text.
    Evaluate the installed scripts in isolated realms. Check the actual
    envelope, escaped text, hook registrations, correlation and seed source.
    Alter the draft separately to prove sensitivity. A wrong script under
@@ -1457,17 +1533,15 @@ five correlation fields. Neither can grant itself launch authority.
    but before native dispatch, cancellation stops the launch. It does
    not undo the installation. A public Run status is not an inventory.
 4. Stop if the runtime needs a host import, two compilers, a weaker check,
-   an unreviewed policy change or a release-app fallback. No Controller,
-   Play, Tuner, capture, live profile or raw command changes. An installed
+   an unreviewed policy change or a release-app fallback. An installed
    artifact proves neither activation nor the identity of the current game.
 
 ### Named launch and Restart
 
 **Two separate decisions.** Studio Start cannot perform either action. The
 [shell policy](../../../services/civ7-controller/src/service/modules/shell/model/policy/start.ts)
-requires the temporary mod and the wire fixes its script. Run also replaces
-that slot. Keep those checks for drafts. A named launch must leave the
-catalog, authored source and temporary slot untouched.
+targets the Controller's registered script for drafts. A named launch
+must leave the catalog, authored source and draft script untouched.
 
 Use distinct request kinds on the authenticated Local API. Retain the
 request ID, action, frozen inputs and daemon-issued target before sending.
@@ -1549,7 +1623,7 @@ installation or Start receipt is required. After response loss use
 not prove that play started.
 
 **Acceptance checks.** With a disposable installation, admit a named
-map without the temporary mod, verify unchanged files and count one Host.
+map without writing a draft, verify unchanged files and count one Host.
 Change the choice after setup and count zero Hosts. Replace the observed
 game before Restart and count zero calls. Hold either action open and
 verify a competing Save or autoplay request cannot enter. Lose the
@@ -1573,7 +1647,8 @@ what Operations can verify when those observations are available.
 | --- | --- | --- |
 | Did the intended files arrive? | The daemon reads the deployed bytes. Operations checks both scripts and their exact marker sets before launch. | A contradiction stops dispatch. It cannot undo a promotion. |
 | What did generation report? | Given fresh, bounded log messages, Operations compares each payload with the admitted manifest. | Missing observations are gaps, not contradictions. Matching messages do not identify a load. |
-| Which game is open? | Controller reports the current observation. Operations retains it separately from setup and generation. | Without `runtime.loadedArtifact`, a sent request remains uncertain even if both seeds and dimensions agree. |
+| Did Civ acknowledge Start? | Operations records the Host return for the exact submission. | A positive return proves acknowledgement. A lost Host reply leaves dispatch uncertain. Neither identifies a load. |
+| Which game is open? | Controller reports the current observation. Operations retains it separately from setup and generation. | While `runtime.loadedArtifact` remains unresolved, the map is unverified even if both seeds and dimensions agree. |
 | What can a client do? | Read the receipt or copy diagnostics. Studio and the CLI use the same Local API. | Do not retry a launch, expose raw payloads or turn a healthy connection or a successful Save into Run success. |
 
 **Recover a lost reply.** The [tab session](../../../plugins/web/app/mapgen-studio/src/features/runInGame/session.ts)
@@ -1613,6 +1688,16 @@ arrive while Operations still owns the writer. Its initial `none` and
 `withheld` describe the point of admission. Show **In progress** and offer
 **Check** for that attempt. Never turn a running snapshot into a refusal.
 
+**Preserve a positive Host reply.** At `1fae297d5`, [Operations](../../../services/civ7-operations/src/service/model/policy/run.ts)
+uses the failure path even when the adapter simply lacks load observations.
+At `b583160c5`, the [draft panel](../../../plugins/web/app/mapgen-studio/src/app/DraftGameConsole.tsx)
+already recognizes the settled `uncertain` receipt with `host: returned-true`
+as acknowledged. Preserve that reading for older receipts. For new attempts,
+record acknowledgement directly. Missing attribution alone warrants
+**Map unverified**. Report an actual observation or cleanup error separately
+without losing the Host result. Check recovery after reload with both
+receipt forms. Neither may trigger another Host call.
+
 **A turn answers a different question.** If this tab has a settled
 `runtime-control` receipt with `host: unknown` and a current turn,
 show the turn and **Map unverified**. Keep the receipt and read-only
@@ -1650,6 +1735,31 @@ must send no further command for A. After A settles, the author's second
 Start opens a new connection through the same managed provider. B ends
 with a ready take and `returned-true`. Neither trace identifies the loaded
 world. The browser and game document emit no spans for this check.
+
+**Draft and named Start, Begin and Restart.** The [Controller link](../../../packages/civ7-controller-link/src/index.ts)
+continues a sampled host span through `shell.namedInspect`, `namedApply`,
+`namedHost`, their draft equivalents and the game observe/send pairs. For installed maps,
+Operations binds the daemon adapter once during preparation and again for the
+admitted send. Each binding precedes the first installation read for that phase.
+Both Start adapters carry only the sampled parent and tracer into Controller calls.
+An absent span cannot establish refusal. A ready `tuner.take` still needs a
+matching nested reply.
+
+| `controller.outcome` | What the link established |
+| --- | --- |
+| `returned-true` or `returned-false` | Host acknowledged or declined Start. Neither identifies a loaded map. |
+| `unknown-void` or `unknown` | Host returned normally without a value, or Controller gave no specific return evidence. Acceptance remains unknown in both cases. |
+| `dispatched-true` or `dispatched` | Begin or Restart returned literal true, or Controller reported dispatch without that detail. Neither proves the resulting turn. |
+| `native-indeterminate` | Controller replied but could not confirm Begin or Restart dispatch. |
+| `indeterminate` | After possible submission the link could not establish a valid correlated result. Check the ticket, collection and reply validation. |
+| `refused` | The target or action failed a check. Inspect the typed receipt for the reason. |
+
+Pair the [Controller](../../system/direct-control/GAME-DOOR-INVARIANT.md)
+with the matching wire reader. Older readers reject the additional return
+field. Keep the [daemon export list](../../../apps/civ7-daemon/runtime/telemetry.ts)
+aligned with the [dispatch tests](../../../packages/civ7-controller-link/test/semantics/dispatch.test.ts)
+or a local outcome can disappear during export. Tracing never changes
+the receipt, authorizes a retry or gates Play.
 
 **Withdraw a missing request.** Only after a lookup misses on the original
 daemon can Studio ask to cancel with `condition: "only-if-unadmitted"`.
@@ -1842,7 +1952,7 @@ not restore the previous tree over B. Assert zero destructive writes on
 uncertain ownership and report the conflict to Civ 7 Operations. A digest
 identifies content, not the writer.
 
-The stable map and temporary run both use `packages/civ7-mod-format/src`.
+Named maps and Controller registration both use `packages/civ7-mod-format/src`.
 `manifest.ts` renders ordered, scoped item actions and validates references.
 `text.ts` renders English localization. `paths.ts` indexes relative file
 names shared with the installer. `@civ7/mapgen-game/registration` derives
@@ -1857,7 +1967,7 @@ its choices in `apps/dacia-civ-mod/src/civilizations/dacia.ts`. Its
 `src/mod.ts` assembles the selection; `src/build.ts` writes `dist/mod/`.
 Validate the asset URI against the emitted imports before blaming deployment.
 Keep the pure plan in `packages/civ7-mod-install/src/{index,installation-plan}.ts`.
-The CLI, release adapter and temporary run each supply the native
+The CLI, release adapter and Play each supply the native
 installer (`packages/plugin-mods/src/index.ts`) with a destination.
 An explicit directory bypasses profile lookup. For a default, the host
 provides the platform and profile. The installer must not infer either

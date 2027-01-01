@@ -3,18 +3,31 @@
 `mapHosts` declares the project directory, installation ID, shipped members
 and file plan for each map recipe. `project.plan(configs)` registers the selected
 envelopes in their own module. `draft.plan(manifest)` authenticates one Run,
-selects its complete envelope and renders the shared Studio companion.
+selects its complete envelope and renders only the script for the registered Studio map.
+The editor catalog and `host.draft` expose the same size and player limits.
+Callers check `supportsStudioDraftSetup` from `@civ7/mapgen-catalog/editor` before
+preparing a launch. Operations and Civ validate the selected options and roster.
 Callers own paths, writes, installation claims and cleanup.
 
 The Swooper release app retains `buildSwooperCatalogModFilePlan({ configs })`
-for filename validation and `buildSwooperStudioMapModFilePlan()` for the starter.
-Both catalog and draft plans use the program compiled for the selected recipe.
+for filename validation. Its named maps remain independent releases.
 
-The companion depends on `swooper-maps`. It starts with the shipped Earthlike script at
-`maps/studio-run.js`, uses the native seed and carries no Run request identity. A Run replaces
-only the script bytes. The Add-Ons label, map name, description and sort order stay fixed
-across drafts. The companion’s localization tags live outside the catalog’s `LOC_MAP_*`
-namespace so custom maps can coexist with it.
+The Controller app calls `buildStudioControllerModFilePlan({ shell, game })` once
+at build time. The resulting `civ7-controller` add-on includes both UI modules and
+a playable Earthlike starter at `maps/studio-run.js`. The starter uses the native
+seed and carries no Run identity. Studio Play requires only this add-on.
+
+`studioControllerRegistration()` supplies the exact static manifest, database
+and localization files for installation checks. It lists the two UI paths so
+the host can verify both files exist and contain bytes. Play replaces only
+the registered script. Its digest covers the entire script, including the Run
+header, input and compiled program.
+
+The Controller registers its own three Standard hazard IDs and localization
+tags. Its starter and Standard drafts translate the original keys at native
+lookup. Named maps retain the original keys, so both add-ons can load in
+either order without inserting duplicate rows. Vanilla effects and Heartlands
+use their usual lookups.
 
 After `swooper-physics:build:standard`, the renderer compiles one typed game entry for each
 host in `src/declarations.ts`. Each host declares its definition, emitted input and receipt
@@ -29,7 +42,7 @@ The game supplies the native imports. Offline checks substitute test bindings fo
 
 **To try another seed with a saved recipe**, select its named map in Civ.
 Each generation reads Civ’s current map and game seeds. Restart can change
-both. The companion also works this way before its first Studio Run.
+both. The Controller starter also works this way before its first Studio Run.
 
 **To try an edited draft or choose a new map seed**, return to the main
 menu, change the draft in Studio, preview it and start a new Run when
@@ -51,7 +64,7 @@ layers separately to assess the world.
 ## Offline qualification
 
 `nx run civ7-daemon:test:installed-program` exercises the installed Earthlike
-catalog entry, companion and Run scripts on Tiny with one player. It changes
+catalog entry, Controller starter and Run scripts on Tiny with one player. It changes
 the native map seed, then the game seed, under the same registered hooks.
 Inspection stops at the Standard plan, before native terrain generation.
 

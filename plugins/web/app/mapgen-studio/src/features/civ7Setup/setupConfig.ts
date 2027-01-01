@@ -3,6 +3,7 @@ import {
   CIV7_GAME_OPTION_IDS,
   CIV7_MAP_OPTION_IDS,
   type Civ7GameOptions,
+  type Civ7MapOptions,
   type Civ7PlayerOptions,
 } from "@civ7/map-policy/setup";
 import { freezeSnapshot } from "@civ7/mapgen-config";
@@ -14,7 +15,7 @@ import {
   validateRunInGameSetupConfig,
 } from "@civ7/studio-run-workspace/launch-envelope";
 import type { Civ7SavedSetupConfiguration } from "./api";
-import { CIV7_STUDIO_MIN_PLAYER_COUNT, getCiv7MapSizePlayerCapacity } from "./mapSizes";
+import { getCiv7MapSizePreset } from "./mapSizes";
 import { parseCiv7StudioSeed } from "./seedPolicy";
 
 type Civ7StudioSetupOptionValue = RunInGameSetupOptionValue;
@@ -23,15 +24,7 @@ export type Civ7StudioPlayerSetupConfig = RunInGamePlayerSetupConfig;
 
 type Civ7StudioSavedConfigRef = RunInGameSavedSetupConfigRef;
 
-/**
- * The authored game-setup state behind the header's Game bar — the single
- * source for what launches in Civ7. At launch the engine loads
- * `savedConfig` (if any) into Civ7 first and then re-applies EVERY key in
- * `gameOptions`/`mapOptions`/`playerOptions` on top, so these maps must contain only
- * values the user (or an exact saved-config application) authored: any
- * extra key silently overrides the loaded file (see
- * `studioSetupConfigFromSavedConfigFile` / `studioSetupDriftsFromSavedConfig`).
- */
+/** One draft carries the saved reference and all current game, map and player settings. */
 export type Civ7StudioSetupConfig = RunInGameSetupConfig;
 
 /** One filesystem-backed Civ7Cfg projected into the same grouped setup model used at launch. */
@@ -159,6 +152,21 @@ export function updateStudioSetupGameOption<Key extends keyof Civ7GameOptions>(
   );
 }
 
+/** Update one map choice without changing the selected recipe or other settings. */
+export function updateStudioSetupMapOption<Key extends keyof Civ7MapOptions>(
+  config: Civ7StudioSetupConfig,
+  id: Key,
+  value: Civ7MapOptions[Key] | undefined
+): Civ7StudioSetupConfig {
+  const mapOptions = { ...config.mapOptions };
+  if (value === undefined) delete mapOptions[id];
+  else mapOptions[id] = value;
+  return admitStudioSetupUpdate(
+    { ...config, mapOptions },
+    `Civ7 map option ${String(id)} is invalid`
+  );
+}
+
 /**
  * Updates one official option for an exact Civ7 player slot without disturbing neighboring state.
  * The optional player identity defaults to Studio's local authored slot; an absent slot is created,
@@ -202,34 +210,34 @@ export function updateStudioSetupMapScript(
   );
 }
 
-/**
- * Selecting a saved config applies the file EXACTLY (config-precedence rule).
- *
- * Why full replacement: at launch the engine loads the saved configuration
- * file into Civ7 first and then re-applies EVERY studio game/player option on
- * top of it (`lifecycle.singlePlayer.start` in @civ7/control-orpc), so any
- * studio key the file does not specify would silently override the loaded
- * file. The only state in which "the selected config is what launches" holds
- * is studio state that equals the file-derived state — stale keys from
- * earlier sessions or dropdown edits are deliberately wiped
- * here. Anything the user changes afterwards flips the selector to "Custom"
- * (see `studioSetupDriftsFromSavedConfig`).
- */
-export function studioSetupConfigFromSavedConfigFile(
-  savedConfig: Civ7SavedSetupConfigFile
-): Civ7StudioSetupConfig {
+/** A saved setup replaces previous choices. Its map script cannot replace the edited map. */
+function readSavedSetup(savedConfig: Civ7SavedSetupConfigFile) {
   const savedConfigRef = {
     id: savedConfig.id,
     displayName: savedConfig.displayName,
     fileName: savedConfig.fileName,
   } satisfies Civ7StudioSavedConfigRef;
 
-  const admitted = validateRunInGameSetupConfig({
+  const checked = validateRunInGameSetupConfig({
     savedConfig: savedConfigRef,
     gameOptions: savedConfig.gameOptions,
     mapOptions: savedConfig.mapOptions,
     playerOptions: savedConfig.playerOptions,
   });
+  if (!checked.ok) return checked;
+  // The provider extracts hints from printable strings. Only Civ can load the file.
+  // An inferred leader may belong to a different slot. Send only subsequent edits.
+  return validateRunInGameSetupConfig({
+    ...createDefaultCiv7StudioSetupConfig(),
+    savedConfig: savedConfigRef,
+  });
+}
+
+/** Select a valid file for Civ to load. Only edits made after selection override its settings. */
+export function studioSetupConfigFromSavedConfigFile(
+  savedConfig: Civ7SavedSetupConfigFile
+): Civ7StudioSetupConfig {
+  const admitted = readSavedSetup(savedConfig);
   if (!admitted.ok) {
     throw new TypeError(`Saved Civ7 setup configuration is invalid: ${admitted.message}`);
   }
@@ -258,7 +266,8 @@ export function studioSetupDriftsFromSavedConfig(
   config: Civ7StudioSetupConfig,
   savedConfig: Civ7SavedSetupConfigFile
 ): boolean {
-  return !studioSetupConfigsEqual(config, studioSetupConfigFromSavedConfigFile(savedConfig));
+  const selected = readSavedSetup(savedConfig);
+  return !selected.ok || !studioSetupConfigsEqual(config, selected.value);
 }
 
 /**
@@ -309,14 +318,14 @@ export function studioSavedWorldSettingsFromConfigFile(
       ? (findCiv7StandardMapSizePreset(savedConfig.summary.mapSize)?.id ?? undefined)
       : undefined;
   const playerCount = savedConfig.summary.playerCount;
-  const playerCapacity = mapSize === undefined ? undefined : getCiv7MapSizePlayerCapacity(mapSize);
+  const preset = mapSize === undefined ? undefined : getCiv7MapSizePreset(mapSize);
   return {
     ...(mapSize === undefined ? {} : { mapSize }),
     ...(Number.isInteger(playerCount) &&
     playerCount !== undefined &&
-    playerCount >= CIV7_STUDIO_MIN_PLAYER_COUNT &&
-    playerCapacity !== undefined &&
-    playerCount <= playerCapacity
+    preset !== undefined &&
+    playerCount >= preset.minPlayers &&
+    playerCount <= preset.maxPlayers
       ? { playerCount }
       : {}),
   };

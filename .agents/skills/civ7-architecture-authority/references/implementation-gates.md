@@ -34,7 +34,7 @@ Select every axis touched by the change:
   an explicit diagnostic only; window capture is separate app evidence.
 - **Definition versus realization:** portable Swooper truth stays in the
   definition; the release app builds the selected artifact. The daemon
-  installs under its claim and keeps stable Save separate from ephemeral Run.
+  installs the named package for Save. Studio Play changes only the draft script.
 - **MapGen operation authority:** Civ 7 Operations owns admission, order, state,
   correlation, cancellation, reconciliation, and final semantic outcome while
   bound adapters own physical receipts.

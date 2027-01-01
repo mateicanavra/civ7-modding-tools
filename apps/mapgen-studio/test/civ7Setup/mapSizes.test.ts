@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   CIV7_STUDIO_MAP_SIZE_PRESETS,
-  getCiv7MapSizePlayerCapacity,
   getCiv7MapSizePreset,
   getCiv7PlayerCountOptions,
   normalizeCiv7WorldSettings,
@@ -38,10 +37,15 @@ describe("Studio Civ7 map-size policy", () => {
     );
   });
 
+  it("permits twelve on Huge while retaining the ten-player default", () => {
+    expect(getCiv7MapSizePreset("MAPSIZE_HUGE").defaultPlayers).toBe(10);
+    expect(getCiv7PlayerCountOptions("MAPSIZE_HUGE")).toContain(12);
+  });
+
   it.each(PRESET_CAPACITIES)(
-    "limits %s player selections to its %i official homeland slots",
+    "offers the official %s roster up to %i players",
     (mapSize, capacity) => {
-      expect(getCiv7MapSizePlayerCapacity(mapSize)).toBe(capacity);
+      expect(getCiv7MapSizePreset(mapSize).maxPlayers).toBe(capacity);
       expect(getCiv7PlayerCountOptions(mapSize)).toEqual(
         Array.from({ length: capacity - 1 }, (_, index) => index + 2)
       );

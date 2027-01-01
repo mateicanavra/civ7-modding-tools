@@ -293,7 +293,7 @@ export function StudioShell(props: StudioShellProps) {
   // deck handle / viewport from `useViewportLayout`. Lifted AFTER `useVizSelection`.
   const { handleFitView } = useDeckAutofit({ deckApiRef, viewportSize, deckApiReadyTick, viz });
 
-  const error = localError ?? (sameRecipe ? browserRunner.state.error : null);
+  const previewError = sameRecipe ? browserRunner.state.error : null;
 
   // Selected stage/step are part of the view surface — owned by `viewStore`
   // (single owner; no App-local mirror), per architecture/10 §3.
@@ -358,7 +358,7 @@ export function StudioShell(props: StudioShellProps) {
   const { liveRuntime, setLiveRuntime } = useLiveRuntime(watching);
   const reportedSeeds = useReportedSeeds(watching, liveRuntime, toast);
 
-  const status: GenerationStatus = browserRunning ? "running" : error ? "error" : "ready";
+  const status: GenerationStatus = browserRunning ? "running" : previewError ? "error" : "ready";
 
   const { runInGameCurrentRelation, copyRunInGameDiagnostics } = useRunInGame({
     authoringRevision,
@@ -386,6 +386,7 @@ export function StudioShell(props: StudioShellProps) {
     handleCivilizationChange,
     handleDifficultyChange,
     handleGameSpeedChange,
+    handleStartPositionChange,
   } = useSetupControls({
     setupConfig,
     seed,
@@ -516,6 +517,11 @@ export function StudioShell(props: StudioShellProps) {
       onCivilizationChange={handleCivilizationChange}
       onDifficultyChange={handleDifficultyChange}
       onGameSpeedChange={handleGameSpeedChange}
+      startPosition={{
+        value: setupConfig.mapOptions.StartPosition ?? "",
+        options: setupControlOptions.startPositionOptions,
+        onChange: handleStartPositionChange,
+      }}
       onHeaderHeightChange={handleHeaderHeightChange}
       gameConsole={
         hasLocalApi ? (
@@ -554,7 +560,7 @@ export function StudioShell(props: StudioShellProps) {
           />
         ) : (
           <span className="text-data text-muted-foreground">
-            Offline preview · Run in Game unavailable
+            Standalone preview · Open local Studio to play
           </span>
         )
       }
@@ -864,7 +870,7 @@ export function StudioShell(props: StudioShellProps) {
           />
         )}
         <ErrorBanner
-          message={error}
+          message={localError ?? previewError}
           top={0}
           className="pointer-events-auto static translate-x-0 wrap-anywhere"
         />

@@ -421,7 +421,7 @@ async function checkSummary() {
   loadingState = states.GameStarted;
   mapScript = undefined;
   await read(1);
-  mapScript = "{mod-swooper-studio-run}/maps/studio-run.js";
+  mapScript = "{civ7-controller}/maps/studio-run.js";
   gameSeed = undefined;
   await read(1);
   mapSeed = 0;

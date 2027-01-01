@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createLocalClient } from "@civ7/local-api/client";
-import { buildSwooperStudioMapModFilePlan } from "@civ7/map-realization";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
-import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
-import { STUDIO_RUN_MOD_ID } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "./built-daemon.js";
 import { appUiPeer } from "./controller-peer.js";
+import { installDraftController } from "./draft-controller.js";
 import { saveWorkspace } from "./shared.js";
 import { shellPeer } from "./shell-peer.js";
 
@@ -19,9 +18,6 @@ export async function qualifyStudioEntry() {
   const workspace = await saveWorkspace(undefined, peer);
   const { config, connect } = workspace;
   try {
-    await applyGeneratedFilePlan(buildSwooperStudioMapModFilePlan(), {
-      outputRoot: join(config.modsDirectory, STUDIO_RUN_MOD_ID),
-    });
     await assert.rejects(startDaemon(config, ["--studio", "--studio"]), /Usage/);
     await assert.rejects(startDaemon(config, ["--studio=false"]), /Usage/);
     for (const modsDirectory of [undefined, join(config.repoRoot, "absent")]) {
@@ -87,17 +83,44 @@ export async function qualifyStudioEntry() {
       await assert.rejects(guest.studio.eventsWatch({}), { code: "UNAUTHORIZED" });
       await assert.rejects(guest.runInGame.start(attempt), { code: "UNAUTHORIZED" });
       assert.equal(peer.connections(), 0);
-      const opening = await client.runInGame.start(attempt);
-      const deadline = Date.now() + 10000;
-      do {
-        assert(Date.now() < deadline, "Studio Start did not settle");
-        await Bun.sleep(10);
-        receipt = await client.runInGame.status(attempt);
-      } while (receipt.status === "running");
-      assert.equal(receipt.diagnosticsId, opening.diagnosticsId);
-      assert.equal(receipt.settled, true);
+      async function submit(input: typeof attempt) {
+        const opening = await client.runInGame.start(input);
+        const deadline = Date.now() + 10000;
+        let settled;
+        do {
+          assert(Date.now() < deadline, "Studio Start did not settle");
+          await Bun.sleep(10);
+          settled = await client.runInGame.status(input);
+        } while (settled.status === "running");
+        assert.equal(settled.diagnosticsId, opening.diagnosticsId);
+        assert.equal(settled.settled, true);
+        return settled;
+      }
+
+      const absent = await submit({ ...attempt, requestId: randomUUID() });
+      assert.deepEqual(absent.setupIssue, { check: "controller-missing" });
+      assert.equal(absent.host, "withheld");
+      assert.equal(peer.connections(), 0);
+
+      const root = await installDraftController(config.modsDirectory);
+      const script = join(root, "maps/studio-run.js");
+      const original = await readFile(script);
+      shell.setRegistered(false);
+      const disabled = await submit({ ...attempt, requestId: randomUUID() });
+      assert.deepEqual(disabled.setupIssue, { check: "module-civ7-controller" });
+      assert.equal(disabled.host, "withheld");
+      assert.deepEqual(shell.counts(), { setupCalls: 0, hostCalls: 0 });
+      assert(original.equals(await readFile(script)), "Refused attempt changed the script");
+
+      shell.setRegistered(true);
+      receipt = await submit(attempt);
+      assert.deepEqual(await readdir(config.modsDirectory), ["civ7-controller"]);
+      assert(!original.equals(await readFile(script)), "Draft script was not installed");
       assert.equal(receipt.host, "returned-true");
-      assert.equal(receipt.status, "uncertain");
+      assert.equal(receipt.status, "acknowledged");
+      assert.equal(receipt.phase, "acknowledged");
+      assert.equal("safeFailureCategory" in receipt, false);
+      assert.deepEqual(receipt.recoveryActions, []);
       assert.equal(shell.counts().hostCalls, 1);
     } finally {
       await daemon.stop();

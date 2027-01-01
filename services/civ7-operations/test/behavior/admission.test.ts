@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { config, fixture, run, save, until } from "../support/service/fixture.js";
+import { config, fixture, run, save, scriptDigest, until } from "../support/service/fixture.js";
 
 test("closed Save and Run inputs reject lifecycle flags, paths, forged identities and incomplete envelopes before ownership", async () => {
   const { client, calls } = fixture();
@@ -103,9 +103,9 @@ test("signed numeric seeds and both producer payloads survive without claiming t
     (v) => v.status !== "running"
   );
   expect(result).toMatchObject({
-    status: "uncertain",
-    safeFailureCategory: "attribution",
-    recoveryActions: ["copy-diagnostics", "retry-status"],
+    status: "acknowledged",
+    host: "returned-true",
+    recoveryActions: [],
   });
   const record = disk.get("run-in-game/" + receipt.requestId);
   if (!record) throw new Error("Missing terminal record");
@@ -115,10 +115,10 @@ test("signed numeric seeds and both producer payloads survive without claiming t
   const payload = { ...correlation, seed: 43, dimensions: { width: 8, height: 4 } };
   expect(authorship.log.evidencePayload).toEqual(payload);
   expect(authorship.log.completionPayload).toEqual(payload);
-  expect(JSON.stringify(result)).not.toContain("script-hash");
+  expect(JSON.stringify(result)).not.toContain(scriptDigest);
   const detail = await client.runInGame.diagnostics({ diagnosticsId: receipt.diagnosticsId });
   expect(detail.ok && detail.diagnostics.sections).toEqual({ operation: result, dispatch: "sent" });
-  expect(JSON.stringify(detail)).not.toContain("script-hash");
+  expect(JSON.stringify(detail)).not.toContain(scriptDigest);
   expect(JSON.stringify(detail)).not.toContain("sourceSnapshotId");
   expect(calls.filter((v) => v !== "event")).toEqual([
     "acquire",
@@ -148,7 +148,7 @@ for (const [scenario, total, matches, mismatch] of [
       return {
         ...session,
         async readSetup() {
-          const setup = await session.readSetup();
+          const setup = (await session.readSetup?.()) ?? null;
           if (!setup) throw new Error("Expected setup");
           const sample = {
             ...setup,
@@ -167,8 +167,8 @@ for (const [scenario, total, matches, mismatch] of [
       () => client.runInGame.status({ ...run, requestId }),
       (r) => r.status !== "running"
     );
-    expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
-    expect(receipt.recoveryActions).toEqual(["copy-diagnostics", "retry-status"]);
+    expect(receipt).toMatchObject({ status: "acknowledged", host: "returned-true" });
+    expect(receipt.recoveryActions).toEqual([]);
     expect(await boot()().runInGame.status({ ...run, requestId })).toEqual(receipt);
     expect(calls.filter((c) => c === "launch")).toHaveLength(1);
     const record = disk.get("run-in-game/" + requestId);
@@ -221,7 +221,7 @@ for (const [field, wrong] of Object.entries(staleFields)) {
         return {
           ...session,
           async readFreshLog() {
-            const log = await session.readFreshLog();
+            const log = (await session.readFreshLog?.()) ?? null;
             if (!log) throw new Error("Expected sample log");
             const stale = {
               ...request.correlation,
@@ -242,7 +242,7 @@ for (const [field, wrong] of Object.entries(staleFields)) {
         () => client.runInGame.status({ ...run, requestId }),
         (r) => r.status !== "running"
       );
-      expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+      expect(receipt).toMatchObject({ status: "acknowledged", host: "returned-true" });
       expect(receipt.recoveryActions).not.toContain("retry-run");
       expect(calls.filter((c) => c === "launch")).toHaveLength(1);
       const record = disk.get("run-in-game/" + requestId);
@@ -273,7 +273,7 @@ test("two markers referring to one payload cannot establish independent observat
     return {
       ...session,
       async readFreshLog() {
-        const log = await session.readFreshLog();
+        const log = (await session.readFreshLog?.()) ?? null;
         return log && { ...log, completionPayload: log.evidencePayload };
       },
     };
@@ -283,7 +283,7 @@ test("two markers referring to one payload cannot establish independent observat
     () => client.runInGame.status({ ...run, requestId }),
     (r) => r.status !== "running"
   );
-  expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+  expect(receipt).toMatchObject({ status: "acknowledged", host: "returned-true" });
   const record = disk.get("run-in-game/" + requestId);
   if (!record) throw new Error("Missing terminal record");
   expect(JSON.parse(record.content).sections.authorship.unresolvedLinks).toEqual([

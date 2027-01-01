@@ -3,9 +3,11 @@ import { createHash } from "node:crypto";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
 import { CIV7_GAME_RANDOM_SEED_PARAMETER_DESCRIPTOR } from "@civ7/map-policy/setup";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import { decodeBoundedJsonLogSeries } from "@civ7/mapgen-core/lib/log";
 import type { RunCorrelation } from "@civ7/studio-run-workspace";
 import {
+  admitStandardMapConfig,
   canonicalMapConfigContentDigest,
   canonicalMapConfigDigest,
   type StandardMapConfigEnvelope,
@@ -44,12 +46,19 @@ const marker = "[mapgen-evidence]";
 type Seeds = { seed: number; gameSeed: number };
 type Run = Seeds & { correlation: RunCorrelation };
 
+export const controllerHazards = {
+  PLOTEFFECT_DESERT_HEAT: "PLOTEFFECT_CIV7_CONTROLLER_DESERT_HEAT",
+  PLOTEFFECT_FROSTBITE: "PLOTEFFECT_CIV7_CONTROLLER_FROSTBITE",
+  PLOTEFFECT_JUNGLE_FEVER: "PLOTEFFECT_CIV7_CONTROLLER_JUNGLE_FEVER",
+};
+
 export function checkProgram(
   code: string,
-  config: StandardMapConfigEnvelope,
+  config: MapConfigEnvelope,
   programSha256: string,
-  run?: Run
+  source?: Run | "starter"
 ) {
+  const run = source === "starter" ? undefined : source;
   const header = run
     ? "// Civ7 run manifest: " + run.correlation.generationManifestDigest + "\n"
     : "";
@@ -60,16 +69,23 @@ export function checkProgram(
   assert(declaration.startsWith(prefix) && declaration.endsWith(");\n"));
   const data = JSON.parse(declaration.slice(prefix.length, -3));
   assert.equal(typeof data, "string");
+  // Controller scripts use separate physical IDs but the same map program.
+  const controllerStandard = source !== undefined && config.recipe === "standard";
+  function catalogInput() {
+    const standard = admitStandardMapConfig(config);
+    return {
+      kind: "catalog",
+      config,
+      configHash: canonicalMapConfigContentDigest(standard),
+      envelopeHash: canonicalMapConfigDigest(standard),
+    };
+  }
+  const input = run
+    ? { kind: "run", config, seed: run.seed, runCorrelation: run.correlation }
+    : catalogInput();
   assert.deepEqual(
     JSON.parse(data),
-    run
-      ? { kind: "run", config, seed: run.seed, runCorrelation: run.correlation }
-      : {
-          kind: "catalog",
-          config,
-          configHash: canonicalMapConfigContentDigest(config),
-          envelopeHash: canonicalMapConfigDigest(config),
-        }
+    controllerStandard ? { ...input, plotEffectAliases: controllerHazards } : input
   );
   const measured = createHash("sha256").update(code.slice(start)).digest("hex");
   assert.equal(measured, programSha256);

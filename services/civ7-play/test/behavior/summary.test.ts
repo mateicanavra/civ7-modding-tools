@@ -30,7 +30,7 @@ test("one read preserves the configured script, loading state and both signed se
     { ...sample, loadingState: "WaitingToStart" },
     {
       ...sample,
-      mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+      mapScript: "{civ7-controller}/maps/studio-run.js",
       mapSeed: 0,
       gameSeed: -1,
     },

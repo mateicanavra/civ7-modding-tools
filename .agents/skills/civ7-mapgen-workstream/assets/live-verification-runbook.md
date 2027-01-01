@@ -20,8 +20,9 @@ Follow [Command currency](../SKILL.md#command-currency). Check the selected
 target’s implementation and help before treating it as a live operation.
 The target name alone cannot establish what it verifies.
 
-- [Release and installation](../../../../apps/swooper-physics-map-mod/AGENTS.md)
-  distinguishes the release, a standalone saved revision and the optional companion.
+- Check the [Swooper release](../../../../apps/swooper-physics-map-mod/AGENTS.md)
+  for a named map. For an unsaved draft, check the
+  [Controller add-on](../../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable).
 - [Studio](../../../../apps/mapgen-studio/README.md) describes the available
   actions and recovery. [Operations](../../../../services/civ7-operations/AGENTS.md)
   owns shared requests, and the daemon supplies physical effects.
@@ -48,9 +49,10 @@ generated files. Keep loader acceptance separate.
 - **Release** follows the release app’s selected Nx targets.
 - **Interactive Save** writes a named revision and installs the corresponding
   catalog through the daemon. The standalone build tree can be stale.
-- **Studio Run** uses a draft manifest and a temporary companion. Its map
-  row can also refer to the untouched Earthlike starter. Identify the script
-  and request, including the effective map and game seeds.
+- **Studio Play** replaces only `{civ7-controller}/maps/studio-run.js`.
+  Check the script against the admitted draft manifest. Verify the UI,
+  registration and other files stayed intact. The path is shared across
+  attempts, so match the request, script digest and effective seeds.
 
 ## 4. Check what existing evidence supports
 

@@ -23,7 +23,7 @@ import {
   createTargetOwnership,
   selectInstallation,
 } from "../../src/runtime/adapters/target-ownership.js";
-import { daemonConfig } from "../../src/runtime/config.js";
+import { daemonConfig, studioConfig } from "../../src/runtime/config.js";
 
 const roots: string[] = [];
 function fixture() {
@@ -107,6 +107,44 @@ function owner(root: string, directory?: string) {
     },
   };
 }
+
+it("selects profile defaults and a fresh credential only for local Studio", () => {
+  const { root, mods } = fixture();
+  const env = { CIV7_LOCAL_API_TOKEN: "unrelated", CIV7_STUDIO_API_PORT: "38421" };
+  const profile = join(root, "Library", "Application Support", "Civilization VII");
+  const first = studioConfig(root, env, root);
+  expect(first).toMatchObject({
+    port: 38421,
+    modsDirectory: join(profile, "Mods"),
+    savedConfigsRoot: join(profile, "Saves", "Single"),
+  });
+  expect(first.token).not.toBe(env.CIV7_LOCAL_API_TOKEN);
+  expect(selectInstallation(first.modsDirectory)).toBeUndefined();
+  expect(existsSync(profile)).toBe(false);
+  const second = studioConfig(
+    root,
+    {
+      ...env,
+      CIV7_MODS_DIR: mods,
+      CIV7_SAVED_CONFIGS_DIR: root,
+      CIV7_APP_RESOURCES_DIR: root,
+    },
+    root
+  );
+  expect(second.token).not.toBe(first.token);
+  expect(second).toMatchObject({
+    modsDirectory: mods,
+    savedConfigsRoot: root,
+    appResourcesRoot: root,
+  });
+  expect(daemonConfig(root, env)).toMatchObject({ port: 5174, token: env.CIV7_LOCAL_API_TOKEN });
+  expect(() => studioConfig(root, { ...env, CIV7_TUNER_PORT: "38421" }, root)).toThrow("separate");
+  expect(() =>
+    studioConfig(root, { ...env, CIV7_LOCAL_API_URL: "https://example.org/rpc" }, root)
+  ).toThrow("listener");
+  expect(() => studioConfig(root, { ...env, CIV7_MODS_DIR: "" }, root)).toThrow("absolute");
+  expect(() => studioConfig(root, { CIV7_STUDIO_API_PORT: "0" }, root)).toThrow("port");
+});
 
 it("admits game-only hosts without creating, guessing or accepting invalid Mods locations", async () => {
   const { root, mods } = fixture();

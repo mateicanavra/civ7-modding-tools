@@ -489,6 +489,41 @@ function startRequest({ requestId }: { requestId: string }) {
   } as const satisfies Parameters<Civ7LocalClient["start"]["send"]>[0];
 }
 
+test("linked Start keeps the Controller draft out of named map operations", async ({
+  onTestFinished,
+}) => {
+  const { run, requests } = await sharedCli(onTestFinished);
+  const rejected = await run(
+    [
+      "start",
+      "--mod-id",
+      "Civ7-Controller",
+      "--map-id",
+      "studio-run",
+      ...startArgs.slice(3),
+      "--json",
+    ],
+    undefined,
+    2
+  );
+  expect(rejected.stdout.trim()).toBe("");
+  expect(rejected.stderr).toMatch(/Play in Studio/);
+
+  const named = startRequest({ requestId: "draft" });
+  const saved = JSON.stringify({
+    ...named,
+    modId: "civ7-controller",
+    mapId: "studio-run",
+    expectedTarget: { ...named.expectedTarget, mapScript: "{civ7-controller}/maps/studio-run.js" },
+  });
+  for (const flag of ["--send", "--receipt"]) {
+    const invalid = await run(["start", flag, saved, "--json"], undefined, 2);
+    expect(invalid.stdout.trim()).toBe("");
+    expect(invalid.stderr).toContain("result.request");
+  }
+  expect(requests).toHaveLength(0);
+}, 25000);
+
 test("linked Start freezes signed settings and recovers a lost Host response without a new send", async ({
   onTestFinished,
 }) => {

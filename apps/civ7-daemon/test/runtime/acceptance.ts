@@ -134,7 +134,48 @@ try {
   const event = await events.next();
   assert(!event.done && event.value.type === "operation");
   abort.abort();
-  await f.verifyHeld(requestId);
+  const cliIssuer = await f.verifyHeld(requestId);
+  const expected = { canonicalConfig, intent: save.intent, origin, startingCopy };
+  // Reopen while the original writer is held. A client can recover its own
+  // frozen submissions, but a fresh connection must not admit anything.
+  const reopened = f.connect(daemon.origin);
+  const watch = new AbortController();
+  try {
+    const stream = await reopened.studio.eventsWatch({}, { signal: watch.signal });
+    const hello = await stream.next();
+    assert(!hello.done && hello.value.type === "hello");
+    const current = await reopened.operations.current({});
+    for (const observed of [hello.value, current, cliIssuer]) {
+      assert.equal(observed.serverInstanceId, origin.serverInstanceId);
+      assert.equal(observed.serverStartedAt, origin.serverStartedAt);
+    }
+    const active = await reopened.saveDeploy.status({ requestId, expected });
+    assert.equal(active.status, "running");
+    assert.equal(active.phase, "deploying");
+    assert.deepEqual(current.saveDeploy.active, active);
+    assert.deepEqual(await reopened.runInGame.status(attempt), closed);
+    assert(!JSON.stringify([hello.value, current, active, closed]).includes(f.config.token));
+  } finally {
+    watch.abort();
+  }
+
+  // A second process identity can see the very same records. Matching recent
+  // history alone would mistake it for the owner of this live Save.
+  const separate = await startDaemon({ ...f.config, port: 0 });
+  try {
+    const reader = f.connect(separate.origin);
+    const foreign = await reader.operations.current({});
+    assert.notEqual(foreign.serverInstanceId, origin.serverInstanceId);
+    assert.deepEqual(await reader.runInGame.status(attempt), closed);
+    assert.equal(foreign.saveDeploy.active, null);
+    const projected = await reader.saveDeploy.status({ requestId, expected });
+    assert.equal(projected.status, "uncertain");
+    assert.equal(projected.safeFailureCategory, "ownership");
+    assert.deepEqual(foreign.saveDeploy.recent, [projected]);
+  } finally {
+    await separate.stop();
+  }
+  assert.equal((await client.saveDeploy.status({ requestId, expected })).status, "running");
   const unseen = { ...attempt, requestId: randomUUID() };
   await assert.rejects(client.runInGame.cancel({ ...unseen, condition: withdrawal.condition }), {
     code: "NOT_FOUND",
@@ -164,7 +205,6 @@ try {
   const alias = join(fixed.repoRoot, "mods-alias");
   await symlink(fixed.modsDirectory, alias, "dir");
   const next = await startDaemon({ ...fixed, modsDirectory: alias });
-  const expected = { canonicalConfig, intent: save.intent, origin, startingCopy };
   try {
     const restored = f.connect(next.origin);
     const after = await restored.operations.current({});
@@ -178,6 +218,11 @@ try {
     await assert.rejects(restored.runInGame.status(unseen), { code: "NOT_FOUND" });
     const complete = await restored.saveDeploy.status({ requestId, expected });
     assert.equal(complete.status, "complete");
+    const cli = await f.cli(["operations", "current"], 0);
+    assert.equal(cli.result.serverInstanceId, after.serverInstanceId);
+    assert.equal(cli.result.serverStartedAt, after.serverStartedAt);
+    assert.deepEqual(cli.result.saveDeploy.recent, [complete]);
+    assert.deepEqual(cli.result.runInGame.recent, [closed]);
     assert.deepEqual(await restored.authoring.mapConfigs({}), {
       configs: [
         ...standardMapConfigs.map((config) => serializeMapConfigEnvelope(config)),

@@ -144,7 +144,7 @@ test("both emitted modules avoid Unicode property escapes unsupported by App UI"
   }
 });
 
-test("the emitted mod registers both UI bundles unconditionally in their own realms", async () => {
+test("one standalone mod registers both UI realms and the Studio script unconditionally", async () => {
   const xml = await readFile(new URL("civ7-controller.modinfo", artifacts), "utf8");
   // Direct module evaluation bypasses both the loader criterion and the action type.
   const compact = (text: string) => text.trim().replace(/>\s+</g, "><");
@@ -159,18 +159,50 @@ test("the emitted mod registers both UI bundles unconditionally in their own rea
         <Criteria id="always"><AlwaysMet></AlwaysMet></Criteria>
       </ActionCriteria>
       <ActionGroups>
-        <ActionGroup id="civ7-controller-shell" scope="shell" criteria="always">
-          <Actions><UIScripts><Item>ui/shell.js</Item></UIScripts></Actions>
+        <ActionGroup id="shell-civ7-controller" scope="shell" criteria="always">
+          <Actions>
+            <UpdateDatabase><Item>config/config.xml</Item></UpdateDatabase>
+            <UpdateText><Item>text/en_us/MapText.xml</Item></UpdateText>
+            <UIScripts><Item>ui/shell.js</Item></UIScripts>
+          </Actions>
         </ActionGroup>
-        <ActionGroup id="civ7-controller-game" scope="game" criteria="always">
-          <Actions><UIScripts><Item>ui/game.js</Item></UIScripts></Actions>
+        <ActionGroup id="game-civ7-controller" scope="game" criteria="always">
+          <Actions>
+            <UpdateText><Item>text/en_us/MapText.xml</Item></UpdateText>
+            <UpdateDatabase><Item>data/biome-hazards.xml</Item></UpdateDatabase>
+            <ImportFiles><Item>maps/studio-run.js</Item></ImportFiles>
+            <UIScripts><Item>ui/game.js</Item></UIScripts>
+          </Actions>
         </ActionGroup>
       </ActionGroups>
     </Mod>`)
   );
   // Opening a path alone can hide a case mismatch on a case-insensitive filesystem.
-  assert.deepEqual((await readdir(artifacts)).sort(), ["civ7-controller.modinfo", "ui"]);
-  assert.deepEqual((await readdir(new URL("ui/", artifacts))).sort(), ["game.js", "shell.js"]);
+  assert.deepEqual((await readdir(artifacts, { recursive: true })).sort(), [
+    "civ7-controller.modinfo",
+    "config",
+    "config/config.xml",
+    "data",
+    "data/biome-hazards.xml",
+    "maps",
+    "maps/studio-run.js",
+    "text",
+    "text/en_us",
+    "text/en_us/MapText.xml",
+    "ui",
+    "ui/game.js",
+    "ui/shell.js",
+  ]);
+  const config = await readFile(new URL("config/config.xml", artifacts), "utf8");
+  assert.deepEqual(config.match(/File="[^"]+"/g), ['File="{civ7-controller}/maps/studio-run.js"']);
+  const starter = await readFile(new URL("maps/studio-run.js", artifacts), "utf8");
+  const line = starter.split("\n", 1)[0];
+  const literal = /^const __mapInput = JSON\.parse\((.*)\);$/.exec(line);
+  assert.ok(literal);
+  const input = JSON.parse(JSON.parse(literal[1]));
+  assert.equal(input.kind, "catalog");
+  assert.equal(input.config.id, "swooper-earthlike");
+  assert.equal(input.runCorrelation, undefined);
 });
 
 test("registered scripts expose one versioned entry per document without host services", async () => {
@@ -1972,9 +2004,9 @@ test("shell ticket counts exact raw Files against the actual selection without a
   assert.deepEqual(s.f.calls, []);
 });
 
-const draft = "{mod-swooper-studio-run}/maps/studio-run.js";
+const draft = "{civ7-controller}/maps/studio-run.js";
 
-const moduleIds = ["swooper-maps", "civ7-controller", "mod-swooper-studio-run"];
+const moduleIds = ["swooper-maps", "civ7-controller", "other-map"];
 async function moduleShell() {
   const s = await configuredShell();
   const [maps, controller] = moduleIds;
@@ -2296,7 +2328,10 @@ const studio = {
   mapSize: "MAPSIZE_STANDARD",
   mapSeed: -456,
   gameSeed: 789,
-  playerIds: [0, 1, 2, 3, 4, 5],
+  playerCount: 6,
+  gameOptions: {},
+  mapOptions: {},
+  playerOptions: [],
 };
 const installedSetup = {
   modId: "swooper-maps",
@@ -2305,18 +2340,18 @@ const installedSetup = {
   mapSeed: -1486618096,
   gameSeed: 2147483647,
 };
-async function startShell(ready = true, named = false) {
+async function startShell(ready = true, named = false, overrides: Record<string, unknown> = {}) {
   const s = await moduleShell();
   const script = named ? installedSetup.mapScript : draft;
   if (!named) {
-    s.configured.push(moduleIds[2]);
-    s.installed.push({ id: moduleIds[2], enabled: true });
+    s.configured.shift();
+    s.installed.shift();
   }
   s.rows.push({ Domain: "StandardMaps", File: script, WorldBuilderOnly: false });
   s.parameter.domain.possibleValues.push({ value: script, invalidReason: 0 });
   const sandbox = s.f.sandbox;
   const calls: unknown[] = [];
-  const ids = [...studio.playerIds];
+  const ids = [0, 1, 2, 3, 4, 5];
   const player = { slotStatus: ready ? 3 : 1 };
   const game = Object.assign(s.game, {
     gameSeed: ready ? 789 : 11,
@@ -2342,13 +2377,21 @@ async function startShell(ready = true, named = false) {
     { value: "MAPSIZE_STANDARD", invalidReason: 0 },
   ];
   const defaults = [{ Domain: "StandardMapSizes", DefaultPlayers: 10 }];
-  if (named) {
+  {
     sizes.push({ value: installedSetup.mapSize, invalidReason: 0 });
     const read = s.database.query.bind(s.database);
     Object.assign(s.database, {
       query(name: string, sql: string, key?: string) {
         if (key === undefined) return read(name, sql);
         assert.equal(name, "config");
+        if (!named) {
+          assert.equal(
+            sql,
+            "SELECT MinPlayers, MaxPlayers, DefaultPlayers from MapSizes where MapSizeType=?"
+          );
+          const max = key === "MAPSIZE_LARGE" ? 10 : 8;
+          return [{ MinPlayers: 2, MaxPlayers: max, DefaultPlayers: max }];
+        }
         assert.equal(sql, "SELECT DefaultPlayers from MapSizes where MapSizeType=?");
         assert.equal(key, installedSetup.mapSize);
         return defaults.map(({ DefaultPlayers }) => ({ DefaultPlayers }));
@@ -2377,9 +2420,12 @@ async function startShell(ready = true, named = false) {
       calls.push(["size", value]);
       map.mapSize = hash(value);
       if (named) return;
-      map.maxMajorPlayers = 8;
-      ids.push(6, 7);
-      game.aiPlayerIDs.push(6, 7);
+      const max = value === "MAPSIZE_LARGE" ? 10 : 8;
+      map.maxMajorPlayers = max;
+      for (let i = ids.length; i < max; i++) {
+        ids.push(i);
+        game.aiPlayerIDs.push(i);
+      }
     },
     setMapSeed(value: number) {
       calls.push(["mapSeed", value]);
@@ -2432,7 +2478,7 @@ async function startShell(ready = true, named = false) {
     },
   });
   function begin(operation: string, expected?: unknown, requestId = "studio") {
-    const wanted = named ? installedSetup : studio;
+    const wanted = named ? installedSetup : { ...studio, ...overrides };
     const input = expected ? { setup: wanted, expected } : { setup: wanted };
     return JSON.parse(
       s.enter.begin({
@@ -2472,8 +2518,251 @@ async function startShell(ready = true, named = false) {
   };
 }
 
+const savedRiver = {
+  id: "river-trial",
+  displayName: "River Trial",
+  fileName: "River Trial.Civ7Cfg",
+};
+async function configuredDraft() {
+  const s = await startShell(false, false, {
+    savedConfig: savedRiver,
+    mapSize: "MAPSIZE_LARGE",
+    playerCount: 10,
+    gameOptions: {
+      Age: "AGE_ANTIQUITY",
+      Difficulty: "DIFFICULTY_DEITY",
+      GameSpeeds: "GAMESPEED_STANDARD",
+    },
+    mapOptions: { StartPosition: "START_POSITION_STANDARD" },
+    playerOptions: [
+      {
+        playerId: 9,
+        options: { PlayerCivilization: "CIVILIZATION_ROME", PlayerLeader: "LEADER_AUGUSTUS" },
+      },
+    ],
+  });
+  const events = new Map<string, (...args: unknown[]) => void>();
+  const file = {
+    fileName: savedRiver.fileName,
+    displayName: savedRiver.displayName,
+    location: 1,
+    locationCategories: 2,
+    type: 3,
+    contentType: 4,
+    slot: 7,
+    additionalInfo: "x",
+  };
+  const files = [file];
+  const native = { result: 1, accepted: true, advance: true };
+  const sandbox = s.f.sandbox;
+  const closed: number[] = [];
+  Object.assign(sandbox, {
+    setTimeout,
+    clearTimeout,
+    SaveLocations: { LOCAL_STORAGE: 1 },
+    SaveLocationCategories: { NORMAL: 2 },
+    SaveTypes: { SINGLE_PLAYER: 3 },
+    SaveFileTypes: { GAME_CONFIGURATION: 4 },
+    SerializerResult: { RESULT_OK: 1, RESULT_PENDING: 2 },
+    engine: {
+      on: (event: string, fn: (...args: unknown[]) => void) => events.set(event, fn),
+      off: (event: string) => events.delete(event),
+    },
+    GameStateStorage: {
+      querySaveGameList(params: unknown) {
+        assert.deepEqual(JSON.parse(JSON.stringify(params)), {
+          Location: 1,
+          Type: 3,
+          ContentType: 4,
+          LocationOptions: 2,
+          ForceRefresh: true,
+        });
+        queueMicrotask(() => {
+          const fn = events.get("FileListQueryResults");
+          fn?.(41, []);
+          fn?.(42, files);
+        });
+        return 42;
+      },
+      closeFileListQuery(id: number) {
+        closed.push(id);
+      },
+    },
+  });
+  Object.assign(sandbox.Network, {
+    loadGame(entry: unknown, server: number) {
+      s.calls.push(["load", server, JSON.parse(JSON.stringify(entry))]);
+      if (native.advance) s.setup.currentRevision++;
+      events.get("LoadComplete")?.({ result: 2 });
+      events.get("LoadComplete")?.({ result: native.result });
+      return native.accepted;
+    },
+  });
+  function choice(value: string, desired: string) {
+    return {
+      invalidReason: 0,
+      readOnly: false,
+      value: { value, invalidReason: 0 },
+      domain: { possibleValues: [value, desired].map((value) => ({ value, invalidReason: 0 })) },
+    };
+  }
+  const leader = choice("RANDOM", "LEADER_AUGUSTUS");
+  const civ = choice("RANDOM", "CIVILIZATION_ROME");
+  const position = choice("DEFAULT", "START_POSITION_STANDARD");
+  Object.assign(s.params, {
+    Age: choice("AGE_MODERN", "AGE_ANTIQUITY"),
+    Difficulty: choice("DIFFICULTY_PRINCE", "DIFFICULTY_DEITY"),
+    GameSpeeds: choice("GAMESPEED_FAST", "GAMESPEED_STANDARD"),
+    StartPosition: position,
+  });
+  const player = (id: number, key: string) => {
+    assert.equal(s.game.participatingPlayerIDs.length, 10);
+    assert.equal(s.player.slotStatus, 3);
+    assert.equal(id, 9);
+    return key === "PlayerLeader" ? leader : civ;
+  };
+  Object.assign(s.setup, {
+    findPlayerParameter: player,
+    setPlayerParameterValue(id: number, key: string, value: string) {
+      s.calls.push([id, key, value]);
+      player(id, key).value.value = value;
+    },
+  });
+  return { ...s, native, closed, files, events, leader, civ, position };
+}
+test("draft load, rules, size, actual roster and explicit choices are independently verified before Host", async () => {
+  const s = await configuredDraft();
+  for (const step of ["saved", "rules", "settings", "human", "options"]) {
+    const before = await s.inspect();
+    assert.equal(before.evidence?.step, step, JSON.stringify(before));
+    assert.equal((await s.apply(before.evidence)).kind, "applied");
+    assert.equal(s.events.size, 0);
+  }
+  assert.deepEqual(s.closed, [42]);
+  assert.deepEqual(s.calls[0], [
+    "load",
+    -7,
+    {
+      Location: 1,
+      LocationCategories: 2,
+      Type: 3,
+      ContentType: 4,
+      FileName: savedRiver.fileName,
+      DisplayName: savedRiver.displayName,
+      Slot: 7,
+      AdditionalInfo: "x",
+    },
+  ]);
+  assert.deepEqual(s.calls.slice(-2), [
+    [9, "PlayerLeader", "LEADER_AUGUSTUS"],
+    [9, "PlayerCivilization", "CIVILIZATION_ROME"],
+  ]);
+  const ready = (await s.inspect()).evidence;
+  assert.equal(ready.step, "ready");
+  assert.equal(ready.playerCount, 10);
+  assert.equal(ready.choices.length, 6);
+  s.civ.value.value = "RANDOM";
+  assert.equal((await s.host(ready)).kind, "refused");
+  s.civ.value.value = "CIVILIZATION_ROME";
+  assert.deepEqual(await s.host(ready), { kind: "returned", accepted: true });
+  assert.equal((await s.host(ready)).kind, "refused");
+  assert.equal(s.calls.filter((x) => Array.isArray(x) && x[0] === "host").length, 1);
+});
+
+test("ambiguous files, refused loads, unsuccessful events and stale revisions cannot authorize overrides", async () => {
+  for (const variant of ["duplicate", "false", "failure", "stale"]) {
+    const s = await configuredDraft();
+    if (variant === "duplicate") s.files.push(s.files[0]);
+    const before = await s.inspect();
+    if (variant === "duplicate") {
+      assert.equal(before.check, "saved-config");
+      assert.deepEqual(s.calls, []);
+      continue;
+    }
+    if (variant === "false") s.native.accepted = false;
+    if (variant === "failure") s.native.result = 0;
+    if (variant === "stale") s.native.advance = false;
+    const outcome = await s.apply(before.evidence);
+    if (variant === "stale") assert.equal((await s.inspect()).check, "saved-unverified");
+    else assert.equal(outcome.kind, "partial");
+    assert.equal((await s.apply(before.evidence)).kind, "refused");
+    assert.equal(s.calls.length, 1);
+    assert.equal(s.events.size, 0);
+  }
+});
+
+test("draft rejects out-of-domain choices and out-of-range slots with the exact field", async () => {
+  const s = await startShell(true, false, { mapOptions: { StartPosition: "LOCKED" } });
+  Object.assign(s.params, {
+    StartPosition: {
+      invalidReason: 0,
+      readOnly: false,
+      value: { value: "DEFAULT", invalidReason: 0 },
+      domain: { possibleValues: [{ value: "LOCKED", invalidReason: 1 }] },
+    },
+  });
+  assert.deepEqual(await s.inspect(), {
+    kind: "refused",
+    reason: "unavailable",
+    check: "option-choice",
+    parameter: "StartPosition",
+  });
+  assert.deepEqual(s.calls, []);
+  const bad = await startShell(true, false, {
+    playerOptions: [{ playerId: 6, options: { PlayerLeader: "RANDOM" } }],
+  });
+  assert.equal((await bad.inspect()).check, "player-slot");
+  const tooMany = await startShell(true, false, { playerCount: 9 });
+  assert.equal((await tooMany.inspect()).check, "size-range");
+});
+
+test("a draft rechecks modules, actual slots and native exclusion lists without inverting them", async () => {
+  const s = await startShell(true, false, {
+    gameOptions: { Victories: ["VICTORY_A", "VICTORY_B"] },
+  });
+  const value = (value: string) => ({ value, invalidReason: 0 });
+  const option = {
+    readOnly: false,
+    invalidReason: 0,
+    values: [value("VICTORY_A")],
+    domain: { possibleValues: ["VICTORY_A", "VICTORY_B"].map(value) },
+  };
+  Object.assign(s.params, { Victories: option });
+  Object.assign(s.setup, {
+    setGameParameterValue(key: string, values: string[]) {
+      assert.equal(key, "Victories");
+      s.calls.push([...values]);
+      option.values = [...values].reverse().map(value);
+    },
+  });
+  s.map.maxMajorPlayers = 8;
+  const before = (await s.inspect()).evidence;
+  assert.equal(before.playerCount, 6);
+  assert.equal(before.step, "options");
+  s.installed[0].enabled = false;
+  assert.equal((await s.inspect()).check, "module-civ7-controller");
+  assert.equal((await s.apply(before)).kind, "refused");
+  s.installed[0].enabled = true;
+  option.readOnly = true;
+  assert.equal((await s.inspect()).check, "option-read-only");
+  option.readOnly = false;
+  assert.equal((await s.apply(before)).kind, "applied");
+  const ready = (await s.inspect()).evidence;
+  assert.equal(ready.step, "ready");
+  assert.deepEqual(ready.choices, [{ parameter: "Victories", value: ["VICTORY_B", "VICTORY_A"] }]);
+  option.values.pop();
+  assert.equal((await s.host(ready)).kind, "refused");
+  assert.deepEqual(s.calls, [["VICTORY_A", "VICTORY_B"]]);
+});
+
 test("the exact six-player shell needs no setup and a host result never implies launch", async () => {
-  for (const result of [true, false, undefined, new Error("after dispatch")]) {
+  for (const [result, receipt] of [
+    [true, { kind: "returned", accepted: true }],
+    [false, { kind: "returned", accepted: false }],
+    [undefined, { kind: "unknown", returned: "void" }],
+    [1, { kind: "unknown" }],
+    [new Error("after dispatch"), { kind: "unknown" }],
+  ] as const) {
     const s = await startShell();
     const read = await s.inspect();
     assert.deepEqual(read, {
@@ -2484,22 +2773,21 @@ test("the exact six-player shell needs no setup and a host result never implies 
         human: true,
         mapScript: draft,
         mapSize: "MAPSIZE_STANDARD",
+        playerCount: 6,
+        defaultPlayers: 8,
         mapSeed: -456,
         gameSeed: 789,
       },
     });
     assert.deepEqual(s.calls, []);
     s.reply(result);
-    assert.deepEqual(
-      await s.host(read.evidence),
-      typeof result === "boolean" ? { kind: "returned", accepted: result } : { kind: "unknown" }
-    );
+    assert.deepEqual(await s.host(read.evidence), receipt);
     assert.equal((await s.host(read.evidence)).kind, "refused");
     assert.deepEqual(s.calls, [["host", -7]]);
   }
 });
 
-test("settings, later read, human and host are separate calls even when readback is immediate", async () => {
+test("settings, guarded read, human and host are separate calls even when readback is immediate", async () => {
   const s = await startShell(false);
   const first = await s.inspect();
   assert.equal(first.evidence.step, "settings");
@@ -2517,12 +2805,10 @@ test("settings, later read, human and host are separate calls even when readback
     ["max", 6],
     ["count", 6],
   ]);
-  const before = (await s.inspect()).evidence;
-  assert.equal((await s.apply(before)).kind, "refused");
-  s.setup.currentRevision++;
+  assert.equal((await s.apply(first.evidence)).kind, "refused");
   const next = (await s.inspect()).evidence;
   assert.equal(next.step, "human");
-  assert.deepEqual(await s.apply(next), { kind: "applied", revision: 8 });
+  assert.deepEqual(await s.apply(next), { kind: "applied", revision: 7 });
   assert.deepEqual(s.calls.slice(10), [["human", 0, 3]]);
   const final = (await s.inspect()).evidence;
   assert.equal(final.step, "ready");
@@ -2550,6 +2836,41 @@ test("expiry of an uncollected setup ticket followed by a later revision cannot 
   }
   assert.equal(s.calls.length, 10);
   assert.equal(s.player.slotStatus, 1);
+});
+
+test("draft Apply and Host recheck the sole Controller and unique eligible Studio map", async () => {
+  type Shell = Awaited<ReturnType<typeof startShell>>;
+  const mutations: ((s: Shell) => void)[] = [
+    (s) => s.installed.pop(),
+    (s) => {
+      s.installed[0].enabled = false;
+    },
+    (s) => s.installed.push(s.installed[0]),
+    (s) => s.configured.pop(),
+    (s) => s.configured.push("civ7-controller"),
+    (s) => s.rows.pop(),
+    (s) => s.rows.push(s.rows[s.rows.length - 1]),
+    (s) => {
+      s.rows[s.rows.length - 1].WorldBuilderOnly = true;
+    },
+    (s) => s.parameter.domain.possibleValues.pop(),
+    (s) => s.parameter.domain.possibleValues.push({ value: draft, invalidReason: 0 }),
+    (s) => {
+      s.parameter.domain.possibleValues[1].invalidReason = 1;
+    },
+  ];
+  for (const ready of [false, true]) {
+    for (const mutate of mutations) {
+      const s = await startShell(ready);
+      assert.deepEqual(s.configured, ["civ7-controller"]);
+      const before = (await s.inspect()).evidence;
+      assert.ok(before);
+      mutate(s);
+      const result = ready ? await s.host(before) : await s.apply(before);
+      assert.equal(result.kind, "refused", String(mutate));
+      assert.deepEqual(s.calls, []);
+    }
+  }
 });
 
 test("same-revision changes to signed seeds, slot, order, eligibility or configuration withhold host", async () => {
@@ -2650,10 +2971,7 @@ test("a single changed seed does not rewrite size, slots, map or the other seed"
     ["MapRandomSeed", -456],
   ]);
   const early = (await s.inspect()).evidence;
-  assert.equal((await s.host(early)).kind, "refused");
-  s.setup.currentRevision++;
-  const fresh = (await s.inspect()).evidence;
-  assert.equal((await s.host(fresh)).kind, "returned");
+  assert.equal((await s.host(early)).kind, "returned");
 });
 
 test("installed Start resizes from native defaults and hosts exactly once after fresh human and settings reads", async () => {
@@ -2901,18 +3219,27 @@ test("manual Begin refuses a changed game, automatic readiness, invalid viewers 
   assert.deepEqual(f.calls, []);
 });
 
-test("a thrown or unexpected Begin result consumes the attempt even if the UI is still waiting", async () => {
-  for (const result of [true, new Error("after notify")]) {
-    const f = await waiting();
-    const { evidence } = await f.observe();
-    Object.assign(f.ui, {
-      notifyUIReady() {
-        f.calls.push("begin");
+for (const action of ["begin", "restart"] as const) {
+  test(`${action} distinguishes void and true and consumes even an uncertain call`, async () => {
+    for (const [result, receipt] of [
+      [undefined, { kind: "dispatched" }],
+      [true, { kind: "dispatched", returned: true }],
+      [false, { kind: "indeterminate" }],
+      [1, { kind: "indeterminate" }],
+      [new Error("after call"), { kind: "indeterminate" }],
+    ] as const) {
+      const f = action === "begin" ? await waiting() : await withRestart();
+      const { evidence } = await f.observe();
+      const invoke = () => {
+        f.calls.push(action);
         if (result instanceof Error) throw result;
         return result;
-      },
-    });
-    for (let i = 0; i < 2; i++) assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
-    assert.deepEqual(f.calls, ["begin"]);
-  }
-});
+      };
+      if (action === "restart") f.network.restartGame = invoke;
+      else Object.assign(f.ui, { notifyUIReady: invoke });
+      assert.deepEqual(await f.send(evidence), receipt);
+      assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+      assert.deepEqual(f.calls, [action]);
+    }
+  });
+}

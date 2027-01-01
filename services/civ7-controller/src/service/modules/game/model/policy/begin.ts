@@ -3,7 +3,7 @@ import { Check } from "typebox/value";
 import type { Document } from "../../../../base.js";
 import { loadingState } from "./map-summary.js";
 import { participant } from "./map-viewer.js";
-import { field, matches, method } from "./native.js";
+import { field, lifecycleReturn, matches, method } from "./native.js";
 
 type Current = () => Document | undefined;
 
@@ -90,7 +90,7 @@ export function sendBegin(
     // Even a throw can follow a successful notification. Consume before entering native code.
     attempt.requestId = requestId;
     attempted = true;
-    return notify() === undefined ? { kind: "dispatched" } : { kind: "indeterminate" };
+    return lifecycleReturn(notify());
   } catch {
     if (attempted) return { kind: "indeterminate" };
   }

@@ -30,11 +30,8 @@ export function verifiedInstall(
     !Check(materializationStatus, m) ||
     !matches(expected, installed.correlation) ||
     installed.deployedModId !== STUDIO_RUN_MOD_ID ||
-    !generated.generatedModDigest ||
     installed.deployedModDigest !== generated.generatedModDigest ||
     m.generatedModDigest !== generated.generatedModDigest ||
-    !Number.isSafeInteger(generated.generatedModFileCount) ||
-    generated.generatedModFileCount < 1 ||
     m.generatedModFileCount !== generated.generatedModFileCount ||
     !generated.generatedModRoot ||
     m.generatedModRoot !== generated.generatedModRoot ||
@@ -46,9 +43,11 @@ export function verifiedInstall(
     m.generationManifestDigest !== expected.generationManifestDigest ||
     !m.localModScript?.path ||
     !m.deployedModScript?.path ||
-    !m.localModScript.sha256 ||
+    m.localModScript.path === m.deployedModScript.path ||
+    m.localModScript.sha256 !== generated.generatedModDigest ||
     m.localModScript.sha256 !== m.deployedModScript.sha256 ||
     m.localModScript.sizeBytes !== m.deployedModScript.sizeBytes ||
+    !Number.isSafeInteger(m.localModScript.sizeBytes) ||
     m.localModScript.sizeBytes <= 0
   )
     return false;
@@ -104,19 +103,19 @@ export async function observe(
   let readFailed = false;
   let civSetup;
   try {
-    civSetup = await session.readSetup();
+    civSetup = await session.readSetup?.();
   } catch {
     readFailed = true;
   }
   let runtime;
   try {
-    runtime = await session.readRuntime();
+    runtime = await session.readRuntime?.();
   } catch {
     readFailed = true;
   }
   let log;
   try {
-    log = await session.readFreshLog();
+    log = await session.readFreshLog?.();
   } catch {
     readFailed = true;
   }

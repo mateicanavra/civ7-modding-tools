@@ -10,6 +10,7 @@ const request = vi.hoisted(() => {
 });
 
 import { useReportedSeeds } from "@/app/hooks/useReportedSeeds";
+import { useAuthoringStore } from "@/stores/authoringStore";
 
 afterEach(() => {
   request.mockReset();
@@ -121,3 +122,64 @@ it.each([
   expect(JSON.stringify(result.current)).not.toContain("private");
   unmount();
 });
+
+it("applies both seeds only on an explicit click against the original document and edit", async () => {
+  const view = setup();
+  const before = useAuthoringStore.getState();
+  try {
+    request.mockResolvedValueOnce(Response.json({ json: reading }));
+    await act(async () => view.result.current?.onRead());
+    expect(useAuthoringStore.getState()).toBe(before);
+    const adopt = view.result.current?.pair?.onAdopt;
+    act(() => adopt?.());
+    expect(useAuthoringStore.getState()).toMatchObject({
+      seed: "0",
+      gameSeed: "-42",
+      authoringRevision: before.authoringRevision + 1,
+      manualPreviewRevision: before.authoringRevision + 1,
+      setupConfig: before.setupConfig,
+      worldSettings: before.worldSettings,
+    });
+    const applied = useAuthoringStore.getState();
+    act(() => adopt?.());
+    expect(useAuthoringStore.getState()).toBe(applied);
+    expect(request).toHaveBeenCalledOnce();
+  } finally {
+    view.unmount();
+    useAuthoringStore.setState(before, true);
+  }
+});
+
+it.each(["pending edit", "same-id replacement", "new observation"])(
+  "keeps the draft when adopting after %s",
+  async (reason) => {
+    const view = setup();
+    const before = useAuthoringStore.getState();
+    try {
+      let reply!: (r: Response) => void;
+      request.mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          reply = resolve;
+        })
+      );
+      act(() => {
+        view.result.current?.onRead();
+      });
+      await waitFor(() => expect(request).toHaveBeenCalledOnce());
+      if (reason === "pending edit") useAuthoringStore.getState().editGameSeed("-");
+      await act(async () => reply(Response.json({ json: reading })));
+      const adopt = view.result.current?.pair?.onAdopt;
+      expect(adopt).toBeDefined();
+      if (reason === "same-id replacement")
+        useAuthoringStore.setState({ documentGeneration: before.documentGeneration + 1 });
+      if (reason === "new observation") view.rerender({ watching: false, state: live });
+      const edited = useAuthoringStore.getState();
+      act(() => adopt?.());
+      expect(useAuthoringStore.getState()).toBe(edited);
+      expect(request).toHaveBeenCalledOnce();
+    } finally {
+      view.unmount();
+      useAuthoringStore.setState(before, true);
+    }
+  }
+);

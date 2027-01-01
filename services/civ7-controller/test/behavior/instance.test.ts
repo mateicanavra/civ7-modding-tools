@@ -98,13 +98,16 @@ test("a setup inspection cannot carry authority across shell boots or realms", a
   let realm: "game" | "shell" = "shell";
   const client = controller.createClient({ deps: { instance: () => ({ boot, realm }) } });
   const setup: Parameters<typeof client.shell.setupInspect>[0]["setup"] = {
-    mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+    mapScript: "{civ7-controller}/maps/studio-run.js",
     mapSize: "MAPSIZE_STANDARD",
     mapSeed: -456,
     gameSeed: 789,
-    playerIds: [0, 1, 2, 3, 4, 5],
+    playerCount: 6,
+    gameOptions: {},
+    mapOptions: {},
+    playerOptions: [],
   };
-  const input = { expectedBoot: boot, setup };
+  const input = { expectedBoot: boot, requestId: "a", setup };
   const pending = client.shell.setupInspect(input);
   boot = "B";
   await assert.rejects(pending, { code: "REPLACED", data: { actualBoot: boot } });

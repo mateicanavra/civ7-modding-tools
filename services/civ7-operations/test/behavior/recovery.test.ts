@@ -98,10 +98,9 @@ test("a lost Run reply cannot credit A's log to game B or replay the launch on r
     setupWrites: "none",
     host: "returned-true",
     settled: true,
-    status: "uncertain",
-    phase: "uncertain",
-    safeFailureCategory: "attribution",
-    recoveryActions: ["copy-diagnostics", "retry-status"],
+    status: "acknowledged",
+    phase: "acknowledged",
+    recoveryActions: [],
   });
   const key = "run-in-game/" + requestId;
   const record = disk.get(key);
@@ -123,7 +122,7 @@ test("a lost Run reply cannot credit A's log to game B or replay the launch on r
   expect(authorship.status).toBe("unresolved");
   expect(authorship.unresolvedLinks).toEqual(["runtime.loadedArtifact"]);
 
-  // Unlike a proven refusal, an uncertain dispatch stays visible past normal expiry.
+  // A positive Host stays discoverable on the same terms as older dispatch evidence.
   const aged = { ...record, content: JSON.stringify({ ...snapshot, createdAt: 1, updatedAt: 2 }) };
   disk.set(key, aged);
   const replacement = boot({
@@ -223,10 +222,68 @@ test("only the frozen attempt can recover or cancel a Run after losing admission
     () => author.status(retained),
     (r) => r.status !== "running"
   );
-  expect(terminal).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+  expect(terminal).toMatchObject({ status: "acknowledged", host: "returned-true" });
   expect(await replacement.status(retained)).toEqual(terminal);
   expect(await replacement.start(retained)).toEqual(terminal);
   expect(calls.filter((c) => c === "acquire" || c === "launch")).toEqual(["acquire", "launch"]);
+});
+
+test("a shell-only Host acknowledgement and its legacy form recover without observing or replaying", async () => {
+  const { host, client, boot, disk, calls } = fixture();
+  host.observation.prepare = async () => ({
+    async hostStart() {
+      calls.push("launch");
+      return "returned-true";
+    },
+  });
+  await client.runInGame.start(run);
+  const receipt = await until(
+    () => client.runInGame.status(run),
+    (r) => r.status !== "running"
+  );
+  expect(receipt).toEqual({
+    requestId: run.requestId,
+    diagnosticsId: receipt.diagnosticsId,
+    status: "acknowledged",
+    phase: "acknowledged",
+    host: "returned-true",
+    setupWrites: "none",
+    settled: true,
+    recoveryActions: [],
+  });
+  const key = "run-in-game/" + run.requestId;
+  const record = disk.get(key);
+  if (!record) throw new Error("Missing terminal record");
+  const snapshot = JSON.parse(record.content);
+  expect(snapshot.sections.dispatch).toBe("sent");
+  expect(snapshot.sections).not.toHaveProperty("authorship");
+  const legacy: typeof receipt = {
+    ...receipt,
+    status: "uncertain",
+    phase: "uncertain",
+    safeFailureCategory: "attribution",
+    recoveryActions: ["copy-diagnostics", "retry-status"],
+  };
+  for (const saved of [receipt, legacy]) {
+    disk.set(key, { ...record, content: JSON.stringify({ ...snapshot, receipt: saved }) });
+    const next = boot({
+      ...host,
+      identity: { serverInstanceId: "other", serverStartedAt: "later" },
+      observation: null,
+    })();
+    expect(await next.runInGame.status(run)).toEqual(saved);
+    expect(await next.runInGame.start(run)).toEqual(saved);
+    expect((await next.operations.current({})).runInGame.recent).toEqual([saved]);
+  }
+  // A malformed acknowledgement cannot turn an unknown native result into success.
+  disk.set(key, {
+    ...record,
+    content: JSON.stringify({ ...snapshot, receipt: { ...receipt, host: "unknown" } }),
+  });
+  await expect(boot(host)().runInGame.status(run)).rejects.toMatchObject({
+    code: "INTERNAL_SERVER_ERROR",
+  });
+  expect(calls.filter((c) => c === "launch")).toHaveLength(1);
 });
 
 test("an unsupported Run verdict fails closed without invalidating the same-ID Save", async () => {
@@ -234,7 +291,7 @@ test("an unsupported Run verdict fails closed without invalidating the same-ID S
   const { requestId, diagnosticsId } = await client.runInGame.start(run);
   const terminal = await until(
     () => client.runInGame.status({ ...run, requestId }),
-    (v) => v.status === "uncertain" && v.safeFailureCategory === "attribution"
+    (v) => v.status === "acknowledged"
   );
   await client.saveDeploy.start({ ...save, requestId });
   const saved = await until(
@@ -292,7 +349,7 @@ test("a competing Save cannot wait behind a writer while its record lookup is de
   const { requestId } = await client.runInGame.start(run);
   await until(
     () => client.runInGame.status({ ...run, requestId }),
-    (r) => r.status === "uncertain" && r.safeFailureCategory === "attribution"
+    (r) => r.status === "acknowledged"
   );
   resume.open();
   await expect(delayed).rejects.toMatchObject({ code: "CONFLICT" });
@@ -406,11 +463,49 @@ test("a lost terminal write survives restart as uncertainty even if durable evid
   expect(calls.filter((c) => c === "launch")).toHaveLength(1);
 });
 
+for (const failure of ["ownership", "cleanup"] as const) {
+  test("a positive Host survives a subsequent " + failure + " error", async () => {
+    const { client, host, realization, boot, calls } = fixture();
+    if (failure === "ownership") {
+      const write = host.records.write;
+      host.records.write = async (record, revision) => {
+        const receipt = JSON.parse(record.content).receipt;
+        if (receipt.status === "running" && receipt.host === "returned-true")
+          throw new Error("checkpoint unavailable");
+        return write(record, revision);
+      };
+    } else {
+      const generate = realization.generate;
+      realization.generate = async (...args) => ({
+        ...(await generate(...args)),
+        async cleanup() {
+          throw new Error("cleanup unavailable");
+        },
+      });
+    }
+    await client.runInGame.start(run);
+    const receipt = await until(
+      () => client.runInGame.status(run),
+      (r) => r.status !== "running"
+    );
+    expect(receipt).toMatchObject({
+      status: "uncertain",
+      settled: true,
+      host: "returned-true",
+      safeFailureCategory: failure,
+    });
+    const next = boot({ ...host, observation: null })().runInGame;
+    expect(await next.status(run)).toEqual(receipt);
+    expect(await next.start(run)).toEqual(receipt);
+    expect(calls.filter((c) => c === "launch")).toHaveLength(1);
+  });
+}
+
 test("a failed final write keeps the confirmed dispatch without repeating it", async () => {
   const { client, host, boot, calls } = fixture();
   const write = host.records.write;
   host.records.write = async (record, revision) => {
-    if (JSON.parse(record.content).receipt.status === "uncertain") throw new Error("disk full");
+    if (JSON.parse(record.content).receipt.status === "acknowledged") throw new Error("disk full");
     return write(record, revision);
   };
   const { requestId, diagnosticsId } = await client.runInGame.start(run);
@@ -418,7 +513,11 @@ test("a failed final write keeps the confirmed dispatch without repeating it", a
     () => client.runInGame.status({ ...run, requestId }),
     (r) => r.status !== "running"
   );
-  expect(local).toMatchObject({ status: "uncertain", safeFailureCategory: "cleanup" });
+  expect(local).toMatchObject({
+    status: "uncertain",
+    host: "returned-true",
+    safeFailureCategory: "cleanup",
+  });
   expect(local).not.toHaveProperty("settled");
   const replacement = boot({ ...host, observation: null })();
   const recovered = await replacement.runInGame.cancel({ ...run, requestId });
@@ -619,7 +718,7 @@ for (const scenario of ["different source", "legacy record without source"]) {
     const { requestId, diagnosticsId } = await client.runInGame.start(run);
     await until(
       () => client.runInGame.status({ ...run, requestId }),
-      (v) => v.status === "uncertain" && v.safeFailureCategory === "attribution"
+      (v) => v.status === "acknowledged"
     );
     if (scenario === "legacy record without source") {
       for (const [id, record] of disk) {

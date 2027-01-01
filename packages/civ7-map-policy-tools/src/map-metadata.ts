@@ -71,6 +71,7 @@ export function generateMapMetadataSource(input: {
     standardMapSizes.map((row) => requiredInteger(row, "SortIndex"))
   );
 
+  const playerLimits = standardMapSizes.map(resolvePlayerLimits);
   const standardRows = standardMapSizes.map((mapSize) => {
     const id = requiredString(mapSize, "MapSizeType");
     const mapInfo = mapRowsById.get(id);
@@ -85,8 +86,23 @@ export function generateMapMetadataSource(input: {
     resourceCommit: input.resourceCommit,
     columns,
     rows: standardRows,
+    playerLimits,
   });
   return { source, standardMapSizeCount: standardRows.length };
+}
+
+/** Setup limits belong to MapSizes. Gameplay landmass counts describe placement. */
+export function resolvePlayerLimits(row: Readonly<Record<string, string>>) {
+  const id = requiredString(row, "MapSizeType");
+  const minPlayers = requiredInteger(row, "MinPlayers");
+  const maxPlayers = requiredInteger(row, "MaxPlayers");
+  const defaultPlayers = requiredInteger(row, "DefaultPlayers");
+  if (minPlayers < 1 || minPlayers > defaultPlayers || defaultPlayers > maxPlayers) {
+    throw new Error(
+      `Invalid player range for ${id} (${minPlayers}, ${defaultPlayers}, ${maxPlayers}).`
+    );
+  }
+  return { id, minPlayers, maxPlayers };
 }
 
 function readResourceAtCommit(resourceRoot: string, commit: string, path: string): string {
@@ -290,6 +306,7 @@ function renderGeneratedSource(input: {
   resourceCommit: string;
   columns: readonly SqliteColumn[];
   rows: readonly MapMetadataRow[];
+  playerLimits: readonly ReturnType<typeof resolvePlayerLimits>[];
 }): string {
   const columns = input.columns.map((column) =>
     Object.freeze({
@@ -344,6 +361,11 @@ export const CIV7_MAP_INFO_BOOLEAN_KEYS = Object.freeze(${JSON.stringify(boolean
 
 /** Nullable GameInfo.Maps columns derived from the official gameplay schema. */
 export const CIV7_MAP_INFO_NULLABLE_KEYS = Object.freeze(${JSON.stringify(nullableKeys, null, 2)} as const);
+
+/** Setup bounds from StandardMapSizes, keyed separately from gameplay columns. */
+export const CIV7_STANDARD_MAP_PLAYER_LIMITS = Object.freeze({
+${input.playerLimits.map(({ id, ...limits }) => `  ${JSON.stringify(id)}: Object.freeze(${JSON.stringify(limits)}),`).join("\n")}
+});
 
 /** Complete official Standard GameInfo.Maps rows in game selection order. */
 export const CIV7_STANDARD_MAP_INFO_ROWS = Object.freeze([

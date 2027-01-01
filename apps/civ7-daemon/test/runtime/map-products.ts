@@ -2,14 +2,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { buildSwooperStudioMapModFilePlan, mapHosts } from "@civ7/map-realization";
+import { mapHosts } from "@civ7/map-realization";
 import { canonicalMapConfigDigest } from "@civ7/mapgen-catalog/digest";
 import { mapCatalog } from "@civ7/mapgen-catalog/editor";
 import { serializeMapConfigEnvelope } from "@civ7/mapgen-config";
-import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
-import { STUDIO_RUN_MOD_ID } from "@civ7/studio-run-workspace";
 import { startDaemon } from "./built-daemon.js";
 import { appUiPeer } from "./controller-peer.js";
+import { installDraftController } from "./draft-controller.js";
 import { saveWorkspace, settledSave } from "./shared.js";
 import { shellPeer } from "./shell-peer.js";
 
@@ -21,8 +20,7 @@ export async function qualifyMapProducts() {
   const { config, connect } = workspace;
   const id = "shared-draft";
   try {
-    const slot = join(config.modsDirectory, STUDIO_RUN_MOD_ID);
-    await applyGeneratedFilePlan(buildSwooperStudioMapModFilePlan(), { outputRoot: slot });
+    const slot = await installDraftController(config.modsDirectory);
     const cases = mapHosts.map(({ recipeId, project }) => {
       const entry = mapCatalog.get(recipeId);
       const canonicalConfig = serializeMapConfigEnvelope({ ...entry.defaultCanonicalConfig, id });
@@ -97,6 +95,7 @@ export async function qualifyMapProducts() {
         const failure = await run(refused);
         assert.equal(failure.status, "failed");
         assert.equal(failure.host, "withheld");
+        assert.deepEqual(failure.setupIssue, { check: "controller-mismatch" });
         assert.equal(failure.setupWrites, "none");
         assert.equal(shell.counts(refused.requestId).setupCalls, 0);
         assert.equal(shell.counts().hostCalls, hostCalls);

@@ -3,10 +3,46 @@ import type { ContextManager } from "/core/ui/context-manager/context-manager.js
 type MapRow = { File: unknown; Domain?: unknown; WorldBuilderOnly?: unknown };
 type Empty = Readonly<Record<PropertyKey, never>>;
 /** Unqualified game globals stay unknown until a native read verifies them. */
+type NativeValue = { value: unknown; invalidReason?: unknown };
+type SetupParameter = {
+  invalidReason: unknown;
+  readOnly: unknown;
+  value?: NativeValue;
+  values?: readonly NativeValue[];
+  domain?: { possibleValues?: readonly NativeValue[] };
+};
+type LoadResult = (result: { result: unknown }) => void;
+export type SaveResult = (id: number, files: readonly Record<string, unknown>[]) => void;
 export type Document = {
   readonly start?: () => {
-    attempts: Map<string, "settings" | "human" | "closed">;
-    pending: { revision?: number };
+    attempts: Map<string, "saved" | "rules" | "settings" | "human" | "options" | "closed">;
+    pending: {
+      revision?: number;
+      saved?: {
+        requestId: string;
+        identity: string;
+        entry: Record<string, unknown>;
+        revision?: number;
+      };
+    };
+    saves?: () => {
+      storage?: {
+        querySaveGameList(options: Record<string, unknown>): number;
+        closeFileListQuery(id: number): void;
+      };
+      engine?: {
+        on(event: string, fn: SaveResult | LoadResult): void;
+        off(event: string, fn: SaveResult | LoadResult): void;
+      };
+      ok?: number;
+      waiting?: number;
+      local?: number;
+      normal?: number;
+      single?: number;
+      config?: number;
+      timer?: (callback: () => void, ms: number) => number;
+      cancel?: (handle: number) => void;
+    };
     Configuration?: {
       getGame(): {
         gameSeed: unknown;
@@ -31,15 +67,10 @@ export type Document = {
     };
     GameSetup?: {
       currentRevision: unknown;
-      findGameParameter(name: string):
-        | {
-            invalidReason: unknown;
-            readOnly: unknown;
-            value: { invalidReason: unknown; value: unknown };
-            domain?: { possibleValues?: readonly { value: unknown; invalidReason?: unknown }[] };
-          }
-        | undefined;
-      setGameParameterValue(key: string, value: string | number): void;
+      findGameParameter(name: string): SetupParameter | undefined;
+      findPlayerParameter?(id: number, name: string): SetupParameter | undefined;
+      setGameParameterValue(key: string, value: unknown): void;
+      setPlayerParameterValue?(id: number, key: string, value: unknown): void;
     };
     Database?: {
       makeHash(size: string): unknown;
@@ -47,7 +78,10 @@ export type Document = {
     };
     SlotStatus?: { SS_TAKEN: unknown; SS_COMPUTER: unknown };
     ServerType?: { SERVER_TYPE_NONE: unknown };
-    Network?: { hostGame(server: number): unknown };
+    Network?: {
+      hostGame(server: number): unknown;
+      loadGame?(params: Record<string, unknown>, server: number): unknown;
+    };
   };
   readonly game?: unknown;
   readonly ui?: unknown;

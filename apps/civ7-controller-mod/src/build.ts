@@ -1,35 +1,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderModInfo } from "@civ7/mod-format";
+import { buildStudioControllerModFilePlan } from "@civ7/map-realization";
 import { build, type Plugin } from "esbuild";
 
-const id = "civ7-controller";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const contextManager = "/core/ui/context-manager/context-manager.js";
 const realms = ["shell", "game"] as const;
-
-function manifest() {
-  return renderModInfo(
-    {
-      id,
-      version: 1,
-      properties: {
-        name: "Civ VII Controller",
-        description: "Native observations and guarded game operations.",
-        authors: "Civ VII Modding Tools",
-      },
-      criteria: [{ id: "always", condition: "always" }],
-      groups: realms.map((scope) => ({
-        id: id + "-" + scope,
-        scope,
-        criteria: "always",
-        actions: [{ kind: "UIScripts", items: ["ui/" + scope + ".js"] }],
-      })),
-    },
-    realms.map((realm) => "ui/" + realm + ".js")
-  );
-}
 
 // App UI rejects Unicode property escapes while parsing the module, even in unused code.
 const appUiTypeBox: Plugin = {
@@ -90,10 +67,15 @@ async function bundle(realm: (typeof realms)[number]) {
 
 export async function buildMod() {
   const destination = join(root, "dist", "mod");
-  await mkdir(join(destination, "ui"), { recursive: true });
-  for (const realm of realms)
-    await writeFile(join(destination, "ui", realm + ".js"), await bundle(realm));
-  await writeFile(join(destination, id + ".modinfo"), manifest());
+  const plan = buildStudioControllerModFilePlan({
+    shell: await bundle("shell"),
+    game: await bundle("game"),
+  });
+  for (const file of plan.files) {
+    const path = join(destination, file.relativePath);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, file.content);
+  }
 }
 
 if (import.meta.main) await buildMod();

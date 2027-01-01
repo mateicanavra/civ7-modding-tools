@@ -3,7 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
-import { SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
+import {
+  STUDIO_RUN_MAP_SCRIPT_PATH,
+  STUDIO_RUN_MOD_ID,
+  SWOOPER_PHYSICS_MOD_ID,
+} from "@civ7/studio-run-workspace";
 import { stageCatalog } from "../../src/build.js";
 import { installLocalSwooperPhysicsMod } from "../../src/runtime/adapters/local-mod-install.js";
 
@@ -108,15 +112,16 @@ describe("Swooper Physics local mod installation", () => {
     );
   });
 
-  test("replaces retired installed scripts without touching another mod", async () => {
+  test("replaces retired named scripts without touching the Controller draft", async () => {
     const root = mkdtempSync(join(tmpdir(), "swooper-physics-install-retired-"));
     roots.push(root);
     const inputDir = join(root, "dist/mod");
     const modsDir = join(root, "Mods");
     const targetDir = join(modsDir, SWOOPER_PHYSICS_MOD_ID);
-    const otherModDir = join(modsDir, "other-mod");
+    const controller = join(modsDir, STUDIO_RUN_MOD_ID);
+    const draft = join(controller, STUDIO_RUN_MAP_SCRIPT_PATH);
     mkdirSync(join(targetDir, "maps"), { recursive: true });
-    mkdirSync(otherModDir, { recursive: true });
+    mkdirSync(join(controller, "maps"), { recursive: true });
     await stageCatalog(
       root,
       {
@@ -127,7 +132,7 @@ describe("Swooper Physics local mod installation", () => {
       null
     );
     writeFileSync(join(targetDir, "maps", "retired-map.js"), "stale\n");
-    writeFileSync(join(otherModDir, "keep.txt"), "keep\n");
+    writeFileSync(draft, "existing draft\n");
 
     const result = installLocalSwooperPhysicsMod({ inputDir, modsDir, saved: null });
 
@@ -137,7 +142,7 @@ describe("Swooper Physics local mod installation", () => {
     expect(readFileSync(join(targetDir, "maps", "swooper-earthlike.js"), "utf8")).toBe(
       "export {};\n"
     );
-    expect(readFileSync(join(otherModDir, "keep.txt"), "utf8")).toBe("keep\n");
+    expect(readFileSync(draft, "utf8")).toBe("existing draft\n");
   });
 
   test("installs only the requested saved revision, even after a whole build swap", async () => {

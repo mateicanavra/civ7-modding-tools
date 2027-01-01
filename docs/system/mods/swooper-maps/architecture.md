@@ -26,9 +26,9 @@ describe Swooper.
 | Caller | Input | Output and owner |
 | --- | --- | --- |
 | Release application | Shipped catalog at build time | Stages stable `mod-swooper-maps` for standalone deployment. |
-| Optional Studio map installation | Shipped Earthlike with the game's seed | Stages and installs the first `mod-swooper-studio-run` only on request. |
+| Controller build | Shipped Earthlike with the game's seed, plus the Controller UI | Registers the draft map inside `civ7-controller`. |
 | Civ 7 daemon: Save | Current release members plus the exact saved revision | Renders and installs stable `mod-swooper-maps` directly. |
-| Civ 7 daemon: Run | Reread, admitted draft manifest | Verifies and installs temporary `mod-swooper-studio-run` beside the stable mod. |
+| Civ 7 daemon: Run | Reread, admitted draft manifest | Verifies the Controller registration and replaces only `maps/studio-run.js`. |
 
 Each Swooper script supplies one input to the same Standard program. The catalog
 uses the game's seed. A draft carries its requested calculation seed and
@@ -107,19 +107,14 @@ The standalone `deploy:studio` target requires an explicit Mods directory
 and a saved revision. None of these checks establishes that the game
 loaded the mod. Installing a temporary map cannot enable Run in Game.
 
-### Install the optional Studio map
+### Play a draft
 
-Follow [Install the Studio mods](../../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
-for first use, a saved catalog or an existing draft. The standalone
-`swooper-physics-mod:deploy:studio-map` target depends on
-`swooper-physics-mod:build:studio-map`. The build alone stages four files
-in `dist/studio-map/` and their inventory in `dist/studio-map.json`.
-Neither target runs during ordinary catalog deployment, Save or preview.
-
-The installer checks the selected catalog and refuses an existing
-`mod-swooper-studio-run` destination. The starter plays shipped Earthlike
-with the game's seed and carries no Run request. A later draft replaces
-the script under the same registration.
+[Install and enable Controller](../../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
+Play needs no named map pack. The Controller build reuses Standard's authored
+hazard definitions under distinct native identifiers. The game adapter maps
+those identifiers for a draft, so installing the named catalog alongside
+Controller cannot register conflicting effects. Named releases retain their
+original identifiers.
 
 ### Authored maps
 
@@ -255,9 +250,8 @@ runStandardRecipe({ recipe: standardRecipe, init, overrides: {} });
 Civ 7 Operations owns admission, cancellation, evidence and recovery. A
 Controller read can establish which script the shell selected. It cannot
 establish which launch loaded a map. A second start can produce the same
-terrain, and Restart can reuse the first game's identifiers. Keep Run
-unavailable unless the admitted start, its generation and the current load
-can be verified together. Do not retry a launch to recover a lost reply.
+terrain, and Restart can reuse the first game's identifiers. Report dispatch
+separately from an observed load. Do not retry a launch to recover a lost reply.
 See the [Run outcome](../../../projects/civ7-capability-realization/OUTCOME-MODEL.md#map-run-operation).
 
 ## Legacy JS Architecture (Archived)

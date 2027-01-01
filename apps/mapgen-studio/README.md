@@ -4,6 +4,9 @@ The Habitat app selects the [Studio web plugin](../../plugins/web/app/mapgen-stu
 and mounts its editor through Vite. The plugin owns React state, the Local API
 client and a dedicated offline preview worker. See [the design guide](../../plugins/web/app/mapgen-studio/src/design/system.md).
 
+Start [local Studio](#local-draft-session) from the repository root with
+`nx run mapgen-studio:dev`. You can edit and preview without running Civ VII.
+
 ## Choose the two seeds
 
 In **World**, **Seed** controls the map. Open **Game setup** with the gear
@@ -19,7 +22,7 @@ game seed along with your other saved local edits.
 off, editing the draft leaves the previous result visible as **Modified**.
 Choose **Run** to refresh it. If you cancel a run or it fails, Studio drops
 the partial result and keeps your edits. Run again when ready.
-In a [local draft session](#local-draft-session), **Start** uses the current
+In a [local draft session](#local-draft-session), **Play** uses the current
 draft even if the preview is out of date.
 
 ## Explore Heartlands offline
@@ -28,9 +31,9 @@ Choose **Orison / Heartlands** under **Recipe**. Export any map edits you
 want to keep before choosing **Replace draft**. This changes the recipe
 and its settings in the current draft. Your seeds and World size stay put.
 All recipes use the same file import and export controls. In a local authoring
-session, open project maps or save a named copy. **Start** requires a compatible
-installed draft map. After switching recipes, **Check original attempt** still
-checks the submitted draft. It leaves the new draft untouched.
+session, open project maps or save a named copy. **Play** uses the draft map
+registered by Civ VII Controller. After switching recipes, **Check original
+attempt** still checks the submitted draft. It leaves the new draft untouched.
 
 A Heartlands preset stores four editable model inputs — sea datum, compression,
 tropical vapor and forest recovery — and a required `"anchor": "auto"`.
@@ -78,6 +81,35 @@ For example, on Large map seed `-315697329` with Heartlands defaults, raising
 the original sea datum, raising only **Forest recovery** from `1` to `1.5`
 keeps candidate 2. The rainforest layer changes on 14 tiles while growth
 potential and river channels stay fixed.
+
+## Configure a draft for Play
+
+Choose a recipe, then use **Game setup** to edit the game seed, leader,
+civilization, difficulty, speed and start position. Set the map seed, size
+and player count in the footer. **Run** previews the map. **Play** sends
+the current draft, even if the last preview used different settings.
+
+In local Studio, selecting a **Saved config** replaces earlier setup choices
+and applies the seeds, size and player count the file supplies. It keeps the
+map you are editing. Civ loads the file itself. Studio leaves game, map and
+player choices inherited until you edit them. Make your overrides after selecting the file. For
+example, change difficulty, start position and leader. The selector shows
+**Custom**. The saved file remains unchanged. Reapply it to undo those edits.
+If the roster is smaller than a configured player's slot, increase the player
+count or choose a compatible setup. Civ checks which choices can be used
+together when applying the draft.
+
+From Civ’s main menu, choose **Play** once in the Game bar. If you lose
+the reply, open the Game bar and choose **Check original attempt** or
+**Check latest attempt**. This reads the exact request you submitted.
+Keep editing while you check. **Watch Civ VII** can show a turn without
+identifying the loaded map. Return to the main menu before playing a
+revision. Civ’s own Restart can reuse the previous draft’s map seed.
+
+If Civ refuses a setting, check the attempt in the Game bar for the
+affected choice or player. When available, **Setup confirmed before Start**
+shows the size, player count, seeds and choices Civ reported for that request.
+It cannot tell you which world loaded. Your current edits stay in Studio.
 
 ## Clear game setup options
 
@@ -218,7 +250,7 @@ a live turn, keep editing and use **Run** to preview your changes. The Game
 bar shows **Map unverified**. Open **History and diagnostics** to inspect
 the missing reply or check again. To start a new game, return to Civ’s main
 menu first. If Studio loses the turn, the warning returns. Check Civ
-directly before choosing **Start a new game with this draft**. A missing
+directly before choosing **Play**. A missing
 reading cannot tell you whether Civ is at the menu.
 
 The test simulates a turn while the author previews the second draft.
@@ -280,7 +312,7 @@ explicit and uncached; it is not a dependency of the ordinary check.
 
 ### Editor and daemon
 
-Use **Run** in the footer to preview the map offline. In **Offline preview**,
+Use **Run** in the footer to preview the map offline. In **Standalone preview**,
 use **File** to import or export a complete config. Studio keeps local setup
 and seed controls and makes no Local API requests. Project maps, saved game
 configurations, Save & Deploy and live controls require the proxy.
@@ -320,8 +352,8 @@ initial handshake and each operation invalidation. It never retries the
 launch. Copying diagnostics includes only public receipt details for a
 matching record.
 
-Use **Connect to live game** in the Game bar to request observations.
-Disconnect to release that subscription and clear any reported seeds. The passive
+Use **Watch Civ VII** in the Game bar to request observations.
+Choose **Stop watching Civ VII** to release that subscription and clear any reported seeds. The passive
 operation stream never starts live reads. The Game bar shows the observed
 turn. The game view can reload or the connection can change on the same turn. Studio
 announces the change and keeps the notice visible for that turn. Expand the
@@ -339,6 +371,9 @@ These are Civ settings. On a native Restart of a Studio draft, Civ can
 display a new map seed while the script [uses the original one](../../docs/projects/civ7-capability-realization/native-execution.md#the-local-authoring-loop).
 To preview that combination, keep the submitted draft's map seed and use
 the new game seed. Reading or copying never changes the draft.
+**Use both seeds** applies the displayed pair together. If you edited or
+replaced the draft since the read, Studio keeps your edits. Read again
+before applying. Choose **Run** to preview when ready.
 
 Use **Review autoplay start** in the Game bar or **Check autoplay start**
 under **History and diagnostics** to read the previous autoplay request.
@@ -453,89 +488,64 @@ Save. Check the project and installation before deciding what to do next.
 
 ### Local draft session
 
-Use this path to try an unsaved map in Civ VII. For first use,
-[install the Studio mods](../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
-and complete registration before starting the session. Leave Civ at the
-main menu with local Tuner access enabled. Stop any ordinary daemon on
-port 5174 first.
-
-From the repository root, substitute your existing absolute Mods path
-and run one command. The shell creates a token shared by the two local
-processes for this session.
+From the repository root, run
 
 ```sh
-CIV7_MODS_DIR="/absolute/path/to/Mods" \
-CIV7_LOCAL_API_TOKEN="$(node -p 'crypto.randomUUID()')" \
-nx run mapgen-studio:author
+nx run mapgen-studio:dev
 ```
 
-Open [Studio on this computer](http://127.0.0.1:5175/) and keep that tab
-open. Nx builds the editor and daemon, starts the daemon with `--studio`
-and waits for its listener before serving the built editor. Stop the
-session with Ctrl+C after your operations finish.
+Open [Studio on this computer](http://127.0.0.1:5173/). Nx builds the
+editor and starts its Local API. Keep that terminal open while editing.
+Stop the session with Ctrl+C after pending operations finish. Opening
+Studio never launches Civ VII or installs a mod.
 
-1. Choose Standard with six players and default setup. Edit the map and
-   game seeds and use **Run** to preview. This changes nothing in Civ.
-2. Expand the Game bar and choose **Start a new game with this draft**
-   once. Start replaces the temporary Studio map and can change game
-   setup. It leaves the named catalog alone. **Save & Deploy** is separate.
-3. If the reply is lost, choose **Check original attempt** or **Check
-   latest attempt**. Check reads that exact request. **Connect to live
-   game** shows the turn when available. A turn cannot identify the map.
-4. Keep editing and previewing. For another draft or map seed, return
-   to Civ’s main menu and choose Start explicitly in Studio. Civ’s own
-   Restart can reuse the previous draft’s map seed.
+Choose a recipe and edit your draft. **Run** generates a browser preview.
+To play an unsaved draft, [install Civ VII Controller](../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
+and enable it in **Additional Content > Add-ons**. This is the only add-on
+**Play** requires. Leave Civ VII at the main menu with local Tuner access
+enabled. **Play** replaces only the Controller’s registered draft script,
+`{civ7-controller}/maps/studio-run.js`. Its UI and registration stay in place.
+**Save & Deploy** updates a named map separately. If a reply is lost,
+check the original attempt before making another request.
 
-If Start is missing, check that the same session is running and the
-Mods directory is accessible. Only the authoring preview and a matching
-daemon that advertises draft Start together offer the action. That
-pairing cannot establish registration, game readiness or permission for
-a particular request. A reconnect to an ordinary daemon keeps your draft
-and request checks available. It never sends a new Start.
+On macOS, Studio looks under `~/Library/Application Support/Civilization VII`
+for `Mods` and `Saves/Single`. If the installation directory is missing,
+the editor and preview still work. The daemon leaves the directory absent
+and withholds draft Start. Correct the path and restart Studio after
+installing the Controller. The game still has to accept the setup.
 
 ### Where the editor is served
 
-**Local preview.** From the repository root, run `nx run mapgen-studio:dev`.
-The editor listens on `127.0.0.1:5173` by default. Editing and generating
-previews in the browser work without a daemon, token or running game.
-Leave `CIV7_LOCAL_API_TOKEN` unset for the offline editor.
-To check a cold start, change the generation seed and click **Run** once.
-The preview should reach **Ready** without reloading the page. Vite scans
-both the editor and the preview worker at startup to keep that first run intact.
+**Local host.** The built editor uses the loopback preview on port
+`5173` and a paired daemon on port `5174`. If another session owns a
+port, stop that session before starting this one. Each browser origin
+has its own local draft storage. Keep an existing tab open or export
+its draft before switching origins.
 
-**Shared operations.** Set the same `CIV7_LOCAL_API_TOKEN` in the environment
-of both the development server and the daemon before starting them. Use a
-nonempty token of printable ASCII characters without spaces. Run
-`nx run civ7-daemon:start` separately from the repository root.
-The [development proxy](src/proxy.ts) authenticates same-origin POSTs to
-`/rpc` on the host. The Vite host mounts the proxy and marks the served
-HTML together. The static build contains the same editor without that
-marker. The marker tells the editor which controls to offer and grants
-no access. Never expose the token in a Vite client variable.
-If the daemon goes away, Studio keeps the shared controls and reconnects
-to recover operations. Once the event stream and operation snapshot agree
-on the daemon, Studio retries failed saved configuration and setup catalog
-reads. A replacement daemon refreshes both lists. Your draft stays intact.
-Leave `CIV7_LOCAL_API_URL` unset or use `http://127.0.0.1:5174/rpc`.
-The daemon cannot switch ports if that listener is busy.
+For a nonstandard installation, set absolute paths before starting Nx.
+`CIV7_MODS_DIR` selects an existing Mods directory and
+`CIV7_SAVED_CONFIGS_DIR` selects saved configurations.
+`CIV7_APP_RESOURCES_DIR` supplies installed setup definitions in addition
+to the repository resource mirror. Isolated sessions can set
+`STUDIO_DEV_PORT` and `CIV7_STUDIO_API_PORT` to separate free ports.
+Leave `CIV7_LOCAL_API_URL` unset unless it names the selected loopback listener.
 
-- For game observation and autoplay, you can omit `CIV7_MODS_DIR`. Live
-  controls need a reachable game through the loopback Tuner.
-- For **Save & Deploy**, set `CIV7_MODS_DIR` on the daemon to the absolute
-  path of an existing, accessible Mods directory before startup. Save works
-  without Tuner. An empty or relative path prevents startup. If an absolute
-  path is missing or inaccessible, the daemon starts without installation
-  access. It never creates the directory. Correct the path or permissions
-  and restart the daemon to enable installation.
-
-On shutdown the daemon stops accepting requests, drains pending work and
-releases the listener. Standalone installers must still claim the same
-physical Mods directory.
+Nx waits for the daemon to listen before starting Vite. The daemon creates a
+fresh credential for that invocation and hands it to the preview through
+a private temporary file. The preview removes the file during startup.
+Only the [host proxy](src/proxy.ts) adds the credential to same-origin
+POSTs to `/rpc`. The HTML marker advertises the route. The daemon's
+authenticated greeting reports whether it offers draft Start.
 
 The daemon keeps receipts under the OS account home in `.local/state/civ7`.
-An unresolved Save can be checked against its original ID, source, installation
-and submitted configuration without resending it. Do not assume changing
-the source tree or restarting a process made a previous operation safe to repeat.
+Check a pending operation against its original request. Restarting Studio
+or changing checkouts does not make a retry safe.
+
+**Frontend development.** Use `nx run mapgen-studio:hmr` for Vite source
+reloads. Without `CIV7_LOCAL_API_TOKEN`, it serves the browser-only editor.
+For a separately managed Local API, supply the same explicit host token
+to HMR and `nx run civ7-daemon:start`. This development proxy does not
+advertise draft Start. Never put a daemon token in a Vite client variable.
 
 **Static Railway build.** Use the repository root as the build directory
 and [`apps/mapgen-studio/src/railway.json`](src/railway.json) as the

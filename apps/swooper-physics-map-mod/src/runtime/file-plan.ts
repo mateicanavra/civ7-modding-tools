@@ -1,14 +1,4 @@
-import {
-  type CatalogRevision,
-  STUDIO_CATALOG_DIRECTORY,
-  STUDIO_RUN_MOD_ID,
-} from "@civ7/studio-run-workspace";
-
-/** The first-use companion has its own build output, separate from either catalog. */
-export const studioMapStaging = {
-  directory: "dist/studio-map",
-  selection: { mode: "studio-map", modId: STUDIO_RUN_MOD_ID },
-} as const;
+import { type CatalogRevision, STUDIO_CATALOG_DIRECTORY } from "@civ7/studio-run-workspace";
 
 /** An unselected Studio build is inspectable, but does not authorize an install. */
 export function savedMapRevision(

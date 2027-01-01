@@ -199,11 +199,13 @@ and headless adapter support. The CLI topics, web plugins and apps consume
 the catalog. No map imports a sibling map or the catalog, and the game
 runtime never needs the list of other products to run the selected one.
 
-Only the daemon and the map release apps depend on the shared renderer.
-Each release stages its catalog and the daemon
-materializes a Run. Neither producer imports the other or loads the game
-program on the host. The generated official declarations retain their
-type-only module references.
+The daemon, map release apps and Controller assembly use the shared renderer.
+Each map release stages its own catalog. In the Controller app, only
+`src/build.ts` may import the renderer. It stages the UI and registered
+starter map together. For each draft the daemon replaces only
+`maps/studio-run.js`. These producers remain independent and never execute
+the game program on the host. The generated official declarations retain
+their type-only module references.
 
 Map definitions use the portable contract of `role:mapgen-game`. The
 renderer compiles the shared game loader with the selected definition.

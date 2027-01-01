@@ -1,22 +1,22 @@
-import { applySetup, hostGame, inspect } from "../model/policy/index.js";
+import { applySetup, hostGame, inspect, inspectDraft } from "../model/policy/index.js";
 import { module } from "../module.js";
 
-export const setupInspect = module.setupInspect.handler(({ context, input, errors }) => {
+export const setupInspect = module.setupInspect.handler(async ({ context, input, errors }) => {
   const document = context.current();
   if (document?.realm !== "shell" || !document.boot) throw errors.WRONG_DOCUMENT();
   const boot = document.boot;
   if (boot !== input.expectedBoot) throw errors.REPLACED({ data: { actualBoot: boot } });
-  const evidence = inspect(document, context.current, input.setup);
-  if (!evidence) throw errors.UNAVAILABLE();
+  const evidence = await inspectDraft(document, context.current, input.setup, input.requestId);
+  if ("check" in evidence) throw errors.UNAVAILABLE({ data: evidence });
   return { boot, evidence };
 });
 
-export const setupApply = module.setupApply.handler(({ context, input, errors }) => {
+export const setupApply = module.setupApply.handler(async ({ context, input, errors }) => {
   const document = context.current();
   if (document?.realm !== "shell" || !document.boot) throw errors.WRONG_DOCUMENT();
   const boot = document.boot;
   if (boot !== input.expectedBoot) throw errors.REPLACED({ data: { actualBoot: boot } });
-  const receipt = applySetup(document, context.current, input);
+  const receipt = await applySetup(document, context.current, input);
   if (!receipt) throw errors.UNAVAILABLE();
   return { boot, receipt };
 });
@@ -40,12 +40,12 @@ export const namedInspect = module.namedInspect.handler(({ context, input, error
   return { boot, evidence };
 });
 
-export const namedApply = module.namedApply.handler(({ context, input, errors }) => {
+export const namedApply = module.namedApply.handler(async ({ context, input, errors }) => {
   const document = context.current();
   if (document?.realm !== "shell" || !document.boot) throw errors.WRONG_DOCUMENT();
   const boot = document.boot;
   if (boot !== input.expectedBoot) throw errors.REPLACED({ data: { actualBoot: boot } });
-  const receipt = applySetup(document, context.current, input);
+  const receipt = await applySetup(document, context.current, input);
   if (!receipt) throw errors.UNAVAILABLE();
   return { boot, receipt };
 });

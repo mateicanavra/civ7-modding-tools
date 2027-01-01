@@ -74,13 +74,56 @@ afterEach(() => {
 });
 
 describe("useSetupControls — SC-4 (complete saved-launch exactness)", () => {
+  it("selects the exact saved file when two display names share a slug", () => {
+    const other = { ...SAVED_CONFIG, displayName: "Saved-Alpha", fileName: "Saved-Alpha.Civ7Cfg" };
+    const { result, props } = setup({
+      savedSetupConfigs: { status: "ok", configurations: [other, SAVED_CONFIG] },
+    });
+    expect(result.current.setupControlOptions.difficultyOptions[0]).toEqual({
+      value: "",
+      label: "File hint · Sovereign",
+    });
+    const rows = result.current.setupControlOptions.savedConfigOptions;
+    expect(rows[1]?.value).not.toBe(rows[2]?.value);
+    expect(result.current.headerSetupState.savedConfig?.id).toBe(rows[2]?.value);
+    act(() => result.current.handleSavedSetupConfigChange(rows[1]!.value));
+    expect(props.setSetupConfig).toHaveBeenCalledWith({
+      savedConfig: { id: other.id, fileName: other.fileName, displayName: other.displayName },
+      gameOptions: {},
+      mapOptions: {},
+      playerOptions: [{ playerId: 0, options: {} }],
+    });
+  });
+
+  it("preserves all edits if the selected setup is stale or invalid", () => {
+    const invalid = {
+      ...SAVED_CONFIG,
+      playerOptions: [...SAVED_CONFIG.playerOptions, ...SAVED_CONFIG.playerOptions],
+    };
+    const { result, props } = setup({
+      savedSetupConfigs: { status: "ok", configurations: [invalid] },
+    });
+    expect(result.current.savedSetupConfigModified).toBe(true);
+    for (const id of ["missing", result.current.setupControlOptions.savedConfigOptions[1]!.value])
+      act(() => result.current.handleSavedSetupConfigChange(id));
+    expect(props.setSetupConfig).not.toHaveBeenCalled();
+    expect(props.setSeed).not.toHaveBeenCalled();
+    expect(props.setGameSeed).not.toHaveBeenCalled();
+    expect(props.setWorldSettings).not.toHaveBeenCalled();
+    expect(props.toast).toHaveBeenCalledTimes(2);
+  });
+
   it("adopts exact saved seeds, map size, and player count", () => {
     const setSeed = vi.fn();
     const setGameSeed = vi.fn();
     const setWorldSettings = vi.fn();
     const { result } = setup({ setSeed, setGameSeed, setWorldSettings });
 
-    act(() => result.current.handleSavedSetupConfigChange(SAVED_CONFIG.id));
+    act(() =>
+      result.current.handleSavedSetupConfigChange(
+        result.current.setupControlOptions.savedConfigOptions[1]!.value
+      )
+    );
 
     expect(setSeed).toHaveBeenCalledWith("123");
     expect(setGameSeed).toHaveBeenCalledWith("456");
@@ -125,7 +168,11 @@ describe("useSetupControls — SC-4 (complete saved-launch exactness)", () => {
     });
 
     expect(result.current.savedSetupConfigModified).toBe(false);
-    act(() => result.current.handleSavedSetupConfigChange(savedConfig.id));
+    act(() =>
+      result.current.handleSavedSetupConfigChange(
+        result.current.setupControlOptions.savedConfigOptions[1]!.value
+      )
+    );
     expect(setSeed).toHaveBeenCalledWith("-123");
     expect(setGameSeed).toHaveBeenCalledWith("-456");
   });
@@ -201,7 +248,11 @@ describe("useSetupControls — SC-4 (complete saved-launch exactness)", () => {
       toast,
     });
 
-    act(() => result.current.handleSavedSetupConfigChange(invalid.id));
+    act(() =>
+      result.current.handleSavedSetupConfigChange(
+        result.current.setupControlOptions.savedConfigOptions[1]!.value
+      )
+    );
 
     expect(setSeed).toHaveBeenCalledWith("123");
     expect(setGameSeed).not.toHaveBeenCalled();
@@ -232,16 +283,16 @@ describe("useSetupControls — SC-4 (complete saved-launch exactness)", () => {
 });
 
 describe("useSetupControls — E4a header view-model + setup intents (the container half)", () => {
-  // The pre-redesign AppHeader read these fields inline (setupConfig prop);
-  // the E4a container derives them. Field-for-field equivalence, including
-  // game-owned difficulty and the narrow savedConfig ref.
-  it("deriveAppHeaderSetupState projects the authored config field-for-field (game Difficulty wins)", () => {
+  it("shows saved choices as inherited until the author sets an override", () => {
     expect(deriveAppHeaderSetupState(studioSetupConfigFromSavedConfigFile(SAVED_CONFIG))).toEqual({
-      savedConfig: { id: "saved-alpha", displayName: "Saved Alpha" },
-      leaderId: "LEADER_HARRIET_TUBMAN",
-      civilizationId: "CIVILIZATION_AMERICA",
-      difficultyId: "DIFFICULTY_SOVEREIGN",
-      gameSpeedId: "GAMESPEED_STANDARD",
+      savedConfig: {
+        id: JSON.stringify(["saved-alpha", "saved-alpha.Civ7Cfg", "Saved Alpha"]),
+        displayName: "Saved Alpha",
+      },
+      leaderId: "",
+      civilizationId: "",
+      difficultyId: "",
+      gameSpeedId: "",
     });
   });
 
@@ -290,6 +341,19 @@ describe("useSetupControls — E4a header view-model + setup intents (the contai
     }
     return updater(base);
   }
+
+  it("edits one map choice alongside saved game and player edits", () => {
+    const original = studioSetupConfigFromSavedConfigFile(SAVED_CONFIG);
+    const game = applyIntent((r) => r.current.handleDifficultyChange("DIFFICULTY_DEITY"), original);
+    const player = applyIntent((r) => r.current.handleLeaderChange("LEADER_AMINA"), game);
+    const result = applyIntent(
+      (r) => r.current.handleStartPositionChange("START_POSITION_BALANCED"),
+      player
+    );
+    expect(result).toEqual({ ...player, mapOptions: { StartPosition: "START_POSITION_BALANCED" } });
+    expect(result.savedConfig).toEqual(original.savedConfig);
+    expect(applyIntent((r) => r.current.handleStartPositionChange(""), result)).toEqual(player);
+  });
 
   it("handleDifficultyChange updates game difficulty and preserves explicit player difficulty", () => {
     const derived = studioSetupConfigFromSavedConfigFile(SAVED_CONFIG);

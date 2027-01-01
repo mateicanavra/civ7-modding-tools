@@ -52,7 +52,7 @@ and procedure DTOs private. Check the actual selection on the bound client.
 | --- | --- |
 | Which native operation ran, and in which document? | [Controller](../../../services/civ7-controller/AGENTS.md) executes inside Civ VII. The host uses the typed Controller link over its selected Tuner resource. |
 | What can this player conclude or do next? | [Play](../../../services/civ7-play/AGENTS.md) interprets Controller evidence. Independent CLI reads use `makePlayReader` in the CLI process. |
-| May a shared action proceed or be repeated? | [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md) owns admission, records and reconciliation for Save and Deploy, Run in Game and contested autoplay. Studio and CLI reach the same writer through the authenticated Local API. Only Operations receives Play’s autoplay methods through `makePlay`. |
+| May a shared action proceed or be repeated? | [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md) owns admission, records and reconciliation for Save & Deploy, Studio Play and contested autoplay. Studio and CLI reach the same writer through the authenticated Local API. Only Operations receives Play’s autoplay methods through `makePlay`. |
 | Which seeds does the connected game report? | CIV-127 selects one authenticated Local API read, `control.reportedSeeds` → Play reader `map.summary`. See the [manual map summary](../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#manual-map-summary). |
 
 ### Local API and apps

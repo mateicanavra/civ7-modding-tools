@@ -6,6 +6,7 @@ import type { MapScriptInput } from "./input.js";
 export function registerMap(definition: MapDefinition, input: MapScriptInput, logPrefix?: string) {
   const product = definition.select(input.config);
   return register(product, {
+    ...(input.plotEffectAliases ? { plotEffectAliases: input.plotEffectAliases } : {}),
     sourceConfigId: product.id,
     ...(logPrefix ? { logPrefix } : {}),
     ...(input.kind === "run"

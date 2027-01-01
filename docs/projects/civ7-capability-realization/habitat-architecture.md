@@ -338,8 +338,8 @@ flowchart TD
     Pair -->|Incomplete reply or changed target| Reject["Withhold the pair"]
     Poll -->|Read fails| Lost["Clear the old turn and show unavailable"]
     Poll -->|Last viewer leaves| Stop["Stop polling and discard late results"]
-    API["Start on an ordinary daemon"] --> Refuse["Refuse before writing"]
-    Edit -->|Explicit Start in local authoring| Attempt["Operations checks this attempt"]
+    API["Play without a launch adapter"] --> Refuse["Refuse before writing"]
+    Edit -->|Explicit local Play| Attempt["Operations checks this attempt"]
     classDef live fill:#234f82,color:#fff,stroke:#83b8f4
     classDef passive fill:#19583f,color:#fff,stroke:#76cfac
     class Watch,Poll,Fresh,Lost,Stop,Attempt,Pair,Reject live
@@ -348,13 +348,14 @@ flowchart TD
 
 Closing the panel does not disconnect. Each tab opts in separately and
 waits for a fresh [observation](../../../apps/civ7-daemon/src/runtime/observations.ts).
-Disconnecting invalidates live actions in that tab. The daemon owns the
-shared Tuner session, not the browser.
+Disconnecting clears actions tied to that observation. Play can still
+request a fresh check of the main menu. The daemon owns the shared Tuner
+session.
 
 Prove idle startup, health, reconnect, diagnostics and Pipeline cause zero
 game reads over two poll intervals. Two watchers share one cadence; the
-last release stops it even during a pending read. By default,
-[the daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) binds no Start adapter.
+last release stops it even during a pending read. When
+[the daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) binds no Start adapter,
 `startRun` in Civ 7 Operations returns `dependency-unavailable` before a
 write. A live snapshot cannot identify which save was loaded. In the
 [desktop check](#run-in-game-delivery), disconnect the browser and check
@@ -890,8 +891,8 @@ flowchart LR
     Catalog --> Release["Standalone release build"]
     Release --> R["dist/mod + sibling inventory"]
     R -->|Standalone deployment| Install
-    Draft -.->|Isolated test only| Run["Try an unsaved draft"]
-    Run --> Temp["mod-swooper-studio-run"]
+    Draft -->|Local Play| Run["Try an unsaved draft"]
+    Run --> Temp["Controller draft script"]
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
     classDef output fill:#216044,color:#fff,stroke:#62cb95
     class Admit,Catalog source
@@ -985,18 +986,44 @@ to commit or undo. Save and the temporary producer both render in memory.
 Only the [standalone release](habitat-migration-design.md#offline-package-resolution)
 needs the release build.
 
+### Open local Studio again
+
+**Decision.** One launch should open the editor without asking the author
+to select a server or handle credentials. Keep [the paired launch](migration-resumption.md#local-studio-session)
+while [one native listener](habitat-migration-design.md#one-listener-for-local-studio)
+is unavailable. Reusing the right running host is a separate requirement.
+
+At `fed04a545`, the [daemon](../../../apps/civ7-daemon/server.ts) issues
+a private credential for one Nx invocation. The [preview](../../../apps/mapgen-studio/src/proxy.ts)
+consumes and removes the handoff. The [CLI](../../../apps/cli/src/runtime/adapters/local-api.ts)
+still requires its own authenticated connection. Neither a port number
+nor the temporary file identifies a reusable session.
+
+| Exercise | Required evidence |
+| --- | --- |
+| Launch twice, including simultaneous opens | Start once or reuse a compatible local session for the selected workspace, installation and game target. Keep the editor origin stable. Refuse an unrelated listener without changing ports, elevating it or stopping it. |
+| Hold a write in A | Both tabs and the CLI agree on authenticated `operations.current` instance ID, start time and active request. Refuse a conflicting write. The [writer lock](../../../apps/civ7-daemon/src/runtime/adapters/target-ownership.ts) also excludes other processes, so a conflict alone cannot prove reuse. |
+| Lose A's reply | Reload A and check the original [Save](habitat-migration-design.md#lost-save-reply) or [Play](habitat-migration-design.md#what-a-run-can-report) with zero new mutations. Open B without an opener. A fresh tab has its own session storage. Closing B must leave A and the CLI usable. |
+| Replace the daemon | Invalidate old readiness and authenticate again. A matching durable receipt may settle A. A missing record or a different installation leaves A unresolved. Never resubmit to discover the outcome. |
+
 ### Run in Game delivery
 
-**Select the session explicitly.** The [local authoring command](../../../apps/mapgen-studio/README.md#local-draft-session)
-pairs the built Studio preview with the built [daemon](../../../apps/civ7-daemon/server.ts)
-on loopback. Studio uses the same origin for the editor and authenticated
-Local API. The host supplies the token, installation paths and Controller
-provider. The browser selects none of them. Both hosts use the same
-`CIV7_LOCAL_API_TOKEN`. With `--studio`, set `CIV7_MODS_DIR` to an accessible
-absolute directory. Otherwise startup stops before listening. Ordinary
-startup needs no Mods directory.
+**One local launch.** The [Studio launcher](migration-resumption.md#local-studio-session)
+pairs the built editor and [daemon](../../../apps/civ7-daemon/server.ts)
+on loopback. The host manages credentials, process lifetime, installation
+paths and Controller access. React uses the same-origin Local API. Opening
+Studio never starts Civ or replaces a game. **Run** previews locally.
+**Play** requests a draft launch from Operations. Neither button
+changes the destination of Save. Autoplay has its own admission checks.
+[Explore](native-execution.md#explore-remove-the-workaround-from-the-plan)
+remains unavailable without a verified native operation.
 
-Offer **Start** only when both conditions hold.
+Keep three questions separate. **Can this host submit?** Check its
+capability. **What is happening in Civ?** Observe on demand. **What
+happened to Play?** Check the submitted attempt. A watcher, a completed
+preview or a successful Save cannot answer the other questions.
+
+Offer a fresh **Play** request only when both conditions hold.
 
 1. The local preview explicitly serves the editor in authoring mode.
 2. The authenticated `hello` matches the identity in `operations.current` and
@@ -1006,16 +1033,23 @@ Offer **Start** only when both conditions hold.
 That signal says which adapter the host selected. Operations still checks
 the caller and target on every request. On disconnect or replacement,
 clear the old signal and retain the draft and exact request for **Check**.
-An older or ordinary daemon omits the signal. An ordinary daemon can
+An older or read-only session may lack that signal. A replacement can
 still recover a matching record from the original installation.
 
-**Register once.** Preview and Save need no draft companion. For Start,
-[install and enable the optional Studio map](../../system/mods/swooper-maps/architecture.md#install-the-optional-studio-map)
-with its matching catalog and enable Controller. Initial discovery may
-require reopening Civ. Recheck eligibility each time, replacing the draft
-at the registered script path. The [private trial](native-execution.md#two-drafts-in-one-civ-process)
-used that path twice. [River Trial](workspace-qualification.md#same-map-different-starts)
-used a named catalog map.
+| What the author encounters | Next action |
+| --- | --- |
+| Standalone web | Keep Run, inspect and file exchange available. Explain how to open local Studio. Connecting a watcher cannot add a host. |
+| Local host, Civ closed | Edit or preview immediately. Direct the author to open Civ at the main menu. |
+| Missing installation or disabled module | Identify the unavailable prerequisite and how to restore it. Keep the draft and its choices. |
+| Eligible main menu | Play snapshots the [configured draft](habitat-migration-design.md#configured-draft-setup). Operations checks current authority and dispatches at most once. |
+| Game in progress | Protect progress. Ask the author to return to the menu deliberately before playing a revision. Begin and Restart remain separate actions. |
+| Reply lost | Keep later edits. Check the original operation without sending it again. Show a fresh game observation separately. |
+
+**Register once.** [Install the Controller](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
+and enable that single add-on before starting Civ. It supplies the shell and
+game scripts and registers the draft map. Play replaces the map script only.
+No named catalog, per-recipe installation or separate Studio mod is required.
+Preview needs no game. Save publishes a named map independently.
 
 **Test the built pair.** Run the [desktop check](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
 through those same entry points. Substitute only the environment, using
@@ -1026,7 +1060,7 @@ separately from proof of a live load.
 
 ```mermaid
 flowchart TD
-    A["Author chooses draft and setup"] --> Admit{"Operations admits this attempt?"}
+    A["Play the current draft and setup"] --> Admit{"Operations admits this attempt?"}
     Admit -->|Busy or unavailable| Stop["Refuse this delivery before writing"]
     Admit -->|New attempt| Shell{"Usable shell and registered map?"}
     Shell -->|No| Report["Stop and report any effects so far"]
@@ -1034,7 +1068,7 @@ flowchart TD
     Install -->|No| Report
     Install -->|Yes| Check{"Intended shell, eligible map and applied setup verified?"}
     Check -->|No| Report
-    Check -->|Yes| Send["Attempt Start once"]
+    Check -->|Yes| Send["Attempt Host once"]
     Send --> Status["Show dispatch evidence or uncertainty"]
     A -->|Reply lost| Recover["Check the same attempt without resending"]
     Stop -->|Another copy may have arrived| Recover
@@ -1068,7 +1102,7 @@ record a cancellation before A arrives, but that action cannot cancel a
 game it already admitted. A lost withdrawal reply needs a status check.
 
 **Next game.** Inspect the turn and revise the draft. Return to Civ's main
-menu. Once A has settled, choose Start in Studio for B with a fresh
+menu. Once A has settled, choose Play in Studio for B with a fresh
 request. Check the current shell, editable setup and both seeds again.
 The world that loaded for A may remain unknown. Only
 [evidence linking an accepted Start to generation
@@ -1090,23 +1124,24 @@ flowchart LR
     Definitions["Catalog selection"] --> Release["Map release app"]
     Data --> Release
     Release --> Stable["Stable catalog"]
-    Release -->|Optional Swooper install only| Starter["Earthlike with the game's seed"]
+    Data --> Bundle["Build Controller"]
+    UI["Shell and game UI scripts"] --> Bundle
+    Bundle --> Registration["One installed Controller with draft registration"]
     Save["Daemon: current map sources"] --> Stable
     Data --> Save
     Definitions --> Save
     Input["Operations: admitted request"] --> Daemon["Daemon: verify manifest"]
     Data --> Daemon
-    Daemon --> Planned["Four planned files"]
-    Planned --> Check["Compare staged and installed bytes"]
-    Check -->|Replace the draft| Temporary["Studio map registration"]
-    Starter -->|Only when absent| Temporary
-    Temporary -.->|requires| Dependency["Installed swooper-maps module"]
+    Daemon --> Planned["One planned script"]
+    Planned --> Check["Verify registration and script digest"]
+    Registration --> Check
+    Check -->|Play| Temporary["Replace maps/studio-run.js only"]
     classDef build fill:#244e83,color:#fff,stroke:#82bafa
     classDef host fill:#754512,color:#fff,stroke:#efbb71
     classDef artifact fill:#19583f,color:#fff,stroke:#83bfa8
     class Recipe,Native,Compiler,Data build
-    class Daemon,Release,Save,Check host
-    class Stable,Temporary,Starter artifact
+    class Daemon,Release,Save,Check,Bundle host
+    class Stable,Temporary,Registration artifact
 ```
 
 A request ID identifies a directory, not its contents. Two valid requests
@@ -1131,7 +1166,7 @@ sequenceDiagram
     H->>F: Reread and verify this file against the admitted identity
     H->>G: Verified manifest value, no paths
     G->>G: Check recipe and digest, render and label the script
-    G-->>H: Four final payloads
+    G-->>H: Draft script and digest
     H->>H: Freeze inventory, write, compare staged bytes to plan
 ```
 
@@ -1143,32 +1178,29 @@ result to the retained plan, not just to a second copy of the output.
 
 ```mermaid
 flowchart TD
-    A["Civ 7 Operations: admitted request"] -->|Verified input| B["Selected draft file plan"]
-    A -->|Expected digest| C["Match the request and every planned file"]
-    B -->|Stage and reread| C
-    C -->|Match| D["Recheck staged tree before replacement"]
-    C -->|Missing or different| R["Leave installed mod alone"]
-    D -->|Changed| R
-    D -->|Match| P["Installer: copy outside Mods and compare files"]
-    P -->|Partial or changed| R
-    P -->|Complete| E["Replace request mod"]
-    E -->|Promotion fails| Bk["Restore or retain previous install"]
-    E -->|Installed| F["Compare installed tree with generated tree"]
-    F -->|Different| X["Stop before launch"]
-    F -->|Match| G["Ready for separate game checks"]
+    A["Operations: admitted request"] -->|Verified input| B["Render the selected draft script"]
+    A -->|Under the installation claim| C["Check Controller registration and required files"]
+    B --> D["Stage the script and compare its digest"]
+    C --> D
+    D --> P{"Script matches and registration unchanged?"}
+    P -->|No| R["Leave installed script alone"]
+    P -->|Yes| E["Rename over the registered script"]
+    E --> F{"Installed digest and remaining files match?"}
+    F -->|No| X["Stop before launch"]
+    F -->|Yes| G["Recheck the shell and setup before Host"]
     classDef owner fill:#244e83,color:#fff,stroke:#82bafa
     classDef gate fill:#754512,color:#fff,stroke:#efbb71
     classDef stop fill:#812f39,color:#fff,stroke:#fa939b
     classDef ready fill:#19583f,color:#fff,stroke:#76cfac
     class A,B,E owner
     class C,D,P,F gate
-    class R,X,Bk stop
+    class R,X stop
     class G ready
 ```
 
 The script's first line records the manifest the trusted generator used.
 Inspect that line and the request markers in the same bytes used to hash
-the tree. A matching string elsewhere in the bundle is not a receipt.
+the script. A matching string elsewhere in the bundle is not a receipt.
 These checks detect input drift. They neither authenticate arbitrary
 code nor establish which script the game loaded. The shell registers
 the map row. The game imports the script. Check [the effective selection
@@ -1189,7 +1221,7 @@ The saved catalog normally uses the latter. Verify the effective native
 setup independently. The temporary script cannot confirm the setting
 by echoing its own input.
 
-The CLI, release app and temporary Studio run pass an explicit destination
+The CLI, release app and daemon pass an explicit destination
 to `@civ7/plugin-mods`. Only a host that needs the default supplies platform
 and profile values for that calculation. The native helper stages the files
 and checks the source and destination again during replacement. The pure
@@ -1199,7 +1231,7 @@ that the game activated the mod.
 
 ```mermaid
 flowchart LR
-    A["Run in Game: generated snapshot"] --> P["Installation plan"]
+    A["Controller: complete add-on"] --> P["Installation plan"]
     B["Stable: plan matching release or Save"] --> P
     G["Generic CLI: source inventory"] --> P
     P --> C["Host copies beside Mods"] --> D["Read final staging tree"]
@@ -1207,7 +1239,8 @@ flowchart LR
     D --> V
     V -->|No| K["Keep previous install"]
     V -->|Yes| H["Recheck both paths and promote"]
-    H -->|Run in Game| R["Verify installed bytes"]
+    H --> R["Installed mod"]
+    R -.->|Controller only| T["Play updates the registered script in place"]
     classDef plan fill:#dbeafe,stroke:#2563eb,color:#172554
     classDef keep fill:#dcfce7,stroke:#15803d,color:#14532d
     class P,V plan
@@ -1217,7 +1250,8 @@ flowchart LR
 Run one writer per destination. Checking that the target directory has
 not changed catches a competing replacement during copy; it is not a lock.
 Promotion and recovery use separate renames, not a crash-atomic exchange.
-Run in Game checks the installed bytes independently before launch.
+Play does not promote a whole directory. It verifies the one installed script
+and the unchanged registration before launch.
 
 ### Other contributions
 
@@ -1270,8 +1304,9 @@ flowchart TD
     Renderer --> Save["Daemon Save adapter"]
     Save --> Stable
     Build --> Stable["Installed map mod"]
-    Run --> Temp["Temporary run mod"]
-    Temp -.->|"Requires"| Swooper["Installed swooper-maps module"]
+    Renderer --> Bundle
+    Mod -->|Registers| Temp["Draft script"]
+    Run -->|Replaces only| Temp
     Stable --> World["Civ VII map generation"]
     Temp --> World
     Dacia["Private Dacia selection"] --> CivBuild["Dacia build entrypoint"]
@@ -1300,10 +1335,9 @@ At `13ef1dcfb` the daemon binds the catalog and the installation once.
 Its `src/runtime/adapters/map-realization.ts` replaces the
 [Studio launcher](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/studio/engines.ts).
 Save renders the selected project directly, checks all source revisions
-and promotes the verified files. The temporary producer passes a verified
-manifest to the built package. Its four-file plan depends on the installed
-`swooper-maps` module and must never replace it. Production Run refuses
-before writing. See [Run in Game delivery](#run-in-game-delivery).
+and promotes the verified files. For Play the daemon passes a verified
+manifest to the same renderer. Only the script in the Controller add-on
+changes. See [Run in Game delivery](#run-in-game-delivery).
 Test the daemon producer with the release app absent.
 Keep the concrete engine binding behind the game loader as
 [ADR-019](../../system/ADR.md#adr-019-concrete-civ7-map-adaptation-belongs-to-the-mod-realization)

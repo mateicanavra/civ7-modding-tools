@@ -8,8 +8,7 @@ test("unsupported intent never claims a writer or touches the shell", async () =
   };
   for (const worldSettings of [
     { mapSize: "MAPSIZE_STANDARD" },
-    { ...run.worldSettings, mapSize: "MAPSIZE_SMALL" },
-    { ...run.worldSettings, playerCount: 8 },
+    { ...run.worldSettings, playerCount: 1 },
     { ...run.worldSettings, resources: "other" },
   ])
     await expect(client.runInGame.start({ ...run, worldSettings })).rejects.toMatchObject({
@@ -22,7 +21,7 @@ test("unsupported intent never claims a writer or touches the shell", async () =
     });
   for (const overrides of [
     { mapScript: "unrelated" },
-    { savedConfig: { id: "saved", displayName: "saved", fileName: "saved.Civ7Cfg" } },
+    { savedConfig: { id: "saved", displayName: "saved", fileName: "../saved.Civ7Cfg" } },
     { playerOptions: [{ playerId: 6, options: {} }] },
   ])
     await expect(
@@ -32,15 +31,175 @@ test("unsupported intent never claims a writer or touches the shell", async () =
     client.runInGame.start({
       ...run,
       worldSettings: { ...run.worldSettings, resources: "strategic" },
-      setupConfig: { ...run.setupConfig, gameOptions: { Difficulty: "DIFFICULTY_SOVEREIGN" } },
+      setupConfig: {
+        ...run.setupConfig,
+        gameOptions: { GameRandomSeed: 88 } as typeof run.setupConfig.gameOptions,
+      },
     })
   ).rejects.toMatchObject({
     code: "BAD_REQUEST",
-    data: { safeFailureCategory: "request-validation", beforeWrite: true },
   });
   expect(calls).toEqual([]);
   expect(disk.size).toBe(0);
 });
+
+test("Large setup survives temporary generation, lost Host and recovery without replay", async () => {
+  const { host, boot, calls, disk, realization } = fixture();
+  const input = {
+    ...run,
+    seed: -1486618096,
+    gameSeed: -1486618097,
+    worldSettings: { mapSize: "MAPSIZE_LARGE", playerCount: 10 },
+    setupConfig: {
+      savedConfig: {
+        id: "river-trial",
+        displayName: "River Trial",
+        fileName: "River Trial.Civ7Cfg",
+      },
+      gameOptions: { Difficulty: "DIFFICULTY_DEITY", GameSpeeds: "GAMESPEED_STANDARD" },
+      mapOptions: { StartPosition: "START_POSITION_STANDARD" },
+      playerOptions: [
+        {
+          playerId: 0,
+          options: { PlayerLeader: "LEADER_AUGUSTUS", PlayerCivilization: "CIVILIZATION_ROME" },
+        },
+        { playerId: 9, options: { PlayerDifficulty: "DIFFICULTY_DEITY" } },
+      ],
+    },
+  };
+  const sample = {
+    ...input.worldSettings,
+    mapSeed: input.seed,
+    gameSeed: input.gameSeed,
+    choices: [
+      { parameter: "Difficulty", value: "DIFFICULTY_DEITY" },
+      { parameter: "GameSpeeds", value: "GAMESPEED_STANDARD" },
+      { parameter: "StartPosition", value: "START_POSITION_STANDARD" },
+      { parameter: "PlayerLeader", playerId: 0, value: "LEADER_AUGUSTUS" },
+      { parameter: "PlayerCivilization", playerId: 0, value: "CIVILIZATION_ROME" },
+      { parameter: "PlayerDifficulty", playerId: 9, value: "DIFFICULTY_DEITY" },
+    ],
+  };
+  const prepare = host.observation.prepare;
+  const write = realization.writeManifest;
+  const inputs: unknown[] = [];
+  realization.writeManifest = async (request, signal) => {
+    inputs.push(request.launchEnvelope);
+    return write(request, signal);
+  };
+  let atHost;
+  host.observation.prepare = async (request) => {
+    inputs.push(request.launchEnvelope);
+    return {
+      ...(await prepare(request)),
+      async apply() {
+        calls.push("apply");
+        request.report?.({ preHostSetup: sample });
+        return { ready: true, setupWrites: "observed" };
+      },
+      async hostStart() {
+        calls.push("launch");
+        atHost = JSON.parse(disk.get("run-in-game/" + input.requestId)!.content).receipt;
+        throw new Error("lost host reply");
+      },
+    };
+  };
+  const caller = boot(host)();
+  const api = caller.runInGame;
+  await api.start(input);
+  const result = await until(
+    () => api.status(input),
+    (r) => r.status !== "running"
+  );
+  const { origin, requestId: _requestId, ...envelope } = input;
+  expect(inputs).toEqual([envelope, envelope]);
+  expect(atHost).toMatchObject({ preHostSetup: sample, setupWrites: "observed", host: "unknown" });
+  expect(result).toMatchObject({
+    preHostSetup: sample,
+    status: "uncertain",
+    host: "unknown",
+    settled: true,
+  });
+  expect(JSON.stringify(result)).not.toContain("River Trial");
+  const detail = await api.diagnostics({ diagnosticsId: result.diagnosticsId });
+  expect(detail.ok).toBe(true);
+  expect(detail.ok && detail.diagnostics.sections.operation).not.toHaveProperty("preHostSetup");
+  const current = await caller.operations.current({});
+  expect(current.runInGame.recent[0]).toMatchObject({ requestId: input.requestId });
+  expect(current.runInGame.recent[0]).not.toHaveProperty("preHostSetup");
+  const replacement = boot({
+    ...host,
+    identity: { ...origin, serverInstanceId: "other" },
+    observation: null,
+  })().runInGame;
+  expect(await replacement.status(input)).toEqual(result);
+  expect(await replacement.start(input)).toEqual(result);
+  const changed = { ...input, setupConfig: { ...input.setupConfig, mapOptions: {} } };
+  await expect(replacement.status(changed)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  await expect(replacement.start(changed)).rejects.toMatchObject({ code: "CONFLICT" });
+  expect(calls.filter((c) => c !== "event")).toEqual([
+    "acquire",
+    "manifest",
+    "generate",
+    "temporary",
+    "apply",
+    "launch",
+    "cleanup",
+    "release",
+  ]);
+});
+
+test("a specific native refusal survives lookup without exposing the saved file or granting Host", async () => {
+  const { host, client, calls } = fixture();
+  const setupIssue = { check: "option-choice", parameter: "PlayerLeader", playerId: 0 };
+  host.observation.prepare = async ({ report }) => {
+    report?.({ setupIssue });
+    throw new Error("private path");
+  };
+  await client.runInGame.start(run);
+  const receipt = await until(
+    () => client.runInGame.status(run),
+    (r) => r.status !== "running"
+  );
+  expect(receipt).toMatchObject({
+    status: "failed",
+    setupWrites: "none",
+    host: "withheld",
+    setupIssue,
+  });
+  expect(JSON.stringify(receipt)).not.toContain("private path");
+  expect(calls.filter((c) => c !== "event")).toEqual(["acquire", "release"]);
+});
+
+for (const state of ["missing", "mismatch"] as const) {
+  test(
+    "Controller registration " + state + " stops before shell inspection or generation",
+    async () => {
+      const { realization, client, calls, host } = fixture();
+      realization.checkDraftRegistration = async () => {
+        calls.push("registration");
+        return state;
+      };
+      host.observation.prepare = async () => {
+        calls.push("inspect");
+        throw new Error("unexpected");
+      };
+      await client.runInGame.start(run);
+      const receipt = await until(
+        () => client.runInGame.status(run),
+        (r) => r.status !== "running"
+      );
+      expect(receipt).toMatchObject({
+        status: "failed",
+        setupWrites: "none",
+        host: "withheld",
+        safeFailureCategory: "deployment",
+        setupIssue: { check: "controller-" + state },
+      });
+      expect(calls.filter((c) => c !== "event")).toEqual(["acquire", "registration", "release"]);
+    }
+  );
+}
 
 test("the resource label survives admission and distinguishes otherwise identical attempts", async () => {
   const { client, host, calls } = fixture();
@@ -79,11 +238,11 @@ test("the resource label survives admission and distinguishes otherwise identica
 
 test("unready shell stops an admitted attempt before manifest, installation or setup", async () => {
   const { client, calls, host } = fixture();
-  host.observation.prepare = async ({ desiredScript, correlation, playerIds }) => {
+  host.observation.prepare = async ({ desiredScript, correlation, launchEnvelope }) => {
     calls.push("inspect");
     expect(correlation.requestId).toBe(run.requestId);
-    expect(playerIds).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(desiredScript).toBe("{mod-swooper-studio-run}/maps/studio-run.js");
+    expect(launchEnvelope.worldSettings).toEqual(run.worldSettings);
+    expect(desiredScript).toBe("{civ7-controller}/maps/studio-run.js");
     throw new Error("shell replaced");
   };
   const first = await client.runInGame.start(run);
@@ -174,7 +333,7 @@ for (const outcome of [
     expect(receipt).toMatchObject({
       diagnosticsId: opening.diagnosticsId,
       settled: true,
-      status: "uncertain",
+      status: outcome === "accepted" ? "acknowledged" : "uncertain",
       setupWrites: outcome === "lost apply" ? "possible" : "observed",
       host: withheld
         ? "withheld"

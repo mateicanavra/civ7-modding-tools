@@ -16,8 +16,10 @@ import {
   NamedSetupEvidence,
   SetupChange,
   SetupEvidence,
+  SetupIssue,
   SetupReceipt,
   StudioSetup,
+  setupChoices,
   setupStep,
 } from "./values.js";
 
@@ -98,7 +100,7 @@ const Reply = Type.Union([
       operation: inspect,
       result: Type.Union([
         Type.Object({ kind: observed, evidence: SetupEvidence }, closed),
-        unavailable,
+        Type.Object({ ...unavailable.properties, ...Type.Partial(SetupIssue).properties }, closed),
         replaced,
       ]),
     },
@@ -168,6 +170,24 @@ export type ShellReply = Static<typeof Reply>;
 
 export function parseShellRequest(raw: unknown): ShellRequest {
   if (!Check(Request, raw)) throw new Error("Invalid shell request");
+  if (
+    raw.operation === "shell.setupInspect" ||
+    raw.operation === "shell.setupApply" ||
+    raw.operation === "shell.hostStart"
+  ) {
+    const { setup } = raw.input;
+    const players = setup.playerOptions.map((p) => p.playerId);
+    const keys = [...Object.keys(setup.gameOptions), ...Object.keys(setup.mapOptions)];
+    if (
+      new Set(players).size !== players.length ||
+      new Set(keys).size !== keys.length ||
+      keys.some((k) =>
+        ["Map", "MapSize", "MapRandomSeed", "GameRandomSeed", "SkipStartButton"].includes(k)
+      ) ||
+      setupChoices(setup).length > 512
+    )
+      throw new Error("Invalid draft setup");
+  }
   if (
     (raw.operation === "shell.namedInspect" ||
       raw.operation === "shell.namedHost" ||

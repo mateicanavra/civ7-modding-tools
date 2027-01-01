@@ -76,7 +76,7 @@ describe("Civ7 Studio setup config", () => {
     });
   });
 
-  it("loads visible setup defaults from a saved Civ configuration file", () => {
+  it("retains the file reference without submitting inferred choices as authored overrides", () => {
     const savedConfig = {
       id: "tot-config",
       displayName: "ToT Config",
@@ -111,20 +111,9 @@ describe("Civ7 Studio setup config", () => {
         displayName: "ToT Config",
         fileName: "ToT Config.Civ7Cfg",
       },
-      gameOptions: {
-        Difficulty: "DIFFICULTY_CUSTOM",
-        GameSpeeds: "GAMESPEED_STANDARD",
-      },
-      mapOptions: { StartPosition: "START_POSITION_STANDARD" },
-      playerOptions: [
-        {
-          playerId: 0,
-          options: {
-            PlayerLeader: "LEADER_ALEXANDER",
-            PlayerCivilization: "CIVILIZATION_GREECE",
-          },
-        },
-      ],
+      gameOptions: {},
+      mapOptions: {},
+      playerOptions: [{ playerId: 0, options: {} }],
     });
   });
 
@@ -183,11 +172,8 @@ describe("Civ7 Studio setup config", () => {
       ],
     });
 
-    // No stale keys survive: the launch payload is the file, nothing else.
-    expect(applied.gameOptions).toEqual({ Difficulty: "DIFFICULTY_CUSTOM" });
-    expect(applied.playerOptions).toEqual([
-      { playerId: 0, options: { PlayerLeader: "LEADER_ALEXANDER" } },
-    ]);
+    expect(applied.gameOptions).toEqual({});
+    expect(applied.playerOptions).toEqual([{ playerId: 0, options: {} }]);
   });
 
   it("deselecting keeps the current options as free-form custom state", () => {

@@ -168,7 +168,8 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
         const page = await browser.context.newPage();
         try {
           await page.setViewportSize(1440, 1000);
-          await page.goto("http://127.0.0.1:" + address.port);
+          const editor = "http://127.0.0.1:" + address.port;
+          await page.goto(editor);
           await bounded(recovered, "Studio did not receive its initial operation snapshot.");
           const { serverInstanceId, serverStartedAt } = JSON.parse(snapshots[0]!).json;
           assert(serverInstanceId && serverStartedAt);
@@ -183,12 +184,7 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
             await page.waitForSelector('[aria-label="Expanded game status"]', { timeout: 5000 })
           );
           assert.match(await panel.innerText(), /Run in Game\s*Unavailable/i);
-          assert.equal(
-            await page
-              .getByRole("button", { name: "Start a new game with this draft", exact: true })
-              .count(),
-            0
-          );
+          assert.equal(await page.getByRole("button", { name: "Play", exact: true }).count(), 0);
           await page.keyPress("Escape");
           await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
           assert(await page.waitForSelector('[role="menuitem"]', { timeout: 5000 }));
@@ -225,6 +221,35 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           assert(!("startingCopy" in submission));
           assert.equal(submission.canonicalConfig.id, "river-trial");
           assert.equal(submission.canonicalConfig.name, name);
+          // Reopen without an opener. History is shared, the submitting tab's
+          // recovery key and authority to adopt the saved baseline are not.
+          const another = await browser.context.newPage();
+          try {
+            await another.setViewportSize(1440, 1000);
+            await another.goto(editor);
+            assert.equal(await visibleReceipt(another, "Deploying"), requestId);
+            assert.equal(await another.evaluate(() => window.opener === null), true);
+            assert.equal(
+              await another.evaluate(() => sessionStorage.getItem("mapgen-studio.save-deploy.v1")),
+              null
+            );
+            assert.equal(await another.locator('[aria-label="Previous Save"]').count(), 0);
+            const shared = JSON.parse(snapshots.at(-1)!).json;
+            assert.equal(shared.serverInstanceId, issuer.serverInstanceId);
+            assert.equal(shared.serverStartedAt, issuer.serverStartedAt);
+            assert.equal(shared.saveDeploy.active.requestId, requestId);
+            assert.equal(shared.saveDeploy.active.phase, "deploying");
+            assert(!snapshots.some((snapshot) => snapshot.includes(token)));
+          } finally {
+            await another.close();
+          }
+          assert.deepEqual(
+            await page.evaluate(() =>
+              JSON.parse(sessionStorage.getItem("mapgen-studio.save-deploy.v1") ?? "null")
+            ),
+            submission
+          );
+          assert.equal(writes, 1);
           // The original daemon closes its stream before the producer finishes.
           // The mounted editor must verify its draft against the replacement daemon.
           assert.equal(await checkpoint("deploying", requestId), requestId);
@@ -283,7 +308,7 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           assert.equal(writes, 1, "Studio repeated the Save");
           assert.equal(live, 0, "Save opened a live game subscription");
 
-          const connect = page.getByRole("button", { name: "Connect to live game", exact: true });
+          const connect = page.getByRole("button", { name: "Watch Civ VII", exact: true });
           await connect.click();
           await reviewStart(page, "No previous start was found for this game.");
           assert.deepEqual(autoplay, ["/rpc/autoplay/startReceipt"]);
@@ -294,9 +319,7 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
 
           // Discard the Start response. A fresh subscription must observe active autoplay
           // while controllerPeer has no turn action panel.
-          await page
-            .getByRole("button", { name: "Disconnect from live game", exact: true })
-            .click();
+          await page.getByRole("button", { name: "Stop watching Civ VII", exact: true }).click();
           assert(
             await page.waitForSelector('button[aria-label*="Live: Live idle"]', { timeout: 15000 })
           );

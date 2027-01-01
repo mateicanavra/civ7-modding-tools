@@ -7,6 +7,11 @@ import { type ModFile, planModInstallation } from "@civ7/mod-install";
 import { copyDirectoryRecursive, ensureDirectory } from "@civ7/plugin-files";
 import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import { findInstalledMod, observeDestination, readInstalledTree } from "./installed-tree.js";
+import {
+  bindRegisteredScript,
+  type Registration,
+  type ScriptBinding,
+} from "./registered-script.js";
 import { type StagedModSelection, stagedModInput } from "./staged-mod.js";
 
 export { plannedInventory, readVerifiedMod, stageMod } from "./staged-mod.js";
@@ -167,11 +172,10 @@ type GeneratedInput = Readonly<{
 }>;
 
 type DirectoryInput = Omit<DeployOptions, "modsDir"> & Pick<GeneratedInput, "assertFresh">;
-type Registration = Pick<GeneratedInput, "modId" | "files"> & { readonly scriptPath: string };
 
 export interface Installation {
-  /** Check the installed companion under this claim. Only the script contents may differ. */
-  matchesRegistration(input: Registration): boolean;
+  /** Validate the host inventory once and bind its mutable script to this lease. */
+  bindScript(input: Registration): ScriptBinding;
   /** Confirm the original claim and Mods destination after an asynchronous readback. */
   assertOwned(): void;
   deploy(options: DirectoryInput): DeployResult;
@@ -352,30 +356,16 @@ function claimInstallation(modsDir: string, mods: string, existing?: ExistingDir
         throw new Error("Expected a claim for the selected installation.");
       verifyDestination();
     },
-    matchesRegistration({ modId, files, scriptPath }: Registration) {
-      try {
-        const { plan, snapshot } = generatedInput({ modId, files });
-        const script = snapshot.find(({ path }) => path === scriptPath);
-        if (!script?.bytes.length || !scriptPath.endsWith(".js") || snapshot.length < 2)
-          return false;
-        const selected = { path: mods, dev: identity.dev, ino: identity.ino };
-        const observe = () => readInstalledTree(selected, verifyDestination, plan.modId);
-        const before = observe();
-        const previous = before.files.find(({ path }) => path === scriptPath);
-        if (
-          !previous ||
-          before.emptyDirectory ||
-          previous.sha256 === createHash("sha256").digest("hex")
-        )
-          return false;
-        const sha256 = createHash("sha256").update(script.bytes).digest("hex");
-        const projected = before.files.map((file) =>
-          file.path === scriptPath ? { path: scriptPath, sha256 } : file
-        );
-        return plan.matches(projected) && isDeepStrictEqual(before, observe());
-      } catch {
-        return false;
-      }
+    bindScript(input: Registration) {
+      return bindRegisteredScript(
+        { path: mods, dev: identity.dev, ino: identity.ino },
+        () => {
+          if (deploying) throw new Error("This installation is busy.");
+          verifyDestination();
+        },
+        token,
+        input
+      );
     },
     deploy(prepare: () => ReturnType<typeof prepareDeployment>) {
       if (deploying) throw new Error("This installation is busy.");
@@ -409,7 +399,7 @@ export function tryAcquireInstallation(
   if (!claim) return undefined;
   const installation: Installation = {
     assertOwned: claim.assertOwned,
-    matchesRegistration: claim.matchesRegistration,
+    bindScript: claim.bindScript,
     deploy: (options) =>
       claim.deploy(() => prepareDeployment(directoryInput(options), modsDir, mods)),
     deployFiles: (options) =>

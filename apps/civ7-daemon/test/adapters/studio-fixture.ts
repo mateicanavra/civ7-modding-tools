@@ -4,7 +4,7 @@ type Attempt = ReturnType<ReturnType<typeof createStudioStart>["forAttempt"]>;
 type Request = Parameters<Attempt["prepare"]>[0];
 
 export const requestId = "draft-A";
-export const desiredScript = "{mod-swooper-studio-run}/maps/studio-run.js";
+export const desiredScript = "{civ7-controller}/maps/studio-run.js";
 export const request: Request = {
   correlation: {
     requestId,
@@ -14,7 +14,6 @@ export const request: Request = {
     canonicalConfigDigest: "config",
   },
   desiredScript,
-  playerIds: [0, 1, 2, 3, 4, 5],
   launchEnvelope: {
     seed: -456,
     gameSeed: 789,
@@ -33,7 +32,7 @@ export const request: Request = {
 };
 export const installed = {
   correlation: request.correlation,
-  deployedModId: "mod-swooper-studio-run",
+  deployedModId: "civ7-controller",
   deployedModDigest: "tree",
   materialization: { mapScript: desiredScript },
 };

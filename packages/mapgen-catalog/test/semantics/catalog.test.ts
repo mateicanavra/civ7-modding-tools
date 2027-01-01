@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createMapCatalog, mapCatalog } from "@civ7/mapgen-catalog";
 import { canonicalMapConfigDigest } from "@civ7/mapgen-catalog/digest";
-import { mapCatalog as editor } from "@civ7/mapgen-catalog/editor";
+import { mapCatalog as editor, supportsStudioDraftSetup } from "@civ7/mapgen-catalog/editor";
 
 describe("shipped map catalog", () => {
   test("the editor receives the same choices but no executable bindings", () => {
@@ -10,6 +10,15 @@ describe("shipped map catalog", () => {
       expect(editor.get(metadata.id)).toEqual(metadata);
       expect(typeof load).toBe("function");
     }
+  });
+
+  test("both shipped recipes advertise their draft sizes before loading the map", () => {
+    for (const { draft } of editor.entries) {
+      expect(supportsStudioDraftSetup(draft, "MAPSIZE_STANDARD", 6)).toBe(true);
+      expect(supportsStudioDraftSetup(draft, "MAPSIZE_LARGE", 10)).toBe(true);
+      expect(supportsStudioDraftSetup(draft, "MAPSIZE_TINY", 10)).toBe(false);
+    }
+    expect(supportsStudioDraftSetup(undefined, "MAPSIZE_LARGE", 10)).toBe(false);
   });
 
   test("each named map selects the same recipe, settings and graph as the editor", async () => {

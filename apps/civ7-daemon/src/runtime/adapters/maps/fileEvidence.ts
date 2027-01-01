@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import type { Stats } from "node:fs";
+import { constants, type Stats } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
-import { relative, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { STUDIO_RUN_MAP_SCRIPT_PATH, studioRunMapScriptHeader } from "@civ7/studio-run-workspace";
 import type {
   RunInGameFileContentEvidence,
@@ -13,7 +13,7 @@ type RunInGameRequiredContentMarker = Readonly<{
   marker: string;
 }>;
 
-/** Hash a mod tree and gather evidence for its map script from the same bytes. */
+/** Check the complete generated output, but read only the registered script from the installed host. */
 export async function snapshotRunMod(
   root: string,
   input: {
@@ -22,64 +22,48 @@ export async function snapshotRunMod(
     canonicalConfigDigest: string;
     launchEnvelopeDigest: string;
   },
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  source: "generated" | "installed" = "generated"
 ) {
   signal?.throwIfAborted();
   const header = Buffer.from(studioRunMapScriptHeader(input.generationManifestDigest));
-  const files: Array<{ path: string; sha256: string; sizeBytes: number }> = [];
-  const digest = createHash("sha256");
-  let script:
-    | {
-        identity: RunInGameFileIdentity;
-        content: RunInGameFileContentEvidence;
-        matchesManifest: boolean;
-      }
-    | undefined;
-  const paths = await listFiles(root);
-  for (const path of paths) {
-    signal?.throwIfAborted();
-    const name = relative(root, path).replaceAll("\\", "/");
-    const { bytes, metadata } = await readStableFile(path);
-    const sha256 = createHash("sha256").update(bytes).digest("hex");
-    files.push({ path: name, sha256, sizeBytes: bytes.byteLength });
-    digest.update(name).update("\0").update(bytes).update("\0");
-    if (name === STUDIO_RUN_MAP_SCRIPT_PATH) {
-      const text = bytes.toString("utf8");
-      script = {
-        matchesManifest: bytes.subarray(0, header.length).equals(header),
-        identity: {
-          path,
-          sha256,
-          sizeBytes: bytes.byteLength,
-          mtimeMs: metadata.mtimeMs,
-          mtimeIso: metadata.mtime.toISOString(),
-        },
-        content: {
-          path,
-          markers: runInGameRequiredMaterializationMarkers(input).map(({ id, marker }) => ({
-            id,
-            marker,
-            present: text.includes(marker),
-          })),
-        },
-      };
+  const path = resolve(root, STUDIO_RUN_MAP_SCRIPT_PATH);
+  const maps = dirname(path);
+  for (const [dir, child] of [
+    [root, maps],
+    [maps, path],
+  ] as const) {
+    if (!(await lstat(dir)).isDirectory()) throw new Error("Unexpected script directory.");
+    if (source === "generated") {
+      const entries = await readdir(dir);
+      if (entries.length !== 1 || entries[0] !== basename(child))
+        throw new Error("Run files changed from the admitted plan.");
     }
   }
   signal?.throwIfAborted();
-  return { fileCount: files.length, digest: digest.digest("hex"), files, script };
-}
-
-async function listFiles(root: string): Promise<string[]> {
-  if (!(await lstat(root)).isDirectory()) throw new Error("Expected a local mod directory.");
-  const entries = await readdir(root, { withFileTypes: true });
-  const files: string[] = [];
-  for (const entry of entries) {
-    const path = resolve(root, entry.name);
-    if (entry.isDirectory()) files.push(...(await listFiles(path)));
-    else if (entry.isFile()) files.push(path);
-    else throw new Error("Unexpected entry in the generated mod.");
-  }
-  return files.sort((a, b) => relative(root, a).localeCompare(relative(root, b)));
+  const { bytes, metadata } = await readStableFile(path);
+  signal?.throwIfAborted();
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const text = bytes.toString("utf8");
+  const identity: RunInGameFileIdentity = {
+    path,
+    sha256,
+    sizeBytes: bytes.length,
+    mtimeMs: metadata.mtimeMs,
+    mtimeIso: metadata.mtime.toISOString(),
+  };
+  const content: RunInGameFileContentEvidence = {
+    path,
+    markers: runInGameRequiredMaterializationMarkers(input).map(({ id, marker }) => ({
+      id,
+      marker,
+      present: text.includes(marker),
+    })),
+  };
+  return {
+    files: [{ path: STUDIO_RUN_MAP_SCRIPT_PATH, sha256, sizeBytes: bytes.length }],
+    script: { identity, content, matchesManifest: bytes.subarray(0, header.length).equals(header) },
+  };
 }
 
 /** Identifies the three strings to look for in the script bytes. */
@@ -111,12 +95,20 @@ async function readStableFile(path: string): Promise<{
   metadata: Stats;
 }> {
   for (let attempt = 0; attempt < FILE_EVIDENCE_READ_ATTEMPTS; attempt += 1) {
-    const handle = await open(path, "r");
+    const handle = await open(
+      path,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK
+    );
     try {
       const before = await handle.stat({ bigint: false });
+      if (!before.isFile() || before.nlink !== 1) throw new Error("Invalid script file.");
       const bytes = await handle.readFile();
       const after = await handle.stat({ bigint: false });
-      if (sameFileSnapshot(before, after) && bytes.byteLength === after.size) {
+      if (
+        sameFileSnapshot(before, after) &&
+        sameFileSnapshot(after, await lstat(path)) &&
+        bytes.byteLength === after.size
+      ) {
         return { bytes, metadata: after };
       }
     } finally {

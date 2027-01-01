@@ -13,7 +13,7 @@ import {
   type RecipeProgram,
 } from "@civ7/mapgen-core/authoring";
 import type { captureCiv7MapGenerationSetup } from "./capture.js";
-import { projectHostSetup } from "./host.js";
+import { projectHostSetup, requireHostSetup } from "./host.js";
 import type { Proposal } from "./plan.js";
 import type { MapHostSetup, MapInitialSetupProjection } from "./setup.js";
 
@@ -145,8 +145,10 @@ export function map<
         latitudeBounds: facts.latitudeBounds,
       };
       let setup: Setup;
-      if (!projection) setup = physical as Setup;
-      else if ("capture" in facts) {
+      if ("options" in facts) {
+        const host = requireHostSetup(facts);
+        setup = projection ? projectHostSetup(facts, projection, host) : (host.physical as Setup);
+      } else if ("capture" in facts && projection) {
         setup = projection.project(
           facts.capture({
             ...physical,
@@ -157,8 +159,15 @@ export function map<
             requestedPlayerOptions: projection.requestedPlayerOptions,
           })
         );
-      } else if ("options" in facts) setup = projectHostSetup(facts, projection);
-      else throw new TypeError("Map requires complete host setup");
+      } else {
+        if (
+          projection ||
+          (!("capture" in facts) &&
+            ("mapSizeId" in facts || "gameSeed" in facts || "aliveMajorPlayerIds" in facts))
+        )
+          throw new TypeError("Map requires complete host setup");
+        setup = physical as Setup;
+      }
       return recipe.compile(setup, settings);
     }
     const product = Object.freeze({

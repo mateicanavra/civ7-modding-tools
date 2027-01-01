@@ -11,7 +11,7 @@ This guide covers `apps/swooper-physics-map-mod/**`.
   saved SHA-256 and overlay only that revision. Preserve the `standard` recipe.
 - Pass validated configs to `buildSwooperCatalogModFilePlan` from the built
   `@civ7/map-realization` package. That package owns script compilation and
-  mod rendering. The daemon produces request-local Run mods independently.
+  mod rendering. The daemon updates the registered Controller map script independently.
   Parity tests can read a supplied Run manifest as evidence.
 
 ## Generated output
@@ -22,9 +22,8 @@ This guide covers `apps/swooper-physics-map-mod/**`.
   under `dist/studio-deploy/` with its inventory at `dist/studio-deploy.json`.
   An unselected build is for inspection only. The standalone `deploy:studio`
   target requires a saved revision and an explicit Mods directory.
-- Only `build:studio-map` and `deploy:studio-map` stage the optional first-use
-  Studio map. Keep `dist/studio-map/` and its inventory separate. Verify the
-  selected catalog and refuse any existing Studio map destination.
+- The Controller owns the Studio map registration and starter. Neither a
+  named map deployment nor a saved revision may replace that script.
 - Interactive Save installs independently and leaves the build trees alone.
   The verifier's `--studio-deploy` flag compares one installed script with
   the standalone reference. A match cannot establish which Save ran or

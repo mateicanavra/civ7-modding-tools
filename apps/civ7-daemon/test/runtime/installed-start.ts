@@ -43,7 +43,6 @@ async function register(mods: string) {
 
 export async function qualifyInstalledStart() {
   const shell = await shellPeer({ modId, scripts: [siblingScript, mapScript] });
-  shell.setRegistered(false);
   await shell.replaceDocument("small");
   const peer = await appUiPeer(shell.command);
   const { config, connect, cleanup } = await saveWorkspace(undefined, peer);
@@ -67,6 +66,7 @@ export async function qualifyInstalledStart() {
         { gameSeed: 2147483648 },
         { mapScript },
         { modId: "MOD-SWOOPER-STUDIO-RUN" },
+        { modId: "CiV7-CoNtRoLlEr" },
         { modId: "../other" },
       ])
         await assert.rejects(client.start.prepare({ ...draft, ...change }), {

@@ -1,3 +1,4 @@
+import { CIV7_SETUP_DOMAIN_EVIDENCE } from "@civ7/map-policy/setup";
 import type { AppHeaderSetupState } from "@civ7/mapgen-studio-ui";
 import { useCallback, useMemo } from "react";
 
@@ -9,10 +10,12 @@ import {
   type Civ7StudioSetupConfig,
   clearStudioSetupSavedConfig,
   getLocalPlayerSetup,
+  labelForCiv7SetupValue,
   studioLaunchMatchesSavedConfig,
   studioSavedWorldSettingsFromConfigFile,
   studioSetupConfigFromSavedConfigFile,
   updateStudioSetupGameOption,
+  updateStudioSetupMapOption,
   updateStudioSetupPlayerOption,
 } from "../../features/civ7Setup/setupConfig";
 import {
@@ -58,6 +61,7 @@ type SetupControlOptions = {
   civilizationOptions: SetupControlSelectOptions;
   difficultyOptions: SetupControlSelectOptions;
   gameSpeedOptions: SetupControlSelectOptions;
+  startPositionOptions: SetupControlSelectOptions;
 };
 
 export type UseSetupControlsResult = {
@@ -77,7 +81,16 @@ export type UseSetupControlsResult = {
   handleDifficultyChange: (value: string) => void;
   /** AppHeader intent: set/clear the game speed. */
   handleGameSpeedChange: (value: string) => void;
+  handleStartPositionChange: (value: string) => void;
 };
+
+// Only general-purpose choices here. Historical starts require a compatible authored map.
+const startPositions =
+  CIV7_SETUP_DOMAIN_EVIDENCE.find((domain) => domain.id === "StandardMapStartPositions")
+    ?.declaredValues.filter(
+      (value) => value === "START_POSITION_STANDARD" || value === "START_POSITION_BALANCED"
+    )
+    .map((value) => ({ value, label: labelForCiv7SetupValue(value) })) ?? [];
 
 function adoptSavedSeed(
   label: "Map" | "Game",
@@ -96,15 +109,13 @@ function adoptSavedSeed(
   });
 }
 
-/**
- * `deriveAppHeaderSetupState` — the app container's projection of the authored
- * setup config into AppHeader's `AppHeaderSetupState` view-model (E4a redesign,
- * structure-rewire §5). Field-for-field the reads the pre-redesign AppHeader
- * performed inline: saved-config ref (id + displayName only), the local
- * player's leader/civilization, the game `Difficulty`, and the game speed.
- * "" = unset throughout. Pure + exported so the markup-pin test composes the
- * REAL derivation with the package AppHeader.
- */
+// The daemon's slug can name more than one file. Use its full reference in
+// the picker, including re-apply after edits, but retain the native id on the wire.
+function fileKey(ref: NonNullable<Civ7StudioSetupConfig["savedConfig"]>) {
+  return JSON.stringify([ref.id, ref.fileName, ref.displayName]);
+}
+
+/** Project the selected file and local player's choices into the header without changing the launch request. */
 export function deriveAppHeaderSetupState(
   config: Civ7StudioSetupConfig,
   localPlayerId = 0
@@ -112,7 +123,7 @@ export function deriveAppHeaderSetupState(
   const localPlayerSetup = getLocalPlayerSetup(config, localPlayerId);
   return {
     savedConfig: config.savedConfig
-      ? { id: config.savedConfig.id, displayName: config.savedConfig.displayName }
+      ? { id: fileKey(config.savedConfig), displayName: config.savedConfig.displayName }
       : null,
     leaderId: String(localPlayerSetup.options.PlayerLeader ?? ""),
     civilizationId: String(localPlayerSetup.options.PlayerCivilization ?? ""),
@@ -137,6 +148,10 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
     toast,
   } = args;
 
+  const selectedId = setupConfig.savedConfig && fileKey(setupConfig.savedConfig);
+  const selectedFile = savedSetupConfigs.configurations.find(
+    (config) => fileKey(config) === selectedId
+  );
   const setupControlOptions = useMemo(() => {
     const localPlayer = getLocalPlayerSetup(setupConfig);
     const gameOptions = setupConfig.gameOptions;
@@ -147,44 +162,57 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
         label: savedSetupConfigs.status === "idle" ? "Loading configs" : "No saved config",
       },
       ...savedSetupConfigs.configurations.map((config) => ({
-        value: config.id,
+        value: fileKey(config),
         label: config.displayName,
       })),
     ];
+    const hints = selectedFile?.summary;
+    const inherited = (label: string, hint?: string) => {
+      if (!setupConfig.savedConfig) return label;
+      return hint ? `File hint · ${labelForCiv7SetupValue(hint)}` : "From saved config";
+    };
     const leader = playerOptions.PlayerLeader;
     const civilization = playerOptions.PlayerCivilization;
     const difficulty = gameOptions.Difficulty;
     const gameSpeed = gameOptions.GameSpeeds;
     const catalog = setupCatalog.catalog;
     return {
-      savedConfigOptions: ensureSelectOption(savedConfigOptions, setupConfig.savedConfig?.id),
+      savedConfigOptions,
       leaderOptions: ensureSelectOption(
-        mergeSelectOptions([{ value: "", label: "Leader" }], setupCatalogOptions(catalog?.leaders)),
+        mergeSelectOptions(
+          [{ value: "", label: inherited("Leader", hints?.leader) }],
+          setupCatalogOptions(catalog?.leaders)
+        ),
         leader
       ),
       civilizationOptions: ensureSelectOption(
         mergeSelectOptions(
-          [{ value: "", label: "Civilization" }],
+          [{ value: "", label: inherited("Civilization", hints?.civilization) }],
           setupCatalogOptions(catalog?.civilizations)
         ),
         civilization
       ),
       difficultyOptions: ensureSelectOption(
         mergeSelectOptions(
-          [{ value: "", label: "Difficulty" }],
+          [{ value: "", label: inherited("Difficulty", hints?.difficulty) }],
           setupCatalogOptions(catalog?.difficulties)
         ),
         difficulty
       ),
+      startPositionOptions: ensureSelectOption(
+        [{ value: "", label: inherited("Default") }, ...startPositions],
+        setupConfig.mapOptions.StartPosition
+      ),
       gameSpeedOptions: ensureSelectOption(
         mergeSelectOptions(
-          [{ value: "", label: "Speed" }],
+          [{ value: "", label: inherited("Speed", hints?.gameSpeed) }],
           setupCatalogOptions(catalog?.gameSpeeds)
         ),
         gameSpeed
       ),
     };
   }, [
+    selectedFile,
     savedSetupConfigs.configurations,
     savedSetupConfigs.status,
     setupCatalog.catalog,
@@ -194,28 +222,43 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
   // Config precedence: the selector claims the saved file only while every
   // launch input governed by that file (setup, seeds, map size, player count) matches.
   const savedSetupConfigModified = useMemo(() => {
-    const selectedId = setupConfig.savedConfig?.id;
-    if (!selectedId) return false;
-    const savedConfig = savedSetupConfigs.configurations.find((config) => config.id === selectedId);
-    if (!savedConfig) return true;
+    if (!setupConfig.savedConfig) return false;
+    if (!selectedFile) return true;
     return !studioLaunchMatchesSavedConfig({
       setupConfig,
       seed,
       gameSeed,
       mapSize: worldSettings.mapSize,
       playerCount: worldSettings.playerCount,
-      savedConfig,
+      savedConfig: selectedFile,
     });
-  }, [gameSeed, savedSetupConfigs.configurations, seed, setupConfig, worldSettings]);
+  }, [gameSeed, selectedFile, seed, setupConfig, worldSettings]);
 
   const handleSavedSetupConfigChange = useCallback(
     (configId: string) => {
-      const savedConfig = savedSetupConfigs.configurations.find((config) => config.id === configId);
+      const savedConfig = savedSetupConfigs.configurations.find(
+        (config) => fileKey(config) === configId
+      );
       if (!savedConfig) {
+        if (configId) {
+          toast("This saved setup is no longer available. Your draft is unchanged.", {
+            variant: "error",
+          });
+          return;
+        }
         setSetupConfig((current) => clearStudioSetupSavedConfig(current));
         return;
       }
-      setSetupConfig(studioSetupConfigFromSavedConfigFile(savedConfig));
+      let selected: Civ7StudioSetupConfig;
+      try {
+        selected = studioSetupConfigFromSavedConfigFile(savedConfig);
+      } catch {
+        toast("This saved setup contains invalid settings. Your draft is unchanged.", {
+          variant: "error",
+        });
+        return;
+      }
+      setSetupConfig(selected);
       adoptSavedSeed("Map", savedConfig.summary.mapSeed, setSeed, toast);
       adoptSavedSeed("Game", savedConfig.summary.gameSeed, setGameSeed, toast);
       const savedWorldSettings = studioSavedWorldSettingsFromConfigFile(savedConfig);
@@ -274,6 +317,15 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
     [setSetupConfig]
   );
 
+  const handleStartPositionChange = useCallback(
+    (value: string) => {
+      setSetupConfig((current) =>
+        updateStudioSetupMapOption(current, "StartPosition", value || undefined)
+      );
+    },
+    [setSetupConfig]
+  );
+
   const headerSetupState = useMemo(() => deriveAppHeaderSetupState(setupConfig), [setupConfig]);
 
   return {
@@ -285,5 +337,6 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
     handleCivilizationChange,
     handleDifficultyChange,
     handleGameSpeedChange,
+    handleStartPositionChange,
   };
 }

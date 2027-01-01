@@ -41,8 +41,10 @@ leaves are finite, explicit capabilities.
   [Swooper Maps](system/mods/swooper-maps/architecture.md) shares its map
   program with the daemon. Saving in Studio does not run a release build.
 - **Local playtests.** The [local Studio launcher](../apps/mapgen-studio/README.md#local-draft-session)
-  enables one deliberate Start per attempt through Operations. The ordinary
-  Studio host leaves Start disabled.
+  pairs the editor with the Local API. **Play** sends the draft to Operations,
+  which deploys the temporary script and asks Controller to apply and check
+  setup before starting from the main menu. The standalone web build offers
+  browser preview without game access.
 - **Live observations.** The CLI can [inspect visible plots](system/cli/OPERATIONS.md#inspect-one-plot-or-a-small-area)
   through Play and the in-game Controller over Tuner. This read cannot
   establish which launch produced the map.
