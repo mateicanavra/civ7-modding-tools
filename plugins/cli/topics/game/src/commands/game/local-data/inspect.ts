@@ -1,6 +1,6 @@
 import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
 import { Flags } from "@oclif/core";
-import { Effect } from "effect";
+import { Effect, Path } from "effect";
 import {
   type Civ7LocalDataInventory,
   inspectCiv7LocalData,
@@ -54,7 +54,12 @@ export default function localData(host: LocalDataHost) {
     effect: ({ resources, flags }) =>
       Effect.gen(function* () {
         const files = resources.get(localFiles);
-        const root = host.root(flags["app-support-dir"]);
+        const path = yield* Path.Path;
+        const requested = flags["app-support-dir"];
+        const root =
+          requested === undefined
+            ? path.resolve(...host.defaultRootSegments())
+            : path.resolve(requested);
         if (flags["map-generation"]) {
           return { ok: true, generation: yield* inspectMapGeneration(files, root) } as const;
         }
@@ -66,7 +71,7 @@ export default function localData(host: LocalDataHost) {
             maxLogs: flags["max-logs"],
           }),
         } as const;
-      }),
+      }).pipe(Effect.provide(host.paths)),
     present(result, cli, { flags }) {
       const log = (line: string) => cli.log(line);
       if (flags.json) log(JSON.stringify(result));

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FileReadFailure, type ReadFiles } from "@civ7/filesystem";
-import { Effect } from "effect";
+import { Effect, Path } from "effect";
 import { beforeEach, expect, test, vi } from "vitest";
 import inspect from "../../../src/commands/game/local-data/inspect";
 import { inspectMapGeneration } from "../../../src/map-generation";
@@ -43,7 +43,8 @@ const files: ReadFiles = {
       return { bytes: bytes.slice(-limit), revision: "same", truncated: bytes.length > limit };
     }),
 };
-const read = () => Effect.runPromise(inspectMapGeneration(files, root));
+const read = (source: ReadFiles = files) =>
+  inspectMapGeneration(source, root).pipe(Effect.provide(Path.layer), Effect.runPromise);
 
 beforeEach(() => {
   logs.clear();
@@ -59,7 +60,8 @@ test("uses the declared requirement without Tuner, SQLite or inventory access", 
   );
   const get = vi.fn(() => files);
   const command = inspect({
-    root: () => root,
+    paths: Path.layer,
+    defaultRootSegments: () => [root],
     findSqlite3Path: unexpected,
     readTableCount: unexpected,
   });
@@ -86,7 +88,8 @@ test("a conflicting disk selection never replaces supplied or denied evidence", 
   mkdirSync(join(physical, "Logs"));
   writeFileSync(join(physical, "Logs", "Modding.log"), row(0, "Map Script: physical.js"));
   const command = inspect({
-    root: () => physical,
+    paths: Path.layer,
+    defaultRootSegments: () => [physical],
     findSqlite3Path: unexpected,
     readTableCount: unexpected,
   });
@@ -122,7 +125,7 @@ test.each(["append", "replace"])("refuses mixed windows on selection %s", async 
         })
       ),
   };
-  expect(await Effect.runPromise(inspectMapGeneration(switching, root))).toBeNull();
+  expect(await read(switching)).toBeNull();
 });
 
 test("a clipped first line cannot introduce a selection", async () => {
