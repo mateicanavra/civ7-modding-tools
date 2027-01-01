@@ -110,8 +110,9 @@ that produced it and the exact proof it carries.
 - **Realization authority:** the matching release app owns its target build,
   standalone installation, loader proof and live proof. For Swooper, the
   release app stages the shipped catalog. The daemon independently
-  installs the current catalog on Save or a draft under a separate
-  temporary mod identity.
+  installs the current catalog on Save. Local Play updates only the
+  script registered by the Controller add-on. Neither path requires
+  an installation of the other.
 - **Boundary:** the host owns installation. SDKs and definitions supply
   content and CLI commands present the owner's result.
 - **Honest outcome:** admitted definition, deterministic rendered plan, exact
@@ -224,11 +225,14 @@ Operations without importing or invoking a release app.
 
 ### Map Configuration And Run Operations
 
-- **Ordinary use.** Preview offline, save through the authenticated daemon
-  and inspect previous requests. The default daemon refuses a new draft
-  Start before writing. Setup sync stays disabled in every mode.
-- **Local authoring.** From an already running shell, try an unsaved draft,
-  inspect the turn and keep editing without changing the named catalog.
+- **Standalone web.** Edit, preview, inspect and exchange files without a
+  daemon. A running game grants a website no local authority.
+- **Local authoring.** [One local launch](WORKSTREAM.md#play-the-configured-draft)
+  should pair Studio with its daemon. **Play** submits the current draft
+  and setup from the main menu. Neither preview, Save nor observation
+  is a prerequisite. Keep editing without changing the named catalog.
+  Reading game settings leaves the draft alone. Adopting supported
+  settings requires an explicit choice.
   Operations protects [one Start attempt](habitat-architecture.md#run-in-game-delivery)
   against conflicting writes. After settlement the author can return to
   setup and choose the revision for a new game. Verified completion still

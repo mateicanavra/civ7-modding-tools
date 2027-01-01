@@ -26,7 +26,7 @@ If the dump cannot reproduce the draft’s setup, report the mismatch.
 | Deterministic values are right but the generated bundle differs | Shared game compiler and release selection |
 | Installed tree differs from generated tree | qualified install adapter |
 | Civ7 readback differs from admitted deterministic product | projection/realization or controller map observation; preserve exact controller and access correlation |
-| Run state/receipts are right but API/browser outcome is wrong | Local API or Studio web projection |
+| The Studio Play request and receipts are correct but the displayed outcome is wrong | Local API or Studio web projection |
 
 Use [CLI discovery](../SKILL.md#command-currency) for diagnostics and metrics.
 Compare raw data for the same layer, step, coordinates and revision before
@@ -105,7 +105,7 @@ and [archived replay](../../../../apps/swooper-physics-map-mod/test/live/final-s
 do not start the game. A replay without a qualified full grid leaves
 surface parity unresolved. Report exactly what ran and what is missing.
 
-## Save And Run Evidence
+## Save And Studio Play Evidence
 
 Trace [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md)
 and the [daemon adapters](../../../../apps/civ7-daemon/src/runtime/adapters)
@@ -113,8 +113,9 @@ for the selected request.
 
 - For Save, compare the named source revision, selected catalog and
   installation receipt. Save has no launch step.
-- For Run, distinguish the admitted draft, generation manifest, temporary
-  installation, setup, Start reply and subsequent native observation.
+- For Studio Play, match the admitted draft and generation manifest to
+  the script installed in the Controller add-on. Verify sibling files
+  stayed intact. Check setup, Start reply and native observation separately.
   Keep the original request and origin when checking uncertain outcomes.
   A missing reply does not justify another Start.
 

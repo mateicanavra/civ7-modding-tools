@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { Fiber } from "effect";
 import type { OperationsAdapters } from "../../src/client.js";
 import { barrier, fixture, save } from "../support/service/fixture.js";
 
@@ -43,24 +44,30 @@ async function installed() {
       },
     };
   };
+  const attempts: boolean[] = [];
   const adapters: OperationsAdapters = {
     ...host,
     installedStart: {
-      read: async () => current,
-      prepare: async () => target,
-      async bind(_input, script, verify) {
-        expect(script).toBe(map.mapScript);
+      forAttempt() {
+        attempts.push(Fiber.getCurrent() !== undefined);
         return {
-          async apply() {
-            calls.push("setup");
-            enter.open();
-            await resume.wait;
-            return { setupWrites: "observed", ready: true };
-          },
-          async hostStart() {
-            if (!(await verify())) return "withheld";
-            calls.push("host");
-            return "returned-true";
+          read: async () => current,
+          prepare: async () => target,
+          async bind(_input, script, verify) {
+            expect(script).toBe(map.mapScript);
+            return {
+              async apply() {
+                calls.push("setup");
+                enter.open();
+                await resume.wait;
+                return { setupWrites: "observed", ready: true };
+              },
+              async hostStart() {
+                if (!(await verify())) return "withheld";
+                calls.push("host");
+                return "returned-true";
+              },
+            };
           },
         };
       },
@@ -71,6 +78,7 @@ async function installed() {
   if (!input || !("action" in input)) throw new Error("Missing preparation");
   return {
     adapters,
+    attempts,
     boot,
     calls,
     disk,
@@ -90,8 +98,10 @@ test("Start preparation returns a verified refusal without granting a request or
   const client = boot({
     ...adapters,
     installedStart: {
-      ...start,
-      prepare: async () => ({ kind: "refused", reason }),
+      forAttempt: () => ({
+        ...start.forAttempt(),
+        prepare: async () => ({ kind: "refused", reason }),
+      }),
     },
   })();
   expect(await client.start.prepare(selection)).toEqual({
@@ -108,7 +118,7 @@ for (const change of ["none", "drift", "lost-settlement"]) {
   test(
     "installed Start holds both claims and preserves separate exposure on " + change,
     async () => {
-      const { adapters, boot, calls, disk, enter, resume, input, client, drift } =
+      const { adapters, attempts, boot, calls, disk, enter, resume, input, client, drift } =
         await installed();
       const write = adapters.records.write;
       adapters.records.write = async (record, revision) => {
@@ -164,6 +174,8 @@ for (const change of ["none", "drift", "lost-settlement"]) {
         })().start.receipt(input)
       ).toBeNull();
       expect(calls.filter((x) => x === "acquire")).toHaveLength(1);
+      // Prepare and the winning send bind on their caller fibers. Recovery never rebinds.
+      expect(attempts).toEqual([true, true]);
       expect(disk.size).toBe(1);
     }
   );

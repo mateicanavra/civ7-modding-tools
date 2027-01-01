@@ -137,7 +137,7 @@ describe("GameConsole Run in Game status", () => {
       onCopyRunInGameDiagnostics: copy,
     });
 
-    expect(screen.getByRole("button", { name: "Disconnect from live game" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Stop watching Civ VII" })).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: /^(Play|Retry Run|Run Current|Run in Game)\b/ })
     ).toBeNull();
@@ -152,6 +152,24 @@ describe("GameConsole Run in Game status", () => {
     expect(disclosure.closest("details")?.open).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Copy Run in Game diagnostics" }));
     expect(copy).toHaveBeenCalledOnce();
+  });
+
+  it("offers one Play action before opening status and keeps observation independent", () => {
+    const onStart = vi.fn();
+    const onToggleLive = vi.fn();
+    renderConsole({
+      liveRuntime: undefined,
+      defaultStatusOpen: false,
+      isWatching: false,
+      onToggleLive,
+      draftReview: { editing: "Map seed 44", attempts: [], onStart },
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onToggleLive).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Expanded game status" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Play" })).toHaveLength(1);
   });
 
   it("keeps a pending draft checkable during shared activity without offering replay", () => {
@@ -178,7 +196,7 @@ describe("GameConsole Run in Game status", () => {
     });
     expect(screen.queryByRole("button", { name: /Retry Run/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel start" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
     expect(onStart).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
     expect(onCheck).toHaveBeenCalledOnce();
@@ -242,7 +260,7 @@ describe("GameConsole Run in Game status", () => {
     expect(draft.textContent).toContain("Keep editing here. Use Run to preview your changes.");
     expect(draft.textContent).toContain("To start a new game, return to Civ’s main menu first.");
     expect(draft.textContent).not.toContain("Game seed");
-    expect(screen.queryByText("Start a new game with this draft")).toBeNull();
+    expect(screen.queryByText("Play")).toBeNull();
     expect(screen.getByLabelText("Expanded game status").textContent).toContain(`Turn ${turn}`);
     expect(screen.getByText("Map unverified")).toBeTruthy();
     const history = screen.getByText("History and diagnostics");
@@ -567,13 +585,13 @@ describe("GameConsole live runtime and save/deploy", () => {
   });
 
   it("offers explicit live demand and permits disconnection during other operations", () => {
-    expect(renderConsole({ onToggleLive: vi.fn() })).toContain("Connect to live game");
+    expect(renderConsole({ onToggleLive: vi.fn() })).toContain("Watch Civ VII");
     const html = renderConsole({
       onToggleLive: vi.fn(),
       isWatching: true,
       operationControlsDisabled: true,
     });
-    expect(html).toContain("Disconnect from live game");
+    expect(html).toContain("Stop watching Civ VII");
     expect(html).toContain('aria-pressed="true"');
     expect(html).not.toContain("Explore");
   });
@@ -615,13 +633,21 @@ describe("GameConsole live runtime and save/deploy", () => {
   it("shows Civ settings from an earlier turn and requires explicit read and copy", () => {
     const onRead = vi.fn();
     const onCopy = vi.fn();
+    const onAdopt = vi.fn();
     const html = renderConsole({
       liveRuntime: { status: "ok", turn: 12 },
       reportedSeeds: {
         reading: false,
         unavailable: false,
         onRead,
-        pair: { mapSeed: 0, gameSeed: -27, turn: 11, observedAt: "2026-12-31T18:00:00Z", onCopy },
+        pair: {
+          mapSeed: 0,
+          gameSeed: -27,
+          turn: 11,
+          observedAt: "2026-12-31T18:00:00Z",
+          onCopy,
+          onAdopt,
+        },
       },
     });
     expect(screen.getByText("Map unverified")).toBeTruthy();
@@ -632,6 +658,9 @@ describe("GameConsole live runtime and save/deploy", () => {
     expect(onRead).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Copy Civ seeds" }));
     expect(onCopy).toHaveBeenCalledOnce();
+    expect(onAdopt).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Use both seeds" }));
+    expect(onAdopt).toHaveBeenCalledOnce();
     expect(onRead).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Read Civ seeds" }));
     expect(onRead).toHaveBeenCalledOnce();

@@ -20,6 +20,23 @@ export function describeRunHost(receipt: RunInGameOperationStatus) {
   }
 }
 
+/** Keep an actual service warning visible alongside positive dispatch evidence. */
+export function describeRunWarning(receipt: RunInGameOperationStatus) {
+  if (receipt.host !== "returned-true" || receipt.status !== "uncertain") return;
+  switch (receipt.safeFailureCategory) {
+    case "attribution":
+      return;
+    case "cleanup":
+      return "Operation cleanup could not be confirmed. Check the operation details.";
+    case "runtime-observation":
+      return "Studio could not read the game after Start.";
+    case "ownership":
+      return "Studio lost track of the operation. Check its status before continuing.";
+    default:
+      return `Check the operation details (${receipt.safeFailureCategory}).`;
+  }
+}
+
 /** A lost Host reply is distinct from an unfinished operation or a cleanup failure. */
 export function settledHostUnknown(receipt: RunInGameOperationStatus) {
   return (

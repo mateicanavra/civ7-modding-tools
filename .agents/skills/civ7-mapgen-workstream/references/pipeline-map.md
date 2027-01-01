@@ -12,7 +12,7 @@ Selected definition + MapGen Core
   -> causal artifacts, diagnostics, metrics, trace, and visualization evidence
 
 Selected map + game integration
-  -> release app stages a catalog or first-use companion
+  -> release app stages a named map package
   -> installation receipt
   -> separate loader and gameplay evidence
 
@@ -33,11 +33,12 @@ Studio shared action -> authenticated Local API -> Civ 7 Operations
 | Adapter contracts and offline simulation | `packages/civ7-adapter` |
 | Game bindings, shared map program and file plans | [Game integration](../../../../packages/mapgen-game/README.md) |
 | Selectable recipes and presets | `@civ7/mapgen-catalog` |
-| Swooper catalog and optional companion staging | [Release app](../../../../apps/swooper-physics-map-mod/AGENTS.md) |
+| Named Swooper catalog | [Release app](../../../../apps/swooper-physics-map-mod/AGENTS.md) |
+| Studio Play registration and UI | [Controller add-on](../../../../apps/civ7-controller-mod/AGENTS.md) |
 | Map editing and preview | `plugins/web/app/mapgen-studio` mounted by `apps/mapgen-studio` |
 | MapGen CLI | [MapGen topic](../../../../plugins/cli/topics/mapgen/AGENTS.md) mounted by `apps/cli` |
 | Local API and host composition | `plugins/server/internal/civ7-local` and `apps/civ7-daemon` |
-| Save and Run admission, ordering, receipts and recovery | [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md) |
+| Save and Studio Play admission, ordering, receipts and recovery | [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md) |
 | Run manifest, correlation and workspace layout | `packages/studio-run-workspace` |
 | Native game observations and player-facing reads | `services/civ7-controller` and `services/civ7-play` |
 
@@ -163,7 +164,7 @@ compiler that translates a genuinely different public surface. Before tuning:
 - Metrics, trace, diagnostics, and visualization observe; they do not silently
   become causal state.
 
-## Run And Realization Boundaries
+## Save and Studio Play
 
 Trace the selected action through [daemon adapters](../../../../apps/civ7-daemon/src/runtime/adapters)
 and the matching [operation](../../../../services/civ7-operations/src/service/modules).
@@ -171,12 +172,12 @@ The service’s public entry is `@civ7/operations/client`.
 
 - Save writes the named configuration and installs the catalog with that
   specific revision. Interactive Save does not run the release build.
-- Run admits a draft manifest and uses the separate temporary companion.
-  A request to try a draft is independent of a named Save. Check availability
-  and the original request status in the [Studio guide](../../../../apps/mapgen-studio/README.md).
-- The named catalog and untouched starter use Civ’s map seed. A Run script
-  embeds its requested map seed. Both read the current game seed. Compare
-  the effective pair and complete setup when investigating Restart.
+- [Studio Play](../../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable)
+  uses the Controller’s registered draft script. The daemon replaces only
+  that script. A named Save and its installed catalog are independent.
+- A named map reads Civ’s map seed. The draft script embeds the requested
+  map seed. Compare both effective seeds and the complete setup when
+  investigating Restart.
 
 ## Verification Routing
 
@@ -187,7 +188,7 @@ The service’s public entry is `@civ7/operations/client`.
   help.
 - Generated realization -> shared renderer tests and release artifact checks.
 - Installation -> selected producer’s receipt and installed bytes.
-- Save or Run -> Civ 7 Operations tests, daemon adapters and Studio acceptance.
+- Save or Studio Play -> Civ 7 Operations tests, daemon adapters and Studio acceptance.
 - Loader or native surface -> [verification limits](facet-verification.md)
   and independently correlated evidence within the authorized scope.
 - Browser display -> web projection/UI tests after raw values are proven.

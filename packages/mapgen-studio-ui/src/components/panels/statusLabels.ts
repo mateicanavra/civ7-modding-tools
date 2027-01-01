@@ -18,6 +18,7 @@ const runLabels = {
   "observing-runtime": "Observing Runtime",
   failed: "Failed",
   cancelled: "Cancelled",
+  acknowledged: "Start acknowledged",
   uncertain: "Run outcome uncertain",
 } as const;
 

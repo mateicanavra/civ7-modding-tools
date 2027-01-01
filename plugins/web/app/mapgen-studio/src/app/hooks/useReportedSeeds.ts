@@ -2,6 +2,7 @@ import type { GameConsoleProps } from "@civ7/mapgen-studio-ui";
 import { useLayoutEffect, useRef, useState } from "react";
 import { type LiveRuntimeStatusState, targetChange } from "../../features/liveRuntime/model";
 import { orpcClient, type StudioOutputs } from "../../lib/orpc";
+import { type AuthoringState, useAuthoringStore } from "../../stores/authoringStore";
 import type { ToastFn } from "./useToast";
 
 type Reading = StudioOutputs["control"]["reportedSeeds"];
@@ -30,6 +31,7 @@ export function useReportedSeeds(
     generation: number;
     controller: AbortController;
     result?: Result;
+    draft?: Pick<AuthoringState, "authoringRevision" | "documentGeneration">;
   } | null>(null);
   const generation = target ? (live.observationGeneration ?? 0) : undefined;
 
@@ -57,6 +59,8 @@ export function useReportedSeeds(
       session.result = next;
       setResult(next);
     };
+    const { authoringRevision, documentGeneration } = useAuthoringStore.getState();
+    session.draft = { authoringRevision, documentGeneration };
     publish("reading");
     try {
       const pair = await orpcClient.control.reportedSeeds({ observedTarget: target }, { signal });
@@ -90,6 +94,34 @@ export function useReportedSeeds(
       gameSeed: pair.gameSeed,
       turn: pair.turn,
       observedAt: pair.observedAt,
+      onAdopt() {
+        const session = active.current;
+        if (session?.result !== pair || !session.draft) return;
+        const expected = session.draft;
+        let changed = false;
+        useAuthoringStore.setState((state) => {
+          if (
+            state.documentGeneration !== expected.documentGeneration ||
+            state.authoringRevision !== expected.authoringRevision
+          )
+            return state;
+          changed = true;
+          const revision = state.authoringRevision + 1;
+          return {
+            seed: String(pair.mapSeed),
+            gameSeed: String(pair.gameSeed),
+            invalidGameSeed: null,
+            authoringRevision: revision,
+            manualPreviewRevision: revision,
+          };
+        });
+        toast(
+          changed
+            ? "Both seeds applied. Run to preview."
+            : "Your draft changed. Read Civ seeds again to apply them.",
+          { variant: changed ? "success" : "info" }
+        );
+      },
       async onCopy() {
         if (active.current?.result !== pair) return;
         try {

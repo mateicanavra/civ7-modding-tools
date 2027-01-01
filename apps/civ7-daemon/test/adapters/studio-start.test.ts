@@ -1,6 +1,6 @@
 import { createSharedController } from "@civ7/controller-link";
 import { Context, Effect, Tracer } from "effect";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createStudioStart } from "../../src/runtime/adapters/studio-start.js";
 import { desiredScript, installed, request, requestId } from "./studio-fixture.js";
 
@@ -15,6 +15,8 @@ const ready: Evidence = {
   mapSeed: -456,
   gameSeed: 789,
   revision: 7,
+  playerCount: 6,
+  defaultPlayers: 8,
   human: true,
   step: "ready",
 };
@@ -24,8 +26,10 @@ const settings: Evidence = { ...human, revision: 5, step: "settings", mapSeed: 1
 function matched<const T>(value: T) {
   return Effect.succeed({ status: "matched", target, requestId, value } as const);
 }
-function fixture(initial: Evidence = settings) {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+function fixture(
+  initial: Evidence = settings,
+  savedConfigs?: Parameters<typeof createStudioStart>[1]
+) {
   const controller = createSharedController({ execute: () => Effect.die("Unexpected transport") });
   const accessor = vi.fn(() => controller);
   const ping = vi.spyOn(controller.instance, "ping").mockReturnValue(matched({ kind: "shell" }));
@@ -40,7 +44,7 @@ function fixture(initial: Evidence = settings) {
   const host = vi
     .spyOn(controller.shell, "hostStart")
     .mockReturnValue(matched({ kind: "returned", accepted: true }));
-  const adapter = createStudioStart(accessor);
+  const adapter = createStudioStart(accessor, savedConfigs);
   return {
     adapter,
     accessor,
@@ -51,10 +55,6 @@ function fixture(initial: Evidence = settings) {
     prepare: () => adapter.forAttempt().prepare(request),
   };
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 it("binds only sampled tracing for the attempt, even after admission has ended", async () => {
   const f = fixture(ready);
@@ -89,7 +89,7 @@ it("binds only sampled tracing for the attempt, even after admission has ended",
   expect(seen).toEqual([undefined, parent.spanId]);
 });
 
-it("pins one shell and waits for a revision different from setter exit before taking slot zero", async () => {
+it("pins one shell and accepts a settled roster at the setter revision before taking slot zero", async () => {
   const f = fixture();
   expect(f.accessor).not.toHaveBeenCalled();
   const session = await f.prepare();
@@ -102,21 +102,23 @@ it("pins one shell and waits for a revision different from setter exit before ta
       mapSize: "MAPSIZE_STANDARD",
       mapSeed: -456,
       gameSeed: 789,
-      playerIds: [0, 1, 2, 3, 4, 5],
+      playerCount: 6,
+      gameOptions: {},
+      mapOptions: {},
+      playerOptions: [],
     },
   });
   expect(f.apply).not.toHaveBeenCalled();
   f.inspect
     .mockReturnValueOnce(matched({ kind: "observed", evidence: { ...human, revision: 6 } }))
-    .mockReturnValueOnce(matched({ kind: "observed", evidence: human }))
     .mockReturnValueOnce(matched({ kind: "observed", evidence: ready }));
   const result = session.apply?.(installed);
-  await vi.advanceTimersByTimeAsync(49);
-  expect(f.apply).toHaveBeenCalledTimes(1);
-  await vi.advanceTimersByTimeAsync(1);
   expect(await result).toEqual({ setupWrites: "observed", ready: true });
-  expect(f.apply.mock.calls.map(([call]) => call.expected)).toEqual([settings, human]);
-  expect(f.inspect).toHaveBeenCalledTimes(4);
+  expect(f.apply.mock.calls.map(([call]) => call.expected)).toEqual([
+    settings,
+    { ...human, revision: 6 },
+  ]);
+  expect(f.inspect).toHaveBeenCalledTimes(3);
   expect(f.host).not.toHaveBeenCalled();
   expect(await session.hostStart(installed)).toBe("returned-true");
   expect(f.host).toHaveBeenCalledWith({ ...f.inspect.mock.calls[0][0], expected: ready });
@@ -125,16 +127,14 @@ it("pins one shell and waits for a revision different from setter exit before ta
   expect(f.accessor).toHaveBeenCalledTimes(1);
 });
 
-it("stops after five same-revision samples and never hosts from a later frame", async () => {
+it("requires progress on the first read and never hosts from a later frame", async () => {
   const f = fixture();
   const session = await f.prepare();
-  f.inspect.mockReturnValue(matched({ kind: "observed", evidence: { ...human, revision: 6 } }));
+  f.inspect.mockReturnValue(matched({ kind: "observed", evidence: { ...settings, revision: 6 } }));
   const result = session.apply?.(installed);
-  await vi.advanceTimersByTimeAsync(750);
   expect(await result).toEqual({ ready: false, setupWrites: "observed" });
   f.inspect.mockReturnValue(matched({ kind: "observed", evidence: ready }));
-  await vi.advanceTimersByTimeAsync(5000);
-  expect(f.inspect).toHaveBeenCalledTimes(6);
+  expect(f.inspect).toHaveBeenCalledTimes(2);
   expect(f.apply).toHaveBeenCalledTimes(1);
   expect(await session.hostStart(installed)).toBe("withheld");
   expect(f.host).not.toHaveBeenCalled();
@@ -155,7 +155,6 @@ it.each(["possible", "observed", "lost", "refused"] as const)(
       setupWrites: kind === "lost" ? "possible" : kind === "refused" ? "none" : kind,
     });
     await session.apply?.(installed);
-    await vi.runAllTimersAsync();
     expect(await session.hostStart(installed)).toBe("withheld");
     expect(f.apply).toHaveBeenCalledTimes(1);
     expect(f.inspect).toHaveBeenCalledTimes(1);
@@ -194,7 +193,8 @@ it.each(["unavailable", "replacement", "wrong seed", "changed human"] as const)(
   "stops on %s after settings instead of waiting for another shell",
   async (mode) => {
     const f = fixture();
-    const session = await f.prepare();
+    const report = vi.fn();
+    const session = await f.adapter.forAttempt().prepare({ ...request, report });
     if (mode === "unavailable")
       f.inspect.mockReturnValueOnce(Effect.succeed({ status: "unavailable" } as const));
     if (mode === "replacement")
@@ -214,6 +214,9 @@ it.each(["unavailable", "replacement", "wrong seed", "changed human"] as const)(
       f.inspect.mockReturnValueOnce(matched({ kind: "observed", evidence: ready }));
     expect(await session.apply?.(installed)).toEqual({ ready: false, setupWrites: "observed" });
     expect(await session.hostStart(installed)).toBe("withheld");
+    expect(report).not.toHaveBeenCalledWith(
+      expect.objectContaining({ preHostSetup: expect.anything() })
+    );
     expect(f.inspect).toHaveBeenCalledTimes(2);
     expect(f.apply).toHaveBeenCalledTimes(1);
     expect(f.host).not.toHaveBeenCalled();
@@ -221,7 +224,7 @@ it.each(["unavailable", "replacement", "wrong seed", "changed human"] as const)(
   }
 );
 
-it.each(["lost", "false", "refused"] as const)(
+it.each(["lost", "void", "false", "refused"] as const)(
   "omits setup on ready and keeps %s host separate from observation",
   async (kind) => {
     const f = fixture(ready);
@@ -229,17 +232,137 @@ it.each(["lost", "false", "refused"] as const)(
     expect(session.apply).toBeUndefined();
     if (kind === "lost")
       f.host.mockReturnValue(Effect.succeed({ status: "indeterminate" } as const));
+    else if (kind === "void")
+      f.host.mockReturnValue(matched({ kind: "unknown", returned: "void" }));
     else if (kind === "false")
       f.host.mockReturnValue(matched({ kind: "returned", accepted: false }));
     else f.host.mockReturnValue(matched({ kind: "refused", reason: "unavailable" }));
     expect(await session.hostStart(installed)).toBe(
-      kind === "lost" ? "unknown" : kind === "false" ? "returned-false" : "withheld"
+      kind === "lost" || kind === "void"
+        ? "unknown"
+        : kind === "false"
+          ? "returned-false"
+          : "withheld"
     );
     expect(await session.hostStart(installed)).toBe("withheld");
-    expect(
-      await Promise.all([session.readSetup(), session.readRuntime(), session.readFreshLog()])
-    ).toEqual([null, null, null]);
+    expect(session.readSetup).toBeUndefined();
+    expect(session.readRuntime).toBeUndefined();
+    expect(session.readFreshLog).toBeUndefined();
     expect(f.host).toHaveBeenCalledTimes(1);
     expect(f.inspect).toHaveBeenCalledTimes(1);
   }
 );
+
+const savedConfig = {
+  id: "river-trial",
+  displayName: "River Trial",
+  fileName: "River Trial.Civ7Cfg",
+};
+const selection = {
+  ...request,
+  launchEnvelope: {
+    ...request.launchEnvelope,
+    worldSettings: { mapSize: "MAPSIZE_LARGE", playerCount: 10 },
+    seed: -1486618096,
+    gameSeed: -1486618097,
+    setupConfig: {
+      savedConfig,
+      gameOptions: { Ruleset: "RULESET_STANDARD", Difficulty: "DIFFICULTY_DEITY" },
+      mapOptions: { StartPosition: "START_POSITION_STANDARD" },
+      playerOptions: [{ playerId: 9, options: { PlayerLeader: "LEADER_AUGUSTUS" } }],
+    },
+  },
+};
+function inventory(file = savedConfig) {
+  return {
+    ok: true as const,
+    observedAt: "now",
+    configurations: [
+      {
+        ...file,
+        summary: { playerCount: 4 },
+        gameOptions: { Difficulty: "DIFFICULTY_PRINCE" },
+        mapOptions: {},
+        playerOptions: [],
+      },
+    ],
+  };
+}
+it("applies a listed saved setup and explicit Large overrides once in dependency order", async () => {
+  const report = vi.fn();
+  const list = vi.fn(async () => inventory());
+  const f = fixture({ ...settings, step: "saved" }, list);
+  const session = await f.adapter.forAttempt().prepare({ ...selection, report });
+  const { seed, gameSeed, worldSettings, setupConfig } = selection.launchEnvelope;
+  const choices = [
+    { parameter: "Ruleset", value: "RULESET_STANDARD" },
+    { parameter: "Difficulty", value: "DIFFICULTY_DEITY" },
+    { parameter: "StartPosition", value: "START_POSITION_STANDARD" },
+    { parameter: "PlayerLeader", playerId: 9, value: "LEADER_AUGUSTUS" },
+  ];
+  const observed = { ...worldSettings, mapSeed: seed, gameSeed, choices };
+  const final: Evidence = { ...ready, ...observed, defaultPlayers: 10, saved: true };
+  for (const evidence of [
+    { ...settings, step: "rules" as const, saved: true },
+    { ...settings, saved: true },
+    { ...final, step: "human" as const, human: false, choices: choices.slice(0, 1) },
+    { ...final, step: "options" as const, choices: choices.slice(0, 1) },
+    final,
+  ])
+    f.inspect.mockReturnValueOnce(matched({ kind: "observed", evidence }));
+  expect(await session.apply?.(installed)).toEqual({ setupWrites: "observed", ready: true });
+  expect(list).toHaveBeenCalledTimes(2);
+  expect(f.apply.mock.calls.map(([call]) => call.expected.step)).toEqual([
+    "saved",
+    "rules",
+    "settings",
+    "human",
+    "options",
+  ]);
+  expect(f.inspect).toHaveBeenCalledTimes(6);
+  expect(report).toHaveBeenCalledWith({ preHostSetup: observed });
+  expect(f.host).not.toHaveBeenCalled();
+  expect(await session.hostStart(installed)).toBe("returned-true");
+  expect(f.host).toHaveBeenCalledWith({
+    requestId,
+    target,
+    expected: final,
+    setup: { ...setupConfig, ...worldSettings, mapScript: desiredScript, mapSeed: seed, gameSeed },
+  });
+  await session.apply?.(installed);
+  expect(await session.hostStart(installed)).toBe("withheld");
+  expect(f.host).toHaveBeenCalledTimes(1);
+  expect(f.apply).toHaveBeenCalledTimes(5);
+});
+
+it("rejects colliding saved slugs before inspect and a disappeared file before load", async () => {
+  const other = inventory({
+    ...savedConfig,
+    displayName: "River-Trial",
+    fileName: "River-Trial.Civ7Cfg",
+  });
+  const list = vi.fn(async () => other);
+  const f = fixture({ ...settings, step: "saved" }, list);
+  const report = vi.fn();
+  const attempt = f.adapter.forAttempt();
+  await expect(attempt.prepare({ ...selection, report })).rejects.toThrow();
+  expect(f.ping).not.toHaveBeenCalled();
+  list.mockResolvedValueOnce(inventory());
+  const session = await attempt.prepare({ ...selection, report });
+  expect(await session.apply?.(installed)).toEqual({ setupWrites: "none", ready: false });
+  expect(report).toHaveBeenCalledWith({ setupIssue: { check: "saved-config" } });
+  expect(f.apply).not.toHaveBeenCalled();
+  expect(await session.hostStart(installed)).toBe("withheld");
+});
+
+it("preserves the exact rejected parameter on a partial write and never hosts", async () => {
+  const f = fixture();
+  const report = vi.fn();
+  const setupIssue = { check: "option-choice", parameter: "StartPosition" } as const;
+  const session = await f.adapter.forAttempt().prepare({ ...request, report });
+  f.apply.mockReturnValueOnce(matched({ kind: "partial", setupWrites: "observed", ...setupIssue }));
+  expect(await session.apply?.(installed)).toEqual({ setupWrites: "observed", ready: false });
+  expect(report).toHaveBeenCalledWith({ setupIssue });
+  expect(await session.hostStart(installed)).toBe("withheld");
+  expect(f.host).not.toHaveBeenCalled();
+});

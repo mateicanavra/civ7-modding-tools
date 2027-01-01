@@ -89,8 +89,10 @@ benchmark. It needs neither a map grid nor the turn panel.
 
 The send checks that evidence again and consumes the document's one
 attempt before calling `UI.notifyUIReady()`. No deferred callback runs
-when a game finishes loading. A void return confirms dispatch only.
-An unexpected return, throw or lost collection leaves the effect unknown.
+when a game finishes loading. Begin and Restart report `dispatched` for a
+void return and add `returned: true` for a literal true. Both confirm the
+call only. False, other values, throws and lost replies leave dispatch
+indeterminate.
 Start and Restart never request Begin. Observe the game's later state
 separately.
 
@@ -108,8 +110,8 @@ changed observation, a prior age, a saved game, a script ending in
 or configuration, including hotseat. Missing evidence prevents dispatch.
 
 The document records the request ID before calling `Network.restartGame()`
-once. A normal void return confirms dispatch only. A throw, unexpected return,
-duplicate after invocation or lost response leaves the outcome indeterminate.
+once. The same return rules apply as for Begin. A duplicate after invocation
+remains indeterminate regardless of the original return.
 Operations owns durable replay protection across document or daemon changes.
 Restart never hosts a game or presses Begin. A later summary can describe the
 current world without proving which action produced it.
@@ -202,33 +204,37 @@ all other slots AI and no hidden players. A partial setup receipt records
 possible changes even when Host never ran. A Host return proves only the
 return value. Begin requires a separate request in the loaded game.
 
-### Studio Start in the offline shell fixture
+### Play the current Studio draft
 
-The shared Controller link accepts the registered
-`{mod-swooper-studio-run}/maps/studio-run.js` with `swooper-maps`, Standard,
-two signed seeds and six ordered majors 0 through 5. The fixture starts
-after registration. Operations owns the installation check, request identity
-and durable record of possible effects. There is no production Start caller
-for these shell methods.
+Operations owns the request and the record of possible effects. Under
+its installation claim, the daemon updates only the script registered at
+`{civ7-controller}/maps/studio-run.js`. The original single-player shell
+must have exactly one configured, installed and enabled Controller,
+one matching map row and one eligible choice. Neither a catalog nor a
+second add-on is required. The selected path alone cannot identify a draft.
 
-1. `shell.setupInspect` reads the single-player shell and its enabled,
-   configured modules. Require one valid map and one valid Standard choice.
-   Compare the selected values to Configuration, including the size hash,
-   seeds, participants, AI, hidden count and slot zero. Refuse missing evidence.
-2. `shell.setupApply` rechecks that snapshot. Change only differing settings.
-   After settings, wait outside the document for a different revision from
-   the setter exit and inspect again. A revision change alone proves nothing
-   about the values. If all six are AI, a separate step may make slot zero
-   human. Read again even if the revision did not move. Skip both steps
-   when the shell is ready. A partial write ends the attempt.
-3. `shell.hostStart` independently rechecks the ready snapshot and calls
-   `Network.hostGame(ServerType.SERVER_TYPE_NONE)` at most once per request
-   in that document. A Boolean records the native return only. A throw or
-   non-Boolean leaves the outcome unknown. Losing collection never schedules
-   another step. A later observation cannot prove that the game launched.
+`shell.setupInspect` returns the next required step. `shell.setupApply`
+rechecks the evidence before performing one step. Inspect once after each
+successful change. A partial reply, a lost reply or failure to advance ends
+the attempt. No step opens a setup screen.
 
-The emitted VM uses synthetic globals and a simulated frame. Live registration,
-slot changes, timing and game launch remain unverified.
+| Step | Required evidence |
+|---|---|
+| `saved` | Match one local single-player configuration by file and display name. A successful load requires native acceptance, a successful terminal load event and a fresh revision in the same shell. The event has no file identity of its own. |
+| `rules` | Apply explicit ruleset and age choices before resolving the effective size domain again. |
+| `settings` | Recheck the script, eligible size, signed seeds and roster. Use the explicit player count within native bounds or the agreed size default. The maximum slot count may exceed participation. |
+| `human` | Verify ordered participants and AI slots after resizing. Promote slot zero only if necessary. |
+| `options` | Resolve requested game and map parameters and the actual player slots. Check writability and live domains, applying leaders before civilizations. Read back every explicit value. |
+| `ready` | `shell.hostStart` rechecks the complete snapshot and calls Host at most once per request. |
+
+Explicit overrides take precedence over a loaded baseline. A pre-Host
+observation describes the shell only. A Boolean Host return records the
+native response. For named and draft starts, a void return adds
+`returned: "void"` to the Controller's `unknown` receipt. It cannot establish
+acceptance. Other non-Booleans, throws and uncollected replies also leave
+the outcome unknown. Only a separate game observation describes the resulting
+world. Emitted-mod fixtures exercise synthetic bindings and cannot establish
+native registration, file loading or launch.
 
 Raw JavaScript uses a separate, explicit app-owned diagnostic adapter. Window
 capture is likewise generic diagnostic or app evidence and never enters this

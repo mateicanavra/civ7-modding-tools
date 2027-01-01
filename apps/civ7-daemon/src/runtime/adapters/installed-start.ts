@@ -1,19 +1,27 @@
 import { isDeepStrictEqual } from "node:util";
 import type { createSharedController } from "@civ7/controller-link";
 import type { OperationsAdapters } from "@civ7/operations/client";
-import { Effect } from "effect";
+import type { Effect } from "effect";
+import { controllerRunner } from "./controller-runner.js";
 import { readInstalledMap } from "./maps/installed-map.js";
 import { shellSetup } from "./shell-setup.js";
 
 type Controller = ReturnType<typeof createSharedController>;
-type Start = NonNullable<OperationsAdapters["installedStart"]>;
+type Adapter = NonNullable<OperationsAdapters["installedStart"]>;
+type Start = ReturnType<Adapter["forAttempt"]>;
+type Mods = Parameters<typeof readInstalledMap>[0];
 type Input = Parameters<Start["prepare"]>[0];
 type Target = Parameters<Start["bind"]>[0]["expectedTarget"]["target"];
 
 /** Bind the installed selection to one shell instance and recheck it before Host. */
-export function createInstalledStart(
+export function createInstalledStart(controller: () => Controller, mods: Mods): Adapter {
+  return { forAttempt: () => installedAttempt(controller, mods, controllerRunner()) };
+}
+
+function installedAttempt(
   controller: () => Controller,
-  mods: Parameters<typeof readInstalledMap>[0]
+  mods: Mods,
+  run: typeof Effect.runPromise
 ): Start {
   async function observe(
     { requestId, modId, mapSeed, gameSeed, mapSize }: Input,
@@ -21,7 +29,7 @@ export function createInstalledStart(
     original?: Target
   ) {
     const { instance, shell } = controller();
-    const ping = await Effect.runPromise(instance.ping({ requestId, realm: "shell" }));
+    const ping = await run(instance.ping({ requestId, realm: "shell" }));
     if (
       ping.status !== "matched" ||
       ping.requestId !== requestId ||
@@ -35,7 +43,7 @@ export function createInstalledStart(
     const pinned = (reply: { requestId: string; target: unknown }) =>
       reply.requestId === requestId && isDeepStrictEqual(reply.target, target);
     async function sample() {
-      const read = await Effect.runPromise(shell.namedInspect(call));
+      const read = await run(shell.namedInspect(call));
       if (read.status === "matched" && pinned(read)) return read.value;
     }
     const first = await sample();
@@ -67,8 +75,8 @@ export function createInstalledStart(
         verify,
         pinned,
         inspect,
-        (expected) => Effect.runPromise(shell.namedApply({ ...call, expected })),
-        (expected) => Effect.runPromise(shell.namedHost({ ...call, expected }))
+        (expected) => run(shell.namedApply({ ...call, expected })),
+        (expected) => run(shell.namedHost({ ...call, expected }))
       );
       return {
         ...(apply ? { apply: () => apply(undefined) } : {}),

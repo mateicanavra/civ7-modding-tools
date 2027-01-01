@@ -29,7 +29,7 @@ link target on the `civ7-cli` Nx project.
 | Controller discovery and turn evidence | game health and status through the Controller |
 | Local map reads and movement preview | Play through the Controller |
 | Actor-facing observations, checks, requests, reconciliation, and next actions selected from play help | actor-facing play |
-| Run in Game and shared autoplay admission, receipts and reconciliation | [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md) through the authenticated Local API. Play owns player intent and verification. |
+| Studio Play and shared autoplay admission, receipts and reconciliation | [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md) through the authenticated Local API. Play owns player intent and verification. |
 | Missing diagnostics | Check [legacy game commands](../../../../docs/system/cli/OPERATIONS.md#legacy-game-commands) and stop if unavailable |
 | CLI output/help/errors | game topic projection |
 

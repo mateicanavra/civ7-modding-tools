@@ -7,10 +7,12 @@ type Applied =
   { setupWrites: "observed"; ready: boolean } | { setupWrites: "none" | "possible"; ready: false };
 type Hosted = "withheld" | "returned-true" | "returned-false" | "unknown";
 
+const stages = ["saved", "rules", "settings", "human", "options", "ready"] as const;
+
 /** Each session owns one linear setup sequence and at most one conditional Host. */
 export function shellSetup<
   I,
-  Evidence extends { revision: number; step: "settings" | "human" | "ready"; human: boolean },
+  Evidence extends { revision: number; step: (typeof stages)[number]; human: boolean },
 >(
   initial: Evidence,
   matches: (installation: I) => boolean | Promise<boolean>,
@@ -18,11 +20,12 @@ export function shellSetup<
   inspect: () => Promise<Evidence | undefined>,
   change: (expected: Evidence) => Promise<Result<"setupApply">>,
   host: (expected: Evidence) => Promise<Result<"hostStart">>,
-  afterSettings: (exitRevision: number) => Promise<Evidence | undefined> = inspect
+  onReady?: (readback: Evidence) => void
 ) {
   // Consume each permission before the first await. Nothing in apply can invoke hostStart.
   let pending = initial.step === "ready" ? undefined : initial;
   let ready = initial.step === "ready" ? initial : undefined;
+  if (ready) onReady?.(ready);
   const apply = async (installation: I): Promise<Applied> => {
     const before = pending;
     pending = undefined;
@@ -30,8 +33,10 @@ export function shellSetup<
     let expected: Evidence = before;
     let writes: "possible" | "observed" = "possible";
     try {
-      for (const step of ["settings", "human"] as const) {
-        if (expected.step !== step) continue;
+      // One write and one fresh read per required stage. A changed revision alone
+      // never permits a repeated setter or Host from an earlier setup.
+      while (expected.step !== "ready") {
+        const step = expected.step;
         if (writes === "observed" && !(await matches(installation)))
           return { setupWrites: writes, ready: false };
         const result = await change(expected);
@@ -49,18 +54,16 @@ export function shellSetup<
         if (value.kind !== "applied")
           return { setupWrites: writes === "observed" ? "observed" : "none", ready: false };
         writes = "observed";
-        const fresh: Evidence | undefined =
-          step === "settings" ? await afterSettings(value.revision) : await inspect();
+        const fresh = await inspect();
         if (
           !fresh ||
-          fresh.step === "settings" ||
-          (step === "human" && fresh.step !== "ready") ||
+          stages.indexOf(fresh.step) <= stages.indexOf(step) ||
           (step === "settings" && fresh.human !== expected.human)
         )
           return { setupWrites: writes, ready: false };
         expected = fresh;
       }
-      if (expected.step !== "ready") return { setupWrites: writes, ready: false };
+      onReady?.(expected);
       ready = expected;
       return { setupWrites: "observed", ready: true };
     } catch {

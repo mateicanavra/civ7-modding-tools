@@ -124,7 +124,8 @@ function requireSignedIntSeed(value: unknown, label: string): number {
   throw new TypeError(message);
 }
 
-function requireRuntimeSignedIntSeed(value: unknown, label: string): number {
+/** Only native seed reads may encode a negative setup seed as an unsigned word. */
+export function requireRuntimeSignedIntSeed(value: unknown, label: string): number {
   if (
     typeof value === "number" &&
     Number.isInteger(value) &&

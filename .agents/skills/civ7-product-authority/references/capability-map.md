@@ -15,7 +15,7 @@ this reference carries no migration, admission, or proof status.
 | Civ7 controller | Inspect or perform one closed typed native operation in the current Civ7 realm | `services/civ7-controller` owns the native operation. The mod constructs its client in the game. The host sends typed requests over Tuner without regenerating operation bodies. | Play owning native execution; Tuner/window resources owning controller semantics; CLI/API/web; Civ 7 Operations; raw diagnostics |
 | Civ7 play | Understand the playable situation, check or perform one lawful gameplay action, reconcile uncertainty, and choose the next safe action | `services/civ7-play` owns actor-facing observation, checks, requests, reconciliation, no-repeat policy and next actions over typed Controller calls | Controller for actor policy, resources/providers, CLI/API/web projections, postcondition observer |
 | Map configuration authoring | Import, edit, validate, save and export one map file | Authored settings contract and portable envelope. The daemon owns source write and rollback effects. | Studio UI, Local API, Operations, filesystem provider |
-| Shared operations | Save & Deploy, Run in Game, autoplay, adopt, inspect, or cancel one request-correlated operation | `services/civ7-operations` owns admission, order, state, correlation, retention, cancellation, reconciliation and outcome. Daemon adapters supply physical effects and observations. Play decides player actions. | API, browser or host as semantic owner, Tuner, Swooper definition for operation state, production realization targets |
+| Shared operations | Save & Deploy, Studio Play, autoplay, adopt, inspect, or cancel one request-correlated operation | `services/civ7-operations` owns admission, order, state, correlation, retention, cancellation, reconciliation and outcome. Daemon adapters supply physical effects and observations. Play decides player actions. | API, browser or host as semantic owner, Tuner, Swooper definition for operation state, production realization targets |
 
 ## Selected Owner Inventories
 
@@ -55,7 +55,7 @@ An empty active list never authorizes replay.
 | [Map catalog](../../../../docs/projects/civ7-capability-realization/TOPOLOGY.md#map-composition) | Discover public entries and resolve the requested choice | Defaulting incomplete imports or authorizing actions |
 | Core and map integration | Core executes the selected plan. Map integration supplies native setup, registration and file planning. | Installation, host paths or operation state |
 | Release apps | Staging and verification of each complete package | Recipe policy or a second runner |
-| `apps/civ7-daemon/src/runtime/adapters/map-realization.ts` | Stable Save and ephemeral Run materialization/install effects and opaque receipts from the definition and shared renderer | Production target outcome, semantic run state, final operation result |
+| `apps/civ7-daemon/src/runtime/adapters/map-realization.ts` | Install the named package for Save or replace the Controller draft script for Studio Play and return receipts | Production target outcome, semantic run state, final operation result |
 | `services/civ7-operations` | Intent, transaction order, operation state, correlation, cancellation, retention, reconciliation, and final semantic outcome | Definition truth, physical filesystem/deployment effects |
 
 ## Product Surfaces

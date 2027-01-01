@@ -14,11 +14,10 @@ import {
 
 type Connect = () => Promise<Pick<Civ7LocalClient, "start">>;
 
+const controllerId = "civ7-controller";
 const modId = Schema.String.check(
   Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/),
-  Schema.makeFilter(
-    (id) => !["mod-swooper-studio-run", "civ7-controller"].includes(id.toLowerCase())
-  )
+  Schema.makeFilter((id) => !["mod-swooper-studio-run", controllerId].includes(id.toLowerCase()))
 );
 const mapId = Schema.String.check(
   Schema.isMaxLength(96),
@@ -84,10 +83,12 @@ export default function start(connect: Connect) {
     flags: {
       ...requestFlags("Start", decodeRequest),
       "mod-id": Flags.string({
-        description: "Installed map mod ID, excluding the Studio companion and Controller",
+        description: "Installed named map mod ID. Use Play in Studio for drafts.",
         exactlyOne: ["mod-id", "send", "receipt"],
         dependsOn: ["size", "map-seed", "game-seed"],
         parse: async (value) => {
+          if (value.toLowerCase() === controllerId)
+            throw new Errors.CLIError("The Controller hosts Studio drafts. Use Play in Studio.");
           if (!Schema.is(modId)(value))
             throw new Errors.CLIError("Expected an installed map mod ID.");
           return value;

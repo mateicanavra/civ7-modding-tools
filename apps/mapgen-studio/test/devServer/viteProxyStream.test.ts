@@ -1,15 +1,29 @@
+import { randomUUID } from "node:crypto";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer as createHttpServer, type RequestListener, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer as createViteServer, preview, type ViteDevServer } from "vite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { studioHost, studioProxy } from "../../src/proxy";
+import { pairedProxy, studioHost, studioProxy } from "../../src/proxy";
 import { editorModule } from "../../web";
 
 const openHttpServers: Server[] = [];
+const cleanup: string[] = [];
 const openViteServers: ViteDevServer[] = [];
 
 afterEach(async () => {
   vi.unstubAllEnvs();
+  for (const dir of cleanup.splice(0)) rmSync(dir, { recursive: true, force: true });
   await Promise.all(openViteServers.splice(0).map((server) => server.close()));
   await Promise.all(openHttpServers.splice(0).map((server) => closeHttpServer(server)));
 });
@@ -33,18 +47,56 @@ describe("Vite /rpc dev proxy streaming", () => {
     ).rejects.toThrow("Studio authoring requires CIV7_LOCAL_API_TOKEN");
   });
 
-  it.each(["static", "ordinary", "authoring"])(
+  it("uses a private pairing once and refuses redirected or readable credentials", () => {
+    const dir = mkdtempSync(join(tmpdir(), "studio-pair-"));
+    cleanup.push(dir);
+    vi.stubEnv("TMPDIR", dir);
+    vi.stubEnv("NX_INVOCATION_ANCESTOR_PIDS", "123,456");
+    const path = join(dir, "civ7-studio-456.json");
+    const other = join(dir, "other");
+    writeFileSync(other, JSON.stringify({ token: randomUUID(), port: 38421 }), { mode: 0o600 });
+    symlinkSync(other, path);
+    expect(() => pairedProxy()).toThrow();
+    unlinkSync(path);
+    writeFileSync(path, "invalid");
+    chmodSync(path, 0o644);
+    expect(() => pairedProxy()).toThrow("private");
+    chmodSync(path, 0o600);
+    expect(() => pairedProxy()).toThrow(/^Invalid Studio pairing\.$/);
+    expect(existsSync(path)).toBe(false);
+    writeFileSync(path, JSON.stringify({ token: randomUUID(), port: 38421 }), { mode: 0o600 });
+    expect(pairedProxy().target).toBe("http://127.0.0.1:38421");
+    expect(existsSync(path)).toBe(false);
+    expect(() => pairedProxy()).toThrow();
+  });
+
+  it.each(["static", "ordinary", "authoring", "local-studio"])(
     "selects %s controls on the same preview files",
     async (mode) => {
       const mounted = mode !== "static";
-      const authoring = mode === "authoring";
-      const token = "test-host-token";
+      const paired = mode === "local-studio";
+      const authoring = mode === "authoring" || paired;
+      const token = randomUUID();
       const requests: string[] = [];
       const upstream = await listenHttpServer((req, res) => {
         requests.push(req.headers.authorization ?? "none");
         res.writeHead(204).end();
       });
-      vi.stubEnv("CIV7_LOCAL_API_TOKEN", mounted ? token : undefined);
+      if (paired) {
+        const dir = mkdtempSync(join(tmpdir(), "paired-host-"));
+        cleanup.push(dir);
+        vi.stubEnv("TMPDIR", dir);
+        vi.stubEnv("NX_INVOCATION_ANCESTOR_PIDS", "321");
+        writeFileSync(
+          join(dir, "civ7-studio-321.json"),
+          JSON.stringify({
+            token,
+            port: Number(new URL(upstream.origin).port),
+          }),
+          { mode: 0o600 }
+        );
+      }
+      vi.stubEnv("CIV7_LOCAL_API_TOKEN", paired ? "ambient" : mounted ? token : undefined);
       vi.stubEnv("CIV7_LOCAL_API_URL", upstream.origin + "/rpc");
       // Serve the source shell through the actual config without requiring a build.
       const host = await preview({

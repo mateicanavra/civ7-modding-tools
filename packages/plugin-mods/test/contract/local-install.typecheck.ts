@@ -37,14 +37,21 @@ const installed: string = result.targetDir;
 const claim: Installation | undefined = tryAcquireInstallation(modsDir);
 if (claim) {
   claim.assertOwned();
-  const compatible: boolean = claim.matchesRegistration({
+  const binding = claim.bindScript({
+    uiPaths: ["ui/game.js"],
     modId: "example",
     files,
     scriptPath: "maps/current.js",
   });
   // @ts-expect-error Only a declared script may change under the same registration.
-  claim.matchesRegistration({ modId: "example", files });
-  void compatible;
+  claim.bindScript({ modId: "example", files, uiPaths: [] });
+  if (binding.status === "ready") {
+    binding.assertCurrent();
+    // @ts-expect-error Promotion requires an independently admitted digest.
+    binding.replace({ inputDir });
+    // @ts-expect-error The registration binds the destination.
+    binding.replace({ inputDir, sha256: "", scriptPath: "ui/game.js" });
+  }
   // @ts-expect-error Readback must always check the original destination.
   claim.assertOwned("restore");
   const receipt: DeployResult = claim.deploy({ inputDir, modId: "example" });

@@ -78,7 +78,7 @@ const bounds = { x: 8, y: 5, width: 1, height: 1 };
 const map = { playerId: 7, observerId: 7, turn: 42, mapSize: { width: 9, height: 6 } };
 const summary: MapSummaryEvidence = {
   ...map,
-  mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+  mapScript: "{civ7-controller}/maps/studio-run.js",
   loadingState: "WaitingToStart",
   mapSeed: -45,
   gameSeed: 0,

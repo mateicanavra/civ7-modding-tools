@@ -162,14 +162,15 @@ describe("useRunInGame config handoff", () => {
     });
   });
 
-  it("refuses fresh Start for a game option the draft slot cannot apply", async () => {
-    const { result } = setup({
-      setupConfig: { ...setupConfig, gameOptions: { Victories: ["VICTORY_SCIENCE"] } },
-    });
-    expect(result.current.startProblem).toContain("without saved settings or overrides");
+  it("keeps authored game options in the immutable submitted request", async () => {
+    const draft = { ...setupConfig, gameOptions: { Victories: ["VICTORY_SCIENCE"] } };
+    const { result } = setup({ setupConfig: draft });
+    runRpc.mockImplementation(async (attempt) => runningStatus(attempt.requestId));
     await act(async () => result.current.handleRunInGame());
-    expect(runRpc).not.toHaveBeenCalled();
-    expect(sessionStorage.length).toBe(0);
+    draft.gameOptions.Victories.length = 0;
+    expect(runRpc.mock.calls[0]?.[0].setupConfig.gameOptions.Victories).toEqual([
+      "VICTORY_SCIENCE",
+    ]);
   });
 
   it("rejects invalid configs before invoking Run in Game RPC", async () => {

@@ -4,11 +4,24 @@
   "tags": ["kind:app"],
   "targets": {
     "build": {
-      "command": "node --experimental-strip-types src/build.ts",
+      "command": "bun --no-env-file src/build.ts",
       "options": {
         "cwd": "apps/civ7-controller-mod"
       },
       "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.{js,mjs,json}",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
       "outputs": ["{projectRoot}/dist/**"]
     },
     "typecheck": {
@@ -23,7 +36,13 @@
       "options": {
         "cwd": "apps/civ7-controller-mod"
       },
-      "dependsOn": ["build"]
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        { "dependentTasksOutputFiles": "**/*" }
+      ]
     },
     "check": {
       "executor": "nx:noop",

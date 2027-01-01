@@ -89,7 +89,7 @@ export async function gameDocument(turn: number) {
       },
       Configuration: {
         getMap: () => ({
-          script: "{mod-swooper-studio-run}/maps/studio-run.js",
+          script: "{civ7-controller}/maps/studio-run.js",
           mapSeed: seeds.mapSeed,
         }),
         getGame: () => ({

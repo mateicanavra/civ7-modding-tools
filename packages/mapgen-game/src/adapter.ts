@@ -277,10 +277,12 @@ function nativeRiverWriterAvailability(): RiverCapabilityAvailability {
 export class Civ7Adapter implements EngineAdapter {
   readonly width: number;
   readonly height: number;
+  private readonly plotEffectAliases?: ReadonlyMap<string, string>;
 
-  constructor(width: number, height: number) {
+  constructor(width: number, height: number, plotEffectAliases?: Readonly<Record<string, string>>) {
     this.width = width;
     this.height = height;
+    if (plotEffectAliases) this.plotEffectAliases = new Map(Object.entries(plotEffectAliases));
   }
 
   /**
@@ -666,14 +668,11 @@ export class Civ7Adapter implements EngineAdapter {
     const plotEffects = GameInfo?.PlotEffects;
     if (!plotEffects) return -1;
 
-    const effectType = name.toUpperCase().startsWith("PLOTEFFECT_")
-      ? name.toUpperCase()
-      : `PLOTEFFECT_${name.toUpperCase()}`;
-
-    const effect = plotEffects.find((entry) => entry.PlotEffectType === effectType) as {
-      Index?: number;
-      $index?: number;
-    } | null;
+    const upper = name.toUpperCase();
+    const key = upper.startsWith("PLOTEFFECT_") ? upper : `PLOTEFFECT_${upper}`;
+    // An aliased effect must resolve in its own mod even when another mod supplies the original.
+    const effectType = this.plotEffectAliases?.get(key) ?? key;
+    const effect = plotEffects.find((entry) => entry.PlotEffectType === effectType);
 
     if (typeof effect?.Index === "number") return effect.Index;
     if (typeof effect?.$index === "number") return effect.$index;
@@ -1558,10 +1557,12 @@ export class Civ7Adapter implements EngineAdapter {
 /**
  * Create a Civ7 adapter from current map dimensions
  */
-export function createCiv7Adapter(): Civ7Adapter {
+export function createCiv7Adapter(
+  plotEffectAliases?: Readonly<Record<string, string>>
+): Civ7Adapter {
   const width = GameplayMap.getGridWidth();
   const height = GameplayMap.getGridHeight();
-  return new Civ7Adapter(width, height);
+  return new Civ7Adapter(width, height, plotEffectAliases);
 }
 /** Minimal Civ7 runtime surface required to query roster-aware resource age policy. */
 export type Civ7ResourceAgePolicyRuntime = Readonly<{

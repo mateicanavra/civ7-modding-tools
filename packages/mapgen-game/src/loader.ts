@@ -1,10 +1,11 @@
 import type { EngineAdapter, FeatureData } from "@civ7/adapter";
+import { assessCiv7SignedIntSeed } from "@civ7/map-policy/setup";
 import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import { g_PolarWaterRows } from "/base-standard/maps/map-globals.js";
 import { HexMap, HexTileDesc } from "/base-standard/scripts/hex-map.js";
 import { BiomeType, FeatureType, TerrainType } from "/base-standard/scripts/voronoi-types.js";
 import { Civ7Adapter, createCiv7Adapter } from "./adapter.js";
-import { captureCiv7MapGenerationSetup } from "./capture.js";
+import { captureCiv7MapGenerationSetup, requireRuntimeSignedIntSeed } from "./capture.js";
 import { registerMapHooks } from "./hooks.js";
 import { depositPolicy, settle, wonderPolicy } from "./official.js";
 import type { Proposal } from "./plan.js";
@@ -152,7 +153,11 @@ function realize(a: Civ7Adapter, proposal: Proposal, count: number) {
   return { width, height, starts: starts.length, landWaterDifferences, coverReadbackMismatches };
 }
 
-export type MapLaunch = Readonly<{ logPrefix?: string; sourceConfigId?: string }> &
+export type MapLaunch = Readonly<{
+  logPrefix?: string;
+  sourceConfigId?: string;
+  plotEffectAliases?: Readonly<Record<string, string>>;
+}> &
   (
     | { configHash?: string; envelopeHash?: string; runCorrelation?: never; seed?: never }
     | { configHash?: never; envelopeHash?: never; runCorrelation: MapRunCorrelation; seed: number }
@@ -216,8 +221,7 @@ function assertCompleteRunCorrelation(def: MapLaunch) {
       (!isMapRunCorrelation(def.runCorrelation) ||
         "envelopeHash" in def ||
         "configHash" in def ||
-        !Number.isInteger(def.seed) ||
-        (def.seed! | 0) !== def.seed)) ||
+        !assessCiv7SignedIntSeed(def.seed).ok)) ||
     ("seed" in def && !("runCorrelation" in def))
   ) {
     throw new Error("Run maps require a complete runCorrelation.");
@@ -232,6 +236,7 @@ function emitBoundedJsonLog(prefix: string, marker: string, payload: unknown): v
 export function register(product: MapProduct, launch: MapLaunch = {}) {
   assertMapProduct(product);
   assertCompleteRunCorrelation(launch);
+  const requestedSeed = launch.seed;
   const prefix = launch.logPrefix ?? "[MapGen]";
   registerMapHooks(
     (params) => {
@@ -258,13 +263,12 @@ export function register(product: MapProduct, launch: MapLaunch = {}) {
       };
     },
     ({ mapSizeId, mapInfo, params }) => {
-      const seed = launch.seed ?? GameplayMap.getRandomSeed();
-      if (!Number.isInteger(seed) || seed < -2147483648 || seed > 4294967295)
-        throw Error("Invalid map seed");
+      const mapSeed =
+        requestedSeed ?? requireRuntimeSignedIntSeed(GameplayMap.getRandomSeed(), "Civ7 map seed");
       const { width, height } = params;
       const dimensions = { width, height };
       const program = compileNative(product, {
-        mapSeed: seed | 0,
+        mapSeed,
         dimensions,
         latitudeBounds: product.latitudeBounds,
         mapSizeId,
@@ -282,7 +286,7 @@ export function register(product: MapProduct, launch: MapLaunch = {}) {
       };
       emitBoundedJsonLog(prefix, "[mapgen-evidence]", evidence);
       let summary: ReturnType<typeof realize> | undefined;
-      const adapter = createCiv7Adapter();
+      const adapter = createCiv7Adapter(launch.plotEffectAliases);
       if (adapter.width !== width || adapter.height !== height)
         throw Error("Map dimensions changed after initialization");
       program.run(adapter, {

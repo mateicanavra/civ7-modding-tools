@@ -8,6 +8,7 @@ import {
   parseReply,
   parseRequest,
   parseShellReply,
+  parseShellRequest,
   parseSubmission,
   parseTicket,
 } from "@civ7/controller-wire";
@@ -68,11 +69,15 @@ test("Restart carries only the verified viewer and current game conditions, neve
   assert.deepEqual(parseGameReply(read, observed), observed);
   assert.throws(() => parseGameReply({ ...read, input: { expectedPlayerId: 0 } }, observed));
   const send = { ...read, operation: "game.restartSend", input: { expected: evidence } };
-  for (const kind of ["dispatched", "indeterminate"]) {
-    const reply = { ...header, boot: "A", operation: send.operation, result: { kind } };
+  for (const result of [
+    { kind: "dispatched" },
+    { kind: "dispatched", returned: true },
+    { kind: "indeterminate" },
+  ]) {
+    const reply = { ...header, boot: "A", operation: send.operation, result };
     assert.deepEqual(parseGameReply(send, reply), reply);
     assert.throws(() => parseGameReply(send, { ...reply, boot: "B" }));
-    assert.throws(() => parseGameReply(send, { ...reply, result: { kind, launched: true } }));
+    assert.throws(() => parseGameReply(send, { ...reply, result: { ...result, launched: true } }));
   }
   for (const extra of [{ mapSeed: 0 }, { gameSeed: 1 }, { begin: true }, { options: {} }]) {
     assert.throws(() => parseGameRequest({ ...send, input: { ...send.input, ...extra } }));
@@ -704,11 +709,14 @@ test("eligibility correlates the requested file and preserves independent native
 
 test("shell changes require one exact setup, coherent step and correlated outcome", () => {
   const setup = {
-    mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+    mapScript: "{civ7-controller}/maps/studio-run.js",
     mapSize: "MAPSIZE_STANDARD",
     mapSeed: -456,
     gameSeed: 789,
-    playerIds: [0, 1, 2, 3, 4, 5],
+    playerCount: 6,
+    gameOptions: {},
+    mapOptions: {},
+    playerOptions: [],
   };
   const expected = {
     mapScript: setup.mapScript,
@@ -716,6 +724,8 @@ test("shell changes require one exact setup, coherent step and correlated outcom
     mapSeed: -456,
     gameSeed: 789,
     revision: 7,
+    playerCount: 6,
+    defaultPlayers: 8,
     human: true,
     step: "ready" as const,
   };
@@ -734,6 +744,8 @@ test("shell changes require one exact setup, coherent step and correlated outcom
     result: { kind: "returned", accepted: false },
   };
   assert.deepEqual(parseShellReply(request, reply), reply);
+  const noValue = { ...reply, result: { kind: "unknown", returned: "void" } };
+  assert.deepEqual(parseShellReply(request, noValue), noValue);
   for (const change of [
     { mapScript: "catalog" },
     { mapSize: "MAPSIZE_SMALL" },
@@ -756,6 +768,8 @@ test("shell changes require one exact setup, coherent step and correlated outcom
     { kind: "returned", accepted: 1 },
     { kind: "applied", revision: 7 },
     { kind: "unknown", accepted: false },
+    { kind: "unknown", returned: true },
+    { kind: "returned", accepted: true, returned: "void" },
   ]) {
     assert.throws(() => parseShellReply(request, { ...reply, result }));
   }
@@ -766,6 +780,74 @@ test("shell changes require one exact setup, coherent step and correlated outcom
       { ...reply, operation, result: { kind: "observed", evidence: { ...expected, mapSeed: 789 } } }
     )
   );
+});
+
+test("draft wire keeps overrides separate from lifecycle fields and verifies ready choices", () => {
+  const setup = {
+    mapScript: "{civ7-controller}/maps/studio-run.js",
+    mapSize: "MAPSIZE_LARGE",
+    mapSeed: -12,
+    gameSeed: 10,
+    gameOptions: { Difficulty: "DIFFICULTY_DEITY" },
+    mapOptions: {},
+    playerOptions: [{ playerId: 9, options: { PlayerLeader: "LEADER_AUGUSTUS" } }],
+  };
+  const request = {
+    ...header,
+    realm: "shell",
+    expectedBoot: "A",
+    operation: "shell.setupInspect",
+    input: { setup },
+  };
+  assert.deepEqual(parseShellRequest(request), request);
+  for (const change of [
+    { mapScript: "{mod-swooper-studio-run}/maps/studio-run.js" },
+    { mapScript: "{civ7-controller}/maps/other.js" },
+    { gameOptions: { Map: "other" } },
+    { mapOptions: { MapRandomSeed: 42 } },
+    { gameOptions: { SkipStartButton: true } },
+    { mapOptions: { Difficulty: "OTHER" } },
+    { playerOptions: [...setup.playerOptions, ...setup.playerOptions] },
+    { savedConfig: { id: "save", fileName: "../save.Civ7Cfg", displayName: "save" } },
+    { gameOptions: { Bad: { raw: "no" } } },
+  ])
+    assert.throws(() =>
+      parseShellRequest({ ...request, input: { setup: { ...setup, ...change } } })
+    );
+  const refusal = (check: string) =>
+    parseShellReply(request, {
+      ...header,
+      realm: "shell",
+      operation: request.operation,
+      boot: "A",
+      result: { kind: "refused", reason: "unavailable", check },
+    });
+  assert.equal(refusal("module-civ7-controller").result.kind, "refused");
+  assert.equal(refusal("map-eligibility").result.kind, "refused");
+  assert.throws(() => refusal("module-mod-swooper-studio-run"));
+  assert.throws(() => refusal("module-swooper-maps"));
+  const host = { ...request, operation: "shell.hostStart" };
+  const base = {
+    mapScript: setup.mapScript,
+    mapSize: setup.mapSize,
+    mapSeed: -12,
+    gameSeed: 10,
+    human: true,
+    step: "ready",
+    revision: 3,
+    playerCount: 10,
+    defaultPlayers: 10,
+  };
+  const choices = [
+    { parameter: "Difficulty", value: "DIFFICULTY_DEITY" },
+    { parameter: "PlayerLeader", playerId: 9, value: "LEADER_AUGUSTUS" },
+  ];
+  const parse = (list: unknown[]) =>
+    parseShellRequest({ ...host, input: { setup, expected: { ...base, choices: list } } });
+  parse(choices);
+  assert.throws(() => parse([]));
+  assert.throws(() => parse([choices[0], { ...choices[1], playerId: 8 }]));
+  assert.throws(() => parse([choices[0], { ...choices[1], value: "RANDOM" }]));
 });
 
 test("named Host binds an installed non-Studio script, signed seeds and exact target roster", () => {
@@ -810,6 +892,8 @@ test("named Host binds an installed non-Studio script, signed seeds and exact ta
   assert.deepEqual(parse(), reply);
   for (const change of [
     { modId: "other" },
+    { modId: "civ7-controller", mapScript: "{civ7-controller}/maps/studio-run.js" },
+    { modId: "CIV7-CONTROLLER", mapScript: "{CIV7-CONTROLLER}/maps/other.js" },
     { modId: "mod-swooper-studio-run", mapScript: "{mod-swooper-studio-run}/maps/studio-run.js" },
     { mapScript: "{maps}/../test.js" },
     { playerIds: [0] },
@@ -838,6 +922,13 @@ test("Begin accepts only waiting evidence for the same participant and no settin
   const read = { ...target, operation: "game.beginObserve", input: {} };
   const send = { ...target, operation: "game.beginSend", input: { expected } };
   assert.deepEqual(parseGameRequest(send), send);
+  const reply = { ...header, boot: "A", operation: send.operation };
+  for (const result of [
+    { kind: "dispatched", returned: false },
+    { kind: "dispatched", returned: 1 },
+    { kind: "indeterminate", returned: true },
+  ])
+    assert.throws(() => parseGameReply(send, { ...reply, result }));
   assert.throws(() => parseGameRequest({ ...read, input: { playerId: 0 } }));
   assert.throws(() => parseGameRequest({ ...send, input: { expected, mapSeed: 1 } }));
   for (const change of [{ observerId: 1 }, { loadingState: "GameStarted" }, { mapSeed: 1 }]) {

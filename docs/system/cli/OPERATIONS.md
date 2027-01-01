@@ -144,8 +144,14 @@ Run `nx run cli-git-mod:check` to verify these commands with local fixtures.
 
 ## Mod replacement
 
-For Studio setup, follow [Install the Studio mods](../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
-before replacing anything in the Mods directory.
+For Studio **Play**, [install and enable the Controller](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
+The Controller is the only add-on a draft needs. It registers the Studio
+map alongside its UI scripts. Play replaces only `maps/studio-run.js`.
+The draft script digest covers that file alone.
+
+**Do not deploy a script-only folder over the Controller.** The command
+`mod manage deploy` replaces the entire target directory, including the
+Controller UI files.
 
 `mod manage list` and `mod manage deploy` accept `--dir` to name the
 Mods directory explicitly. A relative override is relative to the caller.
@@ -154,13 +160,12 @@ on Windows or an absolute `HOME` on macOS and Linux (`USERPROFILE` if
 `HOME` is empty or unset). If that fails, correct the environment or use
 `--dir`. No command infers a profile from the working directory.
 
-`mod manage deploy`, Save and Run in Game use the same installer. Supply a
-nonempty directory of regular files, separate from the target. The installer
-uses the file hashes from Run in Game or captures the input before copying.
-It copies beside `Mods`, then reads the completed staging tree. Every relative
-path and SHA-256 digest must match. Missing, extra, linked or changed files
-stop the install before either rename. A staging receipt proves the bytes
-matched, not that the game loaded them.
+For a full mod replacement, supply a nonempty directory of regular files,
+separate from the target. The installer captures the input before copying
+beside `Mods`, then reads the completed staging tree. Every relative path
+and SHA-256 digest must match. Missing, extra, linked or changed files
+stop the install before either rename. A staging receipt verifies the
+copied bytes. Check separately that the game loaded them.
 
 Use a direct path for `--dir`. Listing and installing reject a path when
 a link followed by `..` would select a different directory after normalization.
@@ -248,12 +253,16 @@ Use the authenticated Local API above with Civ VII at the **main menu**.
 Stay there while preparing and confirming Start. Leave single-player setup
 and leader selection closed.
 
+For a Studio draft, use **Play** in Studio. `game start` accepts an
+independently installed named map. It rejects the Controller ID even
+when you pass `--map-id studio-run`.
+
 Use the installed mod's manifest ID. If it registers one map, the mod ID
 alone selects it. For a catalog, also pass the exact map configuration ID
 with `--map-id`. For example, `--mod-id swooper-maps --map-id sundered-archipelago`
 selects the registration `{swooper-maps}/maps/sundered-archipelago.js`.
-An ambiguous mod ID stops preparation. Paths, script names, localized
-labels, the Controller and the temporary Studio companion are not accepted.
+An ambiguous mod ID stops preparation. Paths, script names and localized
+labels are not accepted.
 
 Prepare the selection without changing setup. Both seeds are required signed
 32-bit integers, including zero. Use the native size identifier. The game
@@ -424,7 +433,7 @@ together in `result.value` before continuing.
 | Field | What to check |
 | --- | --- |
 | `target`, `turn`, `playerId`, `observerId` | Match the intended game and viewer. A new boot means a different Controller document. |
-| `mapScript` | Compare the exact configured script identifier, including its mod prefix when present. It cannot verify the script bytes or identify a specific Studio draft. |
+| `mapScript` | Compare the exact configured script identifier, including its mod prefix when present. Every Studio draft uses `{civ7-controller}/maps/studio-run.js`, so this value cannot identify a revision or verify the loaded bytes. |
 | `loadingState` | Only `GameStarted` reports a started game. Stop on `WaitingForUIReady` or `WaitingToStart`. Neither waiting state grants permission to press Begin. |
 | `mapSize.width`, `mapSize.height` | Check the dimensions in plots. They do not identify a size preset. |
 

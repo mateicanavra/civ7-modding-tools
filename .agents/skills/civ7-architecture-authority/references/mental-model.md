@@ -64,19 +64,16 @@ Swooper definition
   -> domains, recipe, config, diagnostics, metrics, trace, visualization
   -> deterministic MapGen products
 
-Swooper definition
-  -> shared map renderer for catalog and companion file plans
-  -> release app staging and installation
-  -> deployable production artifact and deployment outcome
+Named map definition -> release app -> independent map package
+Controller app -> one add-on with UI and draft script registration
 
-Swooper public definition + shared map renderer + pure workspace/install packages
-  -> daemon's Swooper realization adapter
-  -> stable Save or ephemeral Run receipts
+Selected map + shared map renderer -> daemon adapter
+  -> Save installs the named package, Studio Play replaces the draft script
   -> Civ 7 Operations semantic ordering, state, reconciliation, and outcome
   -> Local API to Studio and CLI
 ```
 
-Keep stable Save and ephemeral Run targets separate. Studio does not import the production app or invoke its targets.
+Studio does not import the production app or invoke its targets.
 Civ 7 Operations does not perform filesystem effects and does not own Swooper
 definition truth.
 

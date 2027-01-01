@@ -54,7 +54,8 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
     if (!binding) throw new Error("The managed Controller binding is not ready.");
     return binding.controller;
   }
-  const observation = studioStart?.(managedController) ?? null;
+  const reads = createHostReads({ ...config, repoRoot });
+  const observation = studioStart?.(managedController, reads.savedConfigs) ?? null;
   const watch = observations(
     observation ? { ...identity, studioStart: true } : identity,
     managedController,
@@ -106,7 +107,7 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
     reader,
     identifyReader: watch.identifyReader,
     authenticate,
-    reads: createHostReads({ ...config, repoRoot }),
+    reads,
     events: watch.events,
     live: watch.live,
   });

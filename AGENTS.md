@@ -138,7 +138,8 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
   release, services own semantic policy and operations, plugins own caller
   projection, and apps own selection, binding, mounting, and process lifetime.
   `services/civ7-controller` owns typed native operations executed inside Civ7
-  and is realized through a dedicated controller mod; host apps bind its public
+  and runs in the Controller mod alongside the draft map registration. The
+  daemon changes only the draft script on Play. Host apps bind the public
   client through selected Tuner access without regenerating operation bodies.
   `services/civ7-play` owns actor-facing gameplay over that public client. Raw
   JavaScript is an explicit app-owned diagnostic escape hatch only.

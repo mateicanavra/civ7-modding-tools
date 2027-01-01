@@ -151,6 +151,8 @@ export function expired(snapshot: Snapshot, now: number) {
   return (
     snapshot.receipt.status !== "running" &&
     snapshot.receipt.status !== "uncertain" &&
+    // Preserve the same discovery lifetime as legacy positive Host receipts.
+    snapshot.receipt.status !== "acknowledged" &&
     now - snapshot.updatedAt >= retention
   );
 }

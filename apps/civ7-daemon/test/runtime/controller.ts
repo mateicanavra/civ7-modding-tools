@@ -55,11 +55,14 @@ async function qualifyLostSetup() {
     target: discovery.target,
     requestId: randomUUID(),
     setup: {
-      mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+      mapScript: "{civ7-controller}/maps/studio-run.js",
       mapSize: "MAPSIZE_STANDARD",
       mapSeed: -456,
       gameSeed: 789,
-      playerIds: [0, 1, 2, 3, 4, 5],
+      playerCount: 6,
+      gameOptions: {},
+      mapOptions: {},
+      playerOptions: [],
     },
   };
   const expected = await inspect(call);
@@ -68,7 +71,8 @@ async function qualifyLostSetup() {
   const result = await Effect.runPromise(controller.shell.setupApply({ ...call, expected }));
   assert.equal(result.status, "indeterminate");
 
-  // The next frame applied the settings. Reading them must not claim a slot or start a game.
+  // Simulate the next frame. Reading the settled settings must not claim a slot or start a game.
+  peer.advanceSetupRevision();
   const later = await inspect({ ...call, requestId: randomUUID() });
   assert(later?.step === "human" && later.revision > expected.revision);
   assert.equal(later.mapSeed, call.setup.mapSeed);

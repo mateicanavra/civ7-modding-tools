@@ -1,5 +1,10 @@
 import { mapConfigEnvelopeSchema, mapConfigIdSchema } from "@civ7/mapgen-config";
-import { runAttempt, runCancellation } from "@civ7/studio-run-workspace/launch-envelope";
+import {
+  preHostSetup,
+  runAttempt,
+  runCancellation,
+  setupIssue,
+} from "@civ7/studio-run-workspace/launch-envelope";
 import { standard } from "@habitat-ai/sdk/service/schema";
 import { oc } from "@orpc/contract";
 import { type TSchema, Type } from "typebox";
@@ -159,6 +164,8 @@ const run = {
   requestId: id,
   diagnosticsId: id,
   recoveryActions,
+  setupIssue: Type.Optional(setupIssue),
+  preHostSetup: Type.Optional(preHostSetup),
   setupWrites: Type.Optional(Type.Enum(["none", "possible", "observed"] as const)),
   host: Type.Optional(
     Type.Enum(["withheld", "returned-true", "returned-false", "unknown"] as const)
@@ -178,6 +185,17 @@ const runReceipt = Type.Union([
         "starting-game",
         "observing-runtime",
       ] as const),
+    },
+    closed
+  ),
+  // Only a positive Host reply acknowledges dispatch. It cannot identify a loaded world.
+  Type.Object(
+    {
+      ...terminalRun,
+      status: Type.Literal("acknowledged"),
+      phase: Type.Literal("acknowledged"),
+      host: Type.Literal("returned-true"),
+      recoveryActions: Type.Tuple([]),
     },
     closed
   ),

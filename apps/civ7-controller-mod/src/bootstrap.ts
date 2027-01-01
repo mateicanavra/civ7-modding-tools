@@ -8,10 +8,18 @@ const installed = Symbol.for("civ7.controller.document.v1");
 type Entry = ReturnType<typeof createRealmEntry> & {
   [installed]?: { document: Document; realm: DocumentState["realm"] };
 };
+type Saves = ReturnType<NonNullable<ReturnType<NonNullable<DocumentState["start"]>>["saves"]>>;
 type RealmGlobal = typeof globalThis &
   Omit<ReturnType<NonNullable<DocumentState["start"]>>, "attempts" | "pending"> &
   ReturnType<NonNullable<DocumentState["selection"]>> &
   ReturnType<NonNullable<DocumentState["modules"]>> & {
+    SerializerResult?: { RESULT_OK: number; RESULT_PENDING: number };
+    GameStateStorage?: Saves["storage"];
+    engine?: Saves["engine"];
+    SaveLocations?: { LOCAL_STORAGE: number };
+    SaveLocationCategories?: { NORMAL: number };
+    SaveTypes?: { SINGLE_PLAYER: number };
+    SaveFileTypes?: { GAME_CONFIGURATION: number };
     Civ7ControllerV1?: Entry;
     Game?: unknown;
     Units?: unknown;
@@ -55,6 +63,19 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
         start: () => ({
           attempts,
           pending,
+          saves: () => ({
+            storage: host.GameStateStorage,
+            engine: host.engine,
+            local: host.SaveLocations?.LOCAL_STORAGE,
+            normal: host.SaveLocationCategories?.NORMAL,
+            single: host.SaveTypes?.SINGLE_PLAYER,
+            config: host.SaveFileTypes?.GAME_CONFIGURATION,
+            ok: host.SerializerResult?.RESULT_OK,
+            waiting: host.SerializerResult?.RESULT_PENDING,
+            timer:
+              typeof setTimeout === "function" ? (fn, ms) => Number(setTimeout(fn, ms)) : undefined,
+            cancel: typeof clearTimeout === "function" ? (id) => clearTimeout(id) : undefined,
+          }),
           Configuration: host.Configuration,
           GameSetup: host.GameSetup,
           Database: host.Database,

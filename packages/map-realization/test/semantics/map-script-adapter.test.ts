@@ -85,6 +85,58 @@ afterEach(() => {
   delete (globalThis as Record<string, unknown>).MapConstructibles;
 });
 
+describe("Civ7Adapter plot-effect lookup", () => {
+  const hazards = ["DESERT_HEAT", "FROSTBITE", "JUNGLE_FEVER"];
+  const aliases = Object.fromEntries(
+    hazards.map((name) => [`PLOTEFFECT_${name}`, `PLOTEFFECT_CIV7_CONTROLLER_${name}`])
+  );
+
+  const standalone = hazards.map((name, Index) => ({
+    PlotEffectType: `PLOTEFFECT_${name}`,
+    Index,
+  }));
+  const controller = Object.values(aliases).map((PlotEffectType, i) => ({
+    PlotEffectType,
+    $index: 10 + i,
+  }));
+
+  for (const { label, rows, hasController, hasStandalone } of [
+    { label: "Controller only", rows: controller, hasController: true, hasStandalone: false },
+    { label: "standalone only", rows: standalone, hasController: false, hasStandalone: true },
+    {
+      label: "Controller first",
+      rows: [...controller, ...standalone],
+      hasController: true,
+      hasStandalone: true,
+    },
+    {
+      label: "standalone first",
+      rows: [...standalone, ...controller],
+      hasController: true,
+      hasStandalone: true,
+    },
+  ]) {
+    it(`resolves only the requested mod's effects with ${label}`, async () => {
+      const { createCiv7Adapter } = await import("@civ7/mapgen-game/adapter");
+      Object.assign(globalThis, {
+        GameplayMap: { getGridWidth: () => 4, getGridHeight: () => 3 },
+        GameInfo: { PlotEffects: [...rows, { PlotEffectType: "PLOTEFFECT_SAND", Index: 42 }] },
+      });
+      const studio = createCiv7Adapter(aliases);
+      const named = createCiv7Adapter();
+      hazards.forEach((name, i) => {
+        expect(studio.getPlotEffectTypeIndex(`PLOTEFFECT_${name}`)).toBe(
+          hasController ? 10 + i : -1
+        );
+        expect(studio.getPlotEffectTypeIndex(name.toLowerCase())).toBe(hasController ? 10 + i : -1);
+        expect(named.getPlotEffectTypeIndex(name)).toBe(hasStandalone ? i : -1);
+      });
+      expect(studio.getPlotEffectTypeIndex("sand")).toBe(42);
+      expect(named.getPlotEffectTypeIndex("PLOTEFFECT_SAND")).toBe(42);
+    });
+  }
+});
+
 describe("Civ7Adapter current map layers", () => {
   it("reads each official map channel into fresh row-major typed storage", () => {
     const width = 2;

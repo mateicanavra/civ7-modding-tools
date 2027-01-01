@@ -86,9 +86,9 @@ Use the same declared product across consumers. Check what each observed.
   `tropicalVapor`, `recovery`) and a required `anchor: "auto"` in `config`.
   Check an export and reimport without filling missing fields.
   Compare the catalog entry’s `loadDag()` result to the selected recipe’s
-  `graph()`. Check Save for the selected project map. **Start** needs a
-  compatible installed draft slot. After switching recipes, check a
-  pending request by its original identity.
+  `graph()`. Check Save for the selected project map. For a local draft,
+  [Play uses the Controller add-on](../../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable).
+  After switching recipes, check a pending request by its original identity.
 - **Forecast.** In `@civ7/orison-heartlands/forecast`,
   `atlas(setup, world, preview(setup, world))` adds estimated deposits
   and founders. Compare occupied plots and proposed starts. In the sea

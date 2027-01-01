@@ -36,8 +36,9 @@ export type RunInGameFileContentEvidence = Static<typeof fileContentEvidence>;
 /**
  * Private diagnostics/evidence for how a Run in Game request became a
  * concrete map script. This schema intentionally admits absolute generated-mod
- * paths and tree digests, so it must stay behind diagnostics lookup and must
- * never be projected into public status.
+ * paths, so it must stay behind diagnostics lookup. For draft Play the
+ * generated digest identifies just the script bytes. It says nothing about
+ * the installed Controller UI or the rest of its registration.
  */
 export const materializationStatus = Type.Object(
   {

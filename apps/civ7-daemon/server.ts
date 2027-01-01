@@ -1,3 +1,6 @@
+import { rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineEntrypoint, startApp } from "@habitat-ai/sdk/app";
 import { createElysiaHarness } from "@habitat-ai/sdk/runtime/harnesses/elysia";
@@ -5,8 +8,9 @@ import { harnessId, processes } from "./runtime/processes.js";
 import { local } from "./runtime/profiles/local.js";
 import { daemonTelemetry } from "./runtime/telemetry.js";
 import { createStudioStart } from "./src/runtime/adapters/studio-start.js";
+import { selectInstallation } from "./src/runtime/adapters/target-ownership.js";
 import { composeDaemon } from "./src/runtime/composition.js";
-import { type DaemonConfig, daemonConfig } from "./src/runtime/config.js";
+import { type DaemonConfig, daemonConfig, studioConfig } from "./src/runtime/config.js";
 
 /** Only an explicit --studio selects draft Start. Both modes drain admitted work on shutdown. */
 export async function startDaemon(config: DaemonConfig, args: readonly string[] = []) {
@@ -63,7 +67,31 @@ if (import.meta.main) {
   const root = fileURLToPath(
     new URL(import.meta.url.endsWith(".ts") ? "../../" : "../../../", import.meta.url)
   );
-  const daemon = await startDaemon(daemonConfig(root, process.env), process.argv.slice(2));
+  const args = process.argv.slice(2);
+  const paired = args.length === 1 && args[0] === "--pair-studio";
+  const config = paired ? studioConfig(root, process.env) : daemonConfig(root, process.env);
+  const daemon = await startDaemon(
+    config,
+    paired ? (selectInstallation(config.modsDirectory) ? ["--studio"] : []) : args
+  );
+  if (paired) {
+    // Nx starts the preview only after the listening message. Its process id
+    // names this invocation, never the credential. Refuse an existing handoff.
+    try {
+      const run = process.env.NX_INVOCATION_ANCESTOR_PIDS?.split(",").at(-1);
+      if (!run || !/^\d+$/.test(run))
+        throw new Error("Start local Studio with nx run mapgen-studio:dev.");
+      const path = join(tmpdir(), `civ7-studio-${run}.json`);
+      writeFileSync(path, JSON.stringify({ token: config.token, port: config.port }), {
+        flag: "wx",
+        mode: 0o600,
+      });
+      process.once("exit", () => rmSync(path, { force: true }));
+    } catch (error) {
+      await daemon.stop();
+      throw error;
+    }
+  }
   console.info("Civ 7 Local API listening on " + daemon.origin + "/rpc");
   const stop = () =>
     void daemon.stop().catch(() => {

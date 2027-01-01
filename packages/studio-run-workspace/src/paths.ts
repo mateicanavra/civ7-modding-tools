@@ -8,11 +8,11 @@ export const SAFE_RUN_ARTIFACT_ID = /^run-[a-f0-9]{20}$/;
 export const RUN_GENERATION_MANIFEST_FILE = "generation-manifest.json";
 /** Directory of the generated mod relative to a single request. */
 export const RUN_GENERATED_MOD_DIRECTORY = "generated-mod";
-/** Stable generated mod identity installed for Studio-authored runs. */
-export const STUDIO_RUN_MOD_ID = "mod-swooper-studio-run";
+/** Controller owns the permanent draft registration and the UI entrypoints. */
+export const STUDIO_RUN_MOD_ID = "civ7-controller";
 /** Stable database row identity selecting the generated Studio map entry. */
 export const STUDIO_RUN_MAP_ROW_ID = "MAP_STUDIO_RUN";
-/** Map script path embedded in the generated mod and launch configuration. */
+/** The only file Play replaces inside the installed Controller. */
 export const STUDIO_RUN_MAP_SCRIPT_PATH = "maps/studio-run.js";
 
 export type RunArtifactId = `run-${string}`;

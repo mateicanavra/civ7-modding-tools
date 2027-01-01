@@ -28,7 +28,7 @@ For a question about what Save promises across callers, start here.
   owner-local result.
 - Separating the realm-local controller from actor-facing Play and host access.
 - Changing Swooper definition/generation, production realization, or how the
-  daemon stages Save and Run.
+  daemon handles Save and Studio Play.
 - Changing Civ 7 Operations admission, phase meaning, correlation, reconciliation,
   cancellation, or final operation outcome.
 - Adding, reshaping, transferring, or deleting an SDK, CLI, API, web, docs, or
@@ -100,7 +100,7 @@ For a question about what Save promises across callers, start here.
 <invariant name="current-estate-is-evidence">Current source, routes, exports, and tests describe behavior and consumers. They do not define target authority.</invariant>
 <invariant name="controller-is-native">The controller owns closed typed native operations executed inside Civ7 and exposes realm/boot identity. It does not acquire Tuner, execute caller-authored JavaScript, or own actor intent and gameplay strategy.</invariant>
 <invariant name="play-is-actor-facing">Play alone owns gameplay situation, checks, requests, reconciliation, no-repeat policy, and next lawful action over the public controller client.</invariant>
-<invariant name="definition-and-realizations-differ">The Swooper definition owns portable authored/generation truth. The production realization app owns its deployable outcome. Daemon adapters perform the physical work for stable Save and ephemeral Run, returning receipts to Civ 7 Operations.</invariant>
+<invariant name="definition-and-realizations-differ">The Swooper definition owns portable authored/generation truth. The production realization app owns its deployable outcome. Daemon adapters install named maps for Save and replace only the Controller draft script for Studio Play. Civ 7 Operations owns the outcome.</invariant>
 <invariant name="operations-is-semantic-owner">Civ 7 Operations owns operation intent, order, state, correlation, retention, cancellation, reconciliation, and final semantic outcome. It does not own Swooper truth or physical host effects.</invariant>
 <invariant name="channels-preserve-meaning">CLI, API, web, SDK, docs, and loader surfaces project owner results without changing owner vocabulary, inventing success, or becoming a second semantic capability.</invariant>
 <invariant name="facade-has-no-product-future">The legacy facade/direct-control shape is deletion evidence, not a compatibility promise or target public capability.</invariant>

@@ -70,7 +70,11 @@ export interface AppHeaderProps {
   /** "" = clear. */
   onLeaderChange: (value: string) => void;
   onCivilizationChange: (value: string) => void;
-  /** The app container owns the game+player difficulty double-write. */
+  startPosition?: {
+    value: string;
+    options: ReadonlyArray<{ value: string; label: string }>;
+    onChange: (value: string) => void;
+  };
   onDifficultyChange: (value: string) => void;
   onGameSpeedChange: (value: string) => void;
   gameSeed: string;
@@ -111,6 +115,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onCivilizationChange,
   onDifficultyChange,
   onGameSpeedChange,
+  startPosition,
   gameSeed,
   onGameSeedChange,
   gameSeedError,
@@ -345,6 +350,23 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 className="w-28"
               />
             </div>
+
+            {startPosition ? (
+              <div className="flex items-center gap-2">
+                <span
+                  className={`text-label font-medium uppercase tracking-wider shrink-0 ${textMuted}`}
+                >
+                  Starts
+                </span>
+                <OptionSelect
+                  value={startPosition.value}
+                  onValueChange={startPosition.onChange}
+                  options={startPosition.options}
+                  ariaLabel="Start position"
+                  className="w-32"
+                />
+              </div>
+            ) : null}
 
             {setupAction && <SetupOptionsButton action={setupAction} />}
           </div>

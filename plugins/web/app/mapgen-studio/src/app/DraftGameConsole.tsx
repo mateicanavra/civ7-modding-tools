@@ -1,10 +1,13 @@
 import { GameConsole, type GameConsoleProps } from "@civ7/mapgen-studio-ui";
+import type { RunAttempt } from "../features/runInGame/session";
 import {
   describeRunHost,
+  describeRunWarning,
   type RunInGameOperationStatus,
   settledHostUnknown,
 } from "../features/runInGame/status";
 import { useRunInGameLaunch } from "./hooks/useRunInGameLaunch";
+import { describeSetupIssue, SetupReadback } from "./SetupReadback";
 import type { StudioGameBarProps } from "./StudioShell";
 
 type Review = NonNullable<GameConsoleProps["draftReview"]>;
@@ -22,7 +25,7 @@ function describeInputs({
 }
 
 /** Acknowledgement of a host call alone cannot identify the loaded world. */
-function describeAttempt(receipt: RunInGameOperationStatus) {
+function describeAttempt(receipt: RunInGameOperationStatus, attempt: RunAttempt) {
   const setup = {
     none: "No setup commands ran.",
     possible: "Setup may have changed.",
@@ -45,14 +48,21 @@ function describeAttempt(receipt: RunInGameOperationStatus) {
       return "Check again to confirm the work has finished.";
     if (receipt.host !== "returned-true") return "Outcome uncertain.";
   }
-  return [outcome(), setupMessage, hostMessage].filter(Boolean).join(" ");
+  return [outcome(), describeSetupIssue(receipt.setupIssue, attempt), setupMessage, hostMessage]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function attemptReview(receipt?: RunInGameOperationStatus) {
   if (!receipt || receipt.status === "running" || receipt.settled !== true) return "pending";
   if (settledHostUnknown(receipt)) return "host-unknown";
-  if (receipt.status === "uncertain" && receipt.host === "returned-true") return "acknowledged";
   if (
+    receipt.host === "returned-true" &&
+    (receipt.status === "acknowledged" || receipt.status === "uncertain")
+  )
+    return "acknowledged";
+  if (
+    !receipt.setupIssue &&
     receipt.status === "failed" &&
     receipt.safeFailureCategory === "runtime-control" &&
     receipt.setupWrites === "none" &&
@@ -71,15 +81,13 @@ export function DraftGameConsole({ draft, previewNotice, ...activity }: StudioGa
     : !draft.origin
       ? "Waiting for the Studio connection."
       : !draft.studioStart
-        ? "Draft Start is off on this daemon."
+        ? "This Studio connection does not offer Play. Check that the Mods folder exists and is accessible, then restart local Studio."
         : activity.operationControlsDisabled
           ? (activity.operationBusyLabel ?? "Wait for the current operation to finish.")
-          : run.draftInvalid
-            ? "Correct the draft inputs before starting another game."
-            : (run.startProblem ??
-              (!run.canStart
-                ? "Check the pending attempt before starting another game."
-                : undefined));
+          : (run.startProblem ??
+            (!run.canStart
+              ? "Check the pending attempt before starting another game."
+              : undefined));
   const attempts: Review["attempts"][number][] = [];
   for (const entry of [latest, previous]) {
     if (!entry) continue;
@@ -89,14 +97,17 @@ export function DraftGameConsole({ draft, previewNotice, ...activity }: StudioGa
       requestId: attempt.requestId,
       original,
       diagnosticsId: receipt?.diagnosticsId,
+      warning: receipt && describeRunWarning(receipt),
       review:
         pending === attempt.requestId || unavailable || error ? "pending" : attemptReview(receipt),
       inputs: describeInputs(attempt),
+      setupDetails: <SetupReadback sample={receipt?.preHostSetup} />,
       comparison: entry === latest ? run.latestRelation : run.previousRelation,
       message:
         pending === attempt.requestId
           ? "Waiting for a response…"
-          : (error ?? (receipt ? describeAttempt(receipt) : "Check this attempt for its outcome.")),
+          : (error ??
+            (receipt ? describeAttempt(receipt, attempt) : "Check this attempt for its outcome.")),
       onCheck:
         !draft.origin || pending || unavailable
           ? undefined
@@ -116,10 +127,10 @@ export function DraftGameConsole({ draft, previewNotice, ...activity }: StudioGa
           describeInputs(draft),
           draft.studioStart &&
             previewNotice === "changed" &&
-            "Draft changed since preview. Start uses your edits.",
+            "Draft changed since preview. Play uses your edits.",
           draft.studioStart &&
             previewNotice === "incomplete" &&
-            "Preview incomplete. Start uses the current draft.",
+            "Preview incomplete. Play uses the current draft.",
         ]
           .filter(Boolean)
           .join(". "),

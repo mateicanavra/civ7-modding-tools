@@ -92,7 +92,12 @@ afterAll(() => {
 
 const noop = () => {};
 
-// --- scenario inputs, byte-identical to the parent-tip generator ---
+// Use the same opaque picker value as the editor. A slug can identify multiple files.
+function savedOption(config: Civ7StudioSetupConfig) {
+  const saved = deriveAppHeaderSetupState(config).savedConfig;
+  if (!saved) throw new Error("A saved setup is required for this scenario");
+  return { value: saved.id, label: saved.displayName };
+}
 
 const STORY_SETUP_CONFIG: Civ7StudioSetupConfig = {
   savedConfig: {
@@ -107,7 +112,7 @@ const STORY_SETUP_CONFIG: Civ7StudioSetupConfig = {
 
 const STORY_SETUP_OPTIONS = {
   savedConfigOptions: [
-    { value: "continents-std", label: "Continents — Standard" },
+    savedOption(STORY_SETUP_CONFIG),
     { value: "archipelago", label: "Archipelago" },
     { value: "pangaea", label: "Pangaea" },
   ],
@@ -129,10 +134,7 @@ const PIN_SETUP_CONFIG: Civ7StudioSetupConfig = {
 };
 
 const PIN_SETUP_OPTIONS = {
-  savedConfigOptions: [
-    { value: "", label: "No saved config" },
-    { value: "tot-config", label: "ToT Config" },
-  ],
+  savedConfigOptions: [{ value: "", label: "No saved config" }, savedOption(PIN_SETUP_CONFIG)],
   leaderOptions: [{ value: "", label: "Leader" }],
   civilizationOptions: [{ value: "", label: "Civilization" }],
   difficultyOptions: [{ value: "", label: "Difficulty" }],
@@ -146,10 +148,7 @@ const NO_SAVED_SETUP_CONFIG: Civ7StudioSetupConfig = {
 };
 
 const OPEN_SETUP_OPTIONS = {
-  savedConfigOptions: [
-    { value: "", label: "No saved config" },
-    { value: "tot-config", label: "ToT Config" },
-  ],
+  savedConfigOptions: [{ value: "", label: "No saved config" }, savedOption(PIN_SETUP_CONFIG)],
   leaderOptions: [
     { value: "", label: "Leader" },
     { value: "LEADER_AMINA", label: "Amina" },

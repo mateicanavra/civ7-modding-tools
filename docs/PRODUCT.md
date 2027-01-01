@@ -58,28 +58,33 @@ positions even if the exported file and map seed are identical.
 
 ## Try an unsaved revision in Civ VII
 
-Only the [local Studio session](../apps/mapgen-studio/README.md#local-draft-session)
-offers **Start**. First [install and enable the mods](process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods).
-Use Standard with six players and the default setup. With Civ at the
-main menu, choose **Start a new game with this draft**. Preview is optional.
-If you edited the draft after previewing it, Start uses the edits.
-Use **Connect to live game** to inspect the turn. Keep editing in the
-same tab. Once the attempt settles, return to the menu and choose **Start**
-for the revision. Start can change game setup. Each attempt uses its own
-draft and seeds without saving over the named catalog.
+[Install and enable Civ VII Controller](process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
+It is the only add-on required to try a draft. Neither the Swooper catalog
+nor a standalone Heartlands installation is necessary. Run `nx run mapgen-studio:dev` from the repository
+root to start [local Studio](../apps/mapgen-studio/README.md#local-draft-session).
+The standalone web build can preview and export maps without the game.
 
-If Studio loses the reply, check the exact attempt without resending it.
-A current turn or an acknowledged Start cannot prove [which draft loaded](projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
-Civ's **Restart** cannot pick up unsent edits. Ordinary and static Studio
-keep **Run** for preview and offer no Start. Setup sync stays off.
+1. Choose Standard or Heartlands. [Configure the draft](../apps/mapgen-studio/README.md#configure-a-draft-for-play).
+   To start from a saved setup, select it first, then edit the seeds, world
+   size, roster and choices you want to override.
+2. Leave Civ at the main menu and choose **Play** in Studio. Play uses
+   the current draft, even if you edited it after the last preview. It
+   replaces only the temporary map script, not the named maps.
+3. Use **Watch Civ VII** to inspect the turn. Keep editing in the same tab.
+   To try the changes, return to the main menu and choose **Play** again.
+   Civ's **Restart** cannot pick up changes still in the editor.
+
+If Studio loses the reply, check the original attempt without resending it.
+The setup before Start, the game's acknowledgement and a current turn are
+different observations. None alone proves [which draft loaded](projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
 
 ### Keep the seeds Civ reports
 
-While connected at a turn, request [both seeds](projects/civ7-capability-realization/habitat-migration-design.md#manual-map-summary)
-and copy the labeled pair before returning to the menu. Check the turn
-and observation time. Copying leaves the draft alone. Choose which
-values to enter in [Studio](../apps/mapgen-studio/README.md#choose-the-two-seeds)
-and use **Run** to inspect the result.
+At a turn, choose **Read Civ seeds** in the Game bar. Check the [reported
+pair](projects/civ7-capability-realization/habitat-migration-design.md#manual-map-summary)
+and turn before leaving the game. Copying the values leaves the draft
+unchanged. Choose **Use both seeds** to apply them together. If you edited
+the draft after the read, read again first. Choose **Run** to preview.
 
 These are Civ's settings. A draft can keep its embedded map seed while
 Civ's game seed changes on Restart. The pair alone cannot tell you which

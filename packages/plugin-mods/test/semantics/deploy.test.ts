@@ -103,65 +103,86 @@ describe("separate build and install", () => {
   });
 });
 
-describe("preloaded registration under a claim", () => {
+describe("registered script under a claim", () => {
   const registration = {
     modId,
     scriptPath: "maps/map.js",
-    files: [
-      { relativePath: "mod.xml", content: "payload" },
-      { relativePath: "maps/map.js", content: "next" },
-    ],
+    uiPaths: ["shell.js"],
+    files: [{ relativePath: "mod.xml", content: "payload" }],
   };
-
-  test("accepts only the script change and refuses a released claim", () => {
+  function fixture() {
+    fs.writeFileSync(join(inputDir, "shell.js"), "ui");
     install();
     const claim = tryAcquireInstallation(modsDir)!;
+    const binding = claim.bindScript(registration);
+    if (binding.status !== "ready") throw new Error("Expected a registered script");
+    const script = join(target, "maps/map.js");
+    const staged = join(root, "draft");
+    fs.mkdirSync(join(staged, "maps"), { recursive: true });
+    fs.writeFileSync(join(staged, "maps/map.js"), "next");
+    const draft = { inputDir: staged, sha256: createHash("sha256").update("next").digest("hex") };
+    return { claim, binding, script, draft };
+  }
+
+  test("promotes one script once without replacing its host or UI", () => {
+    const { claim, binding, script, draft } = fixture();
     try {
-      expect(claim.matchesRegistration(registration)).toBe(true);
-      expect(claim.matchesRegistration({ ...registration, scriptPath: "mod.xml" })).toBe(false);
-      expect(claim.matchesRegistration({ ...registration, modId: "absent" })).toBe(false);
-      expect(claim.matchesRegistration({ ...registration, modId: "../built" })).toBe(false);
-      claim.deployFiles({
-        ...registration,
-        assertFresh() {
-          if (!claim.matchesRegistration(registration)) throw Error("registration changed");
-        },
-      });
-      expect(fs.readFileSync(join(target, "maps/map.js"), "utf8")).toBe("next");
+      expect(claim.bindScript({ ...registration, modId: "absent" }).status).toBe("missing");
+      expect(claim.bindScript({ ...registration, modId: "../built" }).status).toBe("mismatch");
+      expect(claim.bindScript({ ...registration, scriptPath: "shell.js" }).status).toBe("mismatch");
+      const ui = join(target, "shell.js");
+      const prior = fs.statSync(ui);
+      expect(binding.replace(draft)).toBe(target);
+      binding.assertCurrent();
+      expect(fs.statSync(ui).ino).toEqual(prior.ino);
+      expect(fs.readFileSync(script, "utf8")).toBe("next");
+      expect(() => binding.replace(draft)).toThrow("already promoted");
+      fs.renameSync(ui, ui + ".old");
+      fs.writeFileSync(ui, "ui");
+      fs.unlinkSync(ui + ".old");
+      expect(() => binding.assertCurrent()).toThrow("registration changed");
     } finally {
       claim.release();
     }
-    expect(claim.matchesRegistration(registration)).toBe(false);
+    expect(() => binding.assertCurrent()).toThrow();
   });
 
-  test.each(["changed", "extra", "empty folder", "empty script", "link", "missing"])(
-    "refuses %s after staging without promoting the draft",
-    (fault) => {
-      install();
-      const claim = tryAcquireInstallation(modsDir)!;
-      const script = join(target, "maps/map.js");
-      try {
-        expect(claim.matchesRegistration(registration)).toBe(true);
-        expect(() =>
-          claim.deployFiles({
-            ...registration,
-            assertFresh() {
-              if (fault === "changed") fs.writeFileSync(join(target, "mod.xml"), "changed");
-              if (fault === "extra") fs.writeFileSync(join(target, "other"), "extra");
-              if (fault === "empty folder") fs.mkdirSync(join(target, "extra"));
-              if (fault === "empty script") fs.writeFileSync(script, "");
-              if (fault === "missing" || fault === "link") fs.unlinkSync(script);
-              if (fault === "link") fs.symlinkSync(join(inputDir, "maps/map.js"), script);
-              if (!claim.matchesRegistration(registration)) throw Error("registration changed");
-            },
-          })
-        ).toThrow("registration changed");
-        if (fs.existsSync(script)) expect(fs.readFileSync(script, "utf8")).not.toBe("next");
-      } finally {
-        claim.release();
-      }
+  test.each([
+    "changed",
+    "extra",
+    "empty folder",
+    "empty script",
+    "link",
+    "hardlink",
+    "missing",
+    "empty UI",
+    "replaced UI",
+    "staged",
+    "rename",
+  ])("refuses %s without replacing the host", (fault) => {
+    const { claim, binding, script, draft } = fixture();
+    try {
+      if (fault === "changed") fs.writeFileSync(join(target, "mod.xml"), "changed");
+      if (fault === "extra") fs.writeFileSync(join(target, "other"), "extra");
+      if (fault === "empty folder") fs.mkdirSync(join(target, "extra"));
+      if (fault === "empty script") fs.writeFileSync(script, "");
+      if (fault === "missing" || fault === "link") fs.unlinkSync(script);
+      if (fault === "link") fs.symlinkSync(join(inputDir, "maps/map.js"), script);
+      if (fault === "hardlink") fs.linkSync(script, join(root, "alias"));
+      if (fault === "empty UI") fs.writeFileSync(join(target, "shell.js"), "");
+      if (fault === "replaced UI") fs.writeFileSync(join(target, "shell.js"), "new UI");
+      if (fault === "staged") fs.writeFileSync(join(draft.inputDir, "maps/map.js"), "wrong");
+      if (fault === "rename")
+        vi.mocked(fs.renameSync).mockImplementationOnce(() => {
+          throw new Error("rename failed");
+        });
+      expect(() => binding.replace(draft)).toThrow();
+      if (fs.existsSync(script)) expect(fs.readFileSync(script, "utf8")).not.toBe("next");
+      expect(fs.readFileSync(join(inputDir, "maps/map.js"), "utf8")).toBe("script");
+    } finally {
+      claim.release();
     }
-  );
+  });
 });
 
 describe("read-only installation comparison", () => {

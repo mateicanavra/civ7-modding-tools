@@ -1,6 +1,6 @@
 ---
 name: bulletproof-react
-description: Design and review React behavior in Civ 7 Atlas and MapGen Studio. Use for "Back opens the wrong photo", "fix Atlas chapter navigation", "did Re-roll use my edit?", "why is the preview stale?", "trace a late Save", "add a Storybook story" or "verify Studio with Stagehand". For book content use civ7-recipe-book. For a lost Run in Game reply use civ7-operational-debugging.
+description: Design and review React behavior in Civ 7 Atlas and MapGen Studio. Use for "Back opens the wrong photo", "fix Atlas chapter navigation", "did Re-roll use my edit?", "why is the preview stale?", "trace a late Save", "add a Storybook story" or "verify Studio with Stagehand". For book content use civ7-recipe-book. For a lost Studio Play reply use civ7-operational-debugging.
 license: MIT
 ---
 
@@ -25,16 +25,16 @@ Start with the action that changed.
 
 [Re-roll](../../../plugins/web/app/mapgen-studio/src/app/hooks/useBrowserRun.ts)
 edits the draft’s map seed and requests a browser run. The game seed stays
-fixed. Check for an invalid game seed or an active Save or Run in Game if
+fixed. Check for an invalid game seed or an active Save or Play request if
 Re-roll is blocked. Exploration uses the draft directly. With Auto-run off,
 a later edit can leave the old map visible. Match the finished run’s authoring revision
 to the current draft in [StudioShell](../../../plugins/web/app/mapgen-studio/src/app/StudioShell.tsx).
 If the inputs are stale, use the footer **Run** to refresh them. Matching
 seeds alone cannot establish that an edit was included.
 
-The Game bar’s [Run in Game](../../../plugins/web/app/mapgen-studio/src/app/hooks/useRunInGameLaunch.ts)
+The Game bar’s [Play](../../../plugins/web/app/mapgen-studio/src/app/hooks/useRunInGameLaunch.ts)
 takes its own draft snapshot. For a lost reply, follow the
-[original request](../civ7-operational-debugging/references/debugging-workflow.md#save-or-run-in-game-is-unclear).
+[original request](../civ7-operational-debugging/references/debugging-workflow.md#save-or-play-is-unclear).
 
 ## Studio implementation
 

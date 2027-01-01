@@ -169,16 +169,62 @@ it("sends the selected Heartlands draft through Start without requiring a previe
   const input = { ...editor(), canonicalConfig };
   request.mockRejectedValueOnce(new Error("lost"));
   render(review(input));
-  fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
   await screen.findByText(/Run in Game status unknown/);
   expect((await sent(0, "start")).canonicalConfig).toEqual(canonicalConfig);
   expect(request).toHaveBeenCalledOnce();
 });
 
-it("refuses a fresh launch with a mismatched slot roster without recording an attempt", async () => {
+it("plays a configured unsaved Large draft once and checks the submitted inputs after edits", async () => {
   const props = editor();
-  const { result } = mount({ ...props, worldSettings: { ...props.worldSettings, playerCount: 4 } });
-  expect(result.current.startProblem).toContain("6 players");
+  const map = getRecipeDefaultCanonicalConfig("orison-heartlands");
+  const input = {
+    ...props,
+    canonicalConfig: { ...map, config: { ...map.config, sea: 0.6 } },
+    worldSettings: { ...props.worldSettings, mapSize: "MAPSIZE_LARGE" as const, playerCount: 10 },
+    seed: "-1486618096",
+    gameSeed: "-1486618097",
+    setupConfig: {
+      savedConfig: { id: "alpha", fileName: "alpha.Civ7Cfg", displayName: "Alpha" },
+      gameOptions: { Difficulty: "DIFFICULTY_SOVEREIGN", GameSpeeds: "GAMESPEED_STANDARD" },
+      mapOptions: { StartPosition: "START_POSITION_BALANCED" },
+      playerOptions: [
+        {
+          playerId: 0,
+          options: { PlayerLeader: "LEADER_AMINA", PlayerCivilization: "CIVILIZATION_EGYPT" },
+        },
+        { playerId: 9, options: { PlayerTeam: 1 } },
+      ],
+    },
+  };
+  request.mockRejectedValueOnce(new Error("lost"));
+  const view = render(review(input));
+  const play = screen.getByRole("button", { name: "Play" });
+  fireEvent.click(play);
+  fireEvent.click(play);
+  await screen.findByText(/Run in Game status unknown/);
+  const attempt = await sent(0, "start");
+  expect(attempt).toMatchObject({
+    canonicalConfig: input.canonicalConfig,
+    setupConfig: input.setupConfig,
+    worldSettings: input.worldSettings,
+    seed: -1486618096,
+    gameSeed: -1486618097,
+  });
+  view.rerender(review({ ...input, seed: "42", authoringRevision: 3 }));
+  expect(screen.getByRole("button", { name: "Play" }).hasAttribute("disabled")).toBe(true);
+  expect(request).toHaveBeenCalledOnce();
+  request.mockRejectedValueOnce(new Error("offline"));
+  fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(await sent(1, "status")).toEqual(attempt);
+  expect(readRunSession()).toEqual(attempt);
+});
+
+it("rejects a roster above the selected size capacity without recording an attempt", async () => {
+  const props = editor();
+  const { result } = mount({ ...props, worldSettings: { ...props.worldSettings, playerCount: 9 } });
+  expect(result.current.startProblem).toContain("8");
   expect(result.current.canStart).toBe(false);
   await act(async () => result.current.handleRunInGame());
   expect(request).not.toHaveBeenCalled();
@@ -227,7 +273,7 @@ it("checks only the lost Standard request after a same-ID recipe change", async 
 it("retains exact Check and edited inputs after the authoring daemon is replaced", async () => {
   const props = editor();
   const view = render(review(props));
-  const start = "Start a new game with this draft";
+  const start = "Play";
   request.mockRejectedValueOnce(new Error("lost"));
   fireEvent.click(screen.getByRole("button", { name: start }));
   await screen.findByText(/Run in Game status unknown/);
@@ -237,7 +283,7 @@ it("retains exact Check and edited inputs after the authoring daemon is replaced
   view.rerender(review({ ...updated, origin: null }));
   expect(screen.queryByText(start)).toBeNull();
   view.rerender(review({ ...updated, origin: { ...props.origin, serverInstanceId: "ordinary" } }));
-  expect(screen.getByText("Draft Start is off on this daemon.")).toBeTruthy();
+  expect(screen.getByText(/This Studio connection does not offer Play.*Mods folder/)).toBeTruthy();
   request.mockResolvedValueOnce(Response.json({ json: hostUnknown(original.requestId) }));
   fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
   await screen.findByText(/The game may have started/);
@@ -247,7 +293,7 @@ it("retains exact Check and edited inputs after the authoring daemon is replaced
   expect(request).toHaveBeenCalledTimes(2);
 });
 
-it("submits a restored Strategic draft unchanged while still refusing setup overrides", async () => {
+it("keeps a restored Strategic draft and refuses a player outside the roster", async () => {
   const props = editor();
   const restore = (resources: string) =>
     parseStudioAuthoringState(
@@ -269,12 +315,15 @@ it("submits a restored Strategic draft unchanged while still refusing setup over
   const view = render(
     review({
       ...draft,
-      setupConfig: { ...draft.setupConfig, gameOptions: { Difficulty: "DIFFICULTY_SOVEREIGN" } },
+      setupConfig: {
+        ...draft.setupConfig,
+        playerOptions: [{ playerId: 6, options: { PlayerLeader: "LEADER_AMINA" } }],
+      },
     })
   );
-  const start = () => screen.getByRole("button", { name: "Start a new game with this draft" });
+  const start = () => screen.getByRole("button", { name: "Play" });
   expect(start().hasAttribute("disabled")).toBe(true);
-  expect(screen.getByText(/without saved settings or overrides/)).toBeTruthy();
+  expect(screen.getByText(/Player 7/)).toBeTruthy();
   expect(request).not.toHaveBeenCalled();
   view.rerender(review(draft));
   expect(start().hasAttribute("disabled")).toBe(false);
@@ -345,10 +394,194 @@ function withheld(requestId: string) {
   };
 }
 
+it.each([
+  [
+    { check: "option-choice", parameter: "PlayerLeader", playerId: 9 },
+    /Player 10 · Leader cannot use the selected value/,
+  ],
+  [{ check: "option-read-only", parameter: "StartPosition" }, /Start Position is locked/],
+  [{ check: "controller-mismatch" }, /Keep the existing folder/],
+  [{ check: "controller-missing" }, /Install Civ VII Controller in the selected Mods folder/],
+  [
+    { check: "module-civ7-controller" },
+    /Civ VII Controller is enabled in Additional Content > Add-ons/,
+  ],
+  [{ check: "modules" }, /Civ could not report its add-ons/],
+  [{ check: "map-eligibility" }, /Check the draft map registration in Civ VII Controller/],
+  [{ check: "saved-unverified" }, /could not confirm that the saved setup loaded/],
+] as const)(
+  "shows a specific setup refusal on the submitted attempt without retrying (%o)",
+  async (setupIssue, message) => {
+    request.mockImplementationOnce(async (call) => {
+      const { json } = await call.clone().json();
+      return Response.json({
+        json: {
+          ...withheld(json.requestId),
+          safeFailureCategory: setupIssue.check.startsWith("controller-")
+            ? "deployment"
+            : "runtime-control",
+          setupIssue,
+        },
+      });
+    });
+    render(review(editor()));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    const reason = await screen.findByText(message);
+    expect(reason.closest("details")).toBeNull();
+    expect(reason.textContent).toContain("No setup commands ran. The game start was withheld.");
+    expect(request).toHaveBeenCalledOnce();
+  }
+);
+
+it("explains a partial setup refusal with the submitted value after a correction", async () => {
+  const input = editor();
+  const withStartPosition = (StartPosition: string) => ({
+    ...input,
+    setupConfig: { ...input.setupConfig, mapOptions: { StartPosition } },
+  });
+  request.mockImplementationOnce(async (call) => {
+    const { json } = await call.clone().json();
+    return Response.json({
+      json: {
+        ...uncertainRun(json.requestId),
+        settled: true,
+        safeFailureCategory: "runtime-control",
+        host: "withheld",
+        setupWrites: "observed",
+        setupIssue: { check: "option-choice", parameter: "StartPosition" },
+      },
+    });
+  });
+  const view = render(review(withStartPosition("START_POSITION_BALANCED")));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+  await screen.findByText(/Start Position cannot use the selected value/);
+  view.rerender(review(withStartPosition("START_POSITION_STANDARD")));
+  const message = screen.getByText(/Start Position cannot use the selected value/);
+  expect(message.textContent).toContain("(Balanced)");
+  expect(message.textContent).toContain("Setup commands ran.");
+  expect(message.textContent).toContain("The game start was withheld.");
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("keeps confirmed setup with its own attempt after the draft changes", async () => {
+  const input = {
+    ...editor(),
+    seed: "123",
+    gameSeed: "456",
+    worldSettings: {
+      ...DEFAULT_WORLD_SETTINGS,
+      mapSize: "MAPSIZE_LARGE" as const,
+      playerCount: 10,
+    },
+    setupConfig: {
+      gameOptions: {},
+      mapOptions: {},
+      playerOptions: [{ playerId: 9, options: { PlayerLeader: "LEADER_AUGUSTUS" } }],
+    },
+  };
+  request.mockImplementationOnce(async (call) => {
+    const { json } = await call.clone().json();
+    return Response.json({
+      json: {
+        ...uncertainRun(json.requestId),
+        host: "returned-true",
+        settled: true,
+        preHostSetup: {
+          mapSeed: 123,
+          gameSeed: 456,
+          mapSize: "MAPSIZE_LARGE",
+          playerCount: 10,
+          choices: [{ playerId: 9, parameter: "PlayerLeader", value: "LEADER_AUGUSTUS" }],
+        },
+      },
+    });
+  });
+  const view = render(review(input));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+  await screen.findByText("Setup confirmed before Start");
+  view.rerender(review({ ...input, seed: "42" }));
+  const readback = screen.getByText("Setup confirmed before Start").closest("details");
+  expect(readback?.textContent).toContain("Large · 10 players");
+  expect(readback?.textContent).toContain("Map seed 123 · Game seed 456");
+  expect(readback?.textContent).toContain("Player 10 · Leader · LEADER_AUGUSTUS");
+  expect(screen.getByText(/Draft changed since Start was acknowledged/)).toBeTruthy();
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it.each(["acknowledged", "attribution", "cleanup", "ownership", "runtime-observation"])(
+  "recovers a positive Host reply after reload without replay (%s)",
+  async (category) => {
+    const input = editor();
+    request.mockRejectedValueOnce(new Error("lost"));
+    const view = render(review(input));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    await screen.findByText(/Run in Game status unknown/);
+    const attempt = await sent(0, "start");
+    view.unmount();
+    const recovered = render(review({ ...input, seed: "9123" }));
+    expect(request).toHaveBeenCalledOnce();
+    request.mockResolvedValueOnce(
+      Response.json({
+        json: {
+          requestId: attempt.requestId,
+          diagnosticsId: "one",
+          settled: true,
+          host: "returned-true",
+          ...(category === "acknowledged"
+            ? { status: "acknowledged", phase: "acknowledged", recoveryActions: [] }
+            : {
+                status: "uncertain",
+                phase: "uncertain",
+                safeFailureCategory: category,
+                recoveryActions: ["copy-diagnostics"],
+              }),
+        },
+      })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
+    await screen.findByText("Draft changed since Start was acknowledged. Map unverified.");
+    expect(
+      screen.getByText("The game acknowledged Start. The loaded map is unverified.")
+    ).toBeTruthy();
+    if (category === "cleanup")
+      expect(screen.getByText(/cleanup could not be confirmed/).closest("details")).toBeNull();
+    if (category === "ownership")
+      expect(screen.getByText(/lost track of the operation/).closest("details")).toBeNull();
+    if (category === "runtime-observation")
+      expect(screen.getByText(/could not read the game/).closest("details")).toBeNull();
+    expect(await sent(1, "status")).toEqual(attempt);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(input.setRunInGameSnapshot).not.toHaveBeenCalled();
+    recovered.unmount();
+  }
+);
+
+it("never treats an inconsistent acknowledgement as permission for another Play", async () => {
+  request.mockImplementationOnce(async (call) => {
+    const { json } = await call.clone().json();
+    return Response.json({
+      json: {
+        requestId: json.requestId,
+        diagnosticsId: "one",
+        settled: true,
+        status: "acknowledged",
+        phase: "acknowledged",
+        host: "unknown",
+        recoveryActions: [],
+      },
+    });
+  });
+  render(review(editor()));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+  await screen.findByText(/Run in Game status unknown/);
+  expect(screen.getByRole("button", { name: "Play" }).hasAttribute("disabled")).toBe(true);
+  expect(request).toHaveBeenCalledOnce();
+});
+
 it("checks a lost Start during play and submits the edited draft only on a new click", async () => {
   const input = editor();
   const game = { status: "ok", turn: 41 } as const;
-  const start = "Start a new game with this draft";
+  const start = "Play";
   const view = render(review(input, null, game));
   expect(screen.queryByText(start)).toBeNull();
   expect(request).not.toHaveBeenCalled();
@@ -396,7 +629,7 @@ it("checks a lost Start during play and submits the edited draft only on a new c
 it("separates an active turn from a settled missing Host reply and restores recovery on loss", async () => {
   const input = editor();
   const view = render(review(input));
-  const start = "Start a new game with this draft";
+  const start = "Play";
   request.mockRejectedValueOnce(new Error("lost"));
   fireEvent.click(screen.getByRole("button", { name: start }));
   await screen.findByText(/Run in Game status unknown/);
@@ -481,7 +714,7 @@ it("keeps a different shared request separate from the checked draft attempt", a
       json: { ...uncertainRun(json.requestId), setupWrites: "none", host: "withheld" },
     });
   });
-  fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
   const local = await screen.findByText(/^Check again to confirm/);
   expect(local.textContent).toBe("Check again to confirm the work has finished.");
   expect(screen.getByText("Other request")).toBeTruthy();
@@ -524,7 +757,7 @@ it("keeps an admitted Start in progress until a check returns an outcome", async
     });
   });
   render(review(editor()));
-  const start = screen.getByRole("button", { name: "Start a new game with this draft" });
+  const start = screen.getByRole("button", { name: "Play" });
   fireEvent.click(start);
   const message = await screen.findByText(/^In progress\./);
   expect(message.textContent).toBe("In progress. Check this attempt again for an update.");
@@ -564,7 +797,9 @@ it("keeps an admitted Start in progress until a check returns an outcome", async
   request.mockResolvedValueOnce(Response.json({ json: hostUnknown(attempt.requestId) }));
   fireEvent.click(check);
   await screen.findByText("Outcome uncertain. Setup commands ran. The game may have started.");
-  expect(screen.queryByText(/Swooper Studio Map/)).toBeNull();
+  expect(
+    screen.queryByText(/Install Civ VII Controller|Check that Civ VII Controller is enabled/)
+  ).toBeNull();
   expect(await sent(1, "status")).toEqual(attempt);
   expect(await sent(2, "status")).toEqual(attempt);
   expect(await sent(3, "status")).toEqual(attempt);
@@ -596,7 +831,7 @@ it("moves only the recovered refusal to History and starts the new draft on an e
   expect(details?.open).toBe(false);
   const panel = screen.getByLabelText("Expanded game status");
   expect(panel.textContent).not.toMatch(/six slots|Add-Ons|setup is editable|ready/i);
-  const start = "Start a new game with this draft";
+  const start = "Play";
   expect(screen.getByRole("button", { name: start }).hasAttribute("disabled")).toBe(true);
 
   fireEvent.click(history);
@@ -660,7 +895,7 @@ it.each([
     return Response.json({ json: { ...withheld(json.requestId), ...change } });
   });
   render(review(editor()));
-  fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
   const message = await screen.findByText(/Start failed|Cancelled|Outcome uncertain/);
   expect(message.closest("details")).toBeNull();
   expect(screen.queryByText(withheldSummary)).toBeNull();

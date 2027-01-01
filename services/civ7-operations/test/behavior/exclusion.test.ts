@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Effect } from "effect";
-import { barrier, fixture, run, save, until } from "../support/service/fixture.js";
+import { barrier, fixture, run, save, scriptDigest, until } from "../support/service/fixture.js";
 
 for (const variant of ["resolve", "reject", "shutdown"]) {
   test(
@@ -161,7 +161,7 @@ test("a late cancellation for A cannot stop B with identical settings", async ()
       () => client.runInGame.status(attempt),
       (r) => r.status !== "running"
     );
-    expect(receipt.status).toBe(attempt === run ? "cancelled" : "uncertain");
+    expect(receipt.status).toBe(attempt === run ? "cancelled" : "acknowledged");
   }
   expect(calls.filter((c) => c === "temporary" || c === "launch")).toEqual(["temporary", "launch"]);
 });
@@ -248,7 +248,7 @@ test("cancelling after installation verification prevents launch and retains mat
   expect(await recovered.status({ ...run, requestId })).toEqual(receipt);
   const detail = await recovered.diagnostics({ diagnosticsId });
   expect(detail.ok && detail.diagnostics.sections).toEqual({ operation: receipt });
-  expect(JSON.stringify(receipt)).not.toContain("script-hash");
+  expect(JSON.stringify(receipt)).not.toContain(scriptDigest);
 });
 
 test("late cancel after launch cannot replace uncertain dispatch with cancellation", async () => {
@@ -318,7 +318,7 @@ test("successive Save and Run installations use only their own live acquisition"
   const { requestId } = await client.runInGame.start(run);
   await until(
     () => client.runInGame.status({ ...run, requestId }),
-    (r) => r.status === "uncertain" && r.safeFailureCategory === "attribution"
+    (r) => r.status === "acknowledged"
   );
   expect(events).toEqual([
     "claim " + save.requestId,

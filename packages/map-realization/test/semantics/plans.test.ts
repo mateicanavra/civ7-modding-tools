@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as realization from "@civ7/map-realization";
 import { stableStringify } from "@civ7/mapgen-core";
+import { supportsStudioDraftSetup } from "@civ7/mapgen-game/setup";
 import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import {
   buildStudioRunGenerationManifest,
@@ -27,8 +28,18 @@ import {
   expectCiv7MapScriptCompatibility,
 } from "./civ7-map-script-compatibility.fixture.js";
 
-const { buildSwooperCatalogModFilePlan: catalog, buildSwooperStudioMapModFilePlan: starter } =
-  realization;
+const {
+  buildSwooperCatalogModFilePlan: catalog,
+  buildStudioControllerModFilePlan,
+  studioControllerRegistration,
+} = realization;
+const ui = { shell: "shell entry", game: "game entry" };
+const starter = () => buildStudioControllerModFilePlan(ui);
+const aliases = {
+  PLOTEFFECT_DESERT_HEAT: "PLOTEFFECT_CIV7_CONTROLLER_DESERT_HEAT",
+  PLOTEFFECT_FROSTBITE: "PLOTEFFECT_CIV7_CONTROLLER_FROSTBITE",
+  PLOTEFFECT_JUNGLE_FEVER: "PLOTEFFECT_CIV7_CONTROLLER_JUNGLE_FEVER",
+};
 const configs = projectSwooperMapConfigCatalog();
 const earth = configs.find(({ canonicalConfig }) => canonicalConfig.id === "swooper-earthlike")!;
 const run = realization.mapHosts.find(({ recipeId }) => recipeId === earth.canonicalConfig.recipe)!
@@ -85,9 +96,10 @@ function unpack(script: string, manifest?: StudioRunGenerationManifest) {
 
 test("the emitted host exports its declared plans and release producers and imports no compiler or game", async () => {
   expect(Object.keys(realization).sort()).toEqual([
+    "buildStudioControllerModFilePlan",
     "buildSwooperCatalogModFilePlan",
-    "buildSwooperStudioMapModFilePlan",
     "mapHosts",
+    "studioControllerRegistration",
   ]);
   expect(renderer.pathname.endsWith("/dist/index.js")).toBe(true);
   const host = readFileSync(renderer, "utf8");
@@ -124,7 +136,6 @@ async function forbiddenHostImports(host: string) {
   });
   const imports = Object.values(parsed.metafile.outputs).flatMap((output) => output.imports);
   const allowed = new Set([
-    "@civ7/map-policy/setup",
     "@civ7/mapgen-core",
     "@civ7/mapgen-game/registration",
     "@civ7/mapgen-game/setup",
@@ -161,10 +172,13 @@ test("every catalog script carries native seed semantics and the same loader-com
   }
 }, 30000);
 
-test("Studio starts with shipped Earthlike and keeps its registration across custom drafts", () => {
+test("Studio starts with shipped Earthlike and keeps its registration across custom drafts", async () => {
   const initial = starter();
   const code = content(initial, STUDIO_RUN_MAP_SCRIPT_PATH);
-  expect(sha256(code)).toBe(sha256(content(catalog({ configs }), "maps/swooper-earthlike.js")));
+  const named = unpack(content(catalog({ configs }), "maps/swooper-earthlike.js"));
+  expect(named.input).not.toHaveProperty("plotEffectAliases");
+  expect(unpack(code).input).toEqual({ ...named.input, plotEffectAliases: aliases });
+  expect(await evaluateMapRegistration(code)).toMatchObject({ plotEffectAliases: aliases });
   expect(unpack(code).input.kind).toBe("catalog");
 
   // This valid custom id used to map to the same text tags as the Studio row.
@@ -181,16 +195,12 @@ test("Studio starts with shipped Earthlike and keeps its registration across cus
   const saved = catalog({ configs: [...configs, custom] });
   const text = content(saved, "text/en_us/MapText.xml");
   expect(text).toContain('Tag="LOC_MAP_MAP_STUDIO_RUN_NAME"');
-  expect(text).not.toContain("LOC_SWOOPER_STUDIO_MAP_");
+  expect(text).not.toContain("LOC_CIV7_CONTROLLER_STUDIO_MAP_");
 
   const manifest = request("custom-run", custom.canonicalConfig);
   const draft = run(manifest);
-  expect(draft.files).toHaveLength(initial.files.length);
-  expect(
-    initial.files
-      .filter((file) => file.content !== content(draft, file.relativePath))
-      .map((file) => file.relativePath)
-  ).toEqual([STUDIO_RUN_MAP_SCRIPT_PATH]);
+  expect(draft.files.map((file) => file.relativePath)).toEqual([STUDIO_RUN_MAP_SCRIPT_PATH]);
+  expect(draft.exclusiveSets).toEqual([]);
   const { input } = unpack(content(draft, STUDIO_RUN_MAP_SCRIPT_PATH), manifest);
   expect(input.config).toEqual(custom.canonicalConfig);
   expect(input.runCorrelation.generationManifestDigest).toBe(manifest.generationManifestDigest);
@@ -217,6 +227,7 @@ test("changing only request identity changes exactly the script and three correl
     const { input, body } = unpack(content(plan, STUDIO_RUN_MAP_SCRIPT_PATH), manifest);
     expect(input).toEqual({
       kind: "run",
+      plotEffectAliases: aliases,
       config: earth.canonicalConfig,
       seed: -1234,
       runCorrelation: {
@@ -323,57 +334,77 @@ function readManifest(xml: string) {
   return { id, title, registrations, dependencies };
 }
 
-test("the temporary mod registers exactly four files and depends on the stable catalog", () => {
-  const plan = run(request());
-  const modInfo = content(plan, "mod-swooper-studio-run.modinfo");
-  const configXml = content(plan, "config/config.xml");
-  const mapText = content(plan, "text/en_us/MapText.xml");
-  expect(plan.files.map((file) => file.relativePath).sort()).toEqual([
+test("the standalone Controller registers both realms, a starter and all static map data", () => {
+  const plan = starter();
+  for (const realm of ["shell", "game"]) {
+    expect(() => buildStudioControllerModFilePlan({ ...ui, [realm]: " " })).toThrow(
+      "Missing Controller UI"
+    );
+  }
+  const host = studioControllerRegistration();
+  expect(host.modId).toBe("civ7-controller");
+  expect(host.uiPaths).toEqual(["ui/shell.js", "ui/game.js"]);
+  expect(host.scriptPath).toBe("maps/studio-run.js");
+  expect(host.files.map((file) => file.relativePath).sort()).toEqual([
+    "civ7-controller.modinfo",
     "config/config.xml",
-    STUDIO_RUN_MAP_SCRIPT_PATH,
-    "mod-swooper-studio-run.modinfo",
+    "data/biome-hazards.xml",
     "text/en_us/MapText.xml",
   ]);
-  expect(plan.exclusiveSets).toEqual([{ relativeDir: ".source/maps", fileExtension: ".ts" }]);
-  const temporary = readManifest(modInfo);
-  const stable = readManifest(content(catalog({ configs: [earth] }), "swooper-maps.modinfo"));
+  expect(plan.files.filter((file) => !file.relativePath.endsWith(".js"))).toEqual([...host.files]);
+  expect(plan.files).toHaveLength(7);
+  expect(content(plan, "ui/shell.js")).toBe(ui.shell);
+  expect(content(plan, "ui/game.js")).toBe(ui.game);
+  expect(readManifest(content(plan, "civ7-controller.modinfo"))).toEqual({
+    id: "civ7-controller",
+    title: "Civ VII Controller",
+    dependencies: [],
+    registrations: [
+      ["shell", "UpdateDatabase", "config/config.xml"],
+      ["shell", "UpdateText", "text/en_us/MapText.xml"],
+      ["shell", "UIScripts", "ui/shell.js"],
+      ["game", "UpdateText", "text/en_us/MapText.xml"],
+      ["game", "UpdateDatabase", "data/biome-hazards.xml"],
+      ["game", "ImportFiles", "maps/studio-run.js"],
+      ["game", "UIScripts", "ui/game.js"],
+    ],
+  });
+  const config = content(plan, "config/config.xml");
+  expect(config.match(/File="[^"]+"/g)).toEqual(['File="{civ7-controller}/maps/studio-run.js"']);
+  expect(config).toContain('SortIndex="504"');
+  for (const label of ["NAME", "DESCRIPTION"]) {
+    const tag = "LOC_CIV7_CONTROLLER_STUDIO_MAP_" + label;
+    expect(config.split(`="${tag}"`)).toHaveLength(2);
+    expect(content(plan, "text/en_us/MapText.xml").split(`Tag="${tag}"`)).toHaveLength(2);
+  }
+  expect(content(plan, "text/en_us/MapText.xml")).toContain("<Text>Studio Map</Text>");
+});
+
+test("Controller and independent named hazards share semantics and have disjoint database keys", () => {
+  const named = catalog({ configs });
+  const controller = starter();
+  const stable = readManifest(content(named, "swooper-maps.modinfo"));
   expect(stable.id).toBe("swooper-maps");
   expect(stable.title).toBe("LOC_MODULE_SWOOPER_MAPS_NAME");
-  expect(temporary.id).toBe("mod-swooper-studio-run");
-  expect(temporary.title).toBe("Swooper Studio Map");
-  expect(temporary.dependencies).toEqual([{ id: stable.id, title: stable.title }]);
-  expect(temporary.registrations).toEqual([
-    ["game", "UpdateText", "text/en_us/MapText.xml"],
-    ["game", "ImportFiles", STUDIO_RUN_MAP_SCRIPT_PATH],
-    ["shell", "UpdateDatabase", "config/config.xml"],
-    ["shell", "UpdateText", "text/en_us/MapText.xml"],
-  ]);
-  expect(modInfo).toContain('<Criteria id="always-mod-swooper-studio-run">');
-  expect(modInfo).toContain(
-    '<ActionGroup id="game-mod-swooper-studio-run" scope="game" criteria="always-mod-swooper-studio-run">'
-  );
-  expect(modInfo).toContain(
-    '<ActionGroup id="shell-mod-swooper-studio-run" scope="shell" criteria="always-mod-swooper-studio-run">'
-  );
-  expect(modInfo).not.toContain('id="game-swooper-maps"');
-  expect(modInfo).not.toContain('id="shell-swooper-maps"');
-  expect(configXml).toContain('File="{mod-swooper-studio-run}/maps/studio-run.js"');
-  expect(configXml).toContain('Name="LOC_SWOOPER_STUDIO_MAP_NAME"');
-  expect(configXml).toContain('SortIndex="504"');
-  expect(mapText).toContain("<Text>Swooper Studio Map</Text>");
-  for (const label of ["NAME", "DESCRIPTION"]) {
-    expect(mapText.split(`Tag="LOC_SWOOPER_STUDIO_MAP_${label}"`)).toHaveLength(2);
-    expect(configXml.split(`="LOC_SWOOPER_STUDIO_MAP_${label}"`)).toHaveLength(2);
-  }
-  expect(configXml.split('File="{mod-swooper-studio-run}/maps/studio-run.js"')).toHaveLength(2);
-  for (const id of ["always", "game", "shell"]) {
-    expect(modInfo.split(`id="${id}-mod-swooper-studio-run"`)).toHaveLength(2);
-  }
-  expect(modInfo).not.toContain('<Criteria id="always">');
-  expect(modInfo).not.toContain("data/biome-hazards.xml");
+  expect(stable.dependencies.some((mod) => mod.id === "civ7-controller")).toBe(false);
+  const data = "data/biome-hazards.xml";
+  const text = "text/en_us/MapText.xml";
   for (const { customHazard } of CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS) {
-    expect(mapText).not.toContain(customHazard.localizationTag);
+    expect(content(controller, text)).not.toContain(customHazard.localizationTag);
+    expect(content(controller, text)).toContain(`<Text>${customHazard.localizationText}</Text>`);
   }
+  let expected = content(named, data);
+  expect(expected.match(/<Row Type=/g)).toHaveLength(3);
+  expect(expected.match(/<Row PlotEffectType=/g)).toHaveLength(3);
+  for (const [original, key] of Object.entries(aliases)) {
+    expect(expected).toContain(`Type="${original}" Kind="KIND_PLOTEFFECT"`);
+    expect(expected).toContain(`PlotEffectType="${original}" Name="LOC_${original}_NAME"`);
+    expected = expected.replaceAll(original, key);
+    expect(content(named, text)).not.toContain(key);
+    expect(content(controller, text)).not.toContain(original);
+    expect(content(controller, text).split(`Tag="LOC_${key}_NAME"`)).toHaveLength(2);
+  }
+  expect(content(controller, data)).toBe(expected);
 });
 
 const programDigests = new Map<string, string>([
@@ -390,9 +421,52 @@ test("the shipped hosts declare distinct programs and nonempty catalogs", () => 
     expect(project.memberIds.length).toBeGreaterThan(0);
 });
 
+function configuredDrafts(
+  canonicalConfig: StudioRunGenerationManifestInput["launchEnvelope"]["canonicalConfig"]
+) {
+  // Keep the same map, request and seeds. Only the requested game setup changes.
+  const launch = {
+    seed: -1486618096,
+    gameSeed: -1486618097,
+    canonicalConfig,
+    worldSettings: { mapSize: "MAPSIZE_LARGE", playerCount: 10 },
+    setupConfig: {
+      gameOptions: { Difficulty: "DIFFICULTY_SOVEREIGN", GameSpeeds: "GAMESPEED_QUICK" },
+      mapOptions: { StartPosition: "START_POSITION_STANDARD" },
+      playerOptions: [
+        {
+          playerId: 0,
+          options: { PlayerLeader: "LEADER_AMINA", PlayerCivilization: "CIVILIZATION_AKSUM" },
+        },
+        { playerId: 9, options: {} },
+      ],
+    },
+  };
+  const previous = buildStudioRunGenerationManifestPayload({
+    requestId: "shared-draft",
+    launchEnvelope: {
+      ...launch,
+      worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6 },
+      setupConfig: {
+        gameOptions: {},
+        mapOptions: {},
+        playerOptions: [{ playerId: 0, options: {} }],
+      },
+    },
+  });
+  const manifest = buildStudioRunGenerationManifest(
+    buildStudioRunGenerationManifestPayload({
+      requestId: previous.requestId,
+      launchEnvelope: launch,
+    })
+  );
+  expect(manifest.payload.launchEnvelope).toEqual(launch);
+  return { baseline: buildStudioRunGenerationManifest(previous), manifest };
+}
+
 for (const { project, draft, recipeId } of realization.mapHosts) {
   for (const memberId of project.memberIds) {
-    test(`${memberId} registers its selected product in the catalog and shared companion`, async () => {
+    test(`${memberId} registers its selected product in the catalog and Controller`, async () => {
       const config = JSON.parse(
         readFileSync(`../../${project.directory}/${memberId}.config.json`, "utf8")
       );
@@ -400,22 +474,48 @@ for (const { project, draft, recipeId } of realization.mapHosts) {
       expect(config.recipe).toBe(recipeId);
       const stable = project.plan([config]);
       const program = content(stable, `maps/${config.id}.js`);
-      const manifest = request("shared-draft", config);
+      const { baseline, manifest } = configuredDrafts(config);
+      const { mapSize, playerCount } = manifest.payload.launchEnvelope.worldSettings;
+      expect(supportsStudioDraftSetup(draft, mapSize, playerCount!)).toBe(true);
+      expect(manifest.payload.canonicalConfigDigest).toBe(baseline.payload.canonicalConfigDigest);
+      expect(manifest.payload.launchEnvelopeDigest).not.toBe(baseline.payload.launchEnvelopeDigest);
+      expect(() =>
+        draft.plan({
+          ...manifest,
+          payload: { ...manifest.payload, launchEnvelope: baseline.payload.launchEnvelope },
+        })
+      ).toThrow("launchEnvelopeDigest");
       const planned = draft.plan(manifest);
       const { registration } = draft;
       const script = content(planned, registration.scriptPath);
-      const registered = content(planned, "config/config.xml");
+      const registered = content(starter(), "config/config.xml");
       expect(registered).toContain('File="' + registration.mapScript + '"');
       const nonScript = (plan: GeneratedFilePlan) =>
         plan.files.filter((f) => f.relativePath !== registration.scriptPath);
-      expect(nonScript(planned)).toEqual(nonScript(starter()));
+      const earlier = draft.plan(baseline);
+      expect(registration).toEqual({
+        modId: "civ7-controller",
+        scriptPath: "maps/studio-run.js",
+        mapScript: "{civ7-controller}/maps/studio-run.js",
+        dependencyModIds: [],
+      });
+      expect(nonScript(planned)).toEqual([]);
+      expect(planned.files).toHaveLength(1);
+      expect(planned.exclusiveSets).toEqual([]);
+      expect(nonScript(planned)).toEqual(nonScript(earlier));
+      const previousScript = content(earlier, registration.scriptPath);
+      expect(sha256(previousScript)).not.toBe(sha256(script));
       const digest = programDigests.get(recipeId);
       if (!digest) throw Error(`Missing program receipt for ${recipeId}`);
       expect(sha256(program.slice(program.indexOf("\n") + 1))).toBe(digest);
-      expect(sha256(script.split("\n").slice(2).join("\n"))).toBe(digest);
+      for (const runScript of [previousScript, script])
+        expect(sha256(runScript.split("\n").slice(2).join("\n"))).toBe(digest);
 
       const released = await evaluateMapRegistration(program);
       const launched = await evaluateMapRegistration(script);
+      expect(released).not.toHaveProperty("plotEffectAliases");
+      if (recipeId === "standard") expect(launched).toMatchObject({ plotEffectAliases: aliases });
+      else expect(launched).not.toHaveProperty("plotEffectAliases");
       for (const product of [released, launched]) {
         expect(product).toMatchObject({
           id: config.id,

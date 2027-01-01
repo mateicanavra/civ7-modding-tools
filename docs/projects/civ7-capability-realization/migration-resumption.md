@@ -15,7 +15,7 @@ establish different facts. Neither identifies the world currently on screen.
 
 ## Integration order
 
-**One authoring loop.** [Install the three mods](../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods)
+**One authoring loop.** [Install the Controller](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
 once. Open the [local Studio session](#local-studio-session), preview,
 start an unsaved draft, inspect it, revise and start again from the menu.
 Keep the same editor and registration. Use **Read Civ seeds** and **Copy
@@ -50,33 +50,49 @@ below are [offline authoring evidence](workspace-qualification.md#offline-map-au
 
 ### Local Studio session
 
-**Local authoring only.** Use `nx run mapgen-studio:author` to select the
-[built editor and daemon](../../../apps/mapgen-studio/README.md#local-draft-session) together.
-Preview A. With Civ at the main menu, choose **Start** in Studio.
-Use **Connect to live game** to inspect the turn. Edit B in the same tab.
-Once A settles, return to the main menu in Civ and choose **Start** in
-Studio for B. Each attempt captures its own draft and both seeds.
-Neither requires Save or changes the named catalog.
+**Launch once.** At `fed04a545`, `nx run mapgen-studio:dev` pairs the
+[built editor and daemon](../../../apps/mapgen-studio/README.md#local-draft-session)
+without manual credentials. Use `nx run mapgen-studio:hmr` for source
+reloads. Keep the existing editor origin and the submitting tab for
+pending Save or Play checks. File export can move a draft to a different
+origin. It cannot move a pending request.
 
-- **First use.** Delivery and Mod Authoring cover [installation](../../process/CIV-DEVELOPMENT-HOST.md#install-the-studio-mods).
-  Preserve an existing named catalog. Enable the matching catalog,
-  [optional Studio map](../../system/mods/swooper-maps/architecture.md#install-the-optional-studio-map)
-  and Controller. Initial discovery may require reopening Civ. Reuse the
-  registered script path for subsequent drafts and check eligibility each time.
+Keep this pair for [configured Play](WORKSTREAM.md#play-the-configured-draft).
+Prove [repeated open and CLI reuse](habitat-architecture.md#open-local-studio-again)
+independently. Change the host only after the same listener serves the real
+worker and authenticated RPC with the same recovery behavior.
+
+Choose a recipe, configure the world and players, then choose **Play**
+from the main menu. The earlier build calls this **Start**. Preview is
+optional. Connect to observe the turn. Edit B in the same tab. After A
+settles and the author returns to the menu, Play submits B as a new
+attempt. Neither attempt requires Save or changes the named catalog.
+
+- **First use.** Delivery and Mod Authoring cover [installation](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
+  Controller registers the draft map. No named catalog is required.
+  Preserve any existing catalogs. Reuse the registered script path
+  for subsequent drafts and check eligibility each time.
 - **Selection.** Studio and Map Operations pair the [local preview and daemon](habitat-architecture.md#run-in-game-delivery).
-  Static, ordinary and partially selected sessions offer no Start.
-  Keep setup sync off. Operations authorizes each attempt.
+  A static page or a daemon without launch capability cannot start a draft.
+  Operations authorizes each attempt. Setup adoption remains a separate
+  [design and verification task](habitat-migration-design.md#configured-draft-setup).
 - **Acceptance.** Studio and Testing Design exercise both built entry points
   with disposable roots and a simulated game. Check the [actual draft program](habitat-migration-design.md#what-a-run-can-report),
   one dispatch per eligible Start and unchanged catalog bytes. Preserve
   later edits across a lost reply, reconnect and **Check original attempt**.
-  Test default refusal before writes and loss of selection with a request
-  outstanding.
+  Test a host without launch authority and a disconnect during submission.
+  Then use a real menu-to-turn journey to check the configured draft.
 
-A missing browser reply calls for **Check** on that exact attempt. Once the
-receipt settles with an unknown Host result, keep it in **History and
-diagnostics**. A fresh turn takes precedence with **Map unverified**.
-Restore the warning when the turn goes stale. Checking never repeats Start.
+A missing browser reply calls for **Check** on that exact attempt.
+Checking never repeats Start. Verify both [settled outcomes](habitat-migration-design.md#what-a-run-can-report)
+after editing B while A is in flight.
+
+- **Host returned true for A.** Show the acknowledgement for A and
+  **Map unverified**. Keep B editable. Missing load evidence alone cannot
+  mean Play failed.
+- **Host reply lost.** Keep the uncertainty in **History and diagnostics**.
+  A fresh turn takes precedence with **Map unverified**. Restore the
+  warning when the turn goes stale.
 
 The [desktop check](../../../apps/mapgen-studio/README.md#verify-the-browser-experience)
 uses the built editor and daemon with simulated game bindings. Verify two

@@ -18,17 +18,46 @@ It excludes unsaved edits. For loader or execution questions, correlate
 [fresh log events](operational-paths.md#files-and-logs) with the intended
 build and document. Do not redeploy just to inspect the installation.
 
-## Save or Run in Game is unclear
+## Studio Play is unavailable
+
+**Run** previews offline without mods. Local **Play** needs one enabled
+add-on, **Civ VII Controller** (`civ7-controller`). It supplies the UI and registers
+`{civ7-controller}/maps/studio-run.js` for every supported recipe.
+An unsaved draft needs no named release. Check that Civ is at the main
+menu with local Tuner access and Studio uses the same Mods directory.
+
+Follow [Install the Controller](../../../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
+for build, update and activation. For an authorized first install, set
+`CIV7_MODS_DIR` to the absolute path of the intended Mods directory.
+From the repository root, build and inspect the destination first.
+
+```sh
+nx run-many -t build -p civ7-cli,civ7-controller-mod
+bun apps/cli/bin/run.js mod manage list --dir "$CIV7_MODS_DIR"
+```
+
+If the Controller is absent, install it once.
+
+```sh
+bun apps/cli/bin/run.js mod manage deploy --dir "$CIV7_MODS_DIR" \
+  --input apps/civ7-controller-mod/dist/mod --id civ7-controller
+```
+
+If installed, check activation and the [local session](../../../../apps/mapgen-studio/README.md#local-draft-session).
+For an update, close Civ and preserve edits first. A full deploy replaces
+the entire package. Each Play request updates only the registered script.
+
+## Save or Play is unclear
 
 - **Save & Deploy** — Follow [Recover a Save](../../../../apps/mapgen-studio/README.md#recover-a-save).
   Check the original submission and receipt. Separate the project write
   from catalog installation. A current file match cannot settle an
   unknown request.
-- **Run in Game** — Check the [editor and daemon configuration](../../../../apps/mapgen-studio/README.md#editor-and-daemon)
+- **Play** — Check the [editor and daemon configuration](../../../../apps/mapgen-studio/README.md#editor-and-daemon)
   and [live connection requirements](../../../../docs/projects/civ7-capability-realization/habitat-architecture.md#live-game-demand).
   Determine whether this host admits Start before looking for a write.
-  For an existing attempt, use its request ID and status. Distinguish
-  refusal before dispatch from an accepted request with an unknown outcome.
+  For a lost reply, use [Check original attempt](../../../../apps/mapgen-studio/README.md#configure-a-draft-for-play).
+  Distinguish refusal before dispatch from an accepted request with an unknown outcome.
   Never replay Start as a status check.
 - **Which world loaded?** — Follow the [native evidence guide](../../../../docs/projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
   A script path, seed pair or new turn alone cannot identify a launch.

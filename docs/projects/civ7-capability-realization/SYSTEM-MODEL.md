@@ -345,8 +345,10 @@ compiled plan independently.
 One host renderer serves permanent releases, Save and temporary drafts.
 It uses the selected product, emitted program and declared contributions.
 The shared registration builder derives the shell row, game import,
-script path and supporting files together. A temporary script swap
-cannot change the shell's preloaded dependencies or configuration.
+script path and supporting files together. For local Play, the Controller
+app bundles this registration with its UI scripts in one add-on. The
+daemon changes only the draft program, never the running UI or a named
+catalog. Drafts cannot add dependencies to an already loaded registration.
 Each new initialization clears prior setup. Generate only after
 `SetMapInitData` succeeds for the current initialization.
 

@@ -69,7 +69,7 @@ async function checkGameBar(page: Page) {
         dialog?.querySelector('button[aria-label="Copy Run in Game diagnostics"]:enabled')
       ),
       launch: actions.find((label) =>
-        /^(?:Play|Run in Game|Run Current|Retry Run|Start a new game with this draft)(?:\n|$)|Launches the current config/i.test(
+        /^(?:Play|Run in Game|Run Current|Retry Run)(?:\n|$)|Launches the current config/i.test(
           label ?? ""
         )
       ),
@@ -95,7 +95,7 @@ async function checkStory(page: Page) {
     console.log("Storybook: Show grid toggled and restored");
     await page.goto(`${origin}/iframe.html?id=panels-gameconsole--live-ready&viewMode=story`);
     assert(
-      await page.waitForSelector('button[aria-label="Disconnect from live game"]', {
+      await page.waitForSelector('button[aria-label="Stop watching Civ VII"]', {
         timeout: 15000,
       })
     );
@@ -656,13 +656,9 @@ async function checkStudio(page: Page) {
     await page.keyPress("Escape");
     assert.match(
       await page.evaluate(() => document.body.innerText),
-      /Offline preview · Run in Game unavailable/
+      /Standalone preview · Open local Studio to play/
     );
-    for (const name of [
-      "Connect to live game",
-      "Save & Deploy",
-      "Start a new game with this draft",
-    ]) {
+    for (const name of ["Watch Civ VII", "Save & Deploy", "Play"]) {
       assert.equal(await page.getByRole("button", { name, exact: true }).count(), 0);
     }
     await checkPipeline(page);

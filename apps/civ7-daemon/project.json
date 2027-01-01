@@ -67,9 +67,9 @@
     },
     "start:studio": {
       "metadata": {
-        "description": "Run the authenticated Local API with draft Start for the local Studio session. Requires CIV7_LOCAL_API_TOKEN and an existing CIV7_MODS_DIR. Each Start still checks the current setup."
+        "description": "Pair the Local API with this Nx Studio invocation. Draft Start requires an accessible Mods directory."
       },
-      "command": "bun --no-env-file ./dist/server.js --studio",
+      "command": "bun --no-env-file ./dist/server.js --pair-studio",
       "options": {
         "cwd": "apps/civ7-daemon"
       },

@@ -68,6 +68,8 @@ export async function until<T>(read: () => Promise<T>, ready: (value: T) => bool
   throw new Error("Operation did not settle");
 }
 
+export const scriptDigest = "c".repeat(64);
+
 function installation(generated: GeneratedRun): InstalledRun {
   const {
     requestId,
@@ -77,20 +79,21 @@ function installation(generated: GeneratedRun): InstalledRun {
     runArtifactId,
   } = generated.correlation;
   const script = {
-    path: "script",
-    sha256: "script-hash",
+    path: "generated-mod/" + STUDIO_RUN_MAP_SCRIPT_PATH,
+    sha256: scriptDigest,
     sizeBytes: 4,
     mtimeMs: 0,
     mtimeIso: "epoch",
   };
   const content = {
-    path: "script",
+    path: "generated-mod/" + STUDIO_RUN_MAP_SCRIPT_PATH,
     markers: [
       { id: "run-request-id", marker: requestId, present: true },
       { id: "run-canonical-config-digest", marker: canonicalConfigDigest, present: true },
       { id: "run-launch-envelope-digest", marker: launchEnvelopeDigest, present: true },
     ],
   };
+  const installedPath = "Mods/" + STUDIO_RUN_MOD_ID + "/" + STUDIO_RUN_MAP_SCRIPT_PATH;
   return {
     correlation: generated.correlation,
     deployedModId: STUDIO_RUN_MOD_ID,
@@ -106,9 +109,9 @@ function installation(generated: GeneratedRun): InstalledRun {
       generatedModDigest: generated.generatedModDigest,
       generatedModFileCount: 1,
       localModScript: script,
-      deployedModScript: script,
+      deployedModScript: { ...script, path: installedPath },
       localModScriptContent: content,
-      deployedModScriptContent: content,
+      deployedModScriptContent: { ...content, path: installedPath },
     },
   };
 }
@@ -145,6 +148,9 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
       calls.push("stable");
       return { deployed: true };
     },
+    async checkDraftRegistration() {
+      return "ready";
+    },
     async writeManifest(input) {
       calls.push("manifest");
       const { reference } = prepareStudioRunManifestFile(input);
@@ -154,7 +160,7 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
       calls.push("generate");
       return {
         correlation: manifest.correlation,
-        generatedModDigest: "tree",
+        generatedModDigest: scriptDigest,
         generatedModRoot: "generated-mod",
         generatedModFileCount: 1,
         async cleanup() {

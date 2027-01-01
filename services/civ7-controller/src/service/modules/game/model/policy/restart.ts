@@ -3,7 +3,7 @@ import { Check } from "typebox/value";
 import type { Document } from "../../../../base.js";
 import { loadingState } from "./map-summary.js";
 import { mapIdentity, sameMapIdentity } from "./map-viewer.js";
-import { field, matches, method } from "./native.js";
+import { field, lifecycleReturn, matches, method } from "./native.js";
 
 type Current = () => Document | undefined;
 
@@ -96,8 +96,7 @@ export function sendRestart(
     // Consume before invoking. A thrown call may already have requested a new document.
     attempts.add(requestId);
     attempted = true;
-    const result = restart();
-    return result === undefined ? { kind: "dispatched" } : { kind: "indeterminate" };
+    return lifecycleReturn(restart());
   } catch {
     if (attempted) return { kind: "indeterminate" };
   }

@@ -25,7 +25,12 @@ export type MapModInput = Readonly<{
 }>;
 
 /** The shell row, disabled parameters and game import share one exact module-relative script. */
-export function buildMapModFilePlan(input: MapModInput) {
+export function buildMapModRegistration(
+  input: Omit<MapModInput, "maps" | "exclusiveSets"> & {
+    maps: readonly Omit<MapRegistrationInput, "program">[];
+    uiScripts?: Readonly<Record<"shell" | "game", string>>;
+  }
+) {
   const {
     module,
     maps,
@@ -40,11 +45,9 @@ export function buildMapModFilePlan(input: MapModInput) {
   const rows: string[] = [];
   const parameters: string[] = [];
   const text: { tag: string; text: string }[] = [];
-  const scripts: Payload[] = [];
   const registrations = maps.map(
     ({
       product,
-      program,
       scriptPath = `maps/${product.id}.js`,
       tag = `LOC_MAP_${product.id.toUpperCase().replaceAll("-", "_")}`,
       label = product,
@@ -56,7 +59,6 @@ export function buildMapModFilePlan(input: MapModInput) {
       if (ids.has(id)) throw Error("Duplicate catalog map: " + id);
       ids.add(id);
       if (
-        !program.trim() ||
         !name.trim() ||
         !description.trim() ||
         !Number.isSafeInteger(sortIndex) ||
@@ -65,7 +67,6 @@ export function buildMapModFilePlan(input: MapModInput) {
       )
         throw Error("Invalid map registration for " + id);
       const mapScript = `{${modId}}/${scriptPath}`;
-      scripts.push({ relativePath: scriptPath, content: program });
       rows.push(`\t\t<Row
 \t\t\tFile="${mapScript}"
 \t\t\tName="${tag}_NAME"
@@ -97,23 +98,33 @@ export function buildMapModFilePlan(input: MapModInput) {
     "</Database>",
     "",
   ].join("\n");
-  const before = [...scripts, { relativePath: configPath, content: config }];
+  const before = [{ relativePath: configPath, content: config }];
   const after = [
     ...gameData,
     { relativePath: textPath, content: renderEnglishText([...text, ...(input.extraText ?? [])]) },
     ...(moduleText ? [moduleText] : []),
   ];
-  const paths = [...before, ...after].map((file) => file.relativePath);
+  const paths = [
+    ...registrations.map((row) => row.scriptPath),
+    ...Object.values(input.uiScripts ?? {}),
+    ...[...before, ...after].map((file) => file.relativePath),
+  ];
   const manifestPath = modId + ".modinfo";
   indexModPaths([...paths, manifestPath].map((path) => path.toLowerCase()));
   const updateText = { kind: "UpdateText", items: [textPath] } as const;
   const criteria = input.criteriaId ?? "always-" + modId;
+  const scriptsFor = (realm: "shell" | "game") =>
+    input.uiScripts ? [{ kind: "UIScripts" as const, items: [input.uiScripts[realm]] }] : [];
   const groups: ModInfo["groups"][number][] = [
     {
       id: "shell-" + modId,
       scope: "shell",
       criteria,
-      actions: [{ kind: "UpdateDatabase", items: [configPath] }, updateText],
+      actions: [
+        { kind: "UpdateDatabase", items: [configPath] },
+        updateText,
+        ...scriptsFor("shell"),
+      ],
     },
     {
       id: "game-" + modId,
@@ -125,6 +136,7 @@ export function buildMapModFilePlan(input: MapModInput) {
           ? [{ kind: "UpdateDatabase" as const, items: gameData.map((file) => file.relativePath) }]
           : []),
         { kind: "ImportFiles", items: registrations.map((row) => row.scriptPath) },
+        ...scriptsFor("game"),
       ],
     },
   ];
@@ -140,6 +152,18 @@ export function buildMapModFilePlan(input: MapModInput) {
   return {
     registrations,
     files: [...before, { relativePath: manifestPath, content }, ...after],
+  };
+}
+
+export function buildMapModFilePlan(input: MapModInput) {
+  const { registrations, files } = buildMapModRegistration(input);
+  const scripts: Payload[] = input.maps.map(({ program, product }, i) => {
+    if (!program.trim()) throw Error("Invalid map registration for " + product.id);
+    return { relativePath: registrations[i]!.scriptPath, content: program };
+  });
+  return {
+    registrations,
+    files: [...scripts, ...files],
     exclusiveSets: input.exclusiveSets ?? [{ relativeDir: "maps", fileExtension: ".js" }],
   };
 }

@@ -919,7 +919,7 @@ test("shell selection snapshots the shell target and never retargets or substitu
 
 test("eligibility pins the desired file separately from an observed selection", async () => {
   const shell = { ...target, realm: "shell" } as const;
-  const desiredScript = "{mod-swooper-studio-run}/maps/studio-run.js";
+  const desiredScript = "{civ7-controller}/maps/studio-run.js";
   const input = { requestId: "eligibility", target: { ...shell }, desiredScript };
   const header = {
     version: 1,
@@ -977,11 +977,14 @@ test("eligibility pins the desired file separately from an observed selection", 
 
 function readyShell() {
   const setup: StudioSetup = {
-    mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+    mapScript: "{civ7-controller}/maps/studio-run.js",
     mapSize: "MAPSIZE_STANDARD",
     mapSeed: -456,
     gameSeed: 789,
-    playerIds: [0, 1, 2, 3, 4, 5],
+    playerCount: 6,
+    gameOptions: {},
+    mapOptions: {},
+    playerOptions: [],
   };
   const ready = {
     mapScript: setup.mapScript,
@@ -989,6 +992,8 @@ function readyShell() {
     mapSeed: setup.mapSeed,
     gameSeed: setup.gameSeed,
     revision: 7,
+    playerCount: 6,
+    defaultPlayers: 8,
     human: true,
     step: "ready" as const,
   };
@@ -1002,6 +1007,7 @@ test("a ready shell envelope preserves partial setup and uncertain or negative h
     [{ kind: "partial", setupWrites: "possible" }, "partial-possible"],
     [{ kind: "partial", setupWrites: "observed" }, "partial-observed"],
     [{ kind: "unknown" }, "unknown"],
+    [{ kind: "unknown", returned: "void" }, "unknown-void"],
     [{ kind: "returned", accepted: false }, "returned-false"],
     [{ kind: "refused", reason: "unavailable" }, "unavailable"],
   ] as const) {
@@ -1059,7 +1065,7 @@ test("only the shared shell snapshots a ready start and never resubmits a lost c
   const pending = shared.shell.hostStart(input);
   input.target.epoch++;
   expected.revision++;
-  setup.playerIds.reverse();
+  setup.playerCount = 5;
   assert.deepEqual(await Effect.runPromise(pending), { status: "indeterminate" });
   assert.deepEqual(await Effect.runPromise(shared.shell.hostStart(input)), { status: "refused" });
   assert.deepEqual(
@@ -1106,4 +1112,117 @@ test("Begin binds a waiting observation and never resubmits a lost notification"
   expected.turn++;
   assert.deepEqual(await Effect.runPromise(send), { status: "indeterminate" });
   assert.deepEqual(operations, ["game.beginObserve", "game.beginSend"]);
+});
+
+test("sampled launch exchanges separate native uncertainty from an invalid reply or refusal", async () => {
+  const waiting = {
+    playerId: 0,
+    observerId: 0,
+    turn: 1,
+    mapScript: "ordinary.js",
+    loadingState: "WaitingForUIReady" as const,
+  };
+  const started = {
+    ...waiting,
+    loadingState: "GameStarted" as const,
+    previousAgeCount: 0,
+    isSavedGame: false,
+    isNetworkMultiplayer: false,
+    isHotseat: false,
+    isMultiplayer: false,
+  };
+  const setup = {
+    modId: "example",
+    mapScript: "{example}/maps/ordinary.js",
+    mapSize: "MAPSIZE_LARGE",
+    mapSeed: -1,
+    gameSeed: -2,
+  };
+  const { modId: _modId, ...settings } = setup;
+  const ready = {
+    ...settings,
+    revision: 2,
+    playerCount: 10,
+    defaultPlayers: 10,
+    human: true,
+    step: "ready" as const,
+  };
+  const named = { ...call, target: { ...target, realm: "shell" as const }, setup };
+  let result: unknown;
+  const submitted: unknown[] = [];
+  const { shell, game } = createSharedController(
+    peer(({ operation, realm }) => {
+      submitted.push(operation);
+      return { output: JSON.stringify({ ...reply, operation, realm, result }) };
+    })
+  );
+  const apply = shell.namedApply({
+    ...named,
+    expected: { ...ready, human: false, step: "human" },
+  });
+  const host = shell.namedHost({ ...named, expected: ready });
+  const begin = game.beginSend({ ...call, expected: waiting });
+  const restart = game.restartSend({ ...call, expected: started });
+  const cases = [
+    [
+      "shell.namedInspect",
+      shell.namedInspect(named),
+      { kind: "observed", evidence: ready },
+      "observed",
+    ],
+    ["shell.namedApply", apply, { kind: "partial", setupWrites: "possible" }, "partial-possible"],
+    ["shell.namedHost", host, { kind: "unknown" }, "unknown"],
+    ["shell.namedHost", host, { kind: "unknown", returned: "void" }, "unknown-void"],
+    ["shell.namedHost", host, { kind: "unknown", returned: true }, "indeterminate"],
+    ["shell.namedHost", host, { kind: "returned", accepted: false }, "returned-false"],
+    [
+      "game.beginObserve",
+      game.beginObserve(call),
+      { kind: "observed", evidence: waiting },
+      "observed",
+    ],
+    ["game.beginSend", begin, { kind: "dispatched" }, "dispatched"],
+    ["game.beginSend", begin, { kind: "dispatched", returned: true }, "dispatched-true"],
+    ["game.beginSend", begin, { kind: "dispatched", returned: false }, "indeterminate"],
+    ["game.beginSend", begin, { kind: "indeterminate" }, "native-indeterminate"],
+    ["game.beginSend", begin, { kind: "refused", reason: "blocked" }, "refused"],
+    [
+      "game.restartObserve",
+      game.restartObserve({ ...call, expectedPlayerId: 0 }),
+      { kind: "observed", evidence: started },
+      "observed",
+    ],
+    ["game.restartSend", restart, { kind: "indeterminate" }, "native-indeterminate"],
+    ["game.restartSend", restart, { kind: "dispatched" }, "dispatched"],
+    ["game.restartSend", restart, { kind: "dispatched", returned: true }, "dispatched-true"],
+    ["game.restartSend", restart, { kind: "dispatched", returned: 1 }, "indeterminate"],
+    ["game.restartSend", restart, { kind: "invalid" }, "indeterminate"],
+  ] as const;
+  for (const [method, action, value, outcome] of cases) {
+    result = value;
+    const { receipt, spans } = await record<unknown>(action, true);
+    assert.deepEqual(
+      receipt,
+      outcome === "indeterminate"
+        ? { status: "indeterminate" }
+        : {
+            status: "matched",
+            requestId: call.requestId,
+            target: method.startsWith("shell.") ? named.target : target,
+            value,
+          }
+    );
+    assert.deepEqual(spans, [
+      ["controller.exchange", { "controller.method": method, "controller.outcome": outcome }],
+      ["tuner.begin", { "tuner.outcome": "ticket" }],
+      ["tuner.take", { "tuner.outcome": "ready" }],
+    ]);
+  }
+  assert.deepEqual(
+    submitted,
+    cases.map(([method]) => method)
+  );
+  result = { kind: "dispatched" };
+  assert.deepEqual((await record(begin, false)).spans, []);
+  assert.deepEqual((await record(restart)).spans, []);
 });

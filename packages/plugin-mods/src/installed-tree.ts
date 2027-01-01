@@ -80,7 +80,7 @@ export function readInstalledTree(
   const { checkDestination, parentRevision, rootRevision } = observeDestination(mods, lock);
   const files: ModFile[] = [];
   let emptyDirectory = false;
-  const revisions: string[] = [];
+  const revisions: { path: string; dev: bigint; ino: bigint; stamp: string }[] = [];
   const buffer = Buffer.allocUnsafe(64 * 1024);
   function visit(path: string, relative: string, info: fs.BigIntStats) {
     if (!info.isDirectory() && (!info.isFile() || info.nlink !== 1n)) {
@@ -88,7 +88,7 @@ export function readInstalledTree(
     }
     const stamp = revision(info);
     checkPath(path, stamp);
-    revisions.push(stamp);
+    revisions.push({ path: relative, dev: info.dev, ino: info.ino, stamp });
     if (info.isDirectory()) {
       const children = fs.readdirSync(path).sort();
       if (!children.length) emptyDirectory = true;

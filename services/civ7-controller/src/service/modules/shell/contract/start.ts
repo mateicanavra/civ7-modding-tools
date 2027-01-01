@@ -8,6 +8,7 @@ import {
   NamedSetupEvidence,
   SetupChange,
   SetupEvidence,
+  SetupIssue,
   SetupReceipt,
   StudioSetup,
 } from "@civ7/controller-wire/values";
@@ -24,9 +25,9 @@ const change = standard(
   Type.Object({ expectedBoot: Id, requestId: Id, ...SetupChange.properties }, closed)
 );
 export const setupInspect = oc
-  .input(standard(Type.Object({ expectedBoot: Id, setup: StudioSetup }, closed)))
+  .input(standard(Type.Object({ expectedBoot: Id, requestId: Id, setup: StudioSetup }, closed)))
   .output(standard(Type.Object({ boot: Id, evidence: SetupEvidence }, closed)))
-  .errors(errors);
+  .errors({ ...errors, UNAVAILABLE: { data: standard(SetupIssue) } });
 export const setupApply = oc
   .input(change)
   .output(standard(Type.Object({ boot: Id, receipt: SetupReceipt }, closed)))

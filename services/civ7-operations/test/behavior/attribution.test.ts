@@ -57,6 +57,48 @@ for (const field of [
   });
 }
 
+rejectBeforeLaunch("both readbacks describe only staging", (m) => {
+  if (!m.localModScript || !m.localModScriptContent) throw new Error("Expected staged script");
+  m.deployedModScript = m.localModScript;
+  m.deployedModScriptContent = m.localModScriptContent;
+});
+
+for (const [name, change] of [
+  ["extra generated file", { generatedModFileCount: 2 }],
+  ["unidentified script", { generatedModDigest: "invalid" }],
+] as const) {
+  test("reject " + name + " before deployment", async () => {
+    const { realization, client, calls } = fixture();
+    const generate = realization.generate;
+    realization.generate = async (...args) => ({ ...(await generate(...args)), ...change });
+    await client.runInGame.start(run);
+    const receipt = await until(
+      () => client.runInGame.status(run),
+      (value) => value.status !== "running"
+    );
+    expect(receipt).toMatchObject({
+      status: "failed",
+      safeFailureCategory: "artifact-generation",
+      host: "withheld",
+      setupWrites: "none",
+    });
+    expect(calls.filter((c) => c !== "event")).toEqual([
+      "acquire",
+      "manifest",
+      "generate",
+      "cleanup",
+      "release",
+    ]);
+  });
+}
+
+rejectBeforeLaunch("both script hashes agree with each other but differ from generation", (m) => {
+  if (!m.localModScript || !m.deployedModScript) throw new Error("Expected script identities");
+  const sha256 = "f".repeat(64);
+  m.localModScript = { ...m.localModScript, sha256 };
+  m.deployedModScript = { ...m.deployedModScript, sha256 };
+});
+
 for (const side of ["localModScript", "deployedModScript"] as const) {
   rejectBeforeLaunch(side + " hash differs", (m) => {
     const script = m[side];
@@ -106,15 +148,15 @@ for (const missing of ["civSetup", "runtime", "log"] as const) {
           ...session,
           readSetup() {
             calls.push("setup");
-            return missing === "civSetup" ? unavailable() : session.readSetup();
+            return missing === "civSetup" ? unavailable() : session.readSetup!();
           },
           readRuntime() {
             calls.push("runtime");
-            return missing === "runtime" ? unavailable() : session.readRuntime();
+            return missing === "runtime" ? unavailable() : session.readRuntime!();
           },
           readFreshLog() {
             calls.push("log");
-            return missing === "log" ? unavailable() : session.readFreshLog();
+            return missing === "log" ? unavailable() : session.readFreshLog!();
           },
         };
       };
@@ -123,11 +165,16 @@ for (const missing of ["civSetup", "runtime", "log"] as const) {
         () => client.runInGame.status({ ...run, requestId }),
         (value) => value.status !== "running"
       );
-      expect(receipt).toMatchObject({
-        status: "uncertain",
-        safeFailureCategory: outcome === "threw" ? "runtime-observation" : "attribution",
-        recoveryActions: ["copy-diagnostics", "retry-status"],
-      });
+      expect(receipt.host).toBe("returned-true");
+      expect(receipt).toMatchObject(
+        outcome === "threw"
+          ? {
+              status: "uncertain",
+              safeFailureCategory: "runtime-observation",
+              recoveryActions: ["copy-diagnostics", "retry-status"],
+            }
+          : { status: "acknowledged", recoveryActions: [] }
+      );
       const record = disk.get("run-in-game/" + requestId);
       if (!record) throw new Error("Missing terminal record");
       expect(record.content).not.toContain("private adapter failure");
@@ -203,17 +250,17 @@ for (const [name, setup, runtime, log, extra] of [
       return {
         ...session,
         async readSetup() {
-          const sample = await session.readSetup();
+          const sample = (await session.readSetup?.()) ?? null;
           if (!sample) return null;
           const { playerCount: _, ...rest } = sample;
           return { ...rest, ...setup };
         },
         async readRuntime() {
-          const sample = await session.readRuntime();
+          const sample = (await session.readRuntime?.()) ?? null;
           return sample && { ...sample, ...runtime };
         },
         async readFreshLog() {
-          const sample = await session.readFreshLog();
+          const sample = (await session.readFreshLog?.()) ?? null;
           return sample && { ...sample, ...log };
         },
       };
@@ -227,7 +274,7 @@ for (const [name, setup, runtime, log, extra] of [
       () => client.runInGame.status(attempt),
       (value) => value.status !== "running"
     );
-    expect(receipt).toMatchObject({ status: "uncertain", safeFailureCategory: "attribution" });
+    expect(receipt).toMatchObject({ status: "acknowledged", host: "returned-true" });
     const record = disk.get("run-in-game/" + requestId);
     if (!record) throw new Error("Missing terminal record");
     const { authorship } = JSON.parse(record.content).sections;

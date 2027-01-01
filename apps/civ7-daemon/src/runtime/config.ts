@@ -1,4 +1,5 @@
-import { userInfo } from "node:os";
+import { randomUUID } from "node:crypto";
+import { homedir, userInfo } from "node:os";
 import { isAbsolute, join } from "node:path";
 
 export type DaemonConfig = Readonly<{
@@ -19,8 +20,7 @@ function absolute(value: string | undefined, name: string) {
 }
 
 /** Parse process settings once. No client can choose a checkout, deployment path or socket. */
-export function daemonConfig(repoRoot: string, env: NodeJS.ProcessEnv): DaemonConfig {
-  const port = 5174;
+export function daemonConfig(repoRoot: string, env: NodeJS.ProcessEnv, port = 5174): DaemonConfig {
   const endpoint = "http://127.0.0.1:" + port + "/rpc";
   if (env.CIV7_LOCAL_API_URL !== undefined && env.CIV7_LOCAL_API_URL !== endpoint) {
     throw new Error(
@@ -68,4 +68,27 @@ export function daemonConfig(repoRoot: string, env: NodeJS.ProcessEnv): DaemonCo
     port,
     tunerPort: Number(tunerPort),
   };
+}
+
+/** Only the local Studio host selects the installed macOS authoring defaults. */
+export function studioConfig(
+  repoRoot: string,
+  env: NodeJS.ProcessEnv,
+  home = process.platform === "darwin" ? homedir() : undefined
+) {
+  const profile = home && join(home, "Library", "Application Support", "Civilization VII");
+  const port = Number(env.CIV7_STUDIO_API_PORT ?? 5174);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error("CIV7_STUDIO_API_PORT must be a valid loopback port.");
+  return daemonConfig(
+    repoRoot,
+    {
+      ...env,
+      CIV7_MODS_DIR: env.CIV7_MODS_DIR ?? (profile && join(profile, "Mods")),
+      CIV7_SAVED_CONFIGS_DIR:
+        env.CIV7_SAVED_CONFIGS_DIR ?? (profile && join(profile, "Saves", "Single")),
+      CIV7_LOCAL_API_TOKEN: randomUUID(),
+    },
+    port
+  );
 }

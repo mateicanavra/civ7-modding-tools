@@ -64,23 +64,24 @@ renderer. Check the [original request](../../../../apps/mapgen-studio/README.md#
 for each outcome. A source write alone cannot establish installation.
 Even a confirmed Save cannot establish which world loaded.
 
-## Ephemeral Map Realization
+## Studio Play
 
 ```text
-run-operator intent
+Play the current draft
   -> Studio web plugin via the Civ 7 Local API
   -> Civ 7 Operations public client
   -> operation admission, identity, order, and state
   -> app-bound config/run/log/realization/clock capabilities
-  -> daemon Swooper realization adapter
-       -> ephemeral materialization/install effects and receipts
+  -> daemon adapter replaces only the registered Controller draft script
   -> public controller-client setup/readback facts
   -> Civ 7 Operations correlation, reconciliation, and final semantic outcome
   -> Studio projection
 ```
 
-Keep Run separate from stable Save. Civ 7 Operations decides the outcome;
-the daemon supplies the physical receipts.
+[Studio Play](../../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable)
+uses the enabled Controller add-on. It requires no named Save.
+Civ 7 Operations decides the outcome using the daemon’s physical receipts
+and observations.
 
 Forbidden claim: API return, physical deployment receipt, or controller readback
 alone is the Civ 7 Operations outcome.

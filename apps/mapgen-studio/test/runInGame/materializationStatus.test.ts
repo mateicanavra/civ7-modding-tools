@@ -5,14 +5,14 @@ import { describe, expect, it } from "vitest";
 describe("Run in Game materialization contract", () => {
   it("accepts launchEnvelopeDigest and rejects the retired envelopeHash field", () => {
     const materialization = {
-      mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+      mapScript: "{civ7-controller}/maps/studio-run.js",
       canonicalConfigDigest: "canonical-config-digest",
       launchEnvelopeDigest: "launch-envelope-digest",
       generationManifestDigest: "generation-manifest-digest",
       runArtifactId: "run-artifact",
       generatedModRoot: "/tmp/generated-mod",
-      generatedModFileCount: 2,
-      generatedModDigest: "generated-mod-digest",
+      generatedModFileCount: 1,
+      generatedModDigest: "script-digest",
       mapRowId: "MAP_STUDIO_RUN",
     };
 

@@ -228,9 +228,9 @@ test("one initialization permits rerolls and delegates omitted policies, failed 
       coverReadbackMismatches: 0,
     },
   ]);
-  scenario.seed = 7;
+  scenario.seed = -1486618096 >>> 0;
   generate();
-  expect(events).toContain("seed 7");
+  expect(events).toContain("seed -1486618096");
   scenario.failInit = true;
   expect(init).toThrow("Host declined");
   expect(generate).toThrow("before RequestMapInitData");
@@ -240,8 +240,10 @@ test("one initialization permits rerolls and delegates omitted policies, failed 
 test("invalid reroll or invalid final tile stops before terrain writes", async () => {
   const { generate, init, scenario, events, reports } = await host();
   init();
-  scenario.seed = 2 ** 32;
-  expect(generate).toThrow("Invalid map seed");
+  for (const seed of [2 ** 32, -0x8000_0001, 1.5, Number.NaN]) {
+    scenario.seed = seed;
+    expect(generate).toThrow("Civ7 map seed");
+  }
   scenario.seed = 0;
   for (const terrain of ["Unknown", "NavRiver"]) {
     scenario.terrain = terrain;

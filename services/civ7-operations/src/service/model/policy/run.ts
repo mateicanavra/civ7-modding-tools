@@ -5,7 +5,12 @@ import {
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
 } from "@civ7/studio-run-workspace";
-import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
+import {
+  type LaunchEnvelope,
+  preHostSetup,
+  setupIssue,
+} from "@civ7/studio-run-workspace/launch-envelope";
+import { Check } from "typebox/value";
 import type { RunReceipt } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
 import type { GeneratedRun, RunObservation } from "../ports/index.js";
@@ -17,24 +22,16 @@ type Phase = Extract<RunReceipt, { status: "running" }>["phase"];
 type Failure = Extract<RunReceipt, { status: "failed" }>["safeFailureCategory"];
 
 const desiredScript = "{" + STUDIO_RUN_MOD_ID + "}/" + STUDIO_RUN_MAP_SCRIPT_PATH;
-const playerIds = Object.freeze([0, 1, 2, 3, 4, 5] as const);
-
+// The selected product owns supported sizes and rosters. The envelope already
+// validates the option groups and excludes lifecycle-owned parameter IDs.
 export function supportedLaunch({ worldSettings, setupConfig }: LaunchEnvelope) {
-  // Resource labels identify the draft. Neither controls native placement.
+  const { playerCount, resources } = worldSettings;
   return (
-    worldSettings.mapSize === "MAPSIZE_STANDARD" &&
-    worldSettings.playerCount === playerIds.length &&
-    (worldSettings.resources === undefined ||
-      worldSettings.resources === "balanced" ||
-      worldSettings.resources === "strategic") &&
-    setupConfig.savedConfig === undefined &&
+    playerCount !== undefined &&
+    playerCount >= 2 &&
+    (resources === undefined || resources === "balanced" || resources === "strategic") &&
     (setupConfig.mapScript === undefined || setupConfig.mapScript === desiredScript) &&
-    !Object.keys(setupConfig.gameOptions).length &&
-    !Object.keys(setupConfig.mapOptions).length &&
-    setupConfig.playerOptions.every(
-      ({ playerId, options }) =>
-        playerIds.some((id) => id === playerId) && !Object.keys(options).length
-    )
+    setupConfig.playerOptions.every(({ playerId }) => playerId < playerCount)
   );
 }
 
@@ -48,7 +45,10 @@ export async function executeRun(
   observation: RunObservation
 ): Promise<Run> {
   const { requestId, diagnosticsId } = initial.receipt;
-  const base = { requestId, diagnosticsId };
+  const base: Pick<RunReceipt, "requestId" | "diagnosticsId" | "setupIssue" | "preHostSetup"> = {
+    requestId,
+    diagnosticsId,
+  };
   const exposure: Exposure = { setupWrites: "none", host: "withheld" };
   const { signal } = writer.abort;
   const { realization } = writer.installation;
@@ -90,12 +90,29 @@ export async function executeRun(
       buildStudioRunGenerationManifest(buildStudioRunGenerationManifestPayload(input))
     );
     sections = { correlation: expected };
+    signal.throwIfAborted();
+    category = "deployment";
+    const registration = await realization.checkDraftRegistration(launchEnvelope);
+    signal.throwIfAborted();
+    if (registration !== "ready") {
+      base.setupIssue = {
+        check: registration === "missing" ? "controller-missing" : "controller-mismatch",
+      };
+      throw new Error("Controller draft registration unavailable");
+    }
     category = "runtime-control";
     const session = await observation.prepare({
       launchEnvelope,
       correlation: expected,
       desiredScript,
-      playerIds,
+      report(sample) {
+        if ("setupIssue" in sample) {
+          if (Check(setupIssue, sample.setupIssue))
+            base.setupIssue = structuredClone(sample.setupIssue);
+        } else if (Check(preHostSetup, sample.preHostSetup)) {
+          base.preHostSetup = structuredClone(sample.preHostSetup);
+        }
+      },
     });
     category = "artifact-generation";
     await progress("generating-artifacts");
@@ -108,7 +125,12 @@ export async function executeRun(
     )
       throw new Error("Uncorrelated manifest");
     generated = await realization.generate(manifest, signal);
-    if (!matches(expected, generated.correlation)) throw new Error("Uncorrelated generation");
+    if (
+      !matches(expected, generated.correlation) ||
+      generated.generatedModFileCount !== 1 ||
+      !/^[a-f0-9]{64}$/.test(generated.generatedModDigest)
+    )
+      throw new Error("Expected one identified draft script for this request");
     category = "deployment";
     await progress("deploying");
     const installation = await realization.deployTemporary(generated, signal, () => {
@@ -151,16 +173,30 @@ export async function executeRun(
       receipt = failed("runtime-control");
     } else {
       sections = { ...sections, dispatch: "sent" };
-      category = "runtime-observation";
-      await progress("observing-runtime");
-      const { evidence, readFailed } = await observe(
-        session,
-        expected,
-        installation,
-        launchEnvelope
-      );
-      if (evidence) sections = { ...sections, authorship: evidence };
-      receipt = failed(readFailed ? "runtime-observation" : "attribution");
+      // Checkpoint the native reply before cleanup. Ordinary Studio has no world
+      // readers. Instrumented hosts can retain evidence independently of dispatch.
+      category = "ownership";
+      const instrumented = session.readSetup || session.readRuntime || session.readFreshLog;
+      await progress(instrumented ? "observing-runtime" : "starting-game");
+      receipt = {
+        ...base,
+        ...exposure,
+        host: exposure.host,
+        status: "acknowledged",
+        phase: "acknowledged",
+        recoveryActions: [],
+      };
+      if (instrumented) {
+        category = "runtime-observation";
+        const { evidence, readFailed } = await observe(
+          session,
+          expected,
+          installation,
+          launchEnvelope
+        );
+        if (evidence) sections = { ...sections, authorship: evidence };
+        if (readFailed) receipt = failed(category);
+      }
     }
   } catch {
     receipt =

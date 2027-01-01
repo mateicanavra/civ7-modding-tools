@@ -30,6 +30,42 @@ const savedSetupSingleLine = Type.String({
   pattern: "^(?=.*\\S)[^\\r\\n\\0]+$",
 });
 
+// Only the selected setup fields and requested choices belong in an attempt
+// receipt. A shell readback cannot identify the world that eventually loads.
+const setupParameter = Type.String({ pattern: "^[a-zA-Z][a-zA-Z0-9_]{0,127}$" });
+const setupSlot = Type.Integer({ minimum: 0, maximum: 63 });
+/** Identify a failed shell setup check without recording file contents or arbitrary native values. */
+export const setupIssue = Type.Object(
+  {
+    check: Type.String({ pattern: "^[a-z][a-z0-9-]{0,63}$" }),
+    parameter: Type.Optional(setupParameter),
+    playerId: Type.Optional(setupSlot),
+  },
+  { additionalProperties: false }
+);
+export type SetupIssue = Static<typeof setupIssue>;
+/** Settings and requested choices read back before Host, not evidence of the world that loaded. */
+export const preHostSetup = Type.Object(
+  {
+    mapSize: Type.String({ pattern: "^MAPSIZE_[A-Z0-9_]+$" }),
+    playerCount: Type.Integer({ minimum: 2, maximum: 64 }),
+    mapSeed: Civ7SignedIntSeedSchema,
+    gameSeed: Civ7SignedIntSeedSchema,
+    choices: Type.Array(
+      Type.Object(
+        {
+          parameter: setupParameter,
+          playerId: Type.Optional(setupSlot),
+          value: setupOptionValue,
+        },
+        { additionalProperties: false }
+      )
+    ),
+  },
+  { additionalProperties: false }
+);
+export type PreHostSetup = Static<typeof preHostSetup>;
+
 /** Stable reference to a provider-owned saved setup selected for launch. */
 export const savedSetupConfigRef = Type.Object(
   {

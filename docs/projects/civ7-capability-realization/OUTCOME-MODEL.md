@@ -181,9 +181,11 @@ The epoch identifies the connection, not the game, realm or boot.
 
 ### Map Run Operation
 
-A [local Start](habitat-architecture.md#run-in-game-delivery) can settle
-with an unknown Host result. Preserve the receipt while the author edits
-the next draft. A fresh turn supports inspection only.
+A [local Start](habitat-architecture.md#run-in-game-delivery) answers two
+questions independently. **Did Civ acknowledge this start?** A positive
+Host reply settles that question for the submitted draft. **Which map
+loaded?** A fresh turn supports inspection while the map remains unverified.
+Keep the acknowledgement visible alongside any observation or cleanup error.
 
 - **Verified success sequence.** Accepted request -> canonical config -> exact generated
   artifact -> checked installation -> unique selected script -> one accepted

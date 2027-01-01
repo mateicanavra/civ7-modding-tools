@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { cpSync, renameSync, writeFileSync } from "node:fs";
 import {
   appendFile,
@@ -16,11 +17,12 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { buildSwooperStudioMapModFilePlan } from "@civ7/map-realization";
+import { buildStudioControllerModFilePlan } from "@civ7/map-realization";
+import { mapCatalog } from "@civ7/mapgen-catalog/editor";
 import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import type * as GeneratedFiles from "@civ7/plugin-files/generated-file-plan";
 import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
-import { tryAcquireInstallation } from "@civ7/plugin-mods";
+import { plannedInventory, readVerifiedMod, tryAcquireInstallation } from "@civ7/plugin-mods";
 import {
   buildStudioRunGenerationManifest,
   buildStudioRunGenerationManifestPayload,
@@ -31,7 +33,8 @@ import {
 import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
-import { createMapRealization } from "../../src/runtime/adapters/map-realization.js";
+import { mapHost } from "../../src/runtime/adapters/map-config-source.js";
+import { createMapRealization, supportsDraft } from "../../src/runtime/adapters/map-realization.js";
 import { createFreshLogReader } from "../../src/runtime/adapters/maps/fresh-log-files.js";
 import { studioRunWorkspacePaths } from "../../src/runtime/adapters/studio-run-files.js";
 
@@ -50,10 +53,124 @@ vi.mock("@civ7/plugin-files/generated-file-plan", async (importOriginal) => {
 });
 
 describe("Run in Game deployment snapshot", () => {
+  it("materializes a configured Heartlands draft in the shared slot without changing the named map", async () => {
+    const f = await installationFixture();
+    const named = mapCatalog.choice("orison-heartlands");
+    const launchEnvelope = {
+      canonicalConfig: { ...named, id: "studio-current", name: "Unsaved trial" },
+      seed: -1486618096,
+      gameSeed: -1486618097,
+      worldSettings: { mapSize: "MAPSIZE_LARGE", playerCount: 10 },
+      setupConfig: {
+        gameOptions: { Difficulty: "DIFFICULTY_DEITY", GameSpeeds: "GAMESPEED_STANDARD" },
+        mapOptions: { MapSeaLevel: "SEA_LEVEL_STANDARD" },
+        playerOptions: [{ playerId: 0, options: { PlayerLeader: "LEADER_HATSHEPSUT" } }],
+      },
+    };
+    expect(supportsDraft(launchEnvelope)).toBe(true);
+    for (const worldSettings of [
+      { mapSize: "MAPSIZE_LARGE" },
+      { mapSize: "MAPSIZE_LARGE", playerCount: 11 },
+      { mapSize: "MAPSIZE_UNKNOWN", playerCount: 6 },
+    ]) {
+      expect(supportsDraft({ ...launchEnvelope, worldSettings })).toBe(false);
+    }
+    await expect(f.ports.checkDraftRegistration(launchEnvelope)).resolves.toBe("ready");
+    await expect(stat(f.workspaceRoot)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(
+      supportsDraft({
+        ...launchEnvelope,
+        canonicalConfig: { ...named, recipe: "unregistered" },
+      })
+    ).toBe(false);
+
+    const { project } = mapHost(named.recipe);
+    const release = project.plan([named]);
+    const outputRoot = join(f.modsDir, project.modId);
+    await applyGeneratedFilePlan(release, { outputRoot });
+    const input = { requestId: f.requestId, launchEnvelope };
+    const ref = await f.ports.writeManifest(input, f.signal);
+    const generated = await f.ports.generate(ref, f.signal);
+    const installed = await f.ports.deployTemporary(generated, f.signal);
+    await generated.cleanup();
+    expect(installed.deployedModId).toBe(STUDIO_RUN_MOD_ID);
+    expect(installed.deployedModDigest).toBe(generated.generatedModDigest);
+    expect(installed.correlation).toEqual(ref.correlation);
+    expect(await readFile(f.installed, "utf8")).toContain(ref.correlation.launchEnvelopeDigest);
+    readVerifiedMod(outputRoot, plannedInventory(release), "named Heartlands release");
+    expect(f.deploy).not.toHaveBeenCalled();
+    expect(f.deployFiles).not.toHaveBeenCalled();
+  });
+
+  it("updates A then B in one Controller install without replacing UI or registration", async () => {
+    const f = await installationFixture("starter");
+    const host = join(f.modsDir, STUDIO_RUN_MOD_ID);
+    const fixed = f.plan.files.filter((file) => file.relativePath !== STUDIO_RUN_MAP_SCRIPT_PATH);
+    const identities = () =>
+      Promise.all(
+        fixed.map(async (file) => {
+          const path = join(host, file.relativePath);
+          const { ino, mtimeMs } = await stat(path);
+          return { ino, mtimeMs, bytes: await readFile(path) };
+        })
+      );
+    const original = await identities();
+    const digest = async () =>
+      createHash("sha256")
+        .update(await readFile(f.installed))
+        .digest("hex");
+    let previous = await digest();
+    for (const [index, ports] of [
+      f.ports,
+      createMapRealization({
+        repoRoot: f.root,
+        workspaceRoot: f.workspaceRoot,
+        installation: f.installation,
+      }),
+    ].entries()) {
+      const launchEnvelope = {
+        ...f.launchEnvelope,
+        seed: 100 + index,
+        worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6 },
+      };
+      expect(await ports.checkDraftRegistration(launchEnvelope)).toBe("ready");
+      const manifest = await ports.writeManifest(
+        { requestId: "trial-" + index, launchEnvelope },
+        f.signal
+      );
+      const generated = await ports.generate(manifest, f.signal);
+      const result = await ports.deployTemporary(generated, f.signal);
+      expect(result.deployedModDigest).toBe(await digest());
+      expect(result.deployedModDigest).not.toBe(previous);
+      previous = result.deployedModDigest;
+      expect(await identities()).toEqual(original);
+      await generated.cleanup();
+    }
+  });
+  it("distinguishes an absent Studio map from an existing empty folder without provisioning", async () => {
+    const f = await installationFixture();
+    const folder = join(f.modsDir, STUDIO_RUN_MOD_ID);
+    await rename(folder, join(f.root, "prior"));
+    await expect(f.ports.checkDraftRegistration(f.launchEnvelope)).resolves.toBe("missing");
+    await expect(stat(folder)).rejects.toMatchObject({ code: "ENOENT" });
+    const empty = await installationFixture();
+    const emptyDir = join(empty.modsDir, STUDIO_RUN_MOD_ID);
+    await rename(emptyDir, join(empty.root, "prior"));
+    await mkdir(emptyDir);
+    await expect(empty.ports.checkDraftRegistration(empty.launchEnvelope)).resolves.toBe(
+      "mismatch"
+    );
+    await expect(stat(f.workspaceRoot)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(f.deploy).not.toHaveBeenCalled();
+    expect(f.deployFiles).not.toHaveBeenCalled();
+  });
+
   it("refuses an incompatible preloaded registration before writing even the manifest", async () => {
     const f = await installationFixture();
     const row = join(f.modsDir, STUDIO_RUN_MOD_ID, "config/config.xml");
+    await expect(f.ports.checkDraftRegistration(f.launchEnvelope)).resolves.toBe("ready");
     await writeFile(row, "wrong registration");
+    await expect(f.ports.checkDraftRegistration(f.launchEnvelope)).resolves.toBe("mismatch");
     await expect(
       f.ports.writeManifest({ requestId: f.requestId, launchEnvelope: f.launchEnvelope }, f.signal)
     ).rejects.toThrow("registration");
@@ -66,10 +183,7 @@ describe("Run in Game deployment snapshot", () => {
     const f = await generationFixture();
     const generated = await f.generateMod();
     const definition = join(f.modsDir, STUDIO_RUN_MOD_ID, STUDIO_RUN_MOD_ID + ".modinfo");
-    f.deploy.mockImplementationOnce((options) => {
-      writeFileSync(definition, "different dependency");
-      return f.installation.deploy(options);
-    });
+    writeFileSync(definition, "different dependency");
     await expect(f.ports.deployTemporary(generated, f.signal)).rejects.toThrow("registration");
     await expect(readFile(definition, "utf8")).resolves.toBe("different dependency");
     await expect(readFile(f.installed, "utf8")).resolves.toBe("previous");
@@ -103,7 +217,7 @@ describe("Run in Game deployment snapshot", () => {
     ).rejects.toThrow("already requested");
     expect(f.deployFiles).not.toHaveBeenCalled();
   });
-  it.each(["wrong body", "redirected row", "partial", "extra", "manifest", "cancel"])(
+  it.each(["wrong body", "unexpected UI", "partial", "extra", "manifest", "cancel"])(
     "refuses drift before the first output snapshot: %s",
     async (drift) => {
       const f = await generationFixture();
@@ -113,14 +227,14 @@ describe("Run in Game deployment snapshot", () => {
       });
       driftByOutput.set(f.generatedModRoot, async () => {
         const script = join(f.generatedModRoot, STUDIO_RUN_MAP_SCRIPT_PATH);
-        const xml = join(f.generatedModRoot, "config/config.xml");
+
         if (drift === "wrong body") {
           const lines = (await readFile(script, "utf8")).split("\n", 2);
           await writeFile(script, lines.join("\n") + "\nexport default {};\n");
-        } else if (drift === "redirected row") {
-          const source = await readFile(xml, "utf8");
-          await writeFile(xml, source.replace(STUDIO_RUN_MAP_SCRIPT_PATH, "maps/wrong.js"));
-        } else if (drift === "partial") await rm(xml);
+        } else if (drift === "unexpected UI") {
+          await mkdir(join(f.generatedModRoot, "ui"));
+          await writeFile(join(f.generatedModRoot, "ui/shell.js"), "forged UI");
+        } else if (drift === "partial") await rm(script);
         else if (drift === "extra") await writeFile(join(f.generatedModRoot, "extra"), "extra");
         else if (drift === "manifest") await appendFile(f.path, " ");
         else f.abort.abort();
@@ -182,7 +296,7 @@ describe("Run in Game deployment snapshot", () => {
       "Mods directory changed"
     );
     expect(promoted).toHaveBeenCalledOnce();
-    expect(f.deploy).toHaveBeenCalledOnce();
+    expect(f.deploy).not.toHaveBeenCalled();
     expect(await readFile(f.installed, "utf8")).toContain(f.requestId);
     await generated.cleanup();
   });
@@ -225,62 +339,68 @@ describe("Run in Game deployment snapshot", () => {
     await expect(
       f.ports.deployTemporary({ ...tree, generatedModDigest: "0".repeat(64) }, f.signal)
     ).rejects.toThrow("changed");
-    const xml = join(tree.generatedModRoot, "config/config.xml");
-    const original = await readFile(xml);
-    await writeFile(xml, "different");
+    const script = join(tree.generatedModRoot, STUDIO_RUN_MAP_SCRIPT_PATH);
+    const original = await readFile(script);
+    await writeFile(script, "different");
     await expect(f.ports.deployTemporary(tree, f.signal)).rejects.toThrow(
       "changed from the admitted plan"
     );
-    await writeFile(xml, original);
+    await writeFile(script, original);
     await expect(f.ports.deployTemporary(tree, f.signal)).rejects.toThrow("already consumed");
-    await writeFile(xml, "different");
+    await writeFile(script, "different");
     await expect(tree.cleanup()).rejects.toThrow("replaced");
     expect(f.deploy).not.toHaveBeenCalled();
     expect(await readFile(f.installed, "utf8")).toBe("previous");
   });
-  it("keeps the prior install if staged bytes change between admission and copy", async () => {
-    const { generateMod, signal, ports, installed, deploy, installation } =
-      await generationFixture();
-    const generatedMod = await generateMod();
-    deploy.mockImplementationOnce((options) => {
-      writeFileSync(join(options.inputDir, "config", "config.xml"), "changed before copy");
-      return installation.deploy(options);
-    });
-    await expect(ports.deployTemporary(generatedMod, signal)).rejects.toThrow(/expected files/);
-    expect(await readFile(installed, "utf8")).toBe("previous");
+  it("refuses a UI change between preflight and the script update", async () => {
+    const f = await generationFixture();
+    const generated = await f.generateMod();
+    const shell = join(f.modsDir, STUDIO_RUN_MOD_ID, "ui/shell.js");
+    await writeFile(shell, "newer UI");
+    await expect(f.ports.deployTemporary(generated, f.signal)).rejects.toThrow(
+      "registration changed"
+    );
+    expect(await readFile(shell, "utf8")).toBe("newer UI");
+    expect(await readFile(f.installed, "utf8")).toBe("previous");
+    await generated.cleanup();
   });
 
-  it("does not confirm an installation that changed after promotion", async () => {
-    const { generateMod, signal, ports, deploy, installation } = await generationFixture();
-    const generatedMod = await generateMod();
-    deploy.mockImplementationOnce((options) => {
-      const installed = installation.deploy(options);
-      writeFileSync(join(installed.targetDir, "config", "config.xml"), "different installed file");
-      return installed;
-    });
-    await expect(ports.deployTemporary(generatedMod, signal)).rejects.toThrow(
-      "changed from the admitted plan"
-    );
-    expect(deploy).toHaveBeenCalledOnce();
-  });
+  it.each(["config/config.xml", "ui/game.js", STUDIO_RUN_MAP_SCRIPT_PATH])(
+    "withholds success on drift after promotion in %s",
+    async (path) => {
+      const f = await generationFixture();
+      const generated = await f.generateMod();
+      const promoted = vi.fn(() =>
+        writeFileSync(join(f.modsDir, STUDIO_RUN_MOD_ID, path), "different installed file")
+      );
+      await expect(f.ports.deployTemporary(generated, f.signal, promoted)).rejects.toThrow(
+        /changed/
+      );
+      expect(promoted).toHaveBeenCalledOnce();
+      await generated.cleanup();
+    }
+  );
 
   it("installs only the request tree and retains its receipt after cleanup", async () => {
     const f = await generationFixture();
     const tree = await f.generateMod();
     expect(f.deployFiles).not.toHaveBeenCalled();
-    expect(tree.generatedModFileCount).toBe(4);
+    expect(tree.generatedModFileCount).toBe(1);
     const installed = await f.ports.deployTemporary(tree, f.signal);
     expect(installed).toMatchObject({
       correlation: f.generationManifest.correlation,
-      deployedModId: "mod-swooper-studio-run",
+      deployedModId: "civ7-controller",
       deployedModDigest: tree.generatedModDigest,
-      materialization: { generatedModFileCount: 4, generatedModDigest: tree.generatedModDigest },
+      materialization: { generatedModFileCount: 1, generatedModDigest: tree.generatedModDigest },
     });
     expect(installed.materialization.localModScript?.sha256).toBe(
       installed.materialization.deployedModScript?.sha256
     );
+    expect(installed.materialization.deployedModScript?.sha256).toBe(tree.generatedModDigest);
     await tree.cleanup();
-    await expect(readFile(join(tree.generatedModRoot, "config/config.xml"))).rejects.toMatchObject({
+    await expect(
+      readFile(join(tree.generatedModRoot, STUDIO_RUN_MAP_SCRIPT_PATH))
+    ).rejects.toMatchObject({
       code: "ENOENT",
     });
     expect(await readFile(f.installed, "utf8")).toContain(f.requestId);
@@ -443,15 +563,14 @@ describe("Run scripting log continuity", () => {
   });
 });
 
-async function installationFixture() {
+async function installationFixture(initial: "starter" | "previous" = "previous") {
   const root = await realpath(await mkdtemp(join(tmpdir(), "studio-run-deploy-snapshot-")));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
   const modsDir = join(root, "Mods");
   const installed = join(modsDir, STUDIO_RUN_MOD_ID, STUDIO_RUN_MAP_SCRIPT_PATH);
-  await applyGeneratedFilePlan(buildSwooperStudioMapModFilePlan(), {
-    outputRoot: join(modsDir, STUDIO_RUN_MOD_ID),
-  });
-  await writeFile(installed, "previous");
+  const plan = buildStudioControllerModFilePlan({ shell: "shell bytes", game: "game bytes" });
+  await applyGeneratedFilePlan(plan, { outputRoot: join(modsDir, STUDIO_RUN_MOD_ID) });
+  if (initial === "previous") await writeFile(installed, "previous");
   const workspaceRoot = join(root, "workspace");
   const installation = tryAcquireInstallation(modsDir);
   if (!installation) throw new Error("Missing fixture installation.");
@@ -469,6 +588,7 @@ async function installationFixture() {
   const launchEnvelope = preparedRequest();
   return {
     root,
+    plan,
     workspaceRoot,
     modsDir,
     installed,

@@ -14,7 +14,7 @@ import type { StudioOutputs } from "@/lib/orpc";
 import { studioHost, studioProxy } from "../../src/proxy.ts";
 
 type Scenario = "accepted" | "roster-drift" | "unready" | "spare-capacity";
-type Trial = Scenario | "socket-loss" | "withdraw";
+type Trial = Scenario | "socket-loss" | "withdraw" | "configured";
 type Counts = {
   admissions: number;
   deployments: number;
@@ -32,6 +32,7 @@ type Host = {
   counts(id: string, waitForSettlement: boolean): Promise<Counts & { totals: Counts }>;
 };
 const zero = { admissions: 0, deployments: 0, promotions: 0, setupCalls: 0, hostCalls: 0 };
+const playButton = 'button[aria-label="Play"]';
 const editing = 'section[aria-label="Current draft"]';
 const previous = 'section[aria-label="Previous attempt"]';
 const latest = 'section[aria-label="Latest attempt"]';
@@ -125,6 +126,7 @@ function observePreview() {
     apply(post, worker: Worker, args) {
       const request: BrowserRunRequest = args[0];
       if (request?.type === "run.start") {
+        document.documentElement.dataset.previewRequested = "yes";
         delete document.documentElement.dataset.preview;
         const { runToken, generation, canonicalConfig, initialSetup } = structuredClone(request);
         const { mapSeed, gameSeed } = initialSetup;
@@ -293,15 +295,15 @@ async function previewDraft(
 }
 
 async function start(page: Page, section: string, expected = lostReply) {
-  assert(await page.waitForSelector(editing + " button:enabled", { timeout: 15000 }));
-  await page.getByRole("button", { name: "Start a new game with this draft", exact: true }).click();
+  assert(await page.waitForSelector(playButton + ":enabled", { timeout: 15000 }));
+  await page.getByRole("button", { name: "Play", exact: true }).click();
   await visible(page, section + ' [role="status"]', expected);
-  assert.equal(await page.locator(editing + " button:disabled").count(), 1);
+  assert.equal(await page.locator(playButton + ":disabled").count(), 1);
 }
 
 async function expandHistory(page: Page) {
   const disclosure = page.locator(
-    '[aria-label="Expanded game status"] details:not([open]) > summary'
+    '[aria-label="Expanded game status"] details:not([open]):has([aria-label="Original request"]) > summary'
   );
   if (await disclosure.count()) await disclosure.click();
 }
@@ -331,6 +333,100 @@ async function check(page: Page, original: boolean, attempt: RunAttempt, expecte
   await inspectAttempt(page, section, attempt, expected);
 }
 
+async function choose(page: Page, label: string, option: string) {
+  const target = `[role="combobox"][aria-label="${label}"]`;
+  // Wait for the preceding popover to leave the click target uncovered.
+  assert(
+    await page.waitForFunction(
+      (selector) => {
+        const button = document.querySelector(selector);
+        if (!button || button.matches(":disabled")) return false;
+        const { left, top, width, height } = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      },
+      target,
+      { timeout: 10000 }
+    ),
+    label
+  );
+  await page.locator(target).click();
+  assert(await page.waitForSelector('[role="option"]', { timeout: 5000 }));
+  if (label === "Players") {
+    // This draft is Large. Its upper bound is ten even if the shell has spare slots.
+    assert.equal(await page.getByRole("option", { name: "11", exact: true }).count(), 0);
+  }
+  await page.getByRole("option", { name: option, exact: true }).click();
+  await page.waitForFunction(() => !document.querySelector('[role="listbox"]'));
+}
+
+async function configureHeartlands(page: Page) {
+  await choose(page, "Recipe", "Orison / Heartlands");
+  assert(await page.waitForSelector('[role="dialog"]', { timeout: 5000 }));
+  await page.getByRole("button", { name: "Replace draft", exact: true }).click();
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+  await choose(page, "Saved config", "River Trial");
+  await edit(page, "-1486618097", "-1486618096");
+  // Saved file hints cannot establish a slot or serve as explicit overrides.
+  for (const [label, saved, next] of [
+    ["Leader", "Amina", "Augustus"],
+    ["Civilization", "Egypt", "Rome"],
+    ["Difficulty", "Prince", "Deity"],
+    ["Game speed", "Quick", "Standard"],
+  ] as const) {
+    await visible(page, `[role="combobox"][aria-label="${label}"]`, "File hint", saved);
+    await choose(page, label, next);
+  }
+  await choose(page, "World size", "Large");
+  await choose(page, "Players", "10");
+  await choose(page, "Start position", "Balanced");
+}
+
+function assertAcknowledged(receipt: RunInGameOperationStatus | undefined, requestId: string) {
+  assert(receipt);
+  assert.partialDeepStrictEqual(receipt, {
+    requestId,
+    status: "acknowledged",
+    phase: "acknowledged",
+    settled: true,
+    setupWrites: "observed",
+    host: "returned-true",
+  });
+  assert.deepEqual(receipt.recoveryActions, []);
+  assert(!("safeFailureCategory" in receipt));
+}
+
+function checkConfiguredDraft(invalid: RunAttempt, attempt: RunAttempt) {
+  assert.notEqual(attempt.requestId, invalid.requestId);
+  assert.deepEqual(invalid, {
+    ...attempt,
+    requestId: invalid.requestId,
+    setupConfig: {
+      ...attempt.setupConfig,
+      mapOptions: { StartPosition: "START_POSITION_BALANCED" },
+    },
+  });
+  assert.equal(attempt.canonicalConfig.recipe, "orison-heartlands");
+  assert.equal(attempt.seed, -1486618096);
+  assert.equal(attempt.gameSeed, -1486618097);
+  assert.equal(attempt.worldSettings.mapSize, "MAPSIZE_LARGE");
+  assert.equal(attempt.worldSettings.playerCount, 10);
+  assert.deepEqual(attempt.setupConfig, {
+    savedConfig: {
+      id: "river-trial",
+      displayName: "River Trial",
+      fileName: "River Trial.Civ7Cfg",
+    },
+    gameOptions: { Difficulty: "DIFFICULTY_DEITY", GameSpeeds: "GAMESPEED_STANDARD" },
+    mapOptions: { StartPosition: "START_POSITION_STANDARD" },
+    playerOptions: [
+      {
+        playerId: 0,
+        options: { PlayerLeader: "LEADER_AUGUSTUS", PlayerCivilization: "CIVILIZATION_ROME" },
+      },
+    ],
+  });
+}
+
 async function verify(host: Host, scenario: Trial) {
   const proxy = studioProxy({
     CIV7_LOCAL_API_URL: host.origin + "/rpc",
@@ -355,8 +451,12 @@ async function verify(host: Host, scenario: Trial) {
     const result = await authenticate(req, res, options);
     if (result !== undefined || !res) return result;
     const route = req.url;
-    // Let accepted B travel both ways through the ordinary authenticated proxy.
-    if (route === startRoute && scenario === "accepted" && starts.length === 1) return;
+    // Only fault cases lose replies. Real responses travel through the authenticated proxy.
+    if (
+      route === startRoute &&
+      (scenario === "configured" || (scenario === "accepted" && starts.length === 1))
+    )
+      return;
     const withdrawing = scenario === "withdraw" && route === "/rpc/runInGame/cancel";
     if (route === startRoute || withdrawing) {
       const body = await buffer(req);
@@ -438,7 +538,117 @@ async function verify(host: Host, scenario: Trial) {
       req.once("end", () => requests.push(JSON.parse(Buffer.concat(chunks).toString()).json));
     });
   };
+  async function exerciseConfigured(page: Page, url: string) {
+    await host.arm("accepted", true);
+    await page.setViewportSize(1440, 900);
+    await page.addInitScript(observePreview);
+    await page.goto(url);
+    await configureHeartlands(page);
+    const watchOff = 'button[aria-label="Watch Civ VII"][aria-pressed="false"]';
+    assert.equal(await page.locator(watchOff).count(), 1);
+    assert.equal(starts.length, 0);
+    await start(page, previous, admitted);
+    const [invalid] = starts;
+    assert(invalid);
+    assert.deepEqual(starts, [invalid]);
+    assert.deepEqual(deliveries, [200]);
+    const refused = await host.counts(invalid.requestId, true);
+    const withheld = { admissions: 1, deployments: 1, promotions: 1, setupCalls: 10, hostCalls: 0 };
+    assert.deepEqual(refused, { ...withheld, totals: withheld });
+    await check(page, true, invalid, "The game start was withheld.");
+    const conflict = "Start Position cannot use the selected value (Balanced)";
+    await visible(page, previous + ' [role="status"]', conflict, "Setup commands ran.");
+    const refusal = checked;
+    assert.partialDeepStrictEqual(checked, {
+      requestId: invalid.requestId,
+      status: "uncertain",
+      settled: true,
+      setupWrites: "observed",
+      host: "withheld",
+      setupIssue: { check: "option-choice", parameter: "StartPosition" },
+    });
+    // Replace the menu so the correction cannot pass by inheriting the first setup's writes.
+    await host.arm("accepted", true);
+    await page.keyPress("Escape");
+    await choose(page, "Start position", "Standard");
+    assert.deepEqual(starts, [invalid]);
+    await start(page, latest, admitted);
+    const attempt = starts[1];
+    assert(attempt);
+    assert.deepEqual(deliveries, [200, 200]);
+    assert.deepEqual(attempt.origin, issuer);
+    checkConfiguredDraft(invalid, attempt);
+    const counts = await host.counts(attempt.requestId, true);
+    assert.deepEqual(counts, {
+      admissions: 1,
+      deployments: 1,
+      promotions: 1,
+      setupCalls: 15,
+      hostCalls: 1,
+      totals: { admissions: 2, deployments: 2, promotions: 2, setupCalls: 25, hostCalls: 1 },
+    });
+    await host.checkInstalled(attempt);
+    await check(page, false, attempt, acknowledged);
+    const sample = latest + " details";
+    await visible(page, sample + " summary", "Setup confirmed before Start");
+    await page.locator(sample + " > summary").click();
+    await visible(
+      page,
+      sample + " ul",
+      "DIFFICULTY_DEITY",
+      "GAMESPEED_STANDARD",
+      "START_POSITION_STANDARD",
+      "LEADER_AUGUSTUS",
+      "CIVILIZATION_ROME"
+    );
+    await visible(page, sample, "10 players", "-1486618096", "-1486618097");
+    const confirmation = checked;
+    assertAcknowledged(confirmation, attempt.requestId);
+    assert.partialDeepStrictEqual(checked, {
+      preHostSetup: {
+        mapSize: "MAPSIZE_LARGE",
+        playerCount: 10,
+        mapSeed: -1486618096,
+        gameSeed: -1486618097,
+        choices: [
+          { parameter: "Difficulty", value: "DIFFICULTY_DEITY" },
+          { parameter: "GameSpeeds", value: "GAMESPEED_STANDARD" },
+          { parameter: "StartPosition", value: "START_POSITION_STANDARD" },
+          { parameter: "PlayerLeader", playerId: 0, value: "LEADER_AUGUSTUS" },
+          { parameter: "PlayerCivilization", playerId: 0, value: "CIVILIZATION_ROME" },
+        ],
+      },
+    });
+    assert.deepEqual(starts, [invalid, attempt]);
+    assert.deepEqual(lookups, [invalid, attempt]);
+    assert.equal(await page.locator(watchOff).count(), 1);
+    assert.equal(
+      await page.evaluate(() => "previewRequested" in document.documentElement.dataset),
+      false,
+      "Play required or triggered a browser preview"
+    );
+    // Recover each exact attempt after reload without adopting its settings or replaying it.
+    await page.reload();
+    await openBar(page, "-1486618097", "-1486618096");
+    await check(page, true, invalid, conflict);
+    assert.deepEqual(checked, refusal);
+    await visible(page, previous, "Differs from the current draft.");
+    assert.equal(await page.locator(previous + " details").count(), 0);
+    await check(page, false, attempt, acknowledged);
+    assert.deepEqual(checked, confirmation);
+    await visible(page, latest, "Matches the current draft.", "Setup confirmed before Start");
+    assert.deepEqual(lookups, [invalid, attempt, invalid, attempt]);
+    assert.deepEqual(starts, [invalid, attempt]);
+    assert.deepEqual(await host.counts(attempt.requestId, false), counts);
+    assert.deepEqual(unexpected, []);
+    assert.deepEqual(reads, []);
+    console.log(
+      "Studio: one unsaved Large Heartlands draft reached the simulated main menu with ten players and all overrides."
+    );
+  }
+
   async function exercise(page: Page, url: string) {
+    if (scenario === "configured") return exerciseConfigured(page, url);
     // Returning to a fresh Small shell requires four pairs (map, size and seeds),
     // both roster corrections and the human slot. Other trials already have the map and size.
     const fresh = scenario === "accepted";
@@ -503,12 +713,12 @@ async function verify(host: Host, scenario: Trial) {
       assert.deepEqual(await host.counts(a.requestId, true), { ...sent, totals: sent });
       await host.checkInstalled(a);
       await host.transition("turn");
-      await page.getByRole("button", { name: "Connect to live game", exact: true }).click();
+      await page.getByRole("button", { name: "Watch Civ VII", exact: true }).click();
       await visible(page, trigger, "Turn 1");
       await page.locator(trigger).click();
       await visible(page, panel, "Map unverified");
       await visible(page, previous, lostReply);
-      assert.equal(await page.locator(editing + " button").count(), 0);
+      assert.equal(await page.locator(playButton).count(), 0);
       assert.deepEqual(await host.counts(a.requestId, true), { ...sent, totals: sent });
       await page.getByRole("button", { name: "Check original attempt", exact: true }).click();
       assert(
@@ -544,7 +754,7 @@ async function verify(host: Host, scenario: Trial) {
       await previewDraft(page, "789", revised, expectedConfig.config, 18);
       await page.locator(trigger).click();
       await visible(page, editing, "Draft changed", "main menu");
-      assert.equal(await page.locator(editing + " button").count(), 0);
+      assert.equal(await page.locator(playButton).count(), 0);
       await checkReportedSeeds(page, host, reads, a.origin.serverInstanceId);
       await host.transition("leave");
       await visible(page, previous, lostHost);
@@ -560,17 +770,17 @@ async function verify(host: Host, scenario: Trial) {
     await openBar(page, "789", revised);
     await inspectAttempt(page, previous, a, "Differs from the current draft.");
     // Tab history can render before the selected daemon's authenticated hello.
-    assert(await page.waitForSelector(editing + " button", { timeout: 15000 }));
-    assert.equal(await page.locator(editing + " button:disabled").count(), 1);
+    assert(await page.waitForSelector(playButton, { timeout: 15000 }));
+    assert.equal(await page.locator(playButton + ":disabled").count(), 1);
     if (scenario === "withdraw") {
       assert(release);
       await check(page, true, a, "No matching Run in Game receipt");
-      assert.equal(await page.locator(editing + " button:disabled").count(), 1);
+      assert.equal(await page.locator(playButton + ":disabled").count(), 1);
       assert.deepEqual(withdrawals, []);
       await page.getByRole("button", { name: "Withdraw pending request", exact: true }).click();
       await visible(page, previous, "Run in Game status unknown");
       assert.deepEqual(withdrawals, [{ ...a, condition: "only-if-unadmitted" }]);
-      assert.equal(await page.locator(editing + " button:disabled").count(), 1);
+      assert.equal(await page.locator(playButton + ":disabled").count(), 1);
       const cancelled = "Cancelled. No setup commands ran. The game start was withheld.";
       await check(page, true, a, cancelled);
       await release();
@@ -583,8 +793,10 @@ async function verify(host: Host, scenario: Trial) {
       assert.deepEqual(b, { ...a, gameSeed: 789, requestId: b.requestId });
       const refused = { ...zero, admissions: 1 };
       assert.deepEqual(await host.counts(b.requestId, true), { ...refused, totals: refused });
-      const failed = "Start failed. No setup commands ran. The game start was withheld.";
+      const failed = "No setup commands ran. The game start was withheld.";
       await check(page, false, b, failed);
+      const disabled = "Check that Civ VII Controller is enabled in Additional Content > Add-ons.";
+      await visible(page, latest, "Start failed.", disabled);
       await page.keyPress("Escape");
       await edit(page, "321");
       await host.advance();
@@ -592,8 +804,9 @@ async function verify(host: Host, scenario: Trial) {
       await page.reload();
       await openBar(page, "321");
       await check(page, false, b, failed);
+      await visible(page, latest, disabled);
       assert.deepEqual(recent, []);
-      assert.equal(await page.locator(editing + " button:disabled").count(), 1);
+      assert.equal(await page.locator(playButton + ":disabled").count(), 1);
       await check(page, true, a, cancelled);
       await visible(page, editing, "Game seed 321");
       assert.deepEqual(lookups, [a, a, b, b, a]);
@@ -622,7 +835,7 @@ async function verify(host: Host, scenario: Trial) {
     if (scenario === "unready") {
       assert(release);
       await check(page, true, a, "No matching Run in Game receipt");
-      assert.equal(await page.locator(editing + " button:disabled").count(), 1);
+      assert.equal(await page.locator(playButton + ":disabled").count(), 1);
       assert.deepEqual(await host.counts(a.requestId, false), { ...zero, totals: zero });
       await release();
     }
@@ -650,7 +863,7 @@ async function verify(host: Host, scenario: Trial) {
       await openBar(page, "789", revised);
       assert.match(
         await page.locator(editing).innerText(),
-        /Draft changed since preview\. Start uses your edits\./
+        /Draft changed since preview\. Play uses your edits\./
       );
     }
     await inspectAttempt(page, previous, a, lostHost);
@@ -676,13 +889,14 @@ async function verify(host: Host, scenario: Trial) {
     });
     assert.deepEqual(deliveries, [200, 200]);
     await visible(page, latest, "Matches the current draft.");
-    const refused = scenario === "unready" || scenario === "spare-capacity";
-    // Roster drift retains A's settings and changes only the game seed before the host guard.
+    // Extra capacity is legal. Only the six selected seats may participate.
+    const refused = scenario === "unready";
+    // Both retained menus change only the game seed. A roster change at the guard withholds Host.
     const effects = refused
       ? { ...zero, admissions: 1 }
-      : scenario === "roster-drift"
-        ? { ...sent, setupCalls: 2, hostCalls: 0 }
-        : sent;
+      : fresh
+        ? sent
+        : { ...sent, setupCalls: 2, hostCalls: scenario === "roster-drift" ? 0 : 1 };
     const totals = {
       admissions: 2,
       deployments: 1 + effects.deployments,
@@ -712,14 +926,8 @@ async function verify(host: Host, scenario: Trial) {
       await inspectAttempt(page, previous, a, lostHost);
       assert.deepEqual(lookups, priorChecks);
       await check(page, false, b, acknowledged);
-      assert.partialDeepStrictEqual(checked, {
-        requestId: b.requestId,
-        diagnosticsId: admission.diagnosticsId,
-        status: "uncertain",
-        settled: true,
-        setupWrites: "observed",
-        host: "returned-true",
-      });
+      assertAcknowledged(checked, b.requestId);
+      assert.equal(checked?.diagnosticsId, admission.diagnosticsId);
       priorChecks.push(b);
       assert.deepEqual(lookups, priorChecks);
     }
@@ -730,17 +938,17 @@ async function verify(host: Host, scenario: Trial) {
       // Same URL, different daemon. The third draft and both receipts must survive
       // while the authority to offer another Start disappears.
       await openBar(page, "321", revised);
-      assert(await page.waitForSelector(editing + " button:enabled", { timeout: 15000 }));
+      assert(await page.waitForSelector(playButton + ":enabled", { timeout: 15000 }));
       await host.transition("ordinary");
       await visible(
         page,
         editing,
-        "Draft Start is off on this daemon.",
+        "This Studio connection does not offer Play.",
         "Game seed 321",
         "Map seed 654"
       );
       assert(issuer && issuer.serverInstanceId !== b.origin.serverInstanceId);
-      assert.equal(await page.locator(editing + " button").count(), 0);
+      assert.equal(await page.locator(playButton).count(), 0);
       await inspectAttempt(page, latest, b, acknowledged);
       assert.deepEqual(starts, [a, b]);
     }
@@ -757,7 +965,7 @@ async function verify(host: Host, scenario: Trial) {
         accepted: acknowledged,
         "roster-drift": "Setup commands ran. The game start was withheld.",
         unready: "No setup commands ran. The game start was withheld.",
-        "spare-capacity": "Start failed. No setup commands ran. The game start was withheld.",
+        "spare-capacity": acknowledged,
       }[scenario]
     );
     await inspectAttempt(page, previous, a, lostHost);
@@ -765,8 +973,8 @@ async function verify(host: Host, scenario: Trial) {
     await visible(page, editing, "Game seed 321");
     if (fresh) {
       assert.deepEqual(checked, latestReceipt);
-      await visible(page, editing, "Draft Start is off on this daemon.");
-      assert.equal(await page.locator(editing + " button").count(), 0);
+      await visible(page, editing, "This Studio connection does not offer Play.");
+      assert.equal(await page.locator(playButton).count(), 0);
       console.log("Ordinary daemon recovered both Starts and kept draft 321 without a new Start.");
     }
     assert.deepEqual(lookups, [...priorChecks, a, b]);
@@ -831,6 +1039,7 @@ async function bounded<T>(work: Promise<T>, message: string, ms = 30000): Promis
 async function main(scenario: Trial) {
   const token = randomUUID();
   const args = ["--no-env-file", "apps/civ7-daemon/test/runtime/run-session.ts"];
+  if (scenario === "configured") args.push("--configured");
   // Only this trial runs both fresh Small shells, first losing A's reply, then accepting B.
   if (scenario === "accepted") args.push("--trace-start");
   const fixture = spawn("bun", args, {
@@ -900,6 +1109,7 @@ async function main(scenario: Trial) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   assert.equal(process.env.CIV7_LOCAL_API_TOKEN, undefined);
   for (const scenario of [
+    "configured",
     "withdraw",
     "accepted",
     "spare-capacity",

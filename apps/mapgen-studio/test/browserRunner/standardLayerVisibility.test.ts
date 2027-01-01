@@ -13,7 +13,7 @@ import {
   previewImpact,
 } from "@/features/browserRunner/previewImpact";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
-import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
+import { TEST_BROWSER_RUN_INITIAL_SETUP, TEST_MAP_SIZE } from "../setup";
 
 type WorkerHarness = {
   events: BrowserRunEvent[];
@@ -348,7 +348,7 @@ describe("registered preview worker", () => {
     expect(events).toContainEqual(
       expect.objectContaining({
         type: "run.error",
-        message: expect.stringContaining('Initial setup at "/initialSetup" is invalid'),
+        message: `${TEST_MAP_SIZE.id} requires ${TEST_MAP_SIZE.minPlayers}–${TEST_MAP_SIZE.maxPlayers} major players`,
       })
     );
     expect(events).not.toContainEqual(expect.objectContaining({ type: "run.started" }));

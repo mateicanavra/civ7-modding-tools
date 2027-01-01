@@ -40,7 +40,7 @@ const PLAYER_COUNT = ALIVE_MAJOR_PLAYER_IDS.length;
 const CREATED_AT = "2026-07-25T00:00:00.000Z";
 const FILE_IDENTITY = {
   path: "/tmp/studio-run.js",
-  sha256: "sha256",
+  sha256: "a".repeat(64),
   sizeBytes: 128,
   mtimeMs: 1,
   mtimeIso: CREATED_AT,
@@ -371,8 +371,8 @@ function exactAuthorshipFixture(
       generationManifestDigest: manifest.generationManifestDigest,
       runArtifactId: manifest.payload.runArtifactId,
       generatedModRoot: "/tmp/generated-mod",
-      generatedModFileCount: 4,
-      generatedModDigest: "generated-mod-digest",
+      generatedModFileCount: 1,
+      generatedModDigest: FILE_IDENTITY.sha256,
       mapRowId: STUDIO_RUN_MAP_ROW_ID,
       localModScript: FILE_IDENTITY,
       deployedModScript: FILE_IDENTITY,

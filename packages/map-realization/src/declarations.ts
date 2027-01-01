@@ -1,5 +1,6 @@
 import type { MapDefinition } from "@civ7/mapgen-game";
 import type { MapModInput } from "@civ7/mapgen-game/registration";
+import type { MapScriptInput } from "./map-script/input.js";
 import { heartlandsHost } from "./products/heartlands.js";
 import { standardHost } from "./products/standard.js";
 
@@ -19,6 +20,8 @@ export type HostDeclaration = Readonly<{
   module: MapModInput["module"];
   installId?: string;
   disabledParameters?: readonly string[];
+  /** Physical names supplied by the Controller for this recipe only. */
+  draftBindings?: Pick<MapScriptInput, "plotEffectAliases">;
   contributions?: Omit<MapModInput, "module" | "maps">;
 }>;
 

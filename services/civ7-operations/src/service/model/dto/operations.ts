@@ -1,5 +1,10 @@
 import { mapConfigEnvelopeSchema, mapConfigIdSchema } from "@civ7/mapgen-config";
-import { runAttempt, runCancellation } from "@civ7/studio-run-workspace/launch-envelope";
+import {
+  preHostSetup,
+  runAttempt,
+  runCancellation,
+  setupIssue,
+} from "@civ7/studio-run-workspace/launch-envelope";
 import { type Static, type TSchema, Type } from "typebox";
 
 const closed = { additionalProperties: false } as const;
@@ -154,6 +159,8 @@ export type SaveReceipt = Static<typeof SaveReceipt>;
 const run = {
   ...shared,
   diagnosticsId: id,
+  setupIssue: Type.Optional(setupIssue),
+  preHostSetup: Type.Optional(preHostSetup),
   setupWrites: Type.Optional(Type.Enum(["none", "possible", "observed"] as const)),
   host: Type.Optional(
     Type.Enum(["withheld", "returned-true", "returned-false", "unknown"] as const)
@@ -181,6 +188,17 @@ export const RunReceipt = Type.Union([
         Type.Literal("starting-game"),
         Type.Literal("observing-runtime"),
       ]),
+    },
+    closed
+  ),
+  // Only a positive Host reply acknowledges dispatch. It cannot identify a loaded world.
+  Type.Object(
+    {
+      ...terminalRun,
+      status: Type.Literal("acknowledged"),
+      phase: Type.Literal("acknowledged"),
+      host: Type.Literal("returned-true"),
+      recoveryActions: Type.Tuple([]),
     },
     closed
   ),

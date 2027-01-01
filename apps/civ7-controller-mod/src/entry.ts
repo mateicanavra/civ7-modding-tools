@@ -44,7 +44,7 @@ export function createRealmEntry(current: ReadDocument) {
       }
       const target = { expectedBoot: request.expectedBoot };
       if (request.operation === "shell.setupInspect") {
-        const read = await client.shell.setupInspect({ ...target, ...request.input });
+        const read = await client.shell.setupInspect({ ...target, requestId, ...request.input });
         return reply(read.boot, { kind: "observed", evidence: read.evidence });
       }
       if (request.operation === "shell.setupApply") {
@@ -157,6 +157,8 @@ export function createRealmEntry(current: ReadDocument) {
         if (ping && error.code === "ACTIVITY_UNAVAILABLE" && error.data.observedBoot === boot)
           return reply(boot, { kind: "unavailable" });
         if (!ping) {
+          if (operation === "shell.setupInspect" && error.code === "UNAVAILABLE")
+            return reply(boot, { kind: "refused", reason: "unavailable", ...error.data });
           if (operation === "shell.namedInspect" && error.code === "UNAVAILABLE")
             return reply(boot, { kind: "refused", reason: "unavailable", check: error.data.check });
           if (error.code === "UNAVAILABLE")

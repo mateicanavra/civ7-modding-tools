@@ -194,23 +194,23 @@ This scene is intentionally separate from ordinary control and Play.
 
 ### Scene 7: Run A Map In Civ7
 
-In a [local authoring session](habitat-architecture.md#run-in-game-delivery)
-the author can try an unsaved draft from Civ's shell. The ordinary
-editor offers no Start and the default daemon refuses before writing.
+In the [local authoring loop](WORKSTREAM.md#play-the-configured-draft),
+**Play** submits one unsaved draft from Civ's main menu. Standalone web
+keeps preview and file exchange. It has no local launch authority.
 
 ```text
 map playtester
-  -> preview A and choose Start in Studio
-  -> Studio submits A and both seeds through the daemon's Civ 7 Local API
+  -> edit A, optionally preview, then choose Play in Studio
+  -> Studio submits A, both seeds and setup through the daemon's Civ 7 Local API
   -> Civ 7 Operations authorizes the request and reserves the target
-  -> Controller checks the selected shell, registration and roster
+  -> Controller checks the selected shell, registration and setup eligibility
   -> daemon rereads the request manifest and obtains the temporary file plan
   -> daemon stages, installs and verifies the draft beside the stable mod
-  -> Controller checks the unique map choice and reads back applied setup
-  -> attempt Start once on that shell
+  -> Controller verifies the unique map, final roster and requested settings
+  -> attempt Host once on that shell
   -> Civ 7 Operations records dispatch evidence, including any uncertainty
   -> inspect the turn and edit B in the same tab
-  -> after A settles, return to setup and explicitly Start B
+  -> after A settles, return to the main menu and explicitly play B
 ```
 
 [Verified completion](OUTCOME-MODEL.md#map-run-operation) requires a link

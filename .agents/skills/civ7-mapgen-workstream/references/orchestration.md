@@ -10,7 +10,7 @@ Classify the requested outcome before studying files:
 - portable definition behavior;
 - reusable MapGen mechanics;
 - realization/build/deploy behavior;
-- Save and Run behavior in Civ 7 Operations;
+- Save and Studio Play behavior in Civ 7 Operations;
 - foundational live observation;
 - caller projection/display behavior.
 
@@ -242,5 +242,5 @@ receipts and machine custody in the launch packet, not public agent definitions.
 | Implementation | one truthful owner per fact/effect/outcome |
 | Deterministic verification | exact inputs and reproducible evidence captured |
 | Realization | generated, installed, loader, and live claims remain distinct |
-| Run operation | phases, receipts, correlation, reconciliation, and outcome remain visible |
+| Studio Play request | phases, receipts, correlation, reconciliation, and outcome remain visible |
 | Closure | proof labels honest; no unresolved fact silently promoted |

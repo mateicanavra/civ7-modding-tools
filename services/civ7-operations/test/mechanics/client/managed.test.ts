@@ -118,8 +118,8 @@ test("managed Run recovers a dropped admission from the caller's attempt and dis
       yield* Effect.promise(drain);
       const terminal = yield* reloaded.status(run);
       expect(terminal).toMatchObject({
-        status: "uncertain",
-        safeFailureCategory: "attribution",
+        status: "acknowledged",
+        host: "returned-true",
         diagnosticsId: receipt.diagnosticsId,
       });
       expect(yield* reloaded.cancel(run)).toEqual(terminal);

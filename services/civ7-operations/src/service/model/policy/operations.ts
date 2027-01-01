@@ -31,6 +31,12 @@ function snapshotSave(
     : { intent: input.intent, canonicalConfig };
 }
 
+// Choice values can include authored text. Only callers recovering the full
+// matching attempt receive them. Keep discovery and diagnostics summaries small.
+function runSummary({ preHostSetup: _private, ...summary }: RunReceipt): RunReceipt {
+  return summary;
+}
+
 function snapshotRun(input: RunInput) {
   try {
     return snapshotLaunchEnvelope(input);
@@ -210,8 +216,9 @@ export class Operations {
         if (snapshot.receipt.status === "running") current.saveDeploy.active = snapshot.receipt;
         else current.saveDeploy.recent.push(snapshot.receipt);
       } else if (snapshot.kind === "run-in-game") {
-        if (snapshot.receipt.status === "running") current.runInGame.active = snapshot.receipt;
-        else current.runInGame.recent.push(snapshot.receipt);
+        const summary = runSummary(snapshot.receipt);
+        if (summary.status === "running") current.runInGame.active = summary;
+        else current.runInGame.recent.push(summary);
       }
     }
     return current;
@@ -234,7 +241,7 @@ export class Operations {
           // Copy only the closed caller summary. Raw log payloads, setup,
           // script paths and runtime snapshots stay in private storage.
           sections: {
-            operation: snapshot.receipt,
+            operation: runSummary(snapshot.receipt),
             ...(snapshot.sections.dispatch === "sent" ||
             snapshot.sections.dispatch === "refused" ||
             snapshot.sections.dispatch === "indeterminate"

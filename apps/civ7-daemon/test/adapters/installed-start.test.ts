@@ -1,5 +1,5 @@
 import { createSharedController } from "@civ7/controller-link";
-import { Effect } from "effect";
+import { Context, Effect, Tracer } from "effect";
 import { expect, it, vi } from "vitest";
 import { createInstalledStart } from "../../src/runtime/adapters/installed-start.js";
 
@@ -12,6 +12,14 @@ const input = {
 };
 const mapScript = "{other-map}/maps/other.js";
 const target = { realm: "shell", boot: "shell-a", epoch: 3 } as const;
+
+const mods = { directory: "/unused", path: "/unused", dev: 0n, ino: 0n };
+const request = {
+  ...input,
+  action: "start",
+  inventoryDigest: "a".repeat(64),
+  expectedTarget: { mapScript, serverInstanceId: "daemon", target },
+} as const;
 
 it.each(["verified", "legacy", "wrong-id", "replaced-shell"])(
   "only reports named inspection refusals from the pinned read (%s)",
@@ -42,12 +50,7 @@ it.each(["verified", "legacy", "wrong-id", "replaced-shell"])(
     );
     const apply = vi.spyOn(controller.shell, "namedApply");
     const host = vi.spyOn(controller.shell, "namedHost");
-    const start = createInstalledStart(() => controller, {
-      directory: "/unused",
-      path: "/unused",
-      dev: 0n,
-      ino: 0n,
-    });
+    const start = createInstalledStart(() => controller, mods).forAttempt();
     expect(await start.prepare(input, mapScript)).toEqual(
       mode === "verified" || mode === "legacy"
         ? { kind: "refused", reason: mode === "legacy" ? "shell-unavailable" : "size-defaults" }
@@ -94,22 +97,8 @@ async function bind() {
     .spyOn(controller.shell, "namedHost")
     .mockReturnValue(matched({ kind: "returned", accepted: true }));
   const verify = vi.fn(async () => true);
-  const start = createInstalledStart(() => controller, {
-    directory: "/unused",
-    path: "/unused",
-    dev: 0n,
-    ino: 0n,
-  });
-  const session = await start.bind(
-    {
-      ...input,
-      action: "start",
-      inventoryDigest: "a".repeat(64),
-      expectedTarget: { mapScript, serverInstanceId: "daemon", target },
-    },
-    mapScript,
-    verify
-  );
+  const start = createInstalledStart(() => controller, mods).forAttempt();
+  const session = await start.bind(request, mapScript, verify);
   if (!session?.apply) throw new Error("Expected a settings change");
   return { inspect, apply, host, verify, change: session.apply, launch: session.hostStart };
 }
@@ -144,3 +133,62 @@ it.each([
     expect(f.host).not.toHaveBeenCalled();
   }
 );
+
+it("keeps each sampled Start parent across installation reads without carrying request authority", async () => {
+  const controller = createSharedController({ execute: () => Effect.die("Unexpected transport") });
+  const adapter = createInstalledStart(() => controller, mods);
+  const authority = Context.Service<string>("test/request-authority");
+  const seen: [string, string | undefined][] = [];
+  function record<const T>(operation: string, value: T) {
+    return Effect.gen(function* () {
+      const context = yield* Effect.context<never>();
+      expect(Context.getOrUndefined(context, authority)).toBeUndefined();
+      seen.push([operation, Context.getOrUndefined(context, Tracer.ParentSpan)?.spanId]);
+      return yield* matched(value);
+    });
+  }
+  vi.spyOn(controller.instance, "ping").mockReturnValue(record("ping", { kind: "shell" }));
+  const settings = record("inspect", { kind: "observed", evidence: { ...before, human: true } });
+  vi.spyOn(controller.shell, "namedInspect")
+    .mockReturnValueOnce(settings)
+    .mockReturnValueOnce(settings)
+    .mockReturnValue(record("inspect", { kind: "observed", evidence: ready }));
+  vi.spyOn(controller.shell, "namedApply").mockReturnValue(
+    record("apply", { kind: "applied", revision: 5 })
+  );
+  vi.spyOn(controller.shell, "namedHost").mockReturnValue(
+    record("host", { kind: "returned", accepted: true })
+  );
+  const capture = Effect.sync(() => adapter.forAttempt()).pipe(
+    Effect.provideService(authority, "request-only")
+  );
+  const [prepare, first] = await Effect.runPromise(
+    Effect.all([capture, Effect.currentSpan]).pipe(Effect.withSpan("start.prepare"))
+  );
+  expect(await prepare.prepare(input, mapScript)).toEqual(target);
+  const [send, second] = await Effect.runPromise(
+    Effect.all([capture, Effect.currentSpan]).pipe(Effect.withSpan("start.send"))
+  );
+  const session = await send.bind(request, mapScript, async () => true);
+  expect(await session?.apply?.()).toEqual({ setupWrites: "observed", ready: true });
+  expect(await session?.hostStart()).toBe("returned-true");
+  expect(await session?.hostStart()).toBe("withheld");
+  const unsampled = await Effect.runPromise(
+    Effect.withParentSpan(
+      capture,
+      Tracer.externalSpan({ traceId: "1".repeat(32), spanId: "2".repeat(16), sampled: false })
+    )
+  );
+  expect(await unsampled.prepare(input, mapScript)).toEqual(target);
+  expect(seen).toEqual([
+    ["ping", first.spanId],
+    ["inspect", first.spanId],
+    ["ping", second.spanId],
+    ["inspect", second.spanId],
+    ["apply", second.spanId],
+    ["inspect", second.spanId],
+    ["host", second.spanId],
+    ["ping", undefined],
+    ["inspect", undefined],
+  ]);
+});

@@ -1,3 +1,4 @@
+import { supportsStudioDraftSetup } from "@civ7/mapgen-catalog/editor";
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
 import { canonicalSortedJson } from "@civ7/studio-run-workspace";
@@ -57,21 +58,24 @@ type Draft = Pick<
 function draftProblem({ canonicalConfig, setupConfig, worldSettings }: RunLaunchArgs) {
   const slot = findRecipeArtifacts(canonicalConfig.recipe)?.draft;
   if (!slot) return "No draft registration is available for this recipe.";
-  if (worldSettings.mapSize !== slot.mapSizeId || worldSettings.playerCount !== slot.playerCount)
-    return `Choose ${MAP_SIZE_SHORT[slot.mapSizeId] ?? slot.mapSizeId} with ${slot.playerCount} players.`;
+  const { mapSize, playerCount } = worldSettings;
+  if (!supportsStudioDraftSetup(slot, mapSize, playerCount)) {
+    const size = slot.sizes.find((row) => row.mapSizeId === mapSize);
+    const label = MAP_SIZE_SHORT[mapSize] ?? mapSize;
+    return size
+      ? `Choose ${size.minPlayers} to ${size.maxPlayers} players for ${label}.`
+      : `This draft does not support ${label}. Choose a different map size.`;
+  }
   if (worldSettings.resources !== "balanced" && worldSettings.resources !== "strategic")
     return "This draft has an unsupported resource setting.";
-  if (
-    setupConfig.savedConfig ||
-    setupConfig.mapScript ||
-    Object.keys(setupConfig.gameOptions).length ||
-    Object.keys(setupConfig.mapOptions).length ||
-    setupConfig.playerOptions.some(
-      ({ playerId, options }) =>
-        playerId < 0 || playerId >= worldSettings.playerCount || Object.keys(options).length
-    )
-  )
-    return "Use the default setup without saved settings or overrides.";
+  if (setupConfig.mapScript !== undefined)
+    return "This setup selects a different map script. Choose a setup that uses the draft map.";
+  const outside = setupConfig.playerOptions.find(
+    ({ playerId }) =>
+      !Number.isInteger(playerId) || playerId < 0 || playerId >= worldSettings.playerCount
+  );
+  if (outside)
+    return `Player ${outside.playerId + 1} has settings outside this roster. Adjust the player count or choose another setup.`;
 }
 
 /** Compare the same immutable inputs Start would submit, before adding request identity. */
@@ -180,7 +184,7 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
   const latestRelation = useDraftRelation(currentInputs, local.latest?.attempt);
   const previousRelation = useDraftRelation(currentInputs, local.previous?.attempt);
   const latest = useLatestRef({ args, local });
-  const startProblem = draftProblem(args);
+  const startProblem = draft.snapshot ? draftProblem(args) : draft.error;
   const canStart = Boolean(
     draft.snapshot &&
       !startProblem &&
@@ -312,8 +316,12 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
         receipt?.requestId !== attempt.requestId ||
         !receipt.diagnosticsId ||
         (entry.receipt && entry.receipt.diagnosticsId !== receipt.diagnosticsId) ||
-        !["running", "uncertain", "failed", "cancelled"].includes(receipt.status) ||
-        !Array.isArray(receipt.recoveryActions)
+        !["running", "uncertain", "failed", "cancelled", "acknowledged"].includes(receipt.status) ||
+        !Array.isArray(receipt.recoveryActions) ||
+        (receipt.status === "acknowledged" &&
+          (receipt.phase !== "acknowledged" ||
+            receipt.host !== "returned-true" ||
+            receipt.recoveryActions.length !== 0))
       )
         return checkFailed(unknownStatus);
       // A racing admission can return a live receipt. Never turn withdrawal into

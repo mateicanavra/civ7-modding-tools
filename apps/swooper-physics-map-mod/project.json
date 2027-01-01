@@ -40,15 +40,6 @@
       "outputs": ["{projectRoot}/dist/studio-deploy/**", "{projectRoot}/dist/studio-deploy.json"],
       "dependsOn": ["^build"]
     },
-    "build:studio-map": {
-      "command": "bun ./src/build.ts --studio-map",
-      "dependsOn": ["^build"],
-      "cache": false,
-      "outputs": ["{projectRoot}/dist/studio-map/**", "{projectRoot}/dist/studio-map.json"],
-      "options": {
-        "cwd": "apps/swooper-physics-map-mod"
-      }
-    },
     "typecheck": {
       "command": "tsc --noEmit",
       "dependsOn": ["check:test", "build"],
@@ -140,15 +131,6 @@
       "command": "bun ./src/deploy.ts --release",
       "dependsOn": ["build"],
       "cache": false,
-      "options": {
-        "cwd": "apps/swooper-physics-map-mod"
-      }
-    },
-    "deploy:studio-map": {
-      "command": "bun ./src/deploy.ts --studio-map",
-      "dependsOn": ["build:studio-map"],
-      "cache": false,
-      "outputs": [],
       "options": {
         "cwd": "apps/swooper-physics-map-mod"
       }

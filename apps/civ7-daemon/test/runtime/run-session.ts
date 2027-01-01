@@ -8,20 +8,15 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { createLocalClient } from "@civ7/local-api/client";
 import {
-  buildSwooperCatalogModFilePlan,
-  buildSwooperStudioMapModFilePlan,
-} from "@civ7/map-realization";
-import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
-import {
   prepareStudioRunManifestFile,
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
-  SWOOPER_PHYSICS_MOD_ID,
 } from "@civ7/studio-run-workspace";
-import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
 import { maps, startDaemon, storage, targets } from "./built-daemon.js";
 import { appUiPeer, gameDocument } from "./controller-peer.js";
+import { installDraftController } from "./draft-controller.js";
 import { checkProgram } from "./installed-script.js";
+import { checkRiverTrialHost, riverTrial } from "./river-trial.js";
 import { saveWorkspace } from "./shared.js";
 import { shellPeer } from "./shell-peer.js";
 import { checkStartTraces } from "./start-trace.js";
@@ -42,12 +37,15 @@ const socket = await appUiPeer(async (command, tickets) => {
 });
 const workspace = await saveWorkspace(token, socket);
 const { modsDirectory } = workspace.config;
-// Neither the authored sources nor the installed menu maps belong to a temporary Start.
-async function catalogs() {
+const configured = process.argv.includes("--configured");
+
+// The only permitted difference is the script under the installed Controller.
+async function stableFiles() {
   const files = new Map<string, string>();
-  for (const root of [workspace.catalog, join(modsDirectory, SWOOPER_PHYSICS_MOD_ID)]) {
+  for (const root of [workspace.catalog, modsDirectory]) {
     for (const name of (await readdir(root, { recursive: true })).sort()) {
       const path = join(root, name);
+      if (path === join(modsDirectory, STUDIO_RUN_MOD_ID, STUDIO_RUN_MAP_SCRIPT_PATH)) continue;
       const stat = await lstat(path);
       if (stat.isDirectory()) continue;
       assert(stat.isFile());
@@ -130,22 +128,23 @@ spyOn(maps, "createMapRealization").mockImplementation((options) => {
   };
 });
 try {
-  const configs = projectSwooperMapConfigCatalog();
-  await applyGeneratedFilePlan(buildSwooperCatalogModFilePlan({ configs }), {
-    outputRoot: join(modsDirectory, SWOOPER_PHYSICS_MOD_ID),
-  });
-  const slot = join(modsDirectory, STUDIO_RUN_MOD_ID);
-  await applyGeneratedFilePlan(buildSwooperStudioMapModFilePlan(), { outputRoot: slot });
-  const before = await catalogs();
+  const slot = await installDraftController(modsDirectory);
+  const before = await stableFiles();
   let ordinary: Awaited<ReturnType<typeof startDaemon>> | undefined;
-  const { origin, stop } = await startDaemon({ ...workspace.config, tracePort: receiver?.port }, [
-    "--studio",
-  ]);
+  const { origin, stop } = await startDaemon(
+    {
+      ...workspace.config,
+      tracePort: receiver?.port,
+      ...(configured ? { savedConfigsRoot: await riverTrial(workspace.config.repoRoot) } : {}),
+    },
+    ["--studio"]
+  );
   try {
     const guest = createLocalClient({ url: origin + "/rpc" });
     await assert.rejects(guest.operations.current({}), { code: "UNAUTHORIZED" });
     assert.equal(socket.connections(), 0);
     const now = Date.now;
+    let spareCapacity = false;
     console.log(JSON.stringify({ origin }));
     for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
       const {
@@ -194,12 +193,13 @@ try {
         );
         // A new shell can retain settings. This is not evidence about the previous world.
         await peer.replaceDocument(next === "spare-capacity" ? next : small ? "small" : "retained");
+        spareCapacity = next === "spare-capacity";
         peer.setRegistered(next !== "unready");
         if (next === "lost-host") peer.loseNextHostReply();
         if (next === "roster-drift") peer.driftBeforeNextHost();
         console.log(JSON.stringify({ phase }));
       } else if (phase === "installed") {
-        assert.deepEqual(await catalogs(), before);
+        assert.deepEqual(await stableFiles(), before);
         await assert.rejects(guest.runInGame.start(attempt), { code: "UNAUTHORIZED" });
         // Compare the file on disk to the actual browser POST, not the daemon receipt.
         const { origin: _origin, requestId: id, ...launchEnvelope } = attempt;
@@ -209,31 +209,42 @@ try {
           "../../../../packages/map-realization/dist/program.json",
           import.meta.url
         );
-        const { programSha256 } = JSON.parse(await readFile(receipt, "utf8"));
-        checkProgram(code, launchEnvelope.canonicalConfig, programSha256, {
-          correlation: reference.correlation,
-          seed: attempt.seed,
-          gameSeed: attempt.gameSeed,
-        });
+        const { programSha256, heartlandsProgramSha256 } = JSON.parse(
+          await readFile(receipt, "utf8")
+        );
+        checkProgram(
+          code,
+          launchEnvelope.canonicalConfig,
+          configured ? heartlandsProgramSha256 : programSha256,
+          {
+            correlation: reference.correlation,
+            seed: attempt.seed,
+            gameSeed: attempt.gameSeed,
+          }
+        );
         if (peer.counts(id).hostCalls) {
           const { seed, gameSeed } = attempt;
-          const script = "{mod-swooper-studio-run}/maps/studio-run.js";
-          assert.deepEqual(peer.hosted(id), {
-            server: 7,
-            map: { script, mapSize: 10, maxMajorPlayers: 6, mapSeed: seed },
-            parameters: {
-              Map: script,
-              MapSize: "MAPSIZE_STANDARD",
-              MapRandomSeed: seed,
-              GameRandomSeed: gameSeed,
-            },
-            gameSeed,
-            players: [0, 1, 2, 3, 4, 5],
-            human: [0],
-            ai: [1, 2, 3, 4, 5],
-            hidden: 0,
-            slot: 3,
-          });
+          const script = "{civ7-controller}/maps/studio-run.js";
+          if (configured) {
+            checkRiverTrialHost(peer.hosted(id));
+          } else {
+            assert.deepEqual(peer.hosted(id), {
+              server: 7,
+              map: { script, mapSize: 10, maxMajorPlayers: spareCapacity ? 8 : 6, mapSeed: seed },
+              parameters: {
+                Map: script,
+                MapSize: "MAPSIZE_STANDARD",
+                MapRandomSeed: seed,
+                GameRandomSeed: gameSeed,
+              },
+              gameSeed,
+              players: [0, 1, 2, 3, 4, 5],
+              human: [0],
+              ai: [1, 2, 3, 4, 5],
+              hidden: 0,
+              slot: 3,
+            });
+          }
         }
         console.log(JSON.stringify({ phase, requestId: id }));
       } else if (phase === "advance") {
@@ -261,7 +272,7 @@ try {
   } finally {
     await (ordinary?.stop() ?? stop());
     await socket.assertReleased();
-    assert.deepEqual(await catalogs(), before);
+    assert.deepEqual(await stableFiles(), before);
   }
   if (receiver) {
     assert.equal(dropped, 1);
