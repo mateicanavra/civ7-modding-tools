@@ -1,53 +1,46 @@
-import { promises as fs } from "node:fs";
-import { tmpdir } from "node:os";
-import * as path from "node:path";
-import { pathToFileURL } from "node:url";
+import { Effect } from "effect";
 import { expect, test } from "vitest";
 import crawl from "../../../src/commands/data/crawl";
-import { run } from "../../run";
-import { Crawl, withFiles } from "../../xml";
+import { Crawl, directory, invoke, platform, rejection, withFiles } from "../../xml";
 
-test("crawl reads one explicit XML file and records an openable link without changing the manifest", async () => {
-  const dir = await fs.mkdtemp(path.join(tmpdir(), "civ7 graph-"));
-  const source = path.join(dir, "Layer #1.XML");
-  const out = path.join(dir, "graph");
-  try {
-    await fs.writeFile(
-      source,
-      '<Database><Traits><Row TraitType="TRAIT_TEST" /></Traits></Database>'
-    );
-    await run(Crawl, ["TRAIT_TEST", out, "--root", source]);
-    const dot = await fs.readFile(path.join(out, "graph.dot"), "utf8");
-    expect(dot).toContain(pathToFileURL(source).href);
+const trait = '<Database><Traits><Row TraitType="TRAIT_TEST" /></Traits></Database>';
+
+test("crawl reads one explicit XML file and records an openable link without changing the manifest", () =>
+  Effect.gen(function* () {
+    const { fs, dir, path, join } = yield* directory;
+    const source = join(dir, "Layer #1.XML");
+    const out = join(dir, "graph");
+    yield* fs.writeFileString(source, trait);
+    yield* invoke(Crawl, ["TRAIT_TEST", out, "--root", source]);
+    const dot = yield* fs.readFileString(join(out, "graph.dot"));
+    expect(dot).toContain((yield* path.toFileUrl(source)).href);
     expect(dot).toContain("Layer%20%231.XML");
-    expect(await fs.readFile(path.join(out, "manifest.txt"), "utf8")).toBe(source);
-  } finally {
-    await fs.rm(dir, { recursive: true, force: true });
-  }
-});
+    expect(yield* fs.readFileString(join(out, "manifest.txt"))).toBe(source);
+  }).pipe(Effect.scoped, Effect.provide(platform), Effect.runPromise));
 
-test("a failed read after the base layer leaves the previous graph intact", async () => {
-  const dir = await fs.mkdtemp(path.join(tmpdir(), "civ7 read-"));
-  const out = path.join(dir, "graph");
-  const patch = path.join(dir, "02.xml");
-  try {
-    await fs.writeFile(
-      path.join(dir, "01.xml"),
-      '<Database><Traits><Row TraitType="TRAIT_TEST" /></Traits></Database>'
-    );
-    await fs.writeFile(patch, "<Database/>");
-    await fs.mkdir(out);
-    await fs.writeFile(path.join(out, "graph.json"), "previous graph");
+test("a failed read after the base layer leaves the previous graph intact", () =>
+  Effect.gen(function* () {
+    const { fs, dir, join } = yield* directory;
+    const out = join(dir, "graph");
+    const base = join(dir, "01.xml");
+    const patch = join(dir, "02.xml");
+    yield* fs.writeFileString(base, trait);
+    yield* fs.writeFileString(patch, "<Database/>");
+    yield* fs.makeDirectory(out);
+    yield* fs.writeFileString(join(out, "graph.json"), "previous graph");
+    const reads: string[] = [];
     const failed = crawl(
       withFiles((files) => ({
-        readFile: (file) =>
-          file === patch ? files.readFile(patch + ".missing") : files.readFile(file),
+        readFile: (file) => {
+          reads.push(file);
+          return files.readFile(file === patch ? patch + ".missing" : file);
+        },
       }))
     );
-    await expect(run(failed, ["TRAIT_TEST", out, "--root", dir])).rejects.toThrow(/02\.xml/);
-    expect(await fs.readdir(out)).toEqual(["graph.json"]);
-    expect(await fs.readFile(path.join(out, "graph.json"), "utf8")).toBe("previous graph");
-  } finally {
-    await fs.rm(dir, { recursive: true, force: true });
-  }
-});
+    expect(yield* rejection(failed, ["TRAIT_TEST", out, "--root", dir])).toMatchObject({
+      message: expect.stringMatching(/02\.xml/),
+    });
+    expect(reads).toEqual([base, patch]);
+    expect(yield* fs.readDirectory(out)).toEqual(["graph.json"]);
+    expect(yield* fs.readFileString(join(out, "graph.json"))).toBe("previous graph");
+  }).pipe(Effect.scoped, Effect.provide(platform), Effect.runPromise));

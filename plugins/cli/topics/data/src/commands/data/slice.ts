@@ -2,11 +2,10 @@ import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
 import { Args, Flags, ux } from "@oclif/core";
 import { Effect, FileSystem, Path } from "effect";
 import { resourceFailure } from "../../resource-failure.js";
-import { loadResourcePaths } from "../../resource-paths.js";
+import { type DataPlatform, loadResourcePaths } from "../../resource-paths.js";
 import { publishXml } from "../../xml-output.js";
-import { type XmlPlatform, xmlFailure } from "../../xml-sources.js";
 
-export default function slice(platform: XmlPlatform) {
+export default function slice(platform: DataPlatform) {
   return createOclifCommand({
     id: "data:slice",
     summary: "Copy files from manifest.txt into a destination folder (preserving paths).",
@@ -39,7 +38,7 @@ preserving relative directory structure.
     } as const,
     effect: ({ args, flags }) =>
       Effect.gen(function* () {
-        const paths = yield* Effect.tryPromise(() => loadResourcePaths(flags));
+        const paths = yield* loadResourcePaths(flags);
         const root = paths.resources(flags.root);
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -80,7 +79,7 @@ preserving relative directory structure.
         yield* publishXml("slice", dest, copies);
         ux.stdout(`Slice complete. Copied ${copies.length} files to: ${dest}`);
       }).pipe(
-        Effect.mapError((error) => xmlFailure("slice", error)),
+        Effect.mapError((error) => resourceFailure("slice", error)),
         Effect.provide(platform)
       ),
   });

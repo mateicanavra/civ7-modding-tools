@@ -1,44 +1,51 @@
-import { promises as fs } from "node:fs";
 import { zipResources } from "@civ7/plugin-files";
+import { Effect, type FileSystem } from "effect";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import Zip from "../../../src/commands/data/zip";
+import zip from "../../../src/commands/data/zip";
 import { run } from "../../run";
+import { nativePath as path, withFiles } from "../../xml";
+
+const projectRoot = path.resolve("sample project");
 
 vi.mock("@civ7/plugin-files", () => ({
-  findProjectRoot: () => "/project",
-  zipResources: vi.fn(async () => ({
-    outputPath: "/project/a.zip",
+  findProjectRoot: () => projectRoot,
+  zipResources: vi.fn(async ({ out }: { out: string }) => ({
+    outputPath: out,
     uncompressedSizeBytes: 0,
     archiveSizeBytes: 0,
   })),
 }));
 
-vi.mock("node:fs", () => ({
-  existsSync: () => true,
-  promises: { readFile: vi.fn() },
-}));
+const readFile = vi.fn<FileSystem.FileSystem["readFileString"]>();
+const Zip = zip(
+  withFiles(() => ({ readFileString: readFile, exists: () => Effect.succeed(true) }))
+);
 
 describe("zip command", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(fs.readFile).mockReset();
+    readFile.mockReset();
   });
 
   test("uses one document for the source, archive and filters", async () => {
-    vi.mocked(fs.readFile)
-      .mockResolvedValueOnce(
-        JSON.stringify({
-          inputs: { installDir: "/source-a" },
-          profiles: { a: { outputs: { zip: { name: "a.zip" } }, zip: { include: ["Assets/*"] } } },
-        })
+    readFile
+      .mockReturnValueOnce(
+        Effect.succeed(
+          JSON.stringify({
+            inputs: { installDir: "source A" },
+            profiles: {
+              a: { outputs: { zip: { name: "a.zip" } }, zip: { include: ["Assets/*"] } },
+            },
+          })
+        )
       )
-      .mockResolvedValue('{"outputs":{"baseDir":"wrong"}}');
+      .mockReturnValue(Effect.succeed('{"outputs":{"baseDir":"wrong"}}'));
     await run(Zip, ["a", "--config", "profile.jsonc"]);
-    expect(fs.readFile).toHaveBeenCalledTimes(1);
+    expect(readFile).toHaveBeenCalledTimes(1);
     expect(zipResources).toHaveBeenCalledExactlyOnceWith({
-      projectRoot: "/project",
-      srcDir: "/source-a",
-      out: "/project/.civ7/outputs/archives/a.zip",
+      projectRoot,
+      srcDir: path.resolve("source A"),
+      out: path.join(projectRoot, ".civ7", "outputs", "archives", "a.zip"),
       include: ["Assets/*"],
       exclude: [],
       verbose: false,
@@ -46,14 +53,15 @@ describe("zip command", () => {
   });
 
   test("flags replace both ends of the archive without discarding profile filters", async () => {
-    vi.mocked(fs.readFile).mockResolvedValueOnce(
-      '{"profiles":{"default":{"zip":{"exclude":["*.png"]}}}}'
+    readFile.mockReturnValueOnce(
+      Effect.succeed('{"profiles":{"default":{"zip":{"exclude":["*.png"]}}}}')
     );
-    await run(Zip, ["default", "my.zip", "--installDir", "/source", "--verbose"]);
+    const srcDir = path.resolve("custom source");
+    await run(Zip, ["default", "my.zip", "--installDir", srcDir, "--verbose"]);
     expect(zipResources).toHaveBeenCalledExactlyOnceWith({
-      projectRoot: "/project",
-      srcDir: "/source",
-      out: "/project/my.zip",
+      projectRoot,
+      srcDir,
+      out: path.join(projectRoot, "my.zip"),
       include: [],
       exclude: ["*.png"],
       verbose: true,

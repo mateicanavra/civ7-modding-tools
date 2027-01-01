@@ -1,17 +1,30 @@
-import { promises as fs } from "node:fs";
 import { homedir } from "node:os";
-import * as path from "node:path";
+import { findProjectRoot } from "@civ7/plugin-files";
+import * as NodePath from "@effect/platform-node/NodePath";
+import { Effect, type FileSystem, PlatformError } from "effect";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { loadResourcePaths } from "../../src/resource-paths";
+import { loadResourcePaths as select } from "../../src/resource-paths";
+import { nativePath as path, withFiles } from "../xml";
+
+const projectRoot = path.resolve("sample project");
 
 vi.mock("@civ7/plugin-files", () => ({
-  findProjectRoot: () => "/project",
+  findProjectRoot: vi.fn(() => projectRoot),
 }));
-vi.mock("node:fs", () => ({
-  promises: { readFile: vi.fn() },
-}));
-
-const readFile = vi.mocked(fs.readFile);
+const readFile = vi.fn<FileSystem.FileSystem["readFileString"]>();
+const loadResourcePaths = (options: Parameters<typeof select>[0], paths = NodePath.layer) =>
+  select(options).pipe(
+    Effect.provide(withFiles(() => ({ readFileString: readFile }), paths)),
+    Effect.runPromise
+  );
+const missing = Effect.fail(
+  PlatformError.systemError({
+    _tag: "NotFound",
+    module: "FileSystem",
+    method: "readFileString",
+    description: "missing",
+  })
+);
 
 describe("resource paths", () => {
   beforeEach(() => {
@@ -20,47 +33,92 @@ describe("resource paths", () => {
 
   test("one selected profile supplies paths for the entire command", async () => {
     readFile
-      .mockResolvedValueOnce(
-        JSON.stringify({
-          inputs: { installDir: "~/sample" },
-          outputs: { baseDir: "out", graph: { dir: "graphs" } },
-          profiles: { demo: { outputs: { unzip: { dir: "xml" }, zip: { name: "demo.zip" } } } },
-        })
+      .mockReturnValueOnce(
+        Effect.succeed(
+          JSON.stringify({
+            inputs: { installDir: "~/sample" },
+            outputs: { baseDir: "out", graph: { dir: "graphs" } },
+            profiles: { demo: { outputs: { unzip: { dir: "xml" }, zip: { name: "demo.zip" } } } },
+          })
+        )
       )
-      .mockResolvedValue('{"outputs":{"baseDir":"other"}}');
+      .mockReturnValue(Effect.succeed('{"outputs":{"baseDir":"other"}}'));
     const paths = await loadResourcePaths({ profile: "demo", config: "custom.config.jsonc" });
     expect(paths.installDir).toBe(path.join(homedir(), "sample"));
-    expect(paths.resources()).toBe("/project/out/xml");
-    expect(paths.extraction()).toBe("/project/out/xml");
-    expect(paths.graph("Some seed")).toBe("/project/out/graphs/Some_seed");
-    expect(paths.archive()).toBe("/project/out/archives/demo.zip");
-    expect(paths.resources("explicit-root")).toBe("/project/explicit-root");
-    expect(paths.archive("explicit.zip")).toBe("/project/explicit.zip");
-    expect(paths.graph("Some seed", "explicit-graph")).toBe("/project/explicit-graph");
-    expect(paths.projectPath("/absolute")).toBe("/absolute");
-    expect(readFile).toHaveBeenCalledExactlyOnceWith(path.resolve("custom.config.jsonc"), "utf8");
+    expect(paths.resources()).toBe(path.join(projectRoot, "out", "xml"));
+    expect(paths.extraction()).toBe(path.join(projectRoot, "out", "xml"));
+    expect(paths.graph("Some seed")).toBe(path.join(projectRoot, "out", "graphs", "Some_seed"));
+    expect(paths.archive()).toBe(path.join(projectRoot, "out", "archives", "demo.zip"));
+    expect(paths.resources("explicit-root")).toBe(path.join(projectRoot, "explicit-root"));
+    expect(paths.archive("explicit.zip")).toBe(path.join(projectRoot, "explicit.zip"));
+    expect(paths.graph("Some seed", "explicit-graph")).toBe(
+      path.join(projectRoot, "explicit-graph")
+    );
+    const absolute = path.resolve("absolute");
+    expect(paths.projectPath(absolute)).toBe(absolute);
+    expect(readFile).toHaveBeenCalledExactlyOnceWith(path.resolve("custom.config.jsonc"));
+  });
+
+  test("Windows profile paths and overrides honor project, drive and share roots", async () => {
+    vi.mocked(findProjectRoot).mockReturnValueOnce("C:\\Civ Projects\\Demo");
+    readFile.mockReturnValueOnce(
+      Effect.succeed(
+        JSON.stringify({
+          inputs: { installDir: "D:/Games/Civ VII" },
+          profiles: {
+            demo: {
+              outputs: { baseDir: "build/maps", unzip: { dir: "XML" }, zip: { name: "demo.zip" } },
+            },
+          },
+        })
+      )
+    );
+    const paths = await loadResourcePaths(
+      { profile: "demo", config: "C:/Settings/custom.jsonc" },
+      NodePath.layerWin32
+    );
+    expect(readFile).toHaveBeenCalledExactlyOnceWith("C:\\Settings\\custom.jsonc");
+    expect(paths.installDir).toBe("D:\\Games\\Civ VII");
+    expect(paths.resources()).toBe("C:\\Civ Projects\\Demo\\build\\maps\\XML");
+    expect(paths.extraction()).toBe(paths.resources());
+    expect(paths.archive()).toBe("C:\\Civ Projects\\Demo\\build\\maps\\archives\\demo.zip");
+    expect(paths.graph("Some seed")).toBe("C:\\Civ Projects\\Demo\\build\\maps\\graph\\Some_seed");
+    expect(paths.archive("custom/other.zip")).toBe("C:\\Civ Projects\\Demo\\custom\\other.zip");
+    expect(paths.extraction("E:/Unpacked XML")).toBe("E:\\Unpacked XML");
+    expect(paths.resources("\\\\server\\share\\XML")).toBe("\\\\server\\share\\XML");
+    expect(paths.graph("Some seed", "reports/map")).toBe("C:\\Civ Projects\\Demo\\reports\\map");
   });
 
   test("prefers a local config, falling back to the project only when absent", async () => {
-    const missing = Object.assign(new Error("missing"), { code: "ENOENT" });
     readFile
-      .mockResolvedValueOnce('{"outputs":{"baseDir":"local"}}')
-      .mockRejectedValueOnce(missing)
-      .mockResolvedValueOnce('{"outputs":{"baseDir":"root"}}')
-      .mockRejectedValue(missing);
-    expect((await loadResourcePaths({})).resources()).toBe("/project/local/resources");
-    expect((await loadResourcePaths({})).resources()).toBe("/project/root/resources");
+      .mockReturnValueOnce(Effect.succeed('{"outputs":{"baseDir":"local"}}'))
+      .mockReturnValueOnce(missing)
+      .mockReturnValueOnce(Effect.succeed('{"outputs":{"baseDir":"root"}}'))
+      .mockReturnValue(missing);
+    expect((await loadResourcePaths({})).resources()).toBe(
+      path.join(projectRoot, "local", "resources")
+    );
+    expect((await loadResourcePaths({})).resources()).toBe(
+      path.join(projectRoot, "root", "resources")
+    );
     const defaults = await loadResourcePaths({});
-    expect(defaults.resources()).toBe("/project/.civ7/outputs/resources");
-    expect(defaults.extraction()).toBe("/project/.civ7/outputs/extracted");
-    expect(readFile).toHaveBeenNthCalledWith(1, path.resolve("civ.config.jsonc"), "utf8");
-    expect(readFile).toHaveBeenNthCalledWith(3, "/project/civ.config.jsonc", "utf8");
+    expect(defaults.resources()).toBe(path.join(projectRoot, ".civ7", "outputs", "resources"));
+    expect(defaults.extraction()).toBe(path.join(projectRoot, ".civ7", "outputs", "extracted"));
+    expect(readFile).toHaveBeenNthCalledWith(1, path.resolve("civ.config.jsonc"));
+    expect(readFile).toHaveBeenNthCalledWith(3, path.join(projectRoot, "civ.config.jsonc"));
   });
 
   test("an explicit missing config or an unreadable default cannot silently change the destination", async () => {
-    readFile
-      .mockRejectedValueOnce(Object.assign(new Error("missing"), { code: "ENOENT" }))
-      .mockRejectedValueOnce(Object.assign(new Error("denied"), { code: "EACCES" }));
+    readFile.mockReturnValueOnce(missing).mockReturnValueOnce(
+      Effect.fail(
+        PlatformError.systemError({
+          _tag: "PermissionDenied",
+          module: "FileSystem",
+          method: "readFileString",
+          description: "denied",
+        })
+      )
+    );
     await expect(loadResourcePaths({ config: "absent.jsonc" })).rejects.toThrow("missing");
     await expect(loadResourcePaths({})).rejects.toThrow("denied");
     expect(readFile).toHaveBeenCalledTimes(2);

@@ -1,9 +1,10 @@
 # CLI resource configuration
 
-The [data commands](OPERATIONS.md) read one profile per operation. The
-[configuration package](../../../packages/config/src/index.ts) parses JSONC
-and selects defaults. The data topic binds the result to local paths. The
-archive helper receives explicit inputs, never a configuration file.
+Each [data command](OPERATIONS.md) that uses a profile selects it once.
+The [configuration package](../../../packages/config/src/index.ts) parses
+JSONC and selects defaults. The [CLI app](../../../apps/cli/civ7.app.ts)
+supplies Effect's filesystem and path services to the data topic. Archive
+helpers receive the selected paths and filters, never a configuration file.
 
 ## Choose the input
 
@@ -36,8 +37,16 @@ custom dataset to make both extraction and XML search use that directory.
 Without that setting, use `--root .civ7/outputs/extracted` to search an
 extracted archive instead of the official snapshot.
 
-A relative install directory is relative to the invocation directory. For example,
-these commands write a graph and render its DOT file using the same profile:
+When running from a subdirectory, resolve relative paths as follows:
+
+- **Current directory:** `--config`, the install directory, and explicit
+  DOT and SVG paths for `data render`.
+- **Workspace root:** archive and extraction paths, `--root`, the graph
+  output directory, and the manifest and destination for `data slice`.
+  The CLI uses the nearest parent or current directory whose `package.json`
+  declares `workspaces`.
+
+These commands write a graph and render its DOT file using the same profile:
 
 ```bash
 civ7 data crawl LEADER_AMANITORE --profile default
@@ -58,7 +67,7 @@ resource snapshot. For submodule setup see [resource maintenance](../../process/
 
 ## Verify
 
-Run `bunx nx run-many -t check,test,build -p civ7-config,plugin-files,cli-data`.
+Run `nx run-many -t check test build -p civ7-config plugin-files cli-data`.
 The package tests cover profile selection, JSONC and schema validation.
 The archive and command tests use the same `zip` and `unzip` tools as
 the CLI, with synthetic files. They require no game installation.

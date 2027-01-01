@@ -3,15 +3,16 @@ import { expect, test } from "vitest";
 import crawl from "../../../src/commands/data/crawl";
 import explore from "../../../src/commands/data/explore";
 import slice from "../../../src/commands/data/slice";
-import { run } from "../../run";
-import { Crawl, Explore, platform, Slice, withFiles } from "../../xml";
-
-const directory = Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "civ7 xml-" });
-  return { fs, dir, join: path.join };
-});
+import {
+  Crawl,
+  directory,
+  Explore,
+  invoke,
+  platform,
+  rejection,
+  Slice,
+  withFiles,
+} from "../../xml";
 
 const snapshot = Effect.fnUntraced(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -21,13 +22,6 @@ const snapshot = Effect.fnUntraced(function* (directory: string) {
     files.set(name, yield* fs.readFile(path.join(directory, name)));
   return files;
 });
-
-const invoke = (...args: Parameters<typeof run>) => Effect.tryPromise(() => run(...args));
-const rejection = (...args: Parameters<typeof run>) =>
-  invoke(...args).pipe(
-    Effect.flip,
-    Effect.map((failure) => failure.cause)
-  );
 
 const trait = (id: string) =>
   `<Database><Traits><Row TraitType="TRAIT_TEST" ModifierId="${id}"/></Traits></Database>`;
