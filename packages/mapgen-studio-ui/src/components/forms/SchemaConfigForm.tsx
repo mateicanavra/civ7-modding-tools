@@ -1,6 +1,7 @@
-import type { RJSFSchema, UiSchema } from "@rjsf/utils";
-import { useMemo } from "react";
+import type { FieldProps, RJSFSchema, UiSchema } from "@rjsf/utils";
+import { createContext, useContext, useMemo } from "react";
 import type { XSchema } from "typebox/schema";
+import { Switch } from "../ui/switch.js";
 import { getAtPath, setAtPath } from "./pathUtils.js";
 import type {
   BrowserConfigFormContext,
@@ -20,6 +21,43 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
+}
+
+// A focused form may omit the source control. Read it from the same draft, never from a preview.
+const Draft = createContext<unknown>(null);
+
+function holdHint(schema: RJSFSchema) {
+  const hint = schema["x-hold"];
+  if (isPlainObject(hint) && typeof hint.source === "string" && typeof hint.property === "string") {
+    return { source: hint.source, property: hint.property };
+  }
+}
+
+function HoldField(props: FieldProps<unknown, RJSFSchema, BrowserConfigFormContext>) {
+  const { schema, formData, fieldPathId, onChange, disabled, readonly } = props;
+  const draft = useContext(Draft);
+  const hint = holdHint(schema);
+  if (!hint) return null;
+  const source = isPlainObject(draft) ? draft[hint.source] : undefined;
+  const held = isPlainObject(formData) ? formData[hint.property] : undefined;
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <label className="text-data" htmlFor={fieldPathId.$id}>
+        {schema.title}
+      </label>
+      <span className="ml-auto font-mono text-data text-muted-foreground">
+        {typeof held === "number" ? `Held at ${held}` : "Auto"}
+      </span>
+      <Switch
+        id={fieldPathId.$id}
+        checked={typeof held === "number"}
+        disabled={disabled || readonly || (held === undefined && !Number.isFinite(source))}
+        onCheckedChange={(keep) =>
+          onChange(keep ? { [hint.property]: source } : schema.default, fieldPathId.path)
+        }
+      />
+    </div>
+  );
 }
 
 type ResolvedSchema = Readonly<{
@@ -105,7 +143,11 @@ export function SchemaConfigForm<TConfig>(props: SchemaConfigFormProps<TConfig>)
     const visit = (node: RJSFSchema): UiSchema<unknown, RJSFSchema, BrowserConfigFormContext> => {
       const out: UiSchema<unknown, RJSFSchema, BrowserConfigFormContext> = {};
 
-      if (node.type === "boolean") {
+      if (holdHint(node)) {
+        out["ui:field"] = HoldField;
+        out["ui:fieldReplacesAnyOrOneOf"] = true;
+        out["ui:options"] = { label: false };
+      } else if (node.type === "boolean") {
         out["ui:widget"] = "switch";
       } else if (hasEnum(node)) {
         out["ui:widget"] = "select";
@@ -277,15 +319,17 @@ export function SchemaConfigForm<TConfig>(props: SchemaConfigFormProps<TConfig>)
   }
 
   return (
-    <SchemaForm
-      schema={active.resolved.schema}
-      uiSchema={uiSchema}
-      formContext={formContext}
-      value={active.formValue as TConfig}
-      disabled={disabled}
-      onChange={(next) => {
-        onChange(active.mergeBack(next));
-      }}
-    />
+    <Draft.Provider value={value}>
+      <SchemaForm
+        schema={active.resolved.schema}
+        uiSchema={uiSchema}
+        formContext={formContext}
+        value={active.formValue as TConfig}
+        disabled={disabled}
+        onChange={(next) => {
+          onChange(active.mergeBack(next));
+        }}
+      />
+    </Draft.Provider>
   );
 }

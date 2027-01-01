@@ -51,6 +51,15 @@ A recipe defines how a world is generated. A project file gives one
 playable configuration a name and ID. A pack chooses those files. The
 game supplies the seeds and runs only the selected map.
 
+For a Heartlands variant, choose how sea level affects the map before saving.
+With `"anchor": "auto"`, the current sea level affects both the choice of
+continents and the shoreline. To keep the same continents while raising the
+water, turn on **Keep continents** when the sea datum is 0.38, then raise
+the datum to 0.60. The saved `config` contains `"anchor": { "referenceSea": 0.38 }`
+and `"sea": 0.60`. Each new seed still gets its own continents, chosen at 0.38.
+The standalone release and the pack both reject a study pin tied to one seed
+and grid.
+
 1. In local Studio, use [Save & Deploy As](../../../apps/mapgen-studio/README.md#save-a-map)
    to create a project file. This deploys to that recipe's own mod, not
    to the pack. A draft or browser download alone is not a project file.
@@ -73,8 +82,7 @@ project directory: [Standard](../../../packages/swooper-physics/src/maps/configs
 or [Heartlands](../../../packages/orison-heartlands/src/maps/configs/).
 Use a distinct ID and display name for each map in the pack. Two
 recipes can save the same ID separately, but both files would need
-the same script path inside one mod. For Heartlands, leave `anchor`
-set to `"auto"` so the game can reroll.
+the same script path inside one mod.
 
 Keep the standalone catalogs unchanged. Check in the selected sources
 with the declaration if others need to reproduce your pack. Editing a

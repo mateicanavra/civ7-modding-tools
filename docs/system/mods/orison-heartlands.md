@@ -92,9 +92,28 @@ the [shipped selection](../../../packages/orison-heartlands/src/maps/configs/ori
 To try a wetter climate, save a copy of that selection outside the config
 directory. Replace only its `config` object with the complete contents of
 [Monsoon](../../../packages/orison-heartlands/src/presets/monsoon.json).
-Keep the ID, recipe and other metadata intact. Keep `anchor` set to
-`"auto"` so each seed can reroll the map.
+Keep the ID, recipe and other metadata intact.
 
 Run `nx run map-releases:deploy-heartlands` again to try the increased
 tropical moisture and forest recovery. To return to the defaults used by the
 regression tests, restore your original selection and run the command again.
+
+## Raise the sea on the same continents
+
+In [Studio](../../../apps/mapgen-studio/README.md#explore-heartlands-offline),
+turn on **Keep continents** before changing **Sea datum**. For example,
+`"anchor": { "referenceSea": 0.38 }` with `"sea": 0.60` ranks the
+continents at 0.38 and raises the water to 0.60. The default
+`"anchor": "auto"` ranks at the edited level and can select a different
+continent. Both settings let the game reroll. A study pin selects a
+candidate for one setup and cannot ship.
+
+To keep the variant as a project map, use [Save & Deploy As…](../../../apps/mapgen-studio/README.md#save-a-map)
+in local Studio. This saves and deploys the named map to its recipe’s
+mod. To include it in a [mixed pack](map-releases.md#include-a-saved-variant),
+select its saved configuration ID with recipe `orison-heartlands` in
+`pack.members` and rebuild the pack. Saving a variant leaves the pack
+membership unchanged.
+
+See [Controlled geography](../../projects/civ7-capability-realization/controlled-geography.md)
+for a repeatable coastline check.

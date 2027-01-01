@@ -35,11 +35,17 @@ session, open project maps or save a named copy. **Play** uses the draft map
 registered by Civ VII Controller. After switching recipes, **Check original
 attempt** still checks the submitted draft. It leaves the new draft untouched.
 
-A Heartlands preset stores four editable model inputs — sea datum, compression,
-tropical vapor and forest recovery — and a required `"anchor": "auto"`.
-This lets the recipe select continents for the current seed and settings.
-Studio rejects incomplete settings, extra fields and study pins. To import a
-preset, choose **File → Import…** and select the complete `.config.json` file.
+Heartlands stores sea datum, compression, tropical vapor, forest recovery
+and a continental ranking rule. The default `"anchor": "auto"` ranks
+continents at the current sea level. Turn on **Keep continents** before
+editing **Sea datum** to keep ranking at the original level. The draft
+stores that value in `config.anchor`, for example `{ "referenceSea": 0.38 }`.
+**Re-roll** ranks the new seed’s candidates at that level. Turn the switch
+off to rank at the current level again.
+
+To import a map, choose **File → Import…** and select the complete
+`.config.json` file. Studio rejects incomplete settings, extra fields
+and study pins. Both automatic and held ranking work with [named saves](#save-a-map).
 
 Steps that share a model input use its value directly. For example, changing
 compression affects both mountain formation and glaciation. Standard’s river

@@ -136,6 +136,15 @@ test("raising sea datum can select another continent or flood the original one",
   const saved = heartlands.admit(JSON.parse(JSON.stringify({ ...presets.inlandSeas, anchor })));
   expect(pin(setup, saved)).toEqual(anchor);
   const held = run(saved);
+  const portable = heartlands.resolve({
+    sea: 0.6,
+    anchor: { referenceSea: heartlands.defaults.sea },
+  });
+  expect(pin(setup, portable)).toEqual(anchor);
+  expect(run(portable)).toEqual(held);
+  const reroll = trial(-1486618096);
+  expect(pin(reroll.setup, portable)).toEqual(pin(reroll.setup, heartlands.defaults));
+  expect(reroll.run(portable).crust.candidate).toBe(7);
   expect([before.crust.candidate, ranked.crust.candidate, held.crust.candidate]).toEqual([2, 0, 2]);
   expect(landChanges(before, ranked)).toBe(2059);
   expect(landChanges(before, held)).toBe(204);
