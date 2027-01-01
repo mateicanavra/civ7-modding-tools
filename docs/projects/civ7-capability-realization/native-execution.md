@@ -22,6 +22,7 @@ and [Operations](../../../services/civ7-operations/src/service/router.ts).
 | Decision | Entry and owner | What the result establishes |
 | --- | --- | --- |
 | Open Civ | `game launch` asks the macOS host for one Steam handoff only when the Civ bundle count is zero. | `requested` means the OS accepted the handoff. Check the menu independently. |
+| Find out where Civ is | [`game status --session`](../../system/cli/OPERATIONS.md#inspect-the-current-session) reads the host process count, Tuner states and matching Controller document. | A foreground menu can still be playing its intro. Missing facts are unknown. No action is prepared. |
 | Set up a new game | `game start` selects an installed map. Local Studio **Play** uses one configured draft. Operations coordinates the daemon's file work and Controller's shell calls. | Preserve partial setup and Host evidence separately. A [saved setup](#saved-setup-and-overrides) supplies options for a new game. |
 | Enter a loaded game | `game begin` goes through Operations and Play. Controller checks the [waiting participant](../../../services/civ7-controller/src/service/modules/game/model/policy/begin.ts). | Dispatch of the manual readiness notification. Observe `GameStarted` separately. |
 | Inspect and decide | Check the world with `game map summary`. Find a blocker with `game play priorities` and inspect a unit or city through the [Play reader](../../../services/civ7-play/src/client.ts). | Current evidence for that viewer. A path preview cannot move a unit. |
@@ -47,20 +48,18 @@ checks the foreground menu without changing it. [Exit](../../../services/civ7-co
 also requires the native capability on the current document. There is no
 fixed delay after the menu becomes available.
 
+**Choose the read for the question.** Use `game health` for Tuner discovery,
+`game status` for a verified turn and `game operations current` for shared
+work. `game status --session` distinguishes loading, an interactive menu,
+a manual Begin prompt and a participant or observer when the current
+[document](../../../services/civ7-controller/src/service/modules/instance/router/ping.ts)
+can supply those facts. It never calls the menu input handler or prepares
+[Return to Menu](../../../services/civ7-controller/src/service/modules/game/model/policy/return-to-menu.ts),
+which can register listeners. Check eligibility again at execution.
+
 ### Which controls are missing?
 
-1. **Orient the operator first.** Compare host process evidence, [document
-   identity](../../../services/civ7-controller/src/service/modules/instance/router/ping.ts)
-   and a fresh game observation. `game health` lists Tuner states,
-   `game status` reads a turn and `game operations current` reports shared
-   work. None establishes foreground menu eligibility. Distinguish a running
-   process with no Controller, an obscured menu, loading, manual Begin and
-   an active participant or unassigned observer. Leave unsupported facts
-   unknown. A failed turn read cannot distinguish an absent process from
-   a running game without Controller. Keep the probe passive. The menu's
-   `canPerformInputs()` can skip animations and [Return to Menu](../../../services/civ7-controller/src/service/modules/game/model/policy/return-to-menu.ts)
-   can register listeners during preparation. Recheck eligibility at execution.
-2. **Protect progress before automating Continue.** Save & Deploy writes
+1. **Protect progress before automating Continue.** Save & Deploy writes
    map content. Keep saving and loading game progress in Civ until a caller
    can identify a completed save, review an overwrite and select a compatible
    save unambiguously. At resources `9cca6c652`, under `Base/modules/core/ui`,
@@ -70,7 +69,7 @@ fixed delay after the menu becomes available.
    If the selected save changes, stop. `save-load/model-save-load.js:395–435`
    distinguishes age transitions from ordinary loads. A new boot alone
    cannot identify the loaded save.
-3. **Resolve a blocker before advancing.** Follow one offered decision
+2. **Resolve a blocker before advancing.** Follow one offered decision
    through eligibility, one permitted action and a fresh observation of its
    effect. `game play end-turn` checks readiness only. Neither managed Play
    view exposes `turn.request` and [Controller refuses the send](../../../services/civ7-controller/src/service/modules/game/router/turn-send.ts).
@@ -494,8 +493,9 @@ flowchart TD
     A --> C["Command IDs and metadata"]
     B --> D["Observed calls and evidence of realm membership"]
     C --> D
-    D --> T["ShippedUiCall: source facts only"]
-    T --> E{"Verified for this build and realm?"}
+    D -->|"UI call sites"| T["ShippedUiCall: source facts only"]
+    D -->|"Map script and other bindings"| E{"Verified for this build and realm?"}
+    T --> E
     E -->|"No"| U["Research inventory only"]
     E -->|"Yes"| F["Generated type in the matching game-api entry"]
     F -->|"Shell UI"| S["Controller shell operations"]
@@ -605,6 +605,16 @@ a dialog must refuse. The pause menu also calls `exitToDesktop` in
 `base-standard/ui-next/screens/pause-menu/pause-menu-model.js:158`.
 That second occurrence gives the player no new command. The accepted Exit
 path is restricted to the foreground shell.
+
+**Dispatch and shutdown have different witnesses.** On macOS 1.5.1, the
+bridge fulfilled the menu call and the same shell remained interactive.
+A separate macOS Quit raised the game's confirmation dialog. Confirming it
+logged `UserConfirmedClose` and `GUIShutdown start`, then a native crash
+for the same process. These observations rule out treating either the
+receipt or process disappearance as proof of a clean shutdown. They do not
+identify the fault's cause. The Controller must not synthesize the OS
+confirmation or switch quit paths after sending Exit. See the
+[operator checks](../../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu).
 
 Collect observations from [embedded sources](../../../apps/civ7-api-materializer/src/source-maps.ts)
 before [declaration emit](../../../apps/civ7-api-materializer/src/declaration-emit.ts)

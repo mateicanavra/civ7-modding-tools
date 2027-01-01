@@ -102,6 +102,39 @@ export const MapSummaryEvidence = Type.Object(
   closed
 );
 export type MapSummaryEvidence = Static<typeof MapSummaryEvidence>;
+// A session can be observed before a player or map exists. Omit unknown facts.
+const partialSession = { ...closed, minProperties: 1 };
+export const ShellSessionEvidence = Type.Object(
+  {
+    foregroundMainMenu: Type.Optional(Type.Boolean()),
+    interactiveMainMenu: Type.Optional(Type.Boolean()),
+    inLoading: Type.Optional(Type.Boolean()),
+  },
+  partialSession
+);
+export type ShellSessionEvidence = Static<typeof ShellSessionEvidence>;
+export const GameSessionEvidence = Type.Object(
+  {
+    inLoading: Type.Optional(Type.Boolean()),
+    loadingState: Type.Optional(MapSummaryEvidence.properties.loadingState),
+    viewer: Type.Optional(
+      Type.Union([
+        Type.Object({ kind: Type.Literal("observer") }, closed),
+        Type.Object(
+          {
+            kind: Type.Literal("participant"),
+            playerId: VisibilityEvidence.properties.playerId,
+            turn: VisibilityEvidence.properties.turn,
+          },
+          closed
+        ),
+      ])
+    ),
+    manualBegin: Type.Optional(Type.Literal(true)),
+  },
+  partialSession
+);
+export type GameSessionEvidence = Static<typeof GameSessionEvidence>;
 export function matchesMapSummary(query: MapSummaryQuery, evidence: MapSummaryEvidence) {
   return (
     Check(MapSummaryEvidence, evidence) &&

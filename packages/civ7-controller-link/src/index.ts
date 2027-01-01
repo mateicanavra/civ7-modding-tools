@@ -383,6 +383,13 @@ export function createController(connection: Connection) {
       },
     },
     shell: {
+      sessionObserve: ({ requestId, target, ...input }: Call) =>
+        shellStep(
+          connection,
+          { requestId, target },
+          { operation: "shell.sessionObserve", input },
+          (reply) => (reply.operation === "shell.sessionObserve" ? reply.result : undefined)
+        ),
       moduleStatus({
         requestId,
         target,
@@ -450,6 +457,13 @@ export function createController(connection: Connection) {
       },
     },
     game: {
+      sessionObserve: ({ requestId, target, ...input }: Call) =>
+        game(
+          connection,
+          { requestId, target },
+          { operation: "game.sessionObserve", input },
+          (reply) => (reply.operation === "game.sessionObserve" ? reply.result : undefined)
+        ),
       mapSummary: ({ requestId, target, expectedPlayerId }: Call & Query<"game.mapSummary">) =>
         game(
           connection,

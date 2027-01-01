@@ -1,9 +1,10 @@
 import { type LifecycleDispatch, ReturnToMenuEvidence } from "@civ7/controller-wire/values";
 import { Check } from "typebox/value";
 import type { Document } from "../../../../base.js";
+import { observeClose } from "../../../../model/policy/index.js";
 import { loadingState } from "./map-summary.js";
 import { participant } from "./map-viewer.js";
-import { field, lifecycleReturn, matches, method } from "./native.js";
+import { field, matches, method } from "./native.js";
 
 type Current = () => Document | undefined;
 type Binding = ReturnType<NonNullable<Document["returnToMenu"]>>;
@@ -130,24 +131,10 @@ export async function sendReturnToMenu(
     if (!matches(expected, now)) return "changed";
     attempt.requestId = requestId;
     attempted = true;
-    // Cohtml sends in the Promise executor. Only observe its result here.
-    // A missing handler or closing document can reject or never answer.
-    const unknown = { kind: "indeterminate" } as const;
-    let timeout: number | undefined;
-    try {
-      const receipt = await new Promise<LifecycleDispatch>((resolve) => {
-        const response = call("exitToMainMenu");
-        Promise.prototype.then.call(
-          response,
-          (value: unknown) => resolve(lifecycleReturn(value)),
-          () => resolve(unknown)
-        );
-        timeout = timer(() => resolve(unknown), 800);
-      });
-      return current()?.boot === document.boot && !attempt.retired ? receipt : unknown;
-    } finally {
-      if (timeout !== undefined) cancel(timeout);
-    }
+    const receipt = await observeClose(call("exitToMainMenu"), timer, cancel);
+    return current()?.boot === document.boot && !attempt.retired
+      ? receipt
+      : { kind: "indeterminate" };
   } catch {
     if (attempted) return { kind: "indeterminate" };
   }

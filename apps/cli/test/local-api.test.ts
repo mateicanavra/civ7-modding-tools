@@ -783,7 +783,8 @@ test("linked Exit --now keeps the request after a lost reply and never infers cl
   const sent = await run(lookup, undefined, 0);
   expect(sent.stdout).toContain("Exit sent");
   for (const reply of [missing, sent]) {
-    expect(reply.stdout).toContain("Check process closure separately");
+    expect(reply.stdout).toContain("civ7 game status --session");
+    expect(reply.stdout).toContain("Do not resend");
     expect(reply.stdout).not.toMatch(/GameStarted|game map summary|new game/i);
   }
   expect(requests.map(({ path, body }) => [path, JSON.parse(body).json])).toEqual([

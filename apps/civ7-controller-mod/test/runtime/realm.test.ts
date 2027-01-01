@@ -1938,6 +1938,59 @@ async function exitShell(response: () => unknown = () => Promise.resolve()) {
   return { ...f, menu, flags, movie, ui, engine, send };
 }
 
+test("passive shell reads share the foreground predicate without checking or consuming Exit", async () => {
+  const f = await exitShell();
+  const read = () => f.send({ operation: "shell.sessionObserve" });
+  const ready = { foregroundMainMenu: true, interactiveMainMenu: true, inLoading: false };
+  const blocked = { ...ready, interactiveMainMenu: false };
+  f.ui.canExitToDesktop = () => {
+    f.calls.push("capability");
+    return false;
+  };
+  assert.deepEqual((await read()).evidence, ready);
+  f.movie.children.length = 1;
+  assert.deepEqual((await read()).evidence, blocked);
+  f.movie.children.length = 0;
+  f.menu.maybeComponent.inSubScreen = true;
+  assert.deepEqual((await read()).evidence, blocked);
+  f.menu.maybeComponent.inSubScreen = false;
+  f.flags.add("shroud");
+  assert.deepEqual((await read()).evidence, blocked);
+  f.flags.clear();
+  f.ui.isInLoading = () => true;
+  assert.deepEqual((await read()).evidence, { ...blocked, inLoading: true });
+  f.ui.isInLoading = () => false;
+  f.menu.tagName = "SCREEN-OPTIONS";
+  assert.deepEqual((await read()).evidence, { ...blocked, foregroundMainMenu: false });
+  f.menu.tagName = "MAIN-MENU";
+  assert.deepEqual((await read()).evidence, ready);
+  assert.deepEqual(f.calls, []);
+  f.ui.canExitToDesktop = () => true;
+  assert.deepEqual(await f.send(), { kind: "dispatched" });
+  assert.deepEqual(f.calls, [["exitToDesktop"]]);
+});
+
+test("shell status keeps partial evidence without joining changed roots or documents", async () => {
+  const f = await exitShell();
+  const read = () => f.send({ operation: "shell.sessionObserve" });
+  Object.assign(f.menu, { maybeComponent: undefined });
+  assert.deepEqual((await read()).evidence, { foregroundMainMenu: true, inLoading: false });
+  Object.assign(f.manager, { getCurrentTarget: () => ({ ...f.menu }) });
+  assert.deepEqual((await read()).evidence, { inLoading: false });
+  Object.assign(f.manager, { getCurrentTarget: () => undefined });
+  assert.deepEqual((await read()).evidence, { inLoading: false });
+  delete f.sandbox.UI;
+  assert.deepEqual(await read(), summaryUnavailable);
+  Object.assign(f.manager, {
+    getCurrentTarget: () => {
+      f.sandbox.document = {};
+      return f.menu;
+    },
+  });
+  assert.deepEqual(await read(), summaryUnavailable);
+  assert.deepEqual(f.calls, []);
+});
+
 test("desktop exit submits only the fixed command once for a current shell", async () => {
   const f = await exitShell();
   assert.deepEqual(await f.send({ expectedBoot: "stale" }), { kind: "replaced" });
@@ -1997,6 +2050,39 @@ test("desktop exit requires the foreground interactive menu at the native bounda
     change(f);
     assert.deepEqual(await f.send(), summaryUnavailable);
     assert.deepEqual(f.calls, []);
+  }
+});
+
+test("neither close command invokes an arbitrary thenable returned by the bridge", async () => {
+  let invoked = 0;
+  const reply = () => ({
+    then(resolve: (value: boolean) => void) {
+      invoked++;
+      resolve(true);
+    },
+  });
+  const shell = await exitShell(reply);
+  const game = await reviewedGame(reply);
+  const { evidence } = await game.observe();
+  assert.deepEqual(await shell.send(), { kind: "indeterminate" });
+  assert.deepEqual(await game.send(evidence), { kind: "indeterminate" });
+  assert.equal(invoked, 0);
+  assert.deepEqual(shell.calls, [["exitToDesktop"]]);
+  assert.deepEqual(game.calls, ["menu"]);
+});
+
+test("close observation releases timer zero on both reply and expiry", async () => {
+  for (const expires of [false, true]) {
+    const shell = await exitShell(() => (expires ? new Promise(() => {}) : Promise.resolve()));
+    const cancelled: number[] = [];
+    shell.sandbox.setTimeout = (expire: () => void) => {
+      if (expires) queueMicrotask(expire);
+      return 0;
+    };
+    shell.sandbox.clearTimeout = (id: number) => cancelled.push(id);
+    assert.deepEqual(await shell.send(), { kind: expires ? "indeterminate" : "dispatched" });
+    assert.deepEqual(cancelled, [0]);
+    assert.deepEqual(shell.calls, [["exitToDesktop"]]);
   }
 });
 
@@ -3491,6 +3577,71 @@ async function waiting() {
     f.ask("beginSend", { expected }, undefined, requestId);
   return { ...f, settings, automation, benchmark, observe, send };
 }
+
+test("passive game status recognizes manual waiting without a panel, listeners or a Begin send", async () => {
+  const f = await waiting();
+  Object.assign(f.sandbox, { engine: { on: () => f.calls.push("listen") } });
+  const read = () => f.ask("sessionObserve");
+  const evidence = {
+    loadingState: "WaitingForUIReady",
+    viewer: { kind: "participant", playerId: 0, turn: 41 },
+  };
+  assert.deepEqual((await read()).evidence, { ...evidence, manualBegin: true });
+  f.settings.skipStartButton = true;
+  assert.deepEqual((await read()).evidence, evidence);
+  f.settings.skipStartButton = false;
+  assert.deepEqual(f.calls, []);
+  assert.equal((await f.send((await f.observe()).evidence)).kind, "dispatched");
+  assert.deepEqual((await read()).evidence, evidence);
+  assert.deepEqual(f.calls, ["begin"]);
+});
+
+test("game status keeps loading through missing viewer evidence and requires an explicit observer", async () => {
+  const f = await withSummary();
+  const read = () => f.ask("sessionObserve");
+  Object.assign(f.ui, { isInLoading: () => false });
+  const facts = { loadingState: "GameStarted", inLoading: false };
+  assert.deepEqual((await read()).evidence, {
+    ...facts,
+    viewer: { kind: "participant", playerId: 0, turn: 41 },
+  });
+  for (const id of [1, f.ids.NO_PLAYER]) {
+    f.viewer.localObserverID = id;
+    assert.deepEqual((await read()).evidence, facts);
+  }
+  f.viewer.localObserverID = f.ids.OBSERVER_ID;
+  assert.deepEqual((await read()).evidence, { ...facts, viewer: { kind: "observer" } });
+  f.ids.NO_PLAYER = f.ids.OBSERVER_ID;
+  assert.deepEqual((await read()).evidence, facts);
+  Object.defineProperty(f.sandbox, "Players", {
+    get() {
+      throw new Error("unavailable");
+    },
+  });
+  assert.deepEqual((await read()).evidence, facts);
+  f.setActive(false);
+  f.ui.getGameLoadingState = () => f.states.WaitingToStart;
+  assert.deepEqual((await read()).evidence, { loadingState: "WaitingToStart", inLoading: false });
+  delete f.sandbox.UIGameLoadingState;
+  assert.deepEqual((await read()).evidence, { inLoading: false });
+  assert.deepEqual(f.calls, []);
+});
+
+test("game session discards a changed loading state and never carries waiting across boot changes", async () => {
+  const f = await waiting();
+  let count = 0;
+  f.ui.getGameLoadingState = () =>
+    ++count === 1 ? f.states.WaitingForUIReady : f.states.GameStarted;
+  assert.deepEqual((await f.ask("sessionObserve")).evidence, {
+    viewer: { kind: "participant", playerId: 0, turn: 41 },
+  });
+  f.ui.getGameLoadingState = () => {
+    f.sandbox.document = {};
+    return f.states.GameStarted;
+  };
+  assert.deepEqual(await f.ask("sessionObserve"), summaryUnavailable);
+  assert.deepEqual(f.calls, []);
+});
 
 test("manual Begin observes the local waiting participant without turn controls and dispatches once", async () => {
   const f = await waiting();

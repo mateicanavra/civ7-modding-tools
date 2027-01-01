@@ -1,20 +1,22 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type TestContext, test } from "vitest";
+import { linkWithFakeHost } from "./support/fake-host.js";
 
 function runFixture(
-  scenario: "grid" | "summary" | "discovery" | "session",
+  scenario: "grid" | "summary" | "discovery" | "session" | "orientation",
   { onTestFinished }: TestContext
 ) {
-  const home = mkdtempSync(join(tmpdir(), "civ7-managed-loopback-"));
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "civ7-managed-loopback-")));
   onTestFinished(() => rmSync(home, { recursive: true, force: true, maxRetries: 3 }));
   const fixture = fileURLToPath(new URL("./support/controller-session.ts", import.meta.url));
+  const host = scenario === "orientation" ? [linkWithFakeHost(home)] : [];
   const child = spawnSync(
     "node",
-    ["--experimental-vm-modules", "--experimental-strip-types", fixture, scenario],
+    ["--experimental-vm-modules", "--experimental-strip-types", fixture, scenario, ...host],
     {
       cwd: home,
       encoding: "utf8",
@@ -25,6 +27,12 @@ function runFixture(
   expect(child.error).toBeUndefined();
   expect(child.status, child.stderr + child.stdout).toBe(0);
 }
+
+test(
+  "linked session status observes the menu and game without preparing an action",
+  (ctx) => runFixture("orientation", ctx),
+  95000
+);
 
 test(
   "managed CLI discovers the active Controller and refuses sends without a connection",

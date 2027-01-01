@@ -782,6 +782,50 @@ test("shell changes require one exact setup, coherent step and correlated outcom
   );
 });
 
+test("session observations accept sparse facts and reject invented readiness or authority", () => {
+  for (const realm of ["shell", "game"] as const) {
+    const base = { ...header, realm, operation: realm + ".sessionObserve" };
+    const request = { ...base, expectedBoot: "A", input: {} };
+    const parse = realm === "game" ? parseGameReply : parseShellReply;
+    const check = (evidence: unknown, boot = "A") =>
+      parse(request, { ...base, boot, result: { kind: "observed", evidence } }).result;
+    assert.equal(check({ inLoading: false }).kind, "observed");
+    assert.throws(() => check({ inLoading: false }, "B"));
+    assert.throws(() => check({}));
+    assert.throws(() => check({ inLoading: true, allowed: true }));
+    assert.throws(() =>
+      parse(
+        { ...request, input: { send: true } },
+        { ...base, boot: "A", result: { kind: "observed", evidence: { inLoading: true } } }
+      )
+    );
+    if (realm === "shell") {
+      assert.equal(
+        check({ foregroundMainMenu: true, interactiveMainMenu: true, inLoading: false }).kind,
+        "observed"
+      );
+      assert.throws(() =>
+        check({ foregroundMainMenu: false, interactiveMainMenu: true, inLoading: false })
+      );
+      assert.throws(() =>
+        check({ foregroundMainMenu: true, interactiveMainMenu: true, inLoading: true })
+      );
+      assert.throws(() => check({ loadingState: "GameStarted" }));
+    } else {
+      const ready = {
+        loadingState: "WaitingForUIReady",
+        viewer: { kind: "participant", playerId: 0, turn: 0 },
+        manualBegin: true,
+      };
+      assert.equal(check(ready).kind, "observed");
+      assert.throws(() => check({ ...ready, loadingState: "GameStarted" }));
+      assert.throws(() => check({ ...ready, viewer: { kind: "observer" } }));
+      assert.throws(() => check({ viewer: { kind: "participant", playerId: -1, turn: 0 } }));
+      assert.throws(() => check({ foregroundMainMenu: true }));
+    }
+  }
+});
+
 test("desktop exit binds an empty request to one shell boot and never reports closure", () => {
   const base = { ...header, realm: "shell", operation: "shell.exitToDesktop" };
   const request = { ...base, expectedBoot: "A", input: {} };

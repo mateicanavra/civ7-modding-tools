@@ -16,6 +16,7 @@ import {
   AutoplayOptions,
   BeginEvidence,
   closed,
+  GameSessionEvidence,
   Id,
   LifecycleDispatch,
   MapSummaryEvidence,
@@ -46,6 +47,7 @@ const autoplayWrite = Type.Union([
   Type.Literal("game.autoplayStop"),
 ]);
 const Request = Type.Union([
+  Type.Object({ ...target, operation: Type.Literal("game.sessionObserve"), input: empty }, closed),
   Type.Object({ ...target, operation: Type.Literal("game.beginObserve"), input: empty }, closed),
   Type.Object(
     {
@@ -137,6 +139,17 @@ const refusal = Type.Union([
 ]);
 const response = { ...header, boot: Id };
 const Reply = Type.Union([
+  Type.Object(
+    {
+      ...response,
+      operation: Type.Literal("game.sessionObserve"),
+      result: Type.Union([
+        refusal,
+        Type.Object({ kind: Type.Literal("observed"), evidence: GameSessionEvidence }, closed),
+      ]),
+    },
+    closed
+  ),
   Type.Object(
     {
       ...response,
@@ -373,6 +386,14 @@ export function parseGameReply(original: unknown, raw: unknown): GameReply {
   const { result } = raw;
   if ((request.expectedBoot !== raw.boot) !== (result.kind === "replaced"))
     throw new Error("Inconsistent Controller boot");
+  if (raw.operation === "game.sessionObserve") {
+    if (raw.result.kind === "observed") {
+      const { manualBegin, loadingState, viewer } = raw.result.evidence;
+      if (manualBegin && (loadingState !== "WaitingForUIReady" || viewer?.kind !== "participant"))
+        throw new Error("Inconsistent manual Begin observation");
+    }
+    return raw;
+  }
   if (result.kind === "observed") {
     const evidence = result.evidence;
     if (

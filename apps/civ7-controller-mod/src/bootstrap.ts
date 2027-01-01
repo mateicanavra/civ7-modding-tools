@@ -43,24 +43,44 @@ type RealmGlobal = typeof globalThis &
   };
 
 // main-menu.js canPerformInputs() can skip the intro. Read the foreground state without invoking it.
-function interactiveMenu(manager: DocumentState["manager"]) {
+function foreground(
+  manager: DocumentState["manager"]
+): ReturnType<NonNullable<DocumentState["foreground"]>> {
   const root = manager?.getCurrentTarget?.();
-  if (root?.tagName !== "MAIN-MENU") return;
+  if (!root?.tagName) return;
+  if (root.tagName !== "MAIN-MENU") return { root, foregroundMainMenu: false };
+  const main = { root, foregroundMainMenu: true };
+  try {
+    return { ...main, interactiveMainMenu: interactiveMenu(root) };
+  } catch {
+    return main;
+  }
+}
+
+function interactiveMenu(root: HTMLElement) {
   const menu = (
     root as HTMLElement & {
       maybeComponent?: { mainMenuActivated?: unknown; inSubScreen?: unknown };
     }
   ).maybeComponent;
+  const slot = root.querySelector("#MainMenuSlot");
+  const movie = root.querySelector(".movie-container");
   if (
-    menu?.mainMenuActivated === true &&
-    menu.inSubScreen === false &&
+    !slot ||
+    !movie ||
+    typeof menu?.mainMenuActivated !== "boolean" ||
+    typeof menu.inSubScreen !== "boolean"
+  )
+    return;
+  return (
+    menu.mainMenuActivated &&
+    !menu.inSubScreen &&
     root.getAttribute("disabled") !== "true" &&
     !root.classList.contains("hidden") &&
     !root.classList.contains("create") &&
-    root.querySelector("#MainMenuSlot")?.classList.contains("hidden") === false &&
-    root.querySelector(".movie-container")?.children.length === 0
-  )
-    return root;
+    slot.classList.contains("hidden") === false &&
+    movie.children.length === 0
+  );
 }
 
 export function install(realm: DocumentState["realm"], manager?: DocumentState["manager"]) {
@@ -87,15 +107,20 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       return {
         realm,
         boot,
-        desktopExit: () => ({
-          attempt: exitAttempt,
-          engine: host.engine,
-          ui: host.UI,
-          menu: interactiveMenu(manager),
-          timer:
-            typeof setTimeout === "function" ? (fn, ms) => Number(setTimeout(fn, ms)) : undefined,
-          cancel: typeof clearTimeout === "function" ? (id) => clearTimeout(id) : undefined,
-        }),
+        foreground: () => foreground(manager),
+        shellUI: () => host.UI,
+        desktopExit: () => {
+          const screen = foreground(manager);
+          return {
+            attempt: exitAttempt,
+            engine: host.engine,
+            ui: host.UI,
+            menu: screen?.interactiveMainMenu ? screen.root : undefined,
+            timer:
+              typeof setTimeout === "function" ? (fn, ms) => Number(setTimeout(fn, ms)) : undefined,
+            cancel: typeof clearTimeout === "function" ? (id) => clearTimeout(id) : undefined,
+          };
+        },
         start: () => ({
           attempts,
           pending,

@@ -24,22 +24,15 @@ import returnToMenu from "./commands/game/return-to-menu.js";
 import start from "./commands/game/start.js";
 import status from "./commands/game/status.js";
 import watch from "./commands/game/watch.js";
-import {
-  connection,
-  type Endpoint,
-  gameServices,
-  type Identify,
-  localFiles,
-  type Observe,
-} from "./services.js";
+import { connection, gameServices, type Identify, localFiles, type Observe } from "./services.js";
+import type { SessionReaders } from "./session.js";
 
-type Inputs = {
+type Inputs = SessionReaders & {
   launchGame: Parameters<typeof launch>[0];
   localDataHost: Parameters<typeof localData>[0];
   play: PlayReader;
   identify: Identify;
   observe: Observe;
-  endpoint: Endpoint;
   appendObservation: Parameters<typeof watch>[1];
   localApi: () => Promise<
     Pick<
@@ -55,6 +48,8 @@ export function gameTopic({
   play,
   identify,
   observe,
+  observeGameProcess,
+  observeSession,
   endpoint,
   localApi,
   appendObservation,
@@ -72,7 +67,7 @@ export function gameTopic({
       returnToMenu(localApi),
       start(localApi),
       health(endpoint, observe),
-      status(observe),
+      status(observe, { endpoint, observeGameProcess, observeSession }),
       watch(identify, appendObservation),
       launch(launchGame),
       localData(localDataHost),

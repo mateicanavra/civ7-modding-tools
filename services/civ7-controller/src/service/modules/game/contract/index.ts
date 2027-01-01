@@ -13,12 +13,14 @@ import { restartObserve } from "./restart-observe.js";
 import { restartSend } from "./restart-send.js";
 import { returnToMenuObserve } from "./return-to-menu-observe.js";
 import { returnToMenuSend } from "./return-to-menu-send.js";
+import { sessionObserve } from "./session-observe.js";
 import { turnObserve } from "./turn-observe.js";
 import { turnSend } from "./turn-send.js";
 import { unitPath } from "./unit-path.js";
 import { unitReady } from "./unit-ready.js";
 
 export const contract = {
+  sessionObserve,
   turnObserve,
   unitPath,
   unitReady,

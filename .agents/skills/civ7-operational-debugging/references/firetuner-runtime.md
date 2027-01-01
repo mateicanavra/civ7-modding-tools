@@ -6,6 +6,7 @@ on the authorized game host. Select only the read the question requires.
 
 | Question | Read | Limit |
 | --- | --- | --- |
+| Is Civ running, loading or at the menu? | [`civ7 game status --session --json`](../../../../docs/system/cli/OPERATIONS.md#inspect-the-current-session) | A successful read can mean zero processes. Check the process, Tuner and Controller facts separately. |
 | Is a scripting state advertised? | `civ7 game health --json` | Discovery can succeed in the menu. |
 | Can the active game document report a turn? | `civ7 game status --json` | A verified turn can have an unassigned local player. |
 | What does the shared daemon report? | `civ7 game operations current --json` | Requires the authenticated Local API. Check the daemon instance and observation time. |

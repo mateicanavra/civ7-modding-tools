@@ -1,27 +1,33 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { existsSync } from "node:fs";
 import { readFile, symlink } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
-// Load the actual built game entry. Only the game globals and Tuner peer are test doubles.
-const code = await readFile(
-  new URL("../../../civ7-controller-mod/dist/mod/ui/game.js", import.meta.url),
-  "utf8"
-);
 const home = process.cwd();
 const bin = join(home, "civ7");
-await symlink(fileURLToPath(new URL("../../bin/run.js", import.meta.url)), bin);
+const orientation = process.argv[2] === "orientation";
+if (orientation) {
+  assert.equal(
+    process.argv[3],
+    join(home, "fixture-cli"),
+    "requires a CLI with no real host adapters"
+  );
+  await symlink(process.argv[3], bin);
+} else await symlink(fileURLToPath(new URL("../../bin/run.js", import.meta.url)), bin);
 const blocking = { owner: 0, id: 11, type: 10 };
 const unitId = { owner: 0, id: 7, type: 26 };
 let nativeUnitId = unitId;
 let unitLocation = { x: 1, y: 5 };
 const cityId = { owner: 0, id: 3, type: 1 };
 let selectedCity = cityId;
-let gameActive = true;
+let gameActive: boolean | undefined = true;
+let foreground: object | undefined;
+let controllerMissing = false;
 let nativeActions = 0;
 const gameContext = { localPlayerID: 0, hasSentTurnComplete: () => false };
 const panel = {
@@ -77,14 +83,22 @@ const context = createContext({
     },
   },
 });
-async function loadGame() {
+// Execute the actual built entry for each document with fixture globals and a Tuner peer.
+async function loadDocument(realm: "game" | "shell" = "game") {
+  const code = await readFile(
+    new URL(`../../../civ7-controller-mod/dist/mod/ui/${realm}.js`, import.meta.url),
+    "utf8"
+  );
   const script = new SourceTextModule(code, { context });
   await script.link((specifier) => {
     assert.equal(specifier, "/core/ui/context-manager/context-manager.js");
     return new SyntheticModule(
       ["ContextManager"],
       function () {
-        this.setExport("ContextManager", { isGameActive: () => gameActive });
+        this.setExport("ContextManager", {
+          isGameActive: () => gameActive,
+          getCurrentTarget: () => foreground,
+        });
       },
       { context }
     );
@@ -94,11 +108,12 @@ async function loadGame() {
   assert.equal(typeof context.Civ7ControllerV1.begin, "function");
   assert.equal(typeof context.Civ7ControllerV1.take, "function");
 }
-await loadGame();
+await loadDocument();
 
 const operations: string[] = [];
 let readRequestId: string | undefined;
 let replaceBefore:
+  | "game.sessionObserve"
   | "game.turnObserve"
   | "game.mapVisibility"
   | "game.mapGrid"
@@ -130,7 +145,7 @@ function tunerOutput(value: unknown): string {
 
 async function replaceDocument() {
   context.document = { ...context.document };
-  await loadGame();
+  await loadDocument();
 }
 
 function controllerPeer() {
@@ -151,11 +166,15 @@ function controllerPeer() {
         operation === "game.mapSummary" ||
         operation === "game.unitPath";
       if (mapRead) readRequestId = requestId;
-      assert.equal(realm, "game");
+      if (!orientation) assert.equal(realm, "game");
+      else
+        assert(
+          ["instance.ping", "game.sessionObserve", "shell.sessionObserve"].includes(operation)
+        );
       if (operation === "instance.ping") {
         // Keep player, turn and HUD unchanged. Only the second sample's document changes.
         if (watchBoots?.length === 1) await replaceDocument();
-      } else if (watchBoots || mapRead || operation === "game.turnObserve") {
+      } else if (orientation || watchBoots || mapRead || operation === "game.turnObserve") {
         assert.ok(discoveredBoot);
         assert.equal(request.expectedBoot, discoveredBoot);
       }
@@ -164,8 +183,14 @@ function controllerPeer() {
         replaceBefore = undefined;
         await replaceDocument();
       }
+      if (controllerMissing) return "undefined";
       const output = tunerOutput(context.Civ7ControllerV1.begin(input));
       const ticket = JSON.parse(output);
+      if (orientation && ticket.status === "unavailable") {
+        assert.equal(operation, "instance.ping");
+        assert.equal(realm, "shell");
+        return output;
+      }
       assert.ok(ticket.boot);
       assert.deepEqual(ticket, { token, requestId, realm, operation, boot: ticket.boot });
       assert(!tickets.has(token));
@@ -284,7 +309,7 @@ async function invoke(argv: string[], expected: boolean | number = true, host = 
   const [status, signal] = await once(child, "close");
   if (failure) throw failure;
   assert.equal(signal, null, stderr);
-  if (watchBoots) assert.equal(stderr, "");
+  if (watchBoots || orientation) assert.equal(stderr, "");
   assert.equal(
     typeof expected === "number" ? status : status === 0,
     expected,
@@ -335,6 +360,110 @@ function readGrid(bounds: string, expected: 0 | 1) {
 
 const states = { VISIBLE: 0, REVEALED: 7, HIDDEN: 3 };
 const playerIds = { NO_PLAYER: -1, OBSERVER_ID: 99 };
+
+async function checkOrientation() {
+  const args = ["game", "status", "--session"];
+  controllerMissing = true;
+  const missing = JSON.parse(await invoke([...args, "--json"], 0));
+  assert.equal(missing.session.tuner.status, "observed");
+  assert.deepEqual(missing.session.controller, { status: "unavailable" });
+  assert.deepEqual(operations, ["instance.ping"]);
+  controllerMissing = false;
+  const read = async (realm: "game" | "shell") => {
+    const stdout = await invoke([...args, "--json"], 0);
+    assert.match(stdout, /^[^\r\n]+\n$/);
+    const { ok, session } = JSON.parse(stdout);
+    assert.equal(ok, true);
+    assert.deepEqual(session.process, { status: "observed", count: 1 });
+    assert.equal(session.tuner.status, "observed");
+    assert.equal(session.tuner.port, Number(port));
+    assert.equal(session.controller.status, "matched");
+    assert.equal(session.controller.target.realm, realm);
+    assert.equal(session.controller.target.boot, discoveredBoot);
+    assert.deepEqual(
+      operations,
+      realm === "game"
+        ? ["instance.ping", "instance.ping", "game.sessionObserve"]
+        : ["instance.ping", "shell.sessionObserve"]
+    );
+    return session.controller;
+  };
+
+  // No action panel, map dimensions, daemon or Play grant.
+  context.document.querySelector = () => null;
+  context.PlayerIds = playerIds;
+  context.Players = { isParticipant: (id: number) => id === 7 };
+  context.GameContext = { localPlayerID: 7, localObserverID: 7 };
+  context.UIGameLoadingState = { WaitingForUIReady: 6, WaitingToStart: 7, GameStarted: 13 };
+  context.UI = {
+    isInGame: () => true,
+    isInLoading: () => true,
+    isMultiplayer: () => false,
+    getGameLoadingState: () => 6,
+    notifyUIReady: () => nativeActions++,
+  };
+  context.Loading = { isLoaded: true };
+  context.Automation = { isActive: false };
+  context.Configuration = {
+    getMap: () => ({ script: "{civ7-controller}/maps/studio-run.js" }),
+    getGame: () => ({ isHotseat: false, isNetworkMultiplayer: false, skipStartButton: false }),
+  };
+  const waiting = await read("game");
+  assert.equal(waiting.gameActive, true);
+  assert.deepEqual(waiting.evidence.viewer, { kind: "participant", playerId: 7, turn: 41 });
+  assert.equal(waiting.evidence.loadingState, "WaitingForUIReady");
+  assert.equal(waiting.evidence.manualBegin, true);
+  gameActive = undefined;
+  context.GameContext.localPlayerID = playerIds.NO_PLAYER;
+  context.GameContext.localObserverID = playerIds.NO_PLAYER;
+  const partial = await read("game");
+  assert.equal(partial.gameActive, undefined);
+  assert.equal(partial.evidence.loadingState, "WaitingForUIReady");
+  assert.equal(partial.evidence.viewer, undefined);
+  assert.equal(partial.evidence.manualBegin, undefined);
+
+  gameActive = true;
+  context.GameContext.localObserverID = playerIds.OBSERVER_ID;
+  const spectator = await read("game");
+  assert.deepEqual(spectator.evidence.viewer, { kind: "observer" });
+  assert.equal(spectator.evidence.manualBegin, undefined);
+  replaceBefore = "game.sessionObserve";
+  const changed = await read("game");
+  assert.equal(changed.evidence, undefined);
+  assert.equal(replaceBefore, undefined);
+
+  const movie = { children: { length: 0 } };
+  const classList = { contains: () => false };
+  const root = {
+    tagName: "MAIN-MENU",
+    maybeComponent: {
+      mainMenuActivated: true,
+      inSubScreen: false,
+      canPerformInputs: () => nativeActions++,
+    },
+    classList,
+    getAttribute: () => null,
+    querySelector: (selector: string) => (selector === "#MainMenuSlot" ? { classList } : movie),
+  };
+  foreground = root;
+  context.document = {};
+  context.UI = {
+    isInShell: () => true,
+    isInGame: () => false,
+    isInLoading: () => false,
+    canExitToDesktop: () => nativeActions++,
+  };
+  await loadDocument("shell");
+  assert.deepEqual((await read("shell")).evidence, {
+    foregroundMainMenu: true,
+    interactiveMainMenu: true,
+    inLoading: false,
+  });
+  movie.children.length = 1;
+  const obscured = await invoke(args, 0);
+  assert.match(obscured, /Interactive main menu: no/);
+  assert(!existsSync(join(home, "calls")));
+}
 
 async function checkSummary() {
   const command = ["game", "map", "summary"];
@@ -1007,7 +1136,8 @@ async function checkSession() {
 
 try {
   const scenario = process.argv[2];
-  if (scenario === "grid") await checkGrid();
+  if (scenario === "orientation") await checkOrientation();
+  else if (scenario === "grid") await checkGrid();
   else if (scenario === "summary") await checkSummary();
   else if (scenario === "discovery") await checkDiscovery();
   else if (scenario === "session") await checkSession();
