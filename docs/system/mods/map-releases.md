@@ -1,14 +1,21 @@
 # Install and customize a map pack
 
-**Civ VII Map Pack** adds four choices to game setup with one mod:
-Swooper Earthlike, Swooper Desert Mountains, The Sundered Archipelago
-and Orison: Heartlands. It needs the base game, not Studio, Controller
-or either standalone release.
+**Civ VII Map Pack** adds four choices to game setup with one mod.
+The default maps are Swooper Earthlike, Swooper Desert Mountains, The
+Sundered Archipelago and Orison: Heartlands. You only need the base
+game to play the installed pack.
+
+- **Play the default maps** — [check the destination](#check-the-destination) before installing.
+- **Customize without installing** — [start with a Studio export or project map](#include-a-saved-variant).
+- **Missing a map after an update?** [Check the installed pack](#check-a-pack-without-redeploying) before rebuilding.
+
+Run commands from the root of a [prepared workspace](../../process/CONTRIBUTING.md#getting-started).
 
 ## Check the destination
 
 The [installer](../../../packages/plugin-mods/src/index.ts) uses the player's
-Mods folder, not the directory containing the game executable.
+Mods folder. Check `CIV7_MODS_DIR` first. When unset, the installer uses
+the platform default.
 
 | Platform | Default destination |
 | --- | --- |
@@ -17,15 +24,15 @@ Mods folder, not the directory containing the game executable.
 | Other | `~/.local/share/civ7/Mods` |
 
 If your profile is elsewhere, set `CIV7_MODS_DIR` to the absolute path of
-the **Mods folder**, not the map pack inside it. Check that the game uses
-that path, especially with redirected Documents or a compatibility layer.
+the **Mods folder** that the game reads. Check redirected Documents or
+a compatibility layer. The installer appends `civ7-map-pack` and replaces
+that entire folder. **Copy any hand edits to a safe place before deploying.**
+See [replacement and recovery](../cli/OPERATIONS.md#mod-replacement).
 
 ## Play a map
 
-1. From a [prepared workspace](../../process/CONTRIBUTING.md#getting-started),
-   run `bunx --no-install nx run map-releases:deploy-pack`. This builds the pack, checks
-   its inventory and replaces only the `civ7-map-pack` folder in Mods.
-   Keep any hand edits outside that folder.
+1. Run `bunx --no-install nx run map-releases:deploy-pack`. This builds
+   the pack, checks its inventory and replaces only `civ7-map-pack` in Mods.
 2. Let Civ VII discover the new add-on at startup. Enable **Civ VII Map
    Pack** under **Additional Content > Add-ons**.
 3. In single-player setup, choose a map whose name starts with **Civ VII
@@ -35,75 +42,112 @@ that path, especially with redirected Documents or a compatibility layer.
 The standalone releases can stay installed. A matching map name or
 seed does not tell you which add-on ran. For example, the Heartlands
 script in this pack is `{civ7-map-pack}/maps/orison-heartlands.js`.
-The standalone script starts with `{orison-heartlands}/`. For automation
-use [installed Start](../cli/OPERATIONS.md#start-an-installed-single-player-map)
+The standalone script is `{orison-heartlands}/maps/orison-heartlands.js`.
+For automation use [installed Start](../cli/OPERATIONS.md#start-an-installed-single-player-map)
 with `--mod-id civ7-map-pack --map-id orison-heartlands`.
 
 ## Choose a release
 
 See [build and install commands](../cli/OPERATIONS.md#map-releases) for
 all three releases. Each can be built and deployed independently.
-Use `bunx --no-install nx` below if `nx` is not on your path.
 
-- To inspect the pack without installing, run `nx run map-releases:build-pack`.
-  The complete mod is in `apps/map-releases/dist/pack/`. The adjacent
-  `pack.json` records the selected members, paths and file digests. Do
-  not ship the inventory inside the mod.
-- To check installation outside your game profile, point `CIV7_MODS_DIR`
-  at a fresh absolute directory. For example, in a POSIX shell:
+- To inspect the pack without installing, run `bunx --no-install nx run map-releases:build-pack`.
+  The complete mod is in `apps/map-releases/dist/pack/`. Keep the adjacent
+  `pack.json` inventory outside the mod.
+- To try installation outside your game profile, use a fresh directory.
+  This POSIX shell example keeps its path in `mods` for the [file check](#check-a-pack-without-redeploying).
 
   ```sh
   mods=$(mktemp -d) &&
     CIV7_MODS_DIR="$mods" bunx --no-install nx run map-releases:deploy-pack
   ```
-- `nx run map-releases:build` builds all three. The aggregate `deploy`
-  target installs only Swooper and Heartlands, in sequence. It leaves
-  the pack alone. An error on the second installation does not undo
-  the first. See [replacement and recovery](../cli/OPERATIONS.md#mod-replacement).
+
+- `map-releases:build` builds all three. The aggregate `map-releases:deploy`
+  installs only Swooper and Heartlands, in sequence. It leaves the pack
+  alone. An error on the second installation does not undo the first.
 
 ## Include a saved variant
 
-A recipe defines how a world is generated. A project file gives one
-playable configuration a name and ID. A pack chooses those files. The
-game supplies the seeds and runs only the selected map.
+A pack selects project files by recipe and ID. You can make a new one
+from a download without changing anything in Mods.
 
-For a Heartlands variant, choose how sea level affects the map before saving.
-With `"anchor": "auto"`, the current sea level affects both the choice of
-continents and the shoreline. To keep the same continents while raising the
-water, turn on **Keep continents** when the sea datum is 0.38, then raise
-the datum to 0.60. The saved `config` contains `"anchor": { "referenceSea": 0.38 }`
-and `"sea": 0.60`. Each new seed still gets its own continents, chosen at 0.38.
-The standalone release and the pack both reject a study pin tied to one seed
-and grid.
+**Starting with a draft?** Use Studio's [Export…](../../../apps/mapgen-studio/README.md#keep-a-portable-copy)
+to download the current map. For a new variant, edit a copy. Give it a
+unique lowercase, hyphenated `id` and a distinct display `name` at the top
+level. Keep the `recipe` and complete `config`. A setup, a partial preset
+or a [Heartlands study pin](orison-heartlands.md#raise-the-sea-on-the-same-continents)
+cannot replace a playable map.
 
-1. In local Studio, use [Save & Deploy As](../../../apps/mapgen-studio/README.md#save-a-map)
-   to create a project file. This deploys to that recipe's own mod, not
-   to the pack. A draft or browser download alone is not a project file.
-2. In [the release declaration](../../../apps/map-releases/src/products/releases.ts),
-   add the recipe and configuration ID to `pack.members`. For example,
-   if you saved two variants with these IDs, append:
+Save the copy as `<id>.config.json` beside the example for its recipe.
+For example, a copy with `"id": "higher-sea-test"` goes in
+`higher-sea-test.config.json`. Leave the original file intact.
+
+| Recipe | Example in the project directory | New filename and display name |
+| --- | --- | --- |
+| `standard` | [Earthlike](../../../packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json) | `dry-earth-test.config.json` · Dry Earth Test |
+| `orison-heartlands` | [Heartlands](../../../packages/orison-heartlands/src/maps/configs/orison-heartlands.config.json) | `higher-sea-test.config.json` · Higher Sea Test |
+
+**Already have a project map?** Use its existing `recipe` and `id` directly,
+even if it has since left the installed catalog. Studio's [Save & Deploy As](../../../apps/mapgen-studio/README.md#save-a-map)
+writes a project file and replaces that recipe's standalone installation.
+You can skip that step for the pack.
+
+1. Edit [`pack.members`](../../../apps/map-releases/src/products/releases.ts).
+   Append one entry per new file. For example, adding both copies below
+   brings the default four maps to six. For just those two, replace the list.
 
    ```ts
    { recipe: "standard", configId: "dry-earth-test" },
    { recipe: "orison-heartlands", configId: "higher-sea-test" },
    ```
 
-3. Run `nx run map-releases:build-pack`. Check the members in
-   `apps/map-releases/dist/pack.json` and the matching `maps/<id>.js`
-   files. Run `nx run map-releases:deploy-pack` when ready to replace
-   the installed pack.
+   Match `configId` to the file's `id`. IDs and names must be distinct
+   across the pack. Two recipes using the same ID would share a script path.
+2. Run `bunx --no-install nx run map-releases:build-pack`. Compare the
+   ordered `members` in `apps/map-releases/dist/pack.json` with your list.
+   Under `pack/`, check that `maps/` contains exactly the selected scripts.
+   For example, find `{civ7-map-pack}/maps/higher-sea-test.js` in `config.xml`,
+   `maps/higher-sea-test.js` in `civ7-map-pack.modinfo` and **Civ VII Map
+   Pack — Higher Sea Test** in `text.xml`. Removed members should be absent.
+   To distinguish two edits with the same ID, compare the script's
+   `__mapInput.config` with the complete project file.
+3. **Stop here for a build only.** To update the installed pack, [check
+   the destination](#check-the-destination) and follow [Play a map](#play-a-map).
 
-Each pair selects a complete `<id>.config.json` from that recipe's
-project directory: [Standard](../../../packages/swooper-physics/src/maps/configs/)
-or [Heartlands](../../../packages/orison-heartlands/src/maps/configs/).
-Use a distinct ID and display name for each map in the pack. Two
-recipes can save the same ID separately, but both files would need
-the same script path inside one mod.
+Keep the standalone catalogs unchanged. Editing a shared file affects every
+release that selects it on rebuild. Check in the selected project files
+with the declaration so others can reproduce the pack.
 
-Keep the standalone catalogs unchanged. Check in the selected sources
-with the declaration if others need to reproduce your pack. Editing a
-selected config changes the next build. Saving another file does not add
-it, and building does not update the installed pack.
+## Check a pack without redeploying
+
+Use the `pack.json` from the build you intended to install. Check its
+`members` first. If a variant is missing there, check the project file and
+`pack.members` before rebuilding. Studio's **Check installation** covers
+the standalone catalog.
+
+In a POSIX shell, reuse `mods` from the disposable install above or set it
+to the absolute path of the Mods folder you want to inspect. This runs
+the [installer's file check](../../../packages/plugin-mods/src/staged-mod.ts)
+on both copies without writing to them.
+
+```sh
+CIV7_MODS_DIR="${mods:?Set mods to the absolute Mods path}" bun --no-install --cwd apps/map-releases -e '
+  import { isAbsolute, join } from "node:path";
+  import { readVerifiedMod } from "@civ7/plugin-mods";
+  const mods = process.env.CIV7_MODS_DIR;
+  if (!isAbsolute(mods)) throw Error("Use an absolute Mods path");
+  const { files } = await Bun.file("dist/pack.json").json();
+  readVerifiedMod("dist/pack", files, "build");
+  readVerifiedMod(join(mods, "civ7-map-pack"), files, "installed pack");
+  console.log("Both copies match pack.json");
+'
+```
+
+A build error means the staged files need attention first. An installed
+pack error points to a missing, extra or changed file or a wrong destination.
+Preserve local changes before replacing anything. A match confirms paths
+and SHA-256 digests on disk. To tell which map the game selected, check
+the [module-qualified script](#play-a-map).
 
 For release ownership, per-recipe contributions and the separate Studio
 reference build, see [Map releases](../../projects/civ7-capability-realization/habitat-migration-design.md#map-releases).
