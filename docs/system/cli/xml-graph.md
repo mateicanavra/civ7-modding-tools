@@ -30,6 +30,11 @@ the CLI prints the full viewer URL and keeps serving until you press Ctrl+C.
 The separate `--openOnline` flag still requests Graphviz Online with the
 graph in the URL.
 
+For `data render`, a DOT path selects the input directly. A seed selects
+`graph.dot` in the configured report directory. Both forms write
+`graph.svg` beside the input unless you supply an output path. An existing
+directory or file alias keeps pointing to the rendered destination.
+
 Each command stages its outputs before replacing named files. If a replacement
 fails, the CLI restores earlier files and reports where to recover backups
 if restoration also fails. Other files in the directory stay in place.

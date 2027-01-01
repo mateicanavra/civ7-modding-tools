@@ -23,7 +23,7 @@ export function graphFiles(result: {
 // Keep unrelated files in place. Stage every write and copy on the destination volume
 // before replacing named files. A graph's manifest is always published last.
 export const publishXml = Effect.fnUntraced(function* (
-  operation: "crawl" | "explore" | "slice",
+  operation: "crawl" | "explore" | "render" | "slice",
   directory: string,
   files: readonly Output[]
 ) {
