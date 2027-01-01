@@ -3,6 +3,7 @@ import type { PlayReader } from "@civ7/play/client";
 import { defineCliTopicPlugin } from "@habitat-ai/sdk/plugins/cli";
 import autoplay from "./commands/game/autoplay.js";
 import begin from "./commands/game/begin.js";
+import exit from "./commands/game/exit.js";
 import health from "./commands/game/health.js";
 import launch from "./commands/game/launch.js";
 import localData from "./commands/game/local-data/inspect.js";
@@ -43,7 +44,7 @@ type Inputs = {
   localApi: () => Promise<
     Pick<
       Civ7LocalClient,
-      "autoplay" | "operations" | "restart" | "start" | "begin" | "returnToMenu"
+      "autoplay" | "exit" | "operations" | "restart" | "start" | "begin" | "returnToMenu"
     >
   >;
 };
@@ -66,6 +67,7 @@ export function gameTopic({
       autoplay(localApi),
       begin(localApi),
       current(localApi),
+      exit(localApi),
       restart(localApi),
       returnToMenu(localApi),
       start(localApi),

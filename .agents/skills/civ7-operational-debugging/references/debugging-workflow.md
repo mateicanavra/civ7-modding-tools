@@ -92,6 +92,8 @@ the entire package. Each Play request updates only the registered script.
 
 ## A session action lost its reply
 
+For **Exit to Desktop**, [check the exit request and the process separately](graceful-exit.md#quit-to-desktop).
+
 Find the saved request for [Begin](../../../../docs/system/cli/OPERATIONS.md#confirm-begin-game-separately),
 [Restart](../../../../docs/system/cli/OPERATIONS.md#request-one-single-player-restart)
 or [Return to Menu](../../../../docs/system/cli/OPERATIONS.md#leave-a-single-player-game-for-the-main-menu).

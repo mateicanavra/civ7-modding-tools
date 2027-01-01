@@ -9,6 +9,7 @@ type Entry = ReturnType<typeof createRealmEntry> & {
   [installed]?: { document: Document; realm: DocumentState["realm"] };
 };
 type Saves = ReturnType<NonNullable<ReturnType<NonNullable<DocumentState["start"]>>["saves"]>>;
+type DesktopExit = ReturnType<NonNullable<DocumentState["desktopExit"]>>;
 type RealmGlobal = typeof globalThis &
   Omit<ReturnType<NonNullable<DocumentState["start"]>>, "attempts" | "pending"> &
   ReturnType<NonNullable<DocumentState["selection"]>> &
@@ -16,7 +17,8 @@ type RealmGlobal = typeof globalThis &
     SerializerResult?: { RESULT_OK: number; RESULT_PENDING: number };
     ModAllowance?: { Full: unknown };
     GameStateStorage?: Saves["storage"];
-    engine?: Saves["engine"];
+    engine?: Saves["engine"] & DesktopExit["engine"];
+    UI?: DesktopExit["ui"];
     SaveLocations?: { LOCAL_STORAGE: number };
     SaveLocationCategories?: { NORMAL: number };
     SaveTypes?: { SINGLE_PLAYER: number };
@@ -40,6 +42,27 @@ type RealmGlobal = typeof globalThis &
     RevealedStates?: unknown;
   };
 
+// main-menu.js canPerformInputs() can skip the intro. Read the foreground state without invoking it.
+function interactiveMenu(manager: DocumentState["manager"]) {
+  const root = manager?.getCurrentTarget?.();
+  if (root?.tagName !== "MAIN-MENU") return;
+  const menu = (
+    root as HTMLElement & {
+      maybeComponent?: { mainMenuActivated?: unknown; inSubScreen?: unknown };
+    }
+  ).maybeComponent;
+  if (
+    menu?.mainMenuActivated === true &&
+    menu.inSubScreen === false &&
+    root.getAttribute("disabled") !== "true" &&
+    !root.classList.contains("hidden") &&
+    !root.classList.contains("create") &&
+    root.querySelector("#MainMenuSlot")?.classList.contains("hidden") === false &&
+    root.querySelector(".movie-container")?.children.length === 0
+  )
+    return root;
+}
+
 export function install(realm: DocumentState["realm"], manager?: DocumentState["manager"]) {
   const host: RealmGlobal = globalThis;
   const document = host.document;
@@ -55,6 +78,7 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
   const pending = {};
   const beginAttempt = {};
   const menuAttempt = {};
+  const exitAttempt = {};
   const restarts = new Set<string>();
   const current = (): boolean => host.document === document && host.Civ7ControllerV1 === enter;
   const enter: Entry = createRealmEntry(() => {
@@ -63,6 +87,15 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       return {
         realm,
         boot,
+        desktopExit: () => ({
+          attempt: exitAttempt,
+          engine: host.engine,
+          ui: host.UI,
+          menu: interactiveMenu(manager),
+          timer:
+            typeof setTimeout === "function" ? (fn, ms) => Number(setTimeout(fn, ms)) : undefined,
+          cancel: typeof clearTimeout === "function" ? (id) => clearTimeout(id) : undefined,
+        }),
         start: () => ({
           attempts,
           pending,

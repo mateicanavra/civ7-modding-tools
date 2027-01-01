@@ -79,6 +79,7 @@ async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
     const { stdout, stderr } = await run([...args, "--json"], token, expectedCode);
     if (
       args[0] === "return-to-menu" ||
+      args[0] === "exit" ||
       args[0] === "begin" ||
       args[0] === "start" ||
       args[0] === "restart" ||
@@ -712,3 +713,83 @@ test("linked return-to-menu requires explicit loss confirmation and never replay
   ]);
   for (const call of requests) expect(call.authorization).toBe("Bearer only-this-fixture");
 }, 35000);
+
+test("linked Exit sends once, keeps uncertainty and checks only the original receipt", async ({
+  onTestFinished,
+}) => {
+  const { run, invoke, replies, requests } = await sharedCli(onTestFinished);
+  const help = await run(["exit", "--help"], undefined, 0);
+  expect(help.stdout).toMatch(/main\s+menu/i);
+  expect(help.stdout).toContain("--now");
+  expect(help.stdout).not.toMatch(/\|\s*\|/);
+  expect(help.stdout).toContain("--receipt");
+  expect(requests).toHaveLength(0);
+  const expectedTarget = {
+    serverInstanceId: "server",
+    target: { realm: "shell", boot: "menu", epoch: 4 },
+  } as const;
+  replies.push(
+    ({ requestId }) =>
+      ({
+        action: "exit",
+        requestId,
+        expectedTarget,
+      }) satisfies Parameters<Civ7LocalClient["exit"]["send"]>[0]
+  );
+  const prepared = await invoke(["exit"], undefined, 0);
+  const { request } = prepared.result;
+  expect(request).toEqual({ action: "exit", requestId: expect.any(String), expectedTarget });
+  const saved = JSON.stringify(request);
+  // The fixture consumes the complete send and drops the reply.
+  expect(await invoke(["exit", "--send", saved])).toMatchObject({
+    ok: false,
+    result: { request, dispatch: "indeterminate" },
+  });
+  const outcome = { dispatch: "sent", reason: "exit-requested" };
+  replies.push(({ requestId }) => ({ requestId, ...outcome }));
+  expect(await invoke(["exit", "--receipt", saved], undefined, 0)).toEqual({
+    ok: true,
+    result: { request, ...outcome },
+  });
+  expect(requests.map(({ path, body }) => [path, JSON.parse(body).json])).toEqual([
+    ["/rpc/exit/prepare", { requestId: request.requestId }],
+    ["/rpc/exit/send", request],
+    ["/rpc/exit/receipt", request],
+  ]);
+  for (const call of requests) expect(call.authorization).toBe("Bearer only-this-fixture");
+}, 35000);
+
+test("linked Exit --now keeps the request after a lost reply and never infers closure", async ({
+  onTestFinished,
+}) => {
+  const { run, invoke, replies, requests } = await sharedCli(onTestFinished);
+  const expectedTarget = {
+    serverInstanceId: "server",
+    target: { realm: "shell", boot: "menu", epoch: 1 },
+  };
+  replies.push(({ requestId }) => ({ action: "exit", requestId, expectedTarget }));
+  const result = await invoke(["exit", "--now"]);
+  const { request } = result.result;
+  expect(result).toMatchObject({ ok: false, result: { dispatch: "indeterminate" } });
+  expect(request).toEqual({ action: "exit", requestId: expect.any(String), expectedTarget });
+  const lookup = ["exit", "--receipt", JSON.stringify(request)];
+  replies.push(
+    () => null,
+    ({ requestId }) => ({ requestId, dispatch: "sent", reason: "exit-requested" })
+  );
+  const missing = await run(lookup);
+  expect(missing.stdout).toContain("indeterminate");
+  expect(missing.stdout).toContain("--receipt");
+  const sent = await run(lookup, undefined, 0);
+  expect(sent.stdout).toContain("Exit sent");
+  for (const reply of [missing, sent]) {
+    expect(reply.stdout).toContain("Check process closure separately");
+    expect(reply.stdout).not.toMatch(/GameStarted|game map summary|new game/i);
+  }
+  expect(requests.map(({ path, body }) => [path, JSON.parse(body).json])).toEqual([
+    ["/rpc/exit/prepare", { requestId: request.requestId }],
+    ["/rpc/exit/send", request],
+    ["/rpc/exit/receipt", request],
+    ["/rpc/exit/receipt", request],
+  ]);
+}, 30000);

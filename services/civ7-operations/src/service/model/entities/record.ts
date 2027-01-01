@@ -42,6 +42,7 @@ const Snapshot = Type.Union([
     {
       ...common,
       kind: Type.Union([
+        Type.Literal("exit"),
         Type.Literal("restart"),
         Type.Literal("begin"),
         Type.Literal("returnToMenu"),
@@ -140,6 +141,7 @@ export function decode(record: StoredOperation): Entry {
       snapshot.kind === "start") &&
       snapshot.target.installation === undefined) ||
     ((snapshot.kind === "autoplay" ||
+      snapshot.kind === "exit" ||
       snapshot.kind === "restart" ||
       snapshot.kind === "begin" ||
       snapshot.kind === "returnToMenu" ||
@@ -195,7 +197,8 @@ export function withoutLocalOwner(snapshot: Snapshot): Snapshot {
     return { ...snapshot, receipt: { ...snapshot.receipt, status: "uncertain" } };
   }
   if (
-    (snapshot.kind === "restart" ||
+    (snapshot.kind === "exit" ||
+      snapshot.kind === "restart" ||
       snapshot.kind === "begin" ||
       snapshot.kind === "returnToMenu") &&
     snapshot.receipt.status === "running"

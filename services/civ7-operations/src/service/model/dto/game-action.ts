@@ -53,3 +53,22 @@ export const ReturnToMenuRequest = Type.Object(
   closed
 );
 export type ReturnToMenuRequest = Static<typeof ReturnToMenuRequest>;
+
+export const ExitRequest = Type.Object(
+  {
+    requestId,
+    action: Type.Literal("exit"),
+    expectedTarget: Type.Object(
+      {
+        ...GameTarget.properties,
+        target: Type.Object(
+          { ...GameTarget.properties.target.properties, realm: Type.Literal("shell") },
+          closed
+        ),
+      },
+      closed
+    ),
+  },
+  closed
+);
+export type ExitRequest = Static<typeof ExitRequest>;

@@ -1,12 +1,15 @@
 export { autoplay, autoplayStatus } from "./autoplay.js";
 export {
   beginReceipt,
+  exitReceipt,
   prepareBegin,
+  prepareExit,
   prepareReturnToMenu,
   restartReceipt,
   restartTarget,
   returnToMenuReceipt,
   sendBegin,
+  sendExit,
   sendRestart,
   sendReturnToMenu,
 } from "./game-action.js";

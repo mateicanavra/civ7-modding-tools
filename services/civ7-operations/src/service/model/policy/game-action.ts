@@ -3,6 +3,7 @@ import { Check } from "typebox/value";
 import type { Context } from "../../base.js";
 import {
   type BeginRequest,
+  ExitRequest,
   type GameActionInput,
   GameOutcome,
   GameTarget,
@@ -12,12 +13,13 @@ import {
 import type { Snapshot } from "../entities/index.js";
 import { withAction } from "./action.js";
 
-type Scope = {
+type ActionScope = {
   actor: string;
   operations: Context["deps"]["operations"];
-  play: Context["deps"]["play"];
 };
-type Attempt = Extract<Snapshot, { kind: "restart" | "begin" | "returnToMenu" }>;
+type Scope = ActionScope & { play: Context["deps"]["play"] };
+type SessionAction = "restart" | "begin" | "returnToMenu";
+type Attempt = Extract<Snapshot, { kind: SessionAction | "exit" }>;
 type Input = RestartRequest | BeginRequest | ReturnToMenuRequest;
 
 function refused(requestId: string, reason: string): GameOutcome {
@@ -74,7 +76,11 @@ export function prepareReturnToMenu(context: Scope, { requestId }: GameActionInp
   });
 }
 
-function attempt({ actor, operations }: Scope, input: Input, kind: Attempt["kind"]): Attempt {
+function attempt(
+  { actor, operations }: ActionScope,
+  input: Input | ExitRequest,
+  kind: Attempt["kind"]
+): Attempt {
   return {
     ...operations.metadata(actor, input),
     target: { game: operations.host.target.game },
@@ -83,7 +89,7 @@ function attempt({ actor, operations }: Scope, input: Input, kind: Attempt["kind
   };
 }
 
-function recover({ operations: { owner } }: Scope, initial: Attempt) {
+function recover({ operations: { owner } }: ActionScope, initial: Attempt) {
   return Effect.tryPromise(async () => {
     const prior = await owner.recoverAction(initial);
     if (!prior || prior === "conflict") return prior;
@@ -118,7 +124,7 @@ export function sendBegin(context: Scope, input: BeginRequest) {
 export function sendRestart(context: Scope, input: RestartRequest) {
   return send(context, input, "restart");
 }
-function send(context: Scope, submitted: Input, kind: Attempt["kind"]) {
+function send(context: Scope, submitted: Input, kind: SessionAction) {
   const input = structuredClone(submitted);
   const initial = attempt(context, input, kind);
   const {
@@ -181,13 +187,71 @@ function send(context: Scope, submitted: Input, kind: Attempt["kind"]) {
           return outcome;
         }).pipe(Effect.catchCause(() => Effect.succeed(outcome)));
       }),
-    () => ({
-      ...initial,
-      receipt: {
-        requestId,
-        status: outcome.dispatch === "indeterminate" ? "uncertain" : "settled",
-        outcome,
-      },
-    })
+    () => settled(initial, outcome)
+  );
+}
+
+function settled(initial: Attempt, outcome: GameOutcome): Attempt {
+  return {
+    ...initial,
+    receipt: {
+      requestId: initial.receipt.requestId,
+      status: outcome.dispatch === "indeterminate" ? "uncertain" : "settled",
+      outcome,
+    },
+  };
+}
+
+// A shell identity is not evidence that the foreground menu permits Exit.
+export function prepareExit({ actor, operations }: ActionScope, { requestId }: GameActionInput) {
+  const { exitToDesktop, identity } = operations.host;
+  if (!operations.allowsExit(actor) || !exitToDesktop) return Effect.succeed(null);
+  return Effect.tryPromise(async () => {
+    const target = await exitToDesktop.observeShell(requestId);
+    const input = {
+      action: "exit" as const,
+      requestId,
+      expectedTarget: { serverInstanceId: identity.serverInstanceId, target },
+    };
+    return Check(ExitRequest, input) ? input : null;
+  }).pipe(Effect.catch(() => Effect.succeed(null)));
+}
+
+export function exitReceipt(context: ActionScope, input: ExitRequest) {
+  return Effect.map(recover(context, attempt(context, input, "exit")), (prior) =>
+    prior === "conflict" ? null : prior
+  );
+}
+
+export function sendExit(context: ActionScope, submitted: ExitRequest) {
+  const { actor, operations } = context;
+  const { owner, host } = operations;
+  const input = structuredClone(submitted);
+  const initial = attempt(context, input, "exit");
+  const { requestId, expectedTarget } = input;
+  let outcome = unknown(requestId);
+  return withAction(
+    owner,
+    initial,
+    () => recover(context, initial),
+    (reason) => refused(requestId, reason),
+    (writer) =>
+      Effect.gen(function* () {
+        if (!operations.allowsExit(actor)) return refused(requestId, "permission-denied");
+        if (host.identity.serverInstanceId !== expectedTarget.serverInstanceId)
+          return refused(requestId, "target-changed");
+        const desktop = host.exitToDesktop;
+        if (!desktop) return refused(requestId, "unavailable");
+        // The Controller checks this exact document and menu at the native call.
+        // Persist first: a disconnect may be the last thing the caller sees.
+        yield* Effect.tryPromise(() => owner.admit(writer, initial));
+        const dispatch = yield* Effect.tryPromise(() =>
+          desktop.request(requestId, expectedTarget.target)
+        ).pipe(Effect.catchCause(() => Effect.succeed("indeterminate" as const)));
+        if (dispatch === "sent") outcome = { requestId, dispatch, reason: "exit-requested" };
+        if (dispatch === "not-dispatched") outcome = refused(requestId, "exit-unavailable");
+        return outcome;
+      }),
+    () => settled(initial, outcome)
   );
 }

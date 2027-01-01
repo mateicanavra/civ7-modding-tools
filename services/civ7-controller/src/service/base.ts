@@ -26,6 +26,19 @@ type Modding = {
 };
 export type SaveResult = (id: number, files: readonly Record<string, unknown>[]) => void;
 export type Document = {
+  readonly desktopExit?: () => {
+    attempt: { requestId?: string };
+    engine?: { isAttached: unknown; call(name: "exitToDesktop"): unknown };
+    ui?: {
+      isInShell(): unknown;
+      isInGame(): unknown;
+      isInLoading(): unknown;
+      canExitToDesktop(): unknown;
+    };
+    menu?: object;
+    timer?: (callback: () => void, ms: number) => number;
+    cancel?: (handle: number) => void;
+  };
   readonly start?: () => {
     attempts: Map<string, "saved" | "rules" | "settings" | "human" | "options" | "closed">;
     pending: {
@@ -170,7 +183,8 @@ export type Document = {
   readonly actionPanel?: () => { component: unknown; disabled: unknown };
   readonly realm: "shell" | "game";
   readonly boot: string;
-  readonly manager?: Pick<typeof ContextManager, "isGameActive">;
+  readonly manager?: Pick<typeof ContextManager, "isGameActive"> &
+    Partial<Pick<typeof ContextManager, "getCurrentTarget">>;
 };
 
 export type Context = {

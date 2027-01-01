@@ -976,6 +976,42 @@ test("eligibility pins the desired file separately from an observed selection", 
   assert.equal(submissions, 3);
 });
 
+test("only shared shell can request exit and lost collection never resubmits it", async () => {
+  const input = { ...call, target: { ...target, realm: "shell" as const } };
+  const operation = "shell.exitToDesktop";
+  const result = { kind: "dispatched" };
+  for (const lost of [false, true]) {
+    let submissions = 0;
+    const connection = peer(
+      (request, execution) => {
+        submissions++;
+        assert.equal(execution.expectedConnectionEpoch, input.target.epoch);
+        assert.deepEqual(request, {
+          version: 1,
+          operation,
+          realm: "shell",
+          expectedBoot: target.boot,
+          requestId: call.requestId,
+          input: {},
+        });
+        return { output: JSON.stringify({ ...reply, operation, realm: "shell", result }) };
+      },
+      lost ? () => Effect.fail({ dispatchStatus: "not-dispatched" }) : undefined
+    );
+    assert.equal("exitToDesktop" in createController(connection).shell, false);
+    const { exitToDesktop } = createSharedController(connection).shell;
+    const extra = { ...input, force: true };
+    for (const invalid of [call, extra])
+      assert.deepEqual(await Effect.runPromise(exitToDesktop(invalid)), { status: "refused" });
+    assert.equal(submissions, 0);
+    assert.deepEqual(
+      await Effect.runPromise(exitToDesktop(input)),
+      lost ? { status: "indeterminate" } : { status: "matched", ...input, value: result }
+    );
+    assert.equal(submissions, 1);
+  }
+});
+
 function readyShell() {
   const setup: StudioSetup = {
     mapScript: "{civ7-controller}/maps/studio-run.js",

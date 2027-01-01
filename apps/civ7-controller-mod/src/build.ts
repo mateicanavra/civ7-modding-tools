@@ -37,9 +37,9 @@ const appUiTypeBox: Plugin = {
   },
 };
 
-/** Bundle each App UI document independently. Only the game reads ContextManager. */
+/** Each App UI document reads its own ContextManager. */
 async function bundle(realm: (typeof realms)[number]) {
-  const external = realm === "game" ? [contextManager] : [];
+  const external = [contextManager];
   const product = await build({
     absWorkingDir: root,
     entryPoints: [`src/${realm}.ts`],

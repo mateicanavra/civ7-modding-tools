@@ -74,3 +74,30 @@ export const returnToMenu = {
   send: recordRead.input(menuRequest).output(standard(outcome)),
   receipt: recordRead.input(menuRequest).output(standard(Type.Union([outcome, Type.Null()]))),
 };
+
+const exitRequest = Type.Object(
+  {
+    requestId,
+    action: Type.Literal("exit"),
+    expectedTarget: Type.Object(
+      {
+        ...target.properties,
+        target: Type.Object(
+          { ...target.properties.target.properties, realm: Type.Literal("shell") },
+          closed
+        ),
+      },
+      closed
+    ),
+  },
+  closed
+);
+export const exit = {
+  prepare: oc
+    .input(standard(Type.Object({ requestId }, closed)))
+    .output(standard(Type.Union([exitRequest, Type.Null()]))),
+  send: recordRead.input(standard(exitRequest)).output(standard(outcome)),
+  receipt: recordRead
+    .input(standard(exitRequest))
+    .output(standard(Type.Union([outcome, Type.Null()]))),
+};

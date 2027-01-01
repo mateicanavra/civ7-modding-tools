@@ -48,20 +48,26 @@ function snapshotRun(input: RunInput) {
 
 export class Operations {
   readonly owner: Ownership;
-  private readonly actors = new Map<string, ReadonlySet<PlayPermission>>();
+  private readonly actors = new Map<
+    string,
+    { play: ReadonlySet<PlayPermission>; canExit: boolean }
+  >();
   constructor(readonly host: OperationsAdapters) {
-    for (const { actor, playPermissions = [] } of host.allowedActors) {
+    for (const { actor, playPermissions = [], canExit } of host.allowedActors) {
       if (!actor.trim() || this.actors.has(actor))
         throw new Error("Expected a unique, nonblank Operations actor.");
-      this.actors.set(actor, new Set(playPermissions));
+      this.actors.set(actor, { play: new Set(playPermissions), canExit: canExit === true });
     }
     this.owner = new Ownership(host);
   }
   allows(actor: string) {
     return this.actors.has(actor);
   }
+  allowsExit(actor: string) {
+    return this.actors.get(actor)?.canExit === true;
+  }
   allowsPlay(actor: string, permission: PlayPermission) {
-    const grants = this.actors.get(actor);
+    const grants = this.actors.get(actor)?.play;
     return !!grants?.has("read") && grants.has(permission);
   }
   // One outstanding confirmation per allowed actor, scoped to this daemon.

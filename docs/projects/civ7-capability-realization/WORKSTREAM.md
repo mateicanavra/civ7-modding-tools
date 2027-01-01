@@ -11,6 +11,9 @@ to different maps.
 - In a [local Studio session](migration-resumption.md#local-studio-session),
   try an unsaved draft, inspect the turn and edit in the same tab.
   Return to the main menu before starting the revision. Save remains separate.
+- For the [desktop and session controls](native-execution.md#what-can-i-do-in-this-session),
+  distinguish opening Civ from starting a map. Return to the menu for
+  another draft. Exit to Desktop is separate and never part of a reroll.
 - Before leaving a game, choose **Read Civ seeds** in the Game bar or run
   [`civ7 game map summary --json`](../../system/cli/OPERATIONS.md#recover-the-current-map-and-game-seeds).
   Both read Civ's settings through Play. Neither edits the draft or

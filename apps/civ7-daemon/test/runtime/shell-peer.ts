@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createContext, SourceTextModule } from "node:vm";
+import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
 type Counts = { setupCalls: number; hostCalls: number; hosted?: unknown };
 
@@ -87,6 +87,9 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
     };
   }
   const counts = new Map<string, Counts>();
+  let exitCalls = 0;
+  let canExit = true;
+  let loseExit = false;
   let active: Counts | undefined;
   let lostRequest: string | undefined;
   let registered = true,
@@ -119,6 +122,11 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
       setTimeout,
       clearTimeout,
       engine: {
+        isAttached: true,
+        async call(...args: unknown[]) {
+          assert.deepEqual(args, ["exitToDesktop"]);
+          exitCalls++;
+        },
         on(name: string, callback: (...args: unknown[]) => void) {
           listeners.set(name, callback);
         },
@@ -146,7 +154,12 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
         },
       },
       document: {},
-      UI: { isInShell: () => true, isInGame: () => false, isInLoading: () => false },
+      UI: {
+        canExitToDesktop: () => canExit,
+        isInShell: () => true,
+        isInGame: () => false,
+        isInLoading: () => false,
+      },
       GameModeTypes: { SINGLEPLAYER: 5 },
       GameSetup: setup,
       GameSetupDomainValueInvalidReason: { Valid: 0 },
@@ -296,7 +309,28 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
       },
     });
     const module = new SourceTextModule(code, { context });
-    await module.link(() => assert.fail("Unexpected shell import"));
+    const classList = { contains: () => false };
+    const menu = {
+      tagName: "MAIN-MENU",
+      maybeComponent: { mainMenuActivated: true, inSubScreen: false },
+      getAttribute: () => null,
+      classList,
+      querySelector(selector: string) {
+        if (selector === "#MainMenuSlot") return { classList };
+        if (selector === ".movie-container") return { children: [] };
+        return null;
+      },
+    };
+    await module.link((specifier) => {
+      assert.equal(specifier, "/core/ui/context-manager/context-manager.js");
+      return new SyntheticModule(
+        ["ContextManager"],
+        function () {
+          this.setExport("ContextManager", { getCurrentTarget: () => menu });
+        },
+        { context }
+      );
+    });
     await module.evaluate();
     return context.Civ7ControllerV1 as { begin(raw: unknown): string; take(raw: unknown): string };
   }
@@ -307,7 +341,7 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
     const raw = JSON.parse(match[2]);
     if (match[1] === "begin") {
       const { operation, requestId } = raw.request;
-      assert.notEqual(requestId, lostRequest, "Recovery sent a command for the lost host request");
+      assert.notEqual(requestId, lostRequest, "Recovery sent a command for a lost request");
       const swap = drift && (operation === "shell.hostStart" || operation === "shell.namedHost");
       if (swap) {
         drift = false;
@@ -327,6 +361,11 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
     }
     const output = entry.take(raw);
     if (JSON.parse(output).status !== "ready") return output;
+    if (raw.operation === "shell.exitToDesktop" && loseExit) {
+      loseExit = false;
+      lostRequest = raw.requestId;
+      return null;
+    }
     if ((raw.operation === "shell.hostStart" || raw.operation === "shell.namedHost") && loseHost) {
       loseHost = false;
       lostRequest = raw.requestId;
@@ -343,6 +382,13 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
   }
   return {
     command,
+    exitCalls: () => exitCalls,
+    setCanExit(value: boolean) {
+      canExit = value;
+    },
+    loseNextExitReply() {
+      loseExit = true;
+    },
     setRegistered(value: boolean) {
       registered = value;
     },

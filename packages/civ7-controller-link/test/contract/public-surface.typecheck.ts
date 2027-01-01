@@ -69,6 +69,13 @@ shared.execute;
 
 const shell = { requestId: "s", target: { realm: "shell", boot: "b", epoch: 3 } } as const;
 void shared.shell.mapSelection(shell);
+void shared.shell.exitToDesktop(shell);
+// @ts-expect-error Only the shared writer can request application exit.
+independent.shell.exitToDesktop;
+// @ts-expect-error A shell target is required.
+void shared.shell.exitToDesktop({ requestId: "s" });
+// @ts-expect-error The native command is fixed.
+void shared.shell.exitToDesktop({ ...shell, command: "exitToMainMenu" });
 void shared.shell.moduleStatus({ ...shell, moduleIds: ["maps", "draft"] as const });
 // @ts-expect-error An unscoped inventory is not exposed.
 void shared.shell.moduleStatus(shell);

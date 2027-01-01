@@ -13,6 +13,7 @@ import { Effect } from "effect";
 import { startDaemon } from "../../server.js";
 import { qualifyBegin } from "./begin.js";
 import { controllerPeer } from "./controller-peer.js";
+import { qualifyExit } from "./exit.js";
 import { qualifyHostTake } from "./host-take.js";
 import { qualifyInstalledStart } from "./installed-start.js";
 import { qualifyReplacedStart, qualifyStartDiscovery } from "./interrupted-start.js";
@@ -341,6 +342,7 @@ try {
   await qualifyRestart();
   await qualifyBegin();
   await qualifyReturnToMenu();
+  await qualifyExit();
   await qualifyInstalledStart();
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));

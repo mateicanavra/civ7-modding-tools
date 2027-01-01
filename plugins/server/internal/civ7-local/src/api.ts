@@ -14,7 +14,7 @@ import { ORPCError, type Router } from "@orpc/server";
 import { Effect } from "effect";
 import { operations, runInGame, saveDeploy } from "./actions.js";
 import { autoplay } from "./autoplay.js";
-import { begin, restart, returnToMenu } from "./game-action.js";
+import { begin, exit, restart, returnToMenu } from "./game-action.js";
 import {
   type HostReads,
   type LiveEvent,
@@ -35,6 +35,7 @@ const contract = {
   restart,
   begin,
   returnToMenu,
+  exit,
   start,
   ...readContract,
 };
@@ -135,6 +136,17 @@ export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
           }),
           receipt: impl.begin.receipt.effect(function* ({ context, input }) {
             return yield* current(context).session.beginReceipt(input);
+          }),
+        },
+        exit: {
+          prepare: impl.exit.prepare.effect(function* ({ context, input }) {
+            return yield* current(context).exit.prepare(input);
+          }),
+          send: impl.exit.send.effect(function* ({ context, input }) {
+            return yield* current(context).exit.send(input);
+          }),
+          receipt: impl.exit.receipt.effect(function* ({ context, input }) {
+            return yield* current(context).exit.receipt(input);
           }),
         },
         returnToMenu: {

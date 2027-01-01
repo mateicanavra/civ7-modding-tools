@@ -7,6 +7,7 @@ import { makePlay, makePlayReader } from "@civ7/play/client";
 import type { Civ7Tuner } from "@civ7/tuner";
 import { civ7Tuner } from "@civ7/tuner/runtime";
 import { daemonApp } from "../../civ7-daemon.app.js";
+import { createExitToDesktop } from "./adapters/exit-to-desktop.js";
 import { createHostReads } from "./adapters/host-reads.js";
 import { createInstalledStart } from "./adapters/installed-start.js";
 import {
@@ -81,7 +82,11 @@ export async function composeDaemon(
       source: repoRoot,
     },
     allowedActors: [
-      { actor, playPermissions: ["read", "autoplay", "restart", "begin", "returnToMenu"] },
+      {
+        actor,
+        canExit: true,
+        playPermissions: ["read", "autoplay", "restart", "begin", "returnToMenu"],
+      },
     ],
     supportsDraft,
     checkInstallation: createInstallationCheck(repoRoot, mods),
@@ -95,6 +100,7 @@ export async function composeDaemon(
     records: createOperationRecords(join(config.coordinationRoot, "operations")),
     observation,
     ...(mods ? { installedStart: createInstalledStart(managedController, mods) } : {}),
+    exitToDesktop: createExitToDesktop(managedController),
     observePlayer(action) {
       return action
         ? lifecycleParticipant(managedController(), action.requestId, action.action)

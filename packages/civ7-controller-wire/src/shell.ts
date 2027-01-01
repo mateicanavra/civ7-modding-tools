@@ -5,6 +5,7 @@ import {
   HostReceipt,
   Id,
   isNamedMap,
+  LifecycleDispatch,
   MapEligibilityEvidence,
   MapEligibilityQuery,
   MapSelectionEvidence,
@@ -37,8 +38,10 @@ const host = Type.Literal("shell.hostStart");
 const namedInspect = Type.Literal("shell.namedInspect");
 const namedApply = Type.Literal("shell.namedApply");
 const namedHost = Type.Literal("shell.namedHost");
+const exit = Type.Literal("shell.exitToDesktop");
 const target = { ...header, expectedBoot: Id };
 const Request = Type.Union([
+  Type.Object({ ...target, operation: exit, input: Type.Object({}, closed) }, closed),
   Type.Object(
     { ...target, operation: namedInspect, input: Type.Object({ setup: NamedSetup }, closed) },
     closed
@@ -62,6 +65,15 @@ const unavailable = Type.Object(
 const replaced = Type.Object({ kind: Type.Literal("replaced") }, closed);
 const observed = Type.Literal("observed");
 const Reply = Type.Union([
+  Type.Object(
+    {
+      ...header,
+      boot: Id,
+      operation: exit,
+      result: Type.Union([LifecycleDispatch, unavailable, replaced]),
+    },
+    closed
+  ),
   Type.Object(
     {
       ...header,

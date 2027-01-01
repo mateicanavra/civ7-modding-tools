@@ -13,6 +13,8 @@ import type {
 import type { RunInGameMaterializationStatus } from "@civ7/studio-run-workspace/materialization-evidence";
 
 import type {
+  ExitRequest,
+  GameOutcome,
   InstallationCheck,
   InstallationObservation,
   InstalledStartInput,
@@ -31,6 +33,7 @@ export type OperationKey = Readonly<{
     | "autoplay"
     | "restart"
     | "start"
+    | "exit"
     | "begin"
     | "returnToMenu"
     | "mod-deploy";
@@ -178,7 +181,11 @@ export type OperationsAdapters = Readonly<{
   target: Target;
   identity: { serverInstanceId: string; serverStartedAt: string };
   // Captured once per service. Membership alone grants no Play permissions.
-  allowedActors: readonly { actor: string; playPermissions?: readonly PlayPermission[] }[];
+  allowedActors: readonly {
+    actor: string;
+    playPermissions?: readonly PlayPermission[];
+    canExit?: boolean;
+  }[];
   supportsDraft(input: LaunchEnvelope): boolean;
   /** Register once during service construction with the selected host's stop hook. */
   onShutdown?(drain: () => Promise<void>): void;
@@ -193,6 +200,13 @@ export type OperationsAdapters = Readonly<{
   // Null until the host has qualified shell control and loaded-game observations.
   // Bind the caller synchronously. Only the admitted writer may prepare the shell.
   observation: { forAttempt(): RunObservation } | null;
+  exitToDesktop?: {
+    observeShell(requestId: string): Promise<ExitRequest["expectedTarget"]["target"] | null>;
+    request(
+      requestId: string,
+      target: ExitRequest["expectedTarget"]["target"]
+    ): Promise<GameOutcome["dispatch"]>;
+  };
   observePlayer(action?: { action: "begin" | "returnToMenu"; requestId: string }): Promise<{
     playerId: number;
     target: { realm: "game" | "shell"; boot: string; epoch: number };
