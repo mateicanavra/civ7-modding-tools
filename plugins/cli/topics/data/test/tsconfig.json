@@ -14,9 +14,11 @@
         "allowedUnstableApis": [
           "@effect/platform-node/NodeFileSystem#layer",
           "@effect/platform-node/NodePath#layer",
+          "@effect/platform-node/NodePath#layerWin32",
           "effect/FileSystem#FileSystem",
           "effect/Path#Path",
-          "effect/PlatformError#isPlatformError"
+          "effect/PlatformError#isPlatformError",
+          "effect/PlatformError#systemError"
         ]
       }
     ]

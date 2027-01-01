@@ -2,11 +2,12 @@ import { crawlGraph, graphToDot, graphToJson } from "@civ7/xml-graph";
 import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
 import { Args, Flags, ux } from "@oclif/core";
 import { Effect } from "effect";
-import { loadResourcePaths } from "../../resource-paths.js";
+import { resourceFailure } from "../../resource-failure.js";
+import { type DataPlatform, loadResourcePaths } from "../../resource-paths.js";
 import { graphFiles, publishXml } from "../../xml-output.js";
-import { type XmlPlatform, xmlFailure, xmlInput } from "../../xml-sources.js";
+import { xmlInput } from "../../xml-sources.js";
 
-export default function crawl(platform: XmlPlatform) {
+export default function crawl(platform: DataPlatform) {
   return createOclifCommand({
     id: "data:crawl",
     summary: "Crawl Civ XML resources and output a dependency graph + manifest",
@@ -45,7 +46,7 @@ to discover related rows. It writes a graph (JSON + DOT) and a manifest of XML f
     } as const,
     effect: ({ args, flags }) =>
       Effect.gen(function* () {
-        const paths = yield* Effect.tryPromise(() => loadResourcePaths(flags));
+        const paths = yield* loadResourcePaths(flags);
         const root = paths.resources(flags.root);
         const seed = args.seed;
         const { sources, describeSource } = yield* xmlInput("crawl", root);
@@ -64,7 +65,7 @@ to discover related rows. It writes a graph (JSON + DOT) and a manifest of XML f
         );
         ux.stdout(`Graph + manifest written to: ${outDir}`);
       }).pipe(
-        Effect.mapError((error) => xmlFailure("crawl", error)),
+        Effect.mapError((error) => resourceFailure("crawl", error)),
         Effect.provide(platform)
       ),
   });

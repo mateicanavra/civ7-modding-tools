@@ -1,54 +1,60 @@
-import { promises as fs } from "node:fs";
 import { homedir } from "node:os";
-import * as path from "node:path";
 import { graphSeedDirectory, parseResourceConfig, resolveResourceProfile } from "@civ7/config";
 import { findProjectRoot } from "@civ7/plugin-files";
+import { Effect, FileSystem, type Layer, Path } from "effect";
 
-function expandPath(value: string): string {
-  return value === "~" || value.startsWith("~/") || value.startsWith("~\\")
-    ? path.join(homedir(), value.slice(1))
-    : value;
-}
-
-async function readConfig(cwd: string, root: string, explicit?: string) {
-  const name = "civ.config.jsonc";
-  const candidates =
-    explicit === undefined
-      ? new Set([path.join(cwd, name), path.join(root, name)])
-      : [path.resolve(cwd, expandPath(explicit))];
-  for (const file of candidates) {
-    let text: string;
-    try {
-      text = await fs.readFile(file, "utf8");
-    } catch (error) {
-      if (explicit === undefined && (error as NodeJS.ErrnoException).code === "ENOENT") continue;
-      throw error;
-    }
-    try {
-      return { file, config: parseResourceConfig(text) };
-    } catch (error) {
-      throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`, {
-        cause: error,
-      });
-    }
-  }
-  return { file: undefined, config: {} };
-}
+export type DataPlatform = Layer.Layer<FileSystem.FileSystem | Path.Path>;
 
 /** Bind one profile to the command's filesystem. All paths share the same input snapshot. */
-export async function loadResourcePaths(options: {
+export const loadResourcePaths = Effect.fnUntraced(function* (options: {
   config?: string;
   profile?: string;
   installDir?: string;
 }) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const cwd = process.cwd();
-  const projectRoot = findProjectRoot(cwd);
-  const { file, config } = await readConfig(cwd, projectRoot, options.config);
-  const profile = resolveResourceProfile(config, {
-    profile: options.profile,
-    platform: process.platform,
-    installDir: options.installDir,
-  });
+  // Workspace discovery stays with plugin-files, including its marker and precedence rules.
+  const projectRoot = yield* Effect.try(() => findProjectRoot(cwd));
+  const expandPath = (value: string) =>
+    value === "~" || value.startsWith("~/") || value.startsWith("~\\")
+      ? path.join(homedir(), value.slice(1))
+      : value;
+
+  const name = "civ.config.jsonc";
+  const candidates =
+    options.config === undefined
+      ? new Set([path.join(cwd, name), path.join(projectRoot, name)])
+      : [path.resolve(cwd, expandPath(options.config))];
+  let file: string | undefined;
+  let config: ReturnType<typeof parseResourceConfig> = {};
+  for (const candidate of candidates) {
+    const text = yield* fs.readFileString(candidate).pipe(
+      Effect.catchIf(
+        (error) => options.config === undefined && error.reason._tag === "NotFound",
+        () => Effect.succeed(undefined)
+      )
+    );
+    if (text === undefined) continue;
+    file = candidate;
+    config = yield* Effect.try(() => {
+      try {
+        return parseResourceConfig(text);
+      } catch (error) {
+        throw new Error(`${candidate}: ${error instanceof Error ? error.message : String(error)}`, {
+          cause: error,
+        });
+      }
+    });
+    break;
+  }
+  const profile = yield* Effect.try(() =>
+    resolveResourceProfile(config, {
+      profile: options.profile,
+      platform: process.platform,
+      installDir: options.installDir,
+    })
+  );
   const projectPath = (value: string) => path.resolve(projectRoot, expandPath(value));
   return {
     projectRoot,
@@ -67,4 +73,4 @@ export async function loadResourcePaths(options: {
         override || path.join(profile.baseDir, profile.graphDir, graphSeedDirectory(seed))
       ),
   };
-}
+});

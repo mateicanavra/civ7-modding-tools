@@ -1,20 +1,7 @@
 import { pathToFileURL } from "node:url";
 import type { DescribeSource } from "@civ7/xml-graph";
-import { Cause, Effect, FileSystem, type Layer, Path, PlatformError, Stream } from "effect";
-import { ResourceFailure, resourceFailure } from "./resource-failure.js";
-
-export type XmlPlatform = Layer.Layer<FileSystem.FileSystem | Path.Path>;
-
-export function xmlFailure(operation: "crawl" | "explore" | "slice", error: unknown) {
-  if (error instanceof ResourceFailure) return error;
-  // Keep native file errors (including the failing path and ENOENT) at the CLI boundary.
-  const cause = PlatformError.isPlatformError(error)
-    ? error.reason.cause
-    : Cause.isUnknownError(error)
-      ? error.cause
-      : error;
-  return resourceFailure(operation, cause instanceof Error ? cause : error);
-}
+import { Effect, FileSystem, Path, Stream } from "effect";
+import { resourceFailure } from "./resource-failure.js";
 
 // The logical filename is the graph identifier, even when the selected root is an alias.
 export const xmlInput = Effect.fnUntraced(function* (operation: "crawl" | "explore", root: string) {

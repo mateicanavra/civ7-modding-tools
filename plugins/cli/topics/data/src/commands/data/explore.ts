@@ -6,11 +6,12 @@ import { exploreGraph } from "@civ7/xml-graph";
 import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
 import { Args, Flags, ux } from "@oclif/core";
 import { Effect, Path } from "effect";
-import { loadResourcePaths } from "../../resource-paths.js";
+import { resourceFailure } from "../../resource-failure.js";
+import { type DataPlatform, loadResourcePaths } from "../../resource-paths.js";
 import { graphFiles, publishXml } from "../../xml-output.js";
-import { type XmlPlatform, xmlFailure, xmlInput } from "../../xml-sources.js";
+import { xmlInput } from "../../xml-sources.js";
 
-export default function explore(platform: XmlPlatform) {
+export default function explore(platform: DataPlatform) {
   return createOclifCommand({
     id: "data:explore",
     summary: "Crawl + render + open a visualization in one pipeline.",
@@ -79,7 +80,7 @@ export default function explore(platform: XmlPlatform) {
     } as const,
     effect: ({ args, flags }) =>
       Effect.gen(function* () {
-        const paths = yield* Effect.tryPromise(() => loadResourcePaths(flags));
+        const paths = yield* loadResourcePaths(flags);
         const root = paths.resources(flags.root);
         const seed = args.seed;
         const { sources, describeSource } = yield* xmlInput("explore", root);
@@ -130,7 +131,7 @@ export default function explore(platform: XmlPlatform) {
           if (served) await new Promise<void>((resolve) => served.server.once("close", resolve));
         });
       }).pipe(
-        Effect.mapError((error) => xmlFailure("explore", error)),
+        Effect.mapError((error) => resourceFailure("explore", error)),
         Effect.provide(platform)
       ),
   });

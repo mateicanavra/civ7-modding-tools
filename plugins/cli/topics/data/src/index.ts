@@ -5,20 +5,20 @@ import DataRender from "./commands/data/render.js";
 import DataSlice from "./commands/data/slice.js";
 import DataUnzip from "./commands/data/unzip.js";
 import DataZip from "./commands/data/zip.js";
+import type { DataPlatform } from "./resource-paths.js";
 import { services } from "./services.js";
-import type { XmlPlatform } from "./xml-sources.js";
 
-export function dataTopic(platform: XmlPlatform) {
+export function dataTopic(platform: DataPlatform) {
   return defineCliTopicPlugin({
     capability: "data",
     services,
     commands: [
       DataCrawl(platform),
       DataExplore(platform),
-      DataRender,
+      DataRender(platform),
       DataSlice(platform),
-      DataUnzip,
-      DataZip,
+      DataUnzip(platform),
+      DataZip(platform),
     ],
   });
 }

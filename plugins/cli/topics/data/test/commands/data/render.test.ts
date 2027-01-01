@@ -1,49 +1,45 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { run } from "../../run";
+import { Effect } from "effect";
+import { expect, test } from "vitest";
+import render from "../../../src/commands/data/render";
+import { directory, invoke, platform, Render, rejection, withFiles } from "../../xml";
 
-vi.mock("@civ7/xml-graph", () => ({
-  renderSvg: vi.fn(async () => "<svg />"),
-}));
+test("an explicit DOT file bypasses config and preserves missing input errors", () =>
+  Effect.gen(function* () {
+    const { dir, fs, join } = yield* directory;
+    const source = join(dir, "one.dot");
+    const output = join(dir, "viewer", "out.svg");
+    const args = [source, output, "--config", join(dir, "missing.jsonc")];
+    expect(yield* rejection(Render, args)).toMatchObject({
+      code: "ENOENT",
+      message: expect.stringContaining("one.dot"),
+    });
+    yield* fs.writeFileString(source, "digraph { explicit }");
+    yield* invoke(Render, args);
+    expect(yield* fs.readFileString(output)).toContain("explicit");
+  }).pipe(Effect.scoped, Effect.provide(platform), Effect.runPromise));
 
-vi.mock("../../../src/resource-paths", () => ({
-  loadResourcePaths: vi.fn(async () => ({ graph: (seed: string) => "/configured/" + seed })),
-}));
-
-vi.mock("node:fs", () => ({
-  existsSync: vi.fn(() => true),
-  promises: {
-    readFile: vi.fn(async () => "digraph {}"),
-    mkdir: vi.fn(async () => {}),
-    writeFile: vi.fn(async () => {}),
-  },
-}));
-
-import { promises as fs } from "node:fs";
-import { renderSvg } from "@civ7/xml-graph";
-import Render from "../../../src/commands/data/render";
-import { loadResourcePaths } from "../../../src/resource-paths";
-
-describe("render command", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  test("renders an explicit DOT path without consulting the profile", async () => {
-    await run(Render, ["input.dot", "out.svg"]);
-    expect(renderSvg).toHaveBeenCalledWith("digraph {}", "dot");
-    expect(loadResourcePaths).not.toHaveBeenCalled();
-  });
-
-  test("reads and renders the graph for the configured profile", async () => {
-    await run(Render, ["LEADER_TEST", "--profile", "fixture", "--config", "config.jsonc"]);
-    expect(loadResourcePaths).toHaveBeenCalledWith(
-      expect.objectContaining({ profile: "fixture", config: "config.jsonc" })
+test("render reads its profile and DOT from the provided filesystem and writes beside the input", () =>
+  Effect.gen(function* () {
+    const { dir, fs, join } = yield* directory;
+    const config = join(dir, "config.jsonc");
+    const graph = join(dir, "views", "LEADER_TEST");
+    const reads: string[] = [];
+    const command = render(
+      withFiles((files) => ({
+        readFileString: (file) => {
+          reads.push(file);
+          if (file === config)
+            return Effect.succeed(
+              JSON.stringify({
+                profiles: { fixture: { outputs: { baseDir: dir, graph: { dir: "views" } } } },
+              })
+            );
+          if (file === join(graph, "graph.dot")) return Effect.succeed("digraph { configured }");
+          return files.readFileString(file);
+        },
+      }))
     );
-    expect(fs.readFile).toHaveBeenCalledWith("/configured/LEADER_TEST/graph.dot", "utf8");
-    expect(fs.writeFile).toHaveBeenCalledWith(
-      "/configured/LEADER_TEST/graph.svg",
-      "<svg />",
-      "utf8"
-    );
-  });
-});
+    yield* invoke(command, ["LEADER_TEST", "--profile", "fixture", "--config", config]);
+    expect(reads).toEqual([config, join(graph, "graph.dot")]);
+    expect(yield* fs.readFileString(join(graph, "graph.svg"))).toContain("configured");
+  }).pipe(Effect.scoped, Effect.provide(platform), Effect.runPromise));
