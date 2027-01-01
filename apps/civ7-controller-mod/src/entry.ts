@@ -43,6 +43,14 @@ export function createRealmEntry(current: ReadDocument) {
         return reply(evidence.boot, { kind: "observed", gameActive: evidence.gameActive });
       }
       const target = { expectedBoot: request.expectedBoot };
+      if (request.operation === "shell.sessionObserve") {
+        const read = await client.shell.sessionObserve(target);
+        return reply(read.boot, { kind: "observed", evidence: read.evidence });
+      }
+      if (request.operation === "game.sessionObserve") {
+        const read = await client.game.sessionObserve(target);
+        return reply(read.boot, { kind: "observed", evidence: read.evidence });
+      }
       if (request.operation === "shell.exitToDesktop") {
         const send = await client.shell.exitToDesktop({ ...target, requestId });
         return reply(send.boot, send.receipt);

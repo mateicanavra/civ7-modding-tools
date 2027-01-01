@@ -1,6 +1,7 @@
 import { exitToDesktop } from "./router/exit-to-desktop.js";
 import { mapEligibility, mapSelection } from "./router/map-selection.js";
 import { moduleStatus } from "./router/module-status.js";
+import { sessionObserve } from "./router/session-observe.js";
 
 import {
   hostStart,
@@ -12,6 +13,7 @@ import {
 } from "./router/start.js";
 
 export const router = {
+  sessionObserve,
   exitToDesktop,
   mapSelection,
   mapEligibility,

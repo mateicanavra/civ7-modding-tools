@@ -45,6 +45,20 @@ type Modding = {
 };
 export type SaveResult = (id: number, files: readonly Record<string, unknown>[]) => void;
 export type Document = {
+  readonly foreground?: () =>
+    | {
+        root: object;
+        foregroundMainMenu: boolean;
+        interactiveMainMenu?: boolean;
+      }
+    | undefined;
+  readonly shellUI?: () =>
+    | {
+        isInShell(): unknown;
+        isInGame(): unknown;
+        isInLoading(): unknown;
+      }
+    | undefined;
   readonly desktopExit?: () => {
     attempt: { requestId?: string };
     engine?: { isAttached: unknown; call(name: DesktopExit): unknown };

@@ -1,8 +1,6 @@
 import { spawnSync } from "node:child_process";
 
-// Query the bundle without targeting the application or sending it Apple events.
-const runningCount = `ObjC.import("AppKit")
-$.NSRunningApplication.runningApplicationsWithBundleIdentifier("com.2k.civ7").count`;
+import { observeGameProcess } from "./game-process.js";
 
 type Result = {
   status: "requested" | "already-running" | "unsupported" | "failed" | "unknown";
@@ -18,15 +16,13 @@ type Run = (
 ) => Pick<ReturnType<typeof run>, "status" | "stdout" | "error" | "signal">;
 
 /** A successful handoff says nothing about installation, loading or main-menu readiness. */
-export function createLaunchGame(platform: NodeJS.Platform, execute: Run) {
+export function createLaunchGame(observe: typeof observeGameProcess, execute: Run) {
   return async (): Promise<Result> => {
-    if (platform !== "darwin") return { status: "unsupported" };
-
-    const probe = execute("/usr/bin/osascript", ["-l", "JavaScript", "-e", runningCount]);
-    if (probe.error || probe.signal || probe.status !== 0) return { status: "failed" };
-    const count = probe.stdout.trim();
-    if (/^[1-9]\d*$/.test(count)) return { status: "already-running" };
-    if (count !== "0") return { status: "failed" };
+    const observation = await observe();
+    if (observation.status === "unsupported") return { status: "unsupported" };
+    if (observation.status !== "observed") return { status: "failed" };
+    if (observation.count > 0) return { status: "already-running" };
+    if (observation.count !== 0) return { status: "failed" };
 
     // Use the registered Steam handler even when the game library has moved.
     const handoff = execute("/usr/bin/open", ["steam://rungameid/1295660"]);
@@ -36,4 +32,4 @@ export function createLaunchGame(platform: NodeJS.Platform, execute: Run) {
   };
 }
 
-export const launchGame = createLaunchGame(process.platform, run);
+export const launchGame = createLaunchGame(observeGameProcess, run);

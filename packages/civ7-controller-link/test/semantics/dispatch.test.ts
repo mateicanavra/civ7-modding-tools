@@ -1012,6 +1012,38 @@ test("only shared shell can request exit and lost collection never resubmits it"
   }
 });
 
+test("independent session reads use only the pinned realm and an empty request", async () => {
+  for (const realm of ["shell", "game"] as const) {
+    const input = { ...call, target: { ...target, realm } };
+    const operation = realm + ".sessionObserve";
+    const result = { kind: "observed", evidence: { inLoading: true } };
+    let submissions = 0;
+    const c = createController(
+      peer((request, execution) => {
+        submissions++;
+        assert.equal(execution.expectedConnectionEpoch, target.epoch);
+        assert.deepEqual(request, {
+          version: 1,
+          operation,
+          realm,
+          requestId: call.requestId,
+          expectedBoot: target.boot,
+          input: {},
+        });
+        return { output: JSON.stringify({ ...reply, operation, realm, result }) };
+      })
+    );
+    const other = realm === "game" ? c.shell : c.game;
+    assert.equal((await Effect.runPromise(other.sessionObserve(input))).status, "refused");
+    assert.deepEqual(await Effect.runPromise(c[realm].sessionObserve(input)), {
+      status: "matched",
+      ...input,
+      value: result,
+    });
+    assert.equal(submissions, 1);
+  }
+});
+
 function readyShell() {
   const setup: StudioSetup = {
     mapScript: "{civ7-controller}/maps/studio-run.js",

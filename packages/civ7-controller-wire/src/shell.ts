@@ -19,6 +19,7 @@ import {
   SetupEvidence,
   SetupIssue,
   SetupReceipt,
+  ShellSessionEvidence,
   StudioSetup,
   setupChoices,
   setupStep,
@@ -39,8 +40,10 @@ const namedInspect = Type.Literal("shell.namedInspect");
 const namedApply = Type.Literal("shell.namedApply");
 const namedHost = Type.Literal("shell.namedHost");
 const exit = Type.Literal("shell.exitToDesktop");
+const session = Type.Literal("shell.sessionObserve");
 const target = { ...header, expectedBoot: Id };
 const Request = Type.Union([
+  Type.Object({ ...target, operation: session, input: Type.Object({}, closed) }, closed),
   Type.Object({ ...target, operation: exit, input: Type.Object({}, closed) }, closed),
   Type.Object(
     { ...target, operation: namedInspect, input: Type.Object({ setup: NamedSetup }, closed) },
@@ -65,6 +68,19 @@ const unavailable = Type.Object(
 const replaced = Type.Object({ kind: Type.Literal("replaced") }, closed);
 const observed = Type.Literal("observed");
 const Reply = Type.Union([
+  Type.Object(
+    {
+      ...header,
+      boot: Id,
+      operation: session,
+      result: Type.Union([
+        Type.Object({ kind: observed, evidence: ShellSessionEvidence }, closed),
+        unavailable,
+        replaced,
+      ]),
+    },
+    closed
+  ),
   Type.Object(
     {
       ...header,
@@ -233,6 +249,14 @@ export function parseShellReply(original: unknown, raw: unknown): ShellReply {
     (raw.boot !== request.expectedBoot) !== (raw.result.kind === "replaced")
   )
     throw new Error("Uncorrelated shell reply");
+  if (raw.operation === "shell.sessionObserve") {
+    if (raw.result.kind === "observed") {
+      const { foregroundMainMenu, interactiveMainMenu, inLoading } = raw.result.evidence;
+      if (interactiveMainMenu === true && (foregroundMainMenu !== true || inLoading !== false))
+        throw new Error("Inconsistent foreground menu");
+    }
+    return raw;
+  }
   if (raw.operation === "shell.setupInspect" || raw.operation === "shell.namedInspect") {
     if (
       raw.result.kind === "observed" &&

@@ -68,6 +68,12 @@ independent.game.autoplayStop;
 shared.execute;
 
 const shell = { requestId: "s", target: { realm: "shell", boot: "b", epoch: 3 } } as const;
+void independent.shell.sessionObserve(shell);
+void independent.game.sessionObserve(call);
+// @ts-expect-error Session reads require a target from discovery.
+void independent.shell.sessionObserve({ requestId: "s" });
+// @ts-expect-error The current viewer comes from the native document.
+void independent.game.sessionObserve({ ...call, playerId: 1 });
 void shared.shell.mapSelection(shell);
 void shared.shell.exitToDesktop(shell);
 // @ts-expect-error Only the shared writer can request application exit.
