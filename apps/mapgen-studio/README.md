@@ -1,58 +1,341 @@
-# mapgen-studio
+# MapGen Studio
 
-The Habitat app selects the [Studio web plugin](../../plugins/web/app/mapgen-studio/src/)
-and mounts its editor through Vite. The plugin owns React state, the Local API
-client and a dedicated offline preview worker. See [the design guide](../../plugins/web/app/mapgen-studio/src/design/system.md).
+[Start local Studio](#local-draft-session) or [try a map](#try-a-map) in
+a standalone browser tab. **Run** previews your draft without starting Civ.
 
-Start [local Studio](#local-draft-session) from the repository root with
-`nx run mapgen-studio:dev --outputStyle=stream`. You can edit and preview without running Civ VII.
+| I want to… | Next step |
+| --- | --- |
+| Keep my edits | [Export a file](#keep-a-portable-copy) or [save and install a named map](#save-a-map) |
+| Try the draft in Civ VII | [Configure and play](#configure-a-draft-for-play) without saving first |
+| Recover a lost reply | Keep the submitting tab. [Check Save](#recover-a-save) or [check Play](#recover-a-play-request) |
+| Compare results | [Inspect changes](#inspect-preview-changes), [compare Heartlands previews](#compare-two-heartlands-previews) or [check a CLI dump](#compare-a-preview-with-a-diagnostic-dump) |
+| Work on Studio | [Development and verification](verification.md) |
 
-## Choose the two seeds
+## Local draft session
 
-In **World**, **Seed** controls the map. Open **Game setup** with the gear
-and edit **Game seed** independently. Both accept whole numbers from
-`-2147483648` to `2147483647`. **Re-roll** changes only the map seed
-and runs the preview once, even with **Auto-run** off.
+From the repository root, [select the workspace versions of Node and Bun](../../docs/process/CONTRIBUTING.md#prerequisites).
+For a fresh checkout, run these once to install dependencies and get the
+[pinned game resources](../../docs/process/resources-submodule.md).
 
-While the game seed is incomplete or out of range, Studio pauses preview
-and re-roll. Correct the value to continue. Reload restores the last valid
-game seed along with your other saved local edits.
+```sh
+bun install --frozen-lockfile
+bun run resources:init
+```
 
-**Ready** means the preview finished for the current draft. With **Auto-run**
-off, editing the draft leaves the previous result visible as **Modified**.
-Choose **Run** to refresh it. If you cancel a run or it fails, Studio drops
-the partial result and keeps your edits. Run again when ready.
-In a [local draft session](#local-draft-session), **Play** uses the current
-draft even if the preview is out of date.
+Start the editor and its local service together.
+
+```sh
+bunx --no-install nx run mapgen-studio:dev --outputStyle=stream
+```
+
+Open the printed URL in a desktop browser with WebGL. The default is
+`http://127.0.0.1:5173/`. Leave the terminal open. The first start builds
+Studio. Repeating the command from the same checkout with the same settings
+prints the existing address and exits. After pending operations finish,
+press Ctrl+C in the original terminal to stop the session.
+
+Opening Studio never starts Civ or installs a mod. [Try a map](#try-a-map).
+A **Game bar** means the editor has a route to the local service. Expand
+its status to check the connection or see why an action is unavailable.
+You can [watch a game](#watch-a-game) separately.
+
+**Already seeing “Standalone preview · Open local Studio to play”?** You can
+edit, import, export and preview here. This page has no connection to your
+project files or game. To switch, [export the map](#keep-a-portable-copy),
+open the local URL above and import it. Starting Civ alone won't connect
+a standalone page. For a port conflict or custom install, see
+[host settings](#where-the-editor-is-served).
+
+## Try a map
+
+1. If Studio restored work you want to keep, [export it](#keep-a-portable-copy)
+   and record the setup first. Choose **Swooper Maps / Standard** under
+   **Recipe**. Confirm **Replace draft** if prompted. You can also
+   [explore Heartlands](#explore-heartlands-offline).
+2. Turn **Auto-run** off. In the footer choose **Size → Standard**, set
+   **Players** to six and enter `-456` in **Seed**. Open **Game setup**
+   with the gear and set **Game seed** to `789`.
+3. Choose **Run**. Wait for **Ready** and a map. Open **Preview inputs and
+   limits** beside the World status. Check the two seeds, `MAPSIZE_STANDARD`
+   and players `0,1,2,3,4,5`. The history button copies only the map seed.
+4. Edit **Seed**. **Modified** means the displayed map is still the previous
+   result. Run again to see the change. Or choose **Re-roll** to pick a
+   new map seed and generate once, even with Auto-run off.
+5. [Edit a Standard recipe setting](../../docs/system/libs/mapgen/tutorials/run-standard-recipe-in-studio.md#change-one-value)
+   or [open another map](#open-a-map). If you just changed the seed,
+   run again before comparing edits.
+
+**Ctrl+Enter** (Mac **⌘+Enter**) runs the draft visible in the editor.
+If Studio is still preparing a replacement, wait until you see it before
+using the shortcut. Add **Shift** to re-roll instead. Neither shortcut
+sends anything to Civ. If a run fails or you cancel it, Studio discards
+the partial result and keeps your edits.
+
+### Choose the two seeds
+
+Set **Seed** in the footer for map generation. Open the gear for **Game setup**.
+**Game seed** can change starting positions even with the same map seed.
+Re-rolling leaves the game seed alone. Both take whole numbers from
+`-2147483648` to `2147483647`. An incomplete or invalid game seed pauses Run
+and Re-roll. Reload restores the last valid value. You can also
+[read the seeds Civ reports](#watch-a-game).
+
+If a saved setup has a player outside the roster, increase **Players** or
+[clear its options](#clear-game-setup-options) before running.
+
+### Keep a portable copy
+
+Choose **Export…** at the bottom of the recipe panel. Look under **File** in
+standalone preview or during Save review, and under **Save & Deploy** or
+**Save & Deploy As** when connected. Export downloads the current
+`.config.json`, even if the preview is older. Record the two seeds, size,
+ordered players and setup options separately to reproduce a run.
+
+Use **Import…** in the same menu to replace the map. Studio keeps the
+receiving draft's setup and seeds. Select a complete map config. Partial
+settings, extra fields and study pins are invalid. If you edit or replace
+the draft during the read, Studio keeps the newer work. Only the latest
+selected file can open. Canceling the file picker leaves a pending read alone.
+
+## Open a map
+
+Choose **Map** to browse bundled copies offline. In local Studio choose
+**Open project maps** to read the project files. Check the source, recipe
+and ID. A bundled copy can differ from the project copy, and two recipes
+can share an ID. If a file is unreadable, Studio warns you and lists the
+copies it could load. Reopen the list to refresh it.
+
+[Export unsaved edits](#keep-a-portable-copy) before choosing **Replace draft**.
+This opens the displayed version without writing files. Your setup and seeds
+stay in place. Studio remembers the starting copy, including its name and
+description, to check for changes when you save.
+
+## Save a map
+
+Use [local Studio](#local-draft-session) with a writable Mods directory.
+**Save & Deploy** writes the project map and replaces the installed catalog.
+It includes the project's copies of the shipped maps plus the selected map.
+Saving a second custom map leaves the first in **Open project maps**.
+Reopen it and save it again to put it back in the installation.
+
+1. On a new draft open **Save & Deploy**, choose **Save & Deploy As…**,
+   enter a distinct name and choose **Save**. “Studio Current” is a preview
+   label. The draft stays unnamed until a Save succeeds, even after a reload.
+   Cancel leaves it alone.
+2. For later updates choose **Save & Deploy** to use the same ID. If the
+   reply goes missing, [check the original Save](#recover-a-save).
+3. To compare the saved catalog with the installed files, use
+   [Check installation](#check-installation). To try an unsaved edit in
+   Civ, use [Play](#configure-a-draft-for-play).
+
+### Keep both versions
+
+If someone changed or deleted the project copy you opened or last saved,
+Studio protects your edits and refuses replacement. Use **Save & Deploy As…**
+before reopening their version. Choose a new ID within this recipe, distinct
+from your named draft, shipped maps and project files. “My Map” and “My Map!”
+produce the same ID.
+
+If Studio cannot verify the starting copy, it offers only Save As for writing.
+An import with the original recipe ID, name and description can also need a
+name. Bundled maps and named imports can create a missing project file with
+their existing ID. A previously opened or saved project map cannot do that.
+
+## Recover a Save
+
+Keep the submitting tab at its original address. Choose **Check status**
+when available. If the host restarted, [reopen the same session](#where-the-editor-is-served)
+and reload that tab. Studio checks the Save automatically. Checking never
+repeats the write.
+
+- **Still in the original editor?** A confirmed Save can update the starting
+  copy while preserving later edits. It cannot replace another map you
+  opened or displace another operation.
+- **Reloaded?** Compare **Submitted** with **Editing** under **Previous Save**.
+  The draft may come from another tab. Checking the submitted map leaves
+  the open draft and its starting copy alone. Wait for the result before
+  leaving this review. Leaving clears the tab’s record. Reopen a project copy to
+  update it, or choose **Keep draft for Save As** to keep editing separately.
+  That choice persists until you open a project copy or save a new map.
+- **Save status unknown?** [Export your edits](#keep-a-portable-copy). Check
+  **Open project maps** for the submitted ID. The list omits private recovery
+  copies. Ask the checkout owner to [preserve and compare all copies](../../docs/projects/civ7-capability-realization/habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery)
+  before staging files or cleaning up.
+- **Deployment status unknown?** Check the deployment output and installed
+  files separately, even if the project copy was restored. Once you open a
+  project copy, [check the installation](#check-installation).
+
+If **Save and deployment status unknown** appears, check both parts. An ID
+in shared activity alone cannot confirm the submission. If Studio can’t record
+a Save in the tab, it won’t send it. Closing the tab or clearing storage
+can lose that record without canceling a write. Inspect both copies before
+deciding what to do next.
+
+## Check installation
+
+After opening or saving a project map choose **Map → Check installation**.
+This reads the entire installed catalog, including the menu and other maps.
+It ignores unsaved edits. **Matched** means the files agreed at the displayed
+time. **Differed** can reflect a change elsewhere in the catalog. Neither
+result identifies what a past Save installed or what Civ loaded.
+
+If the project copy changed or disappeared, export edits before reopening
+the list. If the check was **Unavailable**, check again later. Replacing
+the map, submitting a Save, reconnecting or receiving an operation update
+clears the result.
+
+## Configure a draft for Play
+
+1. [Install and enable Civ VII Controller and local Tuner access](../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
+   Leave Civ at the main menu. Open [local Studio](#local-draft-session)
+   with the same Mods directory. You don't need a named map or an installed
+   map catalog.
+2. Choose the recipe and edit the map. To use a **Saved config**, select it
+   in **Config** beside the gear *before* making overrides. It replaces
+   earlier setup choices and imports valid seeds and supported world settings. Your draft
+   map stays selected. If the file's size is unsupported, check the retained
+   size and player count.
+3. Set **Size**, **Players** and **Seed** in the footer. Use **Game setup**
+   for game seed, leader, civilization, difficulty, speed and start position.
+   Civ loads the saved file and inherits choices you leave alone. Editing
+   options shows **Custom** and leaves the file unchanged.
+4. Expand the Game bar to review your inputs. At the main menu choose
+   **Play** once. It uses your current edits, even if the preview is stale
+   or you're viewing a pin. You don't need to turn on **Watch Civ VII**.
+   If the reply goes missing, [check that request](#recover-a-play-request).
+
+Play replaces only Controller's registered draft script,
+`{civ7-controller}/maps/studio-run.js`. To try a revision after the previous
+request finishes, return to Civ's main menu and choose Play again. Leave Civ
+running. In-game **Restart** can reuse the previous map seed and won't fetch
+your edits.
+
+**Play missing?** While Studio sees a turn, it hides Play. Return to the main
+menu. If the connection doesn’t offer Play, check the [Mods directory](#where-the-editor-is-served)
+and restart local Studio after correcting the path.
+
+**Setting refused?** Check the affected choice or player in the Game bar.
+Increase **Players** if a configured slot falls outside the roster.
+Civ checks which options work together. If a saved file needs unavailable
+add-ons, select a compatible file. Check the file's add-ons if Controller
+fails after loading, even if it was enabled at the menu. When available,
+**Setup confirmed before Start** shows what Civ reported before launch.
+
+### Clear game setup options
+
+Choose **Re-apply** to undo overrides. **No saved config** deselects the
+file but keeps its options. To remove them, choose **Game setup → Clear
+options…** and confirm. This clears the selection, map script and game,
+map and player overrides. It preserves both seeds, World settings, recipe
+and saved files.
+
+**Undo clear** restores the setup while keeping later seed and World edits.
+It expires when you change options, replace the draft or reload. Neither
+action runs a preview.
+
+## Recover a Play request
+
+**Keep the tab that sent Play. Don't press Play again to find out what
+happened.** Expand the Game bar by clicking its status. If the host
+restarted, reload the original tab at the same address first.
+
+| What you see | What to check |
+| --- | --- |
+| One attempt | Choose **Check original attempt**. |
+| Two attempts | Choose **Check latest attempt** for the most recent Play. Look in **History and diagnostics** for the earlier one. |
+| **Check earlier attempt** even after the latest finished | Expand **History and diagnostics** and choose **Check original attempt**. The earlier request still needs a result. |
+
+After a reload, check both if present. If a check has moved out of the main
+panel, open **History and diagnostics**. Match the request ID and inputs.
+Shared activity can belong to another caller. Checking reads the submitted
+request and keeps your edits. Even a visible turn can’t resolve a missing reply.
+Use **Copy Run in Game diagnostics** only after matching the shared request.
+
+- **In progress** means the service received the request. Check again.
+  **Withdraw pending request**, when offered, blocks a late request only
+  before acceptance. An accepted request continues. If the withdrawal
+  reply goes missing, check that same attempt.
+- **No matching receipt** leaves the outcome unknown. A restarted host
+  can read a matching receipt but can't withdraw the old request. If the
+  original host stopped before recording a final result, checking again
+  can't recover it. Keep the history and draft. Play stays unavailable
+  in that tab until every outstanding request has a final result.
+- **Map unverified** can remain even after the service finishes. If Civ
+  didn’t answer Start, the game may have started anyway. An acknowledgement,
+  matching inputs or a visible turn can’t identify the loaded map. Keep
+  editing and previewing. Check Civ directly before starting a new game.
+  A lost reading doesn’t mean you’re back at the main menu.
+
+## Where the editor is served
+
+[Start local Studio](#local-draft-session) from the same checkout and OS
+account each time. The editor and its local service share one loopback
+address. If the port is busy, Studio leaves the other process alone. Set
+`STUDIO_DEV_PORT` to a free port and leave `CIV7_STUDIO_API_PORT` unset.
+Use the same settings for the [CLI](../../docs/system/cli/OPERATIONS.md).
+Leave `CIV7_LOCAL_API_URL` and `CIV7_LOCAL_API_TOKEN` unset for discovery.
+
+On macOS Studio looks for `Mods` and `Saves/Single` under
+`~/Library/Application Support/Civilization VII`. For other locations,
+set absolute paths before starting Studio.
+
+| Setting | What to select |
+| --- | --- |
+| `CIV7_MODS_DIR` | Existing writable Mods directory. Without it you can preview, but Play is unavailable. |
+| `CIV7_SAVED_CONFIGS_DIR` | Directory containing saved game configurations. |
+| `CIV7_APP_RESOURCES_DIR` | Installed setup definitions to supplement the repository resource snapshot. |
+
+**Restarting after a disconnect?** Keep the submitting tab. Restart Studio
+with the original paths and port, then reload that tab at the same URL.
+[Check Save](#recover-a-save) or [check Play](#recover-a-play-request).
+A new tab can show shared activity but lacks the original submission record.
+For Vite or static hosting, see [development hosts](verification.md#editor-and-daemon).
+
+**Changing addresses?** Finish pending work and [export the map](#keep-a-portable-copy)
+first. Studio stores the draft and theme per browser origin. Tabs can have
+different edits. Reload restores the last draft stored at that address by
+any tab. A browser draft can't identify the checkout behind the URL.
+
+## Watch a game
+
+Choose **Watch Civ VII** to start live reads. A game view or connection can
+change on the same turn. Expand the Game bar to see what changed.
+**Stop watching Civ VII** ends the subscription and clears reported seeds.
+Operation updates alone don’t start live reads.
+
+At a turn, choose **Read Civ seeds** in the expanded bar. **Copy Civ seeds**
+copies the pair, turn and UTC time. If either value is unavailable, Studio
+shows neither. The reading survives turn changes but clears on another read,
+a disconnect or a change of game or connection.
+
+**Use both seeds** applies the pair together. If you edited or replaced the
+draft since the read, Studio protects your edits. Read again before applying.
+After a native Restart, Civ can display a new map seed while the script
+[uses the original one](../../docs/projects/civ7-capability-realization/native-execution.md#the-local-authoring-loop).
+To preview that combination, keep the submitted map seed and enter the new
+game seed manually.
+
+### Autoplay
+
+Choose **Review autoplay start**. **Start new autoplay** uses the current
+settings and the decision you reviewed. If the game changes, another caller
+acts, the reading drops or autoplay starts, review again. **Stop Civ7 autoplay**
+acts on the current game without a start review.
+
+For a lost reply, keep the submitting tab. After reconnecting or reloading,
+open **History and diagnostics → Check autoplay start**. Studio stores the
+request ID before sending and never automatically starts again. A missing
+receipt leaves the outcome unknown. A confirmed start can already have
+finished. Check the live game separately.
 
 ## Explore Heartlands offline
 
-Choose **Orison / Heartlands** under **Recipe**. Export any map edits you
-want to keep before choosing **Replace draft**. This changes the recipe
-and its settings in the current draft. Your seeds and World size stay put.
-All recipes use the same file import and export controls. In a local authoring
-session, open project maps or save a named copy. **Play** uses the draft map
-registered by Civ VII Controller. After switching recipes, **Check original
-attempt** still checks the submitted draft. It leaves the new draft untouched.
+[Export edits](#keep-a-portable-copy) before choosing **Recipe → Orison /
+Heartlands → Replace draft**. The recipe and settings change. Your seeds and
+World size stay put. Start with the default recipe settings.
 
-Heartlands stores sea datum, compression, tropical vapor, forest recovery
-and a continental ranking rule. The default `"anchor": "auto"` ranks
-continents at the current sea level. Turn on **Keep continents** before
-editing **Sea datum** to keep ranking at the original level. The draft
-stores that value in `config.anchor`, for example `{ "referenceSea": 0.38 }`.
-**Re-roll** ranks the new seed’s candidates at that level. Turn the switch
-off to rank at the current level again.
-
-To import a map, choose **File → Import…** and select the complete
-`.config.json` file. Studio rejects incomplete settings, extra fields
-and study pins. Both automatic and held ranking work with [named saves](#save-a-map).
-
-Steps that share a model input use its value directly. For example, changing
-compression affects both mountain formation and glaciation. Standard’s river
-density knob works differently. Its stage translates one choice into two
-river thresholds when compiling the recipe.
-
-1. Set **Size** to **Large**, enter map seed `-1486618096` and choose **Run**.
+1. If editing is locked, choose **Enable Overrides** in **Config**.
+   Set **Size** to **Large**, enter map seed `-1486618096` and choose **Run**.
 2. In **Explore**, select a hex. Drag to pan, scroll to zoom or choose
    **Fit to view**. With the map focused, use the arrow keys to move the selection.
    Coordinates start at the southwest. Hex `53:32` is tile 3125.
@@ -62,10 +345,19 @@ river thresholds when compiling the recipe.
    determines actual placements. The preview uses map seed, dimensions,
    latitude bounds and recipe controls. Game settings and player choices
    do not determine the forecast.
-4. Open **Layers** for the sediment field or **Pipeline** for the recipe
+4. Open **Layers** for the sediment field or [Pipeline](#read-the-pipeline) for the recipe
    graph. Return to **Explore** to continue at the same hex and zoom.
    These views share one run. Adjust a control and choose **Run** again,
    or **Re-roll** to edit the map seed and generate once.
+
+### Hold the ranking level while changing sea level
+
+By default, Heartlands ranks continents at the current **Sea datum**
+(`"anchor": "auto"`). Turn on **Keep continents** before changing the sea.
+The draft stores the ranking level in `config.anchor`, for example
+`{ "referenceSea": 0.38 }`. It travels with exports and named saves.
+Re-rolling ranks new candidates at that level. Turn the switch off to
+rank at the current level again.
 
 ## Compare two Heartlands previews
 
@@ -97,8 +389,9 @@ explains how to interpret a different continental candidate.
 
 After a completed run, choose **Inspect preview changes** in the **Config**
 header. The first result shows the baseline and any declared shared controls.
-Expand a control to see its direct readers and the steps that consume their
-outputs. This is a list of possible effects, not a prediction.
+Expand a control to see its direct readers and the steps that consume
+their outputs. For example, compression feeds mountain formation and glaciation.
+Compare runs to see what actually changed.
 
 Keep the same draft and setup, change one setting and run again. Expand a
 changed step to see its full compiled inputs. Without a pin, the tile counts
@@ -110,568 +403,50 @@ Multiple edits share one comparison. Changing either seed prevents measurement
 against the old setup. Replacing the draft clears the references. Canceled
 runs never become references.
 
-For example, on Large map seed `-315697329` with Heartlands defaults, raising
+On Large map seed `-315697329` with Heartlands defaults and **Keep continents** off, raising
 **Sea datum** from `0.38` to `0.60` switches continental candidates from 2 to
 0. The 2,059 land/water differences include that change of continent. With
 the original sea datum, raising only **Forest recovery** from `1` to `1.5`
 keeps candidate 2. The rainforest layer changes on 14 tiles while growth
 potential and river channels stay fixed.
 
-## Configure a draft for Play
-
-Choose a recipe, then use **Game setup** to edit the game seed, leader,
-civilization, difficulty, speed and start position. Set the map seed, size
-and player count in the footer. **Run** previews the map. **Play** sends
-the current draft, even if the last preview used different settings.
-
-In local Studio, selecting a **Saved config** replaces earlier setup choices
-and applies valid seeds and supported world settings. If Studio doesn’t
-support the saved map size, it shows the size and player count your draft
-keeps. You can edit both before choosing **Play**. The map you are editing
-stays selected. Civ loads the file itself. Studio leaves game, map and
-player choices inherited until you edit them. Make your overrides after selecting the file. For
-example, change difficulty, start position and leader. The selector shows
-**Custom**. The saved file remains unchanged. Reapply it to undo those edits.
-If the roster is smaller than a configured player's slot, increase the player
-count or choose a compatible setup. Civ checks which choices can be used
-together when applying the draft.
-
-From Civ’s main menu, choose **Play** once in the Game bar. If you lose
-the reply, [check the submitted attempt](#recover-a-play-request).
-Keep editing while you check. **Watch Civ VII** can show a turn without
-identifying the loaded map. Return to the main menu before playing a
-revision. Civ’s own Restart can reuse the previous draft’s map seed.
-
-If Civ refuses a setting, check the attempt in the Game bar for the
-affected choice or player. When available, **Setup confirmed before Start**
-shows the size, player count, seeds and choices Civ reported for that request.
-It cannot tell you which world loaded. Your current edits stay in Studio.
-
-If Civ cannot use an add-on the file requires, Studio reports the problem
-before loading the saved setup. Choose a file that uses available add-ons.
-If the Controller check fails after loading, check the file’s add-ons
-even if Civ VII Controller was enabled at the main menu. That check alone
-cannot identify a missing add-on.
-
-### Recover a Play request
-
-Keep the submitting tab open. You can keep editing. In the Game bar,
-check the request you sent, even if Civ already shows a turn.
-
-- For one attempt, choose **Check original attempt**.
-- For two, choose **Check latest attempt** for the most recent Play.
-  After reload, also open **History and diagnostics** and choose
-  **Check original attempt** for the earlier request. Studio needs a
-  final result for both before you can start another game. Studio can
-  finish a request even when Civ never confirms Start.
-
-Checking never sends Play again. A missing receipt leaves the outcome
-unknown. If **Withdraw pending request** appears, you can block a delayed
-request that Studio has not yet accepted. An accepted request continues.
-Check the same attempt if you lose the withdrawal reply.
-
-If the local Studio host restarts, it can read a matching receipt but
-cannot withdraw the old request. If the original host stopped without recording a final
-result, checking cannot resolve the attempt. Play stays unavailable in
-that tab. Keep the request history and your draft. Do not repeat Play to
-recover a result.
-
-## Clear game setup options
-
-**No saved config** deselects the file but keeps its options. To remove
-those options, open **Game setup**, choose **Clear options…** and confirm.
-This clears the saved selection, map script and game, map and player
-overrides from this draft only. It leaves both seeds, World settings,
-the map recipe and saved files alone.
-
-**Undo clear** restores the setup without reverting later seed or World
-edits. It remains available until you change setup options, replace the
-draft or reload. Neither action starts a preview. Choose **Run** to
-refresh it.
-
-## Compare a preview with a diagnostic dump
-
-**File → Export…** downloads the current map config. Setup stays in Studio.
-After **Run** finishes, open **Preview inputs and limits** beside the World
-status. Copy the map ID, both seeds, map size ID and player IDs in order.
-History copies just the map seed.
-
-For example, start with a fresh **Studio Current** draft, Standard size and
-six players. Set **Seed** to `-456` and **Game seed** to `123`. Run and
-check both values, then export without editing. From the download directory,
-run the linked CLI with the values shown for that preview. Choose an unused
-filename for the JSON receipt.
-
-```sh
-civ7 mapgen diagnostics dump --config-file ./studio-current.config.json \
-  --map-size MAPSIZE_STANDARD --map-seed=-456 --game-seed=123 \
-  --players 0,1,2,3,4,5 --output-root ./runs > preview-123.json
-```
-
-For an unedited shipped preset you can use `--map-id` in place of
-`--config-file`. Use the file for edits. Compare `inputs.recipeId`, `inputs.mapId`,
-`inputs.effectiveConfigDigest` and `receipt.planFingerprint`. For a file,
-`inputs.configFileSha256` identifies the bytes you supplied.
-
-To [check which starts moved](../../docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#did-the-starting-positions-change),
-change only **Game seed** to `789` and run again. Use the same exported
-file for both dumps. The grid marks seats, so keep the player IDs in order.
-
-Use your displayed game seed even if the map seed matches this example.
-Changing setup or opening another draft with the same ID clears the input
-readout. Run again and export the new draft.
-
-If Studio warns about option overrides, the dump command cannot supply them.
-Empty player option records are fine.
-The two simulations can report different reasons for unavailable values.
-Matching inputs alone cannot establish identical results or a live game outcome.
-
-## Open a map
-
-**Map** shows your current draft. Select it to see bundled maps, available
-offline. In a [local draft session](#local-draft-session), choose **Open project maps**
-to read the daemon’s map sources once. If some files cannot be read,
-Studio shows a warning and lists the maps it could load. Check the source,
-recipe and ID before choosing. Two recipes can use the same map ID, and
-a bundled map can differ from its project copy.
-
-**Replace draft** opens the displayed copy and discards unsaved map edits.
-Setup and seeds stay the same. Cancel to keep editing. Open the list again
-to see newer files. Opening a copy writes nothing. Studio remembers the
-version you opened, including the name and description. If an earlier
-Save timed out, use **Check status** for that request before saving again.
-
-**Import…** replaces the draft with a complete config file and keeps your
-seeds and setup. If you select another file while the first is loading,
-only the latest selection can open. Cancelling the file picker leaves a
-pending import alone. If you edit the draft, change a seed or open another
-map during the read, Studio keeps your newer work. Select the file again
-if you still want to replace the draft.
-
-## Check installation
-
-After opening or saving a project map, select **Check installation** under
-**Map**. Studio compares the installed files with the full catalog the saved
-project would produce, including the menu and other maps. You can keep
-editing. The check excludes unsaved changes and writes nothing.
-
-- **Matched** means the files agreed at the displayed time. It does not
-  confirm a particular Save or tell you what a running game loaded.
-- **Differed** can mean another map or the menu changed. Your map may still
-  be present.
-- If the **project copy changed or was removed**, open the project list
-  again to review it. Replacing your draft discards unsaved changes.
-- If the check was **unavailable**, try again later.
-
-The result clears when you replace the map, submit a Save, reconnect or
-receive an operation update. For an unresolved Save, use **Check status**
-to look up the original request.
-
-## UI components and Storybook
-
-The studio's presentational surface is
-**`@civ7/mapgen-studio-ui`** (`packages/mapgen-studio-ui`) — a real workspace
-package with a compiled dist, generated `.d.ts`, and a compiled stylesheet. The
-app imports it like any dependency; its theme/fonts seams feed this app's
-Tailwind compile (`plugins/web/app/mapgen-studio/src/index.css`).
-
-- **Storybook workbench** — package-hosted, stories co-located in the package
-  `src/`: `nx run mapgen-studio-ui:storybook`. The app has zero story files;
-  `packages/mapgen-studio-ui/test/storybook/EXCLUSIONS.md` records which app-side
-  hosts (StudioShell, StudioProviders, DeckCanvas, CanvasStage) deliberately
-  stay unstoried.
-- **Design sync** uses the private converter and configuration under
-  `scripts/mapgen-studio/`. Run `nx run 'mapgen-studio-ui:"design-sync:check"'`
-  for the local check. See the [operator notes](../../scripts/mapgen-studio/.design-sync/NOTES.md).
-
-## Check a React change
-
-Start with the action an author takes and the result they should see.
-Keep draft and operation state in the [web plugin](../../plugins/web/app/mapgen-studio/src/).
-Pass the reusable UI its values and callbacks.
-
-- For editor behavior, add a regression under [the Studio tests](test/) and
-  run `nx run mapgen-studio:test`. For example, the [shortcut test](test/controllers/useKeyboardShortcuts.test.tsx)
-  presses Ctrl+Enter while React is preparing another draft. Only the
-  visible editor should handle Run until the replacement commits.
-- For a reusable control, run `nx run mapgen-studio-ui:test` and exercise its
-  story with the keyboard. Check what keeps focus after Escape and whether
-  the user can reopen the control without a pointer.
-- Run `nx run civ7-workspace:lint` for Biome checks such as hook order,
-  dependencies and list keys. CI also checks project imports, types, tests
-  and the built worker. For changes to focus, canvas interaction or worker
-  loading, run the [browser check](#verify-the-browser-experience) separately.
-
-## Verify the browser experience
-
-Run from the workspace root after a frozen Bun install. Use the repository
-Node version and a local Chrome installation.
-
-| Command | What it exercises |
-| --- | --- |
-| `bunx nx run mapgen-studio-ui:storybook` | Interactive component workbench on loopback port 6006. |
-| `nx run mapgen-studio-ui:build-storybook` | Packaged stories under `packages/mapgen-studio-ui/dist/storybook`. |
-| `bunx nx run web-mapgen-studio:check:worker` | Check the preview with Web Worker types, without page or Node globals. Included in `check`. |
-| `bunx nx run mapgen-studio:verify:browser` | Build Studio and Storybook, check the worker bundle, then use Stagehand to exercise the stories and run an offline preview while repeated Export notifications are visible. Import the exported file over a different draft. |
-| `nx run mapgen-studio:test:shared` | Recover a named Save across a daemon restart in the open editor, then start autoplay in the Game bar and stop it through the built CLI. |
-| `nx run mapgen-studio:test:run` | Try and revise a draft through the authenticated Local API and compiled Controller. Uses the built editor, a disposable Mods directory and simulated game bindings. No game or player profile is required. |
-
-The desktop check serves the built editor in [local authoring mode](#local-draft-session).
-It changes the mantle mesh from eight to nine plates
-without saving. With two cells per plate, the completed previews must have
-16 and 18 mesh sites. The check compares the worker inputs with the draft,
-then checks the Start request, the installed script's embedded input and
-the compiled program digest. A matching manifest header alone cannot
-detect a stale recipe.
-
-The desktop check opens the built editor on the same listener as the Local
-API. It drops a Play reply, edits the draft and restarts the host on the
-same port. It checks the original Play after reload, then interrupts a
-Save and recovers it in the submitting tab. A separate tab opened at
-`/maps/draft` sees the draft and theme without inheriting either request.
-The fixture counts admissions and verifies installed scripts for both writes.
-
-Separate fault tests use a Vite proxy to simulate two different lost replies.
-If the browser loses the Start response, [check the submitted attempt](#recover-a-play-request)
-even if a turn is visible.
-
-If the operation finished without a reply from the game and Studio sees
-a live turn, keep editing and use **Run** to preview your changes. The Game
-bar shows **Map unverified**. Open **History and diagnostics** to inspect
-the missing reply or check again. To start a new game, return to Civ’s main
-menu first. If Studio loses the turn, the warning returns. Check Civ
-directly before choosing **Play**. A missing
-reading cannot tell you whether Civ is at the menu.
-
-The test simulates a turn while the author previews the second draft.
-It then drops the reading and checks that only an explicit Start sends
-the new draft. **In progress** means the daemon received the request.
-After a further edit and reload, both attempts must still be recoverable
-without losing the edit. Neither preview nor a Start reply proves which
-world loaded in Civ.
-
-The shared check verifies that a new draft offers only **Save & Deploy As**
-for writing, starts with a blank name and sends one create request for
-“River Trial” through a test proxy that can delay specific requests.
-While the test holds the catalog read open, the CLI sees the same
-request. The daemon refuses a conflicting autoplay start, closes its event
-stream, finishes the Save and shuts down. A replacement daemon listens
-at the same address.
-
-The test holds the editor’s status request until it checks that the old
-selection remains and the Game bar has withheld **Saved**. After the exact
-lookup succeeds, Studio selects “River Trial” and enables Save again.
-The CLI confirms the same request. Save opens zero Tuner connections.
-
-The fixture contains copies of the authored maps and an empty Mods
-directory. The daemon renders the catalog and installs it under its own
-claim. The check verifies that the installed scripts match the shipped
-catalog plus River Trial. It also compares the River Trial script with
-the saved config and the built map program. The test uses a disposable
-installation and never loads the mod in Civ VII.
-
-The Game bar then connects to a loopback fixture running the built Controller
-with simulated game globals. Reviewing Start makes no changes. One explicit
-Start survives a reconnect with the turn action panel absent. The CLI checks
-the receipt and current activity, then stops autoplay. Studio shows the same
-Start ID after Stop. This explicit Chrome check runs outside the ordinary
-check and does not verify a live game or use a game profile.
-
-The offline browser check owns short-lived loopback previews and a fresh headless
-Chrome profile. It needs no model key, running game, daemon or dev server.
-It toggles and restores Show grid in Storybook, then edits and restores
-the generation seed in Studio. The static preview checks that the editor
-sends no Local API requests. The connected Game bar and the offline
-editor must show Run in Game as unavailable with no launch action. A
-second Game bar story pairs an uncertain Run with a later successful Save.
-The check verifies that the Run still shows its own request and diagnostics
-with **Draft edited** visible. In Studio, the check runs the built preview,
-verifies that a binary grid reaches the editor and waits for the editor
-to return to Ready. It compares the displayed preview limits with the
-worker's report. Opening **Pipeline** twice must load the graph once and
-preserve the edited seed, map canvas, selected stage and expanded steps.
-The check repeats this switch with a proxy that refuses requests locally
-to verify the connection error leaves both tabs usable.
-The same shipped worker
-must change both river-class and projected-mask grids for Earthlike Tiny at
-dense river settings, then recover the original grids at normal density.
-This tests the offline path, not native equivalence. Missing worker and RPC
-paths must not serve the app shell. These are offline checks, not evidence
-for a deployed server or game communication. The browser target is
-explicit and uncached; it is not a dependency of the ordinary check.
-
-### Editor and daemon
-
-Use **Run** in the footer to preview the map offline. In **Standalone preview**,
-use **File** to import or export a complete config. Studio keeps local setup
-and seed controls and makes no Local API requests. Project maps, saved game
-configurations, Save & Deploy and live controls require the Local API.
+## Read the pipeline
 
 Open **Pipeline** to inspect the authored dependencies of the selected
 recipe, including its stages, steps and artifact diagnostics. Studio loads
-the graph shipped with the preview worker on first use, even when
-the Local API is unavailable. If that graph is missing or belongs to another recipe, Pipeline
-reports it as unavailable. Switch back to **Map** to continue with the same
-draft and preview.
+the graph on first use, even offline. Pipeline flags a missing graph or a
+graph for a different recipe. Switch back to **Map** to keep working with
+the same draft and preview.
 
-A step can use a single setting, several settings or none. When the settings
+A step can use one setting, several or none. Standard’s river density
+control compiles into two river thresholds. When the settings
 share a top-level field, Studio can focus that field. Choose **Show All Steps**
 to edit the remaining settings. Otherwise the full form stays available.
 **Explore** appears when the finished run supplies an inspection view.
 Layers come from the run’s published data. A recipe can finish without
 publishing a visual layer.
 
-For **Play**, use a [local draft session](#local-draft-session). The
-[API-only daemon](../civ7-daemon/src/runtime/composition.ts) started by
-`nx run civ7-daemon:start` does not offer draft Start, even with a live
-connection and a Mods directory.
+## Compare a preview with a diagnostic dump
 
-Expand the Game bar to see the live turn and the latest run. Open
-**History and diagnostics** to recheck an acknowledged Start, check an
-earlier attempt or copy the shared run’s diagnostics. The Save & Deploy
-request ID is also there. When Studio receives a running receipt, it follows
-that request and its diagnostics ID in shared activity. A matching final
-result updates the attempt automatically. If the reply was lost or the tab
-reloaded, use **Check** to verify the saved attempt. **Check** also retrieves
-the setup details recorded before Start.
-**Run outcome uncertain** means Studio has a receipt
-but cannot confirm the outcome. Check the request ID. Shared activity can
-show another caller’s run. If the game acknowledged Start, it may already
-have started. Checking the attempt only reads its status. Starting a new
-game sends a separate request. A live turn, a saved config and a finished browser
-preview cannot establish which map loaded. Failed and cancelled requests
-keep their own labels. Studio reads the current snapshot after the
-initial handshake and each operation invalidation. It never retries the
-launch. Copying diagnostics includes only public receipt details for a
-matching record.
+1. After **Run**, open **Preview inputs and limits**. Copy the map ID,
+   both seeds, map size ID and player IDs in order. [Export the map](#keep-a-portable-copy)
+   without editing. If the readout clears, run again before exporting.
+2. Follow [Match a saved dump to a preview](../../docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#match-a-saved-dump-to-a-preview)
+   with the [linked CLI](../../docs/system/cli/OPERATIONS.md). Substitute
+   your file and displayed inputs. The example starts with game seed
+   `123`. The [first preview above](#try-a-map) uses `789`. Use
+   `--config-file` for edits and reserve `--map-id` for unedited presets.
+3. To [check which starts moved](../../docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#did-the-starting-positions-change),
+   keep the same file, map seed and roster order. Vary only the game seed.
+   Capture a separate receipt for each dump.
 
-Use **Watch Civ VII** in the Game bar to request observations.
-Choose **Stop watching Civ VII** to release that subscription and clear any reported seeds. The passive
-operation stream never starts live reads. The Game bar shows the observed
-turn. The game view can reload or the connection can change on the same turn. Studio
-announces the change and keeps the notice visible for that turn. Expand the
-bar for details. **Draft unchanged** and **Draft edited** compare the editor
-revision with a past Run. They cannot identify the map loaded in the game,
-even if the seeds match.
+If Studio warns about option overrides, the command cannot reproduce them.
+Empty player option records are fine. The simulations can report different
+limits. Compare the grids before drawing conclusions about results.
 
-At a turn, expand the Game bar and choose **Read Civ seeds** for one
-observation. **Copy Civ seeds** copies both signed values with their labels,
-turn and UTC time. Copy before leaving the game. Studio keeps the reading
-as turns advance and clears it on another read, a disconnect or a change
-of game or connection. If either value is unavailable, neither is shown.
+## Verify the browser experience
 
-These are Civ settings. On a native Restart of a Studio draft, Civ can
-display a new map seed while the script [uses the original one](../../docs/projects/civ7-capability-realization/native-execution.md#the-local-authoring-loop).
-To preview that combination, keep the submitted draft's map seed and use
-the new game seed. Reading or copying never changes the draft.
-**Use both seeds** applies the displayed pair together. If you edited or
-replaced the draft since the read, Studio keeps your edits. Read again
-before applying. Choose **Run** to preview when ready.
-
-Use **Review autoplay start** in the Game bar or **Check autoplay start**
-under **History and diagnostics** to read the previous autoplay request.
-A confirmed start can already have finished. Check the live game separately. **Start new autoplay** uses the
-current game settings and the exact decision you reviewed. If the game
-changes or another caller acts first, review again. Losing a reading,
-disconnecting or observing active autoplay also cancels a pending review
-and removes the Start offer. Check again after recovery, even if the same
-game returns. **Stop Civ7 autoplay**
-uses the current live game and needs no start review.
-
-Before sending a start, Studio keeps its request ID in this tab's session
-storage. If the reply is lost, use **Check autoplay start** after reconnecting or
-reloading. A missing receipt leaves the request unresolved. A historical
-receipt identifies that attempt only. Check again for the current decision.
-Studio never sends another start on its own.
-
-### Save a map
-
-Studio waits for the daemon’s greeting and current operations to identify
-the same instance before it sends a Save. You can keep editing offline.
-
-For a new recipe draft, open **Save & Deploy** and choose **Save &
-Deploy As…**. Enter a name and select **Save**. The initial “Studio Current”
-label is for preview. Studio keeps the draft unnamed across edits and reloads
-until you choose a name and the Save succeeds. Cancel leaves the draft alone.
-
-After the first Save, **Save & Deploy** uses the current map ID.
-An existing project map must still match the copy you opened or last
-saved, including its metadata.
-If you opened a project map or confirmed a Save, deleting that source
-also blocks replacement, even after a reload. Bundled maps and named
-imports can create a missing file under their existing ID.
-
-Export includes only the working map. If you export an unnamed draft
-from offline Studio, the connected editor asks for a name on first Save.
-A portable file or restored standalone draft with the recipe’s original
-ID, name and description has no evidence of a chosen name. Studio keeps
-the edits and asks you to name it. You can deliberately enter the same
-name. A map opened from the project or confirmed by Save keeps its identity.
-
-Studio keeps the draft and its starting copy together in browser storage.
-Open tabs keep their own edits. Reloading restores the last draft stored
-by any tab at this address. Save checks the currently connected project.
-The browser copy cannot identify which project you originally opened.
-
-If Studio restores an older draft or cannot verify its starting copy,
-the Save menu shows **Save & Deploy As** as the only save option. You
-can still edit, preview and export the draft. Save a new map to keep
-your edits, or reopen the project map to start over.
-
-If another author saves first, Studio keeps your edits. Use **Save &
-Deploy As** to keep both versions before reopening the other author's
-map. Choose a distinct name. "My Map" and "My Map!" produce the same
-ID. Within the selected recipe, choose an ID distinct from the current
-named draft, shipped maps and saved files.
-
-Each deployment replaces the installed catalog with the current project
-copies of the shipped maps plus the selected map if it is not one of
-them. Saving a second custom map leaves the first in **Open project maps**,
-not in that installation. To install the first again, reopen it and choose
-**Save & Deploy**. You do not need to change it first. Installation does
-not tell you which map a running game loaded.
-
-### Recover a Save
-
-Before sending a Save, Studio records the request in the submitting tab's
-session storage. If it cannot record the request, it sends nothing.
-The record includes the request
-ID, the original daemon instance and start time, whether you chose to create
-or update, the draft you sent and, for an update, the version you
-started from. A matching ID in the active or recent
-list can belong to another submission. Studio checks the original details
-against the stored receipt before adopting a recovered result, even when
-the same daemon responds. A replacement daemon can confirm the original
-receipt for the same caller, game endpoint, source and installation.
-That receipt records what the original Save installed. Another writer may
-have changed the files since then.
-
-In the original editor, a confirmed Save can update the baseline without overwriting later
-edits, renaming an imported file or displacing another active operation.
-If Studio cannot confirm a match, the outcome stays unknown. Use **Check
-status** when available. Studio never resubmits a Save automatically.
-
-A failed Save can leave either result unknown. Before saving again, check
-the parts Studio could not confirm.
-
-- **Save status unknown** means the project copy needs review. Choose
-  **Export…** from the Save menu (**File** during review) to keep your
-  edits. Export keeps only the current draft. Use **Open project maps**
-  to look for the submitted map ID, shown in **Previous Save** when
-  available. Replacing the draft discards unsaved edits. The list cannot
-  show private recovery copies. Ask the checkout owner to
-  [preserve and compare all copies](../../docs/projects/civ7-capability-realization/habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery)
-  for that ID before staging files or cleaning up.
-- **Deployment status unknown** means you should check the deployment
-  output and installed files separately, even if the project copy was
-  restored. Once you open a project copy, [Check installation](#check-installation)
-  compares the current files with the project catalog. It cannot confirm
-  what that Save installed.
-
-After a reload, the current draft may come from another tab. **Previous
-Save** checks the submitted map separately. It never renames the draft,
-changes its starting copy or repeats the write. Open a project map to
-edit that copy, or choose **Keep draft for Save As** to keep editing
-without updating the old file. This choice survives reloads and failed
-saves until you open a project copy or successfully save the draft as a new map.
-
-A damaged record cannot confirm a result. Closing the tab or clearing
-browser storage can discard the record altogether. Neither cancels a
-Save. Check the project and installation before deciding what to do next.
-
-### Local draft session
-
-From the repository root, run
-
-```sh
-nx run mapgen-studio:dev --outputStyle=stream
-```
-
-Use `--outputStyle=stream` so Nx prints the URL even when the terminal
-captures output. Open [Studio on this computer](http://127.0.0.1:5173/)
-unless the command prints a different address. Nx builds the
-editor and starts its Local API. Keep that terminal open while editing.
-Stop the session with Ctrl+C after pending operations finish. Opening
-Studio never launches Civ VII or installs a mod.
-
-Run the same command again from this checkout to find the running editor.
-The second command checks the editor and daemon, prints the existing URL
-and exits. The original terminal owns shutdown. Keep the original tab to
-check a pending Save or Play after reload. A new tab can see shared activity
-but has no submission record of its own.
-
-Choose a recipe and edit your draft. **Run** generates a browser preview.
-To play an unsaved draft, [install Civ VII Controller](../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
-and enable it in **Additional Content > Add-ons**. This is the only add-on
-**Play** requires. Leave Civ VII at the main menu with local Tuner access
-enabled. **Play** replaces only the Controller’s registered draft script,
-`{civ7-controller}/maps/studio-run.js`. Its UI and registration stay in place.
-To try an edit, return to Civ's main menu and choose **Play** in Studio
-again. Leave Civ running. In-game **Restart** uses the installed script;
-it does not fetch new edits from the editor.
-**Save & Deploy** updates a named map separately. If a reply is lost,
-check the original attempt before making another request.
-
-On macOS, Studio looks under `~/Library/Application Support/Civilization VII`
-for `Mods` and `Saves/Single`. If the installation directory is missing,
-the editor and preview still work. The daemon leaves the directory absent
-and withholds draft Start. Correct the path and restart Studio after
-installing the Controller. The game still has to accept the setup.
-
-### Where the editor is served
-
-**Local host.** One loopback listener serves the built editor and its
-`/rpc` route at `http://127.0.0.1:5173`. If another process owns that port,
-startup fails and leaves the process alone. To choose a different port,
-set `STUDIO_DEV_PORT` and leave `CIV7_STUDIO_API_PORT` unset.
-
-Studio stores the editable draft and theme per browser origin. Export
-your map config before changing origins. Keep the submitting tab open
-to recover a pending Save or Play. After a restart, reload that tab at
-the same address. Studio checks the original Save automatically. For
-Play, [check each restored attempt](#recover-a-play-request). Checking either request leaves
-later edits intact. Shared activity alone cannot identify your submission.
-
-For a nonstandard installation, set absolute paths before starting Nx.
-`CIV7_MODS_DIR` selects an existing Mods directory and
-`CIV7_SAVED_CONFIGS_DIR` selects saved configurations.
-`CIV7_APP_RESOURCES_DIR` supplies installed setup definitions in addition
-to the repository resource mirror.
-Keep these settings consistent for repeat invocations and the CLI.
-Leave `CIV7_LOCAL_API_URL` and `CIV7_LOCAL_API_TOKEN` unset for discovery.
-
-Nx shares the daemon across invocations. Only the first launcher builds
-the editor, in a private session directory so another build cannot replace
-the active worker. A private Unix socket under `.mapgen-studio` introduces
-the [CLI](../../docs/system/cli/OPERATIONS.md) to the daemon in memory.
-Discovery checks the OS account, physical checkout, installation,
-selected roots and port. If any of those change, finish pending work and
-restart Studio. The browser reads the route from the editor’s HTML and
-sends same-origin requests to `/rpc`. The host checks their origin.
-The bearer token stays out of browser code and files. The daemon's
-authenticated greeting reports whether it offers draft Start.
-
-The daemon keeps receipts under the OS account home in `.local/state/civ7`.
-Check a pending operation against its original request. Restarting Studio
-or changing checkouts does not make a retry safe.
-
-**Frontend development.** Use `nx run mapgen-studio:hmr` for Vite source
-reloads. Without `CIV7_LOCAL_API_TOKEN`, it serves the browser-only editor.
-For a separately managed Local API, supply the same explicit host token
-to HMR and `nx run civ7-daemon:start`. This development proxy does not
-advertise draft Start. Never put a daemon token in a Vite client variable.
-
-**Static Railway build.** Use the repository root as the build directory
-and [`apps/mapgen-studio/src/railway.json`](src/railway.json) as the
-project configuration. The root pins are [Node 26.15.1](../../.nvmrc)
-and [Bun 1.5.0](../../.bun-version). The configured build runs
-`bun run nx run mapgen-studio:build --outputStyle=static` from that root.
-The start command changes to `apps/mapgen-studio` and runs
-[Caddy](src/Caddyfile) to serve `dist`. This gives the editor and offline
-preview only. It provides no Local API, installation or game access.
-
-To check a hosting change, load and refresh a nested document path such as
-`/studio/world/43`. Check the JS, CSS and worker resolved by that page
-against the built files, then run an offline preview. This checks hosting,
-not a promise of a saved-world route. An absent asset, an unknown RPC path
-or a JSON request for that same path must never receive the editor HTML.
+For manual use, [start Studio](#local-draft-session) and [run a preview](#try-a-map).
+For automated checks, choose [offline preview](verification.md#preview-without-a-game),
+[shared Save](verification.md#recover-save-and-stop-autoplay-from-the-cli)
+or [Play recovery](verification.md#verify-play-and-lost-replies).
