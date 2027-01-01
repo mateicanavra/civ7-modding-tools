@@ -244,7 +244,10 @@ Tuner session does not establish that the application has exited.
 
 ### Start an installed single-player map
 
-Open single-player setup in Civ VII and use the authenticated Local API above.
+Use the authenticated Local API above with Civ VII at the **main menu**.
+Stay there while preparing and confirming Start. Leave single-player setup
+and leader selection closed.
+
 Use the installed mod's manifest ID. If it registers one map, the mod ID
 alone selects it. For a catalog, also pass the exact map configuration ID
 with `--map-id`. For example, `--mod-id swooper-maps --map-id sundered-archipelago`
@@ -264,7 +267,12 @@ start_record=$(mktemp) &&
   jq -e 'select(.ok and .result.status == "prepared") | .result.request' "$start_record"
 ```
 
-Stop if preparation fails. Review the mod ID, optional map ID, size, signed
+Stop if preparation fails. A verified shell refusal exits 1 with
+`result.status` set to `unavailable` and no request to send. Report the
+check code in `result.reason`, for example `size-defaults`. The code
+`shell-unavailable` means the shell did not identify the failed check.
+
+On success, review the mod ID, optional map ID, size, signed
 seeds, `expectedTarget.mapScript` and shell target in the saved request.
 The inventory digest covers the whole installed mod, including sibling maps.
 Changing any file requires fresh preparation before a new launch. The digest

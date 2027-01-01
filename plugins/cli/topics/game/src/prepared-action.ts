@@ -50,6 +50,15 @@ export function requestFlags<R extends { requestId: string }>(
 
 // Validate RPC replies independently of the static client type. A lost Start can change
 // setup even if we cannot establish whether the game was hosted.
+const refusal = Schema.Struct({
+  kind: Schema.Literal("refused"),
+  requestId: identifier,
+  reason: Schema.String.check(
+    Schema.isMaxLength(64),
+    Schema.isPattern(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)
+  ),
+});
+export const decodeStartRefusal = Schema.decodeUnknownOption(refusal, closed);
 const decodeHost = Schema.decodeUnknownSync(
   Schema.Struct({
     requestId: identifier,
@@ -90,7 +99,7 @@ export function runAction<R extends { requestId: string }, C extends Client<R>>(
   action: Action,
   connect: () => Promise<C>,
   { send, receipt }: { send?: { request: R }; receipt?: { request: R } },
-  prepare: (api: C, requestId: string) => Promise<R | null>
+  prepare: (api: C, requestId: string) => Promise<R | typeof refusal.Type | null>
 ) {
   const request = (send ?? receipt)?.request;
   return Effect.tryPromise({
@@ -104,6 +113,7 @@ export function runAction<R extends { requestId: string }, C extends Client<R>>(
             reason:
               action === "Restart" ? "No verified game target." : `No verified ${action} target.`,
           } as const;
+        if ("kind" in prepared) return { status: "unavailable", reason: prepared.reason } as const;
         return { status: "prepared", request: prepared } as const;
       }
 
@@ -143,6 +153,8 @@ export function presentAction(action: Action, result: Result, cli: Command, json
     if (result.status === "prepared") {
       cli.log(`No ${action} sent. Save this request and verify its target before using --send.`);
       cli.log(JSON.stringify(result.request));
+    } else if (action === "Start") {
+      cli.warn(`No Start request was prepared. ${result.reason}`);
     } else cli.warn(result.reason);
   } else {
     if ("host" in result) {

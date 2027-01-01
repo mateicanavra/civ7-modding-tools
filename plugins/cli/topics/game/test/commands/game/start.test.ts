@@ -59,6 +59,43 @@ test("preparation binds all settings to one shell observation without requesting
   expect(api.receipt).not.toHaveBeenCalled();
 });
 
+const refusal = { kind: "refused", reason: "size-defaults" } as const;
+
+test.each(["size-defaults", "shell-unavailable"])(
+  "a matched shell refusal reports %s without preparing a request",
+  async (reason) => {
+    const { command, api } = fixture();
+    api.prepare.mockImplementationOnce(async ({ requestId }) => ({
+      kind: "refused" as const,
+      requestId,
+      reason,
+    }));
+    expect(await run(command, [...argv, "--json"])).toEqual({ status: "unavailable", reason });
+    expect(api.prepare).toHaveBeenCalledTimes(1);
+    expect(api.send).not.toHaveBeenCalled();
+    expect(api.receipt).not.toHaveBeenCalled();
+  }
+);
+
+test.each([
+  { requestId: "another" },
+  { reason: "bad\noutput" },
+  { reason: "x".repeat(65) },
+  { action: "start" },
+])("never attributes an unrelated or malformed refusal %j", async (patch) => {
+  const { command, api } = fixture();
+  api.prepare.mockImplementationOnce(async ({ requestId }) => ({
+    ...refusal,
+    requestId,
+    ...patch,
+  }));
+  expect(await run(command, argv)).toEqual({
+    status: "unavailable",
+    reason: "No verified Start target.",
+  });
+  expect(api.send).not.toHaveBeenCalled();
+});
+
 test.each([
   [],
   argv.slice(2),
@@ -84,6 +121,7 @@ test.each([
   [...argv, "--send", saved],
   ["--game-seed", "0", "--receipt", saved],
   ["--send", saved, "--receipt", saved],
+  ["--send", JSON.stringify({ ...refusal, requestId: "saved" })],
 ])("rejects partial, invalid or mixed input before contacting the daemon %j", async (...args) => {
   const { command, connect } = fixture();
   await expect(run(command, args)).rejects.toThrow();

@@ -1,9 +1,10 @@
 import type { Civ7LocalClient } from "@civ7/local-api/client";
 import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
 import { Errors, Flags } from "@oclif/core";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import {
   closed,
+  decodeStartRefusal,
   identifier,
   presentAction,
   requestFlags,
@@ -69,7 +70,8 @@ export default function start(connect: Connect) {
     id: "game:start",
     summary: "Prepare or start a single-player game with an installed map",
     description:
-      "Prepare with an installed mod ID, native size and both signed seeds. Include --map-id for a multi-map mod. Save result.request " +
+      "Stay at the Civ VII main menu. Prepare with an installed mod ID, native size and both " +
+      "signed seeds. Include --map-id for a multi-map mod. Save result.request " +
       "and review the installation digest and shell target before --send. Setup can change even " +
       "when Host fails. Check --receipt with the same request. Never retry automatically. " +
       "Check loading separately. Start never presses Begin.",
@@ -143,6 +145,7 @@ export default function start(connect: Connect) {
             gameSeed,
           });
           if (!prepared) return null;
+          if ("kind" in prepared) return Option.getOrNull(decodeStartRefusal(prepared));
           const request = decodeRequest(prepared);
           if (
             request.modId !== modId ||
