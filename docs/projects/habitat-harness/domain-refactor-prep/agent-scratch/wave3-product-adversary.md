@@ -3,9 +3,9 @@
 ## Scope
 
 - Role lane: Product Adversary.
-- Worktree: `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame`
+- Worktree: `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame`
 - Branch: `codex/habitat-fast-lint-checks`
-- Review target: `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/docs/projects/habitat-harness/domain-refactor-prep/`
+- Review target: `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/docs/projects/habitat-harness/domain-refactor-prep/`
 - Constraint: review only; no implementation.
 
 ## Findings

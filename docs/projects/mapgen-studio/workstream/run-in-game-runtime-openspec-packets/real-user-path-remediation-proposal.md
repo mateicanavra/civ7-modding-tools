@@ -3,7 +3,7 @@
 Status: draft execution proposal
 
 Worktree:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-codex-mapgen-studio-runtime-openspec-packets`
+`[workspace-root]/worktrees/wt-agent-codex-mapgen-studio-runtime-openspec-packets`
 
 ## Intent
 

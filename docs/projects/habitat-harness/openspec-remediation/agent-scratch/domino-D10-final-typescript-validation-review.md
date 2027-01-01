@@ -13,8 +13,8 @@ Mandatory skill reads:
 - `<user-home>/.agents/skills/domain-design/SKILL.md`
 - `<user-home>/.agents/skills/information-design/SKILL.md`
 - `<user-home>/.agents/skills/solution-design/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/SKILL.md`
-- Requested exact path `<user-home>/.agents/skills/typescript-refactoring/SKILL.md` was absent. I found and read the project-local TypeScript refactoring skill at `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`.
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/SKILL.md`
+- Requested exact path `<user-home>/.agents/skills/typescript-refactoring/SKILL.md` was absent. I found and read the project-local TypeScript refactoring skill at `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`.
 - All project-local TypeScript refactoring references and assets:
   - `references/llm-slop-cleanup.md`
   - `references/paradigms-and-patterns.md`

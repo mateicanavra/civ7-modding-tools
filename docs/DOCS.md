@@ -85,6 +85,10 @@ by platform, show how to locate the right input and verify the result.
 Keep host aliases, drive layouts and local preferences out of guides,
 `AGENTS.md` and skills.
 
+In historical notes, `[workspace-root]` represents the parent of the
+recorded checkouts. It is not a directory to create or a command to run.
+Use a commit link for historical code that no longer exists on the branch.
+
 Historical logs in the current tree have personal paths and private
 addresses removed. Their scientific results and original receipt digests
 remain, but the edited text is not a byte-exact capture. Preserve original

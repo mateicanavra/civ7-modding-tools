@@ -2,12 +2,13 @@
 
 ## Preamble
 
-This file is the mandatory first action for Phase 3 hardening.
+This record preserves the Phase 3 assignment. Scratch locations below
+refer to the worktree at the time of the study.
 
 - Base branch: agent-ORCH-feasibility-ecology-arch-alignment
 - Base commit: 15ea01ba01a56a85a4fecd384dd7860eea0582e2
 - Working branch: agent-ORCH-harden-M2-ecology-architecture-alignment
-- Worktree root: <user-home>/Documents/.nosync/DEV/worktrees/wt-agent-ORCH-harden-M2-ecology-architecture-alignment
+- Worktree root: [workspace-root]/worktrees/wt-agent-ORCH-harden-M2-ecology-architecture-alignment
 
 ## Agent Roster (Phase 3 Hardening)
 
@@ -81,12 +82,12 @@ Hardening workflow (must be followed/adapted as the backbone):
 - Status: “Planned” (this is plan-only, not execution)
 
 ### 2) Scratch pads (working, not canonical)
-- Path: `<user-home>/Documents/.nosync/DEV/civ7-modding-tools/docs/projects/engine-refactor-v1/resources/spike/ecology-arch-alignment/_scratch/phase-3-hardening/`
+- Path: `[workspace-root]/civ7-modding-tools/docs/projects/engine-refactor-v1/resources/spike/ecology-arch-alignment/_scratch/phase-3-hardening/`
 
 ## Worktree + Git Workflow (Graphite-Compatible, Hygiene-Strict)
 
 ### H0) Primary checkout hygiene (blocking)
-From `<user-home>/Documents/.nosync/DEV/civ7-modding-tools`:
+From `[workspace-root]/civ7-modding-tools`:
 ```bash
 git status
 gt ls
@@ -104,14 +105,14 @@ Branch name:
 - `agent-ORCH-harden-M2-ecology-architecture-alignment`
 
 Worktree dir:
-- `WORKTREES_ROOT="<user-home>/Documents/.nosync/DEV/worktrees"`
+- `WORKTREES_ROOT="[workspace-root]/worktrees"`
 - `"$WORKTREES_ROOT/wt-agent-ORCH-harden-M2-ecology-architecture-alignment"`
 
 Commands:
 ```bash
-cd <user-home>/Documents/.nosync/DEV/civ7-modding-tools
+cd [workspace-root]/civ7-modding-tools
 gt sync --no-restack
-WORKTREES_ROOT="<user-home>/Documents/.nosync/DEV/worktrees"
+WORKTREES_ROOT="[workspace-root]/worktrees"
 git worktree add -b agent-ORCH-harden-M2-ecology-architecture-alignment \
   "$WORKTREES_ROOT/wt-agent-ORCH-harden-M2-ecology-architecture-alignment" \
   agent-ORCH-feasibility-ecology-arch-alignment
@@ -142,8 +143,8 @@ Create scratch dir and record the agreed Phase 3 plan verbatim:
 We will use a small team to parallelize hardening inputs, with ORCH integrating into the single M2 doc.
 
 All agents:
-- Operate in the same Phase 3 worktree path: `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-ORCH-harden-M2-ecology-architecture-alignment`
-- Write only to scratch pads under: `/Users/.../docs/projects/engine-refactor-v1/resources/spike/ecology-arch-alignment/_scratch/phase-3-hardening/`
+- Operate in the same Phase 3 worktree path: `[workspace-root]/worktrees/wt-agent-ORCH-harden-M2-ecology-architecture-alignment`
+- Write only to scratch pads under: `docs/projects/engine-refactor-v1/resources/spike/ecology-arch-alignment/_scratch/phase-3-hardening/`
 - Do not reindex Narsil MCP.
 - Avoid ADRs as primary sources.
 
@@ -176,8 +177,7 @@ Read (do not summarize verbatim; extract constraints and required sections):
 - `<user-home>/.codex-rawr/prompts/dev-prework-sweep.md`
 - Skills: architecture, graphite, git-worktrees, diataxis, deep-search, mental-map, typescript, narsil-mcp
 
-Output (scratch):
-- `/Users/.../_scratch/phase-3-hardening/01-workflow-constraints.md`
+The recorded scratch output was [01-workflow-constraints.md](01-workflow-constraints.md).
 Content:
 - required hardening sections checklist
 - formatting constraints (YAML lists, path roots)
@@ -191,11 +191,12 @@ Create the M2 doc with:
 - Draft issue hierarchy grouped by slices (Prepare → Cutover → Cleanup)
 - Empty placeholders under each issue for acceptance/scope/verification/guidance/prework/open questions
 
-This skeleton should be derived from:
-- `/Users/.../PHASE-3-SKELETON.md`
-- `/Users/.../FEASIBILITY.md`
-- `/Users/.../GREENFIELD.md`
-- `/Users/.../DECISIONS/*.md`
+The plan named these sources in the ecology study directory.
+
+- [Phase 3 skeleton](../../PHASE-3-SKELETON.md)
+- [Feasibility study](../../FEASIBILITY.md)
+- [Greenfield design](../../GREENFIELD.md)
+- [Decisions](../../DECISIONS/)
 
 Critical decision baked into the skeleton (maximal but behavior-preserving):
 - Keep the two-stage posture: `ecology` truth + `map-ecology` gameplay.
@@ -254,10 +255,10 @@ If needed, add a short `## Coherence Review Notes` section at the bottom of M2 w
 ## “Gates” (What the Hardened M2 Doc Must Specify)
 
 The M2 doc must include a **Gates** section with concrete commands and expected outcomes. Minimum set (known-good baseline from feasibility):
-- `bun run --cwd <user-home>/Documents/.nosync/DEV/civ7-modding-tools/packages/civ7-adapter build`
-- `bun run --cwd <user-home>/Documents/.nosync/DEV/civ7-modding-tools/packages/mapgen-viz build`
-- `bun run --cwd <user-home>/Documents/.nosync/DEV/civ7-modding-tools/packages/mapgen-core build`
-- `bun --cwd <user-home>/Documents/.nosync/DEV/civ7-modding-tools/mods/mod-swooper-maps test test/ecology`
+- `bun run --cwd [workspace-root]/civ7-modding-tools/packages/civ7-adapter build`
+- `bun run --cwd [workspace-root]/civ7-modding-tools/packages/mapgen-viz build`
+- `bun run --cwd [workspace-root]/civ7-modding-tools/packages/mapgen-core build`
+- `bun --cwd [workspace-root]/civ7-modding-tools/mods/mod-swooper-maps test test/ecology`
 
 M2 must also specify at least one “no behavior change” parity gate beyond tests, for example:
 - determinism fingerprinting on a fixed seed

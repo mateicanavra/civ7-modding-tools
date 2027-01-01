@@ -30,7 +30,7 @@ Mandatory skills and references read in full:
 - `<user-home>/.agents/skills/ontology-design/references/source-map.md`
 - `<user-home>/.agents/skills/ontology-design/references/where-defaults-hide.md`
 - `<user-home>/.agents/skills/solution-design/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
 
 Required D11 and control inputs read:
 

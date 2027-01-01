@@ -3,7 +3,7 @@
 Status: investigation/review input only; not acceptance input and not a
 closure record.
 
-Worktree: `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation`.
+Worktree: `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation`.
 Live branch observed: `codex/d11-local-feedback-packet`.
 
 ## Source Authority Read Register
@@ -20,7 +20,7 @@ Live branch observed: `codex/d11-local-feedback-packet`.
 | `<user-home>/.agents/skills/testing-design/references/principles/heuristics.md` | full | Oracle decision tree, state-transition explosion rule, boundary testing rule. |
 | `<user-home>/.agents/skills/testing-design/references/leaflet-software-testing.md` | full | Software test layering, contract tests, mutation of weak oracles, environment-independent checks. |
 | `<user-home>/.agents/skills/testing-design/references/axes.md` | full | D11 validation posture: rigorous enough for local false-green prevention, binary command outcomes, fast feedback. |
-| `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/SKILL.md` | full | OpenSpec workstream loop, downstream spec role, shortcut-language refusal. |
+| `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/SKILL.md` | full | OpenSpec workstream loop, downstream spec role, shortcut-language refusal. |
 | `civ7-open-spec-workstream/references/source-map.md` | full | Authority order and OpenSpec artifact locations. |
 | `civ7-open-spec-workstream/references/artifact-contracts.md` | full | Proposal/design/spec/tasks contract and compaction-safe phase records. |
 | `civ7-open-spec-workstream/references/phase-loop.md` | full | Phase readiness, verification, downstream realignment, closure distinction. |

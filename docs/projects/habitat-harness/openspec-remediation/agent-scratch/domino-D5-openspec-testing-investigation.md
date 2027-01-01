@@ -23,12 +23,12 @@ baseline health, or closure of the required D5 state matrix.
 Repo state observed at start:
 
 - Worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation`.
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation`.
 - Branch: `codex/deep-habitat-openspec-remediation`.
 - Existing dirty files before this report:
   `docs/projects/habitat-harness/openspec-remediation/agent-scratch/domino-D5-review.md`
   and
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/design.md`.
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/design.md`.
 - This review did not edit packet files or source files.
 
 ## Authorities And Grounding Read
@@ -39,34 +39,34 @@ Mandatory skills and workstream references read:
 - `<user-home>/.agents/skills/information-design/SKILL.md`.
 - `<user-home>/.agents/skills/testing-design/SKILL.md`.
 - `<user-home>/.agents/skills/solution-design/SKILL.md`.
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/SKILL.md`.
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/references/source-map.md`.
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/references/phase-loop.md`.
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/references/artifact-contracts.md`.
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/references/validation-checks.md`.
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/SKILL.md`.
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/references/source-map.md`.
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/references/phase-loop.md`.
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/references/artifact-contracts.md`.
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/references/validation-checks.md`.
 
 Project and packet grounding read:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/AGENTS.md`.
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/AGENTS.md`.
 - `docs/projects/habitat-harness/openspec-remediation-frame.md`.
 - `docs/projects/habitat-harness/openspec-remediation/packet-index.md`.
 - `docs/projects/habitat-harness/phase2-workstream-packets/D5-baseline-authority.md`.
 - `docs/projects/habitat-harness/openspec-remediation/agent-scratch/domino-D5-review.md`.
 - All current files under
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority`.
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority`.
 - Grounding code/tests named in the request:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/command-engine.ts`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/lib/baseline.test.ts`,
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts`,
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/command-engine.ts`,
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/lib/baseline.test.ts`,
   and
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/commands/habitat-entrypoints.test.ts`.
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/commands/habitat-entrypoints.test.ts`.
 
 ## OpenSpec Artifact Gaps By File
 
 ### `proposal.md`
 
 Path:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/proposal.md`.
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/proposal.md`.
 
 Gaps:
 
@@ -88,7 +88,7 @@ Gaps:
 ### `design.md`
 
 Path:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/design.md`.
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/design.md`.
 
 Gaps:
 
@@ -105,15 +105,15 @@ Gaps:
   not tasks for the later executor to invent.
 - The design does not resolve current-code invalid-state pressure:
   `BaselineExpansionGuardResult` is still boolean-shaped at
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:223`,
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:223`,
   and `ExternalExceptionSourceModel` still permits optional projections and
   validation at
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:109`.
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:109`.
 
 ### `specs/habitat-harness/spec.md`
 
 Path:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/specs/habitat-harness/spec.md`.
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/specs/habitat-harness/spec.md`.
 
 Gaps:
 
@@ -127,13 +127,13 @@ Gaps:
   rule-introduction manifest failures.
 - The current code already names many of these states in
   `BaselineContractFailureReason` at
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:24`,
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:24`,
   but the spec does not make them normative.
 
 ### `tasks.md`
 
 Path:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/tasks.md`.
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/tasks.md`.
 
 Gaps:
 
@@ -149,7 +149,7 @@ Gaps:
 ### `workstream/phase-record.md`
 
 Path:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/workstream/phase-record.md`.
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/workstream/phase-record.md`.
 
 Gaps:
 
@@ -163,7 +163,7 @@ Gaps:
 ### `workstream/review-disposition-ledger.md`
 
 Path:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/workstream/review-disposition-ledger.md`.
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/workstream/review-disposition-ledger.md`.
 
 Gaps:
 
@@ -174,7 +174,7 @@ Gaps:
 ### `workstream/downstream-realignment-ledger.md`
 
 Path:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/workstream/downstream-realignment-ledger.md`.
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/workstream/downstream-realignment-ledger.md`.
 
 Gaps:
 
@@ -188,7 +188,7 @@ Gaps:
 ### `workstream/closure-checklist.md`
 
 Path:
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/workstream/closure-checklist.md`.
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d5-baseline-authority/workstream/closure-checklist.md`.
 
 Gaps:
 
@@ -378,7 +378,7 @@ Later implementation-time behavioral gates:
     admission.
 
 - Command entrypoint checks, likely in
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/commands/habitat-entrypoints.test.ts`.
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/commands/habitat-entrypoints.test.ts`.
   - Expected: exit 0 for test command; negative command invocations return exit
     1 and schemaVersion 1 JSON with exact baseline refusal diagnostics where
     applicable.
@@ -412,12 +412,12 @@ Current packet state:
 - `tasks.md` lines 14-16 remain broad implementation verbs.
 - The present code/test grounding already exposes the omitted states:
   `BaselineContractFailureReason` at
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:24`,
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:24`,
   loader/validator/guard entrypoints at
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:343`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:390`,
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:343`,
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:390`,
   and
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:423`.
+  `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts:423`.
 
 Why this blocks: an implementation agent could satisfy the current two spec
 scenarios while omitting most of D5's authority surface.
@@ -490,11 +490,11 @@ write set is required before implementation.
 Required repair: enumerate expected implementation files and protected paths.
 Expected write set candidates include:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts`.
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/command-engine.ts`.
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/index.ts` if exported types/functions change.
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/lib/baseline.test.ts`.
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/commands/habitat-entrypoints.test.ts`.
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/baseline.ts`.
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/lib/command-engine.ts`.
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/src/index.ts` if exported types/functions change.
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/lib/baseline.test.ts`.
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/tools/habitat/test/commands/habitat-entrypoints.test.ts`.
 - Specific baseline fixture files or temp-fixture helpers, if needed.
 
 Protected paths must include generated artifacts, unrelated D7/D8

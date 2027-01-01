@@ -10,12 +10,12 @@ ecology, terrain, tile types, trees, and woodlands.
 ## Repo State
 
 - Worktree:
-  `<user-home>/Documents/.nosync/DEV/civ7/civ7-systematic-workstream-skill-framing`
+  `[workspace-root]/civ7/civ7-systematic-workstream-skill-framing`
 - Branch: `codex/systematic-evidence-workstream-skill`
 - Parent slice: `codex/systematic-workstream-skill-framing`
 - Base evidence branch: `codex/resource-runtime-proof`
 - Existing main worktree dirty state: left untouched in
-  `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools`.
+  `[workspace-root]/civ7/civ7-modding-tools`.
 - In-app thread tool state: `codex_app.list_threads` was exposed but returned
   `No handler registered for tool: list_threads`; fallback evidence uses
   `rawr sessions` and repo records.
@@ -110,9 +110,9 @@ The seed method has these load-bearing moves:
   Python environments did not include `yaml`.
 - Manual frontmatter/link validation passed.
 - Non-ASCII scan returned no findings.
-- `PATH="<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/node_modules/.bin:$PATH" bun run openspec -- validate systematic-evidence-workstream-skill --strict`
+- `PATH="[workspace-root]/civ7/civ7-modding-tools/node_modules/.bin:$PATH" bun run openspec -- validate systematic-evidence-workstream-skill --strict`
   passed.
-- `PATH="<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/node_modules/.bin:$PATH" bun run openspec:validate`
+- `PATH="[workspace-root]/civ7/civ7-modding-tools/node_modules/.bin:$PATH" bun run openspec:validate`
   passed: 31 items, 0 failed.
 - `git diff --check` passed.
 

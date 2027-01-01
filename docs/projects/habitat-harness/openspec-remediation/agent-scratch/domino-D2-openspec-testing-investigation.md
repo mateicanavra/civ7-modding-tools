@@ -33,13 +33,13 @@ Mandatory skills and repo guidance:
 - `<user-home>/.agents/skills/domain-design/SKILL.md`
 - `<user-home>/.agents/skills/information-design/SKILL.md`
 - `<user-home>/.agents/skills/testing-design/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-open-spec-workstream/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-systematic-workstream/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-open-spec-workstream/references/source-map.md`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-open-spec-workstream/references/phase-loop.md`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-open-spec-workstream/references/validation-checks.md`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-systematic-workstream/references/method-loop.md`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/AGENTS.md`
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-open-spec-workstream/SKILL.md`
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-systematic-workstream/SKILL.md`
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-open-spec-workstream/references/source-map.md`
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-open-spec-workstream/references/phase-loop.md`
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-open-spec-workstream/references/validation-checks.md`
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/.agents/skills/civ7-systematic-workstream/references/method-loop.md`
+- `[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/AGENTS.md`
 
 Control and packet sources:
 

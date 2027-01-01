@@ -6,14 +6,14 @@ This map records present Habitat implementation evidence. It is not a target arc
 
 | Surface | Path | Present Role |
 | --- | --- | --- |
-| Root Habitat script | `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/package.json` | `bun run habitat` delegates to `bun tools/habitat/bin/dev.ts`. |
-| Oclif bin | `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/bin/habitat.ts` | Loads source commands in dev mode and manifest commands in dist mode. |
-| Commands | `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/` | Thin adapters for `check`, `classify`, `verify`, `fix`, `graph`, and `hook`. |
-| Package exports | `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/package.json` | Exports `.`, `./plugin`, and `./rules` from source. |
-| TypeScript barrel | `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/index.ts` | Broadly exports internals and contract-adjacent APIs. |
-| Nx plugin | `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/plugin.js` | Infers Habitat and hygiene targets into the Nx graph. |
-| Generators | `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/generators/` | Own project scaffolding and pattern candidate/registration mechanics. |
-| Hooks | `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/.husky/pre-commit`, `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/.husky/pre-push` | Delegate to `bun run habitat hook ...`. |
+| Root Habitat script | `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/package.json` | `bun run habitat` delegates to `bun tools/habitat/bin/dev.ts`. |
+| Oclif bin | `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/bin/habitat.ts` | Loads source commands in dev mode and manifest commands in dist mode. |
+| Commands | `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/` | Thin adapters for `check`, `classify`, `verify`, `fix`, `graph`, and `hook`. |
+| Package exports | `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/package.json` | Exports `.`, `./plugin`, and `./rules` from source. |
+| TypeScript barrel | `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/index.ts` | Broadly exports internals and contract-adjacent APIs. |
+| Nx plugin | `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/plugin.js` | Infers Habitat and hygiene targets into the Nx graph. |
+| Generators | `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/generators/` | Own project scaffolding and pattern candidate/registration mechanics. |
+| Hooks | `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/.husky/pre-commit`, `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/.husky/pre-push` | Delegate to `bun run habitat hook ...`. |
 
 ## Command Flows
 
@@ -21,11 +21,11 @@ This map records present Habitat implementation evidence. It is not a target arc
 
 Current path:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/check.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/rules/architecture.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/baseline.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/diagnostics.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/check.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/rules/architecture.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/baseline.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/diagnostics.ts`
 
 Responsibilities currently fused:
 
@@ -42,9 +42,9 @@ Responsibilities currently fused:
 
 Current path:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/classify.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/nx-projects.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/classify.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/nx-projects.ts`
 
 Responsibilities currently fused:
 
@@ -59,8 +59,8 @@ Responsibilities currently fused:
 
 Current path:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/verify.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/verify.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
 
 Responsibilities currently fused:
 
@@ -76,9 +76,9 @@ Responsibilities currently fused:
 
 Current path:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/fix.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/grit-apply.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/fix.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/grit-apply.ts`
 
 Responsibilities currently fused:
 
@@ -95,8 +95,8 @@ Responsibilities currently fused:
 
 Current path:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/graph.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/graph.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`
 
 Responsibilities currently fused:
 
@@ -108,8 +108,8 @@ Responsibilities currently fused:
 
 Current path:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/hook.ts`
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/hooks.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/hook.ts`
+- `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/hooks.ts`
 
 Responsibilities currently fused:
 
@@ -156,7 +156,7 @@ The following command surfaces are current-behavior evidence and should be rerun
 - `<user-home>/.bun/bin/bun run build`
 - `<user-home>/.bun/bin/bun run lint`
 - `<user-home>/.bun/bin/bun run --cwd tools/habitat test`
-- `<user-home>/.bun/bin/bun run habitat classify <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/plugin.js`
+- `<user-home>/.bun/bin/bun run habitat classify [workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/plugin.js`
 - `<user-home>/.bun/bin/bun run habitat check -- --json`
 - `<user-home>/.bun/bin/nx show project @habitat/cli --json`
 

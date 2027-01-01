@@ -102,7 +102,7 @@
 ## Cleanup Actions
 
 - Removed the stale local predecessor worktree:
-  `<user-home>/Documents/.nosync/DEV/civ7/civ7-swooper-earthlike-tuning`.
+  `[workspace-root]/civ7/civ7-swooper-earthlike-tuning`.
 - Deleted the local Graphite branch/ref for
   `codex/swooper-earthlike-post-foundation-tuning` after semantic recovery was
   committed here.
@@ -133,7 +133,7 @@
   live-play support branch needing restack; a narrow restack conflicts in
   live-play docs and is deliberately left to the live-play/control lane.
 - Removed the clean old Earthlike source worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-codex-civ7-map-policy-final-surface-parity`.
+  `[workspace-root]/worktrees/wt-agent-codex-civ7-map-policy-final-surface-parity`.
   The source branches remain in Graphite until the recovery sink lands.
 - Deleted local Graphite metadata/branch
   `agent-watch-civ7-live-play-reference-assembly` after confirming its branch

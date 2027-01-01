@@ -1,7 +1,7 @@
 # Design report — Package identity & workspace wiring (Designer 1)
 
 Axis: open question **Q2** (name / location / publishing) + Nx integration + dependency policy.
-Ground truth honored: LEDGER.md (frozen 2026-07-01, adjudications §3, ownership §4, escalations §5, client demands §6), `ledger/coherence.md` §3, WORKSTREAM.md §3/§5/§5b, FRAME.md §2/§3/§6. Repo evidence read from `<user-home>/Documents/.nosync/DEV/worktrees/wt-studio-ui-extraction` @ `c4ebaf1e1`. Ground reports cited as `ground/<name>.md`. No repo file modified.
+Ground truth honored: LEDGER.md (frozen 2026-07-01, adjudications §3, ownership §4, escalations §5, client demands §6), `ledger/coherence.md` §3, WORKSTREAM.md §3/§5/§5b, FRAME.md §2/§3/§6. Repo evidence read from `[workspace-root]/worktrees/wt-studio-ui-extraction` @ `c4ebaf1e1`. Ground reports cited as `ground/<name>.md`. No repo file modified.
 
 Lens: the package must be a first-class citizen of the bun+Nx workspace — CI (`nx run-many --targets=build,check,lint,test,verify`, root `package.json:12`) picks it up with zero pipeline edits — and its manifest must be honest per LEDGER adjudication 10 (dependency truth lives at the package boundary).
 
@@ -226,7 +226,7 @@ CI = `nx run-many --targets=build,check,lint,test,verify` (root `package.json:12
 
 ### 5.4 The `verify` slot and the design-sync CI ambition (FRAME §2 "sync is CI-runnable ... an Nx target")
 
-Recommendation: package `"verify"` = fast **artifact-contract assertions** on the real dist (map-policy is the house `verify` exemplar, `civ7-map-policy/package.json:23`): dist entry exists and exports exactly the 46 names + TooltipProvider; `dist/styles.css` contains the dark-default `:root` block AND the `.light` block (this is the structural, on-real-artifacts replacement for `build-inputs.sh`'s `assert_theme_block` guard — the bug class from FRAME §1 becomes a CI assertion); no `@civ7/studio-server` specifier appears in `dist/*.js` (E1-A runtime-leak fence, §4). Cheap, Chromium-free, runs on every CI pass. The full resync/render-check (needs `DS_CHROMIUM_PATH`, O(46) captures) must NOT be `verify` — it stays a manually-invoked target (custom name, e.g. `design-sync:check`, deliberately outside the CI five) per the atomic-upload gating in WORKSTREAM §3.6. Exact target composition belongs to the Q6 designer; this design reserves the names and the CI-weight rule.
+Recommendation: package `"verify"` = fast **artifact-contract assertions** on the real dist (map-policy is the house `verify` exemplar, `civ7-map-policy/package.json:23`): dist entry exists and exports exactly the 46 names + TooltipProvider; `dist/styles.css` contains the dark-default `:root` block AND the `.light` block (this is the structural, on-real-artifacts replacement for `build-inputs.sh`'s `assert_theme_block` guard — the bug class from FRAME §1 becomes a CI assertion); no `@civ7/studio-server` specifier appears in `dist/*.js` (E1-A runtime-leak fence, §4). Cheap, Chromium-free, runs on every CI pass. The full resync/render-check (needs Chromium, O(46) captures) must NOT be `verify` — it stays a manually-invoked target (custom name, e.g. `design-sync:check`, deliberately outside the CI five) per the atomic-upload gating in WORKSTREAM §3.6. Exact target composition belongs to the Q6 designer; this design reserves the names and the CI-weight rule.
 
 ## 6. D6 — Boundary tag (follows E1; taxonomy revision itself is Matei-gated by the habitat protocol)
 

@@ -21,10 +21,12 @@
 
 ## Verification
 
+The record uses `timeout` for the Homebrew executable used in this run.
+
 - `bun run --cwd tools/habitat-harness check` passed.
 - `bun run --cwd tools/habitat-harness test` passed: 22 files, 243 tests.
 - `bun run --cwd tools/habitat-harness build` passed.
-- `/opt/homebrew/bin/timeout 420s bun run build` passed.
+- `timeout 420s bun run build` passed.
 - `bun run biome:format` and `bun biome check --write .` applied repo
   formatter/import-sort fixes.
 - `bun run biome:ci` passed.
@@ -34,11 +36,11 @@
   found only the then-current runtime runner. The follow-on
   `deep-habitat-effect-substrate-runtime-runner-drain` slice later deletes that
   runner and leaves no source `runHabitatEffect` bridge.
-- `/opt/homebrew/bin/timeout 45s bun run habitat:check -- --json --tool command-check`
+- `timeout 45s bun run habitat:check -- --json --tool command-check`
   passed in about 2s with no `baseline-integrity` built-in; baseline integrity
   is now explicit via `--baseline-integrity`, `--base`, baseline authoring, or
   verify.
-- `/opt/homebrew/bin/timeout 45s bun run habitat:check -- --json` returned
+- `timeout 45s bun run habitat:check -- --json` returned
   bounded JSON in about 35s and exits 1 because broad live source-backed Grit
   execution is explicitly refused until the vendor-provider batching/cutover
   packet owns that scheduling.

@@ -1,6 +1,9 @@
 # DRA Takeover Reference
 
-Status: final takeover reference after watcher handoff.
+This handoff records a past session. Its checkout, branch and thread IDs
+identify the work at that point. Confirm the assigned checkout and operating
+authority before resuming.
+
 Owner: incoming support DRA.
 Do not delete: this is the curated handoff frame for the next agent taking over
 live-play support from watcher thread `019e8225-4572-75f0-81b7-93ccc368bfd3`.
@@ -49,7 +52,7 @@ with limited context.
 - Supervisor thread: `019e859d-03d6-7cb3-aff3-b8de9c830f52`.
 - Watcher/support thread: `019e8225-4572-75f0-81b7-93ccc368bfd3`.
 - Support worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-watch-civ7-live-play-reference-assembly`.
+  `[workspace-root]/worktrees/wt-agent-watch-civ7-live-play-reference-assembly`.
 - Branch: `codex/live-traditions-view`.
 - The turn-19 `NOTIFICATION_UNIT_LOST` blocker id
   `{"owner":0,"id":34,"type":20}` is resolved as of the latest player tail.
@@ -171,10 +174,8 @@ For production-choice support, preserve the emerging direction:
 
 ## Objective To Carry Forward
 
-Take over as the live Civ7 support DRA/refiner/builder for the player agent in
-watcher worktree
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-watch-civ7-live-play-reference-assembly`
-on `codex/live-traditions-view`. Help the player finish Antiquity by building
+The handoff assigned the watcher worktree recorded above. Its goal was
+to help the player finish Antiquity by building
 deterministic, native-feeling CLI support surfaces that convert live blockers
 into safe exact operations with honest postconditions. Ground each pass in
 current disk/Graphite state, supervisor thread

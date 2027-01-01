@@ -13,8 +13,8 @@
 ## Live Notes
 - Pending worker kickoff.
 - Worktree safety check:
-  - `pwd -P` => `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-TOMMY-m4-fix-bootstrap`
-  - `git rev-parse --show-toplevel` => `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-TOMMY-m4-fix-bootstrap`
+  - `pwd -P` => `[workspace-root]/worktrees/wt-agent-TOMMY-m4-fix-bootstrap`
+  - `git rev-parse --show-toplevel` => `[workspace-root]/worktrees/wt-agent-TOMMY-m4-fix-bootstrap`
   - `git branch --show-current` => `agent-TOMMY-m4-fix-bootstrap`
 
 ## M4-T14 codex/M3-015-hydrology-effectiveMoisture-soils

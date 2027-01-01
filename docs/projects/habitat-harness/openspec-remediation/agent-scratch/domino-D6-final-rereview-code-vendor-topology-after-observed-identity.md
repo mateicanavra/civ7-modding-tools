@@ -17,10 +17,10 @@ D1 output-family/compatibility decisions where touched, and live D2
   - `<user-home>/.agents/skills/domain-design/SKILL.md`
   - `<user-home>/.agents/skills/information-design/SKILL.md`
   - `<user-home>/.agents/skills/solution-design/SKILL.md`
-  - `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
-  - `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/references/smell-catalog.md`
-  - `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/references/refactoring-mechanics.md`
-  - `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/references/paradigms-and-patterns.md`
+  - `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
+  - `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/references/smell-catalog.md`
+  - `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/references/refactoring-mechanics.md`
+  - `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/references/paradigms-and-patterns.md`
 - D6 packet/control files:
   - `openspec/changes/deep-habitat-d6-diagnostic-pattern-catalog/proposal.md`
   - `openspec/changes/deep-habitat-d6-diagnostic-pattern-catalog/design.md`

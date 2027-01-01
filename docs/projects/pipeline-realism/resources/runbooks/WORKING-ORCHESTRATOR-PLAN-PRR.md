@@ -1,12 +1,13 @@
 # Working Orchestrator Plan (PRR) — No-Legacy Foundation ↔ Morphology Cutover
 
-This is a working orchestration document for executing the canonical plan:
+This record describes the original PRR worktree and stack. The
+`[workspace-root]` token preserves the relationship between historical
+locations. To start a new change, use [Contributing with Graphite](../../../../process/GRAPHITE.md).
 
-- Canonical execution plan: `docs/projects/pipeline-realism/plans/PLAN-no-legacy-foundation-morphology-refactor-2026-02-05.md`
+The original execution plan was
+`docs/projects/pipeline-realism/plans/PLAN-no-legacy-foundation-morphology-refactor-2026-02-05.md`.
 
-This document is a runbook and posture aid. It does not supersede the canonical plan; it exists to preserve the orchestrator+worker execution loop and the intended posture in one place.
-
-## Original Orchestrated Execution Plan (Verbatim)
+## Original Orchestrated Execution Plan (paths normalized)
 
 PLEASE IMPLEMENT THIS PLAN:
 # Orchestrated Execution Plan: No‑Legacy Foundation → Morphology Cutover (Pipeline Realism Remediation)
@@ -84,9 +85,9 @@ We follow `dev-loop-parallel` naming rules (agent prefix required) plus phase-re
 **Single milestone worktree + stack base:**
 - Trunk: `main`
 - Milestone base branch: `agent-GOBI-PRR-milestone-no-legacy-foundation-morphology`
-- Worktree root: `<user-home>/Documents/.nosync/DEV/worktrees`
+- Worktree root: `[workspace-root]/worktrees`
 - Milestone worktree path:  
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-GOBI-PRR-milestone-no-legacy-foundation-morphology`
+  `[workspace-root]/worktrees/wt-agent-GOBI-PRR-milestone-no-legacy-foundation-morphology`
 
 **Slice branches (one per slice, stacked):**
 1. `agent-GOBI-PRR-s00-phase-0-preflight-no-shadow-and-plan-readiness`

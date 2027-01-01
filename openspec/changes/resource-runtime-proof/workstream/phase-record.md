@@ -9,7 +9,7 @@ runtime telemetry from the scripting logs.
 ## Integration Replay State
 
 - Integration worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-civ7-graphite-integration`
+  `[workspace-root]/worktrees/wt-civ7-graphite-integration`
 - Integration branch: `codex/integrate-resource-runtime-proof`
 - Integration parent slice: `codex/integrate-resource-ops-rollup`
 - Source behavior/proof branch: `codex/resource-runtime-proof` at
@@ -23,7 +23,7 @@ runtime telemetry from the scripting logs.
 ## Repo State
 
 - Worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-civ7-graphite-integration`
+  `[workspace-root]/worktrees/wt-civ7-graphite-integration`
 - Branch: `codex/integrate-resource-runtime-proof`
 - Parent slice: `codex/integrate-resource-ops-rollup`
 - Source downstack restart branch checked for historical runtime proof:
@@ -74,8 +74,8 @@ runtime telemetry from the scripting logs.
     full prefixed log-line length.
 - `~/Library/Application Support/Civilization VII/Logs/Scripting.log` and
   `Modding.log` are present.
-- FireTuner bridge log path is
-  `~/Parallels Tunnel/Sid Meier's Civilization VII Development Tools/Comms/civ7-firetuner-bridge.append-only.log`.
+- The run recorded the FireTuner bridge log at
+  `[development-tools]/Comms/civ7-firetuner-bridge.append-only.log`.
 
 ## Runtime Proof State
 

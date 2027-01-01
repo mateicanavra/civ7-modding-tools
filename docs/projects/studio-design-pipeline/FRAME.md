@@ -281,7 +281,7 @@ files in parallel.
   2026-07-18) — use `rg` for docs/configs, narsil for the code they point at.
   **Instance config, not narsil law:** this deployment indexes two repos —
   the TS monorepo materialized at the primary worktree
-  (`<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools`) and
+  (`[workspace-root]/civ7/civ7-modding-tools`) and
   the base-game resources dump — so only code checked out at that path is
   searchable. Doctrinal freshness is `--watch` + `--persist`; our operational
   ritual (observed practice): `get_incremental_status` Last Updated recent +
@@ -300,9 +300,9 @@ files in parallel.
   multi-worktree repo; check `git diff --cached` before every commit; commit
   messages via `git commit -F <scratchpad-file>` (heredocs break the shell
   init here); finished work → `gt submit --draft` (confirm parent=main).
-- **Session mechanics:** cwd resets between Bash calls (`cd` or `-C` every
-  call); foreground `sleep` is blocked — long runs go `run_in_background`;
-  design-sync checks need `DS_CHROMIUM_PATH`; the studio dev daemon resolves
+- **Session mechanics:** The original session reset the working directory
+  between Bash calls and blocked foreground `sleep`. The design-sync checks
+  selected a browser via `DS_CHROMIUM_PATH`. The Studio dev daemon resolved
   TS source via the bun-source condition.
 
 ## 10. Skill atlas (curated for this journey)

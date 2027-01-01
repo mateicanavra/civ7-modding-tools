@@ -1,6 +1,8 @@
 # narsil-mcp Implementation Plan: civ7-modding-tools
 
-> Concrete steps to integrate narsil-mcp code intelligence into civ7-modding-tools
+> Archived integration plan. The environment, version and expected results
+> below describe the original proposal. For current workspace setup, see
+> [Contributing](../../../../process/CONTRIBUTING.md#getting-started).
 
 ## Overview
 
@@ -11,6 +13,8 @@
 ---
 
 ## Pre-Implementation State
+
+These observations applied to the checkout used for the proposal.
 
 | Item | Status |
 |------|--------|
@@ -41,8 +45,8 @@ cargo install narsil-mcp
 narsil-mcp --version
 # Expected: narsil-mcp 1.0.0
 
-# Quick index test
-narsil-mcp --repos <user-home>/Documents/.nosync/DEV/civ7-modding-tools --verbose 2>&1 | head -20
+# From inside the checkout selected for indexing
+narsil-mcp --repos "$(git rev-parse --show-toplevel)" --verbose 2>&1 | head -20
 ```
 
 ---
@@ -55,17 +59,24 @@ narsil-mcp --repos <user-home>/Documents/.nosync/DEV/civ7-modding-tools --verbos
 
 ### Addition
 
-Add to `mcpServers` object:
+The proposal added one server to the existing `mcpServers` object. Keep
+other entries when adapting this example. Replace
+`[checkout-path]` with the output of `git rev-parse --show-toplevel`
+from the selected checkout. JSON does not evaluate shell expressions.
 
 ```json
-"narsil-code-intel": {
-  "command": "narsil-mcp",
-  "args": [
-    "--repos", "<user-home>/Documents/.nosync/DEV/civ7-modding-tools",
-    "--git",
-    "--call-graph",
-    "--persist"
-  ]
+{
+  "mcpServers": {
+    "narsil-code-intel": {
+      "command": "narsil-mcp",
+      "args": [
+        "--repos", "[checkout-path]",
+        "--git",
+        "--call-graph",
+        "--persist"
+      ]
+    }
+  }
 }
 ```
 
@@ -92,7 +103,8 @@ Add to `mcpServers` object:
 
 ### File
 
-`<user-home>/Documents/.nosync/DEV/civ7-modding-tools/.mcp.json`
+`.mcp.json` at the root of the checkout. The relative `--repos` value below
+assumes the client starts the server in that directory.
 
 ### Content
 
@@ -184,9 +196,8 @@ Add to `mcpServers` object:
 # Check cargo bin in PATH
 echo $PATH | grep -q ".cargo/bin" && echo "In PATH" || echo "Not in PATH"
 
-# Add to shell config if needed
-echo 'export PATH="$PATH:$HOME/.cargo/bin"' >> ~/.zshrc
-source ~/.zshrc
+# For a default Cargo installation, adjust only the current shell.
+export PATH="$PATH:$HOME/.cargo/bin"
 ```
 
 ### MCP not loading in Claude Code

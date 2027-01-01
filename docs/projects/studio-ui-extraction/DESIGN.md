@@ -47,8 +47,8 @@ This file carries the resolved cross-axis decisions, the synthesizer's conflict 
   `libOverrides` + synthEntry fork + `storyImports` + `componentSrcMap` (prune with build-log
   watch item); overrides/titles/provider/docsMap carried verbatim (docsMap re-pointed
   PKG_DIR-relative). **Anchor survives as changed:[46]** (verified: only a shape change discards
-  it). Full O(46) recapture/regrade priced; portal-4 via the manual path; `DS_CHROMIUM_PATH`
-  set; NO upload without Matei's go-ahead.
+  it). The plan allowed for recapturing and grading all 46 components with
+  Chromium and checking the four portals manually. Upload required Matei’s approval.
 - **Structure**: five ds-group dirs `src/components/{ui,composites,forms,panels,layout}` +
   `src/{lib,types,styles,storybook}`; zero file renames; forms five-module unit intact in one
   dir; story titles byte-frozen; full tree with every file named in
@@ -129,7 +129,7 @@ This file carries the resolved cross-axis decisions, the synthesizer's conflict 
   green, relocated tests green (typeboxRjsfValidator, sonnerTheme repointed, markup-pin tests),
   `build-storybook` smoke on the package.
 - **B7 (the oracle run)**: buildCmd + sb-reference rebuild TOGETHER → `resync.mjs --remote`
-  (DS_CHROMIUM_PATH=Google Chrome) → expect **changed:[46] / added:[] / removed:[]** with the
+  (the original check used Chrome) → expect **changed:[46] / added:[] / removed:[]** with the
   anchor ok — any added/removed is a stop (missing barrel export or title change); full
   render-check tier is automatic (bundle+styling+components all moved); grade all 46 from
   fresh sheets; the 4 portal dialogs via the recorded PR-#1992 manual-verification path.

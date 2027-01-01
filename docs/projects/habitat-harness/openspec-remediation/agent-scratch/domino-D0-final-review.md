@@ -17,8 +17,8 @@ does not approve any implementation.
 - `<user-home>/.agents/skills/ontology-design/SKILL.md`
 - every file under `<user-home>/.agents/skills/ontology-design/references/`
 - `<user-home>/.agents/skills/ontology-design/todo.md`
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
-- every reference and asset under `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/`
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
+- every reference and asset under `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/`
 
 ## Packet Files Read
 

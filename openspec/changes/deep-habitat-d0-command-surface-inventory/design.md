@@ -286,11 +286,12 @@ non-claims in the matrix or phase record.
 
 ## Historical Path Policy
 
-Absolute paths under
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame`
-in the source packet are historical provenance only. D0 executable commands run
-from `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation`
-or use repo-relative paths.
+The source packet cited
+`[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame`.
+D0 selected a separate checkout for commands,
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation`.
+Here `[workspace-root]` stands for the historical parent directory.
+Resolve relative paths against the checkout for the relevant revision.
 
 ## TypeScript Refactoring Implications
 

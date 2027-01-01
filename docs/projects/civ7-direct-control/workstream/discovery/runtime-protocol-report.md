@@ -68,8 +68,7 @@ or restart-time state repopulation.
 
 ## FireTuner Binary Clues
 
-Inspected directory:
-`<user-home>/Parallels Tunnel/Sid Meier's Civilization VII Development Tools/FireTuner/Win64/`.
+The study inspected `FireTuner/Win64/` inside the Civilization VII development tools directory.
 
 `file` identifies `FireTuner2.exe` and the `Firaxis.*.dll` files as Windows
 x86-64 Mono/.NET assemblies. `FireTuner2.exe.config` only contains .NET runtime

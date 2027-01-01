@@ -8,7 +8,7 @@ and does not authorize implementation.
 ## Preflight
 
 - Worktree confirmed:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame`.
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame`.
 - Branch confirmed: `codex/habitat-fast-lint-checks`.
 - Initial status confirmed clean: `## codex/habitat-fast-lint-checks`.
 - Required domain files confirmed present:
@@ -19,9 +19,9 @@ and does not authorize implementation.
 ## Source Surfaces Read
 
 - Required skill files:
-  `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-systematic-workstream/SKILL.md`,
+  `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-systematic-workstream/SKILL.md`,
   `<user-home>/.codex/skills/investigation-design/SKILL.md`,
-  `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-habitat-dra-workstream/SKILL.md`,
+  `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-habitat-dra-workstream/SKILL.md`,
   `<user-home>/.agents/skills/domain-design/SKILL.md`,
   `<user-home>/.agents/skills/solution-design/SKILL.md`,
   `<user-home>/.agents/skills/system-design/SKILL.md`,
@@ -32,7 +32,7 @@ and does not authorize implementation.
   `docs/projects/habitat-harness/domain-refactor-frame.md`,
   `docs/projects/habitat-harness/domain-mapping/domain-design-packet.md`.
 - Habitat docs:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/README.md`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/README.md`,
   `docs/CAPABILITIES.md`,
   `docs/IMPLEMENTED-SURFACE.md`,
   `docs/SCENARIOS.md`,
@@ -40,27 +40,27 @@ and does not authorize implementation.
   `docs/AUTHORING-NEXT.md`,
   `docs/DOMAIN-MAPPING.md`.
 - Public surface sources:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/package.json`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/nx.json`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/.husky/pre-commit`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/.husky/pre-push`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/package.json`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/generators.json`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/oclif.manifest.json`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/*.ts`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/index.ts`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/diagnostics.ts`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/plugin.js`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/generators/project/*`,
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/generators/pattern/*`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/package.json`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/nx.json`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/.husky/pre-commit`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/.husky/pre-push`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/package.json`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/generators.json`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/oclif.manifest.json`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/commands/*.ts`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/index.ts`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/command-engine.ts`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/lib/diagnostics.ts`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/plugin.js`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/generators/project/*`,
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/src/generators/pattern/*`,
   focused command/classify/verify/generator/hook/apply tests under
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/test`.
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/test`.
 - Fresh command evidence:
-  `<user-home>/.bun/bin/bun <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/bin/dev.ts --help`,
+  `<user-home>/.bun/bin/bun [workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat/bin/dev.ts --help`,
   `check --help`, `classify --help`, `verify --help`, `fix --help`,
   `graph --help`, `hook --help`, and
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/node_modules/.bin/nx show project @habitat/cli --json`.
+  `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/node_modules/.bin/nx show project @habitat/cli --json`.
 
 ## Contract Inventory
 

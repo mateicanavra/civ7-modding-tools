@@ -19,24 +19,26 @@
 
 ## Verification
 
+The record uses `timeout` for the Homebrew executable used in this run.
+
 - Commands run:
 
 ```bash
 bun run openspec -- validate deep-habitat-effect-static-inventory-guardrails --strict
 bun run openspec:validate
 git diff --check
-/opt/homebrew/bin/timeout 180s bun run habitat:check -- --json > /tmp/habitat-static-guardrails-check.json
-/opt/homebrew/bin/timeout 60s bun run habitat:check -- --json --tool command-check > /tmp/habitat-check-command-check.json
-/opt/homebrew/bin/timeout 60s bun run habitat:check -- --json --tool file-layer > /tmp/habitat-check-file-layer.json
-/opt/homebrew/bin/timeout 60s bun run habitat:check -- --json --tool pattern-check > /tmp/habitat-check-pattern-check.json
-/opt/homebrew/bin/timeout 60s bun run habitat:check -- --json --tool target-check > /tmp/habitat-check-target-check.json
+timeout 180s bun run habitat:check -- --json > /tmp/habitat-static-guardrails-check.json
+timeout 60s bun run habitat:check -- --json --tool command-check > /tmp/habitat-check-command-check.json
+timeout 60s bun run habitat:check -- --json --tool file-layer > /tmp/habitat-check-file-layer.json
+timeout 60s bun run habitat:check -- --json --tool pattern-check > /tmp/habitat-check-pattern-check.json
+timeout 60s bun run habitat:check -- --json --tool target-check > /tmp/habitat-check-target-check.json
 bun run --cwd mods/mod-swooper-maps migrate:configs
 bun run --cwd mods/mod-swooper-maps migrate:configs:check
-/opt/homebrew/bin/timeout 420s bun run build
-/opt/homebrew/bin/timeout 420s bun run habitat:check -- --json
-/opt/homebrew/bin/timeout 180s bun run habitat:check -- --json --tool command-check
-/opt/homebrew/bin/timeout 180s bun run habitat:check -- --json --tool pattern-check
-/opt/homebrew/bin/timeout 180s bun run habitat:check -- --json --tool target-check
+timeout 420s bun run build
+timeout 420s bun run habitat:check -- --json
+timeout 180s bun run habitat:check -- --json --tool command-check
+timeout 180s bun run habitat:check -- --json --tool pattern-check
+timeout 180s bun run habitat:check -- --json --tool target-check
 ```
 
 Results:

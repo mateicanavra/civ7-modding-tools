@@ -231,9 +231,9 @@ rather than a stage step.
 | Deploy proof | `bun run --cwd mods/mod-swooper-maps deploy` | Files copied to Civ7 Mods folder | Game selected/executed them |
 | Runtime proof | deploy plus `bun run --filter @mateicanavra/civ7-cli dev -- game restart --agent Codex --wait` plus bounded logs | Civ7 loaded map script and ran map generation | Balance correctness without resource telemetry |
 
-Expected log paths: `~/Library/Application Support/Civilization VII/Logs/` and
-bridge log `~/Parallels Tunnel/Sid Meier's Civilization VII Development Tools/Comms/civ7-firetuner-bridge.append-only.log`.
-Runtime restart commands must include `AGENT=<agent-name>` in bridge requests.
+The plan expected game logs in the active profile’s `Logs/` directory and
+the bridge log at `[development-tools]/Comms/civ7-firetuner-bridge.append-only.log`.
+The plan required `AGENT=<agent-name>` in bridge restart requests.
 
 ## Downstream OpenSpec Slice Map
 

@@ -17,8 +17,8 @@ Required skill and workflow sources:
 - `<user-home>/.agents/skills/domain-design/SKILL.md`
 - `<user-home>/.agents/skills/information-design/SKILL.md`
 - `<user-home>/.agents/skills/solution-design/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/references/smell-catalog.md`
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/references/smell-catalog.md`
 - Repo-local Civ7/OpenSpec/Habitat workstream guidance:
   - `.agents/skills/civ7-open-spec-workstream/SKILL.md`
   - `.agents/skills/civ7-open-spec-workstream/references/source-map.md`

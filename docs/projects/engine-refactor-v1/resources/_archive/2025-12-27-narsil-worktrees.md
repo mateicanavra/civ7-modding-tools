@@ -38,7 +38,7 @@ The current `.mcp.json` hardcodes the main repo path:
     "narsil-code-intel": {
       "command": "<user-home>/.cargo/bin/narsil-mcp",
       "args": [
-        "--repos", "<user-home>/Documents/.nosync/DEV/civ7-modding-tools",
+        "--repos", "[workspace-root]/civ7-modding-tools",
         "--git",
         "--call-graph",
         "--persist",

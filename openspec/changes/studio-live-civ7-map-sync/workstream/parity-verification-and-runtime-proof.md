@@ -4,7 +4,7 @@
 
 - Branch/worktree:
   `codex/mapgen-physical-rivers` in
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-mapgen-physical-rivers`.
+  `[workspace-root]/worktrees/wt-agent-mapgen-physical-rivers`.
 - Proof class: direct-control/CLI live readback capability only; not
   same-run Studio/Civ parity and not minor-river authoring proof.
 - Build prerequisite:
@@ -28,7 +28,7 @@
 
 - Branch/worktree:
   `codex/mapgen-physical-rivers` in
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-mapgen-physical-rivers`.
+  `[workspace-root]/worktrees/wt-agent-mapgen-physical-rivers`.
 - Proof class: verifier/local test readiness only; not same-run Studio/Civ
   parity completion and not minor-river authoring proof.
 - Source change:
@@ -73,7 +73,7 @@
 
 - Branch/worktree:
   `codex/swooper-studio-parity-proof-drain` in
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-codex-swooper-mapgen-recovery-drain`.
+  `[workspace-root]/worktrees/wt-agent-codex-swooper-mapgen-recovery-drain`.
 - Base predecessor: `8966aba5e fix(studio): prove exact run authorship`.
 - Implemented command path:
   `bun run verify:final-surface-parity -- --request-id <id>` or

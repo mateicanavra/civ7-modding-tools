@@ -142,7 +142,7 @@ Parent layer:
 
 Worktree:
 
-- `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-HG-habitat-grit-pattern-chain`
+- `[workspace-root]/worktrees/wt-agent-HG-habitat-grit-pattern-chain`
 
 Completed independent row work:
 

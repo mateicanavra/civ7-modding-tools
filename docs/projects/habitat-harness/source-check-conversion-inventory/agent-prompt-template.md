@@ -1,12 +1,17 @@
 # Agent Prompt Template
 
-Use this template for any follow-up lane review or re-run.
+This template records the original inventory review. To repeat it, provide
+the assigned worktree, revision and lane. The review needs the historical
+rule records and adapters. For the current scope of local rules, see
+[Habitat consumer authority](../../../../.habitat/AUTHORITY.md).
 
 ```text
 You are a lane agent for the Habitat Rule/Adapter Inventory Workstream.
 
-Worktree:
-<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-DRA-habitat-authority-tree-pruning-frame
+Work only in the checkout assigned for this review. Confirm the root with
+git rev-parse --show-toplevel and compare git rev-parse HEAD with the assigned
+revision. If the revision or required inputs differ, report the mismatch
+before writing any lane files.
 
 Read first:
 - docs/projects/habitat-harness/source-check-conversion-inventory/WORKSTREAM.md

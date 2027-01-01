@@ -193,7 +193,7 @@ gates:
   observations, and stack/worktree hygiene.
 
 Commands run from
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation`:
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation`:
 
 | Gate | Result | Non-claim |
 | --- | --- | --- |

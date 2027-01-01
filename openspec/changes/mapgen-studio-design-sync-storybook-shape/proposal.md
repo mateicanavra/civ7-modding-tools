@@ -50,8 +50,8 @@ place.
 
 - **Requires:** Stage 1 shipped — the 46 stories and a green `build-storybook`
   (branch `studio-storybook-workbench` / PR #1991). Stage 2 stacks on that branch
-  (or on `main` once #1991 merges). Requires Playwright + a chromium binary
-  (`DS_CHROMIUM_PATH` for the system Chrome — see NOTES.md).
+  (or on `main` once #1991 merges). The proposal required Playwright
+  and a Chromium executable.
 - **Enables:** every design the Claude Design agent produces renders the studio's
   real components verified pixel-faithful to Storybook; design-sync maintenance
   collapses to a one-command re-sync (`resync.mjs`) where unchanged components

@@ -136,7 +136,7 @@ DLL metadata and panel evidence so far:
   `FireTuner2.exe`: `Test Automation (WIP)`.
 - `Atf.Core.dll` contains an unrelated DOM `Observer` type.
 - No `Autoplay` or AI-autoplay API symbol was found in FireTuner DLL metadata.
-- `<user-home>/Parallels Tunnel/Sid Meier's Civilization VII Development Tools/Comms/Modifiers.ltp`
+- `[development-tools]/Comms/Modifiers.ltp`
   is a tuner-state modifier inspection panel. It has no autoplay terms and no
   actions.
 

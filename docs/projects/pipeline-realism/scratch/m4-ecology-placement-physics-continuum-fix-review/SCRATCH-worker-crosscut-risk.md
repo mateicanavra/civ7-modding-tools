@@ -13,8 +13,8 @@
 ## Live Notes
 - Pending worker kickoff.
 - Worktree confirmation:
-  - `pwd -P` => `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-TOMMY-m4-fix-bootstrap`
-  - `git rev-parse --show-toplevel` => `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-TOMMY-m4-fix-bootstrap`
+  - `pwd -P` => `[workspace-root]/worktrees/wt-agent-TOMMY-m4-fix-bootstrap`
+  - `git rev-parse --show-toplevel` => `[workspace-root]/worktrees/wt-agent-TOMMY-m4-fix-bootstrap`
   - `git branch --show-current` => `agent-TOMMY-m4-fix-bootstrap`
 
 ## Coverage Audit

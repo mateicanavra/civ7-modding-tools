@@ -133,7 +133,7 @@ Create if missing:
 ## Graphite / Worktree Setup
 **Base branch:** `agent-codex-pipeline-realism-maximal-spec-v1`
 
-**Worktrees root:** `WORKTREES_ROOT="<user-home>/Documents/.nosync/DEV/worktrees"`
+**Worktrees root:** `WORKTREES_ROOT="[workspace-root]/worktrees"`
 
 **Persistent worktree:**
 - Branch: `agent-URSULA-M1-foundation-maximal-cutover`
