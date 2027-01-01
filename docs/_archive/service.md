@@ -1,7 +1,7 @@
 # Service Template
 
 Archived. For current guidance, see [service ownership](../system/ARCHITECTURE.md#authority)
-and [component documentation](../DOCS.md#7-component-overview-guidelines).
+and [component documentation](../DOCS.md#choose-a-home).
 
 ````
 # Service: <Name>
