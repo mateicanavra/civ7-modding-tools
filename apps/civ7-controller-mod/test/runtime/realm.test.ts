@@ -2546,7 +2546,11 @@ async function configuredDraft() {
     fileName: savedRiver.fileName,
     displayName: savedRiver.displayName,
     location: 1,
-    locationCategories: 2,
+    locationCategories: 0,
+    isDirectory: false,
+    isAutosave: false,
+    isQuicksave: false,
+    isPrevious: false,
     type: 3,
     contentType: 4,
     slot: 7,
@@ -2560,7 +2564,7 @@ async function configuredDraft() {
     setTimeout,
     clearTimeout,
     SaveLocations: { LOCAL_STORAGE: 1 },
-    SaveLocationCategories: { NORMAL: 2 },
+    SaveLocationCategories: { NORMAL: 1, QUICKSAVE: 2, AUTOSAVE: 4 },
     SaveTypes: { SINGLE_PLAYER: 3 },
     SaveFileTypes: { GAME_CONFIGURATION: 4 },
     SerializerResult: { RESULT_OK: 1, RESULT_PENDING: 2 },
@@ -2574,7 +2578,7 @@ async function configuredDraft() {
           Location: 1,
           Type: 3,
           ContentType: 4,
-          LocationOptions: 2,
+          LocationOptions: 1,
           ForceRefresh: true,
         });
         queueMicrotask(() => {
@@ -2644,7 +2648,7 @@ test("draft load, rules, size, actual roster and explicit choices are independen
     -7,
     {
       Location: 1,
-      LocationCategories: 2,
+      LocationCategories: 0,
       Type: 3,
       ContentType: 4,
       FileName: savedRiver.fileName,
@@ -2669,13 +2673,149 @@ test("draft load, rules, size, actual roster and explicit choices are independen
   assert.equal(s.calls.filter((x) => Array.isArray(x) && x[0] === "host").length, 1);
 });
 
+test("saved inspection matches the scoped filename and loads with Civ's own display label", async () => {
+  const s = await configuredDraft();
+  s.files[0].locationCategories = 1;
+  s.files[0].displayName = "Native title";
+  s.files.push({
+    ...s.files[0],
+    fileName: "Elsewhere.Civ7Cfg",
+    displayName: savedRiver.displayName,
+  });
+  const before = await s.inspect();
+  assert.equal(before.evidence.step, "saved");
+  assert.deepEqual(s.calls, []);
+  assert.equal((await s.apply(before.evidence)).kind, "applied");
+  assert.deepEqual(s.calls, [
+    [
+      "load",
+      -7,
+      {
+        Location: 1,
+        LocationCategories: 1,
+        Type: 3,
+        ContentType: 4,
+        FileName: savedRiver.fileName,
+        DisplayName: "Native title",
+        Slot: 7,
+        AdditionalInfo: "x",
+      },
+    ],
+  ]);
+});
+
+test("saved inspection distinguishes query and identity failures without leaking file metadata", async () => {
+  for (const [check, change] of [
+    ["saved-empty", null],
+    ["saved-location", { location: 0 }],
+    ["saved-category", { locationCategories: 2 }],
+    ["saved-category", { locationCategories: 4 }],
+    ["saved-category", { locationCategories: 3 }],
+    ["saved-category", { locationCategories: null }],
+    ["saved-category", { locationCategories: undefined }],
+    ["saved-category", { locationCategories: "0" }],
+    ["saved-type", { type: 0 }],
+    ["saved-content", { contentType: 0 }],
+    ["saved-filename", { fileName: "Elsewhere.Civ7Cfg" }],
+    ["saved-stem-only", { fileName: savedRiver.displayName }],
+    ["saved-entry", { isDirectory: true }],
+    ["saved-entry", { isQuicksave: true }],
+    ["saved-entry", { isAutosave: true }],
+    ["saved-entry", { isPrevious: true }],
+    ["saved-entry", { isAutosave: undefined }],
+    ["saved-entry", { locationCategories: 1, isQuicksave: true }],
+    ["saved-entry", { displayName: undefined }],
+  ] as const) {
+    const s = await configuredDraft();
+    if (change) Object.assign(s.files[0], change);
+    else s.files.pop();
+    assert.deepEqual(await s.inspect(), { kind: "refused", reason: "unavailable", check });
+    assert.deepEqual(s.calls, []);
+    assert.deepEqual(s.closed, [42]);
+    assert.equal(s.events.size, 0);
+  }
+});
+
+test("saved category is checked only after identifying one local single-player config", async () => {
+  for (const [change, check] of [
+    [{ fileName: savedRiver.displayName }, "saved-stem-only"],
+    [{ type: 7 }, "saved-type"],
+    [{ contentType: 7 }, "saved-content"],
+    [{}, "saved-category"],
+  ] as const) {
+    const s = await configuredDraft();
+    Object.assign(s.files[0], { locationCategories: 7, ...change });
+    assert.equal((await s.inspect()).check, check);
+    assert.deepEqual(s.calls, []);
+    assert.deepEqual(s.closed, [42]);
+  }
+  for (const other of [
+    { locationCategories: 1 },
+    { locationCategories: 4 },
+    { fileName: savedRiver.displayName },
+  ]) {
+    const s = await configuredDraft();
+    s.files.push({ ...s.files[0], ...other });
+    assert.equal((await s.inspect()).check, "saved-ambiguous");
+    assert.deepEqual(s.calls, []);
+  }
+});
+
+test("a local config needs its own enumerable category, never an inferred zero", async () => {
+  for (const variant of ["missing", "inherited", "hidden"]) {
+    const s = await configuredDraft();
+    const file = s.files[0];
+    Reflect.deleteProperty(file, "locationCategories");
+    if (variant === "inherited") Object.setPrototypeOf(file, { locationCategories: 0 });
+    if (variant === "hidden") Object.defineProperty(file, "locationCategories", { value: 0 });
+    assert.equal((await s.inspect()).check, "saved-category");
+    assert.deepEqual(s.calls, []);
+  }
+});
+
+test("saved lookup refuses missing bindings and never follows a late list into load", async () => {
+  for (const [key, check] of [
+    ["GameStateStorage", "saved-storage"],
+    ["engine", "saved-events"],
+    ["SaveTypes", "saved-constants"],
+    ["SerializerResult", "saved-load"],
+  ]) {
+    const s = await configuredDraft();
+    Reflect.deleteProperty(s.f.sandbox, key);
+    assert.equal((await s.inspect()).check, check);
+    assert.deepEqual(s.calls, []);
+    assert.deepEqual(s.closed, []);
+  }
+  for (const id of [-1, 0]) {
+    const s = await configuredDraft();
+    let late: ((...args: unknown[]) => void) | undefined;
+    s.f.sandbox.setTimeout = (expire: () => void, ms: number) => {
+      if (ms === 800) queueMicrotask(expire);
+      return 1;
+    };
+    s.f.sandbox.clearTimeout = () => {};
+    Object.assign(s.f.sandbox.GameStateStorage, {
+      querySaveGameList() {
+        late = s.events.get("FileListQueryResults");
+        late?.(41, s.files);
+        return id;
+      },
+    });
+    assert.equal((await s.inspect()).check, id === -1 ? "saved-query-id" : "saved-timeout");
+    late?.(id, s.files);
+    assert.deepEqual(s.calls, []);
+    assert.equal(s.events.size, 0);
+    assert.deepEqual(s.closed, id === -1 ? [] : [0]);
+  }
+});
+
 test("ambiguous files, refused loads, unsuccessful events and stale revisions cannot authorize overrides", async () => {
   for (const variant of ["duplicate", "false", "failure", "stale"]) {
     const s = await configuredDraft();
     if (variant === "duplicate") s.files.push(s.files[0]);
     const before = await s.inspect();
     if (variant === "duplicate") {
-      assert.equal(before.check, "saved-config");
+      assert.equal(before.check, "saved-ambiguous");
       assert.deepEqual(s.calls, []);
       continue;
     }

@@ -294,10 +294,15 @@ export async function inspectDraft(
       const saved = bindings.pending.saved;
       if (saved?.requestId !== requestId) {
         if (bindings.attempts.has(requestId)) return unavailable("saved-unverified");
-        const entry = await lookup(bindings, setup.savedConfig);
-        if (!entry || current()?.boot !== document.boot || bindings.attempts.has(requestId))
-          return unavailable("saved-config");
-        bindings.pending.saved = { requestId, identity: identity(setup.savedConfig), entry };
+        const result = await lookup(bindings, setup.savedConfig);
+        if (current()?.boot !== document.boot || bindings.attempts.has(requestId))
+          return unavailable("setup-changed");
+        if ("check" in result) return result;
+        bindings.pending.saved = {
+          requestId,
+          identity: identity(setup.savedConfig),
+          entry: result.entry,
+        };
       }
     }
     const read = sample(document, current, setup, requestId);

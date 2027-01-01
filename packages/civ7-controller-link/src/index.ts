@@ -83,7 +83,7 @@ type Attempt =
 function execute(
   connection: Connection,
   execution: Execution,
-  phase: "tuner.begin" | "tuner.take",
+  phase: { name: "tuner.begin" } | { name: "tuner.take"; stateId: string | undefined },
   traced: boolean,
   decode: (raw: unknown, response: ExecutionResult) => Attempt
 ) {
@@ -103,6 +103,9 @@ function execute(
         execution.expectedConnectionEpoch !== epoch)
     )
       return { outcome: "invalid", rejection: "invalid-context" };
+    // A transition can change App UI state and return malformed output on the same take.
+    if (phase.name === "tuner.take" && state.id !== phase.stateId)
+      return { outcome: "invalid", rejection: "state-changed" };
     if (output.length === 0) return { outcome: "invalid", rejection: "empty" };
     if (output.length !== 1) return { outcome: "invalid", rejection: "multiple" };
     let raw: unknown;
@@ -125,7 +128,7 @@ function execute(
             ...(result.outcome === "invalid" ? { "tuner.rejection": result.rejection } : {}),
           })
         ),
-        Effect.withSpan(phase, { captureStackTrace: false })
+        Effect.withSpan(phase.name, { captureStackTrace: false })
       )
     : attempt;
 }
@@ -147,11 +150,9 @@ function collect(
           state: { role: "app-ui" },
           expectedConnectionEpoch: epoch,
         },
-        "tuner.take",
+        { name: "tuner.take", stateId },
         traced,
-        (raw, response) => {
-          if (response.state.id !== stateId)
-            return { outcome: "invalid", rejection: "state-changed" };
+        (raw) => {
           if (raw && typeof raw === "object" && "status" in raw) {
             if ("ticket" in raw && !matchesTicket(ticket, raw.ticket))
               return { outcome: "invalid", rejection: "invalid-ticket" };
@@ -225,7 +226,7 @@ function exchange<T extends { kind: string }>(
           state: { role: "app-ui" },
           ...(target ? { expectedConnectionEpoch: target.epoch } : {}),
         },
-        "tuner.begin",
+        { name: "tuner.begin" },
         traced,
         (raw, response) => {
           const ticket = parseBegin(raw, prepared.success.token, request);
