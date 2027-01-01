@@ -1,0 +1,22 @@
+schemaVersion = 1
+id = "map-realization"
+ownerProject = "map-realization"
+blueprint = "package"
+blueprintVersion = 3
+
+[roots]
+project = "packages/map-realization"
+
+[selections]
+contract = ["public-surface"]
+semantics = [
+  "elevation-contract-probe",
+  "map-script-adapter",
+  "map-script-entrypoint",
+  "map-script-setup",
+  "plans",
+  "river-contract-probe",
+  "river-full-map",
+  "water-connectivity",
+  "water-height-maintenance",
+]

@@ -56,8 +56,23 @@ const depConstraints = [
   },
   { sourceTag: "role:controller-binding", onlyDependOnLibsWithTags: ["role:controller-wire"] },
   {
-    sourceTag: "role:swooper-map-realization",
+    sourceTag: "role:mapgen-catalog",
     onlyDependOnLibsWithTags: [
+      "kind:mod",
+      "kind:library",
+      "kind:engine",
+      "kind:adapter",
+      "role:mapgen-game",
+    ],
+  },
+  {
+    sourceTag: "role:mapgen-game",
+    onlyDependOnLibsWithTags: ["kind:engine", "kind:adapter", "kind:library"],
+  },
+  {
+    sourceTag: "role:map-realization",
+    onlyDependOnLibsWithTags: [
+      "role:mapgen-game",
       "kind:mod",
       "kind:engine",
       "kind:adapter",
@@ -75,6 +90,7 @@ const depConstraints = [
   {
     sourceTag: "kind:cli-topic-plugin",
     onlyDependOnLibsWithTags: [
+      "role:mapgen-catalog",
       "kind:sdk",
       "kind:engine",
       "kind:mapgen-tool",
@@ -111,6 +127,7 @@ const depConstraints = [
   {
     sourceTag: "role:web-plugin",
     onlyDependOnLibsWithTags: [
+      "role:mapgen-catalog",
       "kind:library",
       "kind:engine",
       "kind:adapter",
@@ -128,8 +145,10 @@ const depConstraints = [
     ],
   },
   {
+    // All authored map packages consume the portable definition API.
     sourceTag: "kind:mod",
     onlyDependOnLibsWithTags: [
+      "role:mapgen-game",
       "kind:sdk",
       "kind:engine",
       "kind:mapgen-tool",
@@ -141,6 +160,7 @@ const depConstraints = [
   {
     sourceTag: "kind:app",
     onlyDependOnLibsWithTags: [
+      "role:mapgen-catalog",
       "kind:sdk",
       "kind:engine",
       "kind:mapgen-tool",
@@ -222,19 +242,15 @@ const allow = [
   "../../rules/**",
 ];
 
-// Only these two producers extend the normal app boundary. Adding the role
-// to kind:app globally would let Studio and the CLI import the renderer too.
-const mapProducerConstraints = depConstraints.map((constraint) =>
-  constraint.sourceTag === "kind:app"
-    ? {
-        ...constraint,
-        onlyDependOnLibsWithTags: [
-          ...constraint.onlyDependOnLibsWithTags,
-          "role:swooper-map-realization",
-        ],
-      }
-    : constraint
-);
+// Keep map-specific dependencies local to their consumers. Studio and
+// the CLI share the app tag but cannot load either game implementation.
+function withMapRole(tag, role) {
+  return depConstraints.map((constraint) =>
+    constraint.sourceTag === tag
+      ? { ...constraint, onlyDependOnLibsWithTags: [...constraint.onlyDependOnLibsWithTags, role] }
+      : constraint
+  );
+}
 
 function boundaries(constraints = depConstraints, ...virtualModules) {
   return {
@@ -287,11 +303,13 @@ export default [
     files: [
       "apps/civ7-daemon/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
       "apps/swooper-physics-map-mod/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+      "apps/orison-heartlands-mod/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
     ],
-    rules: boundaries(mapProducerConstraints),
+    rules: boundaries(withMapRole("kind:app", "role:map-realization")),
   },
   {
-    files: ["packages/swooper-map-realization/src/map-script/adapter.ts"],
+    // Only these game modules use virtual paths supplied by Civilization VII.
+    files: ["packages/mapgen-game/src/{adapter,loader,official}.ts"],
     rules: boundaries(depConstraints, "/base-standard/**"),
   },
   {

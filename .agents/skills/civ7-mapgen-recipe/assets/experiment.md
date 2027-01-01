@@ -11,8 +11,10 @@ One upstream fact that must not change:
 | {step} | {setup or artifact} | {field, range, indexing} | {step or projection} | {counterexample} |
 
 Baseline and candidate revisions:
-Admitted settings, dimensions, wrap, coordinate origin, ordered player setup:
+Complete settings, dimensions, latitude bounds, wrap, coordinate origin, ordered player setup:
 Map seed, game seed if used, and which inputs were held fixed:
+Candidate selection, scoring inputs and any choice pinned for the experiment:
+Compiled plan fingerprint and fields checked on replay:
 Paired runs, held-out selection rule and rejected seeds:
 Anchor place, comparison place and camera:
 Measurement, denominator and adverse result:

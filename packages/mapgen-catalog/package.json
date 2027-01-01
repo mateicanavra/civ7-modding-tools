@@ -1,0 +1,41 @@
+{
+  "name": "@civ7/mapgen-catalog",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Discover, admit and load registered map recipes without executing them in the editor",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./editor": {
+      "types": "./src/editor.ts",
+      "import": "./src/editor.ts"
+    },
+    "./factory": {
+      "types": "./src/factory.ts",
+      "import": "./src/factory.ts"
+    },
+    "./digest": {
+      "types": "./src/digest.ts",
+      "import": "./src/digest.ts"
+    }
+  },
+  "scripts": {
+    "check:test": "tsc -p test/tsconfig.json --noEmit",
+    "test": "bun test ./test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@civ7/mapgen-config": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mapgen-game": "workspace:*",
+    "@civ7/orison-heartlands": "workspace:*",
+    "@swooper/swooper-physics": "workspace:*",
+    "typebox": "catalog:"
+  },
+  "devDependencies": {
+    "@civ7/map-policy": "workspace:*"
+  }
+}

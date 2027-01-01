@@ -37,9 +37,20 @@ const installed: string = result.targetDir;
 const claim: Installation | undefined = tryAcquireInstallation(modsDir);
 if (claim) {
   claim.assertOwned();
+  const compatible: boolean = claim.matchesRegistration({
+    modId: "example",
+    files,
+    scriptPath: "maps/current.js",
+  });
+  // @ts-expect-error Only a declared script may change under the same registration.
+  claim.matchesRegistration({ modId: "example", files });
+  void compatible;
   // @ts-expect-error Readback must always check the original destination.
   claim.assertOwned("restore");
   const receipt: DeployResult = claim.deploy({ inputDir, modId: "example" });
+  claim.deploy({ modId: "example", inputDir, assertFresh: () => undefined });
+  // @ts-expect-error A directory promotion cannot wait on an asynchronous check.
+  claim.deploy({ modId: "example", inputDir, assertFresh: async () => undefined });
   // @ts-expect-error Only the claimed destination may be deployed to.
   claim.deploy({ inputDir, modId: "example", modsDir });
   const generated: DeployResult = claim.deployFiles({ modId: "example", files });
@@ -48,8 +59,8 @@ if (claim) {
   claim.deployFiles({ modId: "example", files, assertFresh: async () => undefined });
   // @ts-expect-error The owner gets no staging capability.
   claim.deployFiles({ modId: "example", files, assertFresh: (path: string) => undefined });
-  // @ts-expect-error Only generated inputs have a freshness check.
-  claim.deploy({ modId: "example", inputDir, assertFresh: () => undefined });
+  // @ts-expect-error A directory reader receives no private staging path either.
+  claim.deploy({ modId: "example", inputDir, assertFresh: (path: string) => undefined });
   // @ts-expect-error Generated files share the original destination.
   claim.deployFiles({ modId: "example", files, modsDir });
   // @ts-expect-error The installation derives its own inventory from the supplied bytes.

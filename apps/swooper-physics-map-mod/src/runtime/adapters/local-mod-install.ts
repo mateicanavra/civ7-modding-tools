@@ -1,69 +1,25 @@
-import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
+import {
+  buildSwooperCatalogModFilePlan,
+  buildSwooperStudioMapModFilePlan,
+} from "@civ7/map-realization";
 import {
   type DeployResult,
-  deployMod,
+  installStagedMod,
+  plannedInventory,
+  readVerifiedMod,
   resolveModsDir,
   tryAcquireInstallation,
 } from "@civ7/plugin-mods";
 import {
   type CatalogRevision,
-  catalogInstallPlan,
   STUDIO_RUN_MOD_ID,
   SWOOPER_PHYSICS_MOD_ID,
 } from "@civ7/studio-run-workspace";
-import {
-  buildSwooperCatalogModFilePlan,
-  buildSwooperStudioMapModFilePlan,
-} from "@swooper/map-realization";
 import type { ValidatedMapConfig } from "@swooper/swooper-physics/standard/map-config";
 import { studioMapStaging } from "../file-plan.js";
-
-/** Derive the expected paths and hashes from the render plan, never from the destination. */
-export function plannedInventory(plan: GeneratedFilePlan) {
-  return plan.files.map(({ relativePath, content }) => ({
-    path: relativePath,
-    sha256: createHash("sha256").update(content).digest("hex"),
-  }));
-}
-
-/** Read only the producer's regular files. Reject redirected entries and unplanned siblings. */
-export function readVerifiedMod(
-  root: string,
-  files: ReturnType<typeof plannedInventory>,
-  label: string
-) {
-  const expected = new Map(files.map(({ path, sha256 }) => [path, sha256]));
-  const snapshot: { relativePath: string; content: Buffer }[] = [];
-  if (!lstatSync(root, { throwIfNoEntry: false })?.isDirectory())
-    throw new Error(`Missing or invalid ${label}: ${root}`);
-  function visit(directory: string, prefix: string) {
-    for (const name of readdirSync(directory)) {
-      const path = join(directory, name);
-      const relativePath = prefix + name;
-      const info = lstatSync(path);
-      if (info.isDirectory()) {
-        visit(path, relativePath + "/");
-        continue;
-      }
-      if (!info.isFile() || info.nlink !== 1 || !expected.has(relativePath)) {
-        throw new Error(`Unexpected ${label}: ${relativePath}. Inspect the directory.`);
-      }
-      const content = readFileSync(path);
-      if (createHash("sha256").update(content).digest("hex") !== expected.get(relativePath)) {
-        throw new Error(`Changed ${label}: ${relativePath}`);
-      }
-      expected.delete(relativePath);
-      snapshot.push({ relativePath, content });
-    }
-  }
-  visit(root, "");
-  if (expected.size) throw new Error(`Missing ${label}: ${expected.keys().next().value}`);
-  return snapshot;
-}
 
 /** Verify the selected revision first. The installer checks every staged path and digest. */
 export function installLocalSwooperPhysicsMod(options: {
@@ -71,16 +27,18 @@ export function installLocalSwooperPhysicsMod(options: {
   saved: CatalogRevision | null;
   modsDir?: string;
 }): DeployResult {
-  const file = `${options.inputDir}.json`;
-  if (!lstatSync(file).isFile()) throw new Error("Expected a regular catalog inventory.");
-  const plan = catalogInstallPlan(JSON.parse(readFileSync(file, "utf8")), options.saved);
-  return deployMod({
+  return installStagedMod({
     inputDir: options.inputDir,
-    ...plan,
+    selection: {
+      modId: SWOOPER_PHYSICS_MOD_ID,
+      mode: options.saved ? "studio" : "release",
+      saved: options.saved,
+    },
     modsDir:
       options.modsDir ??
       resolveModsDir({
         platform: process.platform,
+        override: process.env.CIV7_MODS_DIR,
         home: process.env.HOME,
         userProfile: process.env.USERPROFILE,
       }).modsDir,

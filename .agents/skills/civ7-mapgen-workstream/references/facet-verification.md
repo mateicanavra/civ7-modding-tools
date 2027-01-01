@@ -7,10 +7,11 @@ taxonomy; this reference adds MapGen-specific routing.
 ## The First Branch: Generation Or Display?
 
 For a Studio result, first match the finished preview to the draft revision.
-Follow [Studio’s diagnostic dump example](../../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump).
-Export the unchanged map and record setup separately. If the dump cannot
-reproduce a setup override, report the mismatch. `--override` edits recipe
-config only. A screenshot alone cannot identify the cause.
+Follow [Studio’s diagnostic dump example](../../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump)
+or [compare saved runs](../../civ7-mapgen-recipe/references/verification.md#compare-saved-heartlands-runs).
+Use `--config-file` with the complete export, or `--map-id` for an unchanged
+catalog choice. Supply `--map-size`, both seeds and `--players` explicitly.
+If the dump cannot reproduce the draft’s setup, report the mismatch.
 
 1. Capture deterministic diagnostic evidence for the exact recipe/config/seeds.
 2. Inspect or compare the raw layer values and metadata.
@@ -20,9 +21,9 @@ config only. A screenshot alone cannot identify the cause.
 
 | Evidence | Likely owner |
 | --- | --- |
-| Causal artifact or raw diagnostic values are wrong | Swooper definition domain/recipe |
+| Causal artifact or raw diagnostic values are wrong | Selected recipe and its domain model |
 | Values are right; labels, palette, geometry, selection, or interaction are wrong | Studio web projection or retained UI component package |
-| Deterministic values are right; generated bundle differs | Swooper realization build/compiler |
+| Deterministic values are right but the generated bundle differs | Shared game compiler and release selection |
 | Installed tree differs from generated tree | qualified install adapter |
 | Civ7 readback differs from admitted deterministic product | projection/realization or controller map observation; preserve exact controller and access correlation |
 | Run state/receipts are right but API/browser outcome is wrong | Local API or Studio web projection |
@@ -83,9 +84,9 @@ a projection claim. It does not promote the browser to MapGen truth owner.
 
 ### 5. Realization Artifact
 
-Test [map realization](../../../../packages/swooper-map-realization/README.md)
+Test [game integration](../../../../packages/mapgen-game/README.md)
 for the shared program and file plans. For release output, inspect the
-[staged catalog](../../../../apps/swooper-physics-map-mod/AGENTS.md). For
+files staged by the selected release app. For
 Studio output, compare the plan for the selected catalog or draft with
 the [daemon’s file checks](../../../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts).
 File checks cannot establish native terrain behavior.

@@ -1,0 +1,11 @@
+schemaVersion = 1
+id = "orison-heartlands"
+ownerProject = "orison-heartlands"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/orison-heartlands"
+
+[selections]
+semantics = ["definition", "inspection", "parity"]

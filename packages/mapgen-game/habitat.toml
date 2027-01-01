@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "mapgen-game"
+ownerProject = "mapgen-game"
+blueprint = "package"
+blueprintVersion = 3
+
+[roots]
+project = "packages/mapgen-game"
+
+[selections]
+contract = ["product"]
+semantics = ["loader", "placement", "product"]

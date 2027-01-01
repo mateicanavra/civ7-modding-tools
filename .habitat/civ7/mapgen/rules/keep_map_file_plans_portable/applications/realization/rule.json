@@ -10,7 +10,7 @@
   "operation": {
     "kind": "check"
   },
-  "ownerProject": "swooper-map-realization",
+  "ownerProject": "map-realization",
   "lane": "enforced",
   "forbids": "map definitions or plan renderers loading the host filesystem, file writer, embedded game implementation or build tools",
   "why": "A portable map plan describes files. Its caller owns writing them. Only the build command compiles the game program, and only the game executes it.",
@@ -20,8 +20,10 @@
     {
       "kind": "exact-path",
       "patterns": [
-        "packages/swooper-map-realization/src/index.ts",
-        "packages/swooper-map-realization/src/map-script/input.d.ts",
+        "packages/map-realization/src/index.ts",
+        "packages/map-realization/src/declarations.ts",
+        "packages/map-realization/src/products/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+        "packages/map-realization/src/map-script/input.d.ts",
         "apps/swooper-physics-map-mod/src/runtime/file-plan.ts"
       ]
     }
@@ -38,7 +40,7 @@
     "patternName": "keep_map_file_plans_portable",
     "acquisition": {
       "kind": "check",
-      "roots": ["packages/swooper-map-realization", "apps/swooper-physics-map-mod"]
+      "roots": ["packages/map-realization", "apps/swooper-physics-map-mod"]
     }
   }
 }

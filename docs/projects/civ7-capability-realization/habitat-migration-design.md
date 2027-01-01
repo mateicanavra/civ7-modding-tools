@@ -540,9 +540,9 @@ which service owns the behavior.
 | Work | Where it runs | How the caller reaches it |
 | --- | --- | --- |
 | Draft edits, schema feedback, preview and trace display | Studio browser and preview worker | Local pure imports and worker messages. No service or daemon needed for these computations. Revalidate privileged requests on the host. |
-| Pipeline diagram | Swooper's `src/authoring/targets.ts` uses [Core's builder](../../../packages/mapgen-core/src/authoring/recipe/dag.ts) at build time. | Studio's `src/recipes/catalog.ts` loads `./standard-dag` lazily. `src/features/recipeDag/useRecipeDagQuery.ts` selects the bundled graph. No daemon or recipe code in the graph import. [Evidence](workspace-qualification.md#bundled-pipeline). |
+| Pipeline diagram | Each product publishes its [Core graph](../../../packages/mapgen-core/src/authoring/recipe/dag.ts) through catalog metadata. | Studio's `src/recipes/catalog.ts` reads `@civ7/mapgen-catalog/editor`. Load the selected graph without the daemon or recipe executable. [Evidence](workspace-qualification.md#bundled-pipeline). |
 | Saved game setups and installed setup catalog | Civ 7 daemon | `control.savedConfigs` reads game setup files, not authored map configurations. `control.setupCatalog` reads installed content. Neither needs a game connection. |
-| Open a project map | Daemon: `swooper-map-config-source.ts` reads from Save's binding. Local API: `reads.ts` exposes the authenticated `authoring.mapConfigs({})` snapshot. | Studio's `useMapPicker.ts` retains the chosen copy until confirmation. The UI's `MapPicker.tsx` distinguishes project and bundled choices. No caller path, status lookup or second read by name. See [opening a map source](habitat-architecture.md#opening-a-map-source). |
+| Open a project map | Daemon: `map-config-source.ts` reads from Save's binding. Local API: `reads.ts` exposes the authenticated `authoring.mapConfigs({})` snapshot. | Studio's `useMapPicker.ts` retains the chosen copy until confirmation. The UI's `MapPicker.tsx` distinguishes project and bundled choices. No caller path, status lookup or second read by name. See [opening a map source](habitat-architecture.md#opening-a-map-source). |
 | Current game observation | Civ 7 daemon to game | Only explicit `studio.liveWatch` demand starts polling. A healthy sample can carry the target, turn and autoplay state. It does not bind a Studio run, supply a setup snapshot or enable Explore. |
 | Save, Run, cancellation, diagnostics, operation status, events, autoplay and Restart | One Civ 7 daemon for the shared targets | Use that daemon's projection from other processes. Its local Civ 7 Operations instance owns admission and records. The browser owns draft adoption, not execution. |
 | CLI health, diagnostics and independent reads | CLI process | Local adapters or managed service clients. A live command still crosses Tuner. Neither help nor offline file diagnostics require Studio. |
@@ -550,8 +550,8 @@ which service owns the behavior.
 **Opening a source.** Expose `authoring.mapConfigs`
 in the Local API's `src/reads.ts` and `src/api.ts`. Bind the same resolved
 root in daemon `src/runtime/composition.ts`. The host reader admits
-direct, regular files through Swooper's `validateCanonicalMapConfig`,
-including filename and ID agreement. Return only valid envelopes.
+direct, regular files through `mapCatalog.admit`. Require the recipe to
+match the owning directory and the ID to match the filename. Return only valid envelopes.
 Do not read through a redirected directory or file. The read needs
 neither a Mods claim nor game access. It does not attest Save history.
 
@@ -584,7 +584,7 @@ map does not make it unnamed. Operations still checks creation conflicts.
 captures the complete document digest and whether the file must exist.
 `app/hooks/useSaveDeploy.ts` snapshots these with the edits. Local API
 `src/actions.ts` passes them to Operations. Its `model/policy/operations.ts`
-includes them in request identity. The daemon's `swooper-map-config-source.ts`
+includes them in request identity. The daemon's `map-config-source.ts`
 compares them with the source it would replace. `model/policy/save.ts`
 returns a terminal `source-conflict` without staging or writing. Studio
 keeps the edits. A [separate Save As](workspace-qualification.md#two-editors-one-map)
@@ -1167,13 +1167,14 @@ adapter paths below are under `apps/civ7-daemon/`.
 
 | Request | Source and destination | Failure that changes the answer |
 | --- | --- | --- |
-| Preview | Keep the compiler and execution SDK in `packages/mapgen-core`. Keep Standard, its stages and configured maps in `packages/swooper-physics/` using [package@2](habitat-architecture.md#what-habitat-must-support). Use the portable file format in `packages/mapgen-config/src/map-config-envelope.ts`. No API, Studio types, recipe selection or Standard defaults there. | With identical worker artifacts, trace `packages/mapgen-viz/src/projection.ts` and Studio layer selection before touching generation. |
-| Save and Deploy | Swooper authoring emits data. The daemon binds `src/runtime/adapters/swooper-map-config-source.ts` once at composition. Civ 7 Operations owns admission. The daemon renders the complete catalog and installs it under its own claim. Standalone release commands acquire their own claim. See [source and output ownership](habitat-architecture.md#source-and-build-outputs). | Restoring authored source does not restore installed bytes after a failed copy. A caller ID is not durable deduplication across daemon restart. |
+| Preview | Keep the compiler and execution SDK in `packages/mapgen-core`. Load the selected Standard or Heartlands definition through `@civ7/mapgen-catalog`. Use the portable file format in `packages/mapgen-config/src/map-config-envelope.ts`. No API, Studio types, recipe selection or Standard defaults there. | With identical worker artifacts, trace `packages/mapgen-viz/src/projection.ts` and Studio layer selection before touching generation. |
+| Save and Deploy | The author supplies the full map envelope. The daemon binds `src/runtime/adapters/map-config-source.ts` once at composition. Civ 7 Operations owns admission. The daemon installs the selected project's complete plan under its own claim. Standalone release commands acquire their own claim. See [source and output ownership](habitat-architecture.md#source-and-build-outputs). | Restoring authored source does not restore installed bytes after a failed copy. A caller ID is not durable deduplication across daemon restart. |
 | Run in Game | The daemon binds per-request materialization in `src/runtime/adapters/map-realization.ts`. Keep the private manifest writer in `studio-run-files.ts` and observations in `maps/fresh-log-files.ts` under the same adapters root. Reread the exact admitted manifest before rendering. | Kill the daemon after the game starts but fail the starting-game record write. Disk can still say deploying. A missing record does not authorize another launch. |
 
-**Offline execution.** Supply a new `createHeadlessAdapter` from
-`@civ7/adapter` to the preview worker, CLI diagnostics dump, Standard
-`metrics/capture.ts` and `parity/replay.ts`. Preserve the caller's RNG
+**Offline execution.** The preview worker and CLI diagnostics call
+`createMapHeadlessAdapter(facts)` through the catalog. Supply the same
+facts to the selected product's compiler. Keep Standard's metrics and
+parity runs on the headless simulation. Preserve the caller's RNG
 choice unless equivalence is demonstrated. Attach execution evidence to
 the run ID or worker generation. Preserve unavailable discovery counts
 through placement metrics. Keep comparison reports separate from
@@ -1225,7 +1226,7 @@ need not have a visualization layer. A failed run remains readable;
 [inconsistent evidence](workspace-qualification.md#reading-one-dump-attempt)
 does not. Use `readTraceEvents` only for best-effort recovery.
 
-The river contract probe under `packages/swooper-map-realization/test`
+The river contract probe under `packages/map-realization/test`
 is a test fixture, not a production instrumentation source or a release gate.
 
 Vary only river density on Earthlike Tiny with map/game seeds 1780185340
@@ -1251,8 +1252,8 @@ and adapter. No second resolver or filename rule is needed. Compare
 a worker can be byte-identical while a release script changes.
 
 Save no longer starts a child build. In the daemon's
-`src/runtime/adapters/`, `swooper-map-config-source.ts` reads the
-current files in Swooper's order, including the selected revision.
+`src/runtime/adapters/`, `map-config-source.ts` reads the
+current members in the selected project's order, including the saved revision.
 `map-realization.ts` calls the built renderer and passes the files and
 a synchronous source check to `Installation.deployFiles` in
 `packages/plugin-mods/src/index.ts`. Before replacing the installation,
@@ -1276,7 +1277,8 @@ See [delivery checks](habitat-architecture.md#run-in-game-delivery) and
 **Release ownership.** The [release application](workspace-qualification.md#map-release-placement)
 at `apps/swooper-physics-map-mod/` keeps the Nx name `swooper-physics-mod`.
 Paths inside the app are relative to its root, not to a checkout selected by Studio.
-Keep the shared Standard export independent of that app. The daemon
+`apps/orison-heartlands-mod` ships Heartlands independently. Neither
+release requires Controller or the temporary Studio slot. The daemon
 replaces [the Studio launcher](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/studio/engines.ts).
 Exercise the temporary producer with the release app unavailable.
 Require the intended manifest and referenced files, the stable mod
@@ -1328,10 +1330,12 @@ Start, not a requirement to install a default Studio map. Preview and
 Save never install it. A first-use path that stages the actual draft
 instead must still confirm discovery before dispatch.
 
-**First supported draft in isolation.** Require Standard, six ordered major
+**Draft setup.** Check the selected recipe's `draft.registration` and
+`studioDraftSetup` before writing. Both products currently require
+`MAPSIZE_STANDARD` and six ordered major
 slots (0 through 5, local human in slot 0), explicit signed map and game
 seeds, no saved setup and no option overrides. Empty per-player records
-are not a roster. Standard defaults to eight players, so recheck the
+are not a roster. The Standard map size defaults to eight players, so recheck the
 actual slots after applying size. Preserve the resource label as
 [request metadata](../../../openspec/changes/studio-run-browser-originated-contract/workstream/browser-originated-live-check.md);
 do not claim it changed the native resource distribution.
@@ -1379,14 +1383,16 @@ requires separate evidence.
 
 **Keep Save stable and Run ephemeral.** An interactive Save renders the
 [complete current catalog](habitat-architecture.md#source-and-build-outputs)
-in memory. Swooper selects the shipped members and one saved extra if
-necessary. The daemon checks the selected revision, reads fresh sources
-and installs the verified tree. [Reinstalling A after B](workspace-qualification.md#reinstall-a-saved-map-without-editing)
+in memory. Use `project.plan(configs)` with all declared members in
+order. Append the saved map only if its ID is outside that set.
+The daemon checks the selected revision, reads fresh sources and installs
+the verified tree. [Reinstalling A after B](workspace-qualification.md#reinstall-a-saved-map-without-editing)
 does not require a release build. A standalone catalog build is a separate
 caller, not a prerequisite for Save. Neither a file plan nor a receipt
 from a previous installation proves the current state. Run uses only
-`mod-swooper-studio-run`; it depends on, but must not overwrite,
-`mod-swooper-maps`.
+`draft.plan(manifest)` for `mod-swooper-studio-run`. The companion
+requires the installed `swooper-maps` module even for a Heartlands draft.
+Keep both permanent installations untouched.
 
 ### One map program, two producers
 
@@ -1407,13 +1413,18 @@ neither the daemon nor Studio imports the release application for Save or Run.
 
 | Sole owner | Files and relationships | What stays out |
 | --- | --- | --- |
-| MapGen | `packages/swooper-map-realization` is a `package@3` for the Swooper renderer, not the [reusable SDK](habitat-architecture.md#map-authoring-contract). Its `src/tools/build.ts` compiles `src/map-script/program.ts` once. The private bootstrap imports the public Standard recipe. `src/index.ts` renders both plans. | No runtime acquisition, file writes by the public renderer, game exports or copy of the recipe. |
-| Map release app | `apps/swooper-physics-map-mod/src/build.ts` supplies the selected catalog. `src/runtime/file-plan.ts` selects the saved revision and staging destination. Keep the installer and loader checks. | No temporary target, Run manifest entry, daemon dependency or second compiler. |
+| Map realization | [`packages/map-realization`](../../../packages/map-realization/README.md) uses `package@3`, Nx project `map-realization` and tag `role:map-realization`. Its public `mapHosts` binds each recipe to project and draft plans. | No filesystem effects in the renderer, game exports or copy of the recipe. |
+| Release apps | `apps/swooper-physics-map-mod` stages the Swooper catalog. `apps/orison-heartlands-mod` stages its own module. Check each inventory and registration independently. | No Run manifest, daemon dependency or second compiler. |
 | Map Operations | `apps/civ7-daemon/src/runtime/adapters/map-realization.ts` uses current sources for Save and the verified request manifest for Run. Both call the built renderer and install under a claim. `services/civ7-operations/src/service/model/policy/{run,evidence}.ts` checks correlation and owns cancellation and settlement. | No Nx child, no per-request bundler, no browser-selected paths. Keep the Local API and host lifetime independent of the release build. |
 | Platform | Transfer the embedded-import and file-plan checks with their code. Restrict the new role in `eslint.config.mjs` and the [taxonomy](../habitat-harness/taxonomy.md). Account for every new, moved and removed proof in the independent policy comparison. | No general permission for packages to import engine modules. No new generic plugin kind. |
 
-Use a single public, supplied-input renderer. Ship the private ESM body
-as data in the same emitted host module. Keep static game imports,
+[The build](../../../packages/map-realization/src/tools/build.ts) compiles
+`src/map-script/program.ts` once per product. It binds the typed `./definition.js` import
+to `@swooper/swooper-physics/map` or `@civ7/orison-heartlands` and embeds
+both programs as strings in `dist/index.js`. Select exactly one program
+for each script. [The bootstrap](../../../packages/map-realization/src/map-script/bootstrap.ts)
+selects the supplied envelope and calls `@civ7/mapgen-game/loader` when
+Civ loads the script. Keep static game imports,
 the encoder and TypeBox compatibility in that body. Prefix it with one
 safely encoded module-local input, after the Run header when present.
 Do not search and replace code, share mutable globals, load the game in
@@ -1423,8 +1434,9 @@ five correlation fields. Neither can grant itself launch authority.
 
 **Proof before acceptance.**
 
-1. Build after the actual `swooper-physics:build:standard` output. Its
-   parent build is a no-op. Check cache invalidation by changing a reachable
+1. Build against the emitted Standard recipe and Heartlands map. Check
+   each program against its own digest in `dist/program.json`. Test
+   cache invalidation by changing a reachable
    implementation without changing the input schema, then restoring it.
    Both hosts must consume the new program and restore the original.
    Missing output cannot fall back to private source. Check allowed and
@@ -1812,7 +1824,7 @@ sequenceDiagram
 
 **Project source.** Operations admits one Save, but an external editor
 does not share that lock. Studio's starting digest protects the opening
-copy. The daemon's `swooper-map-config-source.ts` separately checks the
+copy. The daemon's `map-config-source.ts` separately checks the
 file it actually displaces, even when the bytes match. On failure,
 Studio's `incompleteSaveMessage` uses the same facts for immediate feedback
 and Previous Save. [Preserve competing edits](habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery)
@@ -1833,9 +1845,9 @@ identifies content, not the writer.
 The stable map and temporary run both use `packages/civ7-mod-format/src`.
 `manifest.ts` renders ordered, scoped item actions and validates references.
 `text.ts` renders English localization. `paths.ts` indexes relative file
-names shared with the installer. The Swooper renderer chooses the map
-database rows, scripts and loader actions. The release app and daemon
-write their respective plans. Test the resulting registrations
+names shared with the installer. `@civ7/mapgen-game/registration` derives
+map rows, scripts and loader actions from the selected contributions.
+Release apps and the daemon write their respective plans. Test the resulting registrations
 against product intent, not just emitted files: a manifest and its directory
 can agree while omitting a whole contribution. The community builder in
 `packages/sdk/src/core/Mod.ts` still serves legacy consumers; it is neither a

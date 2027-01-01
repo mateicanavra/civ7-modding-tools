@@ -1,0 +1,18 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "mapgen-catalog",
+  "tags": ["role:mapgen-catalog"],
+  "targets": {
+    "build": {
+      "executor": "nx:noop",
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

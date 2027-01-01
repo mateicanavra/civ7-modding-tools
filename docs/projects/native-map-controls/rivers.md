@@ -226,7 +226,7 @@ diagnostic mod; proof metadata includes the selected atlas, revision and script
 SHA. The owner build is:
 
 ```sh
-nx run swooper-map-realization:build:river-contract-probe river-terrain-1018-v5 authored terrain-admission
+nx run map-realization:build:river-contract-probe river-terrain-1018-v5 authored terrain-admission
 ```
 
 Sixteen cases pair flat, hill, mountain and mountain-plus-volcano surfaces with
@@ -309,7 +309,7 @@ reach profiles on a new dedicated coast-ring background, not a repeat of the
 entire V4 atlas. The owner build is:
 
 ```sh
-nx run swooper-map-realization:build:river-contract-probe river-lake-navigation-1018-v6 authored lake-navigation
+nx run map-realization:build:river-contract-probe river-lake-navigation-1018-v6 authored lake-navigation
 ```
 
 Four independent four-cell bodies pair MINOR/NAVIGABLE inlets. Open bodies are

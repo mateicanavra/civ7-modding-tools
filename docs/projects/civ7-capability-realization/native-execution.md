@@ -33,7 +33,7 @@ demonstrates a link from an accepted start to the current load.
   The same directory's `automation-test-load-game.js:24` handles
   `GameStarted` on load as well.
 
-The Swooper map entrypoint records admitted settings around generation.
+The shared map loader records the admitted plan around generation.
 Another launch can reuse them and a save can retain them.
 
 **Counterexample for the adapter.** Keep A's setup and fresh log. Supply
@@ -237,11 +237,13 @@ The catalog's `configHash` covers the recipe settings only. A metadata
 edit can change the draft without changing those settings. Compare against
 the submitted draft, not the editor's latest contents.
 
-The [two producers](habitat-migration-design.md#one-map-program-two-producers)
-embed the same game program. The build records `programSha256` in
-`packages/swooper-map-realization/dist/program.json`, not in the world.
-It excludes modules supplied by the game. The selected map's `Script`
-is a path: replacing the program at that path does not change the selection.
+For a given recipe, the [two producers](habitat-migration-design.md#one-map-program-two-producers)
+use the same emitted game program. The [build](../../../packages/map-realization/src/tools/build.ts)
+records `programSha256` for Standard and `heartlandsProgramSha256` for
+Heartlands in `packages/map-realization/dist/program.json`. Each digest
+covers the private program and excludes modules supplied by the game.
+The selected map's `Script` is a path. Replacing its contents leaves the
+selection unchanged.
 Neither the build receipt nor the latest successful generation can tell
 the Controller which program created a world it reopened.
 
@@ -347,7 +349,7 @@ flowchart TD
     D --> E{"Verified for this build and realm?"}
     E -->|"No"| U["Research inventory only"]
     E -->|"Yes"| F["Generated type in the matching game-api entry"]
-    F -->|"Map script"| G["Swooper native adapter"]
+    F -->|"Map script"| G["Map script adapter"]
     F -->|"Game UI"| H["Controller game operations"]
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
     classDef admitted fill:#216044,color:#fff,stroke:#62cb95
@@ -406,9 +408,10 @@ The snapshot detects changed bytes. Recording the ordered expressions
 identifies the changed call even when the declaration stays the same.
 
 **MapGen Core** uses `EngineAdapter`. Studio's worker and the CLI run the
-Swooper recipe headlessly without the daemon or game. The release app runs
-the same recipe with `src/runtime/map-script/adapter.ts` bound to the native
-receiver. Its numeric result is a local expectation. MapGen owns when to
+selected recipe headlessly without a daemon or game. Only Civ runs the
+installed script. Its [loader](../../../packages/mapgen-game/src/loader.ts)
+supplies the [native adapter](../../../packages/mapgen-game/src/adapter.ts).
+The numeric terrain result is a local expectation. MapGen owns when to
 sample after maintenance and checks river metadata separately from terrain.
 
 **Controller** binds the actual receiver in the current document.

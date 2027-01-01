@@ -73,12 +73,13 @@ that produced it and the exact proof it carries.
 | Official Civ7 knowledge | Authorized | Generated Civ7 API and policy owners | Preserve extraction; complete and consolidate generated authority |
 | Generic mod authoring | Authorized | Civ7 SDK and each portable mod definition | Preserve |
 | Mod realization | Authorized | Release apps for standalone builds, daemon for Save and temporary maps | Verify installation, loader behavior and live results separately |
-| Swooper map definition and generation | Authorized | Swooper definition, MapGen Core and the Swooper map renderer | Share one compiled game program across both file plans |
+| Swooper map definition and generation | Authorized | Standard definition, Core and shared map registration | Preserve the authored domain order, setup and complete catalog |
+| Heartlands map definition and generation | Authorized | Heartlands definition, MapGen Core, shared game loader and Heartlands release app | Preview the model offline and select the rerollable map in Civ VII |
 | Civ7 controller | Authorized | In-engine controller service | Reconstruct from mature native behavior |
 | Live controller access | Authorized supporting capability | Host resource/provider plus app binding | Repair from the mixed direct-control estate |
 | Civ7 Play | Authorized | Play service | Reconstruct from actor-facing behavior |
 | Raw Tuner diagnostics | Authorized supporting surface | Qualified app adapter and diagnostic projection | Narrow and protect |
-| Map configuration and run operations | Authorized | Swooper config admission, Civ 7 Operations and daemon adapters | Limit Start to local authoring. Distinguish [one Start attempt from verified completion](#map-configuration-and-run-operations). |
+| Map configuration and run operations | Authorized | Selected map definition, Civ 7 Operations and daemon adapters | Limit draft Start to local authoring. Distinguish [one Start attempt from verified completion](#map-configuration-and-run-operations). |
 | Product projections | Authorized | CLI, API, web, and mod projection owners | Preserve caller contracts; remove semantic ownership |
 
 ## Capability Cards
@@ -116,22 +117,46 @@ that produced it and the exact proof it carries.
 - **Honest outcome:** admitted definition, deterministic rendered plan, exact
   artifact, installation receipt, then separate loader and live results.
 
+### Map authoring contract
+
+An author adds a recipe through [one catalog entry](TOPOLOGY.md#map-composition).
+The same complete file selects the same declared settings in Studio, CLI
+diagnostics and the packaged map. A new recipe can change its inputs,
+algorithm, effect order and views without a new host execution path.
+A missing view is valid. A failed execution cannot become a successful
+inspection just because a layer arrived.
+
+The map definition supplies settings, presets, setup requirements and
+release constraints. Core owns compilation and execution. Registration
+binds the chosen product to its menu entry and script. Release apps stage
+the selected membership. The daemon can consume the same file plan under
+Operations without importing or invoking a release app.
+
 ### Swooper Map Definition And Generation
 
-- **Actor outcome:** a map author can author, execute, inspect, compare, and
-  explain deterministic Swooper maps outside Civ7, then realize the selected
-  map product in Civ7.
-- **Definition:** `packages/swooper-physics` owns Standard, its domains,
-  configuration, catalog, diagnostics, metrics, trace, visualization and
-  mod identity. MapGen Core supplies reusable execution machinery.
-- **Game program:** `packages/swooper-map-realization` builds the private
-  map entry, setup capture and native adapter with Standard once. Its
-  renderer returns complete file plans to two callers. The release app
-  requests the catalog plan. The daemon requests a catalog plan for Save
-  or a temporary plan for Run.
-  Both hosts treat the program as data. Civ7 runs it in the map loader.
+- **Actor outcome.** Authors can edit, inspect and compare deterministic
+  Standard maps and play a chosen preset in Civ VII.
+- **Definition.** `packages/swooper-physics` owns Standard's domains,
+  catalog membership, setup projection, diagnostics and authored views.
+  Its shared hazards and localization must survive a one-map edit.
 - **Evidence:** preview runs the same recipe headlessly. Keep deterministic
   preview evidence separate from observations of the running game.
+
+### Heartlands Map Definition And Generation
+
+- **Actor outcome:** an author can inspect a generated world in Studio.
+  A player can choose Orison: Heartlands in Civ VII and start a new world
+  without Studio, the daemon or a book.
+- **Definition:** `packages/orison-heartlands` owns the model, settings,
+  forecasts and placement preferences. A release selects rules that run
+  again for each seed. It refuses a study pinned to one continent choice.
+- **Realization.** `apps/orison-heartlands-mod` packages that selection
+  with the shared registration and loader. The standalone release needs
+  no Swooper catalog. The same admission and recovery rules apply when
+  an author uses project Save or draft Start.
+- **Evidence:** a resource forecast and proposed starts describe the model.
+  Check placements in the game before claiming a match. Compare individual
+  plots, since equal deposit counts can hide different locations.
 
 ### Civ7 Controller
 
@@ -200,28 +225,30 @@ that produced it and the exact proof it carries.
 ### Map Configuration And Run Operations
 
 - **Ordinary use.** Preview offline, save through the authenticated daemon
-  and inspect previous requests. The default daemon refuses new Starts
-  before writing. Setup sync stays disabled in every mode.
+  and inspect previous requests. The default daemon refuses a new draft
+  Start before writing. Setup sync stays disabled in every mode.
 - **Local authoring.** From an already running shell, try an unsaved draft,
   inspect the turn and keep editing without changing the named catalog.
   Operations protects [one Start attempt](habitat-architecture.md#run-in-game-delivery)
   against conflicting writes. After settlement the author can return to
   setup and choose the revision for a new game. Verified completion still
   requires a link from the accepted Start to generation and first live load.
-- **Authority:** Swooper admits and serializes the configuration. Civ 7
+- **Authority.** The selected definition admits the settings. The portable
+  map envelope preserves their serialized form. Civ 7
   Operations owns authorization, admission, ordering, correlation, phases,
   cancellation, receipt retention, adoption and reconciliation. A Run is
   service state. The daemon supplies file, process and log access and
   holds the installation claim.
-- **Save & Deploy:** the daemon writes the canonical source and reads
-  the current release members plus the saved revision. It renders and
-  installs the verified catalog under its own claim. It rechecks all
-  inputs before replacement; a source failure never selects a preset.
-- **Temporary Run:** the daemon rereads the request manifest and applies
-  the renderer's plan without invoking the release app. It verifies the
-  staged and installed files of `mod-swooper-studio-run` beside the stable
-  `swooper-maps` module. Installation and script selection alone cannot
-  establish a [successful Run](OUTCOME-MODEL.md#map-run-operation).
+- **Save & Deploy.** The daemon writes the canonical source and reads
+  the current release members plus the saved revision. It rechecks all
+  inputs before replacing the whole package under its claim. A source
+  failure never selects a preset.
+- **Temporary Run.** The daemon rereads the request manifest and verifies
+  that the preloaded registration can host the requested map. It applies
+  the renderer's plan without invoking the release app and checks the
+  staged and installed files separately from the permanent release.
+  Installation and script selection alone cannot establish a
+  [successful Run](OUTCOME-MODEL.md#map-run-operation).
 
 ## Public Surfaces
 

@@ -28,7 +28,9 @@ Two enforcement planes — do not conflate them:
 | `type:service` | Semantic operations over ready capabilities, not provider acquisition. `role:servicepackage` marks the service package; it confers no import rights. | `services/*/AGENTS.md`; Habitat `service@7` |
 | `role:play` | Actor decisions and reconciliation over a supplied Controller port | `services/civ7-play/AGENTS.md` |
 | `role:civ7-operations` | Admission, cancellation, operation records and reconciliation over supplied clients | `services/civ7-operations/AGENTS.md` |
-| `role:swooper-map-realization` | Builds a private game program and renders plans from supplied inputs | `packages/swooper-map-realization` |
+| `role:mapgen-game` | Selects portable authored maps and provides separate compiler and game entry points | `packages/mapgen-game` |
+| `role:mapgen-catalog` | Composes shipped map choices and deferred recipe bindings for hosts | `packages/mapgen-catalog` |
+| `role:map-realization` | Binds each authored map to the same native entry and renders file plans from supplied inputs | `packages/map-realization` |
 | `role:controller-binding` | Host link over an app-supplied transport | `packages/civ7-controller-link/src/index.ts` |
 | `role:controller-wire` | Shared closed data and codec for the Controller and its callers | `packages/civ7-controller-wire/AGENTS.md` |
 | `role:official-api` | Generated official declarations and catalog | `packages/civ7-game-api/AGENTS.md` |
@@ -112,6 +114,11 @@ projects in the Civ7 graph.
 | civ7-api-materializer | `apps/civ7-api-materializer` | `kind:app` |
 | civ7-game-api | `packages/civ7-game-api` | `kind:library`, `role:official-api`, `runtime:civ7-v8` |
 | civ7-sdk | `packages/sdk` | `kind:sdk` |
+| mapgen-cartography | `packages/mapgen-cartography` | `kind:library` |
+| mapgen-game | `packages/mapgen-game` | `role:mapgen-game` |
+| orison-heartlands | `packages/orison-heartlands` | `kind:mod` |
+| mapgen-catalog | `packages/mapgen-catalog` | `role:mapgen-catalog` |
+| orison-heartlands-mod | `apps/orison-heartlands-mod` | `kind:app` |
 | mapgen-core | `packages/mapgen-core` | `kind:engine` |
 | mapgen-diagnostics | `packages/mapgen-diagnostics` | `kind:mapgen-tool` |
 | mapgen-metrics | `packages/mapgen-metrics` | `kind:library` |
@@ -137,7 +144,7 @@ projects in the Civ7 graph.
 | civ7-mod-install | `packages/civ7-mod-install` | `kind:library` |
 | plugin-graph | `packages/civ7-xml-graph` | `kind:library` |
 | plugin-mods | `packages/plugin-mods` | `kind:plugin` |
-| swooper-map-realization | `packages/swooper-map-realization` | `role:swooper-map-realization` |
+| map-realization | `packages/map-realization` | `role:map-realization` |
 | swooper-physics | `packages/swooper-physics` | `kind:mod` |
 | swooper-physics-mod | `apps/swooper-physics-map-mod` | `kind:app` |
 | mod-dacia | `apps/dacia-civ-mod` | `kind:app` |
@@ -158,7 +165,8 @@ owned by their Grit/file-layer rules.
 | `runtime:civ7-v8` | `runtime:civ7-v8` | workspace dependencies stay in the isolate; npm admission is further constrained by role |
 | `role:official-api` | none | generated official API is a leaf |
 | `role:controller-wire` | none | codec stays independent of both endpoints |
-| `role:swooper-map-realization` | `kind:mod`, `kind:engine`, `kind:adapter`, `kind:library`, `kind:plugin` | The renderer uses the public Swooper definition, engine, adapter contracts, policy and file-plan types. Only its private adapter imports official map modules. |
+| `role:mapgen-game` | `kind:engine`, `kind:adapter`, `kind:library` | Game registration depends on engine contracts, adapter operations and neutral facts. The authored map supplies product choices. |
+| `role:map-realization` | `role:mapgen-game`, `kind:mod`, `kind:engine`, `kind:adapter`, `kind:library`, `kind:plugin` | The renderer uses public map definitions, engine, adapter contracts, policy and file-plan types. Its build and game script use the shared compiler, hooks and adapter. |
 | `role:controller-binding` | `role:controller-wire` | host transport is supplied, not acquired |
 | `kind:adapter` | `kind:library` | reusable adapter contracts and test doubles depend only on leaf policy/value libraries; the qualified game program owns concrete engine lowering |
 | `kind:engine` | `kind:adapter`, `kind:library` | core purity: mapgen-core sees adapter *types* only, never runtime values (`mapgen-core-runtime-civ7`, G3) |
@@ -186,12 +194,22 @@ owned by their Grit/file-layer rules.
 | `layer:service-model` | `layer:service-model`, `layer:resource-provider` | service-wide facts, DTOs, and read models may reuse resource contracts but do not import module internals |
 | `layer:resource-provider` | `layer:resource-provider`, `layer:service-model` | runtime providers may consume shared service model facts but must not import service module internals |
 
-Only `civ7-daemon` and `swooper-physics-mod` can also depend on
-`role:swooper-map-realization` from their source and tests. Both resolve
-the emitted public renderer. The release stages the catalog and the daemon
+The catalog consumes authored maps, public Core and game contracts, libraries
+and headless adapter support. The CLI topics, web plugins and apps consume
+the catalog. No map imports a sibling map or the catalog, and the game
+runtime never needs the list of other products to run the selected one.
+
+Only the daemon and the map release apps depend on the shared renderer.
+Each release stages its catalog and the daemon
 materializes a Run. Neither producer imports the other or loads the game
 program on the host. The generated official declarations retain their
 type-only module references.
+
+Map definitions use the portable contract of `role:mapgen-game`. The
+renderer compiles the shared game loader with the selected definition.
+Only the adapter, loader and official bindings in `mapgen-game` resolve
+official map modules. Studio's editor consumes only the metadata entry.
+Its worker and the CLI supply the headless adapter to the selected recipe.
 
 The same constraints apply to test imports and production imports. A
 dependency's classification in `package.json` does not grant import rights.

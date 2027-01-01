@@ -13,7 +13,7 @@ use this repository's `bulletproof-react` even if a global skill shares its name
 |---|---|
 | “Make Earthlike drier” or “change how Standard turns uplift into rain” | [MapGen workstream](civ7-mapgen-workstream/SKILL.md#route-the-request) distinguishes an existing control from a change to the calculation. |
 | “Why is this valley dry?” | [Investigate the map](civ7-mapgen-workstream/SKILL.md#route-the-request). Check the run and the fields at that hex before proposing a change. |
-| “Replace Standard’s stage sequence with my own erosion and drainage model” | [Author a recipe](civ7-mapgen-recipe/SKILL.md). Try the causal model headlessly. |
+| “Try my own rain shadow model” or “raise the sea on the same Heartlands continent” | [Author a recipe](civ7-mapgen-recipe/SKILL.md). Run Windward or pin Heartlands’ continental selection. |
 | “Show players the valley with photos and an interactive plate” | [Compose a recipe book](civ7-recipe-book/SKILL.md). Publishing an edition is separate. |
 | “Back takes me to the wrong photo” | [Atlas React](bulletproof-react/SKILL.md). Check the opened occurrence in the reader. |
 | “Did Re-roll use my edit?” or “fix the Studio worker” | [Studio React](bulletproof-react/SKILL.md). Check the draft revision and completed browser run. |

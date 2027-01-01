@@ -18,14 +18,15 @@ concern: typebox
 
 ## Decision
 
-- The shared Swooper map program owns final script compatibility in
-  `packages/swooper-map-realization/src/tools/compiler.ts`.
+- The shared map compiler owns final script compatibility in
+  `packages/mapgen-game/src/compiler.ts`.
 - Its esbuild plugin provides a minimal, regex-free `typebox/format` registry and
   replaces only TypeBox's Unicode identifier-regex declaration in the guard
   emitter. The edit fails closed if a TypeBox upgrade changes that declaration.
-- The package compiles the game program once. The release app and the
-  daemon both receive file plans containing that program. Neither calls
-  the compiler. MapGen Core keeps TypeBox external for the map bundler.
+- Swooper compiles its game program once for both the catalog release and
+  temporary Studio maps. The Heartlands release builds its own program
+  with the same compiler options. MapGen Core keeps TypeBox external for
+  the map bundler.
 - Do not register any default formats in the shim; unregistered formats pass by default. Consequence: TypeBox built-in format validation is disabled unless callers explicitly register safe alternatives.
 
 ## Consequences
@@ -38,8 +39,9 @@ concern: typebox
 
 ## Implementation Notes
 
-- Build entry: `packages/swooper-map-realization/src/tools/build.ts`.
-- The same surface owns the pre-evaluation `TextEncoder` banner required before
+- Both map releases use `buildMapProgram` from `@civ7/mapgen-game/compiler`
+  through the shared realization package.
+- The shared compiler owns the pre-evaluation `TextEncoder` banner required before
   TypeBox initializes in Civ7's embedded V8.
 - Final-bundle tests cover both shipped maps and the generated Studio-run map.
 - No changes to the config schema surfaces or validation API were needed.

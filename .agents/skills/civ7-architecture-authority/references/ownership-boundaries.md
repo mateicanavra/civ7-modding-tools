@@ -21,12 +21,16 @@ in the workspace view of `habitat-architecture.md` before placing source.
 | `packages/civ7-adapter` | Portable engine-adapter contract, static capability vocabulary, and headless simulation (recorders belong in tests); ambient engine implementation belongs to a qualified realization |
 | `packages/civ7-map-policy` | Pure official-source-derived setup, placement, legality, and map facts |
 | `packages/civ7-mod-install` | Pure rendered-tree admission, comparison, digest, replacement planning, and receipt construction over caller-supplied observations |
-| `packages/swooper-physics` | Portable domains, Standard recipe, configuration, diagnostics, metrics, trace, visualization and cold authoring metadata. No host effects. |
-| [Swooper map realization](../../../../packages/swooper-map-realization/README.md) | Compile the shared game program and render file plans for the release app and daemon. The public renderer takes supplied inputs and performs no installation. |
-| `packages/mapgen-core` | Portable authoring, compilation, execution, artifacts, trace, and product-neutral algorithms |
+| `packages/mapgen-core` | Canonical steps, settings binding, setup admission, plan authority, execution, artifacts and trace |
+| `packages/mapgen-catalog` | [Compose public entries](../../../../docs/projects/civ7-capability-realization/TOPOLOGY.md#map-composition), list presets and load the selected definition on demand |
+| `packages/mapgen-game` | Portable map definition and ordered proposal effect. Use `/registration` for file plans, `/compiler` in builds and `/loader` in game scripts. |
+| `packages/swooper-physics` | Standard recipe, domains, settings, setup projection, presets and authored evidence |
+| `packages/orison-heartlands` | Model, controls, placement preferences, forecasts and inspection projections |
+| Host map renderer | Combine selected membership, declared contributions and emitted program bytes through the same registration path for release, Save and draft Run |
 | `packages/mapgen-diagnostics` | Product-neutral diagnostic evidence, binary admission, dump/diff, and qualified publication mechanics |
 | `packages/mapgen-metrics` | Product-neutral measurements, summaries, projections, and target-evaluation mechanics |
 | `packages/mapgen-viz` | Environment-neutral visualization representations, geometry, projection, and injected materialization |
+| `packages/mapgen-cartography` | Draw supplied cells on a canvas and resolve a point to the original hex. The caller owns selection, camera and lens meaning. |
 | `packages/mapgen-config` | Portable configuration envelope, identity, admission, snapshot, and serialization vocabulary |
 | `packages/mapgen-studio-ui` | Reusable components and styles, not browser routes, providers, or process authority |
 | `packages/civ7-mod-format` | Manifest and payload rendering; the community-derived SDK is not engine authority |
@@ -158,12 +162,18 @@ effects to Civ 7 Operations. Save stages the selected stable revision;
 Run uses a separate ephemeral target. The holder of the installation
 claim performs the install. An adapter receipt is not the service outcome.
 
-### Swooper Production Realization App
+### Map release and authoring hosts
 
-The [release app](../../../../apps/swooper-physics-map-mod/AGENTS.md)
-stages the selected catalog or first-use companion. It owns production
-install and loader checks. The daemon calls the [same renderer](../../../../docs/projects/civ7-capability-realization/habitat-migration-design.md#one-map-program-two-producers)
-for Save and Run independently of the release app.
+The [Swooper release](../../../../apps/swooper-physics-map-mod/AGENTS.md)
+stages its catalog or first-use companion. Heartlands ships as a separate
+mod. Both use the [map contract](../../../../docs/projects/civ7-capability-realization/SYSTEM-MODEL.md#mapgen-realization-chains).
+Keep dependencies, script choices and additional files in declared
+release data. A recipe must never need its own branch in a consumer.
+
+For a new draft Start, check that the preloaded registration supports
+the planned script and dependencies. For Save, verify the whole mod,
+including siblings. For recovery, use the original request even after a
+recipe switch. Never apply that result to an unrelated draft.
 
 ### Controller Mod Realization App
 

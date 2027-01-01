@@ -231,7 +231,7 @@ There are exactly two authoring paths:
 1. **Authored operation envelope** (ordinary stages) - select the strategy
    directly in the step config:
    ```ts
-   { myOp: { strategy: "my-variant", config: { /* variant-specific props */ } } }
+   { myOp: { strategy: "my-variant", config: { variantStrength: 1 } } }
    ```
 2. **Rare inline semantic public override** - only when a concrete stage
    intentionally hides and meaningfully translates the complete internal

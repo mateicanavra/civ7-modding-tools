@@ -7,6 +7,9 @@ import { type ModFile, planModInstallation } from "@civ7/mod-install";
 import { copyDirectoryRecursive, ensureDirectory } from "@civ7/plugin-files";
 import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import { findInstalledMod, observeDestination, readInstalledTree } from "./installed-tree.js";
+import { type StagedModSelection, stagedModInput } from "./staged-mod.js";
+
+export { plannedInventory, readVerifiedMod, stageMod } from "./staged-mod.js";
 
 /**
  * Information about the OS-specific Civilization VII Mods directory
@@ -17,16 +20,28 @@ export interface ModsDirInfo {
   modsDir: string;
 }
 
-/** Compute a default from the profile values supplied by the native host. */
+/** Preserve an explicit destination for physical path checks, or use the supplied profile. */
 export function resolveModsDir({
   platform,
+  override,
   home,
   userProfile,
 }: {
   platform: NodeJS.Platform;
+  override?: string;
   home?: string;
   userProfile?: string;
 }): ModsDirInfo {
+  if (override !== undefined) {
+    const paths = platform === "win32" ? path.win32 : path.posix;
+    if (
+      !paths.isAbsolute(override) ||
+      (platform === "win32" && paths.parse(override).root.length === 1)
+    ) {
+      throw new Error("CIV7_MODS_DIR must be an absolute path to the intended Mods directory.");
+    }
+    return { platform, modsDir: override };
+  }
   if (platform === "win32") {
     // A rooted path without a drive or UNC share still depends on the current drive.
     if (
@@ -151,10 +166,15 @@ type GeneratedInput = Readonly<{
   assertFresh?: () => undefined;
 }>;
 
+type DirectoryInput = Omit<DeployOptions, "modsDir"> & Pick<GeneratedInput, "assertFresh">;
+type Registration = Pick<GeneratedInput, "modId" | "files"> & { readonly scriptPath: string };
+
 export interface Installation {
+  /** Check the installed companion under this claim. Only the script contents may differ. */
+  matchesRegistration(input: Registration): boolean;
   /** Confirm the original claim and Mods destination after an asynchronous readback. */
   assertOwned(): void;
-  deploy(options: Omit<DeployOptions, "modsDir">): DeployResult;
+  deploy(options: DirectoryInput): DeployResult;
   /** Replace one whole mod from its complete generated files under this claim. */
   deployFiles(options: GeneratedInput): DeployResult;
   release(): void;
@@ -332,6 +352,31 @@ function claimInstallation(modsDir: string, mods: string, existing?: ExistingDir
         throw new Error("Expected a claim for the selected installation.");
       verifyDestination();
     },
+    matchesRegistration({ modId, files, scriptPath }: Registration) {
+      try {
+        const { plan, snapshot } = generatedInput({ modId, files });
+        const script = snapshot.find(({ path }) => path === scriptPath);
+        if (!script?.bytes.length || !scriptPath.endsWith(".js") || snapshot.length < 2)
+          return false;
+        const selected = { path: mods, dev: identity.dev, ino: identity.ino };
+        const observe = () => readInstalledTree(selected, verifyDestination, plan.modId);
+        const before = observe();
+        const previous = before.files.find(({ path }) => path === scriptPath);
+        if (
+          !previous ||
+          before.emptyDirectory ||
+          previous.sha256 === createHash("sha256").digest("hex")
+        )
+          return false;
+        const sha256 = createHash("sha256").update(script.bytes).digest("hex");
+        const projected = before.files.map((file) =>
+          file.path === scriptPath ? { path: scriptPath, sha256 } : file
+        );
+        return plan.matches(projected) && isDeepStrictEqual(before, observe());
+      } catch {
+        return false;
+      }
+    },
     deploy(prepare: () => ReturnType<typeof prepareDeployment>) {
       if (deploying) throw new Error("This installation is busy.");
       verifyDestination();
@@ -364,6 +409,7 @@ export function tryAcquireInstallation(
   if (!claim) return undefined;
   const installation: Installation = {
     assertOwned: claim.assertOwned,
+    matchesRegistration: claim.matchesRegistration,
     deploy: (options) =>
       claim.deploy(() => prepareDeployment(directoryInput(options), modsDir, mods)),
     deployFiles: (options) =>
@@ -372,6 +418,18 @@ export function tryAcquireInstallation(
   };
   heldInstallations.set(installation, claim.verifyRead);
   return installation;
+}
+
+/** Bind a separate install command to the requested build, then use ordinary replacement. */
+export function installStagedMod(options: {
+  inputDir: string;
+  modsDir: string;
+  selection: StagedModSelection;
+}): DeployResult {
+  return deployMod({
+    modsDir: options.modsDir,
+    ...stagedModInput(options.inputDir, options.selection),
+  });
 }
 
 /** Standalone installs acquire the same claim, but only after read-only path checks. */
@@ -393,14 +451,14 @@ export function deployMod(options: DeployOptions): DeployResult {
   }
 }
 
-function directoryInput(options: Omit<DeployOptions, "modsDir">) {
+function directoryInput(options: DirectoryInput) {
   const { inputDir, modId, expectedFiles } = options;
   if (!inputDir || !fs.lstatSync(inputDir, { throwIfNoEntry: false })?.isDirectory()) {
     throw new Error(`Expected a mod input directory: ${inputDir}`);
   }
   const source = fs.realpathSync.native(inputDir);
   const plan = planModInstallation({ modId, files: expectedFiles ?? inventory(source, false) });
-  return { inputDir, source, plan };
+  return { inputDir, source, plan, assertFresh: options.assertFresh };
 }
 
 function generatedInput({ modId, files, assertFresh }: GeneratedInput) {
@@ -486,10 +544,11 @@ function replaceMod(
     }
     // Individual writes cannot prove the final staged tree.
     const { filesCopied } = plan.verifyStaged(inventory(incoming, true));
-    if ("snapshot" in input && input.assertFresh !== undefined) {
+    if (input.assertFresh !== undefined) {
       verifyDestination();
       // Invoke unbound so the owner receives neither the snapshot nor the plan.
       checkFreshness(input.assertFresh);
+      if ("source" in input) plan.verifyStaged(inventory(input.source, true));
       // The first inventory predates the owner's read. Verify the bytes we will promote.
       plan.verifyStaged(inventory(incoming, true));
     }

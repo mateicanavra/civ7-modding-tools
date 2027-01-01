@@ -1,0 +1,15 @@
+{
+  "id": "orison-heartlands",
+  "name": "Orison: Heartlands",
+  "description": "Winding rivers, ancient ore belts and distinct homelands. Restart for a new world. Best on Large.",
+  "recipe": "orison-heartlands",
+  "sortIndex": 513,
+  "latitudeBounds": { "topLatitude": 74, "bottomLatitude": -74 },
+  "config": {
+    "sea": 0.38,
+    "compression": 1.12,
+    "tropicalVapor": 1.18,
+    "recovery": 1,
+    "anchor": "auto"
+  }
+}

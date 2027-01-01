@@ -79,6 +79,7 @@ export function readInstalledTree(
 ) {
   const { checkDestination, parentRevision, rootRevision } = observeDestination(mods, lock);
   const files: ModFile[] = [];
+  let emptyDirectory = false;
   const revisions: string[] = [];
   const buffer = Buffer.allocUnsafe(64 * 1024);
   function visit(path: string, relative: string, info: fs.BigIntStats) {
@@ -89,7 +90,9 @@ export function readInstalledTree(
     checkPath(path, stamp);
     revisions.push(stamp);
     if (info.isDirectory()) {
-      for (const name of fs.readdirSync(path).sort()) {
+      const children = fs.readdirSync(path).sort();
+      if (!children.length) emptyDirectory = true;
+      for (const name of children) {
         const child = join(path, name);
         visit(
           child,
@@ -112,7 +115,7 @@ export function readInstalledTree(
     visit(target, "", installed);
   }
   checkDestination();
-  return { files, revisions, parentRevision, rootRevision };
+  return { files, revisions, parentRevision, rootRevision, emptyDirectory };
 }
 
 /** Compare manifest identities, never infer one from a directory or manifest filename.

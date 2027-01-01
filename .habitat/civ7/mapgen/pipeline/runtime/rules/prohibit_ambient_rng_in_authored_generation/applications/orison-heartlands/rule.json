@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "prohibit_ambient_rng_in_heartlands_generation",
+  "title": "Keep Heartlands generation reproducible from the admitted seed",
+  "placement": {
+    "niche": "civ7/mapgen/pipeline/runtime",
+    "blueprint": "_self",
+    "category": "boundary"
+  },
+  "operation": {
+    "kind": "check"
+  },
+  "ownerProject": "orison-heartlands",
+  "lane": "enforced",
+  "forbids": "Heartlands models acquiring ambient randomness, importing private RNG helpers or calling game generators directly",
+  "why": "The same map seed and settings must reproduce the same model in Studio and the game. Game placement runs after the model supplies its proposals.",
+  "remediate": "Derive random streams from the admitted map seed. Supply placement proposals to the shared game loader.",
+  "message": "Keep Heartlands generation deterministic and independent of game generators.",
+  "pathCoverage": [
+    {
+      "kind": "exact-path",
+      "patterns": [
+        "packages/orison-heartlands/src/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+        "packages/orison-heartlands/src/!(tools)/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      ]
+    }
+  ],
+  "hookCheck": true,
+  "supportFiles": {
+    "baseline": ".habitat/civ7/mapgen/pipeline/runtime/rules/prohibit_ambient_rng_in_authored_generation/baseline.json"
+  },
+  "runner": {
+    "name": "grit",
+    "files": {
+      "pattern": ".habitat/civ7/mapgen/pipeline/runtime/rules/prohibit_ambient_rng_in_authored_generation/pattern.md"
+    },
+    "patternName": "prohibit_ambient_rng_in_authored_generation",
+    "acquisition": {
+      "kind": "check",
+      "roots": ["packages/orison-heartlands/src"]
+    }
+  }
+}

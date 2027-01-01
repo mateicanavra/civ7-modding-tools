@@ -10,8 +10,8 @@ setup fact, runtime row, placement constraint, or gameplay-intent judgment.
 - The Swooper definition owns product-specific use of those facts in domains,
   recipe, configuration, diagnostics, metrics, and visualization semantics.
 - `packages/civ7-adapter` owns the portable contract and headless simulation.
-- `packages/swooper-map-realization` binds Standard to game globals and
-  renders file plans. The release app stages the shipped catalog.
+- `packages/mapgen-game` binds a selected map to game globals and
+  renders file plans. Each release app stages its own selection.
 - The Tuner provider owns raw runtime acquisition, transport, and epoch facts.
 - The in-engine controller owns typed native Civ7 app/game/map/UI facts and
   exposes realm/boot identity through its public client.

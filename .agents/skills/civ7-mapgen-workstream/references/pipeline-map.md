@@ -6,17 +6,17 @@ roles and discovery points, not a frozen stage inventory.
 ## Capability Chain
 
 ```text
-Swooper definition + pure MapGen packages
+Selected definition + MapGen Core
   -> admitted authored configuration
   -> deterministic recipe execution
   -> causal artifacts, diagnostics, metrics, trace, and visualization evidence
 
-Standard + map realization
+Selected map + game integration
   -> release app stages a catalog or first-use companion
   -> installation receipt
   -> separate loader and gameplay evidence
 
-Studio editor -> browser worker -> Standard with the headless adapter
+Studio draft -> browser worker -> selected program with the headless adapter
 Studio shared action -> authenticated Local API -> Civ 7 Operations
   -> daemon adapters for source, storage, rendering, installation or Start
   -> operation receipt and status in the caller
@@ -26,13 +26,14 @@ Studio shared action -> authenticated Local API -> Civ 7 Operations
 
 | Concern | Owner |
 | --- | --- |
-| Domains, recipe, authored configuration, diagnostic and visualization meaning | [Swooper Physics](../../../../packages/swooper-physics/AGENTS.md) |
+| Standard domains, settings and diagnostic meaning | [Swooper Physics](../../../../packages/swooper-physics/AGENTS.md) |
 | Generic authoring and deterministic execution | [MapGen Core](../../../../packages/mapgen-core/AGENTS.md) |
 | Diagnostic, metric and visualization mechanics | `packages/mapgen-diagnostics`, `packages/mapgen-metrics`, `packages/mapgen-viz` |
 | Static legality and generation from the official corpus | `packages/civ7-map-policy` and `packages/civ7-map-policy-tools` |
 | Adapter contracts and offline simulation | `packages/civ7-adapter` |
-| Game bindings, shared map program and file plans | [Map realization](../../../../packages/swooper-map-realization/README.md) |
-| Release catalog and optional companion staging | [Release app](../../../../apps/swooper-physics-map-mod/AGENTS.md) |
+| Game bindings, shared map program and file plans | [Game integration](../../../../packages/mapgen-game/README.md) |
+| Selectable recipes and presets | `@civ7/mapgen-catalog` |
+| Swooper catalog and optional companion staging | [Release app](../../../../apps/swooper-physics-map-mod/AGENTS.md) |
 | Map editing and preview | `plugins/web/app/mapgen-studio` mounted by `apps/mapgen-studio` |
 | MapGen CLI | [MapGen topic](../../../../plugins/cli/topics/mapgen/AGENTS.md) mounted by `apps/cli` |
 | Local API and host composition | `plugins/server/internal/civ7-local` and `apps/civ7-daemon` |
@@ -42,7 +43,8 @@ Studio shared action -> authenticated Local API -> Civ 7 Operations
 
 ## Definition Source Grammar
 
-The portable product root is `packages/swooper-physics`.
+For Standard, start at `packages/swooper-physics`. For an independent
+model, follow [Windward](../../civ7-mapgen-recipe/SKILL.md#build-one-complete-path).
 
 ```text
 src/domain/<domain>/

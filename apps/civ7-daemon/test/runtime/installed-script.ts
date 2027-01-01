@@ -13,16 +13,29 @@ import {
 
 // Only native imports are synthetic. Nothing here supplies a recipe, adapter or map definition.
 const nativeModules = new Map<string, string[]>([
-  ["/base-standard/maps/map-globals.js", []],
+  [
+    "/base-standard/maps/map-globals.js",
+    ["g_PolarWaterRows", "g_DesiredBufferBetweenMajorStarts", "g_RequiredBufferBetweenMajorStarts"],
+  ],
   ["/base-standard/maps/assign-advanced-start-region.js", ["assignAdvancedStartRegions"]],
-  ["/base-standard/maps/assign-starting-plots.js", ["assignStartPositions", "chooseStartSectors"]],
+  [
+    "/base-standard/maps/assign-starting-plots.js",
+    ["assignStartPositions", "chooseStartSectors", "assignStartPositionsFromHexMap"],
+  ],
   ["/base-standard/maps/discovery-generator.js", ["generateDiscoveries"]],
   ["/base-standard/maps/elevation-terrain-generator.js", ["expandCoasts", "generateLakes"]],
   ["/base-standard/maps/feature-biome-generator.js", ["addFeatures", "designateBiomes"]],
   ["/base-standard/maps/map-utilities.js", ["needHumanNearEquator"]],
   ["/base-standard/maps/resource-generator.js", ["generateResources"]],
+  ["/base-standard/maps/resource-placement-common.js", []],
+  ["/base-standard/scripts/player-areas.js", ["CreateMajorPlayerAreas", "CreatePlayerRegions"]],
   ["/base-standard/maps/snow-generator.js", ["generateSnow"]],
   ["/base-standard/scripts/voronoi-utils.js", ["VoronoiUtils"]],
+  ["/base-standard/scripts/hex-map.js", ["HexMap", "HexTileDesc"]],
+  [
+    "/base-standard/scripts/voronoi-types.js",
+    ["BiomeType", "FeatureType", "TerrainType", "WrapType"],
+  ],
 ]);
 
 const tiny = getCiv7StandardMapSizePreset("MAPSIZE_TINY");
@@ -43,7 +56,7 @@ export function checkProgram(
   assert(code.startsWith(header));
   const start = code.indexOf("\n", header.length) + 1;
   const declaration = code.slice(header.length, start);
-  const prefix = "const __swooperMapInput = JSON.parse(";
+  const prefix = "const __mapInput = JSON.parse(";
   assert(declaration.startsWith(prefix) && declaration.endsWith(");\n"));
   const data = JSON.parse(declaration.slice(prefix.length, -3));
   assert.equal(typeof data, "string");
@@ -138,9 +151,9 @@ export async function exerciseInstalledScript(
     script.namespace as { default: Record<string, unknown> & { recipe: { id: string } } }
   ).default;
   const definition = JSON.parse(JSON.stringify({ ...exported, recipe: exported.recipe.id }));
-  for (const [key, value] of Object.entries(config)) {
-    assert.deepEqual(definition[key], value, "Installed " + key);
-  }
+  assert.equal(definition.recipe, config.recipe);
+  assert.deepEqual(definition.envelope, config);
+  assert.deepEqual(definition.settings, config.config);
   assert.equal(definition.sourceConfigId, config.id);
   assert.equal(definition.seed, run?.seed);
   assert.deepEqual(definition.runCorrelation, run?.correlation);
@@ -153,7 +166,9 @@ export async function exerciseInstalledScript(
   const generate = hooks.get("GenerateMap");
   assert(initialize && generate);
   initialize(init);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [["SetMapInitData", init]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    ["SetMapInitData", { ...init, wrapX: true, wrapY: false }],
+  ]);
   const inspectGeneration = () => {
     lines.length = 0;
     seedReads = 0;
@@ -187,7 +202,7 @@ export async function exerciseInstalledScript(
       planFingerprint: string;
       initialSetup: { value: { map: { mapSeed: number }; gameSeed: number } };
     };
-    assert.equal(plan.recipeId, "standard");
+    assert.equal(plan.recipeId, config.recipe);
     assert.equal(plan.initialSetup.value.map.mapSeed, seed);
     assert.equal(plan.initialSetup.value.gameSeed, gameSeed);
     assert.match(plan.planFingerprint, /^[0-9a-f]{64}$/);

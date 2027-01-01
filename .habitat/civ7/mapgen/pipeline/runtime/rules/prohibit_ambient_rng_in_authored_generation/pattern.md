@@ -3,32 +3,44 @@ level: error
 ---
 # Prohibit Ambient RNG In Authored Generation
 
-Authored map-domain and recipe source must not acquire ambient randomness,
-invoke Civ7 generators outside the step engine capability, or reach into
-MapGen's private RNG implementation.
+Each rule application selects the authored domains, recipes or model kernels
+it owns. Derive randomness from the admitted seed. Only a declared step
+engine capability can invoke game generators. Keep the RNG implementation
+private to MapGen.
 
 ```grit
 language js(typescript)
 
-predicate is_authored_map_source($filename) {
-  $filename <: r".*packages/[^/]+/src/(?:domain|recipes/[^/]+)/.*\.ts$"
-}
-
 or {
-  `$receiver.getRandomNumber($args)` where {
-    is_authored_map_source($filename)
-  },
-  `Math.random($args)` where {
-    is_authored_map_source($filename)
-  },
+  `$receiver.getRandomNumber($args)`,
+  `Math.random`,
   `$receiver.$method($args)` where {
-    is_authored_map_source($filename),
     $method <: r"^(?:generateLakes|designateBiomes|addFeatures|generateSnow|generateResources|generateOfficialResources|generateDiscoveries|generateOfficialDiscoveries|assignStartPositions|chooseStartSectors)$",
     ! $receiver <: `deps.engine`
   },
   import_statement(source=$source) where {
-    is_authored_map_source($filename),
     $source <: r"^[\"']?@civ7/mapgen-core/lib/rng[\"']?$"
   }
 }
+```
+
+## Matches fixture
+
+```typescript
+// @filename: packages/orison-heartlands/src/model/geology.mjs
+const noise = Math.random();
+const draw = Math.random;
+
+// @filename: packages/swooper-physics/src/domain/example/operation.ts
+engine.getRandomNumber(8);
+```
+
+## Ignores fixture
+
+```typescript
+// @filename: packages/orison-heartlands/src/model/plates.mjs
+const draw = stream(setup.mapSeed);
+
+// @filename: packages/swooper-physics/src/recipes/example/stages/map/step.ts
+deps.engine.generateLakes();
 ```

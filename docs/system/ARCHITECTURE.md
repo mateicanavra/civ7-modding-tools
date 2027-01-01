@@ -38,14 +38,13 @@ Imports are evidence of those relations, not the architecture itself.
 
 - Official Civ7 resources are identified source evidence. Generated types and
   policy are deterministic derived contracts, not runtime truth.
-- A definition owns authored content. The release application selects loader
-  actions, dependencies and payloads. `@civ7/mod-format` renders the supplied
-  manifest and English text without filesystem access. The application owns
-  packaging, installation and live proof. The community-derived SDK is a
-  legacy builder surface, not the authority for what the game loads.
-- MapGen Core owns generic authoring and execution mechanics. Swooper Physics
-  owns its domains, recipe, product diagnostics, metrics, trace, and
-  visualization.
+- Authors own content and declare release requirements. The release app
+  selects the package to stage. `@civ7/mod-format` renders supplied
+  manifests and English text without filesystem access. Installation,
+  loader selection and live behavior each require their own evidence.
+- Core compiles and executes the recipe. Swooper Physics owns Standard
+  and its presets. Orison owns Heartlands, including its controls,
+  landscape model, placement preferences and offline forecast.
 - A MapGen artifact is deterministic pipeline truth. A Civ7 readback is
   epoch-scoped engine observation.
 - `services/civ7-controller` owns typed mechanical Civ7 operations executed as
@@ -62,29 +61,63 @@ Imports are evidence of those relations, not the architecture itself.
 - The CLI app owns oclif startup and topic registration only. Topic plugins own
   command UX and call public clients or qualified adapters.
 
+## From recipe to selectable map
+
+An author registers a map once in `@civ7/mapgen-catalog`. Studio and the
+CLI discover the same presets. Opening a file selects the recipe named in
+the envelope and validates its complete settings. Only creating a new
+draft or editing a preset can supply defaults.
+
+```mermaid
+flowchart TB
+    A["Authored recipe and map definition"] --> C["Catalog entry"]
+    C --> E["Editor metadata and presets"]
+    C -->|Load definition| M["Select a complete map"]
+    M -->|Preview or inspect| H["Headless adapter"]
+    M -->|Package| P["Registration and script plan"]
+    P --> D["Release app or daemon stages verified files"]
+    D -->|If Civ VII loads the map| G["Game adapter"]
+    H --> R["Core compiles and executes once per run"]
+    G --> R
+    R --> T["Trace and declared results"]
+    T --> V["Optional views of that run"]
+    classDef authored fill:#234f82,color:#fff,stroke:#83b8f4
+    classDef host fill:#19583f,color:#fff,stroke:#76cfac
+    classDef evidence fill:#754512,color:#fff,stroke:#efbb71
+    class A,C,M authored
+    class H,P,D,G,R host
+    class E,T,V evidence
+```
+
+Each host compiles from its own admitted setup. In the game, the map
+script captures the current seed and grid. The recipe determines which
+other inputs it needs. Standard uses game options and player evidence.
+Heartlands ranks placement candidates and the game checks eligibility.
+A preview can show a forecast without claiming that the game placed
+those resources or players.
+
+The [execution contract](../projects/civ7-capability-realization/SYSTEM-MODEL.md#mapgen-realization-chains)
+describes how to add a recipe and prove that all consumers ran it.
+For a playable example, [install Heartlands](mods/orison-heartlands.md)
+and reroll. Verify which script ran on each start.
+
 ## Studio and map deployment
 
-- The [Studio app](../../apps/mapgen-studio/README.md) hosts the web plugin.
-  The plugin owns the draft, the Local API client and the
-  [offline preview worker](../../plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts).
-  **Run** executes Standard with the headless adapter.
-- The [daemon](../../apps/civ7-daemon/src/runtime/composition.ts) authenticates
-  callers. Its [Local API](../../plugins/server/internal/civ7-local/src/api.ts)
-  exposes internal oRPC procedures to Studio and the CLI.
-  [Civ 7 Operations](../../services/civ7-operations/src/client.ts) owns
-  authorization, admission and the outcome of each Save.
-- [Swooper map realization](../../packages/swooper-map-realization/src/index.ts)
-  supplies a file plan using the same game program for the standalone release
-  and **Save & Deploy**. The [release app](../../apps/swooper-physics-map-mod/src/build.ts)
-  stages the shipped catalog. During Save, the daemon holds an exclusive
-  installation claim while its
-  [daemon adapter](../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts)
-  deploys the current project versions of those maps plus the selected map.
-- **Start** requires an explicit [local draft session](../../apps/mapgen-studio/README.md#local-draft-session).
-  The default daemon refuses it before writing. In a local session,
-  Operations owns admission and the outcome of the original request.
-  Starting a draft does not replace the named catalog. An observed turn
-  does not [identify the loaded revision](../projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
+- **Preview.** The [worker](../../plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts)
+  executes the selected recipe offline. The editor can change a lens or
+  select a hex without regenerating the map. A recipe may produce a trace
+  with no visual layers.
+- **Save & Deploy.** The [daemon](../../apps/civ7-daemon/src/runtime/composition.ts)
+  authenticates the caller and binds the project and installation. Its
+  [Local API](../../plugins/server/internal/civ7-local/src/api.ts) projects
+  [Operations](../../services/civ7-operations/src/client.ts), which owns the
+  writer and the request outcome. Replacing a mod must preserve the other
+  maps and shared files in its declared release.
+- **Try a draft.** An explicit [local authoring session](../../apps/mapgen-studio/README.md#local-draft-session)
+  needs a compatible temporary registration. A draft leaves the named
+  release untouched. Changing recipes cannot redirect a pending Save or
+  Start. Check the original request separately. An observed turn cannot
+  [identify the loaded revision](../projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
 
 ## Atlas and browser execution
 

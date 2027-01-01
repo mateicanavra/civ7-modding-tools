@@ -41,6 +41,12 @@ describe("Civ7 mapgen log failure classifier", () => {
     });
   });
 
+  it("recognizes a failing map using the default SDK log prefix", () => {
+    expect(
+      classifyCiv7MapgenLogFailure("[MapGen] StepExecutionError: generation failed")?.code
+    ).toBe("map-generation-script-failed");
+  });
+
   it("ignores unrelated log text", () => {
     expect(classifyCiv7MapgenLogFailure("ordinary shell log text")).toBeUndefined();
   });

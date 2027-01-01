@@ -1,6 +1,7 @@
 <toc>
   <item id="purpose" title="Purpose"/>
   <item id="composing-a-single-output-model" title="Composing a single-output model"/>
+  <item id="growing-a-model-into-a-map" title="Growing a model into a map"/>
   <item id="step-contract" title="Step contract (defineStep)"/>
   <item id="step-module" title="Step module (createStep)"/>
   <item id="stage-contract" title="Stage contract (config compilation boundary)"/>
@@ -78,6 +79,84 @@ The [public execution tests](../../../../../packages/mapgen-core/test/semantics/
 show a step before and after a strategy-backed operation. In a product
 with an enforced module layout, retain its contract, implementation,
 manifest and router boundaries. The helpers do not replace those owners.
+
+## Growing a model into a map
+
+[Windward](../../../../../packages/mapgen-catalog/test/fixtures/windward.ts)
+asks which side of a ridge gets rain. Reverse the wind and the rain shadow
+moves. Neither the ridge nor the game's cell projection needs to know how
+many seasons there are.
+
+When the question changes to *what if the wind reverses for part of the
+year?*, promote only the rain calculation. Compare the
+[staged recipe](../../../../../packages/mapgen-catalog/test/fixtures/windward-staged.ts)
+with the [shared fields and calculation](../../../../../packages/mapgen-catalog/test/fixtures/windward-fields.ts).
+
+| Change | Owner | Windward example |
+| --- | --- | --- |
+| Adjust a coefficient | Strategy config | Change `lift` while keeping `base` fixed. |
+| Change how rain is computed | Strategy of the same operation | `seasonal` mixes opposite sweeps; `prevailing` uses one. |
+| Change several rates together | Stage compiler | Divide both rates by cloud lifetime. |
+| Save a world | Map preset | Save the complete authored settings, not the compiled rates. |
+| Display or deliver the field | Step facet or terminal projection | Both read the published rain; neither reruns the model. |
+
+The compact `step` that raises the ridge is already a Core step. Keep it.
+For rain, declare the operation in `defineStep.ops`; Core adds its strategy
+selection to the step's schema. Reuse that schema in the stage's public
+surface. In `createStep`, call the bound operation and publish its result.
+Pure operations receive dimensions as data; the grid artifact instead
+checks cardinality against the active map.
+
+```ts
+// Both examples use the same fields, proposal, metadata and native loader.
+const effects = createEffectStage(fields, propose);
+const core = createRecipe({
+  id: metadata.id,
+  namespace: metadata.id,
+  stages: [atmosphere, effects],
+  operations: { [operation.id]: operation },
+});
+const definition = map({ ...metadata, recipe: bindRecipe(core, fields) });
+```
+
+`createEffectStage` declares what the projection **reads**. Its keys name
+the inputs to the projection; the values are exact artifact identities.
+`bindRecipe` selects what the caller **gets back**. These can differ.
+The registered terminal step alone hands its result to the synchronous
+host sink. A headless run may omit the sink. Do not apply a proposal again
+after execution, or add a proposal to a recipe that already writes those
+same changes through its ordered engine steps.
+
+For the staged example a complete inner config looks like this:
+
+```json
+{
+  "atmosphere": {
+    "knobs": { "persistence": 2 },
+    "rain-shadow": {
+      "wind": "west",
+      "rainfall": { "strategy": "prevailing", "config": { "base": 0.09, "lift": 0.74 } }
+    }
+  },
+  "effects": {}
+}
+```
+
+Core requires one settings object per explicit stage, including the empty
+terminal stage. At lifetime 2 the operation receives `0.045` and `0.37`.
+Setting those rates directly at lifetime 1 must give the same plan and
+world. Persisting the adjusted rates **and** lifetime 2 would apply the
+change twice. The compact file has only `wind`; these are two snapshots
+of one example, not two registrations or interchangeable file formats.
+
+Run `nx run mapgen-catalog:check` for the
+[consumer checks](../../../../../packages/mapgen-catalog/test/semantics/windward.test.ts).
+For an unchanged graph and resolved config, compare the plan fingerprint.
+Adding the operation changes the resolved config, so compare the whole
+ridge, rainfall, visualization and proposed cells instead. The tests also
+replace the bound strategy with one that throws: it must run once and
+prevent the terminal write. Packaging proves a loadable entry was built,
+not that the game executed it.
 
 ## Step contract (defineStep)
 

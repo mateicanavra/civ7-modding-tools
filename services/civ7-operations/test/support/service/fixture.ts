@@ -128,6 +128,7 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
     async prepareSource(input) {
       calls.push("prepare");
       return {
+        recipe: input.canonicalConfig.recipe,
         configId: input.canonicalConfig.id,
         sourceSha256: "source",
         async write() {
@@ -174,6 +175,7 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
       identity: { serverInstanceId: "server", serverStartedAt: "boot" },
       target: { game: "game", installation: "mods", source: "repo-a" },
       allowedActors: ["editor"],
+      supportsDraft: () => true,
       checkInstallation: null,
       onShutdown,
       ownership: {

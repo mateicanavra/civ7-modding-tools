@@ -1,16 +1,14 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { basename, dirname, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  applyGeneratedFilePlan,
-  type GeneratedFilePlan,
-} from "@civ7/plugin-files/generated-file-plan";
-import type { CatalogRevision } from "@civ7/studio-run-workspace";
 import {
   buildSwooperCatalogModFilePlan,
   buildSwooperStudioMapModFilePlan,
-} from "@swooper/map-realization";
+} from "@civ7/map-realization";
+import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
+import { stageMod } from "@civ7/plugin-mods";
+import { type CatalogRevision, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import {
   admitMapConfigCatalogIds,
   fileNameForConfigId,
@@ -19,7 +17,6 @@ import {
   projectSwooperMapConfigCatalog,
 } from "@swooper/swooper-physics/authoring";
 import type { ValidatedMapConfig } from "@swooper/swooper-physics/standard/map-config";
-import { plannedInventory, readVerifiedMod } from "./runtime/adapters/local-mod-install.js";
 import {
   catalogStagingDirectory,
   savedMapRevision,
@@ -53,38 +50,13 @@ export async function loadSwooperStudioDeployConfigRegistry(
   return projectSwooperDeployCatalog(MAP_CONFIG_CATALOG_IDS, { configId, value });
 }
 
-type Selection =
-  { mode: "studio" | "release"; saved: CatalogRevision | null } | typeof studioMapStaging.selection;
-
-/** Stage each complete plan and its own inventory as separate siblings. */
-async function stageMod(outputRoot: string, plan: GeneratedFilePlan, selection: Selection) {
-  const inventory = { ...selection, files: plannedInventory(plan) };
-  await applyGeneratedFilePlan(plan, { outputRoot });
-  readVerifiedMod(
-    outputRoot,
-    inventory.files,
-    selection.mode === "studio-map" ? "Studio map output" : "catalog output"
-  );
-  await applyGeneratedFilePlan(
-    {
-      exclusiveSets: [],
-      files: [
-        {
-          relativePath: `${basename(outputRoot)}.json`,
-          content: `${JSON.stringify(inventory, null, 2)}\n`,
-        },
-      ],
-    },
-    { outputRoot: dirname(outputRoot) }
-  );
-}
-
 /** Stage the initial map registration without touching the installed draft. */
 export function stageStudioMap(appRoot: string) {
   return stageMod(
     resolve(appRoot, studioMapStaging.directory),
     buildSwooperStudioMapModFilePlan(),
-    studioMapStaging.selection
+    studioMapStaging.selection,
+    "Studio map output"
   );
 }
 
@@ -96,7 +68,16 @@ export async function stageCatalog(
   saved: CatalogRevision | null
 ): Promise<void> {
   const outputRoot = resolve(appRoot, catalogStagingDirectory(studioDeploy));
-  await stageMod(outputRoot, plan, { mode: studioDeploy ? "studio" : "release", saved });
+  await stageMod(
+    outputRoot,
+    plan,
+    {
+      modId: SWOOPER_PHYSICS_MOD_ID,
+      mode: studioDeploy ? "studio" : "release",
+      saved,
+    },
+    "catalog output"
+  );
 }
 
 async function main(): Promise<void> {

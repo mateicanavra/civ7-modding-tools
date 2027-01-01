@@ -1,0 +1,51 @@
+{
+  "name": "@civ7/mapgen-game",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Portable map definitions, Civilization VII game hooks and map script compilation",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./adapter": {
+      "types": "./src/adapter.ts",
+      "import": "./src/adapter.ts"
+    },
+    "./compiler": {
+      "types": "./src/compiler.ts",
+      "import": "./src/compiler.ts"
+    },
+    "./hooks": {
+      "types": "./src/hooks.ts",
+      "import": "./src/hooks.ts"
+    },
+    "./loader": {
+      "types": "./src/loader.ts",
+      "import": "./src/loader.ts"
+    },
+    "./registration": {
+      "types": "./src/registration.ts",
+      "import": "./src/registration.ts"
+    },
+    "./setup": {
+      "types": "./src/setup.ts",
+      "import": "./src/setup.ts"
+    }
+  },
+  "dependencies": {
+    "@civ7/adapter": "workspace:*",
+    "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-cartography": "workspace:*",
+    "@civ7/mapgen-config": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mod-format": "workspace:*",
+    "uri-js": "4.4.1"
+  },
+  "devDependencies": {
+    "@civ7/game-api": "workspace:*",
+    "esbuild": "^0.27.2",
+    "typescript": "6.0.3"
+  }
+}

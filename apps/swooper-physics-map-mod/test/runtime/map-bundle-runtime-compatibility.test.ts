@@ -3,9 +3,9 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MockAdapter } from "@civ7/adapter/testing";
+import { buildSwooperCatalogModFilePlan } from "@civ7/map-realization";
 import { inspectGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import { catalogInstallPlan } from "@civ7/studio-run-workspace";
-import { buildSwooperCatalogModFilePlan } from "@swooper/map-realization";
 import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
 import { build } from "esbuild";
 
@@ -30,7 +30,7 @@ describe("built map runtime compatibility", () => {
   });
 
   test("ships the qualified program under every registered map with only Civ7 imports", async () => {
-    const renderer = new URL(import.meta.resolve("@swooper/map-realization"));
+    const renderer = new URL(import.meta.resolve("@civ7/map-realization"));
     const receipt = new URL("./program.json", renderer);
     const { programSha256, rendererSha256 } = JSON.parse(readFileSync(receipt, "utf8"));
     expect(sha256(readFileSync(renderer))).toBe(rendererSha256);

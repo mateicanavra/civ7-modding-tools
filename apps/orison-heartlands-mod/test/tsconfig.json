@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "types": ["bun-types"]
+  },
+  "files": ["release.test.ts", "runtime.test.ts"],
+  "include": ["**/*.ts"],
+  "exclude": []
+}

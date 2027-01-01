@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import { isAbsolute, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { mapCatalog } from "@civ7/mapgen-catalog/editor";
 import type { OperationsAdapters } from "@civ7/operations/client";
 import {
   applyGeneratedFilePlan,
@@ -13,33 +14,27 @@ import {
   observeIdleInstallation,
 } from "@civ7/plugin-mods";
 import {
+  buildStudioRunGenerationManifest,
+  buildStudioRunGenerationManifestPayload,
   type RunCorrelation,
   runCorrelationForManifest,
   STUDIO_RUN_MAP_ROW_ID,
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
-  SWOOPER_PHYSICS_MOD_ID,
 } from "@civ7/studio-run-workspace";
 import {
-  buildSwooperCatalogModFilePlan,
-  buildSwooperRunGeneratedModFilePlan,
-} from "@swooper/map-realization";
-import {
-  MAP_CONFIG_CATALOG_IDS,
-  serializeSwooperMapConfig,
-} from "@swooper/swooper-physics/authoring";
+  createMapConfigSource,
+  mapConfigDirectory,
+  mapHost,
+  readDeploymentCatalog,
+  readProjectCatalog,
+} from "./map-config-source.js";
 import { snapshotRunMod } from "./maps/fileEvidence.js";
 import {
   bindRunDirectory,
   studioRunWorkspacePaths,
   writeStudioRunGenerationManifest,
 } from "./studio-run-files.js";
-import {
-  createSwooperMapConfigSource,
-  mapConfigDirectory,
-  readDeploymentCatalog,
-  readProjectCatalog,
-} from "./swooper-map-config-source.js";
 import type { MapRealization, selectInstallation } from "./target-ownership.js";
 
 type Options = Readonly<{
@@ -52,11 +47,12 @@ type Generated = Awaited<ReturnType<MapRealization["generate"]>>;
 type Reference = Awaited<ReturnType<MapRealization["writeManifest"]>>;
 type ReadInput = Awaited<ReturnType<typeof writeStudioRunGenerationManifest>>["read"];
 type RunHandoff = {
-  input?: { reference: Reference; read: ReadInput };
+  input?: { reference: Reference; read: ReadInput; plan: GeneratedFilePlan };
   output?: {
     generated: Generated;
     files: ReturnType<typeof plannedFiles>;
     check: () => Promise<void>;
+    assertFresh: () => undefined;
   };
 };
 
@@ -105,22 +101,49 @@ export function createInstallationCheck(
   mods: ReturnType<typeof selectInstallation>
 ): OperationsAdapters["checkInstallation"] {
   if (!mods) return null;
-  const directory = mapConfigDirectory(repoRoot);
-  return async ({ configId, digest }) => {
+  return async ({ recipe, configId, digest }) => {
     // A different daemon may still roll back its provisional project copy.
     const assertIdle = observeIdleInstallation(mods);
-    const catalog = await readProjectCatalog(directory, configId, digest);
+    const catalog = await readProjectCatalog(repoRoot, configId, digest, recipe);
     assertIdle();
     if (!catalog) return "source-changed";
-    const { files } = buildSwooperCatalogModFilePlan({ configs: catalog.configs });
+    const { files } = catalog.project.plan(catalog.configs);
     const result = compareInstalledFiles(mods, {
-      modId: SWOOPER_PHYSICS_MOD_ID,
+      modId: catalog.project.modId,
       files,
       assertFresh: catalog.assertFresh,
     });
     assertIdle();
     return result;
   };
+}
+
+type Launch = Parameters<OperationsAdapters["supportsDraft"]>[0];
+
+function selectDraft({ canonicalConfig }: Launch) {
+  const config = mapCatalog.admit(canonicalConfig);
+  const { draft } = mapHost(config.recipe);
+  if (
+    !draft ||
+    draft.registration.modId !== STUDIO_RUN_MOD_ID ||
+    draft.registration.scriptPath !== STUDIO_RUN_MAP_SCRIPT_PATH ||
+    draft.registration.mapScript !== "{" + STUDIO_RUN_MOD_ID + "}/" + STUDIO_RUN_MAP_SCRIPT_PATH
+  )
+    throw new Error("Unsupported draft registration.");
+  return draft;
+}
+
+/** Check the draft registration, map size and player count before reserving the installation. */
+export function supportsDraft(input: Launch) {
+  try {
+    const draft = selectDraft(input);
+    return (
+      draft.mapSizeId === input.worldSettings.mapSize &&
+      draft.playerCount === input.worldSettings.playerCount
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Bind the installation and all paths once. No request can select its repository or installation. */
@@ -131,33 +154,47 @@ export function createMapRealization({
 }: Options): MapRealization {
   if (![repoRoot, workspaceRoot].every(isAbsolute))
     throw new Error("Expected absolute map realization paths.");
-  const catalog = mapConfigDirectory(repoRoot);
-  const prepare = createSwooperMapConfigSource(catalog);
 
   // One installation lease serves one request. Reserve it before writing and
   // consume each original object before yielding, even when the next step fails.
   let request: RunHandoff | undefined;
+  function checkRegistration(plan: GeneratedFilePlan): undefined {
+    installation.assertOwned();
+    if (
+      !installation.matchesRegistration({
+        modId: STUDIO_RUN_MOD_ID,
+        files: plan.files,
+        scriptPath: STUDIO_RUN_MAP_SCRIPT_PATH,
+      })
+    )
+      throw new Error("The installed draft registration does not match the plan.");
+  }
 
   return {
     async prepareSource(input) {
-      const serialized = serializeSwooperMapConfig(input.canonicalConfig);
+      const config = mapCatalog.admit(input.canonicalConfig);
+      const { project } = mapHost(config.recipe);
+      const serialized = { configId: config.id, content: JSON.stringify(config, null, 2) + "\n" };
+      const prepare = createMapConfigSource(
+        mapConfigDirectory(repoRoot, config.recipe),
+        config.recipe
+      );
       const source = await prepare(
         serialized,
         input.intent === "current" ? input.startingCopy : "create"
       );
-      if (
-        input.intent === "create" &&
-        MAP_CONFIG_CATALOG_IDS.some((id) => id === serialized.configId)
-      ) {
+      if (input.intent === "create" && project.memberIds.some((id) => id === serialized.configId)) {
         return { ...source, write: async () => "exists" as const };
       }
       return source;
     },
     async deployStable(revision) {
       installation.assertOwned();
+      const catalog = mapConfigDirectory(repoRoot, revision.recipe);
+      const { project } = mapHost(revision.recipe);
       const { configs, assertFresh } = await readDeploymentCatalog(catalog, revision);
-      const { files } = buildSwooperCatalogModFilePlan({ configs });
-      const input = { modId: SWOOPER_PHYSICS_MOD_ID, files, assertFresh };
+      const { files } = project.plan(configs);
+      const input = { modId: project.modId, files, assertFresh };
       installation.deployFiles(input);
       return { deployed: true };
     },
@@ -165,20 +202,29 @@ export function createMapRealization({
       if (request) throw new Error("Run manifest already requested on this installation lease.");
       request = {};
       installation.assertOwned();
+      signal.throwIfAborted();
+      const draft = selectDraft(manifestInput.launchEnvelope);
+      const manifest = buildStudioRunGenerationManifest(
+        buildStudioRunGenerationManifestPayload(manifestInput)
+      );
+      const plan = draft.plan(manifest);
+      checkRegistration(plan);
       const { read, ...reference } = await writeStudioRunGenerationManifest({
         manifestInput,
         workspaceRoot,
         signal,
       });
       Object.freeze(reference.correlation);
-      request.input = { reference, read };
+      if (!isDeepStrictEqual(runCorrelationForManifest(manifest), reference.correlation))
+        throw new Error("Run manifest changed during registration.");
+      request.input = { reference, read, plan };
       return Object.freeze(reference);
     },
     async generate(reference, signal) {
       const bound = request;
       if (!bound?.input || bound.input.reference !== reference)
         throw new Error("Unknown or consumed Run manifest reference.");
-      const { read } = bound.input;
+      const { read, plan } = bound.input;
       delete bound.input;
       signal.throwIfAborted();
       const manifest = await read();
@@ -189,7 +235,7 @@ export function createMapRealization({
       if (!isDeepStrictEqual(runCorrelationForManifest(manifest), correlation))
         throw new Error("Run generation input changed after admission.");
       signal.throwIfAborted();
-      const plan = buildSwooperRunGeneratedModFilePlan(manifest);
+      checkRegistration(plan);
       const files = plannedFiles(plan);
       signal.throwIfAborted();
       installation.assertOwned();
@@ -231,13 +277,13 @@ export function createMapRealization({
           cleaned = true;
         },
       });
-      bound.output = { generated, files, check };
+      bound.output = { generated, files, check, assertFresh: () => checkRegistration(plan) };
       return generated;
     },
     async deployTemporary(generated, signal, onPromotion) {
       if (!request?.output || request.output.generated !== generated)
         throw new Error("Run generation changed or already consumed.");
-      const { files, check } = request.output;
+      const { files, check, assertFresh } = request.output;
       delete request.output;
       signal.throwIfAborted();
       const { correlation, generatedModRoot, generatedModDigest, generatedModFileCount } =
@@ -252,6 +298,7 @@ export function createMapRealization({
           inputDir: generatedModRoot,
           modId: STUDIO_RUN_MOD_ID,
           expectedFiles: files,
+          assertFresh,
         }));
       } catch (cause) {
         // The installer reports a failed restoration as well as the original failure.

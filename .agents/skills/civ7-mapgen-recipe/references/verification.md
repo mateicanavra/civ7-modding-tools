@@ -10,18 +10,62 @@ for diagnostic and game-facing checks.
    seed. Compare relevant artifacts, not just counts. Exercise seed zero,
    accepted negative values, a wrap boundary and an inconvenient size.
    Reject invalid inputs at the actual admission boundary.
-2. Make a controlled change. With wind reversed, require matching ridge
-   arrays and changed windward slopes. With different deposition rules,
-   compare the same basin and report any change at its outlet.
+2. Predict the affected steps with `windward.affectedBy("wind")`. It
+   should include `rain-shadow` and `realize-map`. Check each proposed plot
+   against the model and the layer. Compare both slopes and verify the
+   entire ridge array stays unchanged.
 3. Choose a cohort before tuning. Keep other seeds for confirmation.
-   Report failures and denominator; show a bad world and a representative
+   Report failures and denominator. Show a bad world and a representative
    world as well as a beautiful one. An average can hide a blocked opening,
    an isolated capital or a dry continent.
-4. Check a structural property and a player consequence. Examples:
-   downstream neighbours must be adjacent and drain to an allowed sink;
-   count reachable fresh-water expansion sites, not all tiles in a radius.
+4. Check a structural property and a player consequence. Require adjacent
+   downstream neighbours and drainage to an allowed sink. Count reachable
+   fresh-water expansion sites, excluding inaccessible tiles in the radius.
    Run the definition's own checks in addition to the focused experiment.
    For example, see [Swooper's checks](../../../../packages/swooper-physics/AGENTS.md).
+
+## Hold the continent fixed
+
+Heartlands scores continental candidates using sea level. Run
+`nx run orison-heartlands:test` and follow the sea test in
+`packages/orison-heartlands/test/semantics/parity.test.ts`. It uses Large,
+seed `-315697329` and the recipe’s latitude bounds.
+
+Import `heartlands`, `presets`, `latitudeBounds` and `pin` from
+`@civ7/orison-heartlands/recipe`. Capture the original selection with
+`const anchor = pin(setup, heartlands.defaults)`. Run each settings object
+with `heartlands.compile(setup, settings).run(adapter)` and a fresh adapter.
+Compare each plot to `presets.original` (sea 0.38).
+
+| Question at sea 0.60 | Settings | Expected result |
+| --- | --- | --- |
+| What would this preset generate? | `presets.inlandSeas` | Candidate 2 gives way to 0. The shield changes and 2,059 cells switch land status. |
+| What floods on the original continent? | `{ ...presets.inlandSeas, anchor }` | Same `world.crust.shield`, 204 changed cells in `world.catchments.land`. |
+
+Read the winner with `pin(setup, settings).candidate`. Count changed mask
+cells in both directions. The `ice-ages` land metric gives only a total,
+and its `heartlands.sediment` layer measures another field. A pin belongs
+to this model, seed, grid and latitude range. Playable presets require
+`anchor: "auto"`. To replay the study, keep the setup, complete settings
+including the pin, and recipe revision. Check the compiled program’s
+`inspect().planFingerprint` and the actual arrays on a fresh run.
+
+## Compare saved Heartlands runs
+
+Check the [CLI commands](../../civ7-mapgen-workstream/SKILL.md#command-currency)
+for the selected map. For a headless study, capture trace and facets
+with `createDiagnosticDumpAdapters` from `@civ7/mapgen-diagnostics`
+and call `assertNoFailures(runId)` on the adapters after each run. With
+the two saved run directories in `A` and `B`, use the built CLI.
+
+```sh
+bun apps/cli/bin/run.js mapgen diagnostics diff "$A" "$B" --data-type-key heartlands.sediment
+```
+
+Require one `f32-comparison` and empty `unmatched.left` and `unmatched.right`.
+A missing key can exit successfully with `diffs: []`. The comparison’s
+`hamming` counts changed sediment cells. For land and shield, compare
+the model arrays directly.
 
 ## Claim only the layer you reached
 
@@ -32,17 +76,32 @@ for diagnostic and game-facing checks.
 | It can be delivered | Realized files, selected map and verified payload identity | Output directory exists |
 | It is playable | Authorized launch, intended loaded map, playable turn and observations of the feature | A start request, preview or same seed |
 
-**A second recipe needs its own identity.** The [Swooper build](../../../../packages/swooper-map-realization/README.md)
-realizes Standard. Neither a working headless graph nor an Atlas study
-registers a recipe in Studio. For a [second product](../../../../docs/projects/civ7-capability-realization/habitat-architecture.md#map-authoring-contract),
-check these paths separately:
+Use the same declared product across consumers. Check what each observed.
 
-- **Studio:** Match the [catalog](../../../../plugins/web/app/mapgen-studio/src/recipes/catalog.ts)
-  schema, defaults and graph to the [worker's recipe and setup](../../../../plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts).
-  Reject a mismatched graph. Check the actual emitted layer at a known hex
-  against the headless field. A successful run can emit no layers at all.
-- **Game:** Check the recipe's own release application and first-step inputs.
-  Do not route a new product through Standard to make the loader accept it.
+- **[Studio](../../../../apps/mapgen-studio/README.md#explore-heartlands-offline).**
+  Re-roll changes the draft’s map seed and runs it once.
+  Record the seed and setup separately from the exported map. Match
+  the completed run to the draft before checking a hex in Explore.
+  A Heartlands map file carries four editable numbers (`sea`, `compression`,
+  `tropicalVapor`, `recovery`) and a required `anchor: "auto"` in `config`.
+  Check an export and reimport without filling missing fields.
+  Compare the catalog entry’s `loadDag()` result to the selected recipe’s
+  `graph()`. Check Save for the selected project map. **Start** needs a
+  compatible installed draft slot. After switching recipes, check a
+  pending request by its original identity.
+- **Forecast.** In `@civ7/orison-heartlands/forecast`,
+  `atlas(setup, world, preview(setup, world))` adds estimated deposits
+  and founders. Compare occupied plots and proposed starts. In the sea
+  experiment above, all three forecasts have 342 deposits but different
+  locations. For numerical sediment comparisons use the raw field.
+  The Atlas silt display compresses its range.
+- **Game.** Import `definition` as the default from `@civ7/orison-heartlands`
+  and `presets` from its `/recipe` export. To try [Monsoon](../../../../packages/orison-heartlands/src/presets/monsoon.json)
+  under the original map ID, use
+  `definition.select({ ...definition.preset(), config: presets.monsoon })`.
+  For a saved map, use `definition.select(JSON.parse(text))`. Check the
+  release host’s selected file and the emitted script against that same
+  envelope. A study pin cannot ship.
 
 If a worker and CLI agree under one headless policy, that is evidence of
 repeatability, not two independent tests of the game. Report unsupported

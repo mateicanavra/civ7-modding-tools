@@ -1,6 +1,12 @@
+import { studioDraftSetup } from "@civ7/mapgen-game/setup";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "bun:test";
+import { createMapHeadlessAdapter } from "@civ7/mapgen-game";
+import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
+import definition from "@swooper/swooper-physics/map";
+import { mapCatalogEntry as entry } from "@swooper/swooper-physics/catalog";
+import { standardBinding } from "@swooper/swooper-physics/standard";
 import { buildRecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
 import { inspectGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import { authoringTargets, projectSwooperMapConfigCatalog } from "../../src/authoring/index.js";
@@ -13,7 +19,7 @@ import standardRecipe from "../../src/recipes/standard/recipe.js";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const configs = projectSwooperMapConfigCatalog();
-const catalogPlan = authoringTargets.mapCatalogMetadata.createPlan(configs);
+const catalogPlan = authoringTargets.mapCatalogMetadata.createPlan(configs, studioDraftSetup);
 const recipePlan = await authoringTargets.recipeAuthoringMetadata.createPlan(compileTypes);
 
 describe("Swooper definition authoring targets", () => {
@@ -41,7 +47,7 @@ describe("Swooper definition authoring targets", () => {
       "dist/recipes/standard-dag.d.ts",
     ]);
 
-    expect(authoringTargets.mapCatalogMetadata.createPlan(configs)).toEqual(catalogPlan);
+    expect(authoringTargets.mapCatalogMetadata.createPlan(configs, studioDraftSetup)).toEqual(catalogPlan);
     await expect(
       authoringTargets.recipeAuthoringMetadata.createPlan(compileTypes)
     ).resolves.toEqual(recipePlan);
@@ -106,3 +112,47 @@ describe("Swooper definition authoring targets", () => {
     ]);
   });
 });
+
+it("selects the emitted Standard binding and returns its published artifacts without a second projection", async () => {
+  expect(definition.recipe).toBe(standardBinding);
+  expect(entry.defaultCanonicalConfig).toEqual(definition.preset());
+  expect(entry.draft).toEqual({ mapSizeId: "MAPSIZE_STANDARD", playerCount: 6 });
+  expect(entry.catalogConfigs.map(({ id }) => id)).toEqual([
+    "swooper-earthlike", "swooper-desert-mountains", "sundered-archipelago",
+  ]);
+  for (const file of entry.catalogConfigs) {
+    expect(definition.select(file).envelope).toEqual(entry.admitCanonicalConfig(file));
+  }
+  const baseline = entry.uiMeta.stages.flatMap((stage) => stage.steps)
+    .find((step) => step.stepId === "climate-baseline");
+  expect(baseline?.settingsPaths).toEqual([["hydrology-climate-baseline", "climate-baseline"]]);
+  const saved = entry.defaultCanonicalConfig;
+  for (const bad of [{ ...saved, recipe: "other" }, { ...saved, config: {} },
+    { ...saved, config: { ...saved.config, unknown: true } }]) {
+    expect(() => entry.admitCanonicalConfig(bad)).toThrow();
+    expect(() => definition.select(bad)).toThrow();
+  }
+  const selected = definition.select(saved);
+  const size = getCiv7StandardMapSizePreset("MAPSIZE_TINY");
+  const aliveMajorPlayerIds = Array.from({ length: size.defaultPlayers }, (_, i) => i);
+  const facts = {
+    mapSeed: -303, gameSeed: 25, mapSizeId: size.id, dimensions: size.dimensions,
+    latitudeBounds: saved.latitudeBounds, aliveMajorPlayerIds,
+    options: { map: {}, game: {}, player: aliveMajorPlayerIds.map((playerId) => ({ playerId, options: {} })) },
+  };
+  const program = selected.compile(facts);
+  expect(program.inspect().initialSetup.value).toMatchObject({
+    map: { mapSeed: -303 }, gameSeed: 25, aliveMajorPlayerIds,
+  });
+  const dag = await entry.loadDag();
+  expect(program.plan.nodes.map((node) => node.stepId)).toEqual(
+    dag.stages.flatMap((stage) => stage.steps.map((step) => step.fullStepId))
+  );
+  const result = program.run(createMapHeadlessAdapter(facts), {
+    applyEffect() { throw Error("Standard already performed its native writes"); },
+  });
+  const tiles = size.dimensions.width * size.dimensions.height;
+  expect(result.projectedLakes.lakeMask).toHaveLength(tiles);
+  expect(result.projectedRivers.riverMask).toHaveLength(tiles);
+  expect(result.startAssignment.seats).toHaveLength(aliveMajorPlayerIds.length);
+}, 30000);

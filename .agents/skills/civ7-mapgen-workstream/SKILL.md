@@ -15,10 +15,10 @@ unless a package or skill directory is named.
 - [Swooper Physics](../../../packages/swooper-physics/AGENTS.md) owns Standard,
   authored maps, domains and the meaning of diagnostic layers.
   [MapGen Core](../../../packages/mapgen-core/AGENTS.md) owns reusable authoring and execution.
-- [Map realization](../../../packages/swooper-map-realization/README.md)
-  compiles the shared game program and renders file plans. The
-  [release app](../../../apps/swooper-physics-map-mod/AGENTS.md) stages the
-  catalog and optional first-use companion.
+- `@civ7/mapgen-catalog` lists the available definitions.
+  [Game integration](../../../packages/mapgen-game/README.md) binds a
+  selected map to the game and prepares its file plan. Each release app
+  stages its own maps.
 - [Studio](../../../apps/mapgen-studio/README.md) edits and previews maps.
   [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md) owns shared
   requests and recovery. The [daemon](../../../apps/civ7-daemon/src/runtime/adapters)
@@ -65,11 +65,11 @@ PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
 
 | Request | Primary edit owner | Required evidence |
 | --- | --- | --- |
-| Change a physical or gameplay-facing map outcome | Swooper definition under `src/domain` and `src/recipes` | focused semantics, metric cohort, generated evidence, then live realization for engine-facing claims |
-| Change recipe structure without changing output | Swooper definition | contract/type tests plus explicit identity and output invariants |
+| Change a physical or gameplay-facing map outcome | Selected definition, e.g. Swooper’s `src/domain` and `src/recipes` | focused semantics, metric cohort, generated evidence, then live realization for engine-facing claims |
+| Change recipe structure without changing output | Selected definition | contract/type tests plus explicit identity and output invariants |
 | Change reusable authoring/execution mechanics | `packages/mapgen-core` | package contract and deterministic execution proof across consumers |
-| Change generated map-script or Civ7 engine integration | `packages/swooper-map-realization` | compiled artifact, then separate installation and loader evidence |
-| Change release staging or first-use installation | `apps/swooper-physics-map-mod` | selected file plan and installation receipt |
+| Change generated map-script or Civ7 engine integration | `packages/mapgen-game` | compiled artifact, then separate installation and loader evidence |
+| Change release staging or first-use installation | Selected release app | selected file plan and installation receipt |
 | Save & Deploy or Run in Game behavior | `services/civ7-operations` and `apps/civ7-daemon` | admission, adapter receipts, caller status and recovery |
 | Wrong browser rendering with correct diagnostic values | Studio web projection or retained UI package | diagnostic-value comparison plus browser display/interaction proof |
 | Wrong live map readback | Controller game operations and Play’s visibility rules | correlated native evidence within the observed area |
@@ -120,7 +120,8 @@ owners with `bunx --no-install nx show project <name> --json`. These commands co
 
 ```bash
 bunx --no-install nx show project swooper-physics --json
-bunx --no-install nx show project swooper-map-realization --json
+bunx --no-install nx show project mapgen-game --json
+bunx --no-install nx show project mapgen-catalog --json
 bunx --no-install nx show project swooper-physics-mod --json
 bunx --no-install nx show project cli-mapgen --json
 ```

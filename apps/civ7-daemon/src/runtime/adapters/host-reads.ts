@@ -7,8 +7,8 @@ import {
 } from "@civ7/studio-run-workspace/launch-envelope";
 import type { Static } from "typebox";
 import { Check } from "typebox/value";
+import { readMapConfigs } from "./map-config-source.js";
 import { loadCiv7SetupCatalog } from "./setup-catalog.js";
-import { mapConfigDirectory, readMapConfigs } from "./swooper-map-config-source.js";
 
 type HostReadRoots = Readonly<{
   repoRoot: string;
@@ -37,7 +37,7 @@ type SavedSetup = RunInGameSavedSetupConfigRef &
 export function createHostReads({ repoRoot, appResourcesRoot, savedConfigsRoot }: HostReadRoots) {
   return {
     mapConfigs() {
-      return readMapConfigs(mapConfigDirectory(repoRoot));
+      return readMapConfigs(repoRoot);
     },
     async setupCatalog(_input: Record<string, never>) {
       const catalog = await loadCiv7SetupCatalog({ repoRoot, appResourcesRoot });
