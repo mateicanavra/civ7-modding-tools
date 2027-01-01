@@ -2,6 +2,7 @@ import {
   type GitExecOptions,
   getSubtreeConfig,
   listSubtreeConfigs,
+  prepareSubtreeAdd,
   removeSubtreeConfig,
   type SubtreeConfigEntry,
   type SubtreeLink,
@@ -10,6 +11,9 @@ import {
 } from "@civ7/plugin-git";
 
 declare const invocation: GitExecOptions;
+const root: string = await prepareSubtreeAdd("mods/example", { allowDirty: false }, invocation);
+// @ts-expect-error Dirty-tree consent never permits replacing the destination.
+await prepareSubtreeAdd("mods/example", { overwrite: true }, { cwd: root });
 const entries: SubtreeConfigEntry[] = await listSubtreeConfigs("mod", invocation);
 const link: SubtreeLink | undefined = await getSubtreeConfig("mod", "example", invocation);
 if (link?.remoteName && link.branch && link.repoUrl) {

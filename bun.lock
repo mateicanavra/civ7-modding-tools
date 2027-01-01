@@ -571,6 +571,9 @@
         "effect": "4.2.2",
         "tslib": "^2.8.1",
       },
+      "devDependencies": {
+        "@effect/platform-node": "4.2.2",
+      },
     },
     "plugins/cli/topics/mapgen": {
       "name": "@civ7/cli-mapgen",

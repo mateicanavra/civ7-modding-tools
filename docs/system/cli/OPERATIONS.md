@@ -95,6 +95,19 @@ With `CI` set, the command prepares files but does not start a server or
 open a browser.
 [Site checks](../../../apps/docs/TESTING.md) describe the separate Nx opt-in.
 
+## Importing a subtree
+
+From anywhere in a checkout, run `civ7 git subtree import <slug> --repoUrl <url>`
+for `<slug>` or `civ7 mod git import <slug> --repoUrl <url>` for `mods/<slug>`.
+Both paths start at the repository root. Both `setup` commands perform the
+same import. For remote configuration alone, use `update`.
+
+Git requires a missing destination. Choose another slug if the target exists,
+even as an empty directory. The CLI checks the path before changing the remote,
+fetching or saving the link. It stops on inspection errors and symbolic links.
+`--yes` skips the CLI's clean-tree check. Git's own checks still apply.
+If a later step fails, inspect the remote and saved link before retrying.
+
 ## Local Git links
 
 Use `civ7 git subtree list` for general imports or `civ7 mod git list`
