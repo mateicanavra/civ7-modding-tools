@@ -1,97 +1,40 @@
 ---
-title: "Getting Started"
-sidebarTitle: "Getting Started"
-description: "Introduction to Civilization VII modding with basic concepts and setup instructions."
+title: Read your first mod
+sidebarTitle: Read a mod
+description: Trace a database file from a mod manifest to the age in which the game uses it.
 ---
 
-This guide will help you set up your environment for Civilization VII modding and understand the basic concepts.
-
-## Prerequisites
-
-Before you begin modding Civilization VII, make sure you have:
-
-- Civilization VII game installed
-- Basic knowledge of programming concepts
-- A text editor or IDE (Visual Studio Code is recommended)
-- Bun installed (recommended) for TypeScript-based modding
-
-## Setting Up Your Environment
-
-1. **Install Required Tools**
-   - Install [Visual Studio Code](https://code.visualstudio.com/)
-   - Install [Node.js](https://nodejs.org/) (for TypeScript modding)
-   - Install [Git](https://git-scm.com/) for version control
-
-2. **Set Up a Modding Project**
-   ```bash
-   # Create a new directory for your mod
-   mkdir my-civ7-mod
-   cd my-civ7-mod
-   
-   # Initialize a Git repository
-   git init
-   
-   # Create a basic structure
-   mkdir -p src assets
-   touch README.md
-   ```
-
-3. **Install TypeScript Modding Tools**
-   ```bash
-   bun init -y
-   bun add civ7-modding-tools
-   bun add -d typescript
-   ```
+**Here to compile a mod in this checkout?** [Build the scout example with the workspace SDK](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing).
+You can check the generated files without installing the game. The exercise
+below uses only the official sample.
 
 ## Understanding Mod Structure
 
-A typical Civilization VII mod consists of:
+Open the [official sample manifest](/official/guides/modinfo-files-overview).
+The mod adds policies to Antiquity. Which file supplies them, and when
+should the game read it?
 
-- **XML files**: Define game entities like units, buildings, civilizations
-- **SQL files**: Modify database entries
-- **Lua scripts**: Add custom functionality
-- **Assets**: Graphics, sounds, and other media files
+1. Find `UpdateDatabase` in the sample. Its `Item` names
+   `data/antiquity-traditions.xml`, relative to the `.modinfo` file.
+2. Read the enclosing `ActionGroup`. Its `game` scope targets gameplay.
+   Its `criteria` attribute points to `antiquity-age-current`.
+3. Find that ID under `ActionCriteria`. The `AgeInUse` condition specifies
+   `AGE_ANTIQUITY`. In Exploration this condition no longer matches, even
+   if the XML file is still present.
 
-Using the TypeScript tools, you can define these in a more structured way.
+See [criteria](/official/guides/modinfo-files-structure) and
+[actions](/official/guides/modinfo-files-actions) for the rules behind this example.
 
 ## Creating Your First Mod
 
-Create a basic mod with the TypeScript tools:
-
-``` typescript icon="code" id="community-guides-getting-started__dfd7476d" tag="code-snippet"
-import { Mod } from 'civ7-modding-tools';
-
-// Create a new mod
-const mod = new Mod({
-    id: 'my-first-mod',
-    version: '1.0',
-});
-
-// Add components to the mod (we'll do this in later sections)
-// mod.add([...]);
-
-// Build the mod
-mod.build('./dist');
-```
-
-Run this with:
-``` bash icon="terminal" id="community-guides-getting-started__38528de6" tag="shell"
-bun run src/index.ts
-```
+To try the same check on your own output, follow the
+[workspace SDK guide](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing).
+Look for the content you chose in both the manifest and the generated files.
+A build with no added content can produce a manifest with no items.
 
 ## Where to Go Next
 
-After completing this guide, you should explore:
-
-- [Modding Architecture](/community/guides/modding-architecture): Understand how mods work
-- [General: Creating Civilizations](/community/guides/general-creating-civilizations): Create your first civilization
-- [TypeScript Modding Tools](/community/guides/typescript/typescript-overview): Learn the modding tools in depth
-
-## Further Learning
-
-Once you've completed this guide, consider exploring these resources:
-
-- [Modding Architecture](/community/guides/modding-architecture): Learn about the architectural components of mods
-- [Database Schemas](/community/guides/database-schemas): Study the database schema for modding
-- [General: Creating Civilizations](/community/guides/general-creating-civilizations): Create your first civilization
-- [TypeScript How-To Guides](/community/guides/typescript/howto/index): Explore the TypeScript modding tools 
+- [Choose a TypeScript environment](/community/guides/typescript/howto/environment-setup)
+  if you found a community example that imports `civ7-modding-tools`.
+- [Explore the game's modules](/community/guides/modding-architecture) or
+  [create a civilization](/community/guides/general-creating-civilizations).

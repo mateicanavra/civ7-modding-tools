@@ -1,22 +1,14 @@
 ---
-title: "CIVILIZATION VII Modding Guide: Creating New Civilizations & Leaders*"
+title: Creating civilizations and leaders
+description: Community examples of civilization data, leader traits and art.
 ---
 
-Perfect, I’ll develop a deep-dive Civilization VII modding guide focused specifically on creating new civilizations and leaders. This will include:
+These community examples illustrate XML and SQL approaches. Check the
+[official database guides](/official/guides/database-modding-fundamentals)
+and [manifest format](/official/guides/modinfo-files-overview) before
+adapting them to your version of the game.
 
-- Full setup and database structure for civilizations and leaders
-- Adding unique abilities with conditional/era-specific modifiers
-- Integrating custom 2D art assets (icons, leader portraits, unit art)
-- Ensuring Civ VII compatibility with current-era modding practices
-- Optional guidance on cross-mod compatibility (namespacing, modular design)
-
-I’ll investigate current GitHub mod projects and official threads to ensure everything is CIV 7-specific and verified.
-
-I’ll let you know when it’s ready to review.
-
-# **CIVILIZATION VII Modding Guide: Creating New Civilizations & Leaders**
-
-Civilization VII introduced a new paradigm for civilizations and leaders, so modding new civs and leaders requires understanding the *separate* leader selection and era-based civilization system ([Civilization VII – The leaders - CivFanatics](https://www.civfanatics.com/civ7/civ-vii-gameplay-mechanics/civilization-vii-the-leaders/#:~:text=,you%20choose%20new%20civilizations%20for)) ([Civilization VII – The leaders - CivFanatics](https://www.civfanatics.com/civ7/civ-vii-gameplay-mechanics/civilization-vii-the-leaders/#:~:text=,when%20entering%20the%20Exploration%20Age)). This guide walks through defining a new Civilization and multiple Leaders in Civ7 using XML/SQL, attaching unique traits and conditional modifiers, adding custom 2D art (icons, portraits, etc.), setting up icon atlases, organizing files/folders, accounting for Civ7’s era modules and dependencies, and following best practices. All information here is drawn from confirmed Civ7 modding documentation, community guides, and real mod examples – **no Civ6 references needed**.
+Civilization VII introduced a new paradigm for civilizations and leaders, so modding new civs and leaders requires understanding the *separate* leader selection and era-based civilization system ([Civilization VII – The leaders - CivFanatics](https://www.civfanatics.com/civ7/civ-vii-gameplay-mechanics/civilization-vii-the-leaders/#:~:text=,you%20choose%20new%20civilizations%20for)) ([Civilization VII – The leaders - CivFanatics](https://www.civfanatics.com/civ7/civ-vii-gameplay-mechanics/civilization-vii-the-leaders/#:~:text=,when%20entering%20the%20Exploration%20Age)). This guide walks through defining a new Civilization and multiple Leaders in Civ7 using XML/SQL, attaching unique traits and conditional modifiers, adding custom 2D art (icons, portraits, etc.), setting up icon atlases, organizing files/folders, accounting for Civ7’s era modules and dependencies, and following best practices.
 
 ## **1. Defining a New Civilization in the Database (XML/SQL)**
 

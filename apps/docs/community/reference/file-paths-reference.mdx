@@ -225,7 +225,8 @@ For mods that add new civilizations, use this structure:
 
 ## TypeScript Modding Tools Output Structure
 
-When using the TypeScript Modding Tools, the output structure follows a more specific organization based on element types:
+This example shows the layout of [izica’s original toolkit](https://github.com/izica/civ7-modding-tools).
+For output from this checkout, [check the workspace SDK example](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing).
 
 ``` xml lines icon="file-xml" id="community-reference-file-paths-reference__db2523ec" tag="xml"
 <OUTPUT_DIRECTORY>/
@@ -237,7 +238,7 @@ When using the TypeScript Modding Tools, the output structure follows a more spe
 └── imports/                      # Imported assets
 ```
 
-This structure is directly compatible with the game's mod loading system and can be copied to the game's Mods directory.
+Before installing a mod, match each required file to its [manifest action](/official/guides/modinfo-files-actions). A directory listing alone cannot show when the game loads a file.
 
 ## Key File Locations By Category
 

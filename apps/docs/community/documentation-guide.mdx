@@ -1,10 +1,13 @@
 ---
-title: "Civilization VII Modding Documentation Guide"
+title: Community guide index
 ---
 
 ## Overview
 
-This guide provides a comprehensive listing of all documentation available for Civilization VII modding, including contextual descriptions, use case scenarios, and target audience information. Use this document as a map to navigate the documentation based on your specific needs and expertise level.
+**Building in this checkout?** [Use the workspace SDK guide](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing)
+to compile a mod and check its scout icon. The TypeScript guides below
+describe [izica’s original toolkit](https://github.com/izica/civ7-modding-tools).
+For the game’s file format, start with the [official manifest sample](/official/guides/modinfo-files-overview).
 
 ## Documentation Categories
 
@@ -29,8 +32,8 @@ Documents are marked with difficulty indicators to help you find resources appro
 ## Introductory Guides
 
 ### [Getting Started](/community/guides/getting-started) 🟢
-- **Description**: An introduction to Civilization VII modding with basic concepts and setup instructions.
-- **Use when**: You're new to Civilization VII modding and need to set up your environment.
+- **Description**: Follow a database file through an official sample manifest.
+- **Use when**: You want to know when the game will load a file.
 - **Target audience**: Complete beginners with no prior modding experience.
 - **Related documents**: [Modding Architecture](/community/guides/modding-architecture), [Mod Patterns](/community/guides/mod-patterns)
 
@@ -117,8 +120,8 @@ Documents are marked with difficulty indicators to help you find resources appro
 The following how-to guides provide step-by-step instructions for specific modding tasks:
 
 #### [Environment Setup](/community/guides/typescript/howto/environment-setup)
-- **Description**: Setting up your development environment for TypeScript modding.
-- **Use when**: Starting with TypeScript modding and need to prepare your workstation.
+- **Description**: Distinguish the workspace SDK from the original community toolkit.
+- **Use when**: You need to choose between a workspace checkout and a standalone package.
 - **Target audience**: Newcomers to TypeScript modding for Civilization VII.
 
 #### [Creating Units](/community/guides/typescript/howto/creating-units)
@@ -240,6 +243,9 @@ The following how-to guides provide step-by-step instructions for specific moddi
 5. [File Paths Reference](/community/reference/file-paths-reference)
 
 ### For TypeScript Modders
+
+[Build in the workspace](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing) or explore the original toolkit below.
+
 1. [TypeScript Modding Tools Overview](/community/guides/typescript/typescript-overview)
 2. [Environment Setup](/community/guides/typescript/howto/environment-setup)
 3. [Creating Units](/community/guides/typescript/howto/creating-units)
@@ -311,21 +317,4 @@ The following how-to guides provide step-by-step instructions for specific moddi
                      [Modding Guide: Civs & Leaders]
 ```
 
-This diagram shows the relationships and recommended reading paths between documents, with arrows indicating logical progression or references between documents. 
-
-## Developer Notes: Embedding external files (Docsify)
-
-- Prefer embedding example sources instead of copy/pasting.
-- Reference: Docsify Embed files [link](https://docsify.js.org/#/embed-files).
-- Sites load `docsify-include-template` and a local plugin `plugins/code-slicer.js` to support line slicing.
-
-Pattern:
-
-``` markdown lines icon="file-lines" id="community-documentation-guide__6017bf88" tag="markdown"
-<details class="code-example">
-<summary>filename.ext (excerpt)</summary>
-</details>
-```
-
-- Use `lines=START-END` to slice; `lines=40-` means from 40 to EOF.
-- Keep paths relative to the site root so they work with `nx run civ7-docs:dev` and per-site servers.
+For a local copy of this reference or the workspace manual, see [Preview the guides](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/DOCS.md#preview-the-guides).

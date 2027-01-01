@@ -1,13 +1,13 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "name": "Civ7 Modding Tools",
+  "name": "Civilization VII Modding Reference",
   "theme": "mint",
   "favicon": "public/favicon.svg",
   "logo": "public/logo.svg",
   "navbar": {
     "primary": {
       "type": "github",
-      "href": "https://github.com/mateicanavra/civ7-modding-tools-fork"
+      "href": "https://github.com/mateicanavra/civ7-modding-tools"
     }
   },
   "colors": {
@@ -26,7 +26,7 @@
     "options": ["copy", "view", "chatgpt", "claude", "perplexity", "mcp", "cursor", "vscode"]
   },
   "search": {
-    "prompt": "How do I create a new civilization?"
+    "prompt": "How does a .modinfo file work?"
   },
   "navigation": {
     "groups": [
@@ -36,7 +36,7 @@
         "pages": ["index"]
       },
       {
-        "group": "Official",
+        "group": "Official game guides",
         "icon": "landmark",
         "pages": [
           "official/README",
@@ -98,7 +98,7 @@
         ]
       },
       {
-        "group": "Community",
+        "group": "Community guides",
         "icon": "users",
         "pages": [
           "community/README",
@@ -118,7 +118,7 @@
             ]
           },
           {
-            "group": "TypeScript",
+            "group": "Original TypeScript toolkit",
             "icon": "code",
             "pages": [
               "community/guides/typescript/typescript-overview",
@@ -167,19 +167,11 @@
                 ]
               }
             ]
-          },
-          {
-            "group": "Coming Soon",
-            "icon": "hourglass-half",
-            "pages": [
-              "community/guides/coming-soon/legacy-paths",
-              "community/guides/coming-soon/legends"
-            ]
           }
         ]
       },
       {
-        "group": "Reference",
+        "group": "Community reference",
         "icon": "book",
         "pages": [
           "community/reference/modding-reference",
