@@ -8,6 +8,7 @@ export type {
 } from "@mapgen/engine/step-facets.js";
 export type { Static, TSchema } from "typebox";
 export { Type } from "typebox";
+export { grids } from "./artifact/grid.js";
 export type {
   Artifact,
   ArtifactCatalog,
@@ -106,6 +107,7 @@ export type {
   RecipePublicConfigOf,
 } from "./recipe/index.js";
 export { buildRecipeDag, createRecipe, deriveRecipeConfigSchema } from "./recipe/index.js";
+export { type ModelProgram, type ModelRecipe, recipe } from "./recipe/model.js";
 export {
   assertFloat32Array,
   assertInt8Array,
@@ -123,6 +125,9 @@ export {
   isUint8Array,
   isUint16Array,
   isUint32Array,
+  type TTypedArraySchema,
+  type TypedArrayCardinality,
+  type TypedArrayCardinalityPaths,
   TypedArraySchemas,
 } from "./schema/typed-array.js";
 export type {
@@ -148,6 +153,7 @@ export type {
   StepRuntimeOps,
 } from "./step/index.js";
 export { createStep, defineStep } from "./step/index.js";
+export { type ModelStep, step } from "./step/model.js";
 export type {
   Step,
   StepDeps,
