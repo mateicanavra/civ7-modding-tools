@@ -44,6 +44,21 @@ import type {
 type AnyStage = StageObservation;
 type RecipeArtifactAnalysis = ReturnType<typeof analyzeRecipeArtifactDependencies>;
 
+const recipeDeclarations = new WeakMap<
+  object,
+  Readonly<{
+    namespace?: string;
+    stages: readonly StageObservation[];
+  }>
+>();
+
+/** @internal Only the exact module constructed here can supply a public recipe binding. */
+export function recipeDeclarationInternal(module: object) {
+  const declaration = recipeDeclarations.get(module);
+  if (!declaration) throw new TypeError("Expected a Core recipe from createRecipe");
+  return declaration;
+}
+
 type StepOccurrence = {
   stageId: string;
   stepId: string;
@@ -458,7 +473,7 @@ export function createRecipe<
     await executeAsync(context, compileBoundSetup(context.setup, config), options);
   }
 
-  return Object.freeze({
+  const module = Object.freeze({
     id: authorship.id,
     initialSetup,
     recipe,
@@ -470,4 +485,6 @@ export function createRecipe<
     executeAsync,
     runAsync,
   });
+  recipeDeclarations.set(module, { namespace: authorship.namespace, stages: authorship.stages });
+  return module;
 }

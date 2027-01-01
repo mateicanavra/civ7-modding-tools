@@ -76,6 +76,11 @@ function activeStepRoot(context: MapContext): MapContext {
   return authority.root;
 }
 
+/** @internal Resolve an ordered effect only through the currently executing step. */
+export function activeRecipeRootInternal(context: MapContext): MapContext {
+  return activeStepRoot(context);
+}
+
 function contextRootForRead(context: MapContext): MapContext {
   const authority = rootAuthority(context);
   return authority.kind === "root" ? authority.root : activeStepRoot(context);

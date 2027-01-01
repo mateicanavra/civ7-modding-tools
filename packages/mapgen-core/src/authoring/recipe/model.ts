@@ -1,8 +1,5 @@
-import type { EngineAdapter } from "@civ7/adapter";
-import { validateStrict } from "@mapgen/compiler/normalize.js";
-import { createMapContext, type MapContext } from "@mapgen/core/map-context.js";
-import type { MapSetupInput } from "@mapgen/core/map-setup.js";
-import type { ExecutionPlan } from "@mapgen/engine/execution-plan.js";
+import type { MapContext } from "@mapgen/core/map-context.js";
+import type { MapSetup, MapSetupInput } from "@mapgen/core/map-setup.js";
 import type { UnionToIntersection } from "type-fest";
 import { type Static, type TObject, type TSchema, Type } from "typebox";
 import { Value } from "typebox/value";
@@ -14,17 +11,18 @@ import { captureOwnDataArray, captureOwnDataRecord } from "../snapshot/own-data.
 import { createStage } from "../stage/create.js";
 import type { StageObservation } from "../stage/types.js";
 import { isCanonicalStepInternal } from "../step/authority.js";
-import type { StepContract } from "../step/contract.js";
+import { defineStep, type StepContract } from "../step/contract.js";
+import { createStep } from "../step/create.js";
+import {
+  applyEffectInternal,
+  bindInternal,
+  type RecipeBinding,
+  type RecipeProgram,
+} from "./binding.js";
 import { deriveRecipeConfigSchema } from "./config-schema.js";
 import { createRecipe } from "./create.js";
 import { buildRecipeDag, type RecipeDag } from "./dag.js";
-import type {
-  RecipeAsyncExecutionOptions,
-  RecipeConfig,
-  RecipeExecutionOptions,
-  RecipeModule,
-  RecipePlanEvidence,
-} from "./types.js";
+import type { RecipeConfig, RecipeModule } from "./types.js";
 
 type FieldStep = Readonly<{
   contract: StepContract<
@@ -47,49 +45,47 @@ type Results<S extends Groups> = {
 };
 
 /** The public settings and output view over one compiled Core recipe. */
-export interface ModelRecipe<Id extends string, S extends Groups> {
-  readonly id: Id;
-  readonly core: RecipeModule<RecipeConfig, RecipeConfig, BasePhysicalInitialSetupDefinition, Id>;
-  readonly stages: readonly StageObservation[];
-  readonly schema: TObject;
-  readonly nativeSchema: TObject;
-  readonly defaults: Readonly<Settings<S>>;
-  /** Admit complete imported JSON without defaulting or repairing it. */
-  readonly admit: (input: unknown) => Readonly<Settings<S>>;
-  /** Construct a new, complete preset from recipe defaults and typed edits. */
-  readonly resolve: (changes?: Partial<Settings<S>>) => Readonly<Settings<S>>;
-  readonly graph: () => RecipeDag;
-  readonly affectedBy: (control: keyof Settings<S> & string) => string[];
-  readonly compile: (
-    setup: MapSetupInput,
-    ...config: [] | [settings: Settings<S>]
-  ) => ModelProgram<S>;
-}
+export type ModelRecipe<Id extends string, S extends Groups, Effect = never> = Omit<
+  RecipeBinding<Settings<S>, MapSetupInput, Results<S>, Effect>,
+  "compile"
+> &
+  Readonly<{
+    id: Id;
+    core: RecipeModule<RecipeConfig, RecipeConfig, BasePhysicalInitialSetupDefinition, Id>;
+    stages: readonly StageObservation[];
+    nativeSchema: TObject;
+    affectedBy: (control: keyof Settings<S> & string) => string[];
+    compile: (
+      setup: MapSetupInput,
+      ...config: [] | [settings: Settings<S>]
+    ) => ModelProgram<S, Effect>;
+  }>;
 
-/** An admitted set of model settings and the exact Core plan shared by all executions. */
-export type ModelProgram<S extends Groups> = Readonly<{
-  settings: Readonly<Settings<S>>;
-  plan: ExecutionPlan;
-  inspect: () => RecipePlanEvidence;
-  run: (adapter: EngineAdapter, options?: RecipeExecutionOptions) => Results<S>;
-  runAsync: (adapter: EngineAdapter, options?: RecipeAsyncExecutionOptions) => Promise<Results<S>>;
-}>;
+/** A typed model program with the same execution contract as staged recipes. */
+export type ModelProgram<S extends Groups, Effect = never> = RecipeProgram<
+  Settings<S>,
+  MapSetupInput,
+  Results<S>,
+  Effect
+>;
 
 /**
  * Composes ordered, single-output models into one Core recipe. The flat control surface
  * is projected into the usual per-step configuration before the existing compiler runs.
  */
-export function recipe<const Id extends string, const S extends Groups>(
+export function recipe<const Id extends string, const S extends Groups, Effect = never>(
   id: Id,
-  definition: S
-): ModelRecipe<Id, S> {
+  definition: S,
+  options?: {
+    effect: { id: string; project: (world: Results<S>, setup: MapSetup) => Effect };
+  }
+): ModelRecipe<Id, S, Effect> {
   type Values = Settings<S>;
-  type Edits = Partial<Values>;
   const outputs = new Map<string, Artifact>();
   const controls = new Map<string, TSchema>();
   const groups = captureOwnDataRecord<readonly FieldStep[]>(definition, "recipe stages");
   if (!groups.length) throw new TypeError("A recipe needs a stage");
-  const stages = groups.map(({ key: stageId, value: members }) => {
+  const stages: StageObservation[] = groups.map(({ key: stageId, value: members }) => {
     const steps = captureOwnDataArray<FieldStep>(members, stageId);
     if (!steps.length) throw new TypeError("A stage needs at least one step");
     for (const step of steps) {
@@ -124,6 +120,25 @@ export function recipe<const Id extends string, const S extends Groups>(
     }
     return Object.freeze(createStage({ id: stageId, steps }));
   });
+  if (options) {
+    const { id: effectId, project } = options.effect;
+    if (typeof project !== "function") throw new TypeError("Expected a recipe effect projection");
+    const contract = defineStep({
+      id: effectId,
+      requires: Array.from(outputs.values()),
+      provides: [],
+    });
+    const effect = createStep(contract, {
+      run(context, _config, _ops, deps) {
+        const readers = deps.artifacts as Record<string, { read: () => unknown }>;
+        const world = Object.freeze(
+          Object.fromEntries(Array.from(outputs.keys(), (key) => [key, readers[key]!.read()]))
+        ) as Results<S>;
+        applyEffectInternal(context, project(world, context.setup));
+      },
+    });
+    stages.push(createStage({ id: "effects", steps: [effect] }));
+  }
   const core = createRecipe({
     id,
     namespace: id,
@@ -134,20 +149,6 @@ export function recipe<const Id extends string, const S extends Groups>(
   freezeContractGraph(nativeSchema);
   const schema = Type.Object(Object.fromEntries(controls), { additionalProperties: false });
   freezeContractGraph(schema);
-  function admit(input: unknown): Values {
-    const { value, errors } = validateStrict<Values>(schema, input, "/controls");
-    if (errors.length) throw new TypeError(errors.map((e) => e.path + ": " + e.message).join("; "));
-    return value;
-  }
-  const defaults = admit(Value.Create(schema));
-  function resolve(edits: Edits = {}): Values {
-    const overrides = captureOwnDataRecord(edits, "control edits");
-    return admit({
-      ...defaults,
-      ...Object.fromEntries(overrides.map(({ key, value }) => [key, value])),
-    });
-  }
-
   function graph(): RecipeDag {
     return buildRecipeDag({ recipeId: id, namespace: id, stages });
   }
@@ -160,7 +161,7 @@ export function recipe<const Id extends string, const S extends Groups>(
       for (const node of stage.steps) {
         const owner = stages[stage.order].steps[node.orderInStage].contract;
         if (
-          Object.hasOwn(owner.schema.properties, key) ||
+          Object.hasOwn((owner.schema as TObject).properties, key) ||
           node.artifactRequires.some((a) => changed.has(a.id))
         ) {
           affected.push(node.fullStepId);
@@ -177,7 +178,7 @@ export function recipe<const Id extends string, const S extends Groups>(
       stages.map((stage) => {
         const config: Record<string, unknown> = {};
         for (const { contract } of stage.steps) {
-          const keys = Object.keys(contract.schema.properties);
+          const keys = Object.keys((contract.schema as TObject).properties);
           if (keys.length) config[contract.id] = Object.fromEntries(keys.map((k) => [k, table[k]]));
         }
         return [stage.id, config];
@@ -192,37 +193,26 @@ export function recipe<const Id extends string, const S extends Groups>(
       )
     ) as Results<S>;
   }
-  function compile(input: MapSetupInput, ...config: [] | [settings: Values]): ModelProgram<S> {
-    const settings = config.length === 0 ? defaults : admit(config[0]);
-    const plan = core.compile(input, configFor(settings));
-    const context = (adapter: EngineAdapter) => createMapContext({ adapter, setup: plan.setup });
-    return Object.freeze({
-      settings,
-      plan,
-      inspect: () => core.inspectPlan(plan),
-      run(adapter: EngineAdapter, options?: RecipeExecutionOptions) {
-        const ctx = context(adapter);
-        core.execute(ctx, plan, options);
-        return collect(ctx);
-      },
-      async runAsync(adapter: EngineAdapter, options?: RecipeAsyncExecutionOptions) {
-        const ctx = context(adapter);
-        await core.executeAsync(ctx, plan, options);
-        return collect(ctx);
-      },
-    });
-  }
-  return Object.freeze({
-    id,
+  const extras = { core, stages: Object.freeze(stages), nativeSchema, affectedBy };
+  return bindInternal<
+    RecipeConfig,
+    RecipeConfig,
+    BasePhysicalInitialSetupDefinition,
+    Values,
+    Results<S>,
+    typeof extras,
+    Effect
+  >(
     core,
-    stages: Object.freeze(stages),
-    defaults,
-    admit,
-    resolve,
-    compile,
-    graph,
-    affectedBy,
-    schema,
-    nativeSchema,
-  });
+    {
+      schema,
+      project: configFor,
+      paths(stage, stepId) {
+        const step = stage.steps.find((entry) => entry.contract.id === stepId)!;
+        return Object.keys((step.contract.schema as TObject).properties).map((key) => [key]);
+      },
+      collect,
+    },
+    extras
+  ) as ModelRecipe<Id, S, Effect>;
 }

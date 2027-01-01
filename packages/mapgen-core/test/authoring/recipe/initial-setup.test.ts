@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { createMockAdapter } from "@civ7/adapter/testing";
 import {
+  bindRecipe,
   createRecipe,
   createStage,
   createStep,
@@ -135,6 +136,7 @@ describe("recipe initial setup authority", () => {
     const observed: unknown[] = [];
     const authority = createInitialSetupAuthority();
     const recipe = createInitialSetupRecipe(authority, observed);
+    expect(bindRecipe(recipe).usesPhysicalSetup).toBe(false);
     const input = initialInput();
     const plan = recipe.compile(input, { foundation: { knobs: {} } });
 

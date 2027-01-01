@@ -1,10 +1,44 @@
 import type { CurrentMapElevationSnapshot, RiverCapabilities } from "@civ7/adapter";
-import { createStep, defineStep, type StepEngineDecl, Type } from "@mapgen/authoring/index.js";
+import {
+  createRecipe,
+  createStage,
+  createStep,
+  defineStep,
+  type StepEngineDecl,
+} from "@civ7/mapgen-core/authoring";
 import type { MapContext } from "@mapgen/core/map-context.js";
 import { buildStepTestDependencies } from "@mapgen/testing/index.js";
 import type { IsEqual } from "type-fest";
 
 type Expect<T extends true> = T;
+declare const context: MapContext;
+
+const stage = createStage({
+  id: "air",
+  steps: [
+    createStep(defineStep({ id: "rain", requires: [], provides: [] }), {
+      run(ctx, config, _ops, dependencies) {
+        // @ts-expect-error Nesting a definition must not grant undeclared controls.
+        config.rate;
+        // @ts-expect-error Omitting engine methods means none are granted.
+        dependencies.engine.setTerrainType(ctx, 0, 0, 3);
+      },
+    }),
+  ],
+});
+type Nested = (typeof stage.steps)[0]["contract"];
+type NoEngine = Expect<IsEqual<Nested["engine"], undefined>>;
+type NoSetup = Expect<IsEqual<Nested["initialSetup"], undefined>>;
+void (undefined as unknown as NoEngine);
+void (undefined as unknown as NoSetup);
+const empty = createRecipe({
+  id: "weather",
+  stages: [stage],
+  operations: {},
+});
+empty.compile(context.setup, { air: {} });
+// @ts-expect-error Empty steps do not appear in public settings.
+empty.compile(context.setup, { air: { rain: { rate: 1 } } });
 
 const SurfaceStep = createStep(
   defineStep({
@@ -32,7 +66,6 @@ const SurfaceStep = createStep(
   }
 );
 
-declare const context: MapContext;
 const ElevationStep = createStep(
   defineStep({
     id: "exact-elevation-projection",
