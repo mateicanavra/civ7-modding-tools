@@ -365,9 +365,17 @@ check the application independently. Never repeat the send to recover it.
 
 A failed preparation returns `result.status: "unavailable"` and exits 1.
 Invalid combinations of `--now`, `--send` and `--receipt` exit 2 before
-connecting. Verify the original process has exited before replacing live
-settings or databases. A disconnect cannot prove closure, and process
-absence alone cannot establish a clean shutdown.
+connecting.
+
+**If Civ stays open:** [inspect the session](#inspect-the-current-session)
+with `civ7 game status --session`. On macOS with Civ VII 1.5.1, the same
+shell remained interactive for over three minutes after `sent`, with no
+quit dialog. The receipt records the call, not its effect. Do not resend.
+
+Verify the original process has exited before replacing live settings or
+databases. A disconnect cannot prove closure. Even a confirmed quit can
+crash during shutdown. Check the game's shutdown log and the matching
+Steam exit code and macOS crash report before calling it a clean exit.
 
 ### Start an installed single-player map
 

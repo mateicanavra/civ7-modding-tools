@@ -189,7 +189,7 @@ export function presentAction(action: Action, result: Result, cli: Command, json
       );
     else if (action === "Exit")
       cli.log(
-        "Check process closure separately. Do not resend. Keep the same request for --receipt."
+        "Check process closure separately with civ7 game status --session. Do not resend. Keep the same request for --receipt."
       );
     else if (ok)
       cli.log(

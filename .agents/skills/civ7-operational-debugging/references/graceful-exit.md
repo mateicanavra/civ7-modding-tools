@@ -44,6 +44,13 @@ to look up the earlier attempt or send another quit.
 **Is Civ stopped?** A native quit request or a Tuner disconnect cannot
 establish exit. Independently check that the original process exited
 and no replacement is running before changing settings or databases.
-Process absence alone cannot establish a clean shutdown. If uncertain,
-report the last observations. Never force termination. After an authorized
+On macOS, read `civ7 game status --session`. If the same boot is still
+interactive after `sent`, report that Civ stayed open. Do not retry, send a
+confirmation or automate a different quit path.
+
+**Was shutdown clean?** Match the original process ID and time to Steam's
+`gameprocess_log.txt`, the game's `Startup.log` and any macOS `.ips` report.
+`GUIShutdown start` records the start of shutdown, not its completion.
+A matching crash report outweighs a vanished process. Missing evidence
+leaves the result unknown. Never force termination. After an authorized
 relaunch, establish a fresh target.

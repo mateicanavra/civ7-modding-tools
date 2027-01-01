@@ -606,6 +606,16 @@ a dialog must refuse. The pause menu also calls `exitToDesktop` in
 That second occurrence gives the player no new command. The accepted Exit
 path is restricted to the foreground shell.
 
+**Dispatch and shutdown have different witnesses.** On macOS 1.5.1, the
+bridge fulfilled the menu call and the same shell remained interactive.
+A separate macOS Quit raised the game's confirmation dialog. Confirming it
+logged `UserConfirmedClose` and `GUIShutdown start`, then a native crash
+for the same process. These observations rule out treating either the
+receipt or process disappearance as proof of a clean shutdown. They do not
+identify the fault's cause. The Controller must not synthesize the OS
+confirmation or switch quit paths after sending Exit. See the
+[operator checks](../../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu).
+
 Collect observations from [embedded sources](../../../apps/civ7-api-materializer/src/source-maps.ts)
 before [declaration emit](../../../apps/civ7-api-materializer/src/declaration-emit.ts)
 discards bodies. Keep these observations separate from callable types.
