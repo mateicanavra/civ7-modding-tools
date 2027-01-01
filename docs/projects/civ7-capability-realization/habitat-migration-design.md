@@ -1466,7 +1466,16 @@ claims the shared writer without queuing and checks again. A duplicate
 returns its existing receipt. Refuse a reused ID with different inputs.
 Require a fresh target for a new action.
 
-**Proposed launch of an installed map.** Resolve the requested ID through
+**Start an installed map.** Call [start.prepare](../../../plugins/server/internal/civ7-local/src/start.ts)
+with the request ID, mod ID, map size and both signed seeds. Stop on a
+missing result. Retain the returned request intact before calling
+`start.send`. Use `start.receipt` on that same request after a lost
+response. The selected script is output evidence. A null receipt,
+`possible` setup writes or an `unknown` Host requires investigation.
+Even `returned-true` only reports the native return value.
+
+[Operations](../../../services/civ7-operations/src/service/model/policy/start.ts)
+resolves the requested ID through
 the host's selected installation and one registered native `Maps.File`.
 For example, `orison-heartlands` belongs to its own mod. The Swooper
 catalog cannot establish its identity. Bind the owner, exact script,

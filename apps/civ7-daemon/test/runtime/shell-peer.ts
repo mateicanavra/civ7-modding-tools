@@ -84,12 +84,14 @@ export async function shellPeer() {
       Database: {
         makeHash: hash,
         changes: () => 1,
-        query: () =>
-          [river, script].map((File) => ({
-            File,
-            Domain: "StandardMaps",
-            WorldBuilderOnly: false,
-          })),
+        query: (_db: string, sql: string, size?: string) =>
+          sql.includes("DefaultPlayers")
+            ? [{ DefaultPlayers: size === "MAPSIZE_STANDARD" ? 8 : 6 }]
+            : [river, script].map((File) => ({
+                File,
+                Domain: "StandardMaps",
+                WorldBuilderOnly: false,
+              })),
       },
       SlotStatus: { SS_TAKEN: 3, SS_COMPUTER: 1 },
       ServerType: { SERVER_TYPE_NONE: 7 },
@@ -116,7 +118,7 @@ export async function shellPeer() {
       Configuration: {
         getGame: () => game,
         getMap: () => map,
-        getPlayer: () => player,
+        getPlayer: (id: number) => (id === 0 ? player : { slotStatus: 1 }),
         editMap: () => ({
           setScript(value: string) {
             countSetter();
@@ -175,7 +177,7 @@ export async function shellPeer() {
     if (match[1] === "begin") {
       const { operation, requestId } = raw.request;
       assert.notEqual(requestId, lostRequest, "Recovery sent a command for the lost host request");
-      const swap = drift && operation === "shell.hostStart";
+      const swap = drift && (operation === "shell.hostStart" || operation === "shell.namedHost");
       if (swap) {
         drift = false;
         game.participatingPlayerIDs = [0, 2, 1, 3, 4, 5];
@@ -189,7 +191,7 @@ export async function shellPeer() {
         await new Promise<void>((resolve) => setImmediate(resolve));
         // The synthetic frame happens independently of collecting the reply.
         if (
-          operation === "shell.setupApply" &&
+          (operation === "shell.setupApply" || operation === "shell.namedApply") &&
           raw.request.input.expected.step === "settings" &&
           active.setupCalls > before
         )
@@ -202,12 +204,15 @@ export async function shellPeer() {
     }
     const output = entry.take(raw);
     if (JSON.parse(output).status !== "ready") return output;
-    if (raw.operation === "shell.hostStart" && loseHost) {
+    if ((raw.operation === "shell.hostStart" || raw.operation === "shell.namedHost") && loseHost) {
       loseHost = false;
       lostRequest = raw.requestId;
       return null;
     }
-    if (raw.operation === "shell.setupApply" && loseSetup) {
+    if (
+      (raw.operation === "shell.setupApply" || raw.operation === "shell.namedApply") &&
+      loseSetup
+    ) {
       loseSetup = false;
       return null;
     }

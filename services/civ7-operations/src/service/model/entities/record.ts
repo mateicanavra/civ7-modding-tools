@@ -1,6 +1,12 @@
 import { type Static, Type } from "typebox";
 import { Check } from "typebox/value";
-import { AutoplayOutcome, RestartOutcome, RunReceipt, SaveReceipt } from "../dto/index.js";
+import {
+  AutoplayOutcome,
+  InstalledStartOutcome,
+  RestartOutcome,
+  RunReceipt,
+  SaveReceipt,
+} from "../dto/index.js";
 import type { OperationKey, StoredOperation } from "../ports/index.js";
 
 const closed = { additionalProperties: false } as const;
@@ -45,6 +51,25 @@ const Snapshot = Type.Union([
             Type.Literal("uncertain"),
           ]),
           outcome: Type.Optional(RestartOutcome),
+        },
+        closed
+      ),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...common,
+      kind: Type.Literal("start"),
+      receipt: Type.Object(
+        {
+          requestId: Type.String(),
+          status: Type.Union([
+            Type.Literal("running"),
+            Type.Literal("settled"),
+            Type.Literal("uncertain"),
+          ]),
+          outcome: InstalledStartOutcome,
         },
         closed
       ),
@@ -106,9 +131,11 @@ export function decode(record: StoredOperation): Entry {
     !record.revision ||
     !Check(Snapshot, snapshot) ||
     !sameKey(record.key, keyOf(snapshot)) ||
-    ((snapshot.kind === "save-deploy" || snapshot.kind === "run-in-game") &&
+    ((snapshot.kind === "save-deploy" ||
+      snapshot.kind === "run-in-game" ||
+      snapshot.kind === "start") &&
       snapshot.target.installation === undefined) ||
-    ((snapshot.kind === "autoplay" || snapshot.kind === "restart") &&
+    ((snapshot.kind === "autoplay" || snapshot.kind === "restart" || snapshot.kind === "start") &&
       snapshot.receipt.outcome !== undefined &&
       snapshot.receipt.outcome.requestId !== record.key.requestId) ||
     snapshot.updatedAt < snapshot.createdAt
@@ -153,6 +180,9 @@ export function withoutLocalOwner(snapshot: Snapshot): Snapshot {
         recoveryActions: ["retry-status"],
       },
     };
+  }
+  if (snapshot.kind === "start" && snapshot.receipt.status === "running") {
+    return { ...snapshot, receipt: { ...snapshot.receipt, status: "uncertain" } };
   }
   if (snapshot.kind === "restart" && snapshot.receipt.status === "running") {
     return { ...snapshot, receipt: { ...snapshot.receipt, status: "uncertain" } };

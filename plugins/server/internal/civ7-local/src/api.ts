@@ -22,6 +22,7 @@ import {
   type StudioEvent,
 } from "./reads.js";
 import { restart } from "./restart.js";
+import { start } from "./start.js";
 
 export type { HostReads, LiveEvent, ObservedTarget, StudioEvent } from "./reads.js";
 
@@ -32,6 +33,7 @@ const contract = {
   operations,
   autoplay,
   restart,
+  start,
   ...readContract,
 };
 
@@ -120,6 +122,17 @@ export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
           }),
           receipt: impl.restart.receipt.effect(function* ({ context, input }) {
             return yield* current(context).restart.receipt(input);
+          }),
+        },
+        start: {
+          prepare: impl.start.prepare.effect(function* ({ context, input }) {
+            return yield* current(context).start.prepare(input);
+          }),
+          send: impl.start.send.effect(function* ({ context, input }) {
+            return yield* current(context).start.send(input);
+          }),
+          receipt: impl.start.receipt.effect(function* ({ context, input }) {
+            return yield* current(context).start.receipt(input);
           }),
         },
         autoplay: {

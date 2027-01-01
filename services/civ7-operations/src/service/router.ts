@@ -4,4 +4,5 @@ import { router as operations } from "./modules/operations/router.js";
 import { router as restart } from "./modules/restart/router.js";
 import { router as runInGame } from "./modules/run-in-game/router.js";
 import { router as saveDeploy } from "./modules/save-deploy/router.js";
-export const router = impl.router({ saveDeploy, runInGame, operations, autoplay, restart });
+import { router as start } from "./modules/start/router.js";
+export const router = impl.router({ saveDeploy, runInGame, operations, autoplay, start, restart });

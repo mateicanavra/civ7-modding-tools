@@ -90,6 +90,7 @@ function decode(row: Record<string, unknown>): StoredOperation {
       kind !== "save-deploy" &&
       kind !== "autoplay" &&
       kind !== "restart" &&
+      kind !== "start" &&
       kind !== "mod-deploy") ||
     typeof requestId !== "string" ||
     !requestId ||

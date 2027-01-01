@@ -26,3 +26,4 @@ export {
   SaveReceipt,
 } from "./operations.js";
 export { RestartOutcome, RestartRequest, RestartTarget } from "./restart.js";
+export { InstalledStartInput, InstalledStartOutcome, StartRequest } from "./start.js";

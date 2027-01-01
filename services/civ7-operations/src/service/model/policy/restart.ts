@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import { Check } from "typebox/value";
 import type { Context } from "../../base.js";
 import { RestartOutcome, type RestartRequest, RestartTarget } from "../dto/index.js";
-import { keyOf, type Snapshot } from "../entities/index.js";
-import type { Reservation } from "./ownership.js";
+import type { Snapshot } from "../entities/index.js";
+import { withAction } from "./action.js";
 
 type Scope = {
   actor: string;
@@ -52,8 +52,10 @@ function attempt({ actor, operations }: Scope, input: RestartRequest): Attempt {
 
 function recover({ operations: { owner } }: Scope, initial: Attempt) {
   return Effect.tryPromise(async () => {
-    const receipt = await owner.recoverRestart(initial);
-    if (!receipt || receipt === "conflict") return receipt;
+    const prior = await owner.recoverAction(initial);
+    if (!prior || prior === "conflict") return prior;
+    if (prior.kind !== "restart") return "conflict" as const;
+    const { receipt } = prior;
     return receipt.outcome ?? unknown(receipt.requestId);
   });
 }
@@ -64,75 +66,56 @@ export function restartReceipt(context: Scope, input: RestartRequest) {
   );
 }
 
-function underClaim(context: Scope, writer: Reservation, initial: Attempt, input: RestartRequest) {
+export function sendRestart(context: Scope, submitted: RestartRequest) {
+  const input = structuredClone(submitted);
+  const initial = attempt(context, input);
   const {
     actor,
     operations: { owner, host },
   } = context;
   const { requestId, expectedTarget } = input;
   let outcome = unknown(requestId);
-  return Effect.gen(function* () {
-    const prior = yield* recover(context, initial);
-    if (prior === "conflict") return refused(requestId, "request-conflict");
-    if (prior) return prior;
-    if (host.identity.serverInstanceId !== expectedTarget.serverInstanceId)
-      return refused(requestId, "target-changed");
-    const live = yield* observe(context);
-    if (!live) return refused(requestId, "unavailable");
-    const { target } = expectedTarget;
-    if (live.target.target.boot !== target.boot || live.target.target.epoch !== target.epoch)
-      return refused(requestId, "target-changed");
-    if (!live.allowed) return refused(requestId, "permission-denied");
+  return withAction(
+    owner,
+    initial,
+    () => recover(context, initial),
+    (reason) => refused(requestId, reason),
+    (writer) =>
+      Effect.gen(function* () {
+        if (host.identity.serverInstanceId !== expectedTarget.serverInstanceId)
+          return refused(requestId, "target-changed");
+        const live = yield* observe(context);
+        if (!live) return refused(requestId, "unavailable");
+        const { target } = expectedTarget;
+        if (live.target.target.boot !== target.boot || live.target.target.epoch !== target.epoch)
+          return refused(requestId, "target-changed");
+        if (!live.allowed) return refused(requestId, "permission-denied");
 
-    // Persist possible dispatch first. After this boundary no missing reply,
-    // process replacement or failed final write grants another send.
-    yield* Effect.tryPromise(() => owner.admit(writer, initial));
-    return yield* Effect.gen(function* () {
-      const play = context.play.withInvocation({
-        invocation: { actor, playerId: live.playerId, target, permissions: ["read", "restart"] },
-      });
-      const result = yield* play.restart.send({ requestId });
-      const evidence = { requestId, reason: result.reason, dispatch: result.dispatch };
-      if (result.requestId === requestId && Check(RestartOutcome, evidence)) outcome = evidence;
-      return outcome;
-    }).pipe(Effect.catchCause(() => Effect.succeed(outcome)));
-  }).pipe(
-    Effect.ensuring(
-      Effect.promise(() =>
-        writer.entry
-          ? owner.finish(writer, {
-              ...initial,
-              receipt: {
-                requestId,
-                status: outcome.dispatch === "indeterminate" ? "uncertain" : "settled",
-                outcome,
-              },
-            })
-          : owner.release(writer)
-      )
-    )
+        // Persist possible dispatch first. After this boundary no missing reply,
+        // process replacement or failed final write grants another send.
+        yield* Effect.tryPromise(() => owner.admit(writer, initial));
+        return yield* Effect.gen(function* () {
+          const play = context.play.withInvocation({
+            invocation: {
+              actor,
+              playerId: live.playerId,
+              target,
+              permissions: ["read", "restart"],
+            },
+          });
+          const result = yield* play.restart.send({ requestId });
+          const evidence = { requestId, reason: result.reason, dispatch: result.dispatch };
+          if (result.requestId === requestId && Check(RestartOutcome, evidence)) outcome = evidence;
+          return outcome;
+        }).pipe(Effect.catchCause(() => Effect.succeed(outcome)));
+      }),
+    () => ({
+      ...initial,
+      receipt: {
+        requestId,
+        status: outcome.dispatch === "indeterminate" ? "uncertain" : "settled",
+        outcome,
+      },
+    })
   );
-}
-
-export function sendRestart(context: Scope, input: RestartRequest) {
-  const { owner } = context.operations;
-  const submitted = structuredClone(input);
-  const { requestId } = submitted;
-  const initial = attempt(context, submitted);
-  return Effect.gen(function* () {
-    const ticket = owner.ticket();
-    const prior = yield* recover(context, initial);
-    if (prior === "conflict") return refused(requestId, "request-conflict");
-    if (prior) return prior;
-    const writer = yield* Effect.promise(() => owner.claim(keyOf(initial), ticket));
-    if (typeof writer === "string") {
-      const winner = yield* recover(context, initial);
-      if (winner === "conflict") return refused(requestId, "request-conflict");
-      return (
-        winner ??
-        refused(requestId, writer === "ownership" ? "active-operation-conflict" : "unavailable")
-      );
-    }
-    return yield* underClaim(context, writer, initial, submitted);
-  }).pipe(Effect.uninterruptible);
 }

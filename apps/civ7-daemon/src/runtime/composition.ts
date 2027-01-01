@@ -8,6 +8,7 @@ import type { Civ7Tuner } from "@civ7/tuner";
 import { civ7Tuner } from "@civ7/tuner/runtime";
 import { daemonApp } from "../../civ7-daemon.app.js";
 import { createHostReads } from "./adapters/host-reads.js";
+import { createInstalledStart } from "./adapters/installed-start.js";
 import { createInstallationCheck, createMapRealization } from "./adapters/map-realization.js";
 import { assertNoPriorOperations, createOperationRecords } from "./adapters/operation-records.js";
 import type { createStudioStart } from "./adapters/studio-start.js";
@@ -74,6 +75,7 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
     ),
     records: createOperationRecords(join(config.coordinationRoot, "operations")),
     observation,
+    ...(mods ? { installedStart: createInstalledStart(managedController, mods) } : {}),
     async playContext(caller) {
       if (caller !== actor) return null;
       const observed = await watch.observePlayer();

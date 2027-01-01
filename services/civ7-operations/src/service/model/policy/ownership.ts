@@ -74,8 +74,9 @@ export class Ownership {
         snapshot.kind === "restart" ||
         (snapshot.target.installation !== undefined &&
           snapshot.target.installation === this.host.target.installation &&
-          snapshot.target.source !== undefined &&
-          snapshot.target.source === this.host.target.source))
+          (snapshot.kind === "start" ||
+            (snapshot.target.source !== undefined &&
+              snapshot.target.source === this.host.target.source))))
     );
   }
   private async read(key: OperationKey) {
@@ -88,18 +89,18 @@ export class Ownership {
     }
     return snapshot;
   }
-  // Exact restart IDs remain spent after they leave recent history. A different
+  // Exact action IDs remain spent after they leave recent history. A different
   // actor, game endpoint or frozen target cannot claim the earlier dispatch.
-  async recoverRestart(attempt: Extract<Snapshot, { kind: "restart" }>) {
+  async recoverAction(attempt: Extract<Snapshot, { kind: "restart" | "start" }>) {
     const existing = await this.read(keyOf(attempt));
     if (!existing) return null;
     if (
-      existing.kind !== "restart" ||
+      existing.kind !== attempt.kind ||
       !this.matched(existing, attempt.actor) ||
       existing.fingerprint !== attempt.fingerprint
     )
       return "conflict" as const;
-    return existing.receipt;
+    return existing;
   }
   async lookup(
     key: OperationKey,
@@ -296,15 +297,16 @@ export class Ownership {
       if (installation && snapshot.kind === "run-in-game") throw error;
       return "dependency-unavailable";
     } finally {
-      if (!writer.entry) {
-        try {
-          await installation?.release();
-        } catch {
-          this.closed = true;
-        } finally {
-          await this.release(writer);
-        }
-      }
+      if (!writer.entry) await this.abandon(writer);
+    }
+  }
+  async abandon(writer: Reservation | MapReservation) {
+    try {
+      if ("installation" in writer) await writer.installation.release();
+    } catch {
+      this.closed = true;
+    } finally {
+      await this.release(writer);
     }
   }
   async admit(writer: Reservation, snapshot: Snapshot) {
@@ -423,6 +425,6 @@ function cleanupWarning(value: Snapshot): Snapshot {
         recoveryActions: ["copy-diagnostics", "retry-status"],
       },
     };
-  if (value.kind === "restart") return value;
+  if (value.kind === "restart" || value.kind === "start") return value;
   return { ...value, receipt: { ...value.receipt, status: "uncertain" } };
 }
