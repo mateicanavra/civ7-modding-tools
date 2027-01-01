@@ -27,8 +27,8 @@ to different maps.
   built callers, installed files and independent expectations. The private
   director handoff **Civ-7-Migration-Restart.md** indexes the receipts.
 
-**Run in Game and setup sync remain unavailable in production.** The
-[local authoring session](migration-resumption.md#local-studio-session)
+**The standalone editor cannot start games. Automatic setup sync stays off.**
+The [local authoring session](migration-resumption.md#local-studio-session)
 reached turn one with A, a native Restart and B in one Civ process.
 Restart reused A's embedded map seed even though the pause menu showed a
 different one. Start B used the revised script at the same registered path.
@@ -60,14 +60,16 @@ reached turn one in one process. Check the effective setup, generated
 program and current turn independently. An unreadable Host reply stays
 uncertain even when Civ is playable.
 
-**Remaining evidence.** Verify [a saved setup with overrides](habitat-migration-design.md#configured-draft-setup)
-against Civ, including a supported map option. Do not infer a loaded file
-from its name or a placement effect from a changed parameter.
+**Saved setup.** [Play with overrides](native-execution.md#saved-setup-and-overrides)
+kept the saved speed, applied the draft options and generated all eight
+starts. An incompatible file left the draft script and setup untouched.
+The [built editor and Local API](workspace-qualification.md#integrated-local-authoring)
+shared one listener. The earlier lost-reply checks used a simulated game.
 
-**Local hosting.** [CIV-146](https://linear.app/mateic/issue/CIV-146)
-[verified one listener](workspace-qualification.md#integrated-local-authoring)
-with the built editor, worker and CLI. Recovery used a simulated game.
-The earlier native Play trials used separate listeners.
+**Named map.** [Install Heartlands](../../system/mods/orison-heartlands.md)
+to play through normal game setup. [Start and native Restart](native-execution.md#named-heartlands-and-restart)
+each generated ten starts on Large. Check generation even if Civ shows
+turn one: an interrupted script can still leave a playable unit.
 
 ## One map contract
 

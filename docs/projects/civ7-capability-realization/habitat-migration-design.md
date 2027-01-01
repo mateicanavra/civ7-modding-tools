@@ -1404,8 +1404,9 @@ Trace [difficulty and speed](../../../plugins/web/app/mapgen-studio/src/app/hook
 through `gameOptions` and leader and civilization through the intended
 `playerOptions` row. The [editor](../../../plugins/web/app/mapgen-studio/src/app/StudioShell.tsx)
 sets **Start position** through `mapOptions.StartPosition`. The desktop
-fixture verifies its value at simulated Host. Check native readback
-separately. The resource label cannot substitute for that check.
+fixture checks the value at simulated Host. In the [native check](native-execution.md#saved-setup-and-overrides),
+Controller read back Balanced before Host. A setting alone does not
+prove a change to placement.
 
 **Acceptance.** From the main menu play unsaved Large Heartlands with
 seeds `-1486618096` and `-1486618097`, a valid leader and civilization,
@@ -2017,11 +2018,10 @@ console.log([...studio].sort().join("\n"));
    reproducible when the SDK or a consumer changes. Check the outputs each
    host actually loads. Neither a graph comparison nor local CI proves a
    hosted run.
-2. **Live Control.** The [two private Starts](native-execution.md#two-drafts-in-one-civ-process)
-   reused the registered temporary row. Neither trace recorded the reason
-   for the invalid read. On a future failure, inspect the
-   [bounded rejection category](../../system/cli/OPERATIONS.md#trace-a-local-api-read)
-   on the failing `tuner.take`. Do not repeat Start to recover a reply.
+2. **Live Control.** The [saved draft](native-execution.md#saved-setup-and-overrides)
+   reached Host once. In that trace the [Tuner read](../../system/cli/OPERATIONS.md#trace-a-local-api-read)
+   reported `tuner.rejection=non-json`. This explains why the reply was
+   unreadable, not whether the game accepted Host. Do not retry.
 3. **Map Operations** requires [the link to the first live load](native-execution.md#which-launch-produced-this-map)
    for verified completion. A generation log can identify the draft used in
    that execution. It cannot identify the current game. Keep preview and

@@ -13,7 +13,7 @@ show the intended ownership, not proof that all four boundaries work.
 
 ## Which launch produced this map?
 
-**Production Run remains disabled.** The [local session](habitat-architecture.md#run-in-game-delivery)
+**Play once from local Studio.** The [local session](habitat-architecture.md#run-in-game-delivery)
 separates asking the shell to start once from proving which world loaded.
 To verify completion, connect the accepted Start, its generation and its
 first live load. A Controller boot identifies a document and a Tuner
@@ -34,7 +34,7 @@ demonstrates a link from an accepted start to the current load.
   `GameStarted` on load as well.
 
 The shared map loader records the admitted plan around generation.
-Another launch can reuse them and a save can retain them.
+Another launch can reuse that plan and a save can retain it.
 
 **Counterexample for the adapter.** Keep A's setup and fresh log. Supply
 a first runtime snapshot from another game B with the same seed and
@@ -174,13 +174,55 @@ results. The daemon spans were internal. Neither a browser-to-daemon trace
 edge nor a successful Host reply was observed. Do not retry to obtain one.
 The generation record and a current turn are still separate evidence.
 
-**Saved setup is a separate case.** A selected file failed lookup before
-Host. The operator then chose an explicit setup. Civ returned category
-`0` on a manual file enumerated with the `NORMAL` filter (`1`). The
-[lookup](../../../services/civ7-controller/src/service/modules/shell/model/policy/saved.ts)
-now forwards the unique file's category. The emitted Controller and a
-simulated shell cover that shape. The three turns above do not establish
-a live file load or the effect of a map option.
+### Saved setup and overrides
+
+Local Studio and the Local API shared one listener. With Civ at the main
+menu, the author chose a saved single-player configuration in Studio,
+edited the draft and selected **Play** once. No manual setup in Civ was
+needed for the launch.
+
+- With a required add-on unavailable, [Controller](../../../services/civ7-controller/src/service/modules/shell/model/policy/saved.ts)
+  refused the file before loading it. No setup writes, draft replacement
+  or Host followed. The manual file had category `0` even though the
+  `NORMAL` query used `1`. Pass the category from the unique result.
+- With a compatible file, Civ kept **Quick** without a speed override.
+  The draft replaced Small and six players with Large and eight. Controller
+  read back **Balanced** for Start Position before Host. This verifies the
+  option, not a change in where Civ placed a player.
+- The game configuration confirmed Antiquity, Emperor, Augustus leading
+  Rome, slots 0 to 7, map seed `-315697329` and game seed `-315697330`.
+  The game reported the Controller script, 96 x 60 and a playable Founder
+  on turn one. **Read Civ seeds** in the same editor returned both seeds.
+
+**Why turn one is insufficient.** Before [the native footprint fix](https://linear.app/mateic/issue/CIV-148),
+the same Heartlands draft (sea 0.46) reached turn one despite a generation
+error at Nachi Falls. All eight starts were missing. With the same config,
+seeds and plan, the corrected loader recorded matching generation and
+completion data, eight starts, and no land/water or cover discrepancies.
+Only the Controller draft script changed during Play.
+
+The trace showed one `shell.hostStart` and an unreadable Tuner result.
+The operation stayed uncertain. Check the original receipt, generation
+log and game state independently; never submit again to get a clearer
+reply.
+
+### Named Heartlands and Restart
+
+The [named release](../../system/mods/orison-heartlands.md#play-and-reroll)
+uses `{orison-heartlands}/maps/orison-heartlands.js`, not the draft slot.
+[Start](../../system/cli/OPERATIONS.md#start-an-installed-single-player-map)
+from the menu and [native Restart](../../system/cli/OPERATIONS.md#request-one-single-player-restart)
+used the same installation, without opening a new Civ process.
+
+| Action | Map seed | Game seed | Confirmed starts |
+| --- | ---: | ---: | ---: |
+| Start on Large | -315697329 | -315697330 | 10 |
+| Restart | 1991888296 | 1991887993 | 10 |
+
+Both game boots reported 96 x 60, a fresh completed generation without
+missing starts and a movable Founder on turn one. Studio did not supply
+the map. Controller operated and observed these checks; they do not
+demonstrate a session with Controller absent.
 
 ### The local authoring loop
 
@@ -509,7 +551,8 @@ and service v9 for [host composition](habitat-architecture.md#runtime-where-code
    project the ready Tuner executor through `packages/civ7-controller-link`.
    The CLI uses `makePlayReader` with `createController` for independent
    reads. Only the daemon supplies `makePlay` with `createSharedController`
-   to Operations for autoplay. Neither binding grants `turn.request`.
+   to Operations for autoplay, Begin, Restart and Return to Menu.
+   Neither managed binding grants `turn.request`.
 3. **Engine completion.** The App UI console serializes the return value
    immediately. On Civ VII 1.5.1 the shell returned the direct string but
    `{}` for a fulfilled Promise, a deferred one and a handled rejection.
