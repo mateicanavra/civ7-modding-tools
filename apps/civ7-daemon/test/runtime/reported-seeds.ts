@@ -51,6 +51,7 @@ export async function qualifyReportedSeeds() {
       const pair = await read();
       const time = Date.parse(pair.observedAt);
       assert(time >= started && time <= Date.now());
+      // The native summary includes script and loading state. Keep both out of this projection.
       assert.deepEqual(pair, {
         observedTarget,
         turn: 41,

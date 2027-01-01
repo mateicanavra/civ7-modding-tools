@@ -55,6 +55,29 @@ submission, even before a `take` reaches the socket, the operation remains
 indeterminate. The binding never resubmits it. Deploy matching host and mod
 versions and load the mod in a fresh document.
 
+### Game map summary
+
+For the game build, loading states and native calls behind map selection,
+Start, Begin and Restart, see [Map start evidence](MAP-START-EVIDENCE.md).
+
+`game.mapSummary` reads the current game for a verified local participant
+whose observer matches and whose autoplay is off. It samples
+`Configuration.getMap().script` and `.mapSeed` together with
+`Configuration.getGame().gameSeed`. The script is the configured path.
+The path and signed seed pair cannot establish which bytes ran, which
+inputs the script used or whether a particular launch succeeded.
+
+Controller checks `UI.getGameLoadingState()` against the document's own
+`UIGameLoadingState` before and after reading the configuration. Only
+`WaitingForUIReady`, `WaitingToStart` and `GameStarted` can accompany a verified
+summary. Observing either waiting state requires an already active game and
+verified viewer. The state alone cannot authorize Begin. A missing target,
+an unknown state or a change of boot, viewer, turn, dimensions, configuration
+or loading state withholds the summary.
+
+Update the reader and Controller mod together. The closed reply schema
+rejects an older seed-only summary even if the Controller answered a ping.
+
 ### Shell module status
 
 After discovery, `shell.moduleStatus` inspects one to three distinct module IDs

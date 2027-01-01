@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Data, Effect } from "effect";
 import { expect, test, vi } from "vitest";
 import summary from "../../../../src/commands/game/map/summary";
 import type { Invocation } from "../../../../src/services";
@@ -10,6 +10,24 @@ const invocation: Invocation = {
   target: { realm: "game", boot: "fixture", epoch: 5 },
   permissions: ["read"],
 };
+
+test("an unverified target stops before Play without guessing the loading state", async () => {
+  class NoTarget extends Data.TaggedError("NoTarget") {
+    override readonly message = "No verified game target.";
+  }
+  const identify = () => Effect.fail(new NoTarget());
+  const withInvocation = vi.fn();
+  const result = await run(summary(identify), ["--json"], {
+    resources: { get: () => ({}) },
+    clients: { play: { withInvocation } },
+  });
+  expect(withInvocation).not.toHaveBeenCalled();
+  expect(result).toEqual({
+    source: "cli",
+    status: "not-dispatched",
+    reason: "No verified game target.",
+  });
+});
 
 test("summary binds the verified player and preserves the owner's refusal", async () => {
   const identify = vi.fn(() => Effect.succeed({ invocation, observedTurn: 17 }));

@@ -91,6 +91,8 @@ test("map summary binds the signed pair to the requested viewer and connection",
     observerId: 2,
     turn: 41,
     mapSize: { width: 9, height: 6 },
+    mapScript: "{maps}/maps/large.js",
+    loadingState: "WaitingToStart",
     mapSeed: -17,
     gameSeed: 0,
   };
@@ -133,6 +135,9 @@ test("map summary binds the signed pair to the requested viewer and connection",
   evidence.observerId++;
   assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
   evidence.observerId--;
+  evidence.loadingState = "ready";
+  assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
+  evidence.loadingState = "GameStarted";
   epoch++;
   assert.deepEqual(await Effect.runPromise(read), { status: "indeterminate" });
 });

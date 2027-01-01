@@ -24,7 +24,7 @@ installed file, a running Controller and a verified game load.
 | --- | --- | --- |
 | Preview a map | The Studio worker and CLI diagnostics use the headless adapter and the same authored Standard recipe. | A [static editor](workspace-qualification.md#studio-host-capabilities) needs neither a daemon nor a game. Matching outputs do not establish engine fidelity. |
 | Open, Save and inspect | The Local API routes Open to host reads and Save to Operations. The daemon supplies storage and installation. The CLI reads operation history. | [Reload](workspace-qualification.md#reopening-a-draft-after-reload) can recover the draft from another tab. The [submitting tab](habitat-migration-design.md#lost-save-reply) checks its original request separately. |
-| Read a running game | A host supplies Tuner. The Controller runs in Civ VII. Play interprets native facts for the caller. | The [installed read](workspace-qualification.md#river-trial-in-the-installed-game) proved a bounded observation, not which launch produced the world. [CLI coverage](habitat-migration-design.md#cli-comparison) is narrower than before the host replacement. |
+| Read a running game | A host supplies Tuner. The Controller runs in Civ VII. Play interprets native facts for the caller. | The [map summary](#reading-a-map-before-taking-action) describes the current game. The [installed read](workspace-qualification.md#river-trial-in-the-installed-game) left launch attribution open. [CLI coverage](habitat-migration-design.md#cli-comparison) is narrower than before the host replacement. |
 | Try an unsaved draft | [Local Studio](#run-in-game-delivery) submits one Start to Operations through the same Local API. | Ordinary Studio offers no Start. The default daemon refuses before writing. |
 
 Keep [uncertain results](workspace-qualification.md#run-receipts-and-offline-replay) distinct
@@ -386,6 +386,52 @@ In [the ordinary Studio build](workspace-qualification.md#studio-controls-at-fb7
 the footer **Run** starts the offline worker. The Game bar can show a
 previous run, including its diagnostics, but offers no launch or retry,
 even while connected. Reading status must never require starting a run.
+
+### Reading a map before taking action
+
+A script path answers “Which map is configured?” To decide whether a
+specific launch produced the world, [follow the original request](native-execution.md#which-launch-produced-this-map).
+Reloading a turn-one save can reproduce the path, both seeds and turn.
+
+**Independent CLI read.** The [CLI host](../../../apps/cli/src/runtime/adapters/play.ts)
+checks for an active game and observes the local player on the same
+Controller boot and connection epoch. Play requests one
+[map summary](habitat-migration-design.md#manual-map-summary) for that
+viewer. For Studio, the daemon projects only the seed pair, turn,
+observation time and target through `control.reportedSeeds`.
+
+| Evidence | What the caller can report |
+| --- | --- |
+| Tuner lists App UI but the game ping fails | No verified game target. The loading phase is unknown. |
+| Active game but the [action panel](../../../apps/civ7-controller-mod/src/bootstrap.ts) is absent | The [turn check](../../../services/civ7-controller/src/service/modules/game/model/policy/native.ts) cannot establish the viewer. Stop before the summary. |
+| Confirmed CLI summary | Report the configured script, signed seeds, grid dimensions, turn and observed loading state together. Only `GameStarted` reports a started game. |
+
+Treat `WaitingForUIReady` and `WaitingToStart` as distinct observations.
+The Controller can boot before loading finishes. Civ can also acknowledge
+readiness automatically. If operators need the phase before a viewer
+exists, add a matched Controller read limited to lifecycle facts. Keep
+Play's viewer checks intact.
+
+**Check both ends.** A [ping](../../../packages/civ7-controller-wire/src/ping.ts)
+can succeed across builds whose [summary shapes](../../../packages/civ7-controller-wire/src/values.ts)
+differ. Test the emitted Controller with each host. On the same target,
+substitute a reply missing the script or loading state. Both readers
+must withhold the summary, including both seeds.
+
+**Proposed actions.** Use the [shared writer](#which-work-needs-a-writer)
+through the daemon's Local API. The daemon must verify its own target.
+An epoch from the CLI's independent connection cannot authorize a write.
+
+| Request | Who decides and acts |
+| --- | --- |
+| Start an installed map with two seeds | Operations verifies the installed files while holding the writer. Controller checks shell eligibility, applies setup, verifies the selection and seeds, then attempts Host once. Preserve Studio's separate temporary slot and checks. |
+| Begin | Play checks intent and eligibility on a fresh game target. Controller requires a loaded game in `WaitingForUIReady` and evidence that Civ expects manual confirmation. |
+| Restart | Play checks the current game and player. Controller rechecks native restrictions and requests Restart once, without seed arguments. |
+
+Each action needs its own admission. Never chain Begin to Host or a
+loading observation. If a reply disappears after possible dispatch,
+reconcile the original request in Operations. A fresh summary can describe
+the replacement game while the earlier action remains uncertain.
 
 ### What a HyperDX trace can tell us
 

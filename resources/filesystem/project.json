@@ -1,0 +1,43 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "resource-filesystem",
+  "projectType": "library",
+  "sourceRoot": "resources/filesystem",
+  "tags": ["type:resource", "resource:filesystem"],
+  "targets": {
+    "build": {
+      "command": "tsc -p tsconfig.build.json",
+      "options": {
+        "cwd": "resources/filesystem"
+      },
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/resources/filesystem/providers/**/*.ts"],
+      "outputs": ["{projectRoot}/dist/**", "{projectRoot}/tsconfig.tsbuildinfo"]
+    },
+    "typecheck": {
+      "command": "tsc -p tsconfig.json --noEmit --composite false --incremental false",
+      "options": {
+        "cwd": "resources/filesystem"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "check:test": {
+      "command": "tsc -p tsconfig.json --noEmit --composite false --incremental false",
+      "options": {
+        "cwd": "resources/filesystem"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "diagnostics:effect": {
+      "inputs": ["...", "{workspaceRoot}/resources/filesystem/providers/**/*.ts"]
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "diagnostics:effect"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

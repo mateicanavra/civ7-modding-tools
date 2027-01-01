@@ -8,8 +8,8 @@ Use this file to find the implementation a change belongs to:
   and [player decisions](#player-actions--play-and-live-control)
 - [Studio and CLI](#callers--cli-and-studio), including [service clients](#service-and-caller-contracts)
 - [Map authoring and installation](#map-workflows--map-operations-mapgen-and-mod-authoring),
-  [installation check](#check-installation), [Save recovery](#lost-save-reply)
-  and [Run evidence](#what-a-run-can-report)
+  [installation check](#check-installation), [Save recovery](#lost-save-reply),
+  [Run evidence](#what-a-run-can-report) and [named launch and Restart](#named-launch-and-restart)
 
 Use the [source review](pre-migration-reconciliation.md#recovered-source-review)
 for earlier decisions, the [delivery sequence](migration-resumption.md#integration-order)
@@ -764,10 +764,17 @@ reports now. CLI calls Play's `map.summary`. Controller reads the game
 realm through `game.mapSummary` for the expected local player. Preserve
 `Configuration.getMap().mapSeed` and `Configuration.getGame().gameSeed`
 as [signed 32-bit values](native-execution.md#which-launch-produced-this-map),
-including zero. Report both with dimensions, player and turn. Reject
-missing evidence, a replaced target or a change of viewer, turn,
-dimensions or seeds during the read.
-A summary cannot identify the loaded script or prove a Restart occurred.
+including zero. Report both with dimensions, player, turn, the exact
+configured script and the observed native loading state. Reject missing
+evidence or a change in viewer, target or any reported field during the
+read. Only `GameStarted` confirms the started state. Neither
+`WaitingForUIReady` nor `WaitingToStart` authorizes Begin.
+If the turn panel is absent, the caller may be unable
+to verify the player even with a matching game ping. Report the summary
+as unavailable instead of inferring a loading state.
+
+The script path cannot identify the bytes Civ executed. A summary alone
+cannot prove a Restart occurred or connect this game to a launch receipt.
 
 **Studio.** One click calls `control.reportedSeeds` on the authenticated
 Local API. The daemon checks its instance, confirms the target and uses
@@ -1441,6 +1448,67 @@ five correlation fields. Neither can grant itself launch authority.
    an unreviewed policy change or a release-app fallback. No Controller,
    Play, Tuner, capture, live profile or raw command changes. An installed
    artifact proves neither activation nor the identity of the current game.
+
+### Named launch and Restart
+
+**Proposed actions.** Studio Start cannot perform either action. The
+[shell policy](../../../services/civ7-controller/src/service/modules/shell/model/policy/start.ts)
+requires the temporary mod and the wire fixes its script. Run also replaces
+that slot. Keep those checks for drafts. A named launch must leave the
+catalog, authored source and temporary slot untouched.
+
+Use distinct request kinds on the authenticated Local API. Retain the
+request ID, action, frozen inputs and daemon-issued target before sending.
+The target includes daemon identity, realm, boot and connection epoch.
+An epoch from a separate CLI connection has no authority on the daemon's
+socket. Operations checks the original actor and request against history,
+claims the shared writer without queuing and checks again. A duplicate
+returns its existing receipt. Refuse a reused ID with different inputs.
+Require a fresh target for a new action.
+
+**Launch an installed Swooper map.** Start with one Standard single-player
+setup. Bind the installation, catalog ID, expected configuration digest,
+both signed seeds and shell target. Resolve the exact script from the
+[catalog plan](../../../packages/swooper-map-realization/src/index.ts).
+Reject arbitrary paths, display names and ambiguous rows.
+
+1. Extend [installation ownership](../../../apps/civ7-daemon/src/runtime/adapters/target-ownership.ts)
+   to this request. Verify the selected directory and complete file plan
+   under the claim. The [idle check](#check-installation) would see its
+   own lock. Share the [tree reader](../../../packages/plugin-mods/src/installed-tree.ts)
+   inside the Mods provider, checking the held claim in place of idleness.
+   A mismatch stops the launch without installing anything.
+2. Give Controller a distinct typed shell action. Require the catalog
+   and Controller mods, one eligible row and one matching choice. Apply
+   script and size before seeds. Record possible setup changes before the
+   first setter. After a change, wait for a new setup revision and recheck
+   the domain, roster, native settings, installation and target before
+   Host. Withhold Host on partial setup, timeout or drift.
+3. Persist possible Host dispatch before calling `Network.hostGame` once.
+   Hold both claims through the result. Record the returned Boolean or
+   uncertainty separately from any later game observation.
+
+**Restart the observed game.** Use the same writer without a file claim.
+Play checks the actor and current game under that reservation. Controller
+rechecks the same started game and native eligibility immediately before
+the call. Follow the Civ 1.5.1 pause menu (`pause-menu-model.js`, lines
+71–78 and 335–346). Refuse a saved or network game, a previous age, a
+script ending in `huge.civ7map` (case insensitive), or missing evidence.
+Record possible dispatch before one `Network.restartGame()`. Supply no seeds. Neither
+action triggers Begin. [The authoring trial](native-execution.md#the-local-authoring-loop)
+shows why a changed native seed can coexist with an embedded draft seed.
+
+**Acceptance checks.** With a disposable installation, admit a named
+map without the temporary mod, verify unchanged files and count one Host.
+Change the choice after setup and count zero Hosts. Replace the observed
+game before Restart and count zero calls. Hold either action open and
+verify a competing Save or autoplay request cannot enter. Lose the
+reply after dispatch and fail the final record write. A replacement
+daemon must answer the original status lookup without native access or
+replay. A different installation cannot settle the launch. Do not issue
+a fresh ID to retry an uncertain action. Missing or inconclusive evidence
+stays unknown even if another game reports the same script, dimensions
+and seeds.
 
 ### What a Run can report
 

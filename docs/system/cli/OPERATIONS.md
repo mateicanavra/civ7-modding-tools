@@ -177,6 +177,36 @@ other writers and inspect the reported `.civ7-<mod-id>-*/previous` directory
 before retrying. Never replace a competing install blindly. A cleanup warning
 after a successful deployment does not mean the mod needs deploying again.
 
+## Inspect local files
+
+The CLI selects the read-only filesystem provider in its local profile.
+`civ7 game local-data inspect` inventories local databases, saves and logs.
+Only a local database with a native path can receive a separate read-only
+SQLite table-count probe. Use `--no-table-counts` to skip that probe.
+Missing directories return an empty inventory. Denied access fails inspection.
+
+## Inspect a map load without a Controller
+
+Run `civ7 game local-data inspect --map-generation` after opening or restarting
+a game. This reads only the recent Modding, Scripting and GameCore logs. Use
+`--app-support-dir <directory>` to inspect a saved copy containing `Logs/`.
+
+Each read covers at most the last MiB of a log. The command reads Modding
+again after GameCore and Scripting. If the selection log changes or is
+replaced during those reads, the result is unknown. This check cannot make
+three independently written logs an atomic snapshot.
+
+The latest map selection starts a new window. The command shows the selected
+script, a MapGen completion record if present, a script error if logged, and
+players reported without starts. A missing or ambiguous completion is not
+replaced by the last successful one. Maps without MapGen instrumentation can
+still have a logged selection.
+
+With `--json`, `ok` means the inspection ran. A null `generation` means the
+selection is unavailable; a null `summary` means there is no unambiguous
+completion record. These logs cannot establish that the game is still running,
+which world is on screen, or that native placement matches an earlier run.
+
 ## Game commands
 
 - `game play topics --json` lists current command shortcuts offline. Use
@@ -212,17 +242,24 @@ Tuner session does not establish that the application has exited.
 
 ### Recover the current map and game seeds
 
-After choosing Restart in Civ VII, wait until you can see the intended
-game. With its Controller active, run the linked command once.
+To check a game after launch or Restart, read its configuration and
+loading state together. The Controller must be active in the game and
+able to verify the local player.
 
 ```sh
 civ7 game map summary --json
 ```
 
-Use the pair only on exit 0 with `ok: true` and `result.status` equal to
-`confirmed`. In `result.value`, check `target`, `turn`, `playerId` and
-`observerId` against the game you intended to inspect. `mapSize.width` and
-`mapSize.height` count plots. They do not identify a size preset.
+Require exit 0, `ok: true` and `result.status` equal to `confirmed`.
+**A confirmed read can still report a waiting game.** Check these fields
+together in `result.value` before continuing.
+
+| Field | What to check |
+| --- | --- |
+| `target`, `turn`, `playerId`, `observerId` | Match the intended game and viewer. A new boot means a different Controller document. |
+| `mapScript` | Compare the exact configured script identifier, including its mod prefix when present. It cannot verify the script bytes or identify a specific Studio draft. |
+| `loadingState` | Only `GameStarted` reports a started game. Stop on `WaitingForUIReady` or `WaitingToStart`. Neither waiting state grants permission to press Begin. |
+| `mapSize.width`, `mapSize.height` | Check the dimensions in plots. They do not identify a size preset. |
 
 To use **Civ's settings** in [Studio](../../../apps/mapgen-studio/README.md#choose-the-two-seeds),
 take both values from the same result. To repeat a **Studio draft** after
@@ -235,14 +272,22 @@ game seed. [Both settings changed in Civ while the draft kept its map seed](../.
 | `result.value.gameSeed` | **Game setup → Game seed** |
 
 Keep each sign. Zero and equal values are valid. Omit `--json` for labeled
-values. An unverified player, a changed target or an incomplete pair fails
-the read with exit 1. Discard the result and check the active game before
-reading again. Never fill in a missing seed from a previous read.
+values. On exit 1, stop and check the active game. A `not-dispatched`
+result means the CLI could not verify the game or player before the
+summary request. An advertised App UI state alone cannot tell you whether
+the game is loading. The Controller can answer a ping before the action
+panel is available to verify the player.
+
+Use matching CLI and Controller builds. A previous Controller can answer
+a ping but lack the required summary fields. A changed target, missing
+script, unknown loading state or incomplete seed pair can also prevent
+a confirmed read.
+Never fill in missing evidence from a previous read.
 Unsupported flags such as `--player-id` or `--bounds` exit 2 before the read.
 On a usage error, inspect stderr and skip JSON parsing even with `--json`.
 
-The command makes one summary request. It cannot confirm that
-Restart occurred, identify the loaded script or draft, or update Studio.
+The command makes at most one summary request. It cannot confirm that
+Restart occurred or update Studio.
 Named catalog maps use the native map seed. A temporary script can override
 it, so the reported pair alone cannot establish which inputs generated the map.
 
@@ -263,7 +308,8 @@ Read `remaining` for the limit or the evidence needed to revisit a decision.
 | Retired | Remove the old call. Its mechanism or inference is unsuitable for the operator workflow. |
 
 **Inspecting a map.** Use the [summary](#recover-the-current-map-and-game-seeds)
-for both seeds and dimensions. Use the [grid](#inspect-one-plot-or-a-small-area)
+for the configured script, loading state, both seeds and dimensions.
+Use the [grid](#inspect-one-plot-or-a-small-area)
 for the visible part of the old map and plot reads. Use
 [visibility](#check-local-map-visibility) for counts. Neither gives another
 player's view. The old starts command used a unit's current location. Even on

@@ -57,14 +57,20 @@ export async function gameDocument(turn: number) {
     },
   };
   const game = { turn };
+  const loadingStates = { WaitingForUIReady: 6, WaitingToStart: 7, GameStarted: 8 };
   let gameActive = true;
   async function boot() {
     const context = createContext({
       Autoplay: autoplay,
       Game: game,
       GameContext: gameContext,
+      UI: { getGameLoadingState: () => loadingStates.GameStarted },
+      UIGameLoadingState: loadingStates,
       Configuration: {
-        getMap: () => ({ mapSeed: seeds.mapSeed }),
+        getMap: () => ({
+          script: "{mod-swooper-studio-run}/maps/studio-run.js",
+          mapSeed: seeds.mapSeed,
+        }),
         getGame: () => ({ gameSeed: seeds.gameSeed }),
       },
       GameplayMap: { getGridWidth: () => 84, getGridHeight: () => 54 },

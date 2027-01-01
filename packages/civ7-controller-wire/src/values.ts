@@ -91,6 +91,12 @@ export const MapSummaryEvidence = Type.Object(
     observerId: VisibilityEvidence.properties.observerId,
     turn: VisibilityEvidence.properties.turn,
     mapSize: VisibilityEvidence.properties.mapSize,
+    mapScript: script,
+    loadingState: Type.Union([
+      Type.Literal("WaitingForUIReady"),
+      Type.Literal("WaitingToStart"),
+      Type.Literal("GameStarted"),
+    ]),
     ...seeds,
   },
   closed

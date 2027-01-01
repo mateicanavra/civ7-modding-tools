@@ -7,6 +7,7 @@ import * as git from "@civ7/plugin-git";
 import * as mods from "@civ7/plugin-mods";
 import { defineApp } from "@habitat-ai/sdk/app";
 import { localApiSettings } from "./src/runtime/adapters/local-api.js";
+import { localDataHost } from "./src/runtime/adapters/local-data.js";
 import { diagnostics } from "./src/runtime/adapters/mapgen-diagnostics.js";
 import { identify, observe, play } from "./src/runtime/adapters/play.js";
 import { tunerConfigForCli } from "./src/runtime/adapters/tuner.js";
@@ -24,6 +25,7 @@ export const app = defineApp({
     dataTopic,
     docsTopic,
     gameTopic({
+      localDataHost,
       play,
       identify,
       observe,

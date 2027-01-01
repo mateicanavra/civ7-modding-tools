@@ -22,6 +22,7 @@ type RealmGlobal = typeof globalThis &
     GameplayMap?: unknown;
     Players?: unknown;
     PlayerIds?: unknown;
+    UIGameLoadingState?: unknown;
     RevealedStates?: unknown;
   };
 
@@ -88,6 +89,7 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       autoplay: host.Autoplay,
       // Optional map bindings may throw on access in an unrelated game document.
       configuration: () => host.Configuration,
+      loadingStates: () => host.UIGameLoadingState,
       revealedStates: () => host.RevealedStates,
       map: () => ({
         gameplayMap: host.GameplayMap,

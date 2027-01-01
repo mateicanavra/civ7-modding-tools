@@ -298,6 +298,18 @@
       "target": "test"
     },
     {
+      "project": "resource-filesystem",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "provider-filesystem-effect-platform-node",
+      "preset": "diagnostics:effect"
+    },
+    {
+      "project": "provider-filesystem-effect-platform-node",
+      "target": "test"
+    },
+    {
       "project": "resource-window-capture",
       "preset": "diagnostics:effect"
     },
@@ -990,6 +1002,17 @@
       "overlay": "75aa662bb70b5bae9331b12e334f1eeb5526d4cbb076add22907dd0c09847ef9"
     },
     {
+      "owner": "provider-filesystem-effect-platform-node",
+      "root": "resources/filesystem/providers/effect-platform-node",
+      "instance": {
+        "id": "filesystem-effect-platform-node",
+        "blueprint": "provider",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "3c104fd7662233d04ed184153e5731e3c5c444e78498f4307635131dbbf8f6e7"
+      }
+    },
+    {
       "owner": "provider-window-capture-macos-screencapturekit",
       "root": "resources/window-capture/providers/macos-screencapturekit",
       "instance": {
@@ -1010,6 +1033,17 @@
         "version": 3,
         "source": "@habitat-ai/sdk",
         "sha256": "b27dc5ec58862acf320e15eead2392ce1f8c4cb70d46adc628d09efdf0e3a87f"
+      }
+    },
+    {
+      "owner": "resource-filesystem",
+      "root": "resources/filesystem",
+      "instance": {
+        "id": "filesystem",
+        "blueprint": "resource",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "bcc27735b7a0d79d29cbd331a8d6ecc9a7f8450d5922fc727c99682374270e4c"
       }
     },
     {

@@ -66,7 +66,13 @@ function checkPaths(client: object, allowed: readonly string[]) {
 
 const bounds = { x: 8, y: 5, width: 1, height: 1 };
 const map = { playerId: 7, observerId: 7, turn: 42, mapSize: { width: 9, height: 6 } };
-const summary: MapSummaryEvidence = { ...map, mapSeed: -45, gameSeed: 0 };
+const summary: MapSummaryEvidence = {
+  ...map,
+  mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+  loadingState: "WaitingToStart",
+  mapSeed: -45,
+  gameSeed: 0,
+};
 const area = { ...map, bounds };
 const grid: MapGridEvidence = { ...area, plots: [{ x: 8, y: 5, visibility: "hidden" }] };
 const visibility: VisibilityEvidence = { ...area, counts: { hidden: 1, revealed: 0, visible: 0 } };

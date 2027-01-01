@@ -52,6 +52,7 @@
     "@civ7/cli-git-mod": "workspace:*",
     "@civ7/cli-mapgen": "workspace:*",
     "@civ7/controller-link": "workspace:*",
+    "@civ7/filesystem": "workspace:*",
     "@civ7/local-api": "workspace:*",
     "@civ7/mapgen-diagnostics": "workspace:*",
     "@civ7/play": "workspace:*",
