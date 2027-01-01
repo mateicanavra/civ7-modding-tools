@@ -64,6 +64,11 @@ export {
 } from "./components/composites/MapConfigSaveDialog.js";
 export { OptionSelect, type OptionSelectProps } from "./components/composites/OptionSelect.js";
 export {
+  ChangeToggle,
+  PreviewComparison,
+  type PreviewComparisonProps,
+} from "./components/composites/PreviewComparison.js";
+export {
   SegmentedControl,
   type SegmentedControlItem,
   type SegmentedControlProps,

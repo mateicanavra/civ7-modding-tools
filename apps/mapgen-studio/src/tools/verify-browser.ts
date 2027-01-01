@@ -419,9 +419,11 @@ async function checkHeartlands(page: Page) {
     const canvas = document.querySelector<HTMLCanvasElement>(selector)!;
     const rect = canvas.getBoundingClientRect();
     // South-origin even rows on the 96 × 60 Large grid.
+    const rise = Math.sqrt(3) / 2;
+    const scale = Math.max(rect.width / 96, rect.height / (60 * rise));
     const center = (x: number, y: number) => ({
-      x: rect.left + (rect.width * (x + 0.25)) / 96,
-      y: rect.top + (rect.height * (59.5 - y)) / 60,
+      x: rect.left + rect.width / 2 + (x + 0.25 - 48) * scale,
+      y: rect.top + rect.height / 2 + (29.5 - y) * rise * scale,
     });
     return { point: center(53, 32), lake: center(39, 38) };
   }, terrain);
@@ -460,7 +462,7 @@ async function checkHeartlands(page: Page) {
     assert.equal(frame.length, reference.length);
     return frame.reduce((sum, value, i) => sum + Math.abs(value - reference[i]!), 0) / frame.length;
   };
-  await button("Woodland").click();
+  await choose("Map layer", "Woodland");
   assert.match(await read(), /53:32.*3125.*Minor river.*222\/255/);
   assert((await colorDifference()) > 10, "Woodland did not repaint the terrain");
   // The atlas groups lakes and sea together in the marine biome.
@@ -480,11 +482,11 @@ async function checkHeartlands(page: Page) {
   await button("Pipeline").click();
   assert(await page.waitForSelector('[data-stage-id="watersheds"]', { timeout: 5000 }));
   await button("Explore").click();
-  await button("Terrain").click();
+  await choose("Map layer", "Terrain");
   assert.match(await read(), /53:32.*3125.*Minor river.*Savanna woodland/);
-  await button("Woodland").click();
+  await choose("Map layer", "Woodland");
   assert((await colorDifference(panned)) < 3, "Switching views lost the active camera");
-  await button("Terrain").click();
+  await choose("Map layer", "Terrain");
   await button("Fit to view").click();
   assert((await colorDifference()) < 3, "Fit did not restore the original view");
   assert.equal(await generation(), before + 1);

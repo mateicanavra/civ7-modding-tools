@@ -13,6 +13,7 @@ import {
   previewImpact,
 } from "@/features/browserRunner/previewImpact";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
+import { changeOverlay, transition } from "@/features/explore/changes";
 import { TEST_BROWSER_RUN_INITIAL_SETUP, TEST_MAP_SIZE } from "../setup";
 
 type WorkerHarness = {
@@ -132,6 +133,7 @@ async function capture(
     inputs: structuredClone(finished.inputs),
     grids,
     selection: finished.inspection?.selection,
+    inspection: finished.inspection,
   };
 }
 
@@ -144,10 +146,66 @@ describe("preview consequences", () => {
     mapSeed: -315697329,
   };
   const base = getRecipeDefaultCanonicalConfig("orison-heartlands");
-  const request = (edits: Record<string, number> = {}) => ({
+  const request = (edits: Record<string, number | { referenceSea: number }> = {}) => ({
     initialSetup,
     canonicalConfig: { ...base, config: { ...base.config, ...edits } },
   });
+
+  it("draws the exact shoreline transitions counted in two accepted previews", async () => {
+    const anchor = { referenceSea: 0.38 };
+    const a = await capture(request({ anchor }), 1);
+    const b = await capture(request({ anchor, sea: 0.6 }), 2);
+    const { spatial } = previewImpact(b, a);
+    expect(spatial?.fields[0]).toMatchObject({ label: "Land and water", changed: 204 });
+    expect(spatial?.fields.find((field) => field.label === "Land before erosion")?.changed).toBe(
+      203
+    );
+    expect(previewImpact(a, a).spatial?.fields[0]).toMatchObject({
+      label: "Land and water",
+      changed: 0,
+    });
+    const absent = new Map(b.grids);
+    absent.delete(spatial!.fields[0].id);
+    const next = previewImpact({ ...b, grids: absent }, a).spatial;
+    expect(next?.fields[0].label).toBe("River channels");
+    expect(next?.fields.some((field) => field.label === "Land and water")).toBe(false);
+    const field = spatial!.fields.find((f) => f.label === "Land and water")!;
+    expect(field.changed).toBe(204);
+    expect(spatial!.before).toBe(a.inspection!);
+    const map = b.inspection!.grid;
+    const { marks, legend } = changeOverlay(field);
+    const colors = new Map(marks.map(({ index, color }) => [index, color]));
+    expect(colors.size).toBe(204);
+    const transitions = map.cells.map((tile, index) => {
+      const before = spatial!.before.grid.cells[index].biome;
+      const from = before === "marine" ? "Water" : "Land";
+      const to = tile.biome === "marine" ? "Water" : "Land";
+      return [
+        transition(field, index),
+        from === to ? to : `${from} → ${to}`,
+        colors.get(index),
+      ] as const;
+    });
+    expect(transitions.filter(([actual, expected]) => actual !== expected)).toEqual([]);
+    expect(transitions.filter(([name]) => name.includes("→"))).toHaveLength(204);
+    const drowned = transitions.filter(([name]) => name === "Land → Water");
+    expect(drowned.length).toBeGreaterThan(0);
+    expect(legend[1][1]).toBe(`${drowned.length} to Water`);
+    expect(legend[0][1]).toBe(`${204 - drowned.length} to Land`);
+    for (const [i, [name, , color]] of transitions.entries()) {
+      expect(color, "hex " + i).toBe(
+        name.includes("→") ? legend[name === "Land → Water" ? 1 : 0][0] : undefined
+      );
+    }
+    expect(previewImpact({ ...b, inspection: undefined }, a).spatial).toBeUndefined();
+    const other = { ...b.request, initialSetup: { ...initialSetup, mapSeed: 1 } };
+    expect(previewImpact({ ...b, request: other }, a).spatial).toBeUndefined();
+    const c = await capture(request({ anchor, sea: 0.52 }), 3);
+    expect(c.inspection?.selection?.index).toBe(2);
+    expect(previewImpact(c, a).spatial?.edits).toEqual([
+      { path: "Sea datum", before: "0.38", after: "0.52" },
+    ]);
+  }, 60000);
 
   it("distinguishes reranking from flooding and repeated previews from absent layers", async () => {
     const a = await capture(request(), 1);
@@ -171,6 +229,9 @@ describe("preview consequences", () => {
     const diagnostics = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const incomplete = await capture(request({ sea: 0.6 }), 4, "heartlands.sediment");
+      expect(
+        previewImpact(incomplete, replay).spatial!.fields.some((f) => f.label === "Sediment")
+      ).toBe(false);
       expect(
         previewImpact(incomplete, replay).comparison?.fields.find((row) => row.label === "Sediment")
           ?.changed

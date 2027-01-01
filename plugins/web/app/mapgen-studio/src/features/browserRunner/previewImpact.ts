@@ -4,6 +4,7 @@ import { compareGridValues } from "@civ7/mapgen-core/lib/grid";
 import type { PreviewImpact } from "@civ7/mapgen-studio-ui";
 import {
   expectedVizBinaryByteLength,
+  type VizBinarySource,
   type VizGridLayerEntryV2,
   type VizInlineRef,
   type VizLayerEntryV2,
@@ -30,16 +31,42 @@ export type AcceptedPreview = {
   generation: number;
   inputs: PreviewInputs;
   selection?: InspectionView["selection"];
+  inspection?: InspectionView;
   grids: PreviewGrids;
 };
+
+export type FieldPair = {
+  id: string;
+  label: string;
+  changed: number;
+  before: VizBinarySource;
+  after: VizBinarySource;
+  meta: Grid["meta"];
+  scale?: Grid["field"]["valueSpec"];
+  maxDelta: number;
+};
+
+export type SpatialComparison = {
+  before: InspectionView;
+  fields: FieldPair[];
+  generation: number;
+  edits: NonNullable<PreviewImpact["comparison"]>["edits"];
+};
+
+/** Pins belong to one open draft. Measuring changes also requires matching setup and graph. */
+export function sameDocument(a: BrowserRunnerInputs, b: BrowserRunnerInputs) {
+  return (
+    a.documentGeneration === b.documentGeneration &&
+    a.canonicalConfig.recipe === b.canonicalConfig.recipe &&
+    a.canonicalConfig.id === b.canonicalConfig.id
+  );
+}
 
 function comparable(a: AcceptedPreview, b: AcceptedPreview) {
   const left = a.request.canonicalConfig;
   const right = b.request.canonicalConfig;
   return (
-    a.request.documentGeneration === b.request.documentGeneration &&
-    left.id === right.id &&
-    left.recipe === right.recipe &&
+    sameDocument(a.request, b.request) &&
     Value.Equal(left.latitudeBounds, right.latitudeBounds) &&
     Value.Equal(a.request.initialSetup, b.request.initialSetup) &&
     Value.Equal(a.inputs.graph, b.inputs.graph)
@@ -67,7 +94,7 @@ function readGrid(layer: Grid) {
 }
 
 /** The streams share their buffers with the viewer. Missing evidence is never a match. */
-function measured(a: AcceptedPreview, b: AcceptedPreview) {
+function measured(a: AcceptedPreview, b: AcceptedPreview, pairs: FieldPair[]) {
   const { dimensions } = b.request.initialSetup;
   const ids = new Set([...a.grids.keys(), ...b.grids.keys()]);
   return Array.from(ids, (id) => {
@@ -83,23 +110,41 @@ function measured(a: AcceptedPreview, b: AcceptedPreview) {
       left.variantKey === right.variantKey &&
       left.spaceId === right.spaceId &&
       left.field.format === right.field.format &&
+      Value.Equal(left.field.valueSpec, right.field.valueSpec) &&
+      Value.Equal(left.meta?.categories, right.meta?.categories) &&
       Value.Equal(left.dims, dimensions) &&
       Value.Equal(right.dims, dimensions);
     const before = aligned && readGrid(left);
     const after = aligned && readGrid(right);
-    const changed = before && after ? compareGridValues(before, after).hamming : null;
+    if (!before || !after) return { id, label, changed: null };
+    const { hamming: changed, maxAbsDiff } = compareGridValues(before, after);
+    if (layer.spaceId === "tile.hexOddR" && a.inspection && b.inspection) {
+      pairs.push({
+        id,
+        label,
+        changed,
+        before,
+        after,
+        meta: layer.meta,
+        scale: layer.field.valueSpec,
+        maxDelta: maxAbsDiff ?? 0,
+      });
+    }
     return { id, label, changed };
   }).sort((a, b) => (b.changed ?? -1) - (a.changed ?? -1));
 }
 
 /** Describe one accepted preview. Compare inputs and grids only within the same document, graph and setup. */
-export function previewImpact(current: AcceptedPreview, prior?: AcceptedPreview): PreviewImpact {
+export function previewImpact(
+  current: AcceptedPreview,
+  prior?: AcceptedPreview
+): PreviewImpact & { spatial?: SpatialComparison } {
   const {
     request,
     inputs: { graph, steps, settings },
   } = current;
   const { mapSeed, gameSeed, dimensions } = request.initialSetup;
-  const { uiMeta, configSchema } = getRecipeArtifacts(request.canonicalConfig.recipe);
+  const { uiMeta, configSchema, layerHints } = getRecipeArtifacts(request.canonicalConfig.recipe);
   const title = (key: string) => {
     const label = Value.Pointer.Get(
       configSchema,
@@ -159,6 +204,7 @@ export function previewImpact(current: AcceptedPreview, prior?: AcceptedPreview)
       { step: name(node.stepId), edits: delta, resolved: JSON.stringify(node.config, null, 2) },
     ];
   });
+  const pairs: FieldPair[] = [];
   report.comparison = {
     generation: prior.generation,
     selection: prior.selection,
@@ -168,7 +214,36 @@ export function previewImpact(current: AcceptedPreview, prior?: AcceptedPreview)
     })),
     inputs,
     reach: reach(changed),
-    fields: measured(prior, current),
+    fields: measured(prior, current, pairs),
   };
+  const before = prior.inspection;
+  const after = current.inspection;
+  if (
+    before &&
+    after &&
+    pairs.length &&
+    before.grid.wrap === after.grid.wrap &&
+    [before.grid, after.grid].every(
+      (grid) => grid.width === dimensions.width && grid.height === dimensions.height
+    )
+  ) {
+    const order = layerHints?.comparisonOrder ?? [];
+    const rank = (field: FieldPair) => {
+      const index = order.indexOf(current.grids.get(field.id)!.dataTypeKey);
+      return index < 0 ? order.length : index;
+    };
+    pairs.sort(
+      (a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label) || a.id.localeCompare(b.id)
+    );
+    return {
+      ...report,
+      spatial: {
+        before,
+        fields: pairs,
+        generation: prior.generation,
+        edits: report.comparison.edits,
+      },
+    };
+  }
   return report;
 }

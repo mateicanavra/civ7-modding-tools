@@ -1,6 +1,6 @@
 ---
 name: bulletproof-react
-description: Design and review React behavior in Civ 7 Atlas and MapGen Studio. Use for "Back opens the wrong photo", "fix Atlas chapter navigation", "did Re-roll use my edit?", "why is the preview stale?", "trace a late Save", "add a Storybook story" or "verify Studio with Stagehand". For book content use civ7-recipe-book. For a lost Studio Play reply use civ7-operational-debugging.
+description: Design and review React behavior in Civ 7 Atlas and MapGen Studio. Use for "Back opens the wrong photo", "fix Atlas chapter navigation", "did Re-roll use my edit?", "why is the preview stale?", "compare pinned previews", "trace a late Save", "add a Storybook story" or "verify Studio with Stagehand". For book content use civ7-recipe-book. For a lost Studio Play reply use civ7-operational-debugging.
 license: MIT
 ---
 
@@ -35,6 +35,23 @@ seeds alone cannot establish that an edit was included.
 The Game bar’s [Play](../../../plugins/web/app/mapgen-studio/src/app/hooks/useRunInGameLaunch.ts)
 takes its own draft snapshot. For a lost reply, follow the
 [original request](../civ7-operational-debugging/references/debugging-workflow.md#save-or-play-is-unclear).
+
+## Compare previews
+
+In Heartlands, choose **Pin preview** on the finished draft. Hover over
+the map name to see its seed. With several pins, use **Pinned preview**
+to choose by seed and run number. Switch to **Pinned** to **Unpin**
+that reference. Up to four pins stay in memory
+until you replace the draft or reload. Selecting a pin leaves the draft unchanged.
+To keep continents while raising the sea, [hold the original datum in Config](../civ7-mapgen-recipe/SKILL.md#raise-the-sea-in-heartlands).
+
+If **Show changes** is missing, check the [two runs](../../../plugins/web/app/mapgen-studio/src/features/browserRunner/previewImpact.ts).
+An edit hides comparisons until the next successful run. After **Re-roll**,
+matching grids allow **Pinned** and **Draft** for visual comparison only.
+To measure changes again, copy the selected pin’s map seed back into
+**World → Seed** and **Run**. The game seed and setup must also match.
+Without a pin, Explore shows the current map and Config can still compare
+with the previous run.
 
 ## Studio implementation
 

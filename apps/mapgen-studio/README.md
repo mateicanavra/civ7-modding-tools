@@ -56,7 +56,7 @@ river thresholds when compiling the recipe.
 2. In **Explore**, select a hex. Drag to pan, scroll to zoom or choose
    **Fit to view**. With the map focused, use the arrow keys to move the selection.
    Coordinates start at the southwest. Hex `53:32` is tile 3125.
-3. Switch from **Terrain** to **Woodland**. With the default settings,
+3. Under **Map layer**, switch from **Terrain** to **Woodland**. With the default settings,
    that tile has a minor river and a woodland index of 222/255.
    **Forecast** estimates resources and possible starting sites. The game
    determines actual placements. The preview uses map seed, dimensions,
@@ -67,6 +67,32 @@ river thresholds when compiling the recipe.
    These views share one run. Adjust a control and choose **Run** again,
    or **Re-roll** to edit the map seed and generate once.
 
+## Compare two Heartlands previews
+
+1. Start with the defaults on **Large**, map seed `-315697329`. Turn on
+   **Keep continents** at 0.38 and choose **Run**. This holds the ranking
+   level for future runs, including rerolls.
+2. In **Explore**, choose **Pin preview** beside the map name. Raise
+   **Sea datum** to 0.60 and run again. Switch between **Pinned** and
+   **Draft** to inspect the same hex on either map.
+3. With **Show changes** on, choose **Land and water** under **Compare field**.
+   Markers show the transition from pin to draft on both maps. Hex `71:43`
+   is one of 204 hexes that changed land status. Choose **River channels**
+   to see the minor river disappear. Turn off **Show changes** to see the
+   underlying map layer.
+
+Hover over the map name to see the seed. Use **Pin preview** on another
+finished draft to keep it too. **Pinned preview** chooses a reference by seed
+and run number. Switch to **Pinned** to **Unpin** it. Up to four pins stay
+in memory until you reload or replace the draft. Choosing a pin never changes
+the editable draft or starts a run.
+
+A draft edit hides the comparison until a successful run. Different seeds
+or setups allow visual comparison on matching grids. To measure changes,
+restore the pinned setup including both seeds and run again.
+[Controlled geography](../../docs/projects/civ7-capability-realization/controlled-geography.md)
+explains how to interpret a different continental candidate.
+
 ## Inspect preview changes
 
 After a completed run, choose **Inspect preview changes** in the **Config**
@@ -75,11 +101,14 @@ Expand a control to see its direct readers and the steps that consume their
 outputs. This is a list of possible effects, not a prediction.
 
 Keep the same draft and setup, change one setting and run again. Expand a
-changed step to see its full compiled inputs. The tile counts compare the
-current and previous completed previews, not the saved file. They cover
-visible scalar tile layers, not every artifact or the game's placements.
-Multiple edits share one comparison. Changing either seed or replacing the
-draft starts a new baseline. Canceled runs never replace it.
+changed step to see its full compiled inputs. Without a pin, the tile counts
+compare the current and previous completed previews. A selected pin supplies
+the reference for a compatible new preview. Counts cover visible scalar tile
+layers. They cannot verify placements in the game.
+
+Multiple edits share one comparison. Changing either seed prevents measurement
+against the old setup. Replacing the draft clears the references. Canceled
+runs never become references.
 
 For example, on Large map seed `-315697329` with Heartlands defaults, raising
 **Sea datum** from `0.38` to `0.60` switches continental candidates from 2 to

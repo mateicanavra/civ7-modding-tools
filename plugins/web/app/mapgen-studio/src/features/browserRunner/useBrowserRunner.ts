@@ -1,7 +1,6 @@
 import type { HeadlessExecutionEvidence } from "@civ7/adapter";
 import type { InspectionView } from "@civ7/mapgen-cartography";
-import type { PreviewImpact } from "@civ7/mapgen-studio-ui";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BrowserRunErrorEvent, BrowserRunnerInputs } from "../../browser-runner/protocol";
 import type { VizEvent } from "../../shared/vizEvents";
 import { toVizEvent } from "./adapter";
@@ -11,6 +10,7 @@ import {
   collectPreviewGrid,
   type PreviewGrids,
   previewImpact,
+  sameDocument,
 } from "./previewImpact";
 import { createWorkerClient } from "./workerClient";
 
@@ -19,7 +19,6 @@ type BrowserRunnerStatus = "idle" | "running" | "finished" | "error";
 type BrowserRunnerState = {
   recipeId?: string;
   inspection?: InspectionView;
-  impact?: PreviewImpact;
   generation?: number;
   status: BrowserRunnerStatus;
   running: boolean;
@@ -39,10 +38,25 @@ export type UseBrowserRunnerArgs = {
   onVizEvent(event: VizEvent): void;
 };
 
-export type UseBrowserRunnerResult = {
-  state: BrowserRunnerState;
-  actions: BrowserRunnerActions;
+export type UseBrowserRunnerResult = ReturnType<typeof useBrowserRunner>;
+
+// Pins share the accepted worker buffers. Never serialize a map or rerun it to compare.
+const pinLimit = 4;
+type Previews = {
+  current?: AcceptedPreview;
+  previous?: AcceptedPreview;
+  pins: AcceptedPreview[];
+  selected?: number;
+  fieldId?: string;
 };
+
+function accept(previews: Previews, current?: AcceptedPreview): Previews {
+  const prior = previews.current?.request;
+  if (!current || !prior || !sameDocument(prior, current.request)) {
+    return { current, pins: [] };
+  }
+  return { ...previews, current, previous: previews.current };
+}
 
 function formatRunError(event: BrowserRunErrorEvent): string {
   const parts: string[] = [];
@@ -54,10 +68,10 @@ function formatRunError(event: BrowserRunErrorEvent): string {
 }
 
 /** Projects events from the current preview into editor state. */
-export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerResult {
+export function useBrowserRunner(args: UseBrowserRunnerArgs) {
   const { enabled, onVizEvent } = args;
   const [client] = useState(createWorkerClient);
-  const previous = useRef<AcceptedPreview | undefined>(undefined);
+  const [previews, setPreviews] = useState<Previews>({ pins: [] });
   const [state, setState] = useState<BrowserRunnerState>({
     status: "idle",
     running: false,
@@ -65,6 +79,13 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
     evidence: null,
     error: null,
   });
+
+  const { current, previous, pins, selected } = previews;
+  const reference = pins.find((item) => item.generation === selected);
+  const impact = useMemo(() => {
+    if (!current || state.status !== "finished") return;
+    return previewImpact(current, reference === current ? undefined : (reference ?? previous));
+  }, [current, previous, reference, state.status]);
 
   const clearError = useCallback(() => {
     setState((prev) => ({
@@ -119,18 +140,16 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
               inputs: event.inputs,
               generation: event.generation,
               selection: event.inspection?.selection,
+              inspection: event.inspection,
               grids,
             };
-            const prior = previous.current;
-            previous.current = current;
-            const impact = current && previewImpact(current, prior);
+            setPreviews((last) => accept(last, current));
             setState((prev) => ({
               ...prev,
               status: "finished",
               running: false,
               evidence: event.evidence,
               inspection: event.inspection,
-              impact,
               generation: event.generation,
             }));
             return;
@@ -180,7 +199,42 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
   useEffect(() => client.terminate, [client]);
 
   return {
-    state,
+    state: { ...state, impact },
+    baselines:
+      current?.inspection && state.status === "finished"
+        ? {
+            name: current.request.canonicalConfig.name,
+            pins: pins.map(({ generation, request }) => ({
+              name: request.canonicalConfig.name,
+              generation,
+              seed: request.initialSetup.mapSeed,
+            })),
+            selected,
+            fieldId: previews.fieldId,
+            chooseField(fieldId: string) {
+              setPreviews({ ...previews, fieldId });
+            },
+            reference: reference !== current ? reference?.inspection : undefined,
+            atLimit: pins.length >= pinLimit,
+            pin() {
+              if (pins.length >= pinLimit || pins.includes(current)) return;
+              setPreviews({ ...previews, pins: [...pins, current], selected: current.generation });
+            },
+            choose(generation: number) {
+              if (pins.some((pin) => pin.generation === generation))
+                setPreviews({ ...previews, selected: generation });
+            },
+            remove() {
+              const remaining = pins.filter((pin) => pin !== reference);
+              setPreviews({
+                ...previews,
+                pins: remaining,
+                selected: remaining.at(-1)?.generation,
+                fieldId: remaining.length ? previews.fieldId : undefined,
+              });
+            },
+          }
+        : undefined,
     actions: {
       start,
       cancel,
