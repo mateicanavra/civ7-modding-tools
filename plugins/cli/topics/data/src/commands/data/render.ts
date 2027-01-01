@@ -4,6 +4,7 @@ import { Args, Flags, ux } from "@oclif/core";
 import { Effect, FileSystem, Path } from "effect";
 import { resourceFailure } from "../../resource-failure.js";
 import { type DataPlatform, loadResourcePaths } from "../../resource-paths.js";
+import { publishXml } from "../../xml-output.js";
 
 export default function render(platform: DataPlatform) {
   return createOclifCommand({
@@ -56,8 +57,21 @@ Renders a Graphviz DOT file to SVG using a WebAssembly Graphviz engine.
 
         const dot = yield* fs.readFileString(inputPath);
         const svg = yield* Effect.tryPromise(() => renderSvg(dot, flags.engine));
-        yield* fs.makeDirectory(path.dirname(outputPath), { recursive: true });
-        yield* fs.writeFileString(outputPath, svg);
+        // Keep the caller's alias for display. Replace the named SVG at its destination.
+        const parent = path.dirname(outputPath);
+        yield* fs.makeDirectory(parent, { recursive: true });
+        const destination = yield* fs.realPath(outputPath).pipe(
+          Effect.catchIf(
+            (error) => error.reason._tag === "NotFound",
+            () =>
+              fs
+                .realPath(parent)
+                .pipe(Effect.map((dir) => path.join(dir, path.basename(outputPath))))
+          )
+        );
+        yield* publishXml("render", path.dirname(destination), [
+          { name: path.basename(destination), text: svg },
+        ]);
         ux.stdout(`Rendered ${flags.format} written to: ${outputPath}`);
       }).pipe(
         Effect.mapError((error) => resourceFailure("render", error)),

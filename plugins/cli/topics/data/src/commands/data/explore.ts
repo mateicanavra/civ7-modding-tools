@@ -1,11 +1,9 @@
 import { spawn } from "node:child_process";
-import { promises as fs } from "node:fs";
 import * as http from "node:http";
-import * as path from "node:path";
 import { exploreGraph } from "@civ7/xml-graph";
 import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
 import { Args, Flags, ux } from "@oclif/core";
-import { Effect, Path } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 import { resourceFailure } from "../../resource-failure.js";
 import { type DataPlatform, loadResourcePaths } from "../../resource-paths.js";
 import { graphFiles, publishXml } from "../../xml-output.js";
@@ -107,15 +105,15 @@ export default function explore(platform: DataPlatform) {
           })
         );
         yield* publishXml("explore", outDir, graphFiles(result));
-        const pathsForViewer = yield* Path.Path;
+        const path = yield* Path.Path;
+        const listener = useHtmlViewer && flags.serve ? yield* viewerHandler(outDir) : undefined;
         const { dot } = result;
-        const svgPath = pathsForViewer.join(outDir, "graph.svg");
-        const htmlPath = result.html ? pathsForViewer.join(outDir, "graph.html") : null;
+        const svgPath = path.join(outDir, "graph.svg");
+        const htmlPath = result.html ? path.join(outDir, "graph.html") : null;
         yield* Effect.tryPromise(async () => {
           ux.stdout(`Explore pipeline complete. Output: ${outDir}`);
 
-          const served =
-            useHtmlViewer && flags.serve ? await startStaticServer(outDir, flags.port!) : undefined;
+          const served = listener ? await startStaticServer(listener, flags.port!) : undefined;
           if (served) {
             const viewer = `${served.url}/graph.html`;
             ux.stdout(`Serving ${outDir} at ${viewer} (Ctrl+C to stop)`);
@@ -173,11 +171,19 @@ function execDetached(cmd: string, args: string[]): Promise<void> {
     resolve();
   });
 }
-function startStaticServer(
-  rootDir: string,
-  desiredPort: number
-): Promise<{ server: http.Server; url: string; port: number }> {
+
+// HTTP calls back after the command starts listening. Keep the command's app-provided
+// services for those reads, including when the browser requests a report again.
+const viewerHandler = Effect.fnUntraced(function* (rootDir: string) {
+  const path = yield* Path.Path;
+  const run = Effect.runPromiseWith(yield* Effect.context<FileSystem.FileSystem>());
   const root = path.resolve(rootDir);
+  const read = Effect.fnUntraced(function* (file: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const info = yield* Effect.result(fs.stat(file));
+    if (info._tag === "Failure" || info.success.type !== "File") return undefined;
+    return yield* fs.readFile(file);
+  });
   const contentTypes: Record<string, string> = {
     ".html": "text/html; charset=utf-8",
     ".svg": "image/svg+xml; charset=utf-8",
@@ -189,7 +195,7 @@ function startStaticServer(
     ".js": "text/javascript; charset=utf-8",
   };
 
-  const server = http.createServer(async (req, res) => {
+  const handle: http.RequestListener = async (req, res) => {
     try {
       if (!req.url) {
         res.statusCode = 400;
@@ -199,14 +205,15 @@ function startStaticServer(
       const url = new URL(req.url, "http://localhost");
       let pathname = decodeURIComponent(url.pathname);
       if (pathname === "/") pathname = "/graph.html";
-      const safePath = path.normalize(path.join(root, pathname));
-      if (!safePath.startsWith(root)) {
+      const safePath = path.join(root, pathname);
+      const relative = path.relative(root, safePath);
+      if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
         res.statusCode = 403;
         res.end("Forbidden");
         return;
       }
-      const stat = await fs.stat(safePath).catch(() => null);
-      if (!stat || !stat.isFile()) {
+      const data = await run(read(safePath));
+      if (data === undefined) {
         res.statusCode = 404;
         res.end("Not Found");
         return;
@@ -214,15 +221,21 @@ function startStaticServer(
       const ext = path.extname(safePath).toLowerCase();
       const ctype = contentTypes[ext] || "application/octet-stream";
       res.setHeader("Content-Type", ctype);
-      const data = await fs.readFile(safePath);
       res.statusCode = 200;
       res.end(data);
     } catch (_err) {
       res.statusCode = 500;
       res.end("Internal Server Error");
     }
-  });
+  };
+  return handle;
+});
 
+function startStaticServer(
+  handle: http.RequestListener,
+  desiredPort: number
+): Promise<{ server: http.Server; url: string; port: number }> {
+  const server = http.createServer(handle);
   function listen(port: number): Promise<{ port: number }> {
     return new Promise((resolve) => {
       server.once("error", () => {
