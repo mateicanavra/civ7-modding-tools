@@ -28,8 +28,7 @@ function gameTarget(controller: Controller) {
   });
 }
 
-// Waiting for manual readiness precedes the turn panel. Identify this player
-// through the same lifecycle operation that Play will verify before dispatch.
+/** Identify the local participant while the turn panel is still unavailable. */
 export async function waitingParticipant(
   controller: ReturnType<typeof createSharedController>,
   requestId: string

@@ -142,13 +142,11 @@ export const RestartEvidence = Type.Object(
   closed
 );
 export type RestartEvidence = Static<typeof RestartEvidence>;
-export const RestartDispatch = Type.Union([
+export const LifecycleDispatch = Type.Union([
   Type.Object({ kind: Type.Literal("dispatched") }, closed),
   Type.Object({ kind: Type.Literal("indeterminate") }, closed),
 ]);
-export type RestartDispatch = Static<typeof RestartDispatch>;
-export const BeginDispatch = RestartDispatch;
-export type BeginDispatch = Static<typeof BeginDispatch>;
+export type LifecycleDispatch = Static<typeof LifecycleDispatch>;
 
 export const StudioSetup = Type.Object(
   {

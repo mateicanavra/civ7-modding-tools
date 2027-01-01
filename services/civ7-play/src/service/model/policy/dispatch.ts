@@ -1,4 +1,4 @@
-import { BeginDispatch, RestartDispatch } from "@civ7/controller-wire";
+import { LifecycleDispatch } from "@civ7/controller-wire";
 import { Value } from "typebox/value";
 import type { DispatchOutcome } from "../dto/index.js";
 import type { DispatchReceipt, Observation } from "../ports/index.js";
@@ -30,8 +30,7 @@ export function dispatchResult(
     return refused(requestId, "not-sent");
   if (correlated(call, receipt)) {
     if (receipt.value.kind === "refused") return refused(requestId, receipt.value.reason);
-    const schema = action === "begin" ? BeginDispatch : RestartDispatch;
-    if (Value.Check(schema, receipt.value) && receipt.value.kind === "dispatched")
+    if (Value.Check(LifecycleDispatch, receipt.value) && receipt.value.kind === "dispatched")
       return { requestId, dispatch: "sent", reason: `${action}-dispatched` };
   }
   return { requestId, dispatch: "indeterminate", reason: "dispatch-unverified" };

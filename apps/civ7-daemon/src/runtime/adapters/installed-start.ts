@@ -10,6 +10,7 @@ type Start = NonNullable<OperationsAdapters["installedStart"]>;
 type Input = Parameters<Start["prepare"]>[0];
 type Target = NonNullable<Awaited<ReturnType<Start["prepare"]>>>;
 
+/** Bind the installed selection to one shell instance and recheck it before Host. */
 export function createInstalledStart(
   controller: () => Controller,
   mods: Parameters<typeof readInstalledMap>[0]

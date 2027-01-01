@@ -14,15 +14,14 @@ import {
   AutoplayDispatch,
   AutoplayEvidence,
   AutoplayOptions,
-  BeginDispatch,
   BeginEvidence,
   closed,
   Id,
+  LifecycleDispatch,
   MapSummaryEvidence,
   MapSummaryQuery,
   matchesMapSummary,
   type NativeCall,
-  RestartDispatch,
   RestartEvidence,
   RestartQuery,
   TurnDispatch,
@@ -140,7 +139,7 @@ const Reply = Type.Union([
     {
       ...response,
       operation: Type.Literal("game.beginSend"),
-      result: Type.Union([refusal, BeginDispatch]),
+      result: Type.Union([refusal, LifecycleDispatch]),
     },
     closed
   ),
@@ -159,7 +158,7 @@ const Reply = Type.Union([
     {
       ...response,
       operation: Type.Literal("game.restartSend"),
-      result: Type.Union([refusal, RestartDispatch]),
+      result: Type.Union([refusal, LifecycleDispatch]),
     },
     closed
   ),

@@ -1,4 +1,4 @@
-import { type RestartDispatch, RestartEvidence } from "@civ7/controller-wire/values";
+import { type LifecycleDispatch, RestartEvidence } from "@civ7/controller-wire/values";
 import { Check } from "typebox/value";
 import type { Document } from "../../../../base.js";
 import { loadingState } from "./map-summary.js";
@@ -68,7 +68,7 @@ export function sendRestart(
   requestId: string,
   expected: RestartEvidence,
   current: Current
-): RestartDispatch | "blocked" | "changed" | undefined {
+): LifecycleDispatch | "blocked" | "changed" | undefined {
   let attempted = false;
   try {
     const binding = document.restart?.();

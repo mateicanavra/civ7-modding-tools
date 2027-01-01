@@ -1,4 +1,4 @@
-import { type BeginDispatch, BeginEvidence } from "@civ7/controller-wire/values";
+import { BeginEvidence, type LifecycleDispatch } from "@civ7/controller-wire/values";
 import { Check } from "typebox/value";
 import type { Document } from "../../../../base.js";
 import { loadingState } from "./map-summary.js";
@@ -74,7 +74,7 @@ export function sendBegin(
   requestId: string,
   expected: BeginEvidence,
   current: Current
-): BeginDispatch | "blocked" | "changed" | undefined {
+): LifecycleDispatch | "blocked" | "changed" | undefined {
   let attempted = false;
   try {
     const state = document.begin?.();
