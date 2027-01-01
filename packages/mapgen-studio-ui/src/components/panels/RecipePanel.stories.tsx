@@ -112,6 +112,38 @@ export const FlatControls: Story = {
       properties: { sea: { type: "number", title: "Sea datum", default: 0.38 } },
     },
     config: { sea: 0.38 },
+    previewImpact: {
+      mapSeed: -315697329,
+      gameSeed: 123,
+      tiles: 5760,
+      generation: 2,
+      selection: { label: "Continental candidate", index: 2 },
+      controls: [
+        {
+          label: "Sea datum",
+          value: "0.38",
+          readers: ["drift"],
+          reach: [
+            { step: "drift", outputs: ["crust"] },
+            { step: "orogeny", outputs: ["uplands"] },
+          ],
+        },
+      ],
+      comparison: {
+        generation: 1,
+        selection: { label: "Continental candidate", index: 0 },
+        edits: [{ path: "Sea datum", before: "0.6", after: "0.38" }],
+        inputs: [
+          {
+            step: "drift",
+            edits: [{ path: "sea", before: "0.6", after: "0.38" }],
+            resolved: JSON.stringify({ sea: 0.38, anchor: "auto" }, null, 2),
+          },
+        ],
+        reach: [{ step: "drift", outputs: ["crust"] }],
+        fields: [{ id: "land", label: "Land and water", changed: 2059 }],
+      },
+    },
   },
 };
 

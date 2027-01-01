@@ -47,6 +47,8 @@ export interface InspectionLens extends LensDescription {
 
 export interface InspectionView {
   readonly grid: Grid;
+  /** Selection made by the generator, not an identity inferred from rendered cells. */
+  readonly selection?: Readonly<{ label: string; index: number }>;
   readonly defaultLensId: string;
   readonly lenses: readonly InspectionLens[];
 }

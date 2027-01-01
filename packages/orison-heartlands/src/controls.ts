@@ -15,6 +15,7 @@ export const tropicalVapor = Type.Number(controls.tropicalVapor);
 export const recovery = Type.Number(controls.recovery);
 
 // A persisted choice, not a slider. Bound to the physical grid and the candidate algorithm.
+export const candidateIndex = Type.Integer({ minimum: 0, maximum: 7 });
 const identity = Type.Object(
   {
     model: Type.Literal("orison-drift-1"),
@@ -23,7 +24,7 @@ const identity = Type.Object(
     height: Type.Integer(),
     top: Type.Number(),
     bottom: Type.Number(),
-    candidate: Type.Integer({ minimum: 0, maximum: 7 }),
+    candidate: candidateIndex,
   },
   { additionalProperties: false }
 );

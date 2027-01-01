@@ -22,6 +22,7 @@ test("completed Heartlands lenses retain the sampled plot and distinguish estima
   });
   const world = await heartlands.compile(setup, heartlands.defaults).runAsync(adapter);
   const view = structuredClone(inspectHeartlands(setup, world));
+  expect(view.selection).toEqual({ label: "Continental candidate", index: world.crust.candidate });
   expect(view.lenses).toHaveLength(9);
   expect(view.defaultLensId).toBe("terrain");
   const forecast = view.lenses.find((l) => l.id === "forecast")!;

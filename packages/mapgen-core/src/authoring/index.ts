@@ -1,3 +1,4 @@
+export type { VizGridProjection } from "@civ7/mapgen-viz";
 export type { CompletionId } from "@mapgen/engine/completion.js";
 export type {
   StepFacetFailure,
@@ -115,7 +116,12 @@ export type {
   RecipeProjection,
   RecipePublicConfigOf,
 } from "./recipe/index.js";
-export { buildRecipeDag, createRecipe, deriveRecipeConfigSchema } from "./recipe/index.js";
+export {
+  affectedSteps,
+  buildRecipeDag,
+  createRecipe,
+  deriveRecipeConfigSchema,
+} from "./recipe/index.js";
 export { type ModelProgram, type ModelRecipe, recipe } from "./recipe/model.js";
 export {
   assertFloat32Array,

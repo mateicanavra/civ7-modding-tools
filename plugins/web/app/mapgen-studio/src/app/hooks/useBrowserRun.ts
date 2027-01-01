@@ -114,6 +114,7 @@ export function useBrowserRun({
     // A queued callback can outlive its render. Read the revision and all inputs together.
     const {
       authoringRevision: revision,
+      documentGeneration,
       seed,
       gameSeed,
       invalidGameSeed,
@@ -192,7 +193,7 @@ export function useBrowserRun({
         setup: initialSetup,
       })
     );
-    runnerActions.start({ canonicalConfig, initialSetup });
+    runnerActions.start({ canonicalConfig, initialSetup, documentGeneration });
   }, [runnerActions, setLastRunSnapshot, setLocalError, toast, viz]);
 
   useEffect(() => {

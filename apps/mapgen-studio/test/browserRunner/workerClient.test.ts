@@ -7,6 +7,7 @@ import { useBrowserRunner } from "@/features/browserRunner/useBrowserRunner";
 import { createWorkerClient } from "@/features/browserRunner/workerClient";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import { getVizStore } from "@/features/viz/vizStore";
+import { getRecipeArtifacts } from "@/recipes/catalog";
 import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
 
 const inputs = {
@@ -43,6 +44,42 @@ describe("preview worker lifetime", () => {
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("compares only accepted finishes, even when a canceled preview posts a late result", async () => {
+    const canonicalConfig = getRecipeDefaultCanonicalConfig("orison-heartlands");
+    const request = { ...inputs, canonicalConfig };
+    const graph = await getRecipeArtifacts(canonicalConfig.recipe).loadDag();
+    const { result, unmount } = renderHook(() =>
+      useBrowserRunner({ enabled: true, onVizEvent: vi.fn() })
+    );
+    const start = () => act(() => result.current.actions.start(request));
+    const finish = (index: number) =>
+      act(() =>
+        pipeline.onmessage?.({
+          data: {
+            ...pipeline.identity(index),
+            type: "run.finished",
+            evidence: { source: "headless", unavailable: [] },
+            inputs: { graph, settings: canonicalConfig.config, steps: [] },
+          },
+        })
+      );
+    start();
+    finish(0);
+    expect(result.current.state.impact?.generation).toBe(1);
+    start();
+    act(() => result.current.actions.cancel());
+    finish(1);
+    expect(result.current.state.impact).toBeUndefined();
+    start();
+    finish(1);
+    finish(3);
+    expect(result.current.state.impact).toMatchObject({
+      generation: 3,
+      comparison: { generation: 1, edits: [] },
+    });
+    unmount();
+  });
 
   it("discards partial and queued frames on interruption and flushes the retry on finish", () => {
     vi.useFakeTimers();

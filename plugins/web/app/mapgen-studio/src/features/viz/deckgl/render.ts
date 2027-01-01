@@ -3,7 +3,6 @@ import type {
   VizBinaryRef,
   VizBinarySource,
   VizScalarField,
-  VizScalarFormat,
   VizScalarStats,
   VizSpaceId,
 } from "@civ7/mapgen-viz";
@@ -14,6 +13,7 @@ import {
 } from "@civ7/mapgen-viz";
 import type { Layer } from "@deck.gl/core";
 import { LineLayer, PolygonLayer, ScatterplotLayer } from "@deck.gl/layers";
+import { decodeScalarArray } from "../decodeScalarArray";
 import type { Bounds, VizAssetResolver, VizLayerEntryV2, VizManifestV2 } from "../model";
 import {
   resolveVizPalettePresentation,
@@ -288,31 +288,6 @@ async function readBinaryRef(
   const buf = await assetResolver.readArrayBuffer(ref.path);
   if (signal?.aborted) throw createAbortError();
   return buf;
-}
-
-type VizScalarBinaryLayout = Extract<VizBinaryLayout, { format: VizScalarFormat }>;
-
-function decodeScalarArray(
-  buffer: ArrayBuffer,
-  layout: VizScalarBinaryLayout,
-  label: string
-): VizBinarySource {
-  assertVizBinaryByteLength(buffer.byteLength, layout, label);
-  const { format } = layout;
-  switch (format) {
-    case "u8":
-      return new Uint8Array(buffer);
-    case "i8":
-      return new Int8Array(buffer);
-    case "u16":
-      return new Uint16Array(buffer);
-    case "i16":
-      return new Int16Array(buffer);
-    case "i32":
-      return new Int32Array(buffer);
-    case "f32":
-      return new Float32Array(buffer);
-  }
 }
 
 function decodeFloat32Geometry(

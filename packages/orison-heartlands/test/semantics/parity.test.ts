@@ -64,7 +64,11 @@ test("Large retains the original Heartlands fields, including the river across t
   expect([map.channel[opening], map.woodland[opening]]).toEqual([1, 222]);
   expect(map.channel.filter((value) => value === 1)).toHaveLength(176);
   expect(map.channel.filter((value) => value === 2)).toHaveLength(78);
-  expect(fingerprint(world)).toBe(
+  const { candidate, ...crust } = world.crust;
+  expect(candidate).toBe(pin(setup, heartlands.defaults).candidate);
+  const fields = { ...world, crust };
+  expect(Object.values(fields).flatMap((group) => Object.keys(group))).toHaveLength(53);
+  expect(fingerprint(fields)).toBe(
     "938e13db7a9401889e86c7c2504700ec6177d3ccbd9343b086c8697386332f74"
   );
   expect(fingerprint({ surface: map })).toBe(
@@ -93,6 +97,7 @@ test("raising sea datum can select another continent or flood the original one",
   const saved = heartlands.admit(JSON.parse(JSON.stringify({ ...presets.inlandSeas, anchor })));
   expect(pin(setup, saved)).toEqual(anchor);
   const held = run(saved);
+  expect([before.crust.candidate, ranked.crust.candidate, held.crust.candidate]).toEqual([2, 0, 2]);
   expect(landChanges(before, ranked)).toBe(2059);
   expect(landChanges(before, held)).toBe(204);
   expect(ranked.crust.shield).not.toEqual(before.crust.shield);

@@ -15,7 +15,7 @@ import type { StepContract } from "../step/contract.js";
 import { bindInternal, type RecipeBinding, type RecipeProgram } from "./binding.js";
 import { deriveRecipeConfigSchema } from "./config-schema.js";
 import { createRecipe } from "./create.js";
-import { buildRecipeDag, type RecipeDag } from "./dag.js";
+import { affectedSteps, buildRecipeDag, type RecipeDag } from "./dag.js";
 import { createEffectStage, type Observed } from "./effect.js";
 import type { RecipeConfig, RecipeModule } from "./types.js";
 
@@ -135,21 +135,14 @@ export function recipe<const Id extends string, const S extends Groups, Effect =
   function affectedBy(key: keyof Values & string): string[] {
     if (!controls.has(key)) throw new Error("Unknown control: " + key);
     const dag = graph();
-    const affected: string[] = [];
-    const changed = new Set<string>();
+    const direct = new Set<string>();
     for (const stage of dag.stages) {
       for (const node of stage.steps) {
         const owner = stages[stage.order].steps[node.orderInStage].contract;
-        if (
-          Object.hasOwn((owner.schema as TObject).properties, key) ||
-          node.artifactRequires.some((a) => changed.has(a.id))
-        ) {
-          affected.push(node.fullStepId);
-          for (const a of node.artifactProvides) changed.add(a.id);
-        }
+        if (Object.hasOwn((owner.schema as TObject).properties, key)) direct.add(node.fullStepId);
       }
     }
-    return affected;
+    return affectedSteps(dag, direct).map((node) => node.fullStepId);
   }
 
   function configFor(settings: Values) {

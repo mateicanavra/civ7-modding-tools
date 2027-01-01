@@ -159,5 +159,8 @@ const lenses: readonly Lens<Tile>[] = [
 
 /** Read the completed world once. Estimated resources and starts remain explicitly labeled. */
 export function inspectHeartlands(setup: MapSetup, world: World): InspectionView {
-  return projectInspection(atlas(setup, world, preview(setup, world)), "terrain", lenses);
+  return {
+    ...projectInspection(atlas(setup, world, preview(setup, world)), "terrain", lenses),
+    selection: { label: "Continental candidate", index: world.crust.candidate },
+  };
 }

@@ -56,6 +56,7 @@ export type BrowserRunInitialSetup = Omit<MapHostSetup, "latitudeBounds">;
 export type BrowserRunnerInputs = Readonly<{
   canonicalConfig: MapConfigEnvelope;
   initialSetup: BrowserRunInitialSetup;
+  documentGeneration?: number;
 }>;
 ```
 
@@ -75,7 +76,8 @@ document produces `run.error`. The worker never merges defaults or repairs a fil
 3. Call `program.runAsync` with that adapter, step tracing, visualization and
    cooperative cancellation. The program owns the Core plan and execution context.
 4. Forward the executor's `runId` and `planFingerprint` in `run.started`. On success,
-   return headless execution evidence and any recipe-provided inspection view in
+   return headless execution evidence, any recipe-provided inspection view, the
+   binding's graph, admitted settings and each plan node's resolved config in
    `run.finished`. These describe the preview, not native game placement.
 
 The request token identifies Studio's request lifecycle. The executor allocates
@@ -138,6 +140,29 @@ which setup values enter its plan.
 Compare the plan fingerprint for plan identity. Each execution has a fresh
 `runId`, even on a replay. Matching fingerprints alone do not prove identical
 native game output.
+
+## Comparing two accepted previews
+
+The editor retains the last accepted finish and its default scalar tile grids
+in memory. It shares buffers with the layer viewer. The worker client rejects
+stale generations before that baseline can advance. A new document, recipe,
+graph or host setup (including the complete options, ordered players, both
+seeds and latitude bounds) starts a fresh comparison. Dirty edits hide the
+report until the next successful run.
+
+The panel distinguishes three kinds of evidence:
+
+- **Declared**: shared controls identify direct readers. Core follows exact
+  artifact edges from those readers, never completion fences. A staged
+  recipe's editor focus paths are not a declaration of knob dependencies.
+- **Resolved**: the selected settings and actual compiled step configs are
+  compared separately. A knob may change several operation settings or none.
+- **Measured**: Studio uses the same numeric comparison as path-backed
+  diagnostics. It matches raw layers by identity, space, dimensions and
+  format. Missing or incompatible layers are unavailable, not unchanged.
+  A recipe may report its actual selection in the inspection view. A
+  different selection is a whole-result comparison, not a controlled edit
+  to one landscape. The editor neither reruns selection nor pins the game.
 
 ## Ground truth anchors
 

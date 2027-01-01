@@ -1,12 +1,12 @@
 import {
-  assertVizBinaryByteLength,
   type VizLayerEntryV2,
   type VizLayerKind,
   type VizLayerVisibility,
   type VizManifestV2,
-  type VizScalarFormat,
   type VizSpaceId,
 } from "@civ7/mapgen-viz";
+
+import { decodeScalarArray } from "./decodeScalarArray";
 
 type RiverLakeInspectorLane =
   | "hydrology"
@@ -513,36 +513,14 @@ function renderModeIdFor(layer: VizLayerEntryV2): string {
   return role ? `${layer.kind}:${role}` : layer.kind;
 }
 
-function asNumberArray(
-  buffer: ArrayBuffer,
-  format: VizScalarFormat,
-  width: number,
-  height: number,
-  label: string
-): ArrayLike<number> {
-  assertVizBinaryByteLength(
-    buffer.byteLength,
-    { kind: "grid-values", format, width, height },
-    label
-  );
-  if (format === "u8") return new Uint8Array(buffer);
-  if (format === "i8") return new Int8Array(buffer);
-  if (format === "u16") return new Uint16Array(buffer);
-  if (format === "i16") return new Int16Array(buffer);
-  if (format === "i32") return new Int32Array(buffer);
-  return new Float32Array(buffer);
-}
-
 function countNonZeroSamples(
   layer: VizLayerEntryV2
 ): { nonZeroCount: number; sampleCount: number } | null {
   if (layer.kind !== "grid") return null;
   if (layer.field.data.kind !== "inline") return null;
-  const values = asNumberArray(
+  const values = decodeScalarArray(
     layer.field.data.buffer,
-    layer.field.format,
-    layer.dims.width,
-    layer.dims.height,
+    { kind: "grid-values", format: layer.field.format, ...layer.dims },
     `River/lake inspector layer "${layer.layerKey}" values`
   );
 

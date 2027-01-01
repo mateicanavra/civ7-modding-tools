@@ -1,10 +1,48 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PreviewImpactDialog } from "../src/components/panels/PreviewImpact.js";
 import { RecipePanel, type RecipePanelProps } from "../src/components/panels/RecipePanel.js";
 import { TooltipProvider } from "../src/components/ui/tooltip.js";
 
 afterEach(cleanup);
+
+it("distinguishes changed selections, unobserved fields and joint edits", () => {
+  render(
+    <TooltipProvider>
+      <PreviewImpactDialog
+        report={{
+          generation: 3,
+          mapSeed: 120,
+          gameSeed: 22,
+          tiles: 100,
+          controls: [],
+          selection: { label: "Candidate", index: 0 },
+          comparison: {
+            generation: 1,
+            selection: { label: "Candidate", index: 2 },
+            edits: [
+              { path: "Wind", before: "1", after: "2" },
+              { path: "Sea", before: "2", after: "3" },
+            ],
+            inputs: [],
+            reach: [],
+            fields: [
+              { id: "r", label: "Rivers", changed: 0 },
+              { id: "c", label: "Cover", changed: null },
+            ],
+          },
+        }}
+      />
+    </TooltipProvider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Inspect preview changes" }));
+  const dialog = screen.getByRole("dialog").textContent;
+  expect(dialog).toContain("Counts compare different candidates");
+  expect(dialog).toContain("Combined result of all edits");
+  expect(dialog).toContain("Unchanged (1)");
+  expect(dialog).toContain("Unavailable: Cover");
+});
 
 it("edits a focused scalar without replacing the other portable settings", () => {
   const onChange = vi.fn();
