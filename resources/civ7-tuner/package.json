@@ -28,7 +28,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
   },
   "dependencies": {
-    "@habitat-ai/sdk": "0.44.0",
+    "@habitat-ai/sdk": "0.44.1",
     "effect": "4.2.2"
   }
 }

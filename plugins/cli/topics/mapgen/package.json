@@ -35,7 +35,7 @@
     "@civ7/mapgen-core": "workspace:*",
     "@civ7/mapgen-diagnostics": "workspace:*",
     "@civ7/plugin-files": "workspace:*",
-    "@habitat-ai/sdk": "0.44.0",
+    "@habitat-ai/sdk": "0.44.1",
     "@oclif/core": "5.1.18",
     "@swooper/swooper-physics": "workspace:*",
     "effect": "4.2.2",

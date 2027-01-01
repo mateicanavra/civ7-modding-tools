@@ -969,7 +969,7 @@ those outcomes without exposing native diagnostics or retrying.
 
 ### One listener for local Studio
 
-[Habitat 0.44.0](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.0/packages/core/sdk/README.md#serve-a-built-web-app-and-internal-rpc-on-one-port)
+[Habitat 0.44.1](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.1/packages/core/sdk/README.md#serve-a-built-web-app-and-internal-rpc-on-one-port)
 supports the shared mount. Use one `createWebRpcHarness` descriptor for
 `web/app` and `server/internal`. Bind the same web plugin instance selected
 by the app. Take `rpcBase` from the internal plugin. Keep Vite as the

@@ -17,7 +17,7 @@
     "@civ7/studio-run-workspace": "workspace:*",
     "@civ7/tuner": "workspace:*",
     "@civ7/web-mapgen-studio": "workspace:*",
-    "@habitat-ai/sdk": "0.44.0",
+    "@habitat-ai/sdk": "0.44.1",
     "@swooper/swooper-physics": "workspace:*",
     "effect": "4.2.2",
     "elysia": "1.4.34",

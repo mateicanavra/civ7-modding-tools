@@ -39,7 +39,7 @@ and through Bun. A version file does not change a running process.
 ### Integrated local authoring
 
 **One local host.** [Local Studio](migration-resumption.md#local-studio-session)
-uses Habitat 0.44.0. Run `nx run mapgen-studio:dev --outputStyle=stream`
+uses Habitat 0.44.1. Run `nx run mapgen-studio:dev --outputStyle=stream`
 again with the same settings. The second command prints the original
 URL and exits. Confirm
 that **Run** produces a map, **Pipeline** loads the selected graph, and
