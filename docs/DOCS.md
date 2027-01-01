@@ -14,16 +14,21 @@ reader for the file you changed. Neither preview publishes the content.
 | I changed… | Preview or check |
 | --- | --- |
 | A guide under `docs/` | Run `bun run docs:project` at the repository root. Open [the local manual](http://127.0.0.1:7979/). Refresh after edits. Stop with Ctrl+C. |
-| The game and community reference under `apps/docs/` | Follow [Mintlify preview and checks](../apps/docs/TESTING.md). `nx run civ7-docs:check` checks site inputs, **not** this manual. The authoring preview can rewrite code fences. |
+| The game and community reference under `apps/docs/` | Follow [Mintlify preview and checks](../apps/docs/TESTING.md). The authoring preview can rewrite code fences. |
 | A component README or skill | Open the file in the Git checkout. Follow its links and test the example from the directory it names. |
 | An illustrated study | Follow [Atlas](../apps/civ7-atlas/README.md). A reader build does not contain the books. |
 
-The [manual sidebar](_sidebar.md) lists starting points, not every file.
+The [manual sidebar](_sidebar.md) and search cover the starting points.
+For a term in a deeper guide, try `git grep -in 'your phrase' -- docs/system`.
 Check the edited page from a parent link and from a direct URL. Verify a
 nested link, any changed heading and the way back. In the local reader,
 links outside `docs/` can take you to the public repository. Check
 unmerged changes in your checkout. See [CLI preview options](system/cli/OPERATIONS.md#documentation-preview)
-for the direct command.
+for the direct command. The reader loads Docsify and diagram support from a CDN.
+If you need to read offline, open the Markdown files directly.
+
+`nx run civ7-docs:check` checks the reference site inputs and the local
+reader's link handling. It doesn't follow every link in the manual.
 
 ## Choose a home
 
