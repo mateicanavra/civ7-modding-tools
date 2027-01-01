@@ -20,7 +20,7 @@
     "@civ7/studio-run-workspace": "workspace:*",
     "@deck.gl/core": "^9.0.43",
     "@deck.gl/layers": "^9.0.43",
-    "@habitat-ai/sdk": "0.43.8",
+    "@habitat-ai/sdk": "0.44.0",
     "@orpc/client": "2.0.0-beta.54",
     "@orpc/tanstack-query": "2.0.0-beta.54",
     "@tanstack/query-core": "5.109.0",
