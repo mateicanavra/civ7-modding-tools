@@ -61,6 +61,8 @@ Examples of common “realism” knob sets (see anchors for exact ranges and map
 - `hydrology-climate-baseline.knobs.seasonality`: `low | normal | high`
 - `hydrology-climate-baseline.knobs.oceanCoupling`: `off | simple | earthlike`
 - `hydrology-climate-refine.knobs.cryosphere`: `off | on`
+  With `off`, even the coldest maps retain baseline temperature and the authored base albedo.
+  Snow, sea ice, freeze index, ground ice, permafrost, and melt potential are all zero.
 - `hydrology-hydrography.knobs.riverDensity`: `sparse | normal | dense`
 - `hydrology-hydrography.knobs.lakeiness`: `few | normal | many`
 

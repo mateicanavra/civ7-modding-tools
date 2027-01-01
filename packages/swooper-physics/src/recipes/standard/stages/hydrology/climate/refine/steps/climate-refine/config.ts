@@ -13,7 +13,7 @@ import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
  *
  * Configuration posture:
  * - Bound operation envelopes expose exact advanced controls.
- * - Hydrology knobs apply relative product-level transforms during step normalization.
+ * - The stage compiles the cryosphere switch into feedback and frozen-state selections.
  */
 /**
  * Defines cryosphere/albedo refinement and derived climate indices over baseline climate and

@@ -1,4 +1,5 @@
 import { defineOp, Type, TypedArraySchemas } from "@civ7/mapgen-core/authoring/contracts";
+import iceFreeDefinition from "./strategies/ice-free/config.js";
 import temperatureThresholdsDefinition from "./strategies/temperature-thresholds/config.js";
 
 /** Derives snow, sea-ice, albedo, freeze, permafrost, and melt state from admitted climate fields. */
@@ -66,7 +67,8 @@ const ComputeCryosphereStateContract = defineOp({
         "Mutually exclusive land-snow and sea-ice fields plus derived albedo, freeze, ground-ice, permafrost, and melt evidence.",
     }
   ),
-  strategies: [temperatureThresholdsDefinition],
+  defaultStrategy: "temperature-thresholds",
+  strategies: [temperatureThresholdsDefinition, iceFreeDefinition],
 });
 
 export default ComputeCryosphereStateContract;

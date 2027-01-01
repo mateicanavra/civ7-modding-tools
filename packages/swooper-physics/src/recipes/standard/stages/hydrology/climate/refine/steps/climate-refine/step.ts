@@ -2,49 +2,11 @@ import { createStep } from "@civ7/mapgen-core/authoring";
 import { config } from "./config.js";
 import { buildClimateRefineVizProjections } from "./viz.js";
 
-type HydrologyCryosphereKnob = "off" | "on";
-
 /**
  * Preserves baseline atmospheric climate, refines temperature and derived indices, and publishes
  * physical products while returning advisory diagnostics only to optional evidence projectors.
  */
 export const ClimateRefineStep = createStep(config, {
-  normalize: (stepConfig, ctx) => {
-    const { cryosphere } = ctx.knobs as {
-      cryosphere: HydrologyCryosphereKnob;
-    };
-
-    const next = { ...stepConfig };
-
-    if (cryosphere === "off") {
-      if (next.applyAlbedoFeedback.strategy === "bounded-snow-ice") {
-        next.applyAlbedoFeedback = {
-          ...next.applyAlbedoFeedback,
-          config: { ...next.applyAlbedoFeedback.config, iterations: 0 },
-        };
-      }
-
-      if (next.computeCryosphereState.strategy === "temperature-thresholds") {
-        next.computeCryosphereState = {
-          ...next.computeCryosphereState,
-          config: {
-            ...next.computeCryosphereState.config,
-            landSnowStartC: -60,
-            landSnowFullC: -80,
-            seaIceStartC: -60,
-            seaIceFullC: -80,
-            freezeIndexStartC: -60,
-            freezeIndexFullC: -80,
-            precipitationInfluence: 0,
-            snowAlbedoBoost: 0,
-            seaIceAlbedoBoost: 0,
-          },
-        };
-      }
-    }
-
-    return next;
-  },
   run: (context, stepConfig, ops, deps) => {
     const { width, height } = context.setup.dimensions;
     const windField = deps.artifacts.windField.read();
