@@ -115,6 +115,9 @@
         "@oclif/plugin-help": "7.0.13",
         "effect": "4.2.2",
       },
+      "devDependencies": {
+        "@effect/platform-node": "4.2.2",
+      },
     },
     "apps/dacia-civ-mod": {
       "name": "civ-mod-dacia",

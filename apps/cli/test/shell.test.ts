@@ -14,11 +14,12 @@ import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import { Config, type Interfaces } from "@oclif/core";
+import { Effect } from "effect";
 import { describe, expect, test } from "vitest";
 import { artifacts, sourceBundle } from "../cli.js";
 import { diagnostics as mapgenFiles } from "../src/runtime/adapters/mapgen-diagnostics.js";
 import baseline from "./pre-migration.json";
-import { linkWithFakeHost } from "./support/fake-host.js";
+import { cliHome, linkWithFakeHost, runScoped } from "./support/fake-host.js";
 
 const root = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 const plugins = join(root, "../../plugins/cli/topics");
@@ -177,7 +178,11 @@ describe("managed Civ7 CLI", () => {
     const binary = join(root, packageJson.bin.civ7);
     const linked = join(home, "civ7");
     symlinkSync(binary, linked);
-    const execute = (executable: string, argv: string[], input?: string) => {
+    return { home, binary, linked, execute: executeIn(home) };
+  }
+
+  function executeIn(home: string) {
+    return (executable: string, argv: string[], input?: string) => {
       const child = spawnSync(executable, argv, {
         cwd: home,
         encoding: "utf8",
@@ -200,7 +205,6 @@ describe("managed Civ7 CLI", () => {
       expect(child.signal).toBeNull();
       return { status: child.status, stdout: child.stdout, stderr: child.stderr };
     };
-    return { home, binary, linked, execute };
   }
 
   test("built, linked and development entrypoints agree before selecting live services", ({
@@ -239,54 +243,67 @@ describe("managed Civ7 CLI", () => {
     }
   }, 45000);
 
-  test("linked launch calls only the injected host and reports a request, never readiness", ({
-    onTestFinished,
-  }) => {
-    const { home, execute } = isolatedShell(onTestFinished);
-    const linked = linkWithFakeHost(home);
-    const command = ["game", "launch"];
-    const help = execute(linked, [...command, "--help"]);
-    expect(help.status, help.stderr).toBe(0);
-    expect(help.stdout).toContain("Steam");
-    expect(execute(linked, [...command, "--force"]).status).toBe(2);
-    expect(existsSync(join(home, "calls"))).toBe(false);
+  function withFakeHost(check: (home: string, linked: string) => void) {
+    return () =>
+      runScoped(
+        Effect.gen(function* () {
+          const home = yield* cliHome();
+          const linked = yield* linkWithFakeHost(home);
+          check(home, linked);
+        })
+      );
+  }
 
-    const launch = execute(linked, [...command, "--json"]);
-    expect(launch.status, launch.stderr).toBe(0);
-    expect(launch.stderr).toBe("");
-    expect(JSON.parse(launch.stdout)).toEqual({ ok: true, result: { status: "requested" } });
-    const running = execute(linked, command);
-    expect(running.status).toBe(1);
-    expect(running.stdout).toContain("already running");
-    expect(readFileSync(join(home, "calls"), "utf8")).toBe("requested\nalready-running\n");
-  }, 30000);
+  test(
+    "linked launch calls only the injected host and reports a request, never readiness",
+    withFakeHost((home, linked) => {
+      const execute = executeIn(home);
+      const command = ["game", "launch"];
+      const help = execute(linked, [...command, "--help"]);
+      expect(help.status, help.stderr).toBe(0);
+      expect(help.stdout).toContain("Steam");
+      expect(execute(linked, [...command, "--force"]).status).toBe(2);
+      expect(existsSync(join(home, "calls"))).toBe(false);
 
-  test("linked session status keeps the process count when Tuner settings are invalid", ({
-    onTestFinished,
-  }) => {
-    const { home, execute } = isolatedShell(onTestFinished);
-    const linked = linkWithFakeHost(home);
-    const command = ["game", "status", "--session"];
-    const help = execute(linked, [...command, "--help"]);
-    expect(help.status, help.stderr).toBe(0);
-    expect(help.stdout).toContain("--session");
-    expect(execute(linked, [...command, "--send"]).status).toBe(2);
-    expect(execute(linked, ["game", "status", "--json"]).status).toBe(1);
-    expect(existsSync(join(home, "probes"))).toBe(false);
-    const result = execute(linked, [...command, "--json"]);
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stderr).toBe("");
-    expect(JSON.parse(result.stdout)).toEqual({
-      ok: true,
-      session: {
-        process: { status: "observed", count: 1 },
-        tuner: { status: "unavailable", reason: "CIV7_TUNER_PORT must be a valid port." },
-        controller: { status: "unavailable" },
-      },
-    });
-    expect(readFileSync(join(home, "probes"), "utf8")).toBe("count\n");
-    expect(existsSync(join(home, "calls"))).toBe(false);
-  }, 30000);
+      const launch = execute(linked, [...command, "--json"]);
+      expect(launch.status, launch.stderr).toBe(0);
+      expect(launch.stderr).toBe("");
+      expect(JSON.parse(launch.stdout)).toEqual({ ok: true, result: { status: "requested" } });
+      const running = execute(linked, command);
+      expect(running.status).toBe(1);
+      expect(running.stdout).toContain("already running");
+      expect(readFileSync(join(home, "calls"), "utf8")).toBe("requested\nalready-running\n");
+    }),
+    30000
+  );
+
+  test(
+    "linked session status keeps the process count when Tuner settings are invalid",
+    withFakeHost((home, linked) => {
+      const execute = executeIn(home);
+      const command = ["game", "status", "--session"];
+      const help = execute(linked, [...command, "--help"]);
+      expect(help.status, help.stderr).toBe(0);
+      expect(help.stdout).toContain("--session");
+      expect(execute(linked, [...command, "--send"]).status).toBe(2);
+      expect(execute(linked, ["game", "status", "--json"]).status).toBe(1);
+      expect(existsSync(join(home, "probes"))).toBe(false);
+      const result = execute(linked, [...command, "--json"]);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stderr).toBe("");
+      expect(JSON.parse(result.stdout)).toEqual({
+        ok: true,
+        session: {
+          process: { status: "observed", count: 1 },
+          tuner: { status: "unavailable", reason: "CIV7_TUNER_PORT must be a valid port." },
+          controller: { status: "unavailable" },
+        },
+      });
+      expect(readFileSync(join(home, "probes"), "utf8")).toBe("count\n");
+      expect(existsSync(join(home, "calls"))).toBe(false);
+    }),
+    30000
+  );
 
   test("a malformed Tuner port does not prevent JSON diagnostics or offline inspection", ({
     onTestFinished,

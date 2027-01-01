@@ -64,5 +64,8 @@
     "@oclif/core": "5.1.18",
     "@oclif/plugin-help": "7.0.13",
     "effect": "4.2.2"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.2.2"
   }
 }
