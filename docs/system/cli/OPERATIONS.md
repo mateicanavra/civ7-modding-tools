@@ -305,9 +305,14 @@ Read the following fields together under `result` on send or receipt.
 
 Only `returned-true` exits 0 for send or receipt. It cannot confirm that
 the new game loaded. All other outcomes exit 1. A missing or mismatched
-response leaves the effects unknown. Check the game before making another
-decision. Start never presses Begin. Invalid flags or request JSON exit 2
+response leaves the effects unknown. Invalid flags or request JSON exit 2
 before contacting the daemon. On exit 2 read stderr and skip JSON parsing.
+
+If Host remains `unknown`, do not repeat Start. Once the local player can
+be verified, run [`civ7 game map summary --json`](#recover-the-current-map-and-game-seeds).
+Compare the configured script and both signed seeds with the saved Start
+request. The summary shows the current game. It cannot attribute that
+game to this request. Start never presses Begin.
 
 ### Confirm Begin Game separately
 
@@ -342,10 +347,15 @@ request=$(jq -ec '.result.request' "$begin_record") &&
 ```
 
 For send or receipt, `result.dispatch` equal to `sent` (exit 0) confirms
-only the readiness notification. Check the game separately for
-`GameStarted`. Stop on `not-dispatched` or `indeterminate` (exit 1).
-A missing receipt leaves the original send unresolved. Invalid requests
-exit 2 before connecting.
+only the readiness notification. Stop on `not-dispatched` or `indeterminate`
+(exit 1). A missing receipt leaves the original send unresolved. Invalid
+requests exit 2 before connecting.
+
+To check whether play started, run [`civ7 game map summary --json`](#recover-the-current-map-and-game-seeds).
+Require a confirmed read with `result.value.target` matching the saved Begin
+request’s `expectedTarget.target` and `result.value.loadingState` equal to
+`GameStarted`. This can confirm play even when dispatch remains indeterminate.
+Do not resend Begin if the game is waiting or the target differs.
 
 ### Request one single-player Restart
 

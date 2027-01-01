@@ -169,7 +169,10 @@ export function presentAction(action: Action, result: Result, cli: Command, json
           : "Check the game separately. A new game is unconfirmed."
       );
     else
-      cli.log(`Do not repeat ${action}. Use --receipt with the same request and check the game.`);
+      cli.log(
+        `Do not repeat ${action}. Keep this request for --receipt. ` +
+          "Once the game is available, run civ7 game map summary --json and check for GameStarted on the intended game."
+      );
     cli.log(JSON.stringify(result.request));
   }
   if (!ok) cli.exit(1);
