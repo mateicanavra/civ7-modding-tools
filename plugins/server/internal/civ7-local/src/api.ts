@@ -117,35 +117,35 @@ export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
         },
         restart: {
           target: impl.restart.target.effect(function* ({ context, input }) {
-            return yield* current(context).restart.target(input);
+            return yield* current(context).session.restartTarget(input);
           }),
           send: impl.restart.send.effect(function* ({ context, input }) {
-            return yield* current(context).restart.send(input);
+            return yield* current(context).session.sendRestart(input);
           }),
           receipt: impl.restart.receipt.effect(function* ({ context, input }) {
-            return yield* current(context).restart.receipt(input);
+            return yield* current(context).session.restartReceipt(input);
           }),
         },
         begin: {
           prepare: impl.begin.prepare.effect(function* ({ context, input }) {
-            return yield* current(context).begin.prepare(input);
+            return yield* current(context).session.prepareBegin(input);
           }),
           send: impl.begin.send.effect(function* ({ context, input }) {
-            return yield* current(context).begin.send(input);
+            return yield* current(context).session.sendBegin(input);
           }),
           receipt: impl.begin.receipt.effect(function* ({ context, input }) {
-            return yield* current(context).begin.receipt(input);
+            return yield* current(context).session.beginReceipt(input);
           }),
         },
         returnToMenu: {
           prepare: impl.returnToMenu.prepare.effect(function* ({ context, input }) {
-            return yield* current(context).returnToMenu.prepare(input);
+            return yield* current(context).session.prepareReturnToMenu(input);
           }),
           send: impl.returnToMenu.send.effect(function* ({ context, input }) {
-            return yield* current(context).returnToMenu.send(input);
+            return yield* current(context).session.sendReturnToMenu(input);
           }),
           receipt: impl.returnToMenu.receipt.effect(function* ({ context, input }) {
-            return yield* current(context).returnToMenu.receipt(input);
+            return yield* current(context).session.returnToMenuReceipt(input);
           }),
         },
         start: {

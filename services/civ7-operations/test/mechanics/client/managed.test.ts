@@ -143,6 +143,7 @@ test("held clients share one writer through drain and keep their own access", as
       expect(yield* Effect.flip(guest.operations.current({}))).toMatchObject(forbidden);
       invocation.actor = "editor";
       expect(yield* Effect.flip(guest.saveDeploy.start(save))).toMatchObject(forbidden);
+      expect(yield* Effect.flip(guest.session.restartTarget({}))).toMatchObject(forbidden);
       expect(read).not.toHaveBeenCalled();
       expect(list).not.toHaveBeenCalled();
       expect(calls).toEqual([]);

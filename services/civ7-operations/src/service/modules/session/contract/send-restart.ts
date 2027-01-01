@@ -1,0 +1,9 @@
+import { standard } from "@habitat-ai/sdk/service/schema";
+import { oc } from "@orpc/contract";
+import { GameOutcome, RestartRequest } from "../../../model/dto/index.js";
+import { recordErrors } from "../../../model/errors/index.js";
+
+export const sendRestart = oc
+  .errors(recordErrors)
+  .input(standard(RestartRequest))
+  .output(standard(GameOutcome));

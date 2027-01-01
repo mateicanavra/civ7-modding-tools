@@ -27,7 +27,7 @@ test("Begin requires a verified player, a game target and its own grant", async 
     { ...participant, target: { ...actor.target, realm: "shell" } },
     { ...participant, target: { ...actor.target, epoch: 0 } },
   ] satisfies Invocation[]) {
-    expect(await client(game, invocation).begin.send(input)).toEqual({
+    expect(await client(game, invocation).session.begin(input)).toEqual({
       ...input,
       dispatch: "not-dispatched",
       reason: "permission-denied",
@@ -38,10 +38,11 @@ test("Begin requires a verified player, a game target and its own grant", async 
     { target: participant.target },
     { playerId: 7 },
     { expected: ready },
+    { expectedTurn: 1 },
     { loadingState: "WaitingForUIReady" },
     { permissions: ["read", "begin"] },
   ]) {
-    await expect(play.begin.send({ ...input, ...extra })).rejects.toThrow();
+    await expect(play.session.begin({ ...input, ...extra })).rejects.toThrow();
   }
 });
 
@@ -65,7 +66,7 @@ test("Begin uses only the manual readiness operations, even without turn control
     },
     participant
   );
-  expect(await play.begin.send(input)).toEqual({
+  expect(await play.session.begin(input)).toEqual({
     ...input,
     dispatch: "sent",
     reason: "begin-dispatched",
@@ -76,7 +77,7 @@ test("Begin uses only the manual readiness operations, even without turn control
 test("neither a map summary nor an incomplete Begin binding can authorize a send", async () => {
   for (const game of [{}, { beginObserve: unexpected }, { beginSend: unexpected }]) {
     const play = client({ ...game, mapSummary: unexpected }, participant);
-    expect(await play.begin.send(input)).toEqual({
+    expect(await play.session.begin(input)).toEqual({
       ...input,
       dispatch: "not-dispatched",
       reason: "unsupported",
@@ -104,12 +105,13 @@ test("Begin withholds notification if readiness, participant or game changes", a
     observed({ ...call, target: { ...call.target, epoch: 2 } }, ready),
   ]) {
     const play = client({ beginObserve: () => read, beginSend: unexpected }, participant);
-    expect((await play.begin.send(input)).dispatch).toBe("not-dispatched");
+    expect((await play.session.begin(input)).dispatch).toBe("not-dispatched");
   }
 });
 
 test("Begin distinguishes a native refusal from response loss without retry or post-read", async () => {
   for (const [reply, dispatch] of [
+    [matched(call, { kind: "dispatched", returned: true } as const), "sent"],
     [matched(call, { kind: "refused", reason: "changed" } as const), "not-dispatched"],
     [Effect.succeed({ status: "indeterminate" } as const), "indeterminate"],
     [matched(call, { kind: "indeterminate" } as const), "indeterminate"],
@@ -132,7 +134,7 @@ test("Begin distinguishes a native refusal from response loss without retry or p
       },
       participant
     );
-    expect(await play.begin.send(input)).toMatchObject({ ...input, dispatch });
+    expect(await play.session.begin(input)).toMatchObject({ ...input, dispatch });
     expect(events).toEqual(["read", "send"]);
   }
 });

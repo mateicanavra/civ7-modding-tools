@@ -111,7 +111,7 @@ flowchart TB
 | Studio web plugin | Editing, selection, draft history, preview, presentation, input feedback and reconnecting to a particular request. No privileged effects or operation registry. |
 | CLI topics | Flags, human and JSON output, exit codes. Offline and independent work stays local. A local service instance cannot authorize work owned by another process. |
 | Civ 7 Local API | Internal oRPC projection mounted once at `/rpc`. Authenticate the caller at trusted ingress, pass verified identity and target to services, translate results and stream updates. Never infer permission from the caller, path or UI. |
-| Civ 7 Operations | One authoritative service instance for Save, deploy, Run, cancellation, retention and conflicting autoplay. Authorize and admit against the actual targets, own the request through completion. No duplicate CLI or Studio registry. |
+| Civ 7 Operations | One service instance handles Save, deploy, Run, cancellation, retention, installed Start, session actions and autoplay. Authorize and admit against the actual targets, own the request through completion. No duplicate CLI or Studio registry. |
 | Play | Authorize player decisions, not renderer behavior. Use an in-process client where no shared operation is involved. A contested action enters through shared operations, not a second independent Play send. |
 | Controller | A Habitat service, built here and deployed into Civ VII. The mod installs its local oRPC client behind the game global. Validate and invoke a specific native operation. No socket, authoring, workflow or host copy of the game router. |
 
@@ -423,7 +423,7 @@ differ. Test the emitted Controller with each host. On the same target,
 substitute a reply missing the script or loading state. Both readers
 must withhold the summary, including both seeds.
 
-**Proposed actions.** Use the [shared writer](#which-work-needs-a-writer)
+**Shared actions.** Use the [shared writer](#which-work-needs-a-writer)
 through the daemon's Local API. The daemon must verify its own target.
 An epoch from the CLI's independent connection cannot authorize a write.
 
@@ -432,11 +432,13 @@ An epoch from the CLI's independent connection cannot authorize a write.
 | Start an installed map with two seeds | Operations verifies the installed files while holding the writer. Controller checks shell eligibility, applies setup, verifies the selection and seeds, then attempts Host once. Preserve Studio's separate temporary slot and checks. |
 | Begin | Play checks intent and eligibility on a fresh game target. Controller requires a loaded game in `WaitingForUIReady` and evidence that Civ expects manual confirmation. |
 | Restart | Play checks the current game and player. Controller rechecks native restrictions and requests Restart once, without seed arguments. |
+| Return to Menu | Operations checks the reviewed player and turn. Play verifies eligibility. Controller rechecks the session before requesting exit. Observe menu arrival separately. |
 
 Each action needs its own admission. Never chain Begin to Host or a
 loading observation. If a reply disappears after possible dispatch,
-reconcile the original request in Operations. A fresh summary can describe
-the replacement game while the earlier action remains uncertain.
+reconcile the [original request in Operations](habitat-migration-design.md#service-and-caller-contracts).
+A fresh summary can describe the replacement game while the earlier
+action remains uncertain.
 
 ### What a HyperDX trace can tell us
 

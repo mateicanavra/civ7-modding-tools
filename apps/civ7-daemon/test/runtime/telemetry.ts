@@ -5,6 +5,7 @@ import { type DaemonConfig, daemonConfig } from "../../src/runtime/config.js";
 
 type Attribute = { key: string; value: { stringValue: string } };
 export type Span = {
+  kind: number;
   name: string;
   traceId: string;
   spanId: string;

@@ -30,7 +30,7 @@ test("only an authorized player on a verified game may request Restart", async (
     { ...operator, target: { ...actor.target, realm: "shell" } },
     { ...operator, target: { ...actor.target, epoch: 0 } },
   ] satisfies Invocation[]) {
-    expect(await client(game, invocation).restart.send(input)).toEqual({
+    expect(await client(game, invocation).session.restart(input)).toEqual({
       ...input,
       dispatch: "not-dispatched",
       reason: "permission-denied",
@@ -42,18 +42,19 @@ test("only an authorized player on a verified game may request Restart", async (
     { target: actor.target },
     { playerId: 7 },
     { permissions: ["restart"] },
+    { expectedTurn: 1 },
     { mapSeed: 0 },
     { gameSeed: -1 },
     { begin: true },
     { force: true },
   ]) {
-    await expect(play.restart.send({ ...input, ...extra })).rejects.toThrow();
+    await expect(play.session.restart({ ...input, ...extra })).rejects.toThrow();
   }
 });
 
 test("a missing Restart capability cannot fall back to another operation", async () => {
   for (const game of [{}, { restartObserve: unexpected }, { restartSend: unexpected }]) {
-    expect(await client(game, operator).restart.send(input)).toEqual({
+    expect(await client(game, operator).session.restart(input)).toEqual({
       ...input,
       dispatch: "not-dispatched",
       reason: "unsupported",
@@ -77,7 +78,7 @@ test("Restart sends once against the observed player and game without inferring 
     },
     operator
   );
-  expect(await play.restart.send(input)).toEqual({
+  expect(await play.session.restart(input)).toEqual({
     ...input,
     dispatch: "sent",
     reason: "restart-dispatched",
@@ -112,7 +113,7 @@ test("each disqualifying native fact independently prevents Restart", async () =
       },
       operator
     );
-    expect(await play.restart.send(input)).toEqual({
+    expect(await play.session.restart(input)).toEqual({
       ...input,
       dispatch: "not-dispatched",
       reason,
@@ -130,7 +131,7 @@ test("a missing or mismatched observation stops before the Restart sender", asyn
     observed({ ...call, target: { ...actor.target, epoch: 2 } }, eligible),
   ]) {
     const play = client({ restartObserve: () => read, restartSend: unexpected }, operator);
-    expect(await play.restart.send(input)).toEqual({
+    expect(await play.session.restart(input)).toEqual({
       ...input,
       dispatch: "not-dispatched",
       reason: "unavailable",
@@ -169,7 +170,7 @@ test("Restart distinguishes proven refusal from uncertainty without retry or a r
       },
       operator
     );
-    expect(await play.restart.send(input)).toMatchObject({ ...input, dispatch });
+    expect(await play.session.restart(input)).toMatchObject({ ...input, dispatch });
     expect(events).toEqual(["read", "send"]);
   }
 });

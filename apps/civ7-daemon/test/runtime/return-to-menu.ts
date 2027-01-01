@@ -5,6 +5,7 @@ import { startDaemon } from "./built-daemon.js";
 import { invokeCli } from "./cli.js";
 import { controllerPeer } from "./controller-peer.js";
 import { saveWorkspace } from "./shared.js";
+import { type Batch, receiveTraces, spanOwner, stopWithDeadline } from "./telemetry.js";
 
 export async function qualifyReturnToMenu() {
   for (const loseReply of [false, true]) await qualifyDispatch(loseReply);
@@ -14,8 +15,10 @@ async function qualifyDispatch(loseReply: boolean) {
   const peer = await controllerPeer();
   const workspace = await saveWorkspace(undefined, peer);
   const { modsDirectory: _mods, ...config } = workspace.config;
+  const batches: Batch[] = [];
+  const receiver = receiveTraces(batches);
   try {
-    const first = await startDaemon(config);
+    const first = await startDaemon({ ...config, tracePort: receiver.port });
     const original = await (async () => {
       const client = workspace.connect(first.origin);
       const guest = createLocalClient({ url: first.origin + "/rpc" });
@@ -72,7 +75,8 @@ async function qualifyDispatch(loseReply: boolean) {
       assert.equal(peer.restart.calls, 0);
       assert.equal(peer.begin.calls, 0);
       return { request, sent, outcome };
-    })().finally(first.stop);
+    })().finally(() => stopWithDeadline(first.stop));
+    checkMenuTrace(batches, [config.token, config.repoRoot, original.request.requestId]);
     await peer.assertReleased();
 
     const before = peer.connections();
@@ -101,7 +105,46 @@ async function qualifyDispatch(loseReply: boolean) {
       await next.stop();
     }
   } finally {
+    await receiver.stop(true);
     peer.close();
     await workspace.cleanup();
+  }
+}
+
+function checkMenuTrace(batches: Batch[], secrets: string[]) {
+  const exported = JSON.stringify(batches);
+  for (const secret of [...secrets, "expectedTarget", "Civ7ControllerV1"])
+    assert(!exported.includes(secret), "Private menu data reached the trace receiver");
+
+  // Several calls to send are refused. Follow the single dispatched command through the
+  // native oRPC spans to its owning services, independently of export order.
+  const spans = batches.flatMap((batch) =>
+    batch.resourceSpans.flatMap((resource) => resource.scopeSpans.flatMap((scope) => scope.spans))
+  );
+  const sends = spans.filter(
+    (span) =>
+      span.name === "controller.exchange" &&
+      span.attributes.some(
+        ({ key, value }) =>
+          key === "controller.method" && value.stringValue === "game.returnToMenuSend"
+      )
+  );
+  assert.equal(sends.length, 1);
+  const [send] = sends;
+  const trace = spans.filter((span) => span.traceId === send.traceId);
+  const owner = spanOwner(new Map(trace.map((span) => [span.spanId, span])));
+  const play = owner(send, "service.operation");
+  assert(play);
+  const operations = owner(play, "service.operation");
+  assert(operations);
+  const api = owner(operations, "server.operation");
+  assert(api);
+  for (const span of trace) assert.equal(span.kind, 1, "Expected an internal OTLP span");
+  for (const [span, method] of [
+    [api, "returnToMenu.send"],
+    [operations, "session.sendReturnToMenu"],
+    [play, "session.returnToMenu"],
+  ] as const) {
+    assert.deepEqual(span.attributes, [{ key: "rpc.method", value: { stringValue: method } }]);
   }
 }

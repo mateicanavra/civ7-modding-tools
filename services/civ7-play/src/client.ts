@@ -48,9 +48,11 @@ export function makePlay<Ready>(
   });
   return sealService(definition, {
     view: {
-      begin: { send: router.begin.send },
-      restart: { send: router.restart.send },
-      returnToMenu: { send: router.returnToMenu.send },
+      session: {
+        begin: router.session.begin,
+        restart: router.session.restart,
+        returnToMenu: router.session.returnToMenu,
+      },
       autoplay: {
         status: router.autoplay.status,
         checkSettings: router.autoplay.checkSettings,

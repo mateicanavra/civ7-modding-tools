@@ -11,14 +11,14 @@ const key = "restart/" + input.requestId;
 
 test("Restart requires a current game target, read access and an independent restart grant", async () => {
   const { client, host, calls, disk, boot } = fixture();
-  expect(await client.restart.target({})).toEqual(expectedTarget);
-  expect(await client.restart.receipt(input)).toBeNull();
+  expect(await client.session.restartTarget({})).toEqual(expectedTarget);
+  expect(await client.session.restartReceipt(input)).toBeNull();
   for (const changed of [
     { ...expectedTarget, serverInstanceId: "other" },
     { ...expectedTarget, target: { ...expectedTarget.target, boot: "other" } },
     { ...expectedTarget, target: { ...expectedTarget.target, epoch: 2 } },
   ]) {
-    expect(await client.restart.send({ ...input, expectedTarget: changed })).toMatchObject({
+    expect(await client.session.sendRestart({ ...input, expectedTarget: changed })).toMatchObject({
       dispatch: "not-dispatched",
       reason: "target-changed",
     });
@@ -31,7 +31,7 @@ test("Restart requires a current game target, read access and an independent res
         return live && { ...live, permissions };
       },
     })();
-    expect((await limited.restart.send(input)).dispatch).toBe("not-dispatched");
+    expect((await limited.session.sendRestart(input)).dispatch).toBe("not-dispatched");
   }
   expect(calls.filter((entry) => entry === "acquire")).toHaveLength(5);
   expect(disk.size).toBe(0);
@@ -44,7 +44,9 @@ test("an unacknowledged admission stays unresolved and spent, even after replace
     await write(record, revision);
     throw new Error("acknowledgment lost");
   };
-  await expect(client.restart.send(input)).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
+  await expect(client.session.sendRestart(input)).rejects.toMatchObject({
+    code: "INTERNAL_SERVER_ERROR",
+  });
   const stored = disk.get(key);
   if (!stored) throw new Error("Missing restart admission");
   expect(JSON.parse(stored.content).receipt.status).toBe("running");
@@ -54,18 +56,18 @@ test("an unacknowledged admission stays unresolved and spent, even after replace
     allowedActors: ["editor", "other"],
   });
   const attempts = calls.length;
-  const recovered = await replacement().restart.receipt(input);
+  const recovered = await replacement().session.restartReceipt(input);
   if (!recovered) throw new Error("Missing unacknowledged admission");
   expect(recovered).toMatchObject({ dispatch: "indeterminate", requestId: input.requestId });
-  expect(await replacement().restart.send(input)).toEqual(recovered);
+  expect(await replacement().session.sendRestart(input)).toEqual(recovered);
   const changed = { ...input, expectedTarget: { ...expectedTarget, serverInstanceId: "new" } };
   for (const [caller, submission] of [
     [replacement(), changed],
     [replacement("other"), input],
     [boot({ ...host, target: { game: "other-game" } })(), input],
   ] as const) {
-    expect(await caller.restart.receipt(submission)).toBeNull();
-    expect(await caller.restart.send(submission)).toMatchObject({
+    expect(await caller.session.restartReceipt(submission)).toBeNull();
+    expect(await caller.session.sendRestart(submission)).toMatchObject({
       dispatch: "not-dispatched",
       reason: "request-conflict",
     });
@@ -83,14 +85,16 @@ test("a competing writer cannot enter while Restart is admitting, even after the
     return false;
   };
   const abort = new AbortController();
-  const response = client.restart.send(input, { signal: abort.signal }).catch(() => undefined);
+  const response = client.session
+    .sendRestart(input, { signal: abort.signal })
+    .catch(() => undefined);
   await pending.wait;
   abort.abort();
   try {
     const other = connect();
     await expect(other.saveDeploy.start(save)).rejects.toMatchObject({ code: "CONFLICT" });
     expect((await other.autoplay.start({ requestId: "auto" })).dispatch).toBe("not-dispatched");
-    expect((await other.restart.send({ ...input, requestId: "second" })).reason).toBe(
+    expect((await other.session.sendRestart({ ...input, requestId: "second" })).reason).toBe(
       "active-operation-conflict"
     );
     expect(calls).not.toContain("release");
@@ -107,7 +111,7 @@ test("unreadable restart history cannot become permission to dispatch", async ()
   host.records.read = async () => {
     throw new Error("unavailable");
   };
-  for (const method of [client.restart.receipt, client.restart.send]) {
+  for (const method of [client.session.restartReceipt, client.session.sendRestart]) {
     await expect(method(input)).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
   }
   expect(calls).toEqual([]);
@@ -131,8 +135,8 @@ for (const loseSettlement of [false, true]) {
     // Hold the Play boundary after the effect. The daemon suite exercises the real binding.
     Object.assign(play, {
       withInvocation: () => ({
-        restart: {
-          send: ({ requestId }: { requestId: string }) =>
+        session: {
+          restart: ({ requestId }: { requestId: string }) =>
             Effect.promise(async () => {
               sends++;
               enter.open();
@@ -143,12 +147,14 @@ for (const loseSettlement of [false, true]) {
       }),
     });
     const abort = new AbortController();
-    const response = client.restart.send(input, { signal: abort.signal }).catch(() => undefined);
+    const response = client.session
+      .sendRestart(input, { signal: abort.signal })
+      .catch(() => undefined);
     await enter.wait;
     try {
       abort.abort();
       expect(JSON.parse(disk.get(key)?.content ?? "null").receipt.status).toBe("running");
-      expect((await client.restart.send(input)).dispatch).toBe("indeterminate");
+      expect((await client.session.sendRestart(input)).dispatch).toBe("indeterminate");
       expect(calls).not.toContain("release");
     } finally {
       release.open();
@@ -162,13 +168,13 @@ for (const loseSettlement of [false, true]) {
       target: { game: host.target.game },
     })();
     const count = calls.length;
-    const prior = await restored.restart.receipt(input);
+    const prior = await restored.session.restartReceipt(input);
     if (!prior) throw new Error("Missing restart receipt");
     expect(prior).toMatchObject({
       requestId: input.requestId,
       dispatch: loseSettlement ? "indeterminate" : "sent",
     });
-    expect(await restored.restart.send(input)).toEqual(prior);
+    expect(await restored.session.sendRestart(input)).toEqual(prior);
     expect(calls.length).toBe(count);
     expect(sends).toBe(1);
   });

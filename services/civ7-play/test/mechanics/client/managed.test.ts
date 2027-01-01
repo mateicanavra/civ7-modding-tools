@@ -59,9 +59,9 @@ const operations = [
   "autoplay.configure",
   "autoplay.start",
   "autoplay.stop",
-  "begin.send",
-  "restart.send",
-  "returnToMenu.send",
+  "session.begin",
+  "session.restart",
+  "session.returnToMenu",
 ] as const;
 const all = [...reads, ...operations, "turn.request"] as const;
 type Paths<T> = { [M in keyof T & string]: `${M}.${keyof T[M] & string}` }[keyof T & string];
@@ -122,7 +122,7 @@ function operationsProbe(play: Play) {
       // @ts-expect-error Operations may not inspect a player's map.
       yield* expectOmitted(() => viewer.map.grid(mapInput));
       checkPaths(bound, operations);
-      expect(yield* bound.restart.send(restart)).toEqual({
+      expect(yield* bound.session.restart(restart)).toEqual({
         ...restart,
         dispatch: "not-dispatched",
         reason: "permission-denied",
@@ -130,19 +130,21 @@ function operationsProbe(play: Play) {
       const admitted = context.deps.play.withInvocation({
         invocation: { ...actor, permissions: ["read", "restart"] },
       });
-      expect((yield* admitted.begin.send(begin)).reason).toBe("permission-denied");
+      expect((yield* admitted.session.begin(begin)).reason).toBe("permission-denied");
       const participant = context.deps.play.withInvocation({
         invocation: { ...actor, permissions: ["read", "begin"] },
       });
-      expect((yield* participant.restart.send(restart)).reason).toBe("permission-denied");
-      expect((yield* participant.begin.send(begin)).dispatch).toBe("sent");
-      expect((yield* admitted.restart.send(restart)).dispatch).toBe("sent");
-      expect((yield* admitted.returnToMenu.send(menu)).reason).toBe("permission-denied");
+      expect((yield* participant.session.restart(restart)).reason).toBe("permission-denied");
+      expect((yield* participant.session.returnToMenu(menu)).reason).toBe("permission-denied");
+      expect((yield* participant.session.begin(begin)).dispatch).toBe("sent");
+      expect((yield* admitted.session.restart(restart)).dispatch).toBe("sent");
+      expect((yield* admitted.session.returnToMenu(menu)).reason).toBe("permission-denied");
       const confirmed = context.deps.play.withInvocation({
         invocation: { ...actor, permissions: ["read", "returnToMenu"] },
       });
-      expect((yield* confirmed.restart.send(restart)).reason).toBe("permission-denied");
-      expect((yield* confirmed.returnToMenu.send(menu)).dispatch).toBe("sent");
+      expect((yield* confirmed.session.restart(restart)).reason).toBe("permission-denied");
+      expect((yield* confirmed.session.begin(begin)).reason).toBe("permission-denied");
+      expect((yield* confirmed.session.returnToMenu(menu)).dispatch).toBe("sent");
 
       // A later caller cannot change the target or grants of a checked Start.
       invocation.actor = "other";
@@ -314,11 +316,11 @@ test("managed reader and Operations clients expose only their own operations eve
       // @ts-expect-error The shared operation must go through Operations.
       yield* expectOmitted(() => empowered.autoplay.start(start));
       // @ts-expect-error Even an actor with Restart permission has no sender on this binding.
-      yield* expectOmitted(() => empowered.restart.send(restart));
+      yield* expectOmitted(() => empowered.session.restart(restart));
       // @ts-expect-error Begin is unavailable to independent readers even with the grant.
-      yield* expectOmitted(() => empowered.begin.send(begin));
+      yield* expectOmitted(() => empowered.session.begin(begin));
       // @ts-expect-error A read binding cannot leave the game even with an explicit grant.
-      yield* expectOmitted(() => empowered.returnToMenu.send(menu));
+      yield* expectOmitted(() => empowered.session.returnToMenu(menu));
       checkPaths(empowered, reads);
 
       const invocation = structuredClone(actor);
