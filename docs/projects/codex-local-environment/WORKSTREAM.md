@@ -21,8 +21,8 @@ The project-local environment is governed by OpenAI's [Local Environments](https
   routine validation chains, formatter writes, Graphite actions, broad cleanup,
   direct game mutations, and package publishing remain documented terminal
   workflows.
-- Run Studio through its one Nx-owned continuous graph. The environment action
-  owns the foreground process, and stopping its terminal stops the graph.
+- Start Studio through the [local host](studio-refactor-handoff.md).
+  The first action terminal owns the listener. A second invocation can exit.
 - Keep resource publishing, mod deployment, and runtime control visibly intentional operations.
 
 ## Proof Ledger
@@ -33,7 +33,7 @@ The project-local environment is governed by OpenAI's [Local Environments](https
 | Clean-worktree bootstrap | Resource and Effect initialization, frozen install, workspace build, and workspace check with no pre-existing `tools/habitat/dist` | Required after changing setup or the Nx plugin bootstrap path. |
 | Resource initialization regression | `nx run civ7-cli:test` | Passes with hermetic temp-Git coverage for initializing an empty configured resource gitlink from a linked worktree, refusing a nonempty non-submodule directory without changing its contents, and preserving a required global URL rewrite while bypassing a failing global post-checkout hook. |
 | Desktop schema | Open the Local Environments editor and inspect the setup, cleanup, actions, and platform filters | Required on a Desktop session; the app editor is the final UI authority. |
-| Studio task graph | `nx run mapgen-studio:dev --graph=stdout` plus a bounded startup/interrupt probe | The daemon is a continuous dependency of Vite, producer tasks run first, and one interrupt stops both listeners. |
+| Studio task graph | `nx run mapgen-studio:dev --graph=stdout` plus a bounded startup/interrupt probe | Producer tasks finish before the host starts. The editor and API share a listener. Reopen preserves it and interrupting the original command releases it. |
 | Owner actions | Resource status, Docs/Playground, Studio, MapGen visualization, and Tuner health where a game is available | Run only with their stated host prerequisites. |
 | Documentation | Markdown link and relevant Nx/Habitat checks | Required before merge. |
 

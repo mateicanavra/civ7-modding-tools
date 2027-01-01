@@ -5,7 +5,7 @@ and mounts its editor through Vite. The plugin owns React state, the Local API
 client and a dedicated offline preview worker. See [the design guide](../../plugins/web/app/mapgen-studio/src/design/system.md).
 
 Start [local Studio](#local-draft-session) from the repository root with
-`nx run mapgen-studio:dev`. You can edit and preview without running Civ VII.
+`nx run mapgen-studio:dev --outputStyle=stream`. You can edit and preview without running Civ VII.
 
 ## Choose the two seeds
 
@@ -166,7 +166,7 @@ Matching inputs alone cannot establish identical results or a live game outcome.
 ## Open a map
 
 **Map** shows your current draft. Select it to see bundled maps, available
-offline. On a host with the Local API proxy, choose **Open project maps**
+offline. In a [local draft session](#local-draft-session), choose **Open project maps**
 to read the daemon’s map sources once. If some files cannot be read,
 Studio shows a warning and lists the maps it could load. Check the source,
 recipe and ID before choosing. Two recipes can use the same map ID, and
@@ -231,7 +231,7 @@ Node version and a local Chrome installation.
 | `bunx nx run mapgen-studio-ui:storybook` | Interactive component workbench on loopback port 6006. |
 | `nx run mapgen-studio-ui:build-storybook` | Packaged stories under `packages/mapgen-studio-ui/dist/storybook`. |
 | `bunx nx run web-mapgen-studio:check:worker` | Check the preview with Web Worker types, without page or Node globals. Included in `check`. |
-| `bunx nx run mapgen-studio:verify:browser` | Build Studio and Storybook, check the worker bundle, then use Stagehand to exercise the stories and run an offline preview while repeated Export notifications are visible. |
+| `bunx nx run mapgen-studio:verify:browser` | Build Studio and Storybook, check the worker bundle, then use Stagehand to exercise the stories and run an offline preview while repeated Export notifications are visible. Import the exported file over a different draft. |
 | `nx run mapgen-studio:test:shared` | Recover a named Save across a daemon restart in the open editor, then start autoplay in the Game bar and stop it through the built CLI. |
 | `nx run mapgen-studio:test:run` | Try and revise a draft through the authenticated Local API and compiled Controller. Uses the built editor, a disposable Mods directory and simulated game bindings. No game or player profile is required. |
 
@@ -243,7 +243,14 @@ then checks the Start request, the installed script's embedded input and
 the compiled program digest. A matching manifest header alone cannot
 detect a stale recipe.
 
-The desktop check tests two different lost replies. If the browser
+The desktop check opens the built editor on the same listener as the Local
+API. It drops a Play reply, edits the draft and restarts the host on the
+same port. It checks the original Play after reload, then interrupts a
+Save and recovers it in the submitting tab. A separate tab opened at
+`/maps/draft` sees the draft and theme without inheriting either request.
+The fixture counts admissions and verifies installed scripts for both writes.
+
+Separate fault tests use a Vite proxy to simulate two different lost replies. If the browser
 loses the Start response, use **Check original attempt** even if a turn is
 visible. **Check** reads the exact request without sending it again.
 
@@ -264,7 +271,7 @@ world loaded in Civ.
 
 The shared check verifies that a new draft offers only **Save & Deploy As**
 for writing, starts with a blank name and sends one create request for
-“River Trial” through the built editor’s authenticated preview proxy.
+“River Trial” through a test proxy that can delay specific requests.
 While the test holds the catalog read open, the CLI sees the same
 request. The daemon refuses a conflicting autoplay start, closes its event
 stream, finishes the Save and shuts down. A replacement daemon listens
@@ -317,12 +324,12 @@ explicit and uncached; it is not a dependency of the ordinary check.
 Use **Run** in the footer to preview the map offline. In **Standalone preview**,
 use **File** to import or export a complete config. Studio keeps local setup
 and seed controls and makes no Local API requests. Project maps, saved game
-configurations, Save & Deploy and live controls require the proxy.
+configurations, Save & Deploy and live controls require the Local API.
 
 Open **Pipeline** to inspect the authored dependencies of the selected
 recipe, including its stages, steps and artifact diagnostics. Studio loads
-the graph shipped with the preview worker on first use, with or without
-the proxy. If that graph is missing or belongs to another recipe, Pipeline
+the graph shipped with the preview worker on first use, even when
+the Local API is unavailable. If that graph is missing or belongs to another recipe, Pipeline
 reports it as unavailable. Switch back to **Map** to continue with the same
 draft and preview.
 
@@ -333,10 +340,10 @@ to edit the remaining settings. Otherwise the full form stays available.
 Layers come from the run’s published data. A recipe can finish without
 publishing a visual layer.
 
-The ordinary proxied editor shows **Run in Game** as **Unavailable**.
-The [ordinary daemon](../civ7-daemon/src/runtime/composition.ts) refuses
-a new Start even with a live connection and a Mods directory. To try an
-unsaved draft, use a [local draft session](#local-draft-session).
+For **Play**, use a [local draft session](#local-draft-session). The
+[API-only daemon](../civ7-daemon/src/runtime/composition.ts) started by
+`nx run civ7-daemon:start` does not offer draft Start, even with a live
+connection and a Mods directory.
 
 Expand the Game bar to see the live turn and the latest run. Open
 **History and diagnostics** to recheck an acknowledged Start, check an
@@ -496,10 +503,12 @@ Save. Check the project and installation before deciding what to do next.
 From the repository root, run
 
 ```sh
-nx run mapgen-studio:dev
+nx run mapgen-studio:dev --outputStyle=stream
 ```
 
-Open [Studio on this computer](http://127.0.0.1:5173/). Nx builds the
+Use `--outputStyle=stream` so Nx prints the URL even when the terminal
+captures output. Open [Studio on this computer](http://127.0.0.1:5173/)
+unless the command prints a different address. Nx builds the
 editor and starts its Local API. Keep that terminal open while editing.
 Stop the session with Ctrl+C after pending operations finish. Opening
 Studio never launches Civ VII or installs a mod.
@@ -530,30 +539,35 @@ installing the Controller. The game still has to accept the setup.
 
 ### Where the editor is served
 
-**Local host.** The built editor uses the loopback preview on port
-`5173` and a paired daemon on port `5174`. If the selected port belongs to an
-unrelated listener, startup fails without switching ports or stopping it. Each browser origin
-has its own local draft storage. Keep an existing tab open or export
-its draft before switching origins.
+**Local host.** One loopback listener serves the built editor and its
+`/rpc` route at `http://127.0.0.1:5173`. If another process owns that port,
+startup fails and leaves the process alone. To choose a different port,
+set `STUDIO_DEV_PORT` and leave `CIV7_STUDIO_API_PORT` unset.
+
+Studio stores the editable draft and theme per browser origin. Export
+your map config before changing origins. Keep the submitting tab open
+to recover a pending Save or Play. After a restart, reload that tab at
+the same address. Studio checks the original Save automatically. For
+Play, choose **Check original attempt**. Checking either request leaves
+later edits intact. Shared activity alone cannot identify your submission.
 
 For a nonstandard installation, set absolute paths before starting Nx.
 `CIV7_MODS_DIR` selects an existing Mods directory and
 `CIV7_SAVED_CONFIGS_DIR` selects saved configurations.
 `CIV7_APP_RESOURCES_DIR` supplies installed setup definitions in addition
-to the repository resource mirror. Isolated sessions can set
-`STUDIO_DEV_PORT` and `CIV7_STUDIO_API_PORT` to separate free ports.
+to the repository resource mirror.
 Keep these settings consistent for repeat invocations and the CLI.
 Leave `CIV7_LOCAL_API_URL` and `CIV7_LOCAL_API_TOKEN` unset for discovery.
 
 Nx shares the daemon across invocations. Only the first launcher builds
 the editor, in a private session directory so another build cannot replace
 the active worker. A private Unix socket under `.mapgen-studio` introduces
-the local host and [CLI](../../docs/system/cli/OPERATIONS.md) to the daemon
-in memory. Discovery checks the OS account, physical checkout, installation,
-selected roots and ports. If any of those change, finish pending work and
-restart Studio. No bearer token is written to a file or sent to the browser.
-Only the [host proxy](src/proxy.ts) adds the credential to same-origin
-POSTs to `/rpc`. The HTML marker advertises the route. The daemon's
+the [CLI](../../docs/system/cli/OPERATIONS.md) to the daemon in memory.
+Discovery checks the OS account, physical checkout, installation,
+selected roots and port. If any of those change, finish pending work and
+restart Studio. The browser reads the route from the editor’s HTML and
+sends same-origin requests to `/rpc`. The host checks their origin.
+The bearer token stays out of browser code and files. The daemon's
 authenticated greeting reports whether it offers draft Start.
 
 The daemon keeps receipts under the OS account home in `.local/state/civ7`.

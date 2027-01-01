@@ -21,7 +21,11 @@ import type { DaemonConfig } from "./config.js";
 import { lifecycleParticipant, observations } from "./observations.js";
 
 /** The local principal is authenticated here. The service alone admits operations. */
-export async function composeDaemon(config: DaemonConfig, studioStart?: typeof createStudioStart) {
+export async function composeDaemon(
+  config: DaemonConfig,
+  studioStart?: typeof createStudioStart,
+  editorOrigin?: () => string
+) {
   const repoRoot = await realpath(config.repoRoot);
   const mods = selectInstallation(config.modsDirectory);
   if (studioStart && !mods)
@@ -34,6 +38,13 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
   const actor = "local-operator";
   function authenticate(request: Request) {
     if (shutdown.signal.aborted || request.method !== "POST") return null;
+    // An editor request must come from this listener. CLI calls use only the private bearer.
+    if (editorOrigin && request.headers.has("origin")) {
+      return request.headers.get("origin") === editorOrigin() &&
+        !request.headers.has("authorization")
+        ? actor
+        : null;
+    }
     const supplied = Buffer.from(request.headers.get("authorization") ?? "");
     return supplied.length === expected.length && timingSafeEqual(expected, supplied)
       ? actor
@@ -106,17 +117,20 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
       drain = stop;
     },
   });
-  const app = daemonApp({
-    operations,
-    reader,
-    identifyReader: watch.identifyReader,
-    authenticate,
-    reads,
-    events: watch.events,
-    live: watch.live,
-  });
+  const bindings = daemonApp(
+    {
+      operations,
+      reader,
+      identifyReader: watch.identifyReader,
+      authenticate,
+      reads,
+      events: watch.events,
+      live: watch.live,
+    },
+    !!editorOrigin
+  );
   return {
-    app,
+    ...bindings,
     serverInstanceId: identity.serverInstanceId,
     async close() {
       shutdown.abort();

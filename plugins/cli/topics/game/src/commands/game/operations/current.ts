@@ -14,7 +14,9 @@ export default function current(connect: () => Promise<OperationsClient>) {
       Effect.tryPromise({
         try: async () => (await connect()).operations.current({}),
         catch: () =>
-          "Cannot read shared operations. Check the Local API, CIV7_LOCAL_API_URL and CIV7_LOCAL_API_TOKEN.",
+          "Cannot read shared operations. For local Studio, run Studio and the CLI from the same checkout " +
+          "and leave CIV7_LOCAL_API_URL and CIV7_LOCAL_API_TOKEN unset. " +
+          "For a separately managed Local API, check its URL and token.",
       }).pipe(
         Effect.match({
           onSuccess: (result) => ({ ok: true as const, result }),

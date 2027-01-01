@@ -96,7 +96,32 @@ async function readyConfig(page: Page, expected?: string) {
   );
 }
 
-/** Run the production editor through the same loopback proxy as development. */
+export async function prepareSaveAs(page: Page, name: string) {
+  await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
+  assert(await page.waitForSelector('[role="menuitem"]', { timeout: 5000 }));
+  assert.equal(await page.getByRole("menuitem", { name: "Save & Deploy", exact: true }).count(), 0);
+  const create = page.getByRole("menuitem", { name: "Save & Deploy As…", exact: true });
+  assert.equal(await create.count(), 1, "Missing Save & Deploy As menu item");
+  await create.click();
+  assert(await page.waitForSelector('[role="dialog"] input', { timeout: 5000 }));
+  const nameSelector = await page.evaluate(() => {
+    const label = Array.from(
+      document.querySelectorAll<HTMLLabelElement>('[role="dialog"] label')
+    ).find((element) => element.textContent?.trim() === "Name");
+    return label?.control ? "#" + CSS.escape(label.control.id) : null;
+  });
+  assert(nameSelector, "Save Config has no input labeled Name");
+  const field = page.locator(nameSelector);
+  assert.equal(await field.inputValue(), "");
+  assert.equal(await page.locator('[role="dialog"] button:disabled').count(), 1);
+  await field.fill(name);
+  assert.equal(await field.inputValue(), name);
+  const confirm = page.getByRole("button", { name: "Save", exact: true });
+  assert.equal(await confirm.count(), 1, "Missing Save confirmation button");
+  return confirm;
+}
+
+/** Use the Vite proxy to control the timing of requests in this fault test. */
 async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
   assert.equal(new URL(origin).origin, origin);
   const proxy = studioProxy({ CIV7_LOCAL_API_URL: origin + "/rpc", CIV7_LOCAL_API_TOKEN: token });
@@ -186,31 +211,8 @@ async function verifyStudio({ origin, token, checkpoint }: SharedSession) {
           assert.match(await panel.innerText(), /Run in Game\s*Unavailable/i);
           assert.equal(await page.getByRole("button", { name: "Play", exact: true }).count(), 0);
           await page.keyPress("Escape");
-          await page.getByRole("button", { name: "Save & Deploy", exact: true }).click();
-          assert(await page.waitForSelector('[role="menuitem"]', { timeout: 5000 }));
-          assert.equal(
-            await page.getByRole("menuitem", { name: "Save & Deploy", exact: true }).count(),
-            0
-          );
-          const create = page.getByRole("menuitem", { name: "Save & Deploy As…", exact: true });
-          assert.equal(await create.count(), 1, "Missing Save & Deploy As menu item");
-          await create.click();
-          assert(await page.waitForSelector('[role="dialog"] input', { timeout: 5000 }));
-          const nameSelector = await page.evaluate(() => {
-            const label = Array.from(
-              document.querySelectorAll<HTMLLabelElement>('[role="dialog"] label')
-            ).find((element) => element.textContent?.trim() === "Name");
-            return label?.control ? "#" + CSS.escape(label.control.id) : null;
-          });
-          assert(nameSelector, "Save Config has no input labeled Name");
-          const field = page.locator(nameSelector);
-          assert.equal(await field.inputValue(), "");
-          assert.equal(await page.locator('[role="dialog"] button:disabled').count(), 1);
+          const confirm = await prepareSaveAs(page, name);
           assert.equal(writes, 0);
-          await field.fill(name);
-          assert.equal(await field.inputValue(), name);
-          const confirm = page.getByRole("button", { name: "Save", exact: true });
-          assert.equal(await confirm.count(), 1, "Missing Save confirmation button");
           await confirm.click();
           const requestId = await visibleReceipt(page, "Deploying");
           assert.equal(writes, 1);

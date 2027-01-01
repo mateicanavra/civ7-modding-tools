@@ -13,8 +13,14 @@ import type { RunInGameOperationStatus } from "@/features/runInGame/status";
 import type { StudioOutputs } from "@/lib/orpc";
 import { studioHost, studioProxy } from "../../src/proxy.ts";
 
+import { verifyStudioArtifacts } from "./studio-artifacts.ts";
+import { observeStudioRequests, readEditor } from "./studio-recovery.ts";
+import { prepareSaveAs } from "./studio-save.ts";
+
+const buildRoot = fileURLToPath(new URL("../../dist", import.meta.url));
+
 type Scenario = "accepted" | "roster-drift" | "unready" | "spare-capacity";
-type Trial = Scenario | "socket-loss" | "withdraw" | "configured";
+type Trial = Scenario | "socket-loss" | "withdraw" | "configured" | "shared-host";
 type Counts = {
   admissions: number;
   deployments: number;
@@ -26,7 +32,10 @@ type Host = {
   origin: string;
   token: string;
   advance(): Promise<void>;
-  transition(phase: "turn" | "advance-turn" | "replace-game" | "leave" | "ordinary"): Promise<void>;
+  saved(requestId: string): Promise<void>;
+  transition(
+    phase: "turn" | "advance-turn" | "replace-game" | "leave" | "ordinary" | "restart"
+  ): Promise<void>;
   arm(scenario: Scenario | "lost-host", small?: boolean): Promise<void>;
   checkInstalled(attempt: RunAttempt): Promise<void>;
   counts(id: string, waitForSettlement: boolean): Promise<Counts & { totals: Counts }>;
@@ -434,7 +443,136 @@ function checkConfiguredDraft(invalid: RunAttempt, attempt: RunAttempt) {
   });
 }
 
-async function verify(host: Host, scenario: Trial) {
+async function verifySharedHost(host: Host, page: Page, reopen: () => Promise<Page>) {
+  const { origin } = host;
+  await host.arm("accepted", true);
+  await page.setViewportSize(1440, 900);
+  await page.addInitScript(observeStudioRequests);
+  await page.addInitScript(observePreview);
+  await page.goto(origin);
+  assert(await page.waitForSelector('button[aria-label="Game setup"]', { timeout: 30000 }));
+  await page.getByRole("button", { name: "Theme: Auto", exact: true }).click();
+  await edit(page, "123");
+  await previewDraft(page, "123", "-456", STANDARD_RECIPE_CONFIG, 16);
+  await openBar(page, "123");
+  await start(page, previous);
+  const [attempt] = await page.evaluate(() => window.studioTrial.plays);
+  assert(attempt);
+  assert.equal(attempt.gameSeed, 123);
+  const counts = await host.counts(attempt.requestId, true);
+  assert.equal(counts.admissions, 1);
+  assert.equal(counts.hostCalls, 1);
+  await host.checkInstalled(attempt);
+  await page.keyPress("Escape");
+  await edit(page, "789");
+  await host.transition("restart");
+  assert(
+    await page.waitForFunction(
+      (issuer) => {
+        const current = window.studioTrial.current;
+        return current && current.serverInstanceId !== issuer;
+      },
+      attempt.origin.serverInstanceId,
+      { timeout: 30000 }
+    )
+  );
+  const first = await readEditor(page, origin);
+  assert.deepEqual(first.plays, [attempt]);
+  assert.deepEqual(first.checks, []);
+  assert.deepEqual(first.play, attempt);
+
+  // The same tab can recover its submission after navigation. Current alone
+  // cannot associate the previous daemon's result with the edited draft.
+  await page.reload();
+  await openBar(page, "789");
+  await visible(page, previous, "Check this attempt for its outcome.");
+  await check(page, true, attempt, acknowledged);
+  await visible(page, previous, "Differs from the current draft.");
+  await page.keyPress("Escape");
+  const confirm = await prepareSaveAs(page, "River Trial");
+  await confirm.click();
+  assert(
+    await page.waitForFunction(
+      () => {
+        const { current, saves } = window.studioTrial;
+        return current?.saveDeploy.recent.some(
+          (row) => row.requestId === saves[0]?.requestId && row.status === "complete"
+        );
+      },
+      undefined,
+      { timeout: 30000 }
+    )
+  );
+  const submitted = await readEditor(page, origin);
+  assert.deepEqual(submitted.checks, [attempt]);
+  assert.deepEqual(submitted.plays, []);
+  const [save] = submitted.saves;
+  assert(save && save.intent === "create");
+  assert.equal(save.canonicalConfig.id, "river-trial");
+  assert.equal(save.origin.serverInstanceId, first.current?.serverInstanceId);
+  assert.deepEqual(submitted.saves, [save]);
+  assert.deepEqual(submitted.save, save);
+
+  // Reopening the same editor can see the draft, never this tab's pending requests.
+  const other = await reopen();
+  try {
+    await other.addInitScript(observeStudioRequests);
+    await other.goto(origin + "/maps/draft");
+    assert(
+      await other.waitForFunction(() => !!window.studioTrial.current, undefined, { timeout: 30000 })
+    );
+    const reopened = await readEditor(other, origin);
+    assert.equal(reopened.current?.serverInstanceId, save.origin.serverInstanceId);
+    assert.equal(reopened.save, null);
+    assert.equal(reopened.play, null);
+    assert.deepEqual(
+      [...reopened.checks, ...reopened.saveChecks, ...reopened.plays, ...reopened.saves],
+      []
+    );
+  } finally {
+    await other.close();
+  }
+
+  await page.reload();
+  await visible(page, '[aria-label="Previous Save"]', "Saved and deployed.");
+  const recovered = await readEditor(page, origin);
+  assert.deepEqual(recovered.play, attempt);
+  assert.deepEqual(recovered.save, save);
+  const { requestId, ...expected } = save;
+  assert.deepEqual(recovered.saveChecks, [{ requestId, expected }]);
+  assert.deepEqual([...recovered.plays, ...recovered.saves, ...recovered.checks], []);
+  await host.saved(requestId);
+  console.log(
+    "Studio matched the shared editor after restart, reopened and recovered Play and Save without replay"
+  );
+}
+
+async function withDesktop(check: (page: Page, reopen: () => Promise<Page>) => Promise<void>) {
+  const browser = await localBrowser.launch({ headless: true });
+  try {
+    const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });
+    try {
+      await browser.context.setDomainPolicy({ allowedDomains: ["127.0.0.1"] });
+      const page = await browser.context.newPage();
+      try {
+        await check(page, () => browser.context.newPage());
+      } finally {
+        await page.close();
+      }
+    } finally {
+      await stagehand.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+async function verify(host: Host, trial: Trial) {
+  if (trial === "shared-host") {
+    await verifyStudioArtifacts(host.origin, buildRoot);
+    return withDesktop((page, reopen) => verifySharedHost(host, page, reopen));
+  }
+  const scenario = trial;
   const proxy = studioProxy({
     CIV7_LOCAL_API_URL: host.origin + "/rpc",
     CIV7_LOCAL_API_TOKEN: host.token,
@@ -1002,7 +1140,7 @@ async function verify(host: Host, scenario: Trial) {
     mode: "authoring",
     logLevel: "error",
     plugins: [studioHost(proxy)],
-    build: { outDir: fileURLToPath(new URL("../../dist", import.meta.url)) },
+    build: { outDir: buildRoot },
     preview: { host: "127.0.0.1", port: 0, strictPort: true, open: false, cors: false },
   });
   try {
@@ -1010,23 +1148,7 @@ async function verify(host: Host, scenario: Trial) {
     assert(address && typeof address !== "string");
     assert.equal(address.address, "127.0.0.1");
     assert(address.port > 0 && address.port !== 5173);
-    const browser = await localBrowser.launch({ headless: true });
-    try {
-      const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });
-      try {
-        await browser.context.setDomainPolicy({ allowedDomains: ["127.0.0.1"] });
-        const page = await browser.context.newPage();
-        try {
-          await exercise(page, "http://127.0.0.1:" + address.port);
-        } finally {
-          await page.close();
-        }
-      } finally {
-        await stagehand.close();
-      }
-    } finally {
-      await browser.close();
-    }
+    await withDesktop((page) => exercise(page, "http://127.0.0.1:" + address.port));
   } finally {
     await vite.close();
   }
@@ -1049,6 +1171,7 @@ async function bounded<T>(work: Promise<T>, message: string, ms = 30000): Promis
 async function main(scenario: Trial) {
   const token = randomUUID();
   const args = ["--no-env-file", "apps/civ7-daemon/test/runtime/run-session.ts"];
+  if (scenario === "shared-host") args.push("--shared-host", buildRoot);
   if (scenario === "configured") args.push("--configured");
   // Only this trial runs both fresh Small shells, first losing A's reply, then accepting B.
   if (scenario === "accepted") args.push("--trace-start");
@@ -1079,6 +1202,10 @@ async function main(scenario: Trial) {
         async transition(phase) {
           fixture.stdin.write(JSON.stringify({ phase }) + "\n");
           assert.deepEqual(await read(), { phase });
+        },
+        async saved(requestId) {
+          fixture.stdin.write(JSON.stringify({ phase: "saved", requestId }) + "\n");
+          assert.deepEqual(await read(), { phase: "saved", requestId });
         },
         async advance() {
           fixture.stdin.write(JSON.stringify({ phase: "advance" }) + "\n");
@@ -1119,6 +1246,7 @@ async function main(scenario: Trial) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   assert.equal(process.env.CIV7_LOCAL_API_TOKEN, undefined);
   for (const scenario of [
+    "shared-host",
     "configured",
     "withdraw",
     "accepted",

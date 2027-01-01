@@ -55,9 +55,9 @@ remain outside setup; tests run in the `bun run ci` graph and lint remains an
 explicit root workflow. Game-data refresh, publication, deployment, live-game
 operations, and ignored machine state remain outside setup.
 
-Studio development is an explicit foreground action backed by one Nx continuous
-graph. The action terminal owns that graph, and interrupting it stops both the
-frontend and daemon. See the [operational field guide](OPERATIONAL-FIELD-GUIDE.md)
+**Start MapGen Studio** runs the local host in the foreground. The first
+terminal owns the editor and API listener. Repeating the action prints
+the same URL and exits. See the [operational field guide](OPERATIONAL-FIELD-GUIDE.md)
 for the action contract and recovery paths.
 
 ## Change Rules

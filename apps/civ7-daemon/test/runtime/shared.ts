@@ -100,7 +100,14 @@ export async function sharedFixture(
   controller?: { port: number; connections(): number; close(): void },
   configId: "studio-current" | "river-trial" = "studio-current"
 ) {
-  const workspace = await saveWorkspace(token, controller);
+  return holdSave(await saveWorkspace(token, controller), configId, startDaemon);
+}
+
+export async function holdSave(
+  workspace: Awaited<ReturnType<typeof saveWorkspace>>,
+  configId: "studio-current" | "river-trial",
+  start: (config: typeof workspace.config) => ReturnType<typeof startDaemon>
+) {
   const { catalog, config, members, peer, connect } = workspace;
   const { modsDirectory } = config;
   const source = join(catalog, fileNameForConfigId(configId));
@@ -132,7 +139,7 @@ export async function sharedFixture(
     pending.mockRestore();
     await workspace.cleanup();
   }
-  const daemon = await startDaemon(config).catch(async (error) => {
+  const daemon = await start(config).catch(async (error) => {
     await cleanup();
     throw error;
   });

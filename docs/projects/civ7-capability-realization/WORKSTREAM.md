@@ -62,9 +62,11 @@ uncertain even when Civ is playable.
 
 **Remaining evidence.** Verify [a saved setup with overrides](habitat-migration-design.md#configured-draft-setup)
 against Civ, including a supported map option. Do not infer a loaded file
-from its name or a placement effect from a changed parameter. Keep
-[one-listener packaging](habitat-migration-design.md#one-listener-for-local-studio)
-independent of local authoring.
+from its name or a placement effect from a changed parameter.
+[CIV-146](https://linear.app/mateic/issue/CIV-146) qualifies the
+[shared listener](habitat-migration-design.md#one-listener-for-local-studio)
+with the built editor, worker and CLI. The earlier Play trials used
+separate listeners.
 
 ## One map contract
 

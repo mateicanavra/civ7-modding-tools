@@ -32,7 +32,6 @@ function scope({ onTestFinished }: TestContext) {
     CIV7_MODS_DIR: mods,
     CIV7_SAVED_CONFIGS_DIR: root,
     STUDIO_DEV_PORT: "33100",
-    CIV7_STUDIO_API_PORT: "33101",
     CIV7_TUNER_PORT: "33102",
   };
   return { root, mods, env, target: studioTarget(root, env) };
@@ -40,13 +39,18 @@ function scope({ onTestFinished }: TestContext) {
 
 it("binds one private socket to the physical checkout, selected roots and listeners", async (context) => {
   const { root, env, mods, target } = scope(context);
+  expect(target.url).toBe(target.editor + "/rpc");
+  expect(() => studioTarget(root, { ...env, CIV7_STUDIO_API_PORT: "33402" })).toThrow("one port");
   expect(await findStudio(target)).toBeUndefined();
-  const credentials = { token: randomUUID(), serverInstanceId: randomUUID(), run: "172" };
-  const close = await publishStudio(target, credentials);
+  const credentials = { token: randomUUID(), serverInstanceId: randomUUID() };
+  let ready: typeof credentials | undefined;
+  const close = await publishStudio(target, () => ready);
   try {
+    await expect(findStudio(target)).rejects.toThrow("still starting");
+    ready = credentials;
     expect(lstatSync(target.socket).isSocket()).toBe(true);
     expect(readdirSync(target.directory)).toEqual(["rpc"]);
-    await expect(publishStudio(target, { ...credentials, run: "173" })).rejects.toMatchObject({
+    await expect(publishStudio(target, credentials)).rejects.toMatchObject({
       code: "EADDRINUSE",
     });
     expect(await findStudio(target)).toMatchObject(credentials);
@@ -55,7 +59,6 @@ it("binds one private socket to the physical checkout, selected roots and listen
     expect(studioTarget(root, { ...env, CIV7_MODS_DIR: alias }).key).toBe(target.key);
     for (const change of [
       { STUDIO_DEV_PORT: "33401" },
-      { CIV7_STUDIO_API_PORT: "33402" },
       { CIV7_TUNER_PORT: "33403" },
       { CIV7_SAVED_CONFIGS_DIR: mods },
       { CIV7_MODS_DIR: root },
@@ -90,30 +93,44 @@ it("refuses a foreign path, readable directory, ordinary file or overlapping por
   await expect(findStudio(target)).rejects.toThrow("private");
 });
 
-it("never sends the bearer or follows a redirect from a different editor listener", async (context) => {
-  const { root, env } = scope(context);
-  const requests: unknown[] = [];
-  const listener = createServer((req, res) => {
-    requests.push([req.method, req.url, req.headers.origin, req.headers.authorization]);
-    res.writeHead(307, { location: "/redirect" }).end();
-  });
-  await new Promise<void>((resolve, reject) => {
-    listener.once("error", reject);
-    listener.listen(0, "127.0.0.1", resolve);
-  });
-  try {
-    const address = listener.address();
-    if (!address || typeof address === "string") throw new Error("Expected loopback port.");
-    const target = studioTarget(root, { ...env, STUDIO_DEV_PORT: String(address.port) });
-    const pair = {
-      key: target.key,
-      token: randomUUID(),
-      serverInstanceId: randomUUID(),
-      run: "172",
-    };
-    await expect(connectStudio(target, pair, true)).rejects.toThrow("incompatible");
-    expect(requests).toEqual([["POST", "/rpc/studio/eventsWatch", target.editor, undefined]]);
-  } finally {
-    listener.close();
+it.for(["redirect", "standalone", "cached"])(
+  "refuses a %s document before authenticating with a listener",
+  async (mode, context) => {
+    const { root, env } = scope(context);
+    const requests: unknown[] = [];
+    const listener = createServer((req, res) => {
+      requests.push([req.method, req.url, req.headers.origin, req.headers.authorization]);
+      if (mode === "redirect") {
+        res.writeHead(307, { location: "/redirect" }).end();
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": "text/html",
+        "cache-control": mode === "cached" ? "public" : "private, no-store",
+      });
+      res.end(
+        mode === "standalone"
+          ? "<head></head>"
+          : '<meta name="civ7-studio-rpc" content="/rpc" data-authoring>'
+      );
+    });
+    await new Promise<void>((resolve, reject) => {
+      listener.once("error", reject);
+      listener.listen(0, "127.0.0.1", resolve);
+    });
+    try {
+      const address = listener.address();
+      if (!address || typeof address === "string") throw new Error("Expected loopback port.");
+      const target = studioTarget(root, { ...env, STUDIO_DEV_PORT: String(address.port) });
+      const pair = {
+        key: target.key,
+        token: randomUUID(),
+        serverInstanceId: randomUUID(),
+      };
+      await expect(connectStudio(target, pair, true)).rejects.toThrow("incompatible");
+      expect(requests).toEqual([["GET", "/", undefined, undefined]]);
+    } finally {
+      listener.close();
+    }
   }
-});
+);

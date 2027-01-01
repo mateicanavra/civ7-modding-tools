@@ -239,9 +239,13 @@ which world is on screen, or that native placement matches an earlier run.
 - `game operations current --json`, `game autoplay --json` and
   `game restart --json` read from the shared Local API. For ordinary
   [local Studio](../../../apps/mapgen-studio/README.md#local-draft-session),
-  use the CLI from the same checkout and OS account with the same installation
-  paths and port settings. Leave both Local API variables unset. The CLI
-  checks the editor and daemon identities before sending a command.
+  use the CLI built in the same checkout, under the same OS account and
+  with the same installation paths and port settings. Leave both Local API
+  variables unset. Studio serves the editor and `/rpc` on one loopback port
+  (`STUDIO_DEV_PORT`, default `5173`). The CLI verifies the running Studio
+  session before sending a command. Opening Studio again reuses that session.
+  After the original host stops, `game operations current --json` exits 1
+  with `ok: false`. A failed read leaves the outcome of pending work unknown.
   Autoplay changes require an explicit `start`, `configure` or `stop` action.
 - For a separately managed daemon, set `CIV7_LOCAL_API_TOKEN` and optionally
   `CIV7_LOCAL_API_URL` (default `http://127.0.0.1:5174/rpc`). Supplying

@@ -25,7 +25,8 @@ The pinned resource mirror supplies the current game contracts. Initialize
 optional reference submodules only when the selected work needs them. Follow
 [Graphite](GRAPHITE.md) and preserve unrelated local changes.
 
-For a local draft session, go directly to [Install the Controller](#install-the-controller).
+For the editor, start with [Studio and studies](#studio-and-studies).
+Only local Play needs the [Controller](#install-the-controller).
 For general development, inspect the targets and build the projects you need.
 
 ```sh
@@ -79,17 +80,20 @@ not that the current shell has loaded it.
 
 ## Studio And Studies
 
-Inspect existing listeners before starting another Studio instance:
+Start or reopen the local editor and its Local API from the same checkout:
 
 ```sh
-nx run mapgen-studio:dev
+nx run mapgen-studio:dev --outputStyle=stream
 ```
 
-The frontend defaults to `http://127.0.0.1:5173` and its daemon to loopback port
-`5174`. Generate a small case and check stage completion and a nonblank rendered
-layer. An HTTP response alone does not verify browser generation. For a
-local draft session, [install the Controller](#install-the-controller) first.
-Stop the foreground server with Ctrl-C.
+Open the printed URL (default `http://127.0.0.1:5173/`). Choose **Run** and
+check for a completed preview and a nonblank map. Preview needs no mod or game.
+For **Play**, [install the Controller](#install-the-controller).
+
+The [editor and CLI](../../apps/mapgen-studio/README.md#where-the-editor-is-served)
+use the same host. For a different port, set `STUDIO_DEV_PORT` in both
+shells. Keep the submitting tab and address for any pending Save or Play.
+When operations finish, stop the first launcher with Ctrl+C.
 
 For a bounded physical-network comparison, select a new output directory outside
 Git and run the definition-owned study:

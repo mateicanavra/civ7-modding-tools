@@ -5,7 +5,7 @@ import type { LocalContract } from "./api.js";
 
 export type Civ7LocalClient = RouterContractClient<LocalContract>;
 
-/** The web entry uses its same-origin proxy. Only trusted local callers carry credentials. */
+/** The web entry uses its same-origin route. Only trusted local callers carry credentials. */
 export function createLocalClient({
   url,
   headers,

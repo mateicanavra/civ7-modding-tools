@@ -76,6 +76,7 @@
         "@civ7/plugin-mods": "workspace:*",
         "@civ7/studio-run-workspace": "workspace:*",
         "@civ7/tuner": "workspace:*",
+        "@civ7/web-mapgen-studio": "workspace:*",
         "@habitat-ai/sdk": "0.44.0",
         "@swooper/swooper-physics": "workspace:*",
         "effect": "4.2.2",
@@ -139,7 +140,6 @@
       "name": "mapgen-studio",
       "version": "0.1.0",
       "dependencies": {
-        "@civ7/local-api": "workspace:*",
         "@civ7/mapgen-core": "workspace:*",
         "@civ7/web-mapgen-studio": "workspace:*",
         "@habitat-ai/sdk": "0.44.0",

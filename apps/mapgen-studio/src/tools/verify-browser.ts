@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { localBrowser, type Page, Stagehand } from "@browserbasehq/stagehand";
 import { preview } from "vite";
@@ -677,29 +678,55 @@ async function checkStudio(page: Page) {
     await checkRiverDensity(page);
     await checkGameSeed(page);
     await checkHeartlands(page);
+    // Import the Standard draft exported earlier over the now-different Heartlands draft.
+    const file = resolve(downloadsPath, "studio-current.config.json");
+    const exported = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(exported.recipe, "standard");
+    await page.locator('input[type="file"][accept="application/json"]').setInputFiles(file);
+    const restored = await page.waitForFunction(
+      (expected) => {
+        const draft = JSON.parse(
+          localStorage.getItem("mapgen-studio.authoring-state.v6") ?? "null"
+        );
+        return draft?.canonicalConfig?.recipe === expected ? draft.canonicalConfig : null;
+      },
+      exported.recipe,
+      { timeout: 10000 }
+    );
+    assert.deepEqual(restored, exported);
+    console.log("Studio imported its exported Standard draft after editing Heartlands");
     console.log(
       `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`
     );
   });
 }
 
-const browser = await localBrowser.launch({ headless: true, acceptDownloads: false });
+const downloadsPath = mkdtempSync(resolve(tmpdir(), "studio-export-"));
 try {
-  const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });
+  const browser = await localBrowser.launch({
+    headless: true,
+    acceptDownloads: true,
+    downloadsPath,
+  });
   try {
-    await browser.context.setDomainPolicy({ allowedDomains: ["127.0.0.1"] });
-    for (const check of [checkStory, checkStudio, checkUnavailableProxy]) {
-      const page = await browser.context.newPage();
-      try {
-        await page.setViewportSize(1440, 1000);
-        await check(page);
-      } finally {
-        await page.close();
+    const stagehand = await Stagehand.create({ browser, logging: { level: "off" } });
+    try {
+      await browser.context.setDomainPolicy({ allowedDomains: ["127.0.0.1"] });
+      for (const check of [checkStory, checkStudio, checkUnavailableProxy]) {
+        const page = await browser.context.newPage();
+        try {
+          await page.setViewportSize(1440, 1000);
+          await check(page);
+        } finally {
+          await page.close();
+        }
       }
+    } finally {
+      await stagehand.close();
     }
   } finally {
-    await stagehand.close();
+    await browser.close();
   }
 } finally {
-  await browser.close();
+  rmSync(downloadsPath, { recursive: true, force: true });
 }
