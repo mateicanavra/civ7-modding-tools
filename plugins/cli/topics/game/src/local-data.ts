@@ -49,7 +49,7 @@ export type InspectCiv7LocalDataOptions = Readonly<{
   maxLogs?: number;
 }>;
 
-const DEFAULT_APP_SUPPORT_DIR = path.join(
+export const DEFAULT_APP_SUPPORT_DIR = path.join(
   os.homedir(),
   "Library",
   "Application Support",

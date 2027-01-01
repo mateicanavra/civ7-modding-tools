@@ -7,6 +7,7 @@ import {
   type LocalDatabaseEntry,
   type LocalFileEntry,
 } from "../../../local-data.js";
+import { inspectMapGeneration } from "../../../map-generation.js";
 
 export class LocalDataInspectionFailure extends Data.TaggedError("LocalDataInspectionFailure")<{
   readonly cause: unknown;
@@ -20,11 +21,17 @@ export default createOclifCommand({
     "Inventories local Civ7 SQLite, save, and log files for read-only enrichment and forensic use. This does not replace live observations.",
   examples: [
     "<%= config.bin %> game local-data inspect --json",
+    "<%= config.bin %> game local-data inspect --map-generation --json",
     "<%= config.bin %> game local-data inspect --no-table-counts",
     '<%= config.bin %> game local-data inspect --app-support-dir "/path/to/Civilization VII"',
   ],
   args: {},
   flags: {
+    "map-generation": Flags.boolean({
+      description:
+        "Read only the last logged map selection and its generation evidence, not live game state",
+      exclusive: ["table-counts", "max-logs", "max-saves"],
+    }),
     "app-support-dir": Flags.string({
       description: "Civilization VII application-support directory to inspect",
     }),
@@ -49,6 +56,12 @@ export default createOclifCommand({
   effect: ({ flags }) =>
     Effect.try({
       try: () => {
+        if (flags["map-generation"]) {
+          const generation = inspectMapGeneration(flags["app-support-dir"]);
+          if (flags.json) ux.stdout(JSON.stringify({ ok: true, generation }));
+          else logGeneration(generation);
+          return;
+        }
         const inventory = inspectCiv7LocalData({
           appSupportDir: flags["app-support-dir"],
           includeTableCounts: flags["table-counts"],
@@ -72,6 +85,24 @@ export default createOclifCommand({
       },
     }),
 });
+
+function logGeneration(attempt: ReturnType<typeof inspectMapGeneration>) {
+  if (!attempt) return ux.stdout("No unambiguous map selection in the recent logs.");
+  const { selectedAt, script, summary, scriptError, missingStarts } = attempt;
+  ux.stdout(`Logged selection at ${selectedAt}: ${script} (not live state)`);
+  if (scriptError) ux.stdout(scriptError);
+  if (summary) {
+    ux.stdout(
+      `${summary.id}: ${summary.width}x${summary.height}, map seed ${summary.mapSeed}, starts ${summary.starts}`
+    );
+    ux.stdout(
+      `Land/water differences: ${summary.landWaterDifferences}; cover mismatches: ${summary.coverReadbackMismatches}`
+    );
+  } else ux.stdout("No unambiguous MapGen completion record in this window.");
+  ux.stdout(
+    `Players logged without starts: ${missingStarts?.join(", ") || (missingStarts ? "none reported" : "unknown")}`
+  );
+}
 
 function logInventory(log: (message: string) => void, inventory: Civ7LocalDataInventory): void {
   log(`Civ7 local data: ${inventory.appSupportDir} (${inventory.exists ? "found" : "missing"})`);

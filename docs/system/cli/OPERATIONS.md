@@ -177,6 +177,23 @@ other writers and inspect the reported `.civ7-<mod-id>-*/previous` directory
 before retrying. Never replace a competing install blindly. A cleanup warning
 after a successful deployment does not mean the mod needs deploying again.
 
+## Inspect a map load without a Controller
+
+Run `civ7 game local-data inspect --map-generation` after opening or restarting
+a game. This reads only the recent Modding, Scripting and GameCore logs. Use
+`--app-support-dir <directory>` to inspect a saved copy containing `Logs/`.
+
+The latest map selection starts a new window. The command shows the selected
+script, a MapGen completion record if present, a script error if logged, and
+players reported without starts. A missing or ambiguous completion is not
+replaced by the last successful one. Maps without MapGen instrumentation can
+still have a logged selection.
+
+With `--json`, `ok` means the inspection ran. A null `generation` means the
+selection is unavailable; a null `summary` means there is no unambiguous
+completion record. These logs cannot establish that the game is still running,
+which world is on screen, or that native placement matches an earlier run.
+
 ## Game commands
 
 - `game play topics --json` lists current command shortcuts offline. Use
