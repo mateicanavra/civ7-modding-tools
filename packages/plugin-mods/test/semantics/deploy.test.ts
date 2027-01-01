@@ -132,7 +132,7 @@ describe("registered script under a claim", () => {
       expect(claim.bindScript({ ...registration, scriptPath: "shell.js" }).status).toBe("mismatch");
       const ui = join(target, "shell.js");
       const prior = fs.statSync(ui);
-      expect(binding.replace(draft)).toBe(target);
+      expect(binding.replace(draft)).toBe(fs.realpathSync.native(target));
       binding.assertCurrent();
       expect(fs.statSync(ui).ino).toEqual(prior.ino);
       expect(fs.readFileSync(script, "utf8")).toBe("next");
