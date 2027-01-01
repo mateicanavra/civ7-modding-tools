@@ -14,8 +14,8 @@ import {
 
 const large = getCiv7StandardMapSizePreset("MAPSIZE_LARGE");
 
-function trial(mapSeed: number) {
-  const { dimensions, mapInfo, id, defaultPlayers } = large;
+function trial(mapSeed: number, size = large) {
+  const { dimensions, mapInfo, id, defaultPlayers } = size;
   const setup = admitMapSetup({ mapSeed, dimensions, latitudeBounds });
   function run(settings = heartlands.defaults) {
     const adapter = createHeadlessAdapter({
@@ -32,9 +32,8 @@ function trial(mapSeed: number) {
   return { setup, run };
 }
 
-// Independent baseline: Orison Fieldbook 80afb92, Heartlands generate() with
-// default controls. Hash the eight published artifact groups separately from
-// their flattened surface. A new plan fingerprint or forecast is immaterial.
+// Orison Fieldbook 80afb92, Heartlands generate() at ±74 with default controls
+// except the second sea level. Preserve each grid's identity, type and exact bytes.
 function fingerprint(groups: Record<string, object>) {
   const hash = createHash("sha256");
   for (const group of Object.keys(groups).sort()) {
@@ -49,12 +48,28 @@ function fingerprint(groups: Record<string, object>) {
   return hash.digest("hex");
 }
 
+function expectFieldbook(world: World, expected: { fields: string; surface: string }) {
+  // The selected candidate is metadata added after Fieldbook's eight grid groups.
+  const { candidate: _candidate, ...crust } = world.crust;
+  const fields = { ...world, crust };
+  const map = surface(world);
+  expect(Object.values(fields).flatMap((group) => Object.keys(group))).toHaveLength(53);
+  expect(Object.keys(map)).toHaveLength(34);
+  expect(fingerprint(fields)).toBe(expected.fields);
+  expect(fingerprint({ surface: map })).toBe(expected.surface);
+  return map;
+}
+
 test("Large retains the original Heartlands fields, including the river across the seam", () => {
   const { setup, run } = trial(-1486618096);
   expect(setup.dimensions).toEqual({ width: 96, height: 60 });
   expect(setup.latitudeBounds).toEqual({ topLatitude: 74, bottomLatitude: -74 });
   const world = run();
-  const map = surface(world);
+  expect(world.crust.candidate).toBe(pin(setup, heartlands.defaults).candidate);
+  const map = expectFieldbook(world, {
+    fields: "938e13db7a9401889e86c7c2504700ec6177d3ccbd9343b086c8697386332f74",
+    surface: "8bd882b3c278cc800026cd115ab6baf0ef5d75352c27726b0e7048993ed47520",
+  });
   // Independent of projection: a minor channel flows west from (0,25) to (95,25).
   const west = 96 * 25;
   expect([map.channel[west], map.receiver[west]]).toEqual([1, west + 95]);
@@ -64,17 +79,33 @@ test("Large retains the original Heartlands fields, including the river across t
   expect([map.channel[opening], map.woodland[opening]]).toEqual([1, 222]);
   expect(map.channel.filter((value) => value === 1)).toHaveLength(176);
   expect(map.channel.filter((value) => value === 2)).toHaveLength(78);
-  const { candidate, ...crust } = world.crust;
-  expect(candidate).toBe(pin(setup, heartlands.defaults).candidate);
-  const fields = { ...world, crust };
-  expect(Object.values(fields).flatMap((group) => Object.keys(group))).toHaveLength(53);
-  expect(fingerprint(fields)).toBe(
-    "938e13db7a9401889e86c7c2504700ec6177d3ccbd9343b086c8697386332f74"
-  );
-  expect(fingerprint({ surface: map })).toBe(
-    "8bd882b3c278cc800026cd115ab6baf0ef5d75352c27726b0e7048993ed47520"
-  );
 }, 30000);
+
+for (const { seed, size, ...expected } of [
+  {
+    seed: 0,
+    size: "MAPSIZE_TINY",
+    fields: "de3debb0cdca6f8a89147891f9d14bc94e7a557081ef1c1ff8aad629964496c3",
+    surface: "341d1199e511c4cc5cda2ff058fa97b1fdcbd207953cb1468b975c395299eeaf",
+  },
+  {
+    seed: -2147483648,
+    size: "MAPSIZE_LARGE",
+    fields: "ff29c4a683cc91f11c65e888e23b71dc6f8f514d15c9d4c922a0f19f2c7268e5",
+    surface: "076c4c0d26b4f58b9a663ba0dd5b35ea9b93a0dc77944e47943e4fc247978aae",
+  },
+  {
+    seed: 2147483647,
+    size: "MAPSIZE_STANDARD",
+    fields: "e9b7f3474523446a049c525e95aa58a4f1bada968cc4cf2979eb0d55a9bbb3b2",
+    surface: "86a5b22e51b4fe2484ed427575e9ac40e449a6b054b9a2572a786ab3055e25ee",
+  },
+] as const) {
+  test(`Heartlands matches Fieldbook on ${size} with seed ${seed}`, () => {
+    const { run } = trial(seed, getCiv7StandardMapSizePreset(size));
+    expectFieldbook(run(), expected);
+  }, 30000);
+}
 
 function landChanges(before: World, after: World) {
   for (const world of [before, after]) {
@@ -94,6 +125,14 @@ test("raising sea datum can select another continent or flood the original one",
   expect(presets.inlandSeas.sea).toBe(0.6);
   expect(pin(setup, presets.inlandSeas).candidate).toBe(0);
   const ranked = run(presets.inlandSeas);
+  expectFieldbook(before, {
+    fields: "46231f612f443534cd0a9207a9ed3aca8b8b99c9d6dd5944e212561a419ddc43",
+    surface: "95ef8087220c91c4fc0e4e49052cffd809c2f695a03de4a5564d7a210ae0f4a9",
+  });
+  expectFieldbook(ranked, {
+    fields: "3b7fb363c72cb48fed6710c72b266458aff0ec135da6dd80767f19409e8c0c88",
+    surface: "f2580f344e5a811ba6e91244ff79ae41ef48600bd428de292a9fb4a2698519fc",
+  });
   const saved = heartlands.admit(JSON.parse(JSON.stringify({ ...presets.inlandSeas, anchor })));
   expect(pin(setup, saved)).toEqual(anchor);
   const held = run(saved);
