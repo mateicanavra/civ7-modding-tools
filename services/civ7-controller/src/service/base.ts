@@ -1,4 +1,23 @@
+import type { ShippedUiCall } from "@civ7/game-api/catalog";
 import type { ContextManager } from "/core/ui/context-manager/context-manager.js";
+
+// Constrain the two reviewed names to calls in the shipped main menu. The shell
+// still checks availability at execution and treats native results as unknown.
+type MainMenuCall = ShippedUiCall<"/core/ui/shell/main-menu/main-menu.js">;
+type DesktopExit = Extract<
+  MainMenuCall,
+  {
+    receiver: "engine";
+    member: "call";
+    selector: "exitToDesktop";
+    argumentCount: 1;
+    operandCount: 0;
+  }
+>["selector"];
+type DesktopCapability = Extract<
+  MainMenuCall,
+  { receiver: "UI"; member: "canExitToDesktop"; argumentCount: 0 }
+>["member"];
 
 type MapRow = { File: unknown; Domain?: unknown; WorldBuilderOnly?: unknown };
 type Empty = Readonly<Record<PropertyKey, never>>;
@@ -28,13 +47,12 @@ export type SaveResult = (id: number, files: readonly Record<string, unknown>[])
 export type Document = {
   readonly desktopExit?: () => {
     attempt: { requestId?: string };
-    engine?: { isAttached: unknown; call(name: "exitToDesktop"): unknown };
+    engine?: { isAttached: unknown; call(name: DesktopExit): unknown };
     ui?: {
       isInShell(): unknown;
       isInGame(): unknown;
       isInLoading(): unknown;
-      canExitToDesktop(): unknown;
-    };
+    } & Record<DesktopCapability, () => unknown>;
     menu?: object;
     timer?: (callback: () => void, ms: number) => number;
     cancel?: (handle: number) => void;

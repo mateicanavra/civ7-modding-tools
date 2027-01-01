@@ -494,7 +494,8 @@ flowchart TD
     A --> C["Command IDs and metadata"]
     B --> D["Observed calls and evidence of realm membership"]
     C --> D
-    D --> E{"Verified for this build and realm?"}
+    D --> T["ShippedUiCall: source facts only"]
+    T --> E{"Verified for this build and realm?"}
     E -->|"No"| U["Research inventory only"]
     E -->|"Yes"| F["Generated type in the matching game-api entry"]
     F -->|"Shell UI"| S["Controller shell operations"]
@@ -503,18 +504,23 @@ flowchart TD
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
     classDef admitted fill:#216044,color:#fff,stroke:#62cb95
     classDef held fill:#784b0c,color:#fff,stroke:#efbd51
-    class A,B,C,D source
+    class A,B,C,D,T source
     class E,U held
     class F,G,H,S admitted
 ```
 
 ### What the generator knows
 
-At `1fed20fce`, the [materializer](../../../apps/civ7-api-materializer/src/projection.ts)
+The [materializer](../../../apps/civ7-api-materializer/src/projection.ts)
 records the build, snapshot digest, declaration sources, diagnostics and
-unresolved dependencies in `@civ7/game-api`. Keep two kinds of evidence
-distinct.
+unresolved dependencies in `@civ7/game-api`. Keep three facts distinct.
 
+- [Shipped UI call sites](../../system/direct-control/MAP-START-EVIDENCE.md#find-related-controls-in-the-pinned-build)
+  preserve receiver, member, bridge selector, argument syntax and source
+  location. `ShippedUiCall` describes the shipped JS only. [Controller's
+  document binding](../../../services/civ7-controller/src/service/base.ts)
+  checks the two main-menu Exit calls against it without importing data
+  into Civ or assuming a native return type.
 - [Realm membership](../../../apps/civ7-api-materializer/src/realms.ts)
   starts at official map configuration or UI registrations and follows
   retained **declaration** edges. Function bodies can use additional modules.
@@ -585,7 +591,7 @@ at line 13. A declaration scan alone can miss both bodies. Neither graph
 proves a native method is available in a running document.
 
 Check the shipped module, literal selector and observed argument count in
-a type-only Controller test. Include a missing selector,
+the [Controller contract tests](../../../services/civ7-controller/test/mechanics/contract/client.typecheck.ts). Include a missing selector,
 a changed receiver and a dynamic selector as negative cases. Leave unresolved
 calls in the evidence. Keep the catalog out of the shipped mod. Never derive
 grants or CLI verbs from a discovered call.
