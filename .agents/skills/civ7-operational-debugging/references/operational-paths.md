@@ -16,6 +16,26 @@ to separate code that makes a decision from code that presents it.
 
 ## Files and logs
 
+For a saved copy, set `copy` to the directory containing `Logs/` and run
+[offline map inspection](../../../../docs/system/cli/OPERATIONS.md#inspect-a-map-load-without-a-controller).
+
+```sh
+civ7 game local-data inspect --map-generation --app-support-dir "${copy:?Set copy to the saved directory}" --json
+```
+
+`ok` means the inspection ran. If `generation` is null, the selection is
+unknown. Otherwise match `generation.selectedAt` and `generation.script`
+to the restart. Check `summary`, `scriptError` and `missingStarts` in that
+window. A null `summary` leaves MapGen completion unconfirmed, even if
+the same script finished earlier.
+
+Logs cannot identify the current game. With an authorized live Controller,
+[check the current map](../../../../docs/system/cli/OPERATIONS.md#recover-the-current-map-and-game-seeds)
+using `civ7 game map summary --json`. Match the intended target and player.
+Even a `confirmed` read can report a waiting game. Only `GameStarted` in
+`result.value.loadingState` reports a started game. That does not prove
+which restart ran.
+
 Use the selected host configuration and install receipt to locate the
 destination. Do not guess a profile from the checkout. Compare the mod ID,
 relative paths and digests with the exact source revision that produced it.

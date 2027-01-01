@@ -1,4 +1,4 @@
-# Choose the smallest diagnostic
+# Choose evidence for the question
 
 ## A preview differs from a build or a game
 
