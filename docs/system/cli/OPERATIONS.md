@@ -142,6 +142,25 @@ contact a remote, or test push access.
 
 Run `nx run cli-git-mod:check` to verify these commands with local fixtures.
 
+## Map releases
+
+From the repository root, choose the release you want. Each deploy target
+builds that release, checks its inventory and replaces its own mod folder.
+Set `CIV7_MODS_DIR` to an absolute Mods directory to override the destination.
+
+| Release | Build only | Install | Manifest ID for `game start` |
+| --- | --- | --- | --- |
+| Swooper Maps | `nx run map-releases:build-swooper` | `nx run map-releases:deploy-swooper` | `swooper-maps` |
+| Orison Heartlands | `nx run map-releases:build-heartlands` | `nx run map-releases:deploy-heartlands` | `orison-heartlands` |
+| Optional map pack | `nx run map-releases:build-pack` | `nx run map-releases:deploy-pack` | `civ7-map-pack` |
+
+The pack installs selected maps from both recipes in one mod. It works
+without the standalone mods. Studio **Save & Deploy** updates the recipe’s
+own destination. It leaves the installed pack unchanged.
+
+Use the release targets for these maps. Passing a build folder directly to
+`mod manage deploy` bypasses the release inventory check.
+
 ## Mod replacement
 
 For Studio **Play**, [install and enable the Controller](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
@@ -271,8 +290,11 @@ Use the installed mod's manifest ID. If it registers one map, the mod ID
 alone selects it. For a catalog, also pass the exact map configuration ID
 with `--map-id`. For example, `--mod-id swooper-maps --map-id sundered-archipelago`
 selects the registration `{swooper-maps}/maps/sundered-archipelago.js`.
-An ambiguous mod ID stops preparation. Paths, script names and localized
-labels are not accepted.
+For the [optional map pack](#map-releases), use
+`--mod-id civ7-map-pack --map-id orison-heartlands` to select
+`{civ7-map-pack}/maps/orison-heartlands.js` from the pack. An ambiguous
+mod ID stops preparation. Paths, script names and localized labels are
+not accepted.
 
 Prepare the selection without changing setup. Both seeds are required signed
 32-bit integers, including zero. Use the native size identifier. The game

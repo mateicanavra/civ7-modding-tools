@@ -124,7 +124,7 @@
         "test/semantics/river-contract-map.fixture.ts"
       ]
     },
-    "apps/swooper-physics-map-mod": {
+    "apps/map-releases": {
       "entry": ["test/live/*.live.test.ts"]
     },
     "resources/filesystem": {

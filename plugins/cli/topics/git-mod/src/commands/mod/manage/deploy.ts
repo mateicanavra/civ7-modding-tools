@@ -9,10 +9,14 @@ export default function deploy(mods: LocalMods) {
   return createOclifCommand({
     id: "mod:manage:deploy",
     summary: "Deploy a mod folder into the Civ7 Mods directory",
-    description: "Copies files from an input directory into Mods/[mod-id].",
+    description:
+      "Replace the entire Mods/<id> folder with the contents of a complete mod directory. " +
+      "For repository map releases, use the target that checks the release inventory before installation.\n" +
+      "  nx run map-releases:deploy-swooper\n" +
+      "  nx run map-releases:deploy-heartlands\n" +
+      "  nx run map-releases:deploy-pack",
     examples: [
-      "<%= config.bin %> mod manage deploy --input ./dist --id my_mod",
-      "<%= config.bin %> mod manage deploy -i apps/swooper-physics-map-mod/dist/mod -m mod-swooper-maps",
+      "<%= config.bin %> mod manage deploy --input ./dist/mod --id my-mod --dir ./sandbox/Mods",
     ],
     args: {},
     flags: {

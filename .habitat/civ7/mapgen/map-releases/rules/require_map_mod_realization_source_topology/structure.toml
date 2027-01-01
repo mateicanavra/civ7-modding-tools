@@ -1,0 +1,27 @@
+schemaVersion = 1
+
+[[scopes]]
+name = "map-mod-realization-source"
+root = "apps/map-releases/src"
+kind = "directory"
+mode = "closed"
+allowEmpty = false
+required = ["build.ts", "deploy.ts", "install.ts", "sources.ts", "products", "plans"]
+
+[[scopes]]
+name = "map-mod-realization-products"
+root = "apps/map-releases/src/products"
+kind = "directory"
+mode = "closed"
+allowEmpty = false
+required = ["*.ts"]
+forbidden = ["*.test.ts", "*.fixture.ts"]
+
+[[scopes]]
+name = "map-mod-realization-plans"
+root = "apps/map-releases/src/plans"
+kind = "directory"
+mode = "closed"
+allowEmpty = false
+required = ["*.ts"]
+forbidden = ["*.test.ts", "*.fixture.ts"]

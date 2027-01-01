@@ -10,7 +10,7 @@ one graph whenever they materialize or consume build output in the same
 worktree:
 
 ```bash
-nx run-many -t check,test --projects=swooper-physics,swooper-physics-mod
+nx run-many -t check,test --projects=swooper-physics,map-releases
 ```
 
 Do not run independent output-producing Nx graphs concurrently in one
@@ -91,10 +91,10 @@ To run only the reusable Swooper definition tests:
 nx run swooper-physics:test
 ```
 
-To run only the Civ7 realization tests:
+The map release tests cover the standalone maps and optional pack.
 
 ```bash
-nx run swooper-physics-mod:test
+nx run map-releases:test
 ```
 
 To run only the Civ7 adapter tests:
@@ -104,7 +104,7 @@ nx run civ7-adapter:test
 ```
 
 See the [Swooper Physics definition router](../../packages/swooper-physics/AGENTS.md)
-and [Civ7 realization router](../../apps/swooper-physics-map-mod/AGENTS.md)
+and [map releases guide](../../apps/map-releases/AGENTS.md)
 for the current ownership split and focused project verification targets.
 
 See the [MapGen Core test corpus guide](../../packages/mapgen-core/test/README.md)

@@ -152,12 +152,7 @@ export default defineConfig(async (env) => ({
     port: STUDIO_DEV_PORT,
     strictPort: true,
     watch: {
-      ignored: [
-        "**/plugins/**/dist/**",
-        "**/apps/swooper-physics-map-mod/dist/**",
-        "**/packages/*/dist/**",
-        "**/packages/*/types/**",
-      ],
+      ignored: ["**/plugins/**/dist/**", "**/packages/*/dist/**", "**/packages/*/types/**"],
     },
   },
 }));

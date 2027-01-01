@@ -333,7 +333,7 @@ categorical layers declare transparent zero categories. Coverage is pinned by
   evidence remains historical. Static facts and fallback admission belong to
 `@civ7/map-policy`; roster-dependent policy flows through `EngineAdapter`, and
   resulting placement behavior is proved through bounded product verification.
-- For offline replay, run `nx run swooper-physics-mod:verify:final-surface-parity -- --evidence-file <saved-operation.json> --manifest <generation-manifest.json>`
+- For offline replay, run `nx run map-releases:verify:final-surface-parity -- --evidence-file <saved-operation.json> --manifest <generation-manifest.json>`
   with a completed archived Run snapshot and its matching generation manifest.
   The command cannot observe the live map. Successful replay reports
   `observation-unqualified` and exits with code 2. For historical live evidence,

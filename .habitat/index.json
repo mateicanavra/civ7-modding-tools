@@ -11,7 +11,7 @@
     "civ7-workspace": ".",
     "mapgen-game": "packages/mapgen-game",
     "orison-heartlands": "packages/orison-heartlands",
-    "orison-heartlands-mod": "apps/orison-heartlands-mod",
+    "map-releases": "apps/map-releases",
     "mapgen-core": "packages/mapgen-core",
     "provider-civ7-tuner-local-socket": "resources/civ7-tuner/providers/local-socket",
     "provider-window-capture-macos-screencapturekit": "resources/window-capture/providers/macos-screencapturekit",

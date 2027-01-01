@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "require_map_mod_realization_proof_topology",
+  "title": "Separate map release tests by the behavior they verify",
+  "placement": {
+    "niche": "civ7/mapgen/map-releases",
+    "blueprint": "map-mod-realization",
+    "category": "structure"
+  },
+  "operation": {
+    "kind": "check"
+  },
+  "ownerProject": "map-releases",
+  "lane": "enforced",
+  "forbids": "missing test groups and map release tests grouped by recipe or placed at the test root",
+  "why": "Artifact checks establish output identity. Deployment checks establish what was installed. Runtime tests check script compatibility. Only separate live observations can establish game behavior.",
+  "remediate": "Put *.test.ts files in artifact, deployment or runtime. Keep *.fixture.ts helpers in runtime and *.live.test.ts observations in live. Keep setup.ts and tsconfig.json at the test root.",
+  "message": "Classify map release tests by artifact, deployment, runtime or live behavior.",
+  "pathCoverage": [
+    {
+      "kind": "exact-path",
+      "patterns": ["apps/map-releases/test", "apps/map-releases/test/**"]
+    }
+  ],
+  "supportFiles": {
+    "baseline": ".habitat/civ7/mapgen/map-releases/rules/require_map_mod_realization_proof_topology/baseline.json"
+  },
+  "runner": {
+    "name": "habitat",
+    "mode": "structure",
+    "files": {
+      "structure": ".habitat/civ7/mapgen/map-releases/rules/require_map_mod_realization_proof_topology/structure.toml"
+    }
+  }
+}

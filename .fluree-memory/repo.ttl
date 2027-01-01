@@ -487,15 +487,17 @@ mem:decision-01matx693ay1fa3ve4wfd75h2w a mem:Decision ;
     mem:rationale "HAB-219 accepts independent calculations, not host authority. Verify the selected bundle revision in each host. A service still rechecks permission for effects. Game activation is separate under HAB-209." .
 
 mem:decision-01mavw28jq0r7pptx5x37mr3y5 a mem:Decision ;
-    mem:content "The portable map definition and the stable release are separate projects. On the qualification stack apps/swooper-physics-map-mod (app@1, Nx swooper-physics-mod) consumes packages/swooper-physics; a temporary run depends on the installed mod and cannot replace it. Moving the root changed esbuild path labels and a URI module key, not the recipe or loader ID. See 0b69db399." ;
+    mem:content "Habitat app@1 apps/map-releases stages and installs Swooper, Heartlands and an opt-in mixed map pack independently. Recipes own configuration and shipped membership. Select ordered (recipe, configId) pairs in a pack, including saved variants outside either catalog. Save is not distribution consent: it updates the recipe project and named installation, not pack membership. Draft Play needs only Controller. Preserve original module and folder IDs so installed selections remain distinct." ;
     mem:tag "habitat" ;
     mem:tag "mapgen" ;
+    mem:tag "pack" ;
     mem:tag "release" ;
     mem:tag "studio" ;
     mem:scope mem:repo ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:artifactRef "docs/system/mods/map-releases.md" ;
     mem:branch "codex/civ7-project-memory" ;
-    mem:createdAt "2026-12-27T13:46:57.495556+00:00"^^xsd:dateTime .
+    mem:createdAt "2026-12-27T13:46:57.495556Z"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T09:32:30.003479+00:00"^^xsd:dateTime .
 
 mem:decision-01mavwwgnhb40k83c4apbjx9er a mem:Decision ;
     mem:content "Historical only: app@1 at b634a4e52 preserved oclif startup. The replacement at b0cb2ec8b uses app@2 in apps/cli/civ7.app.ts with five topics. Verify both launchers and selected command behavior; do not revert to the old shell or infer parity from the topic count." ;
@@ -579,16 +581,17 @@ mem:decision-01max4z592qt2ep29em9ey4h7y a mem:Decision ;
     mem:rationale "The game can finish a turn before a lost HTTP reply is noticed, or restart between viewing the Game bar and acting." .
 
 mem:decision-01max7zdxksrxq8aj8akr62qje a mem:Decision ;
-    mem:content "Use matched Habitat CLI and SDK from the manifests and lock with service@11 for Controller, Play and Operations. Keep contracts, schemas, DTOs and routers private. Managed services declare @orpc/client directly for consumer types. The realm entry uses the direct Controller client with a current-document callback. Seal Play's nine reads and five autoplay procedures separately; neither grants turn.request. Plugins use useService. The Local API authenticates and projects Operations and the Play map summary. Operations uses serviceDep for Play and owns one writer. Register drain before sealing. Project ready dependencies per binding, not per call. Capture actor, target and permissions by value and authorize every invocation. Verify one acquisition, zero excluded dispatches and emitted types through consumers." ;
+    mem:content "Use matched Habitat CLI/SDK and service@11. Contracts, schemas, procedure DTOs and routers are private. Managed services depend directly on @orpc/client for types. Controller uses a direct client with a current-document callback. Seal Play's nine reads separately from five autoplay and three session procedures; neither grants turn.request. Plugins use useService. Local API middleware authenticates and projects Operations and the Play summary. Operations uses serviceDep for Play, authorizes invocations and owns one writer. Register drain before sealing. Project ready dependencies per binding; capture actor, target and grants by value per invocation, never in shared scope. Verify one acquisition, zero excluded dispatches and emitted consumer types." ;
     mem:tag "contracts" ;
     mem:tag "habitat" ;
     mem:tag "local-api" ;
     mem:tag "operations" ;
+    mem:tag "play" ;
     mem:scope mem:repo ;
     mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-28T02:34:22.003999+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-31T19:45:03.772197+00:00"^^xsd:dateTime .
+    mem:updatedAt "2027-01-01T09:32:38.670246+00:00"^^xsd:dateTime .
 
 mem:decision-01max7ze0vy0eacjwt41wt532d a mem:Decision ;
     mem:content "Recover authorized autoplay receipts by actor, game, action, request and payload without Tuner or Mods. New writes share one nonwaiting writer through cleanup; recheck a miss under exclusion before admission. Only file work needs the installation lease. A standalone installer alone must not prevent Stop; an active Save or Run must still block another game write." ;
@@ -683,15 +686,18 @@ mem:decision-01mb0607nzvxpvpsewpebscdbd a mem:Decision ;
     mem:rationale "Both River Trial starts had one matching File among 21 rows. Active mods was empty on the first shell and populated on the second. Menu filtering can hide an ambiguous raw match." .
 
 mem:decision-01mb07rsa59x5242thcygpncwb a mem:Decision ;
-    mem:content "Build one Swooper game program for two producers. The release app stages the selected catalog. The daemon rereads its admitted Run manifest and writes the renderer's temporary plan. A qualified map-realization package owns the prebuilt private game body, not Standard policy or filesystem effects. Never call the release app or compile on request for Run. Qualification must cover the real Standard output, implementation-only invalidation and installed plans independently of request agreement." ;
+    mem:content "Compile one game program per recipe in map-realization. Bind supplied inputs to it for standalone maps, mixed packs and the daemon's temporary Controller script. Scope pack-specific identifiers to that module; keep standalone identities. The daemon rereads its admitted Run manifest; never invoke a release app or compile per request. Check program invalidation and installed outputs separately from request agreement." ;
+    mem:tag "heartlands" ;
     mem:tag "mapgen" ;
+    mem:tag "pack" ;
     mem:tag "realization" ;
     mem:tag "run" ;
     mem:tag "swooper" ;
     mem:scope mem:repo ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md#map-releases" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T06:28:27.590013+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T09:32:38.234572+00:00"^^xsd:dateTime ;
     mem:rationale "The daemon is a second independent consumer. A release build can disappear without removing draft generation. Two requests with correct headers can still share a stale engine." .
 
 mem:decision-01mb0cfk2vw8ytbmrskx4cse1c a mem:Decision ;
@@ -1076,6 +1082,20 @@ mem:decision-01mb5kpxhtzy8wy19z7pzcxp64 a mem:Decision ;
     mem:branch "main" ;
     mem:createdAt "2026-12-31T08:33:21.467021+00:00"^^xsd:dateTime ;
     mem:rationale "Fresh and reimported drafts both submitted Current for an unchosen preview label. The existing create action handles names and collisions, while a confirmed project copy already supports guarded updates. Testing in an isolated game profile is an operator precaution, not a deployment requirement." .
+
+mem:decision-01mb89g6vf9bs62xa0qbjbkd8a a mem:Decision ;
+    mem:content "For Habitat 0.44.0 service@11 keep standard(TypeBox) on procedure contracts and RuntimeSchema.fromTypeBox for managed invocation shape. Use Effect inside implementations. Schema validation does not authenticate. Play projects player policy in module middleware for both managed and direct clients. Keep the shared guard: direct createClient bypasses the managed check. Revisit with HAB-122 when the SDK supports both shapes and faithful JSON Schema." ;
+    mem:tag "effect" ;
+    mem:tag "habitat" ;
+    mem:tag "middleware" ;
+    mem:tag "orpc" ;
+    mem:tag "service" ;
+    mem:tag "typebox" ;
+    mem:scope mem:repo ;
+    mem:artifactRef ".agents/skills/civ7-architecture-authority/references/service-callers.md#check-the-grant" ;
+    mem:branch "main" ;
+    mem:createdAt "2027-01-01T09:32:39.151541+00:00"^^xsd:dateTime ;
+    mem:rationale "GameActionInput refused extra expectedTurn. Effect Standard Schema silently removed it by default; strict parsing refused it but the paired JSON schema still allowed extras. Removing the Play shape check let a blank actor reach a fixture send." .
 
 mem:fact-01mb5xjed7z7a60t2d9qxdng4q a mem:Fact ;
     mem:content "CIV-129 on Civ VII 1.5.1 (1334128, Metal) reached turn one for draft A, native Restart and draft B in one process with the same registered script path. Menu, Studio and CLI agreed on both displayed settings. Restart changed both settings but generation used A's embedded map seed. Compiled plans distinguished the drafts at the recorded setups. Both Host replies stayed unknown; status checks did not launch again. This proves same-process registration reuse, not final-grid equality or current-world identity." ;

@@ -458,8 +458,21 @@ emitting or storing completion state.
 
 ## ADR-016: Swooper Physics definition and Civ7 realization are separate projects
 
-**Status:** Accepted (amended 2026-12-29)
+**Status:** Accepted (amended 2027-01-01)
 **Date:** 2026-07-28
+
+**2027-01-01 amendment.** [CIV-150](https://linear.app/mateic/issue/CIV-150)
+supersedes the release app paths and project names below. One
+`apps/map-releases` app stages and installs independent products.
+A recipe owns its shipped catalog and release constraints. A pack
+declaration selects complete configurations across recipes. Both use the
+same renderer and installer, with separate outputs and receipts. Adding
+a pack requires no new host. A pack inside either recipe’s installation
+would lose its other members on the next Studio Save. Give each pack a
+distinct module and folder. Preserve existing standalone identities,
+the separate saved-revision comparison and Controller’s draft slot.
+See [release selection](../projects/civ7-capability-realization/habitat-migration-design.md#map-releases).
+
 **2026-12-29 amendment:** Keep the separation between authorship and
 delivery. The Swooper release app builds the catalog. The Civ 7 daemon
 produces a temporary mod for one admitted draft without invoking that
@@ -601,8 +614,17 @@ the required qualified kind and proof topology are admitted.
 
 ## ADR-019: Concrete Civ7 map adaptation belongs to the mod realization
 
-**Status:** Accepted (amended 2026-12-29)
+**Status:** Accepted (amended 2027-01-01)
 **Date:** 2026-07-31
+
+**2027-01-01 amendment.** `packages/map-realization` now owns the shared
+renderer for both Standard and Heartlands. It builds one program per
+recipe. A pack selects the program and complete envelope for each map
+and registers the whole set once. The release app owns the selection and
+the files it stages. The daemon independently realizes one recipe’s Save
+or a draft for Controller. The earlier Swooper-only paths below record
+the original split. See [the current producers](../projects/civ7-capability-realization/habitat-migration-design.md#one-map-program-two-producers).
+
 **2026-12-29 amendment:** There are now two independent producers. A
 release selects a catalog. A temporary Run supplies one admitted draft
 and must work without the release application. Both need the same

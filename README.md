@@ -9,6 +9,9 @@ and is maintained independently.
   can play an unsaved Standard or Heartlands draft in Civ VII.
 - [MapGen](docs/system/libs/mapgen/MAPGEN.md) runs map recipes.
   [Swooper Physics](packages/swooper-physics) defines Standard and its maps.
+- [Civ VII Map Pack](docs/system/mods/map-releases.md) installs three
+  Swooper maps and Orison: Heartlands as one add-on. You can also ship a
+  selection of your saved configurations from both recipes.
 - [Orison: Heartlands](docs/system/mods/orison-heartlands.md) is a standalone
   map for Civ VII. Install it once, then choose it in single-player setup.
   You can also [explore a seed in Studio](apps/mapgen-studio/README.md#explore-heartlands-offline)
@@ -48,6 +51,10 @@ civ7-modding-tools/
 ├── packages/
 │   ├── sdk/              # TypeScript SDK for mod generation
 │   ├── config/           # Shared config/path resolution (lib + JSON schema)
+│   ├── mapgen-core/      # Recipe authoring and execution
+│   ├── swooper-physics/  # Standard recipe and catalog
+│   ├── orison-heartlands/ # Heartlands recipe and catalog
+│   ├── map-realization/  # Shared game programs and mod file plans
 │   ├── civ7-mod-format/  # Manifest and localization rendering over supplied payloads
 │   ├── civ7-mod-install/ # Mod file identity and staged content verification
 │   ├── civ7-xml-graph/   # XML indexing, graph traversal and rendering
@@ -61,7 +68,7 @@ civ7-modding-tools/
 │   ├── civ7-atlas/       # Static book reader
 │   ├── civ7-controller-mod/
 │   ├── dacia-civ-mod/
-│   ├── swooper-physics-map-mod/
+│   ├── map-releases/     # Standalone maps and mixed map packs
 │   ├── docs/             # Documentation site (Mintlify)
 │   ├── docs-authoring/   # Offline site checks and local authoring commands
 │   └── playground/       # Example mods and experiments

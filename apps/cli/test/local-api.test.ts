@@ -531,6 +531,7 @@ test("linked Start freezes signed settings and recovers a lost Host response wit
   const { run, invoke, requests, replies } = await sharedCli(onTestFinished);
   const help = await run(["start", "--help"], undefined, 0);
   expect(help.stdout).toContain("--mod-id");
+  expect(help.stdout).toMatch(/--mod-id\s+civ7-map-pack\s+--map-id\s+orison-heartlands/);
   expect(help.stdout).toContain("--receipt");
   expect(help.stdout).toContain("--send");
   const usage = await run([...startArgs, "--map-script", "untrusted.js", "--json"], undefined, 2);

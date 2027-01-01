@@ -23,8 +23,7 @@
         "packages/map-realization/src/index.ts",
         "packages/map-realization/src/declarations.ts",
         "packages/map-realization/src/products/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
-        "packages/map-realization/src/map-script/input.d.ts",
-        "apps/swooper-physics-map-mod/src/runtime/file-plan.ts"
+        "packages/map-realization/src/map-script/input.d.ts"
       ]
     }
   ],
@@ -40,7 +39,7 @@
     "patternName": "keep_map_file_plans_portable",
     "acquisition": {
       "kind": "check",
-      "roots": ["packages/map-realization", "apps/swooper-physics-map-mod"]
+      "roots": ["packages/map-realization"]
     }
   }
 }

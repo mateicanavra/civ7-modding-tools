@@ -147,9 +147,9 @@ apps/
   civ7-controller-mod/
     src/{shell,game,bootstrap,entry,build}.ts
     test/runtime/realm.test.ts
-  swooper-physics-map-mod/
-    src/{build,deploy}.ts
-  orison-heartlands-mod/        # standalone selectable map
+  map-releases/
+    src/products/releases.ts     # named releases and ordered pack members
+    src/{build,deploy,install}.ts
   cli/
     src/runtime/adapters/
   mapgen-studio/                 # web entry and browser proofs
@@ -208,8 +208,7 @@ and workflow layers appear only where actors and lifetimes earn them.
 | --- | --- | --- | --- |
 | Civ7 API materializer | Installed-root selection, exact staged evidence snapshot, provenance receipt, deterministic API projection and replacement | Identified Civ7 installation + pinned resource submodule + generated API destination | No public API authority, handwritten declarations, CLI presentation or reusable support owner without a second consumer |
 | Controller mod app | Select shell and game UIScripts, bundle realm-local ingress and register one client per document | Controller service and official-source wire values | No gameplay policy, Tuner or proof of activation merely from building |
-| Swooper mod app | Stable catalog staging, standalone installation and live proof | Swooper definition and catalog plan | No authored decisions or request-local generation |
-| `apps/orison-heartlands-mod` | Selectable Heartlands release and its installation and loader proof | Heartlands selection, shared compiler options and game loader | No Swooper registration, study lock or Studio dependency |
+| `apps/map-releases` | Declare, stage and install each [independent release](habitat-migration-design.md#map-releases) | Swooper and Heartlands catalogs, explicit pack members, shared renderer and installer | No recipe defaults, Studio dependency or pack installation during named deployment |
 | CLI app | oclif process, topic registration, provider selection, client binding, disposal | Tuner and Play for independent reads, Local API for shared work | No command implementation in app root |
 | Civ 7 daemon | Provider selection, service composition, Local API mount, draft installation and disposal | Operations, Play and the temporary plan | No operation semantics or direct Play writer binding for the Local API |
 | Studio entry | Web composition and asset delivery | Studio web plugin | No second daemon or registry |
@@ -237,15 +236,17 @@ flowchart TD
     S --> M["Portable map definition"]
     H --> M
     M --> K["Core recipe binding"]
-    S --> Build["mapHosts"]
+    S --> Build["Map realization"]
     H --> Build
-    Build -->|Supply selections and program bytes| P["Registration builder"]
-    P --> F["Complete file plan"]
+    Choice["Release declaration"] -->|One catalog or selected members| Build
+    Save["Daemon Save"] -->|Recipe members plus saved revision| Build
+    Build -->|Selected programs and contributions| P["Registration builder"]
+    P --> F["One complete mod plan"]
     classDef author fill:#234f82,color:#fff,stroke:#83b8f4
     classDef use fill:#19583f,color:#fff,stroke:#76cfac
     classDef plan fill:#754512,color:#fff,stroke:#efbb71
     class S,H,M,K author
-    class C,Editor,Worker,Build use
+    class C,Editor,Worker,Build,Choice,Save use
     class P,F plan
 ```
 
@@ -265,8 +266,10 @@ flowchart TD
   the same [execution contract](SYSTEM-MODEL.md#mapgen-realization-chains).
 - **Package.** [Map realization](../../../packages/map-realization/README.md)
   exposes `mapHosts` by recipe ID. Each host binds a project and a
-  compatible draft registration. Supply selected products, emitted
-  scripts and contributions to `@civ7/mapgen-game/registration`.
+  compatible draft registration. A pack uses `buildMapPackFilePlan`
+  with members from those definitions. It adds no recipe host.
+  Both paths supply selected products, emitted scripts and contributions
+  to `@civ7/mapgen-game/registration`.
   Verify the complete file inventory before installation.
 
 **Third recipe check.** Inject Windward through `createMapCatalog` in

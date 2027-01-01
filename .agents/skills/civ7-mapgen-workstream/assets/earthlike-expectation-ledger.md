@@ -106,8 +106,8 @@ Use the built CLI and inspect the owning projects as described in [Command curre
 
 ```bash
 bun apps/cli/bin/run.js mapgen --help
-bunx --no-install nx show project swooper-physics --json
-bunx --no-install nx show project swooper-physics-mod --json
+nx show project swooper-physics --json
+nx show project map-releases --json
 ```
 
 Select each command family and leaf from native help. Record the exact leaf

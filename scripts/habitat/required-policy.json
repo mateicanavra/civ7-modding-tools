@@ -334,14 +334,6 @@
       "target": "test:catalog"
     },
     {
-      "project": "swooper-physics-mod",
-      "target": "check:test"
-    },
-    {
-      "project": "swooper-physics-mod",
-      "target": "test"
-    },
-    {
       "project": "civ7-cli",
       "preset": "diagnostics:effect"
     },
@@ -582,15 +574,15 @@
       "target": "test"
     },
     {
-      "project": "orison-heartlands-mod",
+      "project": "map-releases",
       "target": "typecheck"
     },
     {
-      "project": "orison-heartlands-mod",
+      "project": "map-releases",
       "target": "check:test"
     },
     {
-      "project": "orison-heartlands-mod",
+      "project": "map-releases",
       "target": "test"
     },
     {
@@ -859,7 +851,7 @@
     {
       "owner": "civ7-workspace",
       "root": ".",
-      "overlay": "9a6095d51aaf1ff1bf785433405defa7fabef0c0286decea9d0f544287e82771"
+      "overlay": "db7ae40cbfdd2f980231be68b16c11c90663bc1e34a113b03b091390074f3bca"
     },
     {
       "owner": "cli-data",
@@ -926,7 +918,19 @@
         "source": "@habitat-ai/sdk",
         "sha256": "4e8cf952d58c20cc85fd120b91f2d7928ae8f2a17369d60ac8693aeeff9301bf"
       },
-      "overlay": "9b085e01894b644649a0a06b25ed62548c6e50702f814b5bbfe2d4b6811a88e1"
+      "overlay": "b3b1345a698ce0fc21d7f487f362370cd3a228796cb838093dac586c8fba9986"
+    },
+    {
+      "owner": "map-releases",
+      "root": "apps/map-releases",
+      "instance": {
+        "id": "map-releases",
+        "blueprint": "app",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "83addac3c57dd8be25560726cf91daf0d0d855e393f3059b9aa232c8dd884b60"
+      },
+      "overlay": "07b6e445f26d266ceafb1e9a6d6991b7329167323b5742ef99f394ee5b530f71"
     },
     {
       "owner": "mapgen-cartography",
@@ -1064,18 +1068,6 @@
       "overlay": "a7b4921d690274524ff40bc86c02c74dd1cb24bb32e54bd090f745448b5ea4eb"
     },
     {
-      "owner": "orison-heartlands-mod",
-      "root": "apps/orison-heartlands-mod",
-      "instance": {
-        "id": "orison-heartlands-mod",
-        "blueprint": "app",
-        "version": 1,
-        "source": "@habitat-ai/sdk",
-        "sha256": "2642bc7d3b0f9616f5c4c57471336351ac6beafffdcecac8ea2610f726812f48"
-      },
-      "overlay": "cf413e2d560d58c82e554e58a89ddeb2c04ad7bcea6f31f84b823c27fe02ea5e"
-    },
-    {
       "owner": "plugin-files",
       "root": "packages/plugin-files",
       "instance": {
@@ -1209,17 +1201,6 @@
         "sha256": "9b5862bfdf1bc11dbe18d69d0dc99410702e99d5020861345984277a2c0a5065"
       },
       "overlay": "df30f7775e7a3e741dcfc70e5d98aa286f27b5d538ce45e3291eaa9b5c78ca16"
-    },
-    {
-      "owner": "swooper-physics-mod",
-      "root": "apps/swooper-physics-map-mod",
-      "instance": {
-        "id": "swooper-physics-mod",
-        "blueprint": "app",
-        "version": 1,
-        "source": "@habitat-ai/sdk",
-        "sha256": "103a52d802e7af6069688799d01eac5a0594734e4f10bacecada2916fea636f2"
-      }
     },
     {
       "owner": "web-civ7-atlas",

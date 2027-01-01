@@ -118,7 +118,7 @@ projects in the Civ7 graph.
 | mapgen-game | `packages/mapgen-game` | `role:mapgen-game` |
 | orison-heartlands | `packages/orison-heartlands` | `kind:mod` |
 | mapgen-catalog | `packages/mapgen-catalog` | `role:mapgen-catalog` |
-| orison-heartlands-mod | `apps/orison-heartlands-mod` | `kind:app` |
+| map-releases | `apps/map-releases` | `kind:app` |
 | mapgen-core | `packages/mapgen-core` | `kind:engine` |
 | mapgen-diagnostics | `packages/mapgen-diagnostics` | `kind:mapgen-tool` |
 | mapgen-metrics | `packages/mapgen-metrics` | `kind:library` |
@@ -146,7 +146,6 @@ projects in the Civ7 graph.
 | plugin-mods | `packages/plugin-mods` | `kind:plugin` |
 | map-realization | `packages/map-realization` | `role:map-realization` |
 | swooper-physics | `packages/swooper-physics` | `kind:mod` |
-| swooper-physics-mod | `apps/swooper-physics-map-mod` | `kind:app` |
 | mod-dacia | `apps/dacia-civ-mod` | `kind:app` |
 | habitat | `scripts/habitat` | `type:tool`, `role:architecture-policy` |
 

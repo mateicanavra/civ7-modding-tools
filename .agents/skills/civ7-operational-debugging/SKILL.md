@@ -1,7 +1,7 @@
 ---
 name: civ7-operational-debugging
 description: |
-  Use in Civ7 Modding Tools for "check the deployed mod", "inspect Civ7 logs",
+  Use in Civ7 Modding Tools for "check the deployed mod", "missing map in a pack", "inspect Civ7 logs",
   "did Civ7 load this", "is the Tuner healthy", "capture the Civ7 window",
   "why does Studio say Standalone preview", "the CLI can’t find Studio",
   "which add-on does Studio Play need", "why is Play unavailable",

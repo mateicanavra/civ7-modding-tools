@@ -302,8 +302,7 @@ export default [
   {
     files: [
       "apps/civ7-daemon/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
-      "apps/swooper-physics-map-mod/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
-      "apps/orison-heartlands-mod/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+      "apps/map-releases/{src,test}/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
     ],
     rules: boundaries(withMapRole("kind:app", "role:map-realization")),
   },

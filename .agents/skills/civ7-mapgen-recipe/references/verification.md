@@ -45,9 +45,11 @@ Compare each plot to `presets.original` (sea 0.38).
 Read the winner with `pin(setup, settings).candidate`. Count changed mask
 cells in both directions. The `ice-ages` land metric gives only a total,
 and its `heartlands.sediment` layer measures another field. A pin belongs
-to this model, seed, grid and latitude range. Playable presets require
-`anchor: "auto"`. To replay the study, keep the setup, complete settings
-including the pin, and recipe revision. Check the compiled program’s
+to this model, seed, grid and latitude range. For a playable pack, use
+a [portable map](../../../../packages/orison-heartlands/src/maps/configs/orison-heartlands.config.json)
+such as the shipped `anchor: "auto"` configuration. To replay the study,
+keep the setup, complete settings including the pin, and recipe revision.
+Check the compiled program’s
 `inspect().planFingerprint` and the actual arrays on a fresh run.
 
 ## Compare saved Heartlands runs
@@ -82,9 +84,8 @@ Use the same declared product across consumers. Check what each observed.
   Re-roll changes the draft’s map seed and runs it once.
   Record the seed and setup separately from the exported map. Match
   the completed run to the draft before checking a hex in Explore.
-  A Heartlands map file carries four editable numbers (`sea`, `compression`,
-  `tropicalVapor`, `recovery`) and a required `anchor: "auto"` in `config`.
-  Check an export and reimport without filling missing fields.
+  Check the full Heartlands `config` against the [definition](../../../../packages/orison-heartlands/src/definition.ts).
+  Export and reimport without filling missing fields.
   Compare the catalog entry’s `loadDag()` result to the selected recipe’s
   `graph()`. Check Save for the selected project map. For a local draft,
   [Play uses the Controller add-on](../../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable).
