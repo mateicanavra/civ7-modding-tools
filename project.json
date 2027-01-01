@@ -43,7 +43,7 @@
       "outputs": []
     },
     "serve:project-docs": {
-      "command": "./.habitat/docs/_blueprints/docs-site/generate_docs_sidebar_from_docs_tree/generate.sh && bun apps/cli/bin/run.js docs serve --engine docsify --port 7979 --no-open",
+      "command": "bun apps/cli/bin/run.js docs serve --engine docsify --port 7979 --no-open",
       "dependsOn": [{ "projects": ["civ7-cli"], "target": "build" }],
       "cache": false,
       "continuous": true

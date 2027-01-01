@@ -14,7 +14,7 @@
       "outputs": []
     },
     "test": {
-      "inputs": ["...", "site"]
+      "inputs": ["...", "site", "{workspaceRoot}/docs/index.html"]
     },
     "dev": {
       "command": "bun run src/dev-staged.ts",

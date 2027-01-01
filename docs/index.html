@@ -1044,10 +1044,47 @@
   <div id="app">Loading...</div>
   <div class="sidebar-resize-handle"></div>
 
-  <script>
+  <script id="project-reader">
+    // Docsify shares one Markdown renderer between the guide and the root sidebar.
+    let guideFile;
+    function guideLinks(hook, vm) {
+      hook.beforeEach(markdown => {
+        guideFile = vm.route.file;
+        return markdown;
+      });
+      hook.afterEach(html => {
+        guideFile = undefined;
+        return html;
+      });
+    }
+
+    function guideHref(href) {
+      if (!guideFile || /^(?:[a-z][\w+.-]*:|[/?#])/i.test(href)) return href;
+
+      // Resolve against the file's Git path, including the docs/ boundary.
+      const base = new URL('/docs/' + guideFile.replace(/^\//, ''), location.origin);
+      const target = new URL(href, base);
+      const { pathname, search, hash } = target;
+      if (pathname.startsWith('/docs/') && !pathname.endsWith('/')) {
+        return pathname.slice('/docs'.length) + search + hash;
+      }
+
+      // The local server has neither a repository root nor directory listings.
+      const kind = pathname.endsWith('/') ? 'tree' : 'blob';
+      return `https://github.com/mateicanavra/civ7-modding-tools/${kind}/main${pathname}${search}${hash}`;
+    }
+
     window.$docsify = {
       name: 'Project Docs',
-      homepage: 'DOCS.md',
+      homepage: 'PRODUCT.md',
+      plugins: [guideLinks],
+      markdown: {
+        renderer: {
+          link(href, title, text) {
+            return this.origin.link(guideHref(href), title, text);
+          }
+        }
+      },
       loadSidebar: '_sidebar.md',
       autoHeader: true,
       subMaxLevel: 0,
