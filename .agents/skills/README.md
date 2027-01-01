@@ -17,6 +17,7 @@ use this repository's `bulletproof-react` even if a global skill shares its name
 | “Show players the valley with photos and an interactive plate” | [Compose a recipe book](civ7-recipe-book/SKILL.md). Publishing an edition is separate. |
 | “Back takes me to the wrong photo” | [Atlas React](bulletproof-react/SKILL.md). Check the opened occurrence in the reader. |
 | “Did Re-roll use my edit?” or “fix the Studio worker” | [Studio React](bulletproof-react/SKILL.md). Check the draft revision and completed browser run. |
+| “Run works but Save and Play are missing” or “the CLI can’t find Studio” | [Check the local Studio session](civ7-operational-debugging/references/debugging-workflow.md#find-the-local-studio-session) before changing any installation. |
 | “Which add-on do I need to play an unsaved draft?” | [Studio Play setup](civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable). Enable the Controller. Offline **Run** needs no mods. |
 | “Did Civ load that draft?” or “I lost the reply to Save, Play or autoplay Start” | [Operational debugging](civ7-operational-debugging/SKILL.md). Recover the original request and check independent evidence. |
 | “Can I end this turn?” | [Play](civ7-play-game/SKILL.md). The CLI can check readiness only. |

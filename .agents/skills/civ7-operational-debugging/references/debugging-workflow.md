@@ -18,8 +18,28 @@ It excludes unsaved edits. For loader or execution questions, correlate
 [fresh log events](operational-paths.md#files-and-logs) with the intended
 build and document. Do not redeploy just to inspect the installation.
 
+## Find the local Studio session
+
+For a [lost reply](#save-or-play-is-unclear), keep the submitting tab.
+Only that tab has the original submission record.
+
+**Standalone preview** can run a map offline. For project files, Save or
+Play, run `nx run mapgen-studio:dev --outputStyle=stream` at the repository
+root. Open the
+[local editor](../../../../apps/mapgen-studio/README.md#local-draft-session)
+at the printed URL. Keep the first terminal open. Repeating the command
+from the same checkout reuses a matching session.
+
+Local Studio serves the editor and `/rpc` on the same origin. For
+[CLI discovery](../../../../docs/system/cli/OPERATIONS.md#game-commands),
+use the same checkout, OS account, installation paths and port settings.
+Leave `CIV7_LOCAL_API_URL` and `CIV7_LOCAL_API_TOKEN` unset. Setting
+either disables discovery. Check `civ7 game operations current --json`.
+A failed read leaves pending work unresolved.
+
 ## Studio Play is unavailable
 
+First [check the local session](#find-the-local-studio-session).
 **Run** previews offline without mods. Local **Play** needs one enabled
 add-on, **Civ VII Controller** (`civ7-controller`). It supplies the UI and registers
 `{civ7-controller}/maps/studio-run.js` for every supported recipe.
@@ -43,7 +63,7 @@ bun apps/cli/bin/run.js mod manage deploy --dir "$CIV7_MODS_DIR" \
   --input apps/civ7-controller-mod/dist/mod --id civ7-controller
 ```
 
-If installed, check activation and the [local session](../../../../apps/mapgen-studio/README.md#local-draft-session).
+If installed, check activation in Civ.
 For an update, close Civ and preserve edits first. A full deploy replaces
 the entire package. Each Play request updates only the registered script.
 
@@ -53,7 +73,7 @@ the entire package. Each Play request updates only the registered script.
   Check the original submission and receipt. Separate the project write
   from catalog installation. A current file match cannot settle an
   unknown request.
-- **Play** — Check the [editor and daemon configuration](../../../../apps/mapgen-studio/README.md#editor-and-daemon)
+- **Play** — Check the [local draft session](../../../../apps/mapgen-studio/README.md#local-draft-session)
   and [live connection requirements](../../../../docs/projects/civ7-capability-realization/habitat-architecture.md#live-game-demand).
   Determine whether this host admits Start before looking for a write.
   For a lost reply, use [Check original attempt](../../../../apps/mapgen-studio/README.md#configure-a-draft-for-play).

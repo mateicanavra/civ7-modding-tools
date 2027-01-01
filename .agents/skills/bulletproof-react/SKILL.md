@@ -46,9 +46,12 @@ takes its own draft snapshot. For a lost reply, follow the
 - Distinguish an unsaved edit from a server snapshot. A late Save receipt
   updates the saved baseline for its own request, not a newer draft.
   Subscribe to events without implicitly requesting a live connection.
-- Use the existing typed client in `src/lib/orpc.ts` for host work. Keep
-  host runtime imports, filesystem access, game sockets and operation
-  authority out of the browser. Do not invent a second REST API or registry.
+- Use the existing typed client in `src/lib/orpc.ts` for same-origin
+  `/rpc` calls. Keep credentials, host runtime imports, filesystem access,
+  game sockets and operation authority out of the browser. Do not invent
+  a second REST API or registry.
+- For missing controls, [check which editor is open](../civ7-operational-debugging/references/debugging-workflow.md#find-the-local-studio-session).
+  A connection failure in local Studio must leave recovery controls available.
 - For preview, trace `src/features/browserRunner/workerClient.ts` through
   `src/browser-runner/pipeline.worker.ts`. Check termination, stale results
   and the shipped worker artifact independently of React rendering.

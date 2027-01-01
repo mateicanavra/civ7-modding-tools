@@ -298,6 +298,12 @@ Use [the host path](TOPOLOGY.md#host-invocation) and
 | Local socket | In `providers/local-socket/index.ts` select a disconnected session for managed acquisition. Share the existing implementation, not a singleton. | No connection during acquisition, inspection or unused shutdown. Concurrent first reads open one connection. Reconnect after reset, never after release. |
 | Host | The selected profile names the provider. Dispose it through the application. | Real managed acquisition and finalization; no additional scope or separate Controller resource. |
 
+The [local provider](../../../resources/civ7-tuner/providers/local-socket/index.ts)
+owns the socket inside the managed Effect scope. A replacement must wait
+for the connection to close before host shutdown or an interrupted reset
+can complete. Exercise both held-close cases in the [loopback suite](../../../resources/civ7-tuner/providers/local-socket/test/execution/lifecycle.test.ts).
+A caller returning is not proof that its provider released the socket.
+
 The allowed changes include the Tuner manifest, descriptor, TypeScript
 inputs and execution tests, resolved dependencies, required policy and the
 consumer guidance for the released SDK. Leave the existing explicit
