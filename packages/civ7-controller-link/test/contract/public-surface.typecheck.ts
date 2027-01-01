@@ -1,5 +1,5 @@
 import { type Connection, createController, createSharedController } from "@civ7/controller-link";
-import type { TurnEvidence } from "@civ7/controller-wire";
+import type { RestartEvidence, TurnEvidence } from "@civ7/controller-wire";
 
 declare const connection: Connection;
 declare const expected: TurnEvidence;
@@ -23,6 +23,15 @@ void independent.game.unitPath({ ...path, unitId: { owner: 0, id: 7, type: 26 } 
 // @ts-expect-error A path requires a complete component ID, even if ready could not recover its type.
 void independent.game.unitPath({ ...path, unitId: { owner: 0, id: 7 } });
 void shared.game.turnSend({ ...call, expected });
+declare const restart: RestartEvidence;
+void shared.game.restartObserve({ ...call, expectedPlayerId: 0 });
+void shared.game.restartSend({ ...call, expected: restart });
+// @ts-expect-error The independent reader has no Restart binding.
+independent.game.restartSend;
+// @ts-expect-error Restart requires fresh game evidence.
+void shared.game.restartSend(call);
+// @ts-expect-error Restart cannot accept a seed.
+void shared.game.restartSend({ ...call, expected: restart, mapSeed: 123 });
 void shared.game.autoplayObserve(call);
 // @ts-expect-error Admission cannot target an unbound connection.
 void shared.game.turnSend({ requestId: "x", expected });

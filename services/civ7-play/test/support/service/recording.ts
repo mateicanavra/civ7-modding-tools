@@ -1,4 +1,4 @@
-import type { AutoplayEvidence, TurnEvidence } from "@civ7/controller-wire";
+import type { AutoplayEvidence, RestartEvidence, TurnEvidence } from "@civ7/controller-wire";
 import { Effect } from "effect";
 import { type Controller, type CreateClientOptions, createClient } from "../../../src/client.js";
 
@@ -21,6 +21,19 @@ export const ready: TurnEvidence = {
   endTurnDisabled: false,
   autoplayActive: false,
 };
+export const restartable: RestartEvidence = {
+  playerId: 0,
+  observerId: 0,
+  turn: 41,
+  loadingState: "GameStarted",
+  mapScript: "{base}/maps/continents.js",
+  previousAgeCount: 0,
+  isSavedGame: false,
+  isNetworkMultiplayer: false,
+  isHotseat: false,
+  isMultiplayer: false,
+};
+
 export const inactive: AutoplayEvidence = {
   playerId: 0,
   isPausedOrPending: true,

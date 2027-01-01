@@ -110,6 +110,32 @@ export function matchesMapSummary(query: MapSummaryQuery, evidence: MapSummaryEv
   );
 }
 
+export const RestartQuery = Type.Object(
+  { expectedPlayerId: VisibilityQuery.properties.expectedPlayerId },
+  closed
+);
+export const RestartEvidence = Type.Object(
+  {
+    playerId: VisibilityEvidence.properties.playerId,
+    observerId: VisibilityEvidence.properties.observerId,
+    turn: VisibilityEvidence.properties.turn,
+    mapScript: script,
+    loadingState: Type.Literal("GameStarted"),
+    previousAgeCount: Type.Integer(count),
+    isSavedGame: Type.Boolean(),
+    isNetworkMultiplayer: Type.Boolean(),
+    isHotseat: Type.Boolean(),
+    isMultiplayer: Type.Boolean(),
+  },
+  closed
+);
+export type RestartEvidence = Static<typeof RestartEvidence>;
+export const RestartDispatch = Type.Union([
+  Type.Object({ kind: Type.Literal("dispatched") }, closed),
+  Type.Object({ kind: Type.Literal("indeterminate") }, closed),
+]);
+export type RestartDispatch = Static<typeof RestartDispatch>;
+
 export const StudioSetup = Type.Object(
   {
     ...seeds,

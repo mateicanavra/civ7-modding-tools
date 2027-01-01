@@ -23,6 +23,8 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
         "instance.ping",
         "game.autoplayObserve",
         "game.mapSummary",
+        "game.restartObserve",
+        "game.restartSend",
         "shell.setupInspect",
         "shell.setupApply",
         "shell.hostStart",
@@ -74,6 +76,9 @@ export function daemonTelemetry(processInstanceId: string, port?: number): OpenT
         "autoplay.start",
         "autoplay.startReceipt",
         "autoplay.stop",
+        "restart.target",
+        "restart.send",
+        "restart.receipt",
       ],
     },
   };

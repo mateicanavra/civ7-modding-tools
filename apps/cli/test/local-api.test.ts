@@ -14,7 +14,7 @@ async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
   const home = mkdtempSync(join(tmpdir(), "civ7-shared-cli-"));
   const linked = join(home, "civ7");
   symlinkSync(binary, linked);
-  const replies: Array<"redirect" | ((input: { requestId: string }) => object)> = [];
+  const replies: Array<"redirect" | ((input: { requestId: string }) => object | null)> = [];
   const requests: { path?: string; authorization?: string; body: string }[] = [];
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
@@ -44,8 +44,8 @@ async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Expected a loopback HTTP server");
   const url = "http://127.0.0.1:" + address.port + "/rpc";
-  async function invoke(args: string[], token = "only-this-fixture", expectedCode = 1) {
-    const child = spawn(linked, ["game", ...args, "--json"], {
+  async function run(args: string[], token = "only-this-fixture", expectedCode = 1) {
+    const child = spawn(linked, ["game", ...args], {
       cwd: home,
       timeout: 10000,
       env: {
@@ -73,13 +73,17 @@ async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
     expect(signal).toBeNull();
     expect(code).toBe(expectedCode);
     expect(stdout + stderr).not.toContain("only-this-fixture");
-    if (args[0] === "operations" && expectedCode === 0) {
+    return { stdout, stderr };
+  }
+  async function invoke(args: string[], token = "only-this-fixture", expectedCode = 1) {
+    const { stdout, stderr } = await run([...args, "--json"], token, expectedCode);
+    if (args[0] === "restart" || (args[0] === "operations" && expectedCode === 0)) {
       expect(stderr).toBe("");
       expect(stdout).toMatch(/^[^\r\n]+\n$/);
     }
     return JSON.parse(stdout);
   }
-  return { invoke, requests, replies };
+  return { run, invoke, requests, replies };
 }
 
 test("linked CLI reports Run uncertainty without replaying a start after reply loss", async ({
@@ -343,3 +347,109 @@ test("linked processes distinguish a prior start, an unsent successor and a new 
   ]);
   for (const request of requests) expect(request.authorization).toBe("Bearer only-this-fixture");
 }, 35000);
+
+const restartTarget = {
+  serverInstanceId: "verified-daemon",
+  target: { realm: "game", boot: "observed-boot", epoch: 3 },
+} as const satisfies NonNullable<Awaited<ReturnType<Civ7LocalClient["restart"]["target"]>>>;
+
+test("linked Restart prepares first and recovers a lost send by exact receipt only", async ({
+  onTestFinished,
+}) => {
+  const { run, invoke, requests, replies } = await sharedCli(onTestFinished);
+  const help = await run(["restart", "--help"], undefined, 0);
+  expect(help.stdout).toContain("--send");
+  expect(help.stdout).toContain("--receipt");
+  expect(help.stdout).toMatch(/discard\s+progress/);
+  replies.push(() => restartTarget);
+  const prepared = await invoke(["restart"], undefined, 0);
+  expect(prepared).toEqual({
+    ok: true,
+    result: {
+      status: "prepared",
+      request: { requestId: expect.any(String), expectedTarget: restartTarget },
+    },
+  });
+  const { request } = prepared.result;
+  const saved = JSON.stringify(request);
+  // With no queued reply the server drops the connection after receiving the full body.
+  const lost = await invoke(["restart", "--send", saved]);
+  expect(lost).toMatchObject({ ok: false, result: { dispatch: "indeterminate", request } });
+  const lookup = ["restart", "--receipt", saved];
+  replies.push(
+    () => null,
+    () => ({ requestId: "other", dispatch: "sent", reason: "unrelated" }),
+    ({ requestId }) => ({ requestId, dispatch: "sent", reason: "dispatched" })
+  );
+  for (const response of [await invoke(lookup), await invoke(lookup)]) {
+    expect(response).toMatchObject({ ok: false, result: { dispatch: "indeterminate", request } });
+    expect(JSON.stringify(response)).not.toContain("unrelated");
+  }
+  expect(await invoke(lookup, undefined, 0)).toEqual({
+    ok: true,
+    result: { dispatch: "sent", reason: "dispatched", request },
+  });
+  expect(requests.map(({ path, body }) => [path, JSON.parse(body)])).toEqual([
+    ["/rpc/restart/target", { json: {} }],
+    ["/rpc/restart/send", { json: request }],
+    ...Array.from({ length: 3 }, () => ["/rpc/restart/receipt", { json: request }]),
+  ]);
+  for (const call of requests) expect(call.authorization).toBe("Bearer only-this-fixture");
+}, 45000);
+
+test("linked Restart refuses missing targets and preserves only matched dispatch evidence", async ({
+  onTestFinished,
+}) => {
+  const { invoke, requests, replies } = await sharedCli(onTestFinished);
+  replies.push(
+    () => null,
+    ({ requestId }) => ({ requestId, dispatch: "not-dispatched", reason: "target-changed" }),
+    ({ requestId }) => ({ requestId, dispatch: "indeterminate", reason: "dispatch-unverified" }),
+    () => ({ requestId: "other", dispatch: "sent", reason: "other-game" }),
+    ({ requestId }) => ({ requestId, dispatch: "sent", reason: "dispatched" })
+  );
+  expect(await invoke(["restart"])).toMatchObject({ ok: false, result: { status: "unavailable" } });
+  for (const [requestId, dispatch, reason] of [
+    ["stale", "not-dispatched", "target-changed"],
+    ["uncertain", "indeterminate", "dispatch-unverified"],
+    ["mismatch", "indeterminate", expect.stringContaining("No verified")],
+    ["deliberate", "sent", "dispatched"],
+  ] as const) {
+    const request = { requestId, expectedTarget: restartTarget };
+    const ok = dispatch === "sent";
+    expect(
+      await invoke(["restart", "--send", JSON.stringify(request)], undefined, ok ? 0 : 1)
+    ).toEqual({ ok, result: { dispatch, request, reason } });
+  }
+  expect(requests.map(({ path }) => path)).toEqual([
+    "/rpc/restart/target",
+    ...Array(4).fill("/rpc/restart/send"),
+  ]);
+}, 35000);
+
+test("Restart usage and missing credentials stop before any request", async ({
+  onTestFinished,
+}) => {
+  const { run, invoke, requests } = await sharedCli(onTestFinished);
+  const request = { requestId: "saved", expectedTarget: restartTarget };
+  const saved = JSON.stringify(request);
+  const bad = await run(["restart", "--send", "{}", "--json"], undefined, 2);
+  expect(bad.stdout).toBe("");
+  expect(bad.stderr).toContain("result.request");
+  const conflict = await run(
+    ["restart", "--send", saved, "--receipt", saved, "--json"],
+    undefined,
+    2
+  );
+  expect(conflict.stdout).toBe("");
+  expect(conflict.stderr).toContain("--receipt");
+  expect(await invoke(["restart", "--send", saved], "")).toMatchObject({
+    ok: false,
+    result: { source: "cli", request, dispatch: "not-dispatched" },
+  });
+  expect(await invoke(["restart", "--receipt", saved], "")).toMatchObject({
+    ok: false,
+    result: { source: "cli", request, dispatch: "indeterminate" },
+  });
+  expect(requests).toHaveLength(0);
+}, 25000);

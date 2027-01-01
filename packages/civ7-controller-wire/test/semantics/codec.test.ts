@@ -40,6 +40,57 @@ const calls = [
 const sent = { kind: "dispatched", before, applied: calls, preActivation: { ...before, turns: 1 } };
 const reply = { ...header, operation: write.operation, boot: "A", result: sent };
 
+test("Restart carries only the verified viewer and current game conditions, never setup options", () => {
+  const evidence = {
+    playerId: 1,
+    observerId: 1,
+    turn: 3,
+    mapScript: "ordinary.js",
+    loadingState: "GameStarted",
+    previousAgeCount: 0,
+    isSavedGame: false,
+    isNetworkMultiplayer: false,
+    isHotseat: false,
+    isMultiplayer: false,
+  };
+  const read = {
+    ...header,
+    expectedBoot: "A",
+    operation: "game.restartObserve",
+    input: { expectedPlayerId: 1 },
+  };
+  const observed = {
+    ...header,
+    boot: "A",
+    operation: read.operation,
+    result: { kind: "observed", evidence },
+  };
+  assert.deepEqual(parseGameReply(read, observed), observed);
+  assert.throws(() => parseGameReply({ ...read, input: { expectedPlayerId: 0 } }, observed));
+  const send = { ...read, operation: "game.restartSend", input: { expected: evidence } };
+  for (const kind of ["dispatched", "indeterminate"]) {
+    const reply = { ...header, boot: "A", operation: send.operation, result: { kind } };
+    assert.deepEqual(parseGameReply(send, reply), reply);
+    assert.throws(() => parseGameReply(send, { ...reply, boot: "B" }));
+    assert.throws(() => parseGameReply(send, { ...reply, result: { kind, launched: true } }));
+  }
+  for (const extra of [{ mapSeed: 0 }, { gameSeed: 1 }, { begin: true }, { options: {} }]) {
+    assert.throws(() => parseGameRequest({ ...send, input: { ...send.input, ...extra } }));
+    assert.throws(() => parseGameRequest({ ...read, input: { ...read.input, ...extra } }));
+  }
+  for (const change of [
+    { observerId: 2 },
+    { mapScript: " " },
+    { loadingState: "WaitingToStart" },
+    { previousAgeCount: -1 },
+    { isSavedGame: undefined },
+    { mapSeed: 0 },
+  ])
+    assert.throws(() =>
+      parseGameRequest({ ...send, input: { expected: { ...evidence, ...change } } })
+    );
+});
+
 test("map summary requires the requested player and a complete signed configuration pair", () => {
   const operation = "game.mapSummary";
   const input = { expectedPlayerId: 3 };

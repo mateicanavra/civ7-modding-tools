@@ -785,11 +785,11 @@
     "hiddenAliases": [],
     "enableJsonFlag": false,
     "explicitJson": true,
-    "state": "deferred",
-    "owner": "Map Operations + Live Control",
-    "need": "Request a Civ7 restart through the direct tuner socket",
+    "state": "selected",
+    "owner": "Map Operations + Play + Live Control",
+    "need": "Prepare, explicitly request and reconcile one single-player Restart through the shared Local API.",
     "evidence": "commands/game/restart.test.ts",
-    "remaining": "In-session regeneration needs shared admission and a fresh observation after a single request. Exclude automatic Begin and wait sequences."
+    "remaining": "Dispatch cannot prove a new world or its seeds. No automatic retry, Begin or wait sequence."
   },
   "game:status": {
     "topic": "game",

@@ -20,6 +20,9 @@ import {
   MapSummaryQuery,
   matchesMapSummary,
   type NativeCall,
+  RestartDispatch,
+  RestartEvidence,
+  RestartQuery,
   TurnDispatch,
   TurnEvidence,
 } from "./values.js";
@@ -41,6 +44,18 @@ const autoplayWrite = Type.Union([
   Type.Literal("game.autoplayStop"),
 ]);
 const Request = Type.Union([
+  Type.Object(
+    { ...target, operation: Type.Literal("game.restartObserve"), input: RestartQuery },
+    closed
+  ),
+  Type.Object(
+    {
+      ...target,
+      operation: Type.Literal("game.restartSend"),
+      input: Type.Object({ expected: RestartEvidence }, closed),
+    },
+    closed
+  ),
   Type.Object(
     { ...target, operation: Type.Literal("game.mapSummary"), input: MapSummaryQuery },
     closed
@@ -99,6 +114,25 @@ const refusal = Type.Union([
 ]);
 const response = { ...header, boot: Id };
 const Reply = Type.Union([
+  Type.Object(
+    {
+      ...response,
+      operation: Type.Literal("game.restartObserve"),
+      result: Type.Union([
+        refusal,
+        Type.Object({ kind: Type.Literal("observed"), evidence: RestartEvidence }, closed),
+      ]),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...response,
+      operation: Type.Literal("game.restartSend"),
+      result: Type.Union([refusal, RestartDispatch]),
+    },
+    closed
+  ),
   Type.Object(
     {
       ...response,
@@ -221,6 +255,11 @@ export type GameReply = Static<typeof Reply>;
 
 export function parseGameRequest(raw: unknown): GameRequest {
   if (!Check(Request, raw)) throw new Error("Invalid Controller game request");
+  if (
+    raw.operation === "game.restartSend" &&
+    raw.input.expected.playerId !== raw.input.expected.observerId
+  )
+    throw new Error("Inconsistent Restart viewer");
   if (raw.operation === "game.unitPath" && raw.input.expectedPlayerId !== raw.input.unitId.owner)
     throw new Error("Inconsistent path owner");
   if (
@@ -273,6 +312,13 @@ export function parseGameReply(original: unknown, raw: unknown): GameReply {
     throw new Error("Inconsistent Controller boot");
   if (result.kind === "observed") {
     const evidence = result.evidence;
+    if (
+      request.operation === "game.restartObserve" &&
+      (!("previousAgeCount" in evidence) ||
+        evidence.playerId !== request.input.expectedPlayerId ||
+        evidence.observerId !== evidence.playerId)
+    )
+      throw new Error("Inconsistent Restart observation");
     if (
       request.operation === "game.mapSummary" &&
       (!("mapSeed" in evidence) || !matchesMapSummary(request.input, evidence))

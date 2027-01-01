@@ -39,6 +39,7 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
   const boot = [realm, Date.now().toString(36), Math.random().toString(36).slice(2)].join("-");
   const attempts: ReturnType<NonNullable<DocumentState["start"]>>["attempts"] = new Map();
   const pending = {};
+  const restarts = new Set<string>();
   const current = (): boolean => host.document === document && host.Civ7ControllerV1 === enter;
   const enter: Entry = createRealmEntry(() => {
     if (!current()) return;
@@ -90,6 +91,7 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       // Optional map bindings may throw on access in an unrelated game document.
       configuration: () => host.Configuration,
       loadingStates: () => host.UIGameLoadingState,
+      restart: () => ({ network: host.Network, attempts: restarts }),
       revealedStates: () => host.RevealedStates,
       map: () => ({
         gameplayMap: host.GameplayMap,

@@ -21,6 +21,7 @@ import {
   readContract,
   type StudioEvent,
 } from "./reads.js";
+import { restart } from "./restart.js";
 
 export type { HostReads, LiveEvent, ObservedTarget, StudioEvent } from "./reads.js";
 
@@ -30,6 +31,7 @@ const contract = {
   runInGame,
   operations,
   autoplay,
+  restart,
   ...readContract,
 };
 
@@ -107,6 +109,17 @@ export const civ7Local: PluginFactory<LocalOptions, LocalPlugin> =
         operations: {
           current: impl.operations.current.effect(function* ({ context, input }) {
             return yield* current(context).operations.current(input);
+          }),
+        },
+        restart: {
+          target: impl.restart.target.effect(function* ({ context, input }) {
+            return yield* current(context).restart.target(input);
+          }),
+          send: impl.restart.send.effect(function* ({ context, input }) {
+            return yield* current(context).restart.send(input);
+          }),
+          receipt: impl.restart.receipt.effect(function* ({ context, input }) {
+            return yield* current(context).restart.receipt(input);
           }),
         },
         autoplay: {

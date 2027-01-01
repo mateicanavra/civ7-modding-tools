@@ -16,6 +16,7 @@ import rehydrate from "./commands/game/play/rehydrate.js";
 import topics from "./commands/game/play/topics.js";
 import movePreview from "./commands/game/play/unit/move-preview.js";
 import readyUnit from "./commands/game/play/unit/ready.js";
+import restart from "./commands/game/restart.js";
 import status from "./commands/game/status.js";
 import watch from "./commands/game/watch.js";
 import {
@@ -34,7 +35,7 @@ type Inputs = {
   observe: Observe;
   endpoint: Endpoint;
   appendObservation: Parameters<typeof watch>[1];
-  localApi: () => Promise<Pick<Civ7LocalClient, "autoplay" | "operations">>;
+  localApi: () => Promise<Pick<Civ7LocalClient, "autoplay" | "operations" | "restart">>;
 };
 
 export function gameTopic({
@@ -53,6 +54,7 @@ export function gameTopic({
     commands: [
       autoplay(localApi),
       current(localApi),
+      restart(localApi),
       health(endpoint, observe),
       status(observe),
       watch(identify, appendObservation),

@@ -1,0 +1,39 @@
+import { standard } from "@habitat-ai/sdk/service/schema";
+import { oc } from "@orpc/contract";
+import { Type } from "typebox";
+import { recordRead } from "./actions.js";
+
+const closed = { additionalProperties: false } as const;
+const requestId = Type.String({ minLength: 1, maxLength: 128 });
+const target = Type.Object(
+  {
+    serverInstanceId: Type.String({ minLength: 1 }),
+    target: Type.Object(
+      {
+        realm: Type.Literal("game"),
+        boot: Type.String({ minLength: 1, maxLength: 128 }),
+        epoch: Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
+      },
+      closed
+    ),
+  },
+  closed
+);
+const request = standard(Type.Object({ requestId, expectedTarget: target }, closed));
+const outcome = Type.Object(
+  {
+    requestId,
+    dispatch: Type.Enum(["not-dispatched", "sent", "indeterminate"] as const),
+    reason: Type.String({ minLength: 1, maxLength: 128 }),
+  },
+  closed
+);
+
+// A target observation is separate from the explicit send. Receipt never touches the game.
+export const restart = {
+  target: oc
+    .input(standard(Type.Object({}, closed)))
+    .output(standard(Type.Union([target, Type.Null()]))),
+  send: recordRead.input(request).output(standard(outcome)),
+  receipt: recordRead.input(request).output(standard(Type.Union([outcome, Type.Null()]))),
+};

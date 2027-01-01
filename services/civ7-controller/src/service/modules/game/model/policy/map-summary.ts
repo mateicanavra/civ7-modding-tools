@@ -13,7 +13,7 @@ function reportedMap(configuration: unknown) {
   };
 }
 
-function loadingState(ui: unknown, states: unknown) {
+export function loadingState(ui: unknown, states: unknown) {
   const names = ["WaitingForUIReady", "WaitingToStart", "GameStarted"] as const;
   const codes = names.map((name) => field(states, name));
   if (!codes.every(Number.isSafeInteger) || new Set(codes).size !== names.length) return;

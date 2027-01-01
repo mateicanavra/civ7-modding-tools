@@ -230,8 +230,9 @@ which world is on screen, or that native placement matches an earlier run.
   `not-dispatched` before connecting. Ordinary turn completion needs an
   admitted Local API operation and a qualified native action. Force is
   neither an alternative nor a fallback.
-- `game operations current --json` and `game autoplay --json` read from
-  the shared Local API. Set `CIV7_LOCAL_API_TOKEN` and, if needed, override
+- `game operations current --json`, `game autoplay --json` and
+  `game restart --json` read from the shared Local API. Set
+  `CIV7_LOCAL_API_TOKEN` and, if needed, override
   `CIV7_LOCAL_API_URL` (default `http://127.0.0.1:5174/rpc`). Autoplay
   changes require an explicit `start`, `configure` or `stop` action.
 
@@ -239,6 +240,56 @@ The raw `game exec` command is retired. Use the game's Quit control and
 confirmation for a required application exit. Verify the original process
 has exited before replacing live settings or databases. A disconnected
 Tuner session does not establish that the application has exited.
+
+### Request one single-player Restart
+
+**Restart can discard progress.** Save the game first if you need to keep it.
+Use the authenticated Local API above. Preparing a request only reads the
+target. The daemon checks eligibility and competing operations when you send.
+
+Save the preparation output before sending. This example uses `jq` and
+keeps a separate file for each decision.
+
+```sh
+record=$(mktemp) &&
+  printf 'Keep %s for receipt checks\n' "$record" &&
+  civ7 game restart --json > "$record" &&
+  jq -e 'select(.ok and .result.status == "prepared") | .result.request' "$record"
+```
+
+Stop on any failure. Keep the file and its path. Review the daemon
+(`expectedTarget.serverInstanceId`) and the game document
+(`expectedTarget.target`, including boot and epoch). Only if you intend
+to discard progress in that game, pass the entire saved request once.
+
+```sh
+request=$(jq -ec '.result.request' "$record") &&
+  civ7 game restart --send "$request" --json
+```
+
+If the process stops or the reply is missing, **do not send again or
+prepare a replacement**. Use the original file and the same Local API
+identity to check the receipt. This lookup never requests a Restart.
+
+```sh
+request=$(jq -ec '.result.request' "$record") &&
+  civ7 game restart --receipt "$request" --json
+```
+
+| `result.dispatch` for send or receipt | Meaning and next step |
+| --- | --- |
+| `sent` (exit 0) | The game received the Restart call. Check the game separately for a new world. |
+| `not-dispatched` (exit 1) | The CLI or daemon refused this request. Review `result.reason` and the current target. |
+| `indeterminate` (exit 1) | The effect is unknown. A missing or unrelated receipt cannot rule out a send. Keep the request and reconcile with the game. |
+
+Preparation exits 0 with `result.status` equal to `prepared`, or exits 1
+without a usable target. An invalid request or conflicting flags exit 2
+before connecting. Inspect stderr on usage errors.
+
+Restart does not launch the application, set seeds, press Begin or wait
+for loading. A fresh [map summary](#recover-the-current-map-and-game-seeds)
+can show the current configuration once the player is verified. It cannot
+attribute that state to a particular request.
 
 ### Recover the current map and game seeds
 
@@ -345,12 +396,6 @@ retired. Static game declarations and offline XML cannot confirm which rows
 loaded. Revisit GameInfo and AI levers for a [specific comparison](../../projects/civ7-live-play-support/topics/rhq-ai-mod-baseline.md)
 with bounded fields and build and mod provenance. Loaded values alone do
 not establish AI behavior.
-
-**Restarting.** In-session Restart remains a player choice. Automating it
-would require shared admission, a single request and fresh evidence after
-transition. Do not chain Begin or readiness waits. Restart differs from
-relaunching the application or trying a new Studio draft. Reconnecting
-cannot resolve a lost reply or authorize another request.
 
 ### Inspect a local city
 

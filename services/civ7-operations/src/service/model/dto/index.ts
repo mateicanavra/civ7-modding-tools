@@ -25,3 +25,4 @@ export {
   SaveLookup,
   SaveReceipt,
 } from "./operations.js";
+export { RestartOutcome, RestartRequest, RestartTarget } from "./restart.js";
