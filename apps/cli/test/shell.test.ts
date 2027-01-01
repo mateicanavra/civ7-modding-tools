@@ -52,10 +52,10 @@ describe("managed Civ7 CLI", () => {
         .size
     ).toBe(122);
     const decisions = Object.groupBy(rows, ([, row]) => row.state);
-    expect(decisions.selected).toHaveLength(48);
+    expect(decisions.selected).toHaveLength(49);
     expect(decisions.consolidated).toHaveLength(4);
     expect(decisions.retained).toHaveLength(2);
-    expect(decisions.deferred).toHaveLength(35);
+    expect(decisions.deferred).toHaveLength(34);
     expect(decisions.retired).toHaveLength(7);
     expect(baseline["game:exec"].state).toBe("retired");
     const commands = new Map(rows);
@@ -99,7 +99,7 @@ describe("managed Civ7 CLI", () => {
         evidence: "commands/game/operations/current.test.ts",
       },
     ]);
-    expect(inventory).toHaveLength(49);
+    expect(inventory).toHaveLength(50);
     const expected = inventory.map(([id]) => id).sort();
     expect(Object.keys(manifest.commands).sort()).toEqual(expected);
     expect(sourceBundle.entries.map(({ ref }) => ref.commandId).sort()).toEqual(expected);
@@ -153,7 +153,7 @@ describe("managed Civ7 CLI", () => {
         expect(resolved?.id, key).toBe(key);
       }
     }
-    expect(ids).toHaveLength(62);
+    expect(ids).toHaveLength(63);
     expect([...new Set(ids)].sort()).toEqual(ids.sort());
     expect([...config.commandIDs].sort()).toEqual(ids);
   });

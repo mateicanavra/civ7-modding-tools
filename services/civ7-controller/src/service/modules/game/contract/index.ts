@@ -7,6 +7,8 @@ import { mapGrid } from "./map-grid.js";
 import { mapSummary } from "./map-summary.js";
 import { mapVisibility } from "./map-visibility.js";
 import { notificationsObserve } from "./notifications-observe.js";
+import { restartObserve } from "./restart-observe.js";
+import { restartSend } from "./restart-send.js";
 import { turnObserve } from "./turn-observe.js";
 import { turnSend } from "./turn-send.js";
 import { unitPath } from "./unit-path.js";
@@ -21,6 +23,8 @@ export const contract = {
   mapSummary,
   mapVisibility,
   notificationsObserve,
+  restartObserve,
+  restartSend,
 
   turnSend,
   autoplayObserve,

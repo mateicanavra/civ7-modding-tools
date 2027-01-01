@@ -26,7 +26,7 @@ export type Reservation = Pending & { readonly lease: TargetLease };
 export type MapReservation = Reservation & { readonly installation: InstallationLease };
 export type Admission = "ownership" | "dependency-unavailable" | "request-validation";
 
-type MapOperation = Exclude<Snapshot, { kind: "autoplay" }>;
+type MapOperation = Extract<Snapshot, { kind: "save-deploy" | "run-in-game" }>;
 type Origin = OperationsAdapters["identity"];
 function sameOrigin(a: Origin, b: Origin) {
   return a.serverInstanceId === b.serverInstanceId && a.serverStartedAt === b.serverStartedAt;
@@ -71,6 +71,7 @@ export class Ownership {
       snapshot.actor === actor &&
       snapshot.target.game === this.host.target.game &&
       (snapshot.kind === "autoplay" ||
+        snapshot.kind === "restart" ||
         (snapshot.target.installation !== undefined &&
           snapshot.target.installation === this.host.target.installation &&
           snapshot.target.source !== undefined &&
@@ -86,6 +87,19 @@ export class Ownership {
         this.local(key) ?? (record ? withoutLocalOwner(decode(record).snapshot) : undefined);
     }
     return snapshot;
+  }
+  // Exact restart IDs remain spent after they leave recent history. A different
+  // actor, game endpoint or frozen target cannot claim the earlier dispatch.
+  async recoverRestart(attempt: Extract<Snapshot, { kind: "restart" }>) {
+    const existing = await this.read(keyOf(attempt));
+    if (!existing) return null;
+    if (
+      existing.kind !== "restart" ||
+      !this.matched(existing, attempt.actor) ||
+      existing.fingerprint !== attempt.fingerprint
+    )
+      return "conflict" as const;
+    return existing.receipt;
   }
   async lookup(
     key: OperationKey,
@@ -158,7 +172,12 @@ export class Ownership {
   }
 
   // Claim locally before any await. A busy caller never queues behind lease I/O.
-  async claim(key: OperationKey): Promise<Reservation | Admission> {
+  async claim(
+    key: OperationKey,
+    ticket: ReturnType<Ownership["ticket"]> = this.ticket()
+  ): Promise<Reservation | Admission> {
+    if (typeof ticket === "string") return ticket;
+    if (ticket !== this.generation) return "ownership";
     if (this.closed) return "dependency-unavailable";
     if (this.writer) return "ownership";
     this.generation++;
@@ -404,5 +423,6 @@ function cleanupWarning(value: Snapshot): Snapshot {
         recoveryActions: ["copy-diagnostics", "retry-status"],
       },
     };
+  if (value.kind === "restart") return value;
   return { ...value, receipt: { ...value.receipt, status: "uncertain" } };
 }

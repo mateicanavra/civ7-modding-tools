@@ -7,6 +7,8 @@ import { mapGrid } from "./router/map-grid.js";
 import { mapSummary } from "./router/map-summary.js";
 import { mapVisibility } from "./router/map-visibility.js";
 import { notificationsObserve } from "./router/notifications-observe.js";
+import { restartObserve } from "./router/restart-observe.js";
+import { restartSend } from "./router/restart-send.js";
 import { turnObserve } from "./router/turn-observe.js";
 import { turnSend } from "./router/turn-send.js";
 import { unitPath } from "./router/unit-path.js";
@@ -21,6 +23,8 @@ export const router = {
   mapSummary,
   mapVisibility,
   notificationsObserve,
+  restartObserve,
+  restartSend,
 
   turnSend,
   autoplayObserve,

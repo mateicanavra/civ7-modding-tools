@@ -199,8 +199,8 @@ Keep the router private. Do not invent a shared client factory.
 Only the in-game realm entry calls Controller's `createClient({ deps })`.
 It supplies `deps.instance` to read the current document on each invocation.
 Play and Operations also expose sealed handles from `src/client.ts`.
-The CLI topic receives the Play reader. The daemon passes the autoplay
-handle to `makeCiv7Operations`. The Local API calls Operations for shared
+The CLI topic receives the Play reader. The daemon passes the Play
+selection for autoplay and Restart to `makeCiv7Operations`. The Local API calls Operations for shared
 actions. Exercise these selections in the composed graph.
 
 1. **Game.** Start with Controller `instance/ping`, returning protocol,
@@ -544,7 +544,7 @@ which service owns the behavior.
 | Saved game setups and installed setup catalog | Civ 7 daemon | `control.savedConfigs` reads game setup files, not authored map configurations. `control.setupCatalog` reads installed content. Neither needs a game connection. |
 | Open a project map | Daemon: `swooper-map-config-source.ts` reads from Save's binding. Local API: `reads.ts` exposes the authenticated `authoring.mapConfigs({})` snapshot. | Studio's `useMapPicker.ts` retains the chosen copy until confirmation. The UI's `MapPicker.tsx` distinguishes project and bundled choices. No caller path, status lookup or second read by name. See [opening a map source](habitat-architecture.md#opening-a-map-source). |
 | Current game observation | Civ 7 daemon to game | Only explicit `studio.liveWatch` demand starts polling. A healthy sample can carry the target, turn and autoplay state. It does not bind a Studio run, supply a setup snapshot or enable Explore. |
-| Save, Run, cancellation, diagnostics, operation status, events and conflicting autoplay | One Civ 7 daemon for the shared targets | Use that daemon's projection from other processes. Its local Civ 7 Operations instance owns admission and records. The browser owns draft adoption, not execution. |
+| Save, Run, cancellation, diagnostics, operation status, events, autoplay and Restart | One Civ 7 daemon for the shared targets | Use that daemon's projection from other processes. Its local Civ 7 Operations instance owns admission and records. The browser owns draft adoption, not execution. |
 | CLI health, diagnostics and independent reads | CLI process | Local adapters or managed service clients. A live command still crosses Tuner. Neither help nor offline file diagnostics require Studio. |
 
 **Opening a source.** Expose `authoring.mapConfigs`
@@ -657,7 +657,7 @@ launcher's current directory or overridden home.
 
 **Shared action proof.** The Local API owns its caller contract and calls Civ 7 Operations.
 It does not reserve a slot and call Play separately. Civ 7 Operations calls
-the autoplay selection and holds exclusion through the last possible
+the selected Play action and holds exclusion through the last possible
 effect, including cancellation cleanup. A terminal UI state or lost
 connection cannot release the target. Block a second writer rather than
 queue it for later execution. Keep uncertain dispatch evidence across
@@ -666,7 +666,7 @@ restart; require a new decision before another start.
 - Give the internal projection only `useService(operations)` for contested
   actions. Civ 7 Operations declares `serviceDep(play)`. Allow one reader
   binding for the authenticated Local API. Reject direct plugin access to
-  the autoplay client, an extra reader or a second named writer. Check
+  the Play action client, an extra reader or a second named writer. Check
   that both Play selections share the same Controller link in either
   construction order. Test service denial with an actual call. A second
   process still needs target exclusion.
@@ -1451,7 +1451,7 @@ five correlation fields. Neither can grant itself launch authority.
 
 ### Named launch and Restart
 
-**Proposed actions.** Studio Start cannot perform either action. The
+**Two separate decisions.** Studio Start cannot perform either action. The
 [shell policy](../../../services/civ7-controller/src/service/modules/shell/model/policy/start.ts)
 requires the temporary mod and the wire fixes its script. Run also replaces
 that slot. Keep those checks for drafts. A named launch must leave the
@@ -1466,11 +1466,15 @@ claims the shared writer without queuing and checks again. A duplicate
 returns its existing receipt. Refuse a reused ID with different inputs.
 Require a fresh target for a new action.
 
-**Launch an installed Swooper map.** Start with one Standard single-player
-setup. Bind the installation, catalog ID, expected configuration digest,
-both signed seeds and shell target. Resolve the exact script from the
-[catalog plan](../../../packages/swooper-map-realization/src/index.ts).
-Reject arbitrary paths, display names and ambiguous rows.
+**Proposed launch of an installed map.** Resolve the requested ID through
+the host's selected installation and one registered native `Maps.File`.
+For example, `orison-heartlands` belongs to its own mod. The Swooper
+catalog cannot establish its identity. Bind the owner, exact script,
+installed file inventory digest, size, both signed seeds and shell
+target. Reject caller paths, display names and ambiguous rows. Do not
+load a release app or maintain a second registry. A digest of observed
+files pins that selection. Claiming equality with a published release
+also requires a trusted release inventory.
 
 1. Extend [installation ownership](../../../apps/civ7-daemon/src/runtime/adapters/target-ownership.ts)
    to this request. Verify the selected directory and complete file plan
@@ -1478,25 +1482,40 @@ Reject arbitrary paths, display names and ambiguous rows.
    own lock. Share the [tree reader](../../../packages/plugin-mods/src/installed-tree.ts)
    inside the Mods provider, checking the held claim in place of idleness.
    A mismatch stops the launch without installing anything.
-2. Give Controller a distinct typed shell action. Require the catalog
-   and Controller mods, one eligible row and one matching choice. Apply
+2. Give Controller a distinct typed shell action. Require the selected
+   map and Controller mods, one eligible row and one matching choice. Apply
    script and size before seeds. Record possible setup changes before the
    first setter. After a change, wait for a new setup revision and recheck
    the domain, roster, native settings, installation and target before
-   Host. Withhold Host on partial setup, timeout or drift.
+   Host. Allow a valid starting roster of six to change to Large with
+   ten visible participants and one human. Refuse a final roster of six.
+   Withhold Host on partial setup, timeout or drift.
 3. Persist possible Host dispatch before calling `Network.hostGame` once.
    Hold both claims through the result. Record the returned Boolean or
    uncertainty separately from any later game observation.
 
-**Restart the observed game.** Use the same writer without a file claim.
-Play checks the actor and current game under that reservation. Controller
+**Restart the observed game.** The authenticated [Local API](../../../plugins/server/internal/civ7-local/src/restart.ts)
+exposes three calls. Keep the request ID and the result of `restart.target({})`
+before calling `restart.send({ requestId, expectedTarget })`. A null target
+stops the attempt. A target alone makes no promise of eligibility.
+[Operations](../../../services/civ7-operations/src/service/model/policy/restart.ts)
+uses the same writer without a file claim. Play checks the actor and
+current game under that reservation. Controller
 rechecks the same started game and native eligibility immediately before
 the call. Follow the Civ 1.5.1 pause menu (`pause-menu-model.js`, lines
-71–78 and 335–346). Refuse a saved or network game, a previous age, a
-script ending in `huge.civ7map` (case insensitive), or missing evidence.
-Record possible dispatch before one `Network.restartGame()`. Supply no seeds. Neither
-action triggers Begin. [The authoring trial](native-execution.md#the-local-authoring-loop)
+71–78 and 335–346). Refuse saved games, multiplayer (including hotseat),
+a previous age, a script ending in `huge.civ7map` (case insensitive),
+or missing evidence. Record possible dispatch before one
+`Network.restartGame()`. Supply no seeds. Neither action triggers Begin.
+[The authoring trial](native-execution.md#the-local-authoring-loop)
 shows why a changed native seed can coexist with an embedded draft seed.
+
+After losing the reply, call `restart.receipt` with the original pair.
+This lookup reads the operation record without opening a game connection.
+`sent` reports dispatch only. `not-dispatched` describes the refused
+delivery. A missing receipt, failed lookup or `indeterminate` leaves the
+attempt unresolved. Never repeat the command to recover. Observe the
+current game separately with the [manual summary](#manual-map-summary).
 
 **Acceptance checks.** With a disposable installation, admit a named
 map without the temporary mod, verify unchanged files and count one Host.

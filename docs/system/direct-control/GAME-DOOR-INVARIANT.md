@@ -78,6 +78,26 @@ or loading state withholds the summary.
 Update the reader and Controller mod together. The closed reply schema
 rejects an older seed-only summary even if the Controller answered a ping.
 
+### In-game Restart
+
+Only the shared Controller link supplies `game.restartObserve` and
+`game.restartSend`. Play checks the current participant under the Operations
+reservation. The send carries that observation, the same request ID and the
+original target. It accepts no seeds or setup options.
+
+Controller verifies the active game, local participant, matching observer,
+inactive autoplay and `GameStarted` state again before dispatch. It refuses a
+changed observation, a prior age, a saved game, a script ending in
+`huge.civ7map` (case insensitive), or multiplayer reported by either the UI
+or configuration, including hotseat. Missing evidence prevents dispatch.
+
+The document records the request ID before calling `Network.restartGame()`
+once. A normal void return confirms dispatch only. A throw, unexpected return,
+duplicate after invocation or lost response leaves the outcome indeterminate.
+Operations owns durable replay protection across document or daemon changes.
+Restart never hosts a game or presses Begin. A later summary can describe the
+current world without proving which action produced it.
+
 ### Shell module status
 
 After discovery, `shell.moduleStatus` inspects one to three distinct module IDs

@@ -6,6 +6,8 @@ import type {
   MapSummaryEvidence,
   MapSummaryQuery,
   NotificationsEvidence,
+  RestartDispatch,
+  RestartEvidence,
   TurnDispatch,
   TurnEvidence,
   UnitPathEvidence,
@@ -48,6 +50,8 @@ export interface Controller {
     /** Independent Controller bindings omit the sender even when a turn is ready. */
     readonly turnSend?: Operation<{ expected: TurnEvidence }, Refusal | TurnDispatch>;
     /** Only the daemon's Civ 7 Operations dependency receives these mutation capabilities. */
+    readonly restartObserve?: Operation<{ expectedPlayerId: number }, Read<RestartEvidence>>;
+    readonly restartSend?: Operation<{ expected: RestartEvidence }, Refusal | RestartDispatch>;
     readonly autoplayConfigure?: AutoplayChange;
     readonly autoplayStart?: AutoplayChange;
     readonly autoplayStop?: AutoplayChange;

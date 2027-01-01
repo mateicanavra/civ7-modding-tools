@@ -2,6 +2,7 @@ import {
   AutoplayEvidence,
   type AutoplayOptions,
   type NativeCall,
+  type RestartEvidence,
   TurnEvidence,
 } from "@civ7/controller-wire/values";
 import { Check } from "typebox/value";
@@ -56,7 +57,10 @@ export function autoplayState(document: Document) {
   }
 }
 
-export function matches<T extends TurnEvidence | AutoplayEvidence>(expected: T, actual: T) {
+export function matches<T extends TurnEvidence | AutoplayEvidence | RestartEvidence>(
+  expected: T,
+  actual: T
+) {
   return Object.keys(expected).every(
     (key) => Reflect.get(expected, key) === Reflect.get(actual, key)
   );

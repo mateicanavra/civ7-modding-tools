@@ -18,7 +18,12 @@ export const Invocation = Type.Object(
     playerId: PlayerId,
     target: Target,
     permissions: Type.Array(
-      Type.Union([Type.Literal("read"), Type.Literal("turn"), Type.Literal("autoplay")])
+      Type.Union([
+        Type.Literal("read"),
+        Type.Literal("turn"),
+        Type.Literal("autoplay"),
+        Type.Literal("restart"),
+      ])
     ),
   },
   { additionalProperties: false }

@@ -81,7 +81,7 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
       return {
         playerId: observed.playerId,
         target: observed.target,
-        permissions: ["read", "autoplay"],
+        permissions: ["read", "autoplay", "restart"],
       };
     },
     publish: watch.publish,

@@ -212,12 +212,7 @@ export function autoplay(context: Scope, action: Mutation, input: StartInput) {
     const ticket = owner.ticket();
     const previous = yield* Effect.tryPromise(() => recover(context, record));
     if (previous) return previous;
-    const writer =
-      typeof ticket === "string"
-        ? ticket
-        : owner.ticket() !== ticket
-          ? "ownership"
-          : yield* Effect.promise(() => owner.claim(key));
+    const writer = yield* Effect.promise(() => owner.claim(key, ticket));
     if (typeof writer === "string") {
       // A concurrent winner may have admitted this ID during the first read.
       return (

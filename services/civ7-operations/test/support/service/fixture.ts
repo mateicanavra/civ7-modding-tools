@@ -184,7 +184,7 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
           return {
             acquired: true,
             tryBindInstallation:
-              key.kind === "autoplay"
+              key.kind === "autoplay" || key.kind === "restart"
                 ? null
                 : () => ({
                     realization: { ...realization },
@@ -282,7 +282,7 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
         calls.push("play");
         return {
           target: { realm: "game", boot: "instance", epoch: 1 },
-          permissions: ["read", "autoplay"],
+          permissions: ["read", "autoplay", "restart"],
           playerId: 0,
         };
       },

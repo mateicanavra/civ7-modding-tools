@@ -224,12 +224,17 @@ async function playing() {
   const enter = await fixture.load("game");
   const { boot } = JSON.parse(JSON.stringify(await enter(ping)));
   let id = 0;
-  const ask = async (operation: string, input: unknown = {}, expectedBoot: string = boot) => {
+  const ask = async (
+    operation: string,
+    input: unknown = {},
+    expectedBoot: string = boot,
+    requestId = String(++id)
+  ) => {
     const request = {
       version: 1,
       realm: "game",
       operation: "game." + operation,
-      requestId: String(++id),
+      requestId,
       expectedBoot,
       input,
     };
@@ -286,6 +291,134 @@ async function withSummary() {
   });
   return { ...f, ui, states, configured: map };
 }
+
+async function withRestart() {
+  const f = await withSummary();
+  const game = {
+    previousAgeCount: 0,
+    isSavedGame: false,
+    isHotseat: false,
+    isNetworkMultiplayer: false,
+  };
+  const calls: string[] = [];
+  const ui = Object.assign(f.ui, {
+    isInGame: (): boolean => true,
+    isMultiplayer: (): boolean => false,
+    notifyUIReady: () => calls.push("begin"),
+  });
+  const network = {
+    restartGame(...args: unknown[]) {
+      calls.push("restart");
+      assert.equal(this, network);
+      assert.deepEqual(args, []);
+    },
+    hostGame: () => calls.push("host"),
+  };
+  Object.assign(f.sandbox, {
+    Network: network,
+    Configuration: { getMap: () => ({ script: f.configured.script }), getGame: () => game },
+  });
+  const observe = () => f.ask("restartObserve", { expectedPlayerId: 0 }, undefined, "restart-1");
+  const send = (expected: unknown) => f.ask("restartSend", { expected }, undefined, "restart-1");
+  return { ...f, ui, settings: game, calls, network, observe, send };
+}
+
+test("Restart dispatches once for duplicate submissions, with no arguments, Begin or Host", async () => {
+  const f = await withRestart();
+  const { evidence } = await f.observe();
+  assert.deepEqual(evidence, {
+    playerId: 0,
+    observerId: 0,
+    turn: 41,
+    mapScript,
+    loadingState: "GameStarted",
+    isMultiplayer: false,
+    ...f.settings,
+  });
+  assert.deepEqual(f.calls, []);
+  const results = await Promise.all([f.send(evidence), f.send(evidence)]);
+  assert.deepEqual(results.map((r) => r.kind).sort(), ["dispatched", "indeterminate"]);
+  assert.deepEqual(f.calls, ["restart"]);
+});
+
+test("Restart rejects each pause-menu exclusion even when the caller submits matching evidence", async () => {
+  for (const change of ["age", "saved", "network", "hotseat", "multiplayer", "huge"]) {
+    const f = await withRestart();
+    const original = await f.observe();
+    if (change === "age") f.settings.previousAgeCount = 1;
+    if (change === "saved") f.settings.isSavedGame = true;
+    if (change === "network") f.settings.isNetworkMultiplayer = true;
+    if (change === "hotseat") f.settings.isHotseat = true;
+    if (change === "multiplayer") f.ui.isMultiplayer = () => true;
+    if (change === "huge") f.configured.script = "maps/Earth_HuGe.Civ7Map";
+    assert.deepEqual(
+      await f.send(original.evidence),
+      { kind: "refused", reason: "changed" },
+      change
+    );
+    const current = await f.observe();
+    assert.deepEqual(
+      await f.send(current.evidence),
+      { kind: "refused", reason: "blocked" },
+      change
+    );
+    assert.deepEqual(f.calls, [], change);
+  }
+});
+
+test("Restart withholds the call after a target change, incomplete facts or loading transition", async () => {
+  for (const change of [
+    "observer",
+    "turn",
+    "script",
+    "inactive",
+    "shell",
+    "loading",
+    "autoplay",
+    "missing",
+    "replacement",
+    "torn",
+  ]) {
+    const f = await withRestart();
+    const { evidence } = await f.observe();
+    assert.deepEqual(await f.ask("restartSend", { expected: evidence }, "old"), {
+      kind: "replaced",
+    });
+    if (change === "observer") f.viewer.localObserverID = 1;
+    if (change === "turn") f.game.turn++;
+    if (change === "script") f.configured.script = "other.js";
+    if (change === "inactive") f.setActive(false);
+    if (change === "shell") f.ui.isInGame = () => false;
+    if (change === "loading") f.ui.getGameLoadingState = () => f.states.WaitingForUIReady;
+    if (change === "autoplay") f.autoplay.isActive = true;
+    if (change === "missing") Reflect.deleteProperty(f.settings, "isHotseat");
+    if (change === "replacement")
+      Object.defineProperty(f.network, "restartGame", {
+        get() {
+          f.sandbox.document = {};
+          return () => f.calls.push("restart");
+        },
+      });
+    if (change === "torn") {
+      let reads = 0;
+      f.ui.isMultiplayer = () => ++reads === 2;
+    }
+    assert.equal((await f.send(evidence)).kind, "refused", change);
+    assert.deepEqual(f.calls, [], change);
+  }
+});
+
+test("a throwing Restart cannot be retried in the same document", async () => {
+  const f = await withRestart();
+  const { evidence } = await f.observe();
+  f.network.restartGame = () => {
+    f.calls.push("restart");
+    throw new Error("lost");
+  };
+  assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+  assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+  assert.deepEqual(f.calls, ["restart"]);
+});
 
 test("summary reads the configured script and signed pair with the local loading state, without sight", async () => {
   const f = await withSummary();

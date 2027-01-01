@@ -5,6 +5,7 @@ import { router as city } from "./modules/city/router.js";
 import { router as map } from "./modules/map/router.js";
 import { router as notifications } from "./modules/notifications/router.js";
 import { router as planning } from "./modules/planning/router.js";
+import { router as restart } from "./modules/restart/router.js";
 import { router as turn } from "./modules/turn/router.js";
 import { router as unit } from "./modules/unit/router.js";
 
@@ -15,6 +16,7 @@ export const router = impl.router({
   map,
   notifications,
   planning,
+  restart,
   turn,
   unit,
 });

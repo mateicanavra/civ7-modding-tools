@@ -77,11 +77,60 @@ test("only the shared binding exposes mutations", () => {
   assert.equal(typeof independent.instance.ping, "function");
   assert.equal(typeof independent.game.turnObserve, "function");
   assert.equal(typeof independent.game.autoplayObserve, "function");
-  const writes = ["turnSend", "autoplayConfigure", "autoplayStart", "autoplayStop"] as const;
+  const writes = [
+    "turnSend",
+    "restartSend",
+    "autoplayConfigure",
+    "autoplayStart",
+    "autoplayStop",
+  ] as const;
   for (const method of writes) {
     assert.equal(method in independent.game, false, method);
     assert.equal(typeof shared.game[method], "function", method);
   }
+});
+
+test("Restart pins the observed game and never resubmits a lost collection", async () => {
+  const evidence = {
+    playerId: 0,
+    observerId: 0,
+    turn: 3,
+    mapScript: "ordinary.js",
+    loadingState: "GameStarted" as const,
+    previousAgeCount: 0,
+    isSavedGame: false,
+    isNetworkMultiplayer: false,
+    isHotseat: false,
+    isMultiplayer: false,
+  };
+  const operations: unknown[] = [];
+  const c = createSharedController(
+    peer(
+      (request, execution) => {
+        assert.equal(execution.expectedConnectionEpoch, target.epoch);
+        assert.equal(request.expectedBoot, target.boot);
+        const { operation } = request;
+        operations.push(operation);
+        const read = operation === "game.restartObserve";
+        assert.deepEqual(request.input, read ? { expectedPlayerId: 0 } : { expected: evidence });
+        const result = read ? { kind: "observed", evidence } : { kind: "dispatched" };
+        return { output: JSON.stringify({ ...reply, operation, result }) };
+      },
+      (ticket, ready) =>
+        ticket.operation === "game.restartSend"
+          ? Effect.fail({ dispatchStatus: "not-dispatched" })
+          : delivery([ready])
+    )
+  );
+  const read = await Effect.runPromise(c.game.restartObserve({ ...call, expectedPlayerId: 0 }));
+  assert.deepEqual(read, { status: "matched", ...call, value: { kind: "observed", evidence } });
+  const mutable = structuredClone(evidence);
+  const send = c.game.restartSend({ ...call, expected: mutable });
+  mutable.turn++;
+  assert.deepEqual(await Effect.runPromise(send), { status: "indeterminate" });
+  const extra = { ...call, expected: evidence, gameSeed: 1 };
+  assert.deepEqual(await Effect.runPromise(c.game.restartSend(extra)), { status: "refused" });
+  assert.deepEqual(operations, ["game.restartObserve", "game.restartSend"]);
 });
 
 test("map summary binds the signed pair to the requested viewer and connection", async () => {

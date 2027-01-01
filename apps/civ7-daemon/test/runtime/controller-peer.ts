@@ -58,20 +58,36 @@ export async function gameDocument(turn: number) {
   };
   const game = { turn };
   const loadingStates = { WaitingForUIReady: 6, WaitingToStart: 7, GameStarted: 8 };
+  const restart = { calls: 0, saved: false, multiplayer: false };
   let gameActive = true;
   async function boot() {
     const context = createContext({
       Autoplay: autoplay,
       Game: game,
       GameContext: gameContext,
-      UI: { getGameLoadingState: () => loadingStates.GameStarted },
+      UI: {
+        getGameLoadingState: () => loadingStates.GameStarted,
+        isInGame: () => true,
+        isMultiplayer: () => restart.multiplayer,
+      },
       UIGameLoadingState: loadingStates,
+      Network: {
+        restartGame() {
+          restart.calls++;
+        },
+      },
       Configuration: {
         getMap: () => ({
           script: "{mod-swooper-studio-run}/maps/studio-run.js",
           mapSeed: seeds.mapSeed,
         }),
-        getGame: () => ({ gameSeed: seeds.gameSeed }),
+        getGame: () => ({
+          gameSeed: seeds.gameSeed,
+          isSavedGame: restart.saved,
+          previousAgeCount: 0,
+          isNetworkMultiplayer: false,
+          isHotseat: false,
+        }),
       },
       GameplayMap: { getGridWidth: () => 84, getGridHeight: () => 54 },
       Players: { isParticipant: (id: number) => id === 0 },
@@ -207,6 +223,7 @@ export async function gameDocument(turn: number) {
     heldStartWrites,
     calls,
     seeds,
+    restart,
     advanceTurn() {
       game.turn++;
     },

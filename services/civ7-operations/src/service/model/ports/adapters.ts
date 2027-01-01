@@ -14,7 +14,7 @@ import type { InstallationCheck, InstallationObservation } from "../dto/index.js
 // Switching source never grants another writer on the same installation or game.
 type Target = Readonly<{ game: string; installation?: string; source?: string }>;
 export type OperationKey = Readonly<{
-  kind: "run-in-game" | "save-deploy" | "autoplay" | "mod-deploy";
+  kind: "run-in-game" | "save-deploy" | "autoplay" | "restart" | "mod-deploy";
   requestId: string;
 }>;
 type Revision = Readonly<{ configId: MapConfigId; sourceSha256: string }>;
@@ -147,7 +147,7 @@ export type OperationsAdapters = Readonly<{
   playContext(actor: string): Promise<{
     playerId: number;
     target: { realm: "game" | "shell"; boot: string; epoch: number };
-    permissions: readonly ("read" | "turn" | "autoplay")[];
+    permissions: readonly ("read" | "turn" | "autoplay" | "restart")[];
   } | null>;
   // Invalidate the caller's view. Only the service supplies authoritative receipts.
   publish(event: { type: "operation"; key: OperationKey; observedAt: string }): void;
