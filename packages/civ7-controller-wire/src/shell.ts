@@ -12,6 +12,7 @@ import {
   ModuleStatusQuery,
   NamedSetup,
   NamedSetupChange,
+  NamedSetupCheck,
   NamedSetupEvidence,
   SetupChange,
   SetupEvidence,
@@ -66,7 +67,7 @@ const Reply = Type.Union([
       operation: namedInspect,
       result: Type.Union([
         Type.Object({ kind: observed, evidence: NamedSetupEvidence }, closed),
-        unavailable,
+        Type.Object({ ...unavailable.properties, check: Type.Optional(NamedSetupCheck) }, closed),
         replaced,
       ]),
     },

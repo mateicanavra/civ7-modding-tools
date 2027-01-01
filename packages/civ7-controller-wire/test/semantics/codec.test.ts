@@ -787,6 +787,15 @@ test("named Host binds an installed non-Studio script, signed seeds and exact ta
     human: true,
     step: "ready",
   };
+  const inspect = { ...header, realm: "shell", operation: "shell.namedInspect" };
+  const refusal = (extra: object) =>
+    parseShellReply(
+      { ...inspect, expectedBoot: "A", input: { setup } },
+      { ...inspect, boot: "A", result: { kind: "refused", reason: "unavailable", ...extra } }
+    );
+  assert.equal(refusal({}).result.kind, "refused");
+  assert.equal(refusal({ check: "size-defaults" }).result.kind, "refused");
+  assert.throws(() => refusal({ check: "untrusted-detail" }));
   const base = { ...header, realm: "shell", operation: "shell.namedHost" };
   const reply = { ...base, boot: "A", result: { kind: "returned", accepted: true } };
   const parse = (change = {}, extra = {}) =>

@@ -157,6 +157,8 @@ export function createRealmEntry(current: ReadDocument) {
         if (ping && error.code === "ACTIVITY_UNAVAILABLE" && error.data.observedBoot === boot)
           return reply(boot, { kind: "unavailable" });
         if (!ping) {
+          if (operation === "shell.namedInspect" && error.code === "UNAVAILABLE")
+            return reply(boot, { kind: "refused", reason: "unavailable", check: error.data.check });
           if (error.code === "UNAVAILABLE")
             return reply(boot, { kind: "refused", reason: "unavailable" });
           if (error.code === "BLOCKED") return reply(boot, { kind: "refused", reason: "blocked" });

@@ -36,7 +36,7 @@ export const namedInspect = module.namedInspect.handler(({ context, input, error
   const boot = document.boot;
   if (boot !== input.expectedBoot) throw errors.REPLACED({ data: { actualBoot: boot } });
   const evidence = inspect(document, context.current, input.setup);
-  if (!evidence) throw errors.UNAVAILABLE();
+  if (typeof evidence === "string") throw errors.UNAVAILABLE({ data: { check: evidence } });
   return { boot, evidence };
 });
 

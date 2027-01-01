@@ -38,6 +38,7 @@ export {
   ModuleStatusQuery,
   matchesMapSummary,
   NamedSetup,
+  NamedSetupCheck,
   NamedSetupEvidence,
   NativeCall,
   RestartEvidence,

@@ -2341,7 +2341,7 @@ async function startShell(ready = true, named = false) {
     { value: "MAPSIZE_SMALL", invalidReason: 0 },
     { value: "MAPSIZE_STANDARD", invalidReason: 0 },
   ];
-  const defaults = [{ DefaultPlayers: 10 }];
+  const defaults = [{ Domain: "StandardMapSizes", DefaultPlayers: 10 }];
   if (named) {
     sizes.push({ value: installedSetup.mapSize, invalidReason: 0 });
     const read = s.database.query.bind(s.database);
@@ -2351,7 +2351,7 @@ async function startShell(ready = true, named = false) {
         assert.equal(name, "config");
         assert.equal(sql, "SELECT DefaultPlayers from MapSizes where MapSizeType=?");
         assert.equal(key, installedSetup.mapSize);
-        return defaults;
+        return defaults.map(({ DefaultPlayers }) => ({ DefaultPlayers }));
       },
     });
   }
@@ -2658,6 +2658,7 @@ test("a single changed seed does not rewrite size, slots, map or the other seed"
 
 test("installed Start resizes from native defaults and hosts exactly once after fresh human and settings reads", async () => {
   const s = await startShell(false, true);
+  s.defaults.push({ Domain: "DistantLandsMapSizes", DefaultPlayers: 10 });
   const inspect = async () => (await s.run("shell.namedInspect")).evidence;
   const before = await inspect();
   assert.equal(before.step, "settings");
@@ -2704,19 +2705,33 @@ test("installed Start resizes from native defaults and hosts exactly once after 
 test("installed Start refuses ambiguous defaults, hidden players, missing modules and duplicate choices before setup", async () => {
   const s = await startShell(false, true);
   const before = (await s.run("shell.namedInspect")).evidence;
-  const refused = async () =>
+  const refused = async (check: string) => {
+    assert.deepEqual(await s.run("shell.namedInspect"), {
+      kind: "refused",
+      reason: "unavailable",
+      check,
+    });
     assert.equal((await s.run("shell.namedApply", before)).kind, "refused");
-  s.defaults.push({ DefaultPlayers: 10 });
-  await refused();
-  s.defaults.pop();
+  };
+  s.defaults.push({ Domain: "DistantLandsMapSizes", DefaultPlayers: 8 });
+  await refused("size-defaults");
+  s.defaults.reverse();
+  await refused("size-defaults");
+  s.defaults.shift();
+  const standard = s.defaults.pop();
+  assert.ok(standard);
+  await refused("size-defaults");
+  s.defaults.push({ ...standard, DefaultPlayers: 0 });
+  await refused("size-defaults");
+  s.defaults[0] = standard;
   s.game.hiddenPlayerCount = 1;
-  await refused();
+  await refused("participating-slots");
   s.game.hiddenPlayerCount = 0;
   s.installed[0].enabled = false;
-  await refused();
+  await refused("modules");
   s.installed[0].enabled = true;
   s.parameter.domain.possibleValues.push({ value: installedSetup.mapScript, invalidReason: 0 });
-  await refused();
+  await refused("map-eligibility");
   assert.deepEqual(s.calls, []);
 });
 

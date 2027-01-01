@@ -2,6 +2,7 @@ import {
   type HostReceipt,
   isNamedMap,
   type NamedSetup,
+  type NamedSetupCheck,
   NamedSetupEvidence,
   PlayerCount,
   SetupEvidence,
@@ -28,11 +29,15 @@ function ordered(ids: unknown, expected: readonly number[]) {
 function slots(length: number) {
   return Array.from({ length }, (_, i) => i);
 }
+function unavailable(check: NamedSetupCheck) {
+  return check;
+}
+
 function sample(document: Document, current: Current, setup: Setup) {
   const named = "modId" in setup;
-  if (named && !isNamedMap(setup)) return;
+  if (named && !isNamedMap(setup)) return unavailable("map-eligibility");
   const bindings = document.start?.();
-  if (!bindings) return;
+  if (!bindings) return unavailable("bindings");
   const { Configuration, GameSetup, Database, SlotStatus, Network, ServerType } = bindings;
   const revision = GameSetup?.currentRevision;
   const server = ServerType?.SERVER_TYPE_NONE;
@@ -46,7 +51,7 @@ function sample(document: Document, current: Current, setup: Setup) {
     !Number.isSafeInteger(server) ||
     typeof revision !== "number"
   )
-    return;
+    return unavailable("bindings");
 
   const rows = moduleStatus(document, current, named ? ["civ7-controller", setup.modId] : modules);
   if (
@@ -54,7 +59,7 @@ function sample(document: Document, current: Current, setup: Setup) {
       (row) => row.configuredCount === 1 && row.installedCount === 1 && row.enabledCount === 1
     )
   )
-    return;
+    return unavailable("modules");
   const map = mapEligibility(document, current, setup.mapScript);
   if (
     map?.matchingRowCount !== 1 ||
@@ -62,7 +67,7 @@ function sample(document: Document, current: Current, setup: Setup) {
     map.matchingChoiceCount !== 1 ||
     map.eligibleChoiceCount !== 1
   )
-    return;
+    return unavailable("map-eligibility");
 
   function parameter(key: string, wanted: string | number) {
     const p = GameSetup?.findGameParameter(key);
@@ -87,18 +92,15 @@ function sample(document: Document, current: Current, setup: Setup) {
   const mapSize = parameter("MapSize", setup.mapSize);
   const mapSeed = parameter("MapRandomSeed", setup.mapSeed);
   const gameSeed = parameter("GameRandomSeed", setup.gameSeed);
-  if (
-    mapScript !== map.selectedScript ||
-    typeof mapSize !== "string" ||
-    typeof mapSeed !== "number" ||
-    typeof gameSeed !== "number"
-  )
-    return;
+  if (mapScript !== map.selectedScript) return unavailable("map-parameter");
+  if (typeof mapSize !== "string") return unavailable("map-size-choice");
+  if (typeof mapSeed !== "number") return unavailable("map-seed-parameter");
+  if (typeof gameSeed !== "number") return unavailable("game-seed-parameter");
   const size = Database.makeHash(mapSize);
   const m = Configuration.getMap();
   const g = Configuration.getGame();
   const playerCount = m.maxMajorPlayers;
-  if (!Check(PlayerCount, playerCount)) return;
+  if (!Check(PlayerCount, playerCount)) return unavailable("participating-slots");
   const ids = named ? slots(playerCount) : setup.playerIds;
   if (
     typeof size !== "number" ||
@@ -106,12 +108,15 @@ function sample(document: Document, current: Current, setup: Setup) {
     m.mapSize !== size ||
     m.script !== mapScript ||
     m.mapSeed !== mapSeed ||
-    g.gameSeed !== gameSeed ||
+    g.gameSeed !== gameSeed
+  )
+    return unavailable("configuration");
+  if (
     m.maxMajorPlayers !== ids.length ||
     g.hiddenPlayerCount !== 0 ||
     !ordered(g.participatingPlayerIDs, ids)
   )
-    return;
+    return unavailable("participating-slots");
 
   const { SS_TAKEN: taken, SS_COMPUTER: computer } = SlotStatus;
   if (
@@ -121,7 +126,7 @@ function sample(document: Document, current: Current, setup: Setup) {
     !Number.isSafeInteger(computer) ||
     taken === computer
   )
-    return;
+    return unavailable("bindings");
   const slot = Configuration.getPlayer(0).slotStatus;
   const human = slot === taken;
   if (
@@ -129,35 +134,42 @@ function sample(document: Document, current: Current, setup: Setup) {
     !ordered(g.humanPlayerIDs, human ? [0] : []) ||
     !ordered(g.aiPlayerIDs, human ? ids.slice(1) : ids)
   )
-    return;
+    return unavailable("player-slots");
   const settings = { revision, mapScript, mapSize, mapSeed, gameSeed, human };
   let counts: { playerCount: number; defaultPlayers: number } | undefined;
   if (named) {
     for (const id of ids.slice(1)) {
-      if (Configuration.getPlayer(id).slotStatus !== computer) return;
+      if (Configuration.getPlayer(id).slotStatus !== computer) return unavailable("player-slots");
     }
     const sizes = Database.query(
       "config",
       "SELECT DefaultPlayers from MapSizes where MapSizeType=?",
       setup.mapSize
     );
-    if (!Array.isArray(sizes) || sizes.length !== 1) return;
+    // StartAge scopes the eligible choice. The same size can occur in multiple
+    // domains, so only use a default that is independent of the domain.
+    if (!Array.isArray(sizes) || !sizes.length) return unavailable("size-defaults");
     const defaultPlayers: unknown = sizes[0]?.DefaultPlayers;
-    if (!Check(PlayerCount, defaultPlayers)) return;
+    if (
+      !Check(PlayerCount, defaultPlayers) ||
+      !sizes.every((row) => row?.DefaultPlayers === defaultPlayers)
+    )
+      return unavailable("size-defaults");
     counts = { playerCount, defaultPlayers };
   }
   const values = { ...settings, ...counts };
   const step = setupStep(setup, values);
   const evidence = { ...values, step };
-  if (!Check(named ? NamedSetupEvidence : SetupEvidence, evidence)) return;
-  if (!human && typeof Configuration.editPlayer !== "function") return;
+  if (!Check(named ? NamedSetupEvidence : SetupEvidence, evidence))
+    return unavailable("setup-evidence");
+  if (!human && typeof Configuration.editPlayer !== "function") return unavailable("bindings");
   if (
     step === "settings" &&
     (typeof GameSetup.setGameParameterValue !== "function" ||
       typeof Configuration.editMap !== "function" ||
       typeof Configuration.editGame !== "function")
   )
-    return;
+    return unavailable("bindings");
   const after = document.start?.();
   const latest = current();
   if (
@@ -172,7 +184,7 @@ function sample(document: Document, current: Current, setup: Setup) {
     latest?.realm !== "shell" ||
     latest.boot !== document.boot
   )
-    return;
+    return unavailable("setup-changed");
   return {
     count: counts?.defaultPlayers ?? ids.length,
     bindings,
@@ -189,7 +201,7 @@ export function inspect(
   document: Document,
   current: Current,
   setup: NamedSetup
-): NamedSetupEvidence | undefined;
+): NamedSetupEvidence | NamedSetupCheck;
 export function inspect(
   document: Document,
   current: Current,
@@ -197,15 +209,17 @@ export function inspect(
 ): SetupEvidence | undefined;
 export function inspect(document: Document, current: Current, setup: Setup) {
   try {
-    return sample(document, current, setup)?.evidence;
+    const read = sample(document, current, setup);
+    if (typeof read !== "string") return read.evidence;
+    return "modId" in setup ? read : undefined;
   } catch {
-    return;
+    return "modId" in setup ? unavailable("native-read") : undefined;
   }
 }
 
 function guard(document: Document, current: Current, { setup, expected, requestId }: Change) {
   const read = sample(document, current, setup);
-  if (!read) return;
+  if (typeof read === "string") return;
   const {
     evidence,
     bindings: { attempts, pending },

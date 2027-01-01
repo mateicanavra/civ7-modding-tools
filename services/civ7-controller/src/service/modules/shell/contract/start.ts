@@ -4,6 +4,7 @@ import {
   Id,
   NamedSetup,
   NamedSetupChange,
+  NamedSetupCheck,
   NamedSetupEvidence,
   SetupChange,
   SetupEvidence,
@@ -40,7 +41,10 @@ const namedChange = standard(
 export const namedInspect = oc
   .input(standard(Type.Object({ expectedBoot: Id, setup: NamedSetup }, closed)))
   .output(standard(Type.Object({ boot: Id, evidence: NamedSetupEvidence }, closed)))
-  .errors(errors);
+  .errors({
+    ...errors,
+    UNAVAILABLE: { data: standard(Type.Object({ check: NamedSetupCheck }, closed)) },
+  });
 export const namedApply = oc
   .input(namedChange)
   .output(standard(Type.Object({ boot: Id, receipt: SetupReceipt }, closed)))

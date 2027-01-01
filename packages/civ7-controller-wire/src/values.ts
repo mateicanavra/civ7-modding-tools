@@ -165,6 +165,23 @@ export const StudioSetup = Type.Object(
   closed
 );
 export type StudioSetup = Static<typeof StudioSetup>;
+export const NamedSetupCheck = Type.Union([
+  Type.Literal("bindings"),
+  Type.Literal("modules"),
+  Type.Literal("map-eligibility"),
+  Type.Literal("map-parameter"),
+  Type.Literal("map-size-choice"),
+  Type.Literal("map-seed-parameter"),
+  Type.Literal("game-seed-parameter"),
+  Type.Literal("configuration"),
+  Type.Literal("participating-slots"),
+  Type.Literal("player-slots"),
+  Type.Literal("size-defaults"),
+  Type.Literal("setup-evidence"),
+  Type.Literal("setup-changed"),
+  Type.Literal("native-read"),
+]);
+export type NamedSetupCheck = Static<typeof NamedSetupCheck>;
 export const NamedSetup = Type.Object(
   {
     ...seeds,

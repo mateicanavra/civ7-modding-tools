@@ -187,7 +187,10 @@ The managed link exposes `shell.namedInspect`, `shell.namedApply` and
 the named module, an eligible map size and both signed seeds. The temporary
 Studio module is excluded.
 
-Controller reads the requested size's single `MapSizes.DefaultPlayers` row.
+Controller requires one eligible size choice for the current age. When the
+same size occurs in several domains, all matching `MapSizes.DefaultPlayers`
+rows must agree on a valid count. An unavailable `shell.namedInspect` can
+identify the failed check without returning native values.
 The initial ordered roster can differ in length. After a settings write,
 inspect at a later revision before proceeding. Host requires the effective
 size, seeds and script, the default number of majors, slot zero human,
