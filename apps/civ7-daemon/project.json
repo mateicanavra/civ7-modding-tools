@@ -69,11 +69,11 @@
       "metadata": {
         "description": "Pair the Local API with this Nx Studio invocation. Draft Start requires an accessible Mods directory."
       },
-      "command": "bun --no-env-file ./dist/server.js --pair-studio",
+      "command": "bun --no-env-file ./server.ts --pair-studio",
       "options": {
         "cwd": "apps/civ7-daemon"
       },
-      "dependsOn": ["build"],
+      "dependsOn": ["^build"],
       "cache": false,
       "continuous": true,
       "readyWhen": {

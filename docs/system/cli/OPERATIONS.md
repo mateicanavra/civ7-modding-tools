@@ -237,10 +237,16 @@ which world is on screen, or that native placement matches an earlier run.
   admitted Local API operation and a qualified native action. Force is
   neither an alternative nor a fallback.
 - `game operations current --json`, `game autoplay --json` and
-  `game restart --json` read from the shared Local API. Set
-  `CIV7_LOCAL_API_TOKEN` and, if needed, override
-  `CIV7_LOCAL_API_URL` (default `http://127.0.0.1:5174/rpc`). Autoplay
-  changes require an explicit `start`, `configure` or `stop` action.
+  `game restart --json` read from the shared Local API. For ordinary
+  [local Studio](../../../apps/mapgen-studio/README.md#local-draft-session),
+  use the CLI from the same checkout and OS account with the same installation
+  paths and port settings. Leave both Local API variables unset. The CLI
+  checks the editor and daemon identities before sending a command.
+  Autoplay changes require an explicit `start`, `configure` or `stop` action.
+- For a separately managed daemon, set `CIV7_LOCAL_API_TOKEN` and optionally
+  `CIV7_LOCAL_API_URL` (default `http://127.0.0.1:5174/rpc`). Supplying
+  either variable disables discovery. A URL alone is incomplete. A failed
+  connection never switches to another session or retries a command.
 
 The raw `game exec` command is retired. Use the game's Quit control and
 confirmation for a required application exit. Verify the original process

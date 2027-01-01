@@ -1,6 +1,5 @@
-import { closeSync, constants, fstatSync, openSync, readFileSync, unlinkSync } from "node:fs";
-import { tmpdir, userInfo } from "node:os";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { Connect, Plugin, ProxyOptions } from "vite";
 
 const rpcRoute = "^/rpc(?:/|\\?|$)";
@@ -91,48 +90,4 @@ export function studioProxy(env: NodeJS.ProcessEnv): ProxyOptions {
       req.headers.authorization = "Bearer " + token;
     },
   };
-}
-
-/** Consume only the private handoff from this Nx invocation, outside the served tree. */
-export function pairedProxy(): ProxyOptions {
-  const run = process.env.NX_INVOCATION_ANCESTOR_PIDS?.split(",").at(-1);
-  if (!run || !/^\d+$/.test(run))
-    throw new Error("Start local Studio with nx run mapgen-studio:dev.");
-  const path = join(tmpdir(), `civ7-studio-${run}.json`);
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const stat = fstatSync(fd);
-    if (
-      !stat.isFile() ||
-      stat.uid !== userInfo().uid ||
-      stat.nlink !== 1 ||
-      (stat.mode & 0o077) !== 0 ||
-      stat.size > 256
-    )
-      throw new Error("Studio requires a private daemon credential.");
-    unlinkSync(path);
-    let port: unknown;
-    let token: unknown;
-    try {
-      ({ port, token } = JSON.parse(readFileSync(fd, "utf8")));
-    } catch {
-      // Parse diagnostics can quote the contents of the credential file.
-      throw new Error("Invalid Studio pairing.");
-    }
-    if (
-      typeof port !== "number" ||
-      !Number.isInteger(port) ||
-      port < 1 ||
-      port > 65535 ||
-      typeof token !== "string" ||
-      !/^[a-f0-9-]{36}$/.test(token)
-    )
-      throw new Error("Invalid Studio pairing.");
-    return studioProxy({
-      CIV7_LOCAL_API_TOKEN: token,
-      CIV7_LOCAL_API_URL: `http://127.0.0.1:${port}/rpc`,
-    });
-  } finally {
-    closeSync(fd);
-  }
 }

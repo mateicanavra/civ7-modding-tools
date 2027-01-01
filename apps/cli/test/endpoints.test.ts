@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { expect, test } from "vitest";
-import { localApiSettings } from "../src/runtime/adapters/local-api.js";
+import { localApiSettings, localConnection } from "../src/runtime/adapters/local-api.js";
 import { tunerConfig } from "../src/runtime/adapters/tuner.js";
 
 test("local API sends a bearer token only to an explicit loopback RPC endpoint", () => {
@@ -47,4 +47,12 @@ test.each([
   { CIV7_TUNER_HOSTS: "127.0.0.2,127.0.0.1" },
 ])("never falls back to another game endpoint", async (env) => {
   await expect(Effect.runPromise(tunerConfig(env).endpoint())).rejects.toThrow(/CIV7_TUNER_PORT/);
+});
+
+test("an explicit Local API endpoint never borrows a Studio credential", async () => {
+  await expect(
+    localConnection({ CIV7_LOCAL_API_URL: "http://127.0.0.1:38123/rpc" })
+  ).rejects.toThrow("CIV7_LOCAL_API_TOKEN");
+  const env = { CIV7_LOCAL_API_TOKEN: "fixture", CIV7_TUNER_PORT: "invalid" };
+  expect(await localConnection(env)).toEqual(localApiSettings(env));
 });

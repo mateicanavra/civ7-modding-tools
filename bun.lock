@@ -139,6 +139,7 @@
       "name": "mapgen-studio",
       "version": "0.1.0",
       "dependencies": {
+        "@civ7/local-api": "workspace:*",
         "@civ7/mapgen-core": "workspace:*",
         "@civ7/web-mapgen-studio": "workspace:*",
         "@habitat-ai/sdk": "0.43.8",
