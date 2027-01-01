@@ -17,7 +17,8 @@ function checkPath(path: string, expected: string) {
   }
 }
 
-function readDigest(path: string, expected: string, buffer: Buffer) {
+// Retain only the definitions used to interpret an inventory, from the very same reads.
+function readDigest(path: string, expected: string, buffer: Buffer, capture = false) {
   const { O_RDONLY, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
   const fd = fs.openSync(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
   try {
@@ -29,23 +30,28 @@ function readDigest(path: string, expected: string, buffer: Buffer) {
       return stat.size;
     }
     const size = checkFile();
+    if (capture && size > 8n * 1024n * 1024n) throw new Error("Oversized mod definition.");
+    const bytes = capture ? Buffer.alloc(Number(size)) : undefined;
     const hash = createHash("sha256");
     let total = 0n;
     while (total < size) {
       const count = fs.readSync(fd, buffer, 0, buffer.length, null);
       if (!count) throw new Error("Incomplete installation read.");
+      bytes?.set(buffer.subarray(0, count), Number(total));
       total += BigInt(count);
       hash.update(buffer.subarray(0, count));
     }
     checkFile();
-    return hash.digest("hex");
+    return { sha256: hash.digest("hex"), bytes };
   } finally {
     fs.closeSync(fd);
   }
 }
 
+type Guard = string | (() => void);
+
 /** Keep parent revisions to detect a claim or replacement between observations. */
-export function observeDestination(mods: { path: string; dev: bigint; ino: bigint }, lock: string) {
+export function observeDestination(mods: { path: string; dev: bigint; ino: bigint }, lock: Guard) {
   const parent = dirname(mods.path);
   const parentRevision = revision(fs.lstatSync(parent, { bigint: true }));
   const root = fs.lstatSync(mods.path, { bigint: true });
@@ -57,7 +63,8 @@ export function observeDestination(mods: { path: string; dev: bigint; ino: bigin
     checkPath(parent, parentRevision);
     checkPath(mods.path, rootRevision);
     fs.accessSync(mods.path, fs.constants.R_OK | fs.constants.X_OK);
-    if (fs.lstatSync(lock, { throwIfNoEntry: false })) throw new Error("Installation busy.");
+    if (typeof lock === "function") lock();
+    else if (fs.lstatSync(lock, { throwIfNoEntry: false })) throw new Error("Installation busy.");
   }
   checkDestination();
   return { checkDestination, parentRevision, rootRevision };
@@ -66,8 +73,9 @@ export function observeDestination(mods: { path: string; dev: bigint; ino: bigin
 /** Observe only the selected mod. No directory is created, even when absent. */
 export function readInstalledTree(
   mods: { path: string; dev: bigint; ino: bigint },
-  lock: string,
-  modId: string
+  lock: Guard,
+  folder: string,
+  definitions?: Map<string, Buffer>
 ) {
   const { checkDestination, parentRevision, rootRevision } = observeDestination(mods, lock);
   const files: ModFile[] = [];
@@ -90,11 +98,14 @@ export function readInstalledTree(
         );
       }
     } else {
-      files.push({ path: relative, sha256: readDigest(path, stamp, buffer) });
+      const capture = definitions !== undefined && /\.(modinfo|xml)$/i.test(relative);
+      const { sha256, bytes } = readDigest(path, stamp, buffer, capture);
+      if (bytes) definitions?.set(relative, bytes);
+      files.push({ path: relative, sha256 });
     }
     checkPath(path, stamp);
   }
-  const target = join(mods.path, modId);
+  const target = join(mods.path, folder);
   const installed = fs.lstatSync(target, { bigint: true, throwIfNoEntry: false });
   if (installed) {
     if (!installed.isDirectory()) throw new Error("Expected a mod directory.");
@@ -102,4 +113,34 @@ export function readInstalledTree(
   }
   checkDestination();
   return { files, revisions, parentRevision, rootRevision };
+}
+
+/** Compare manifest identities, never infer one from a directory or manifest filename.
+ * Only the selected immediate mod directory supplies payloads. */
+export function findInstalledMod(root: string, modId: string, identify: (xml: string) => string) {
+  const buffer = Buffer.allocUnsafe(64 * 1024);
+  let found: { folder: string; manifest: string; sha256: string } | undefined;
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) throw new Error("Ambiguous linked mod directory.");
+    if (!entry.isDirectory()) continue;
+    const directory = join(root, entry.name);
+    const stamp = revision(fs.lstatSync(directory, { bigint: true }));
+    checkPath(directory, stamp);
+    const manifests = fs.readdirSync(directory).filter((name) => /\.modinfo$/i.test(name));
+    for (const manifest of manifests) {
+      const path = join(directory, manifest);
+      const stat = fs.lstatSync(path, { bigint: true });
+      if (!stat.isFile() || stat.nlink !== 1n) throw new Error("Unsafe mod manifest.");
+      const expected = revision(stat);
+      checkPath(path, expected);
+      const { sha256, bytes } = readDigest(path, expected, buffer, true);
+      checkPath(path, expected);
+      const id = identify(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      if (id !== modId) continue;
+      if (found || manifests.length !== 1) throw new Error("Ambiguous installed mod.");
+      found = { folder: entry.name, manifest, sha256 };
+    }
+    checkPath(directory, stamp);
+  }
+  return found;
 }

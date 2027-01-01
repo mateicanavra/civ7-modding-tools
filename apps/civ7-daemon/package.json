@@ -19,6 +19,7 @@
     "@swooper/swooper-physics": "workspace:*",
     "effect": "4.2.2",
     "elysia": "1.4.34",
+    "saxes": "^6.0.0",
     "typebox": "1.4.9"
   },
   "devDependencies": {

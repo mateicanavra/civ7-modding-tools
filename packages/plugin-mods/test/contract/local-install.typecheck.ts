@@ -6,6 +6,7 @@ import {
   type Installation,
   listMods,
   observeIdleInstallation,
+  readInstalledMod,
   resolveModsDir,
   tryAcquireInstallation,
 } from "@civ7/plugin-mods";
@@ -64,3 +65,9 @@ listMods();
 deployMod({ inputDir, modId: "example" });
 // @ts-expect-error Only the holder of a claim can install generated files directly.
 deployMod({ files, modId: "example", modsDir });
+
+readInstalledMod(selected, "example", (manifest) => manifest, claim);
+// @ts-expect-error A path is not an installation binding.
+readInstalledMod(modsDir, "example", (manifest: string) => manifest);
+// @ts-expect-error Discovery must finish synchronously under the same observation.
+readInstalledMod(selected, "example", async (manifest) => manifest);
