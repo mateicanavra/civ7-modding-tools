@@ -277,6 +277,7 @@ await once(server, "listening");
 const address = server.address();
 assert(address && typeof address !== "string");
 const port = String(address.port);
+let probeCount = 0;
 
 async function invoke(argv: string[], expected: boolean | number = true, host = "127.0.0.1") {
   operations.length = 0;
@@ -310,6 +311,8 @@ async function invoke(argv: string[], expected: boolean | number = true, host = 
   if (failure) throw failure;
   assert.equal(signal, null, stderr);
   if (watchBoots || orientation) assert.equal(stderr, "");
+  if (orientation)
+    assert.equal(await readFile(join(home, "probes"), "utf8"), "count\n".repeat(++probeCount));
   assert.equal(
     typeof expected === "number" ? status : status === 0,
     expected,
