@@ -8,7 +8,7 @@ import { shellSetup } from "./shell-setup.js";
 type Controller = ReturnType<typeof createSharedController>;
 type Start = NonNullable<OperationsAdapters["installedStart"]>;
 type Input = Parameters<Start["prepare"]>[0];
-type Target = NonNullable<Awaited<ReturnType<Start["prepare"]>>>;
+type Target = Parameters<Start["bind"]>[0]["expectedTarget"]["target"];
 
 /** Bind the installed selection to one shell instance and recheck it before Host. */
 export function createInstalledStart(
@@ -34,22 +34,33 @@ export function createInstalledStart(
     const call = { requestId, target, setup: { modId, mapScript, mapSize, mapSeed, gameSeed } };
     const pinned = (reply: { requestId: string; target: unknown }) =>
       reply.requestId === requestId && isDeepStrictEqual(reply.target, target);
-    async function inspect() {
+    async function sample() {
       const read = await Effect.runPromise(shell.namedInspect(call));
-      if (read.status === "matched" && pinned(read) && read.value.kind === "observed")
-        return read.value.evidence;
+      if (read.status === "matched" && pinned(read)) return read.value;
     }
-    const initial = await inspect();
-    return initial ? { call, initial, inspect, pinned, shell } : null;
+    const first = await sample();
+    if (!first || first.kind === "replaced") return null;
+    if (first.kind === "refused") {
+      // Older Controllers can identify the refusal without naming the failed check.
+      const reason =
+        "check" in first && typeof first.check === "string" ? first.check : "shell-unavailable";
+      return { kind: "refused" as const, reason };
+    }
+    async function inspect() {
+      const next = await sample();
+      if (next?.kind === "observed") return next.evidence;
+    }
+    return { kind: "observed" as const, call, initial: first.evidence, inspect, pinned, shell };
   }
   return {
     read: (selection) => readInstalledMap(mods, selection),
     async prepare(input, mapScript) {
-      return (await observe(input, mapScript))?.call.target ?? null;
+      const read = await observe(input, mapScript);
+      return read?.kind === "observed" ? read.call.target : read;
     },
     async bind(input, mapScript, verify) {
       const read = await observe(input, mapScript, input.expectedTarget.target);
-      if (!read) return null;
+      if (read?.kind !== "observed") return null;
       const { call, initial, inspect, pinned, shell } = read;
       const { apply, hostStart } = shellSetup(
         initial,

@@ -4,6 +4,7 @@ import type { Context } from "../../base.js";
 import {
   type InstalledStartInput,
   type InstalledStartOutcome,
+  StartRefusal,
   StartRequest,
 } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
@@ -21,6 +22,11 @@ export function prepareStart({ operations: { host } }: Scope, submitted: Install
     const map = await start.read(input);
     if (!map || map.modId !== input.modId) return null;
     const target = await start.prepare(input, map.mapScript);
+    if (!target) return null;
+    if ("kind" in target) {
+      const refusal = { ...target, requestId: input.requestId };
+      return Check(StartRefusal, refusal) ? refusal : null;
+    }
     const request = {
       ...input,
       action: "start",

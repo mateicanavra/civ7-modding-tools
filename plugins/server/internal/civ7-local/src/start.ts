@@ -44,6 +44,14 @@ const StartRequest = Type.Object(
   },
   closed
 );
+const StartRefusal = Type.Object(
+  {
+    kind: Type.Literal("refused"),
+    requestId,
+    reason: Type.String({ maxLength: 64, pattern: "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" }),
+  },
+  closed
+);
 const StartOutcome = Type.Object(
   {
     requestId,
@@ -56,7 +64,9 @@ const StartOutcome = Type.Object(
 );
 
 export const start = {
-  prepare: oc.input(standard(StartInput)).output(standard(Type.Union([StartRequest, Type.Null()]))),
+  prepare: oc
+    .input(standard(StartInput))
+    .output(standard(Type.Union([StartRequest, StartRefusal, Type.Null()]))),
   send: recordRead.input(standard(StartRequest)).output(standard(StartOutcome)),
   receipt: recordRead
     .input(standard(StartRequest))

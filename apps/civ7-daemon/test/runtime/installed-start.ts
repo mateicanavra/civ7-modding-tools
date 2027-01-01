@@ -53,7 +53,7 @@ export async function qualifyInstalledStart() {
     const client = connect(first.origin);
     const prepare = async () => {
       const input = await client.start.prepare({ ...setup, requestId: randomUUID() });
-      assert(input);
+      assert(input && "action" in input);
       return input;
     };
     const lost = await (async () => {
@@ -87,7 +87,8 @@ export async function qualifyInstalledStart() {
       assert.equal(ambiguous.result.status, "unavailable");
       assert.equal(await client.start.prepare({ ...draft, mapId: "absent" }), null);
       const alternate = await client.start.prepare({ ...draft, mapId: "other" });
-      assert.equal(alternate?.expectedTarget.mapScript, siblingScript);
+      assert(alternate && "action" in alternate);
+      assert.equal(alternate.expectedTarget.mapScript, siblingScript);
       const prepared = await invokeCli(
         config,
         first.origin,
@@ -96,7 +97,7 @@ export async function qualifyInstalledStart() {
       );
       assert.equal(prepared.result.request.mapId, setup.mapId);
       assert.equal(prepared.result.request.expectedTarget.mapScript, mapScript);
-      assert.equal(alternate?.inventoryDigest, prepared.result.request.inventoryDigest);
+      assert.equal(alternate.inventoryDigest, prepared.result.request.inventoryDigest);
       const wrong = { ...prepared.result.request, mapId: "other" };
       assert.equal((await client.start.send(wrong)).reason, "installation-changed");
       const switched = await prepare();

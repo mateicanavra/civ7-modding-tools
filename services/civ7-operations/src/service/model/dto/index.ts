@@ -32,4 +32,4 @@ export {
   SaveLookup,
   SaveReceipt,
 } from "./operations.js";
-export { InstalledStartInput, InstalledStartOutcome, StartRequest } from "./start.js";
+export { InstalledStartInput, InstalledStartOutcome, StartRefusal, StartRequest } from "./start.js";

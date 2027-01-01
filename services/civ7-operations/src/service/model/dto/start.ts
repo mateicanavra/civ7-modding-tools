@@ -43,6 +43,15 @@ export const StartRequest = Type.Object(
   closed
 );
 export type StartRequest = Static<typeof StartRequest>;
+export const StartRefusal = Type.Object(
+  {
+    kind: Type.Literal("refused"),
+    requestId,
+    reason: Type.String({ maxLength: 64, pattern: "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" }),
+  },
+  closed
+);
+export type StartRefusal = Static<typeof StartRefusal>;
 export const InstalledStartOutcome = Type.Object(
   {
     requestId,

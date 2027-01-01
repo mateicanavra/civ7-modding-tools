@@ -13,6 +13,7 @@ import type {
   InstallationObservation,
   InstalledStartInput,
   InstalledStartOutcome,
+  StartRefusal,
   StartRequest,
 } from "../dto/index.js";
 
@@ -80,7 +81,9 @@ type InstalledStart = {
   prepare(
     input: InstalledStartInput,
     mapScript: string
-  ): Promise<StartRequest["expectedTarget"]["target"] | null>;
+  ): Promise<
+    StartRequest["expectedTarget"]["target"] | Pick<StartRefusal, "kind" | "reason"> | null
+  >;
   bind(
     request: StartRequest,
     mapScript: string,

@@ -68,7 +68,7 @@ async function installed() {
   };
   const client = boot(adapters)();
   const input = await client.start.prepare(selection);
-  if (!input) throw new Error("Missing preparation");
+  if (!input || !("action" in input)) throw new Error("Missing preparation");
   return {
     adapters,
     boot,
@@ -83,6 +83,27 @@ async function installed() {
     },
   };
 }
+test("Start preparation returns a verified refusal without granting a request or claiming a writer", async () => {
+  const { adapters, boot, calls } = await installed();
+  const start = adapters.installedStart!;
+  let reason = "size-defaults";
+  const client = boot({
+    ...adapters,
+    installedStart: {
+      ...start,
+      prepare: async () => ({ kind: "refused", reason }),
+    },
+  })();
+  expect(await client.start.prepare(selection)).toEqual({
+    kind: "refused",
+    requestId: selection.requestId,
+    reason,
+  });
+  reason = "unbounded detail / local/path";
+  expect(await client.start.prepare(selection)).toBeNull();
+  expect(calls).toEqual([]);
+});
+
 for (const change of ["none", "drift", "lost-settlement"]) {
   test(
     "installed Start holds both claims and preserves separate exposure on " + change,
