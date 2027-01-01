@@ -1,17 +1,81 @@
+# Using the Civ VII CLI
+
+Use the CLI to inspect game data, compare map runs or check a running game.
+You can explore the available commands with Civ VII closed.
+
+## Run your first command
+
+From the repository root, select the [workspace versions of Node and Bun](../../process/CONTRIBUTING.md#prerequisites).
+A fresh checkout needs the [pinned resources](../../process/resources-submodule.md)
+for the build, even without a game installation.
+
+```sh
+bun install --frozen-lockfile
+bun run resources:init
+bunx --no-install nx run civ7-cli:build
+bun apps/cli/bin/run.js --help
+```
+
+Look for six topics under **TOPICS**. In the examples below, replace
+`civ7` with `bun apps/cli/bin/run.js` from this checkout. If you prefer a
+global shortcut, `bunx --no-install nx run civ7-cli:link:global` links
+`civ7` to this build. Rebuild after changing commands. If the shortcut
+shows different help, check which executable your shell found or use the
+workspace path directly.
+
+## Find a command without starting the game
+
+Suppose a turn looks blocked. Start with the topic, filter the offline
+index, then read the exact command's help.
+
+```sh
+civ7 game --help
+civ7 game play topics --family end-turn --json
+civ7 game play end-turn --help
+```
+
+The middle command uses `end-turn` as a filter and returns the `blockers`
+family in `topics`. Read its `commands` for available checks and `boundary`
+for their limits. In a connected game, `game play end-turn` checks
+readiness and refuses `--send`. None of these three examples contacts the game.
+
+## Choose a task
+
+| I want to… | Start here |
+| --- | --- |
+| Search official XML or copy the files behind a graph | [Crawl, render and slice a leader](xml-graph.md) or [select an archive and profile](configuration.md) |
+| Compare map runs without launching Civ VII | [MapGen diagnostic dumps](../libs/mapgen/how-to/diagnose-with-viz-dumps.md) |
+| Identify a map | [Find the last logged selection](OPERATIONS.md#inspect-a-map-load-without-a-controller) or [check the current game and both seeds](OPERATIONS.md#recover-the-current-map-and-game-seeds) |
+| Check the menu, loading state or player | [Inspect the session](OPERATIONS.md#inspect-the-current-session) and [set up local diagnostics](../../process/CIV-DEVELOPMENT-HOST.md#local-game-diagnostics) |
+| Inspect a turn | [Read a city](OPERATIONS.md#inspect-a-local-city), [inspect visible plots](OPERATIONS.md#inspect-one-plot-or-a-small-area) or [preview a unit path](OPERATIONS.md#preview-a-visible-unit-path) |
+| Play a map | [Play a Studio draft](../../../apps/mapgen-studio/README.md#local-draft-session) or [start an installed map](OPERATIONS.md#start-an-installed-single-player-map) |
+| Check or replace installed mods | [Choose a map release](OPERATIONS.md#map-releases) or [inspect the target directory](OPERATIONS.md#mod-replacement) |
+| Check a Git link | [List subtree and mod links](OPERATIONS.md#local-git-links) or [check mod Git status](OPERATIONS.md#mod-git-status) |
+| Preview documentation | [Choose the project reader or Mintlify site](OPERATIONS.md#documentation-preview) |
+
+## Read the result before continuing
+
+Check the command's help for output options. **A command can change the
+game even with `--json`.** For example, `game exit --json` prepares a
+request, while `game exit --now --json` can send it. If you lose the reply,
+keep the original request and use [Exit's receipt lookup](OPERATIONS.md#exit-civ-vii-from-the-main-menu).
+Never repeat a send to find out what happened.
+
+See [reading command results](OPERATIONS.md#reading-command-results)
+for exit codes and recovery, or [legacy game commands](OPERATIONS.md#legacy-game-commands)
+if an older example no longer works.
+
+---
+
+<details>
+<summary>Historical XML crawler and visualization project notes</summary>
+
 ## Mini-roadmap and Feature Tracker
 
-**Status:** historical capability evidence; not current ownership authority.
-
-Current CLI composition and capability ownership come from
-[the Civ7 CLI operating contract](./OPERATIONS.md) and the accepted
-[capability-realization model](../../projects/civ7-capability-realization/).
-Entries below record behavior that existed when completed; they do not preserve
-the package or transport that first implemented it.
-
-Runtime, plugin assembly, manifest, and distribution procedures are governed by
-[the Civ7 CLI operating contract](./OPERATIONS.md).
-
-This document tracks completed work and upcoming enhancements for the CLI and XML-first crawler.
+These notes preserve the original milestones and proposals. For current
+commands use [XML graphs](xml-graph.md) and the [CLI operating contract](OPERATIONS.md).
+The [capability model](../../projects/civ7-capability-realization/) describes
+how responsibilities are divided today.
 
 ### Completed
 
@@ -49,10 +113,7 @@ This document tracks completed work and upcoming enhancements for the CLI and XM
   - Acceptance: Tooltips show concise summaries in addition to `table:id` + path.
 
 - Phase F (Baseline) — Local Interactive Visualizer (VIZ-13)
-  - Explore defaults to generating and opening a local HTML viewer:
-    - `civ7 explore <seed>` now emits `out/<seed>/graph.svg` and `out/<seed>/graph.html`, then opens `graph.html`.
-    - `--viz.html` (alias `--vizHtml`) controls HTML viewer emission (default: true).
-    - `--open` controls auto-open behavior (default: true); `--openOnline` unchanged.
+  - The explore command added local SVG and HTML output. See [the current example](xml-graph.md) for file paths and viewer options.
   - Viewer design (offline, single file, no deps):
     - Wraps the rendered `graph.svg` (from `@hpcc-js/wasm` in Node) inside a minimal HTML shell.
     - Mouse: wheel zoom anchored to cursor; drag to pan; double‑click to fit.
@@ -61,10 +122,8 @@ This document tracks completed work and upcoming enhancements for the CLI and XM
     - Light theme background to match SVG defaults; no external network calls.
   - Acceptance: Works offline; preserves DOT styling fidelity; handles large graphs.
 
-- Phase F (Dev server) — VIZ-14 (optional) 
-  - `--serve` flag starts a tiny static server rooted at `out/<seed>` and opens `http://localhost:<port>/graph.html`.
-  - `--port` selects port (default 3000, falls back if busy).
-  - Use with `civ7 explore <seed> --serve` for local iteration.
+- Phase F (Dev server) — VIZ-14 (optional)
+  - The viewer added a local server with a selectable port. See [XML graphs](xml-graph.md) for serving a report without opening a browser.
 
 - Civ7 runtime diagnostics and play (historical scope)
   - The old restart, scripting inspection, GameInfo and catalog examples
@@ -79,9 +138,7 @@ This document tracks completed work and upcoming enhancements for the CLI and XM
 
 - Phase C — Complexity controls (crawler + viewer cross-cutting)
   - VIZ-4: Toggle noisy structures via flags (optional)
-    - Examples: `--viz.hideArguments`, `--viz.hideRequirementArguments`, `--viz.hideGenericEdges`.
   - VIZ-5: Depth limiting
-    - Examples: `--viz.maxDepth=N` to cap BFS depth; consider per-table depth caps later.
   - Direction: Adjust how deep we traverse and which structures we reveal to surface more meaningful information with controllable complexity.
 
 ### Future development
@@ -123,9 +180,8 @@ The sections below describe each phase in detail. They are not a roadmap and may
 
 #### Phase C — Complexity controls (Next)
 - VIZ-4: Toggle noisy structures via flags (optional)
-  - Flags: `--viz.hideArguments`, `--viz.hideRequirementArguments`, `--viz.hideGenericEdges`.
 - VIZ-5: Depth limiting
-  - Optional `--viz.maxDepth=N` to cap BFS depth.
+  - The proposal would cap traversal depth.
 
 #### Phase D — Structural grouping (Completed)
 - VIZ-11: Cluster requirement sets
@@ -144,15 +200,11 @@ The sections below describe each phase in detail. They are not a roadmap and may
 - VIZ-10: Config-driven styling (optional)
   - Optional `viz` block in `civ.config.jsonc` to override table/node/edge styles.
 - VIZ-12: HTML wrapper for pan/zoom UX (optional)
-  - `--viz.html` to emit a minimal HTML viewer that wraps the SVG for panning/zooming.
+  - The baseline viewer later added panning and zooming.
 
 #### Phase F (Baseline) — Local Interactive Visualizer (keep server pipeline as-is) (Completed)
 
 Goal: Add a polished, local, interactive visualization path without changing the server-side crawl→DOT pipeline.
-
-// Completed as an SVG wrapper (no d3-graphviz) — see Completed section above.
-
-// Completed — see Completed section above.
 
 - VIZ-15: Advanced viewer prototype (G6 + ELK)
   - Why: Rich UX (minimap, search, filters) and scalable layout beyond plain DOT.
@@ -175,13 +227,11 @@ Goal: Add a polished, local, interactive visualization path without changing the
 
 ---
 
-Notes
-- Keep crawl/index/DOT rendering exactly as-is. Visualizers are additive, consuming the DOT output.
-- Continue to prefer `@hpcc-js/wasm` for server-side rendering; baseline local viewer is a lightweight SVG wrapper; consider d3-graphviz or G6+ELK for advanced UX if/when needed.
-
 ### Archived Plans
 
-- XML-FIRST-CRAWL-PLAN.md — Implemented and removed. The plan was realized as:
+- [XML-first crawl plan](_archive/LEGACY-cli-xml-first-crawl-plan.md). The plan was realized as:
   - GameEffects normalization, attach-chains, layering/deletes, provenance, deterministic traversal.
   - Acceptance: deep graphs for Rome and Genghis, manifests include GameEffects sources, no dangling edges.
-  - Visualization improvements are now tracked as tickets above.
+  - The ticket numbers above refer to the original visualization work.
+
+</details>

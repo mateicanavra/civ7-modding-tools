@@ -1,5 +1,48 @@
 # Civ7 CLI Operating Contract
 
+[Build the CLI and try an offline command](overview.md) if this is your
+first run. Examples use `civ7` for the linked executable. From the
+repository root you can use `bun apps/cli/bin/run.js` in its place.
+
+## Find a command
+
+| Topic | Tasks |
+| --- | --- |
+| `data` | [Configure archives and paths](configuration.md) · [Explore XML and copy sources](xml-graph.md) |
+| `docs` | [Preview the documentation](#documentation-preview) |
+| `game` offline | [Inspect saves and databases](#inspect-local-files) · [Read a logged map load](#inspect-a-map-load-without-a-controller) · [Find Play commands](#game-commands) |
+| `game` connected | [Check the session](#inspect-the-current-session) · [Read seeds](#recover-the-current-map-and-game-seeds) · [Count visible plots](#check-local-map-visibility) · [Inspect a grid](#inspect-one-plot-or-a-small-area) · [Check a city](#inspect-a-local-city) · [Preview a move](#preview-a-visible-unit-path) |
+| `game` actions | [Launch](#launch-civ-vii-on-macos) · [Start](#start-an-installed-single-player-map) · [Begin](#confirm-begin-game-separately) · [Return to menu](#leave-a-single-player-game-for-the-main-menu) · [Restart](#request-one-single-player-restart) · [Exit](#exit-civ-vii-from-the-main-menu) |
+| `game` recovery | [Check shared operations](#game-commands) · [Review autoplay](#review-an-autoplay-start) · [Trace a Local API read](#trace-a-local-api-read) · [Replace legacy calls](#legacy-game-commands) |
+| `git` | [Inspect links](#local-git-links) · [Import a subtree](#importing-a-subtree) · [Publish a subtree](#publishing-a-subtree) |
+| `mapgen` | [Generate, inspect and compare diagnostic runs](../libs/mapgen/how-to/diagnose-with-viz-dumps.md) |
+| `mod` | [Check mod Git status](#mod-git-status) · [Choose a map release](#map-releases) · [List or replace installed mods](#mod-replacement) |
+
+## Reading command results
+
+Read the [exact command's help](#build-and-discovery) before scripting it.
+Output options vary. For example, `game watch --json` collects a finite
+set of observations. Use `--jsonl` to stream one per line. A command can
+change the game even when you ask for JSON.
+
+For game commands, capture the exit code, stdout and stderr separately.
+
+| Exit code | What to do |
+| --- | --- |
+| 0 | Check what succeeded. A prepared request, a successful lookup and a confirmed observation answer different questions. |
+| 1 | Keep any structured result on stdout. Check the reason and the command's recovery instructions before acting. A lost response can follow a successful send. |
+| 2 | Check stderr for a usage error. Do not assume stdout contains JSON. |
+
+For Start, Begin, Return to Menu, Restart and Exit, preserve the complete
+`result.request` from preparation. If a send loses its reply, use that
+command's `--receipt` with the saved request. Never prepare a replacement
+to check an earlier attempt. A missing receipt leaves the outcome unknown.
+[Autoplay start](#review-an-autoplay-start) uses its own request ID.
+
+The examples below use a POSIX shell, `mktemp` and `jq`. Keep the same
+shell variables between steps. Stop if preparation fails. Review the
+target before running a separate confirmation block.
+
 ## Scope
 
 The Civ7 CLI is an oclif application executed by Bun. oclif owns command and
@@ -28,6 +71,20 @@ an `oclif.manifest.json` file.
 
 ## Build and discovery
 
+After [workspace setup](overview.md#run-your-first-command), rebuild with
+`bunx --no-install nx run civ7-cli:build`. Follow each level of help to
+discover subcommands and their arguments without a game connection.
+
+```sh
+civ7 --help
+civ7 game --help
+civ7 game map --help
+civ7 game map grid --help
+```
+
+For example, the last command shows the required `--bounds` format.
+Running the grid command without `--help` requires a connected game.
+
 Nx builds the dependencies and five topic packages before the shell.
 Each topic owns its command definitions under `plugins/cli/topics/<topic>`.
 The shell selects each topic once in `apps/cli/civ7.app.ts`. Habitat derives
@@ -36,9 +93,9 @@ the command bundle from that selection in `apps/cli/cli.ts`. oclif loads
 supply topic metadata, not independent manifests, launchers or hooks.
 
 The shell build emits the command manifest and makes `bin/run.js` executable.
-Run `civ7 --help` for the available commands and `civ7 --version` for the
-installed package version. Unknown and retired commands exit 2. The
-[shell inventory](../../../apps/cli/test/pre-migration.json) tracks all 96
+Run `civ7 --version` for the installed package version. Unknown and retired
+commands exit 2.
+The [shell inventory](../../../apps/cli/test/pre-migration.json) tracks all 96
 historical commands, including their aliases. Only `selected` rows are
 executable. The shell also exposes `game launch`, `game exit`,
 `game operations current`, `game start`, `game begin` and
@@ -218,6 +275,14 @@ after a successful deployment does not mean the mod needs deploying again.
 
 ## Inspect local files
 
+To inspect a copy without opening any databases, point the command at
+the directory containing `Saves/` and `Logs/`. Replace the path with your
+own. A successful empty result can mean the directory is missing.
+
+```sh
+civ7 game local-data inspect --app-support-dir ./saved-session --no-table-counts --json
+```
+
 The CLI selects the read-only filesystem provider in its local profile.
 `civ7 game local-data inspect` inventories local databases, saves and logs.
 Only a local database with a native path can receive a separate read-only
@@ -285,8 +350,9 @@ which world is on screen, or that native placement matches an earlier run.
   either variable disables discovery. A URL alone is incomplete. A failed
   connection never switches to another session or retries a command.
 
-The raw `game exec` command is retired. Use the game's Exit control or
-[request Exit from the main menu](#exit-civ-vii-from-the-main-menu).
+The raw `game exec` command is retired. See [legacy game commands](#legacy-game-commands)
+for supported alternatives. For a pending Exit request, follow
+[Exit recovery](#exit-civ-vii-from-the-main-menu) before taking any further action.
 
 ### Inspect the current session
 
