@@ -81,25 +81,33 @@ describe("managed Civ7 CLI", () => {
     }
   });
 
-  test("the managed app publishes only selected source commands, their aliases and the new operation read", async () => {
+  test("the managed app publishes the selected inventory and newer game commands with their aliases", async () => {
     const config = await Config.load({ root, devPlugins: false, userPlugins: false });
     const owner = new Map(artifacts.graph.plugins.map((p) => [p.ownerId, p.capability]));
     const inventory = Object.entries(baseline).filter(([, row]) => row.state === "selected");
-    inventory.push([
-      "game:operations:current",
-      {
-        topic: "game",
-        aliases: [],
-        hiddenAliases: [],
-        enableJsonFlag: false,
-        explicitJson: true,
-        state: "selected",
-        owner: "Map Operations",
-        need: "Read active and recent operations.",
-        evidence: "commands/game/operations/current.test.ts",
-      },
-    ]);
-    expect(inventory).toHaveLength(50);
+    // New commands have no historical row in the migration inventory.
+    for (const [id, need] of [
+      ["game:operations:current", "Read active and recent operations."],
+      ["game:start", "Prepare, send and reconcile an installed single-player map start."],
+    ]) {
+      const evidence = "commands/" + id.replaceAll(":", "/") + ".test.ts";
+      expect(existsSync(join(plugins, "game", "test", evidence)), evidence).toBe(true);
+      inventory.push([
+        id,
+        {
+          topic: "game",
+          aliases: [],
+          hiddenAliases: [],
+          enableJsonFlag: false,
+          explicitJson: true,
+          state: "selected",
+          owner: "Map Operations",
+          need,
+          evidence,
+        },
+      ]);
+    }
+    expect(inventory).toHaveLength(51);
     const expected = inventory.map(([id]) => id).sort();
     expect(Object.keys(manifest.commands).sort()).toEqual(expected);
     expect(sourceBundle.entries.map(({ ref }) => ref.commandId).sort()).toEqual(expected);
@@ -153,7 +161,7 @@ describe("managed Civ7 CLI", () => {
         expect(resolved?.id, key).toBe(key);
       }
     }
-    expect(ids).toHaveLength(63);
+    expect(ids).toHaveLength(64);
     expect([...new Set(ids)].sort()).toEqual(ids.sort());
     expect([...config.commandIDs].sort()).toEqual(ids);
   });

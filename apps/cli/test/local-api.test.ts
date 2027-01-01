@@ -77,7 +77,11 @@ async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
   }
   async function invoke(args: string[], token = "only-this-fixture", expectedCode = 1) {
     const { stdout, stderr } = await run([...args, "--json"], token, expectedCode);
-    if (args[0] === "restart" || (args[0] === "operations" && expectedCode === 0)) {
+    if (
+      args[0] === "start" ||
+      args[0] === "restart" ||
+      (args[0] === "operations" && expectedCode === 0)
+    ) {
       expect(stderr).toBe("");
       expect(stdout).toMatch(/^[^\r\n]+\n$/);
     }
@@ -453,3 +457,108 @@ test("Restart usage and missing credentials stop before any request", async ({
   });
   expect(requests).toHaveLength(0);
 }, 25000);
+
+const startSettings = {
+  modId: "orison-heartlands",
+  mapSize: "MAPSIZE_LARGE",
+  mapSeed: -1486618096,
+  gameSeed: 2147483647,
+};
+const startArgs = [
+  "start",
+  "--mod-id",
+  startSettings.modId,
+  "--size",
+  startSettings.mapSize,
+  "--map-seed=-1486618096",
+  "--game-seed",
+  String(startSettings.gameSeed),
+];
+function startRequest({ requestId }: { requestId: string }) {
+  return {
+    requestId,
+    action: "start",
+    ...startSettings,
+    inventoryDigest: "01".repeat(32),
+    expectedTarget: {
+      serverInstanceId: "server",
+      target: { realm: "shell", boot: "main-menu", epoch: 3 },
+    },
+  } as const satisfies Parameters<Civ7LocalClient["start"]["send"]>[0];
+}
+
+test("linked Start freezes signed settings and recovers a lost Host response without a new send", async ({
+  onTestFinished,
+}) => {
+  const { run, invoke, requests, replies } = await sharedCli(onTestFinished);
+  const help = await run(["start", "--help"], undefined, 0);
+  expect(help.stdout).toContain("--mod-id");
+  expect(help.stdout).toContain("--receipt");
+  expect(help.stdout).toContain("--send");
+  const usage = await run([...startArgs, "--map-script", "untrusted.js", "--json"], undefined, 2);
+  // oclif separates automatic usage help with a blank line on stdout.
+  expect(usage.stdout.trim()).toBe("");
+  expect(usage.stderr).toContain("Nonexistent flag: --map-script");
+  expect(requests).toHaveLength(0);
+  replies.push(startRequest);
+  const prepared = await invoke(startArgs, undefined, 0);
+  const { request } = prepared.result;
+  expect(prepared).toEqual({
+    ok: true,
+    result: { status: "prepared", request: startRequest(request) },
+  });
+  const saved = JSON.stringify(request);
+  expect(await invoke(["start", "--send", saved])).toMatchObject({
+    ok: false,
+    result: { request, setupWrites: "possible", host: "unknown" },
+  });
+  const evidence = {
+    host: "returned-true",
+    setupWrites: "observed",
+    reason: "host-returned",
+    mapScript: "{orison-heartlands}/maps/orison-heartlands.js",
+  } as const;
+  replies.push(({ requestId }) => ({ requestId, ...evidence }));
+  expect(await invoke(["start", "--receipt", saved], undefined, 0)).toEqual({
+    ok: true,
+    result: { request, ...evidence },
+  });
+  expect(requests.map(({ path, body }) => [path, JSON.parse(body).json])).toEqual([
+    ["/rpc/start/prepare", { requestId: request.requestId, ...startSettings }],
+    ["/rpc/start/send", request],
+    ["/rpc/start/receipt", request],
+  ]);
+  for (const call of requests) expect(call.authorization).toBe("Bearer only-this-fixture");
+}, 35000);
+
+test("linked Start distinguishes a refusal, possible changes and a negative Host return", async ({
+  onTestFinished,
+}) => {
+  const { invoke, requests, replies } = await sharedCli(onTestFinished);
+  replies.push(
+    () => null,
+    (input) => ({ ...startRequest(input), mapSeed: 0 })
+  );
+  for (let i = 0; i < 2; i++) {
+    const response = await invoke(startArgs);
+    expect(response).toMatchObject({ ok: false, result: { status: "unavailable" } });
+    expect(response.result).not.toHaveProperty("request");
+  }
+  for (const outcome of [
+    { setupWrites: "none", host: "withheld", reason: "installation-changed" },
+    { setupWrites: "possible", host: "withheld", reason: "unverified-setup" },
+    { setupWrites: "observed", host: "returned-false", reason: "host-refused" },
+  ] as const) {
+    const request = startRequest({ requestId: outcome.reason });
+    replies.push(({ requestId }) => ({ requestId, ...outcome }));
+    expect(await invoke(["start", "--send", JSON.stringify(request)])).toEqual({
+      ok: false,
+      result: { request, ...outcome },
+    });
+  }
+  expect(requests.map(({ path }) => path)).toEqual([
+    "/rpc/start/prepare",
+    "/rpc/start/prepare",
+    ...Array(3).fill("/rpc/start/send"),
+  ]);
+}, 35000);

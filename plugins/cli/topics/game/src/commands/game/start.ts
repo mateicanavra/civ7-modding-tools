@@ -1,0 +1,116 @@
+import type { Civ7LocalClient } from "@civ7/local-api/client";
+import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
+import { Errors, Flags } from "@oclif/core";
+import { Schema } from "effect";
+import {
+  closed,
+  identifier,
+  presentAction,
+  requestFlags,
+  runAction,
+  targetFor,
+} from "../../prepared-action.js";
+
+type Connect = () => Promise<Pick<Civ7LocalClient, "start">>;
+
+const modId = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/),
+  Schema.makeFilter(
+    (id) => !["mod-swooper-studio-run", "civ7-controller"].includes(id.toLowerCase())
+  )
+);
+const mapSize = Schema.String.check(Schema.isPattern(/^MAPSIZE_[A-Z0-9_]{1,64}$/));
+const seedLimits = { min: -2147483648, max: 2147483647 };
+const seed = Schema.Int.check(
+  Schema.isBetween({ minimum: seedLimits.min, maximum: seedLimits.max })
+);
+const decodeRequest = Schema.decodeUnknownSync(
+  Schema.Struct({
+    action: Schema.Literal("start"),
+    requestId: identifier,
+    expectedTarget: targetFor("shell"),
+    modId,
+    mapSize,
+    mapSeed: seed,
+    gameSeed: seed,
+    inventoryDigest: Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)),
+  }),
+  closed
+);
+
+export default function start(connect: Connect) {
+  return createOclifCommand({
+    id: "game:start",
+    summary: "Prepare or start a single-player game with an installed map",
+    description:
+      "Prepare with an installed mod ID, native size and both signed seeds. Save result.request " +
+      "and review the installation digest and shell target before --send. Setup can change even " +
+      "when Host fails. Check --receipt with the same request. Never retry automatically. " +
+      "Check loading separately. Start never presses Begin.",
+    examples: [
+      "<%= config.bin %> game start --mod-id example-map --size MAPSIZE_LARGE --map-seed -1 --game-seed 0 --json",
+      '<%= config.bin %> game start --send "$request" --json',
+      '<%= config.bin %> game start --receipt "$request" --json',
+    ],
+    args: {},
+    flags: {
+      ...requestFlags("Start", decodeRequest),
+      "mod-id": Flags.string({
+        description: "Installed map mod ID, excluding the Studio companion and Controller",
+        exactlyOne: ["mod-id", "send", "receipt"],
+        dependsOn: ["size", "map-seed", "game-seed"],
+        parse: async (value) => {
+          if (!Schema.is(modId)(value))
+            throw new Errors.CLIError("Expected an installed map mod ID.");
+          return value;
+        },
+      }),
+      size: Flags.string({
+        description: "Native map size identifier, such as MAPSIZE_LARGE",
+        dependsOn: ["mod-id"],
+        parse: async (value) => {
+          if (!Schema.is(mapSize)(value))
+            throw new Errors.CLIError("Expected a MAPSIZE_ identifier.");
+          return value;
+        },
+      }),
+      "map-seed": Flags.integer({
+        ...seedLimits,
+        dependsOn: ["mod-id"],
+        description: "Signed 32-bit map seed",
+      }),
+      "game-seed": Flags.integer({
+        ...seedLimits,
+        dependsOn: ["mod-id"],
+        description: "Signed 32-bit game seed",
+      }),
+    },
+    effect: ({ flags }) =>
+      runAction(
+        "Start",
+        async () => (await connect()).start,
+        flags,
+        async (api, requestId) => {
+          const {
+            "mod-id": modId,
+            size: mapSize,
+            "map-seed": mapSeed,
+            "game-seed": gameSeed,
+          } = flags;
+          if (!modId || !mapSize || mapSeed === undefined || gameSeed === undefined) return null;
+          const prepared = await api.prepare({ requestId, modId, mapSize, mapSeed, gameSeed });
+          if (!prepared) return null;
+          const request = decodeRequest(prepared);
+          if (
+            request.modId !== modId ||
+            request.mapSize !== mapSize ||
+            request.mapSeed !== mapSeed ||
+            request.gameSeed !== gameSeed
+          )
+            return null;
+          return request;
+        }
+      ),
+    present: (result, cli, { flags }) => presentAction("Start", result, cli, flags.json),
+  });
+}
