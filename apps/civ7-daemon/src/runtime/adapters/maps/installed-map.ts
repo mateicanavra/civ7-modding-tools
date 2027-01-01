@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isMapConfigId } from "@civ7/mapgen-config";
 import { type Installation, readInstalledMod } from "@civ7/plugin-mods";
 import { SaxesParser } from "saxes";
 import type { selectInstallation } from "../target-ownership.js";
@@ -72,10 +73,11 @@ function registrations(bytes: Buffer) {
 /** A local selection, independent of a published build. The Controller still checks eligibility. */
 export async function readInstalledMap(
   mods: NonNullable<ReturnType<typeof selectInstallation>>,
-  modId: string,
+  { modId, mapId }: { modId: string; mapId?: string },
   claim?: Installation
 ) {
   try {
+    if (mapId !== undefined && !isMapConfigId(mapId)) return null;
     const installed = readInstalledMod(mods, modId, (xml) => manifest(xml).id, claim);
     if (!installed) return null;
     const { definitions, files } = installed;
@@ -88,9 +90,14 @@ export async function readInstalledMap(
       if (!xml || !path.endsWith(".xml")) throw new Error("Missing shell database.");
       return registrations(xml);
     });
-    const [mapScript] = scripts;
     const prefix = `{${modId}}/`;
-    if (scripts.length !== 1 || !mapScript.startsWith(prefix)) return null;
+    // Match the declared File exactly. Only the installed row can supply a script.
+    const choices =
+      mapId === undefined
+        ? scripts
+        : scripts.filter((file) => file === prefix + "maps/" + mapId + ".js");
+    const [mapScript] = choices;
+    if (choices.length !== 1 || !mapScript.startsWith(prefix)) return null;
     const script = mapScript.slice(prefix.length);
     // All payload paths were checked by the installation provider. Require an exact local match.
     if (

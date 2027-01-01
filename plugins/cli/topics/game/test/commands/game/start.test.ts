@@ -26,6 +26,7 @@ const request = {
   action: "start",
   inventoryDigest: "ab".repeat(32),
   expectedTarget: {
+    mapScript: "{another_map-1}/maps/island.js",
     serverInstanceId: "server",
     target: { realm: "shell", boot: "menu", epoch: 4 },
   },
@@ -72,6 +73,11 @@ test.each([
   [...argv.slice(0, 5), "-2147483649", ...argv.slice(6)],
   [...argv.slice(0, -1), "2147483648"],
   [...argv.slice(0, -1), "1e3"],
+  [...argv, "--map-id", "maps/island.js"],
+  [...argv, "--map-id", "../island"],
+  [...argv, "--map-id", "a".repeat(97)],
+  [...argv, "--map-id", "Island"],
+  ["--map-id", "island", "--send", saved],
   [...argv, "--map-script", "any.js"],
   [...argv, "--players", "10"],
   [...argv, "--begin"],
@@ -88,6 +94,9 @@ test.each([
   { action: "begin" },
   { inventoryDigest: "old" },
   { mapScript: "override.js" },
+  { mapId: "different" },
+  { expectedTarget: { ...request.expectedTarget, mapScript: "{another_map-1}/../island.js" } },
+  { expectedTarget: { ...request.expectedTarget, mapScript: "{unrelated}/maps/island.js" } },
   { modId: "mod-swooper-studio-run" },
   { modId: "a/b" },
   { modId: "civ7-controller" },
@@ -110,6 +119,7 @@ test.each([
 
 test.each([
   { requestId: "different" },
+  { mapId: "island" },
   { modId: "other" },
   { mapSize: "MAPSIZE_LARGE" },
   { mapSeed: 0 },
@@ -143,3 +153,33 @@ test.each(["send", "receipt"] as const)(
     expect(api.prepare).not.toHaveBeenCalled();
   }
 );
+
+test("requires the exact selected map ID and registered file on the preparation reply", async () => {
+  const { command, api } = fixture();
+  const args = [...argv, "--map-id", "island"];
+  api.prepare.mockImplementationOnce(async ({ requestId }) => ({
+    ...request,
+    requestId,
+    mapId: "island",
+  }));
+  const result = await run(command, args);
+  expect(api.prepare).toHaveBeenCalledExactlyOnceWith({
+    ...input,
+    mapId: "island",
+    requestId: expect.any(String),
+  });
+  expect(result).toMatchObject({
+    status: "prepared",
+    request: { mapId: "island", expectedTarget: request.expectedTarget },
+  });
+  expect(await run(command, args)).toMatchObject({ status: "unavailable" });
+  api.prepare.mockImplementationOnce(async ({ requestId }) => ({
+    ...request,
+    requestId,
+    mapId: "island",
+    expectedTarget: { ...request.expectedTarget, mapScript: "{another_map-1}/maps/desert.js" },
+  }));
+  const mismatch = await run(command, args);
+  expect(mismatch).not.toHaveProperty("request");
+  expect(api.send).not.toHaveBeenCalled();
+});

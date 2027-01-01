@@ -1,17 +1,25 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createLocalClient } from "@civ7/local-api/client";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import { startDaemon } from "./built-daemon.js";
+import { invokeCli } from "./cli.js";
 import { appUiPeer } from "./controller-peer.js";
 import { saveWorkspace } from "./shared.js";
 import { shellPeer } from "./shell-peer.js";
 
 const modId = "swooper-maps";
+const siblingScript = "{swooper-maps}/maps/other.js";
 const mapScript = "{swooper-maps}/maps/river-trial.js";
-const setup = { modId, mapSize: "MAPSIZE_STANDARD", mapSeed: -1486618096, gameSeed: 2147483647 };
+const setup = {
+  modId,
+  mapId: "river-trial",
+  mapSize: "MAPSIZE_STANDARD",
+  mapSeed: -1486618096,
+  gameSeed: 2147483647,
+};
 
 async function register(mods: string) {
   const root = join(mods, "renamed-directory");
@@ -20,20 +28,21 @@ async function register(mods: string) {
     join(root, "definition.modinfo"),
     `<Mod id="${modId}" version="1"><ActionGroups>
  <ActionGroup scope="shell"><Actions><UpdateDatabase><Item>choices.xml</Item></UpdateDatabase></Actions></ActionGroup>
- <ActionGroup scope="game"><Actions><ImportFiles><Item>maps/river-trial.js</Item></ImportFiles></Actions></ActionGroup>
+ <ActionGroup scope="game"><Actions><ImportFiles><Item>maps/other.js</Item><Item>maps/river-trial.js</Item></ImportFiles></Actions></ActionGroup>
  </ActionGroups></Mod>`
   );
   await writeFile(
     join(root, "choices.xml"),
-    `<Database><Maps><Row File="${mapScript}"/></Maps></Database>`
+    `<Database><Maps><Row File="${siblingScript}"/><Row File="${mapScript}"/></Maps></Database>`
   );
+  await writeFile(join(root, "maps/other.js"), "export const other=1;");
   const script = join(root, "maps/river-trial.js");
   await writeFile(script, "export const revision=1;");
   return script;
 }
 
 export async function qualifyInstalledStart() {
-  const shell = await shellPeer();
+  const shell = await shellPeer({ modId, scripts: [siblingScript, mapScript] });
   shell.setRegistered(false);
   await shell.replaceDocument("small");
   const peer = await appUiPeer(shell.command);
@@ -52,6 +61,8 @@ export async function qualifyInstalledStart() {
       const draft = { ...setup, requestId: randomUUID() };
       await assert.rejects(guest.start.prepare(draft), { code: "UNAUTHORIZED" });
       for (const change of [
+        { mapId: "../river-trial" },
+        { mapId: "maps/river-trial.js" },
         { mapSeed: -2147483649 },
         { gameSeed: 2147483648 },
         { mapScript },
@@ -62,6 +73,38 @@ export async function qualifyInstalledStart() {
           code: "BAD_REQUEST",
         });
       assert.equal(await client.start.prepare({ ...draft, modId: "missing" }), null);
+      const flags = [
+        "start",
+        "--mod-id",
+        modId,
+        "--size",
+        setup.mapSize,
+        "--map-seed=" + setup.mapSeed,
+        "--game-seed",
+        String(setup.gameSeed),
+      ];
+      const ambiguous = await invokeCli(config, first.origin, flags, 1);
+      assert.equal(ambiguous.result.status, "unavailable");
+      assert.equal(await client.start.prepare({ ...draft, mapId: "absent" }), null);
+      const alternate = await client.start.prepare({ ...draft, mapId: "other" });
+      assert.equal(alternate?.expectedTarget.mapScript, siblingScript);
+      const prepared = await invokeCli(
+        config,
+        first.origin,
+        [...flags, "--map-id", setup.mapId],
+        0
+      );
+      assert.equal(prepared.result.request.mapId, setup.mapId);
+      assert.equal(prepared.result.request.expectedTarget.mapScript, mapScript);
+      assert.equal(alternate?.inventoryDigest, prepared.result.request.inventoryDigest);
+      const wrong = { ...prepared.result.request, mapId: "other" };
+      assert.equal((await client.start.send(wrong)).reason, "installation-changed");
+      const switched = await prepare();
+      const wrongTarget = { ...switched.expectedTarget, mapScript: siblingScript };
+      assert.equal(
+        (await client.start.send({ ...switched, expectedTarget: wrongTarget })).reason,
+        "installation-changed"
+      );
       const changed = await prepare();
       await assert.rejects(guest.start.send(changed), { code: "UNAUTHORIZED" });
       await assert.rejects(client.start.send({ ...changed, ...{ mapScript } }), {
@@ -75,8 +118,11 @@ export async function qualifyInstalledStart() {
       } finally {
         owner.release();
       }
-      await writeFile(file, "export const revision=2;");
+      await writeFile(join(dirname(file), "other.js"), "export const other=2;");
       assert.equal((await client.start.send(changed)).reason, "installation-changed");
+      const revised = await prepare();
+      await writeFile(file, "export const revision=2;");
+      assert.equal((await client.start.send(revised)).reason, "installation-changed");
       const stale = await prepare();
       await shell.replaceDocument("small");
       assert.equal((await client.start.send(stale)).host, "withheld");
@@ -134,6 +180,13 @@ export async function qualifyInstalledStart() {
       const next = connect(replacement.origin);
       assert.deepEqual(await next.start.receipt(lost.input), lost.result);
       assert.deepEqual(await next.start.send(lost.input), lost.result);
+      const sibling = {
+        ...lost.input,
+        mapId: "other",
+        expectedTarget: { ...lost.input.expectedTarget, mapScript: siblingScript },
+      };
+      assert.equal(await next.start.receipt(sibling), null);
+      assert.equal((await next.start.send(sibling)).reason, "request-conflict");
       const changed = { ...lost.input, mapSeed: 0 };
       assert.equal(await next.start.receipt(changed), null);
       assert.equal((await next.start.send(changed)).reason, "request-conflict");

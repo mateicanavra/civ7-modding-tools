@@ -43,7 +43,7 @@ export function createInstalledStart(
     return initial ? { call, initial, inspect, pinned, shell } : null;
   }
   return {
-    read: (modId) => readInstalledMap(mods, modId),
+    read: (selection) => readInstalledMap(mods, selection),
     async prepare(input, mapScript) {
       return (await observe(input, mapScript))?.call.target ?? null;
     },

@@ -482,6 +482,7 @@ function startRequest({ requestId }: { requestId: string }) {
     ...startSettings,
     inventoryDigest: "01".repeat(32),
     expectedTarget: {
+      mapScript: "{orison-heartlands}/maps/orison-heartlands.js",
       serverInstanceId: "server",
       target: { realm: "shell", boot: "main-menu", epoch: 3 },
     },

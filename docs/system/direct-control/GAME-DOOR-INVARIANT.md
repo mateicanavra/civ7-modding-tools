@@ -174,6 +174,14 @@ Recheck after dependent settings change. This read applies no setup.
 ### Start with a named installed map
 
 Operations resolves the installed registration to its exact module and script.
+Without a map ID the shell databases declared by the mod must contain exactly
+one map registration. With a map ID, exactly one row must match the full
+`{modId}/maps/<mapId>.js` file. The daemon verifies one game import and a
+nonempty installed file. Only the registered row supplies the script.
+The prepared request pins it in `expectedTarget.mapScript`. Recheck that
+choice and the full inventory under the installation claim before each
+setup change and Host. Receipt lookup uses the original request.
+
 The managed link exposes `shell.namedInspect`, `shell.namedApply` and
 `shell.namedHost`. Each requires the original shell boot, a script owned by
 the named module, an eligible map size and both signed seeds. The temporary

@@ -72,7 +72,7 @@ export function createTargetOwnership(
       if (!writer) return { acquired: false };
       let released = false;
       let attempted = false;
-      function tryBindInstallation() {
+      function tryBindInstallation(): InstallationLease | null {
         if (released || attempted || !mods) throw new Error("Installation unavailable.");
         attempted = true;
         const installation = tryAcquireInstallation(mods.directory, { requireExisting: mods });
@@ -80,7 +80,7 @@ export function createTargetOwnership(
         try {
           return {
             realization: bind(installation),
-            readInstalledMap: (modId: string) => readInstalledMap(mods, modId, installation),
+            readInstalledMap: (selection) => readInstalledMap(mods, selection, installation),
             async release() {
               installation.release();
             },

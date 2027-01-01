@@ -73,9 +73,10 @@ type SetupRequest = Readonly<{
 
 // The daemon owns the game writer through drain. The service serializes operations.
 // Delivery excludes competing installers. Installation and release share that claim.
+type MapSelection = Pick<InstalledStartInput, "modId" | "mapId">;
 type InstalledMap = { modId: string; mapScript: string; inventoryDigest: string };
 type InstalledStart = {
-  read(modId: string): Promise<InstalledMap | null>;
+  read(selection: MapSelection): Promise<InstalledMap | null>;
   prepare(
     input: InstalledStartInput,
     mapScript: string
@@ -90,7 +91,7 @@ type InstalledStart = {
   } | null>;
 };
 export type InstallationLease = {
-  readInstalledMap?(modId: string): Promise<InstalledMap | null>;
+  readInstalledMap?(selection: MapSelection): Promise<InstalledMap | null>;
   readonly realization: MapRealization;
   release(): Promise<void>;
 };

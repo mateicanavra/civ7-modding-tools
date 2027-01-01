@@ -18,14 +18,18 @@ export function prepareStart({ operations: { host } }: Scope, submitted: Install
   return Effect.tryPromise(async () => {
     const start = host.installedStart;
     if (!start || !host.target.installation) return null;
-    const map = await start.read(input.modId);
+    const map = await start.read(input);
     if (!map || map.modId !== input.modId) return null;
     const target = await start.prepare(input, map.mapScript);
     const request = {
       ...input,
       action: "start",
       inventoryDigest: map.inventoryDigest,
-      expectedTarget: { serverInstanceId: host.identity.serverInstanceId, target },
+      expectedTarget: {
+        mapScript: map.mapScript,
+        serverInstanceId: host.identity.serverInstanceId,
+        target,
+      },
     };
     return Check(StartRequest, request) ? request : null;
   }).pipe(Effect.catch(() => Effect.succeed(null)));
@@ -87,9 +91,14 @@ export function sendStart(context: Scope, submitted: StartRequest) {
         const installation = writer.lease.tryBindInstallation();
         if (!installation) return refuse("installation-busy");
         Object.assign(writer, { installation });
-        const read = () => installation.readInstalledMap?.(modId);
+        const read = () => installation.readInstalledMap?.(input);
         const map = await read();
-        if (!map || map.inventoryDigest !== inventoryDigest || map.modId !== modId)
+        if (
+          !map ||
+          map.inventoryDigest !== inventoryDigest ||
+          map.modId !== modId ||
+          map.mapScript !== expectedTarget.mapScript
+        )
           return refuse("installation-changed");
         const { mapScript } = map;
         const session = await host.installedStart.bind(input, mapScript, async () => {

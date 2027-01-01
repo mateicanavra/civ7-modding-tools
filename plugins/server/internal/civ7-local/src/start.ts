@@ -1,3 +1,4 @@
+import { mapConfigIdSchema } from "@civ7/mapgen-config";
 import { standard } from "@habitat-ai/sdk/service/schema";
 import { oc } from "@orpc/contract";
 import { Type } from "typebox";
@@ -7,6 +8,7 @@ const closed = { additionalProperties: false } as const;
 const requestId = Type.String({ minLength: 1, maxLength: 128 });
 const StartTarget = Type.Object(
   {
+    mapScript: Type.String({ minLength: 1 }),
     serverInstanceId: Type.String({ minLength: 1 }),
     target: Type.Object(
       {
@@ -27,6 +29,7 @@ const reserved = ["mod-swooper-studio-run", "civ7-controller"]
 const selection = {
   requestId,
   modId: Type.String({ pattern: "^(?!(?:" + reserved + ")$)[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }),
+  mapId: Type.Optional(mapConfigIdSchema),
   mapSize: Type.String({ pattern: "^MAPSIZE_[A-Z0-9_]{1,64}$" }),
   mapSeed: seed,
   gameSeed: seed,

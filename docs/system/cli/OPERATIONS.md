@@ -245,9 +245,12 @@ Tuner session does not establish that the application has exited.
 ### Start an installed single-player map
 
 Open single-player setup in Civ VII and use the authenticated Local API above.
-Choose one eligible installed map by its mod ID. The daemon resolves the
-registered script and checks the installed files. Paths, script names, the
-Controller and the temporary Studio companion are not accepted.
+Use the installed mod's manifest ID. If it registers one map, the mod ID
+alone selects it. For a catalog, also pass the exact map configuration ID
+with `--map-id`. For example, `--mod-id swooper-maps --map-id sundered-archipelago`
+selects the registration `{swooper-maps}/maps/sundered-archipelago.js`.
+An ambiguous mod ID stops preparation. Paths, script names, localized
+labels, the Controller and the temporary Studio companion are not accepted.
 
 Prepare the selection without changing setup. Both seeds are required signed
 32-bit integers, including zero. Use the native size identifier. The game
@@ -261,9 +264,11 @@ start_record=$(mktemp) &&
   jq -e 'select(.ok and .result.status == "prepared") | .result.request' "$start_record"
 ```
 
-Stop if preparation fails. Review the mod ID, size, signed seeds and shell
-target in the saved request. The inventory digest binds this decision to
-the installed files. It does not establish that they match a published release.
+Stop if preparation fails. Review the mod ID, optional map ID, size, signed
+seeds, `expectedTarget.mapScript` and shell target in the saved request.
+The inventory digest covers the whole installed mod, including sibling maps.
+Changing any file requires fresh preparation before a new launch. The digest
+does not establish that the installation matches a published release.
 
 To apply the settings and request Host once, use the complete request.
 

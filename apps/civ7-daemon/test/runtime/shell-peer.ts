@@ -5,17 +5,19 @@ import { createContext, SourceTextModule } from "node:vm";
 type Counts = { setupCalls: number; hostCalls: number; hosted?: unknown };
 
 /** Exercise the emitted shell with the Studio map already registered, without a game process. */
-export async function shellPeer() {
+export async function shellPeer(
+  installed = { modId: "swooper-maps", scripts: ["{swooper-maps}/maps/river-trial.js"] }
+) {
   const code = await readFile(
     new URL("../../../civ7-controller-mod/dist/mod/ui/shell.js", import.meta.url),
     "utf8"
   );
-  const modules = ["swooper-maps", "civ7-controller", "mod-swooper-studio-run"];
+  const modules = [installed.modId, "civ7-controller", "mod-swooper-studio-run"];
   const script = "{mod-swooper-studio-run}/maps/studio-run.js";
-  const river = "{swooper-maps}/maps/river-trial.js";
+  const [initialScript] = installed.scripts;
   const hash = (size: string) => (size === "MAPSIZE_STANDARD" ? 10 : -54);
   const choices: Record<string, string[]> = {
-    Map: [river, script],
+    Map: [...installed.scripts, script],
     MapSize: ["MAPSIZE_SMALL", "MAPSIZE_STANDARD"],
   };
   const ids = [0, 1, 2, 3, 4, 5];
@@ -87,7 +89,7 @@ export async function shellPeer() {
         query: (_db: string, sql: string, size?: string) =>
           sql.includes("DefaultPlayers")
             ? [{ DefaultPlayers: size === "MAPSIZE_STANDARD" ? 8 : 6 }]
-            : [river, script].map((File) => ({
+            : choices.Map.map((File) => ({
                 File,
                 Domain: "StandardMaps",
                 WorldBuilderOnly: false,
@@ -229,13 +231,13 @@ export async function shellPeer() {
       if (initial === "small") {
         setup.currentRevision = 6;
         Object.assign(values, {
-          Map: river,
+          Map: initialScript,
           MapSize: "MAPSIZE_SMALL",
           MapRandomSeed: -1,
           GameRandomSeed: 2,
         });
         Object.assign(map, {
-          script: river,
+          script: initialScript,
           mapSize: hash("MAPSIZE_SMALL"),
           maxMajorPlayers: 6,
           mapSeed: -1,
