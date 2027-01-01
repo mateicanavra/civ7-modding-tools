@@ -18,7 +18,7 @@ owner's SDK versions against their manifests and `bun.lock` before using an
 example. In this workspace the SDK is under the consuming project, so start
 at `services/civ7-play/node_modules/@habitat-ai/sdk/` for Play.
 
-For the 0.44.0 release, open these paths relative to that SDK.
+For the 0.44.1 release, open these paths relative to that SDK.
 
 | Question | Installed source |
 | --- | --- |
@@ -26,9 +26,9 @@ For the 0.44.0 release, open these paths relative to that SDK.
 | Can sibling procedures share a module? | `dist/blueprints/service/versions/11/components/funnel/router.md` → **Canonical** groups count, read and save. The unversioned service `skill.md` describes version 1. |
 | What does a projection own? | `dist/blueprints/plugin/versions/2/skill.md` for the [Local API selection](../../../../plugins/server/internal/civ7-local/habitat.toml). See **Call a managed service over internal HTTP** in the SDK README. |
 
-For the rationale see Habitat's [design philosophy](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.0/docs/system/HABITAT_DESIGN_PHILOSOPHY.md),
-[architecture](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.0/docs/system/HABITAT_ARCHITECTURE.md)
-and [plugin caller guide](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.0/docs/system/plugin-invocation.md#internal-rpc)
+For the rationale see Habitat's [design philosophy](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.1/docs/system/HABITAT_DESIGN_PHILOSOPHY.md),
+[architecture](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.1/docs/system/HABITAT_ARCHITECTURE.md)
+and [plugin caller guide](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.1/docs/system/plugin-invocation.md#internal-rpc)
 at the matching tag. These are upstream documents. The installed blueprint
 files are available to read directly even when the host lists no authoring skill.
 

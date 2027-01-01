@@ -26,7 +26,7 @@
     "@civ7/operations": "workspace:*",
     "@civ7/play": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
-    "@habitat-ai/sdk": "0.44.0",
+    "@habitat-ai/sdk": "0.44.1",
     "@orpc/client": "2.0.0-beta.54",
     "@orpc/contract": "2.0.0-beta.54",
     "@orpc/server": "2.0.0-beta.54",
