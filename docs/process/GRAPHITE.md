@@ -42,7 +42,9 @@ Run `gt info` in the working checkout and check its parent. Follow
 [Contributing](CONTRIBUTING.md) to install dependencies and initialize
 the pinned resources in that checkout.
 
-## Stacks & Milestones
+<a name="stacks--milestones"></a>
+
+## Stacks and milestones
 
 If a change needs an unmerged parent, start from that parent. For example,
 a map pack inventory fix can land alone. A CLI diagnostic that reads a new

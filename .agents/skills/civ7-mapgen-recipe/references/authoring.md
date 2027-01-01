@@ -25,14 +25,14 @@ writing a helper. Use public imports in the model.
 | Neighbours, flood fills and paths | `@civ7/mapgen-core/lib/grid` | [OddQ names](../../../../packages/mapgen-core/src/lib/grid/neighborhood/hex-oddq.ts) use **row** parity. Try even and odd rows across the X seam. Y clips. Check traversal order when ties or random draws depend on it. |
 | Repeatable terrain | `@civ7/mapgen-core/lib/noise` | `PerlinNoise.fromFullSeed` preserves seed distinctions. Sample around a cylinder for periodic X. Give independent random processes stable labels. |
 | Starts, resources and map sizes | [Map Policy](../../../../packages/civ7-map-policy/AGENTS.md) | Check the actual roster, budget and eligible plots before interpreting a forecast as placement. |
-| Rivers, wonders and placement | [Adapter contract](../../../../packages/civ7-adapter/AGENTS.md) and [generated map declarations](../../../../packages/civ7-game-api/README.md) | Identify the phase, possible rejection and available readback. An official call site alone establishes neither a signature nor host availability. |
+| Rivers, wonders and placement | [Adapter contract](../../../../packages/civ7-adapter/AGENTS.md) and [generated map declarations](../../../../docs/system/game-api.md) | Identify the phase, possible rejection and available readback. An official call site alone establishes neither a signature nor host availability. |
 | Dependencies and observations | `graph()`, the compiled plan and `@civ7/mapgen-core/trace` | Look for a declared artifact, metric or emitted layer at the step of interest before adding logging. |
 
 **Can a flood fill cross the seam?** Find `collectMaskComponentsOddQ` in
 `@civ7/mapgen-core/lib/grid`. Put two marked cells at opposite ends of
 one row. They should form a single component.
 
-**Can this hex take silver?** [Find the call in the pinned scripts](../../../../packages/civ7-game-api/README.md).
+**Can this hex take silver?** [Find the call in the pinned scripts](../../../../docs/system/game-api.md).
 Then trace the receiver, phase, eligibility flags and actual readback.
 A weighted candidate check can differ from the final placement check.
 

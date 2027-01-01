@@ -18,7 +18,7 @@ id: <milestone-id>
 - Stack A: List issues in merge order.
 - Stack B: Identify prerequisites for any parallel work.
 
-Follow `docs/process/GRAPHITE.md#stacks--milestones` for branch order.
+Follow `docs/process/GRAPHITE.md#stacks-and-milestones` for branch order.
 Mirror the same plan in the Linear milestone description.
 
 ## Risks and dependencies

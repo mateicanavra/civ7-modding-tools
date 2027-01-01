@@ -19,7 +19,8 @@ check behavior before changing it.
 | “Put two saved maps from different recipes in one mod” | [Build a mixed map pack](civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack). Select the files explicitly and keep the standalone releases separate. |
 | “Why is my map missing from the installed pack?” | [Check the release and installation](civ7-operational-debugging/references/debugging-workflow.md#a-mod-looks-stale) before deploying anything. |
 | “Will my renamed Scout icon ship?” | [Check the SDK output](../../docs/system/sdk/overview.md#check-a-scout-icon-before-installing) before installing. |
-| “Is this silver placement call available here?” | [Look up the pinned Game API](../../packages/civ7-game-api/README.md) in the caller’s script context. |
+| “Is this silver placement call available here?” | [Look up the pinned Game API](../../docs/system/game-api.md) in the caller’s script context. |
+| “Why is my Atlas shelf empty?” | [Check the book index](../../apps/civ7-atlas/README.md#add-a-book). The reader ships without books. |
 | “Open an Atlas study” or “verify its river density” | [Read the book](../../apps/civ7-atlas/README.md) or [repeat the comparison](../../docs/process/LOCAL-VIEWERS.md#compare-river-density). |
 | “Show players the valley with photos and an interactive plate” | [Compose a recipe book](civ7-recipe-book/SKILL.md). Publishing an edition is separate. |
 | “Back takes me to the wrong photo” | [Atlas React](civ7-ui/SKILL.md). Check the opened occurrence in the reader. |
@@ -39,7 +40,7 @@ check behavior before changing it.
 ## When the host offers other skills
 
 Choose [Civ 7 UI](civ7-ui/SKILL.md) for draft state and Atlas navigation.
-`dev:bulletproof-react` covers general React boundaries. For a service,
+`dev:bulletproof-react` covers general React boundaries. For a Habitat project,
 [match the installed SDK to the owner](civ7-architecture-authority/references/source-map.md#find-the-installed-guidance)
 before using a framework example. For a contribution, follow the
 [repository workflow](../../docs/process/GRAPHITE.md) even when a global

@@ -38,6 +38,7 @@ or failure. Avoid repeating the action to get a clearer answer.
 
 | Symptom | Next check |
 | --- | --- |
+| A mod looks stale or a map is missing from a pack | [Inspect the installed files](references/debugging-workflow.md#a-mod-looks-stale) before rebuilding. |
 | Studio only previews maps or the CLI cannot find Studio | [Identify the local session](references/debugging-workflow.md#find-the-local-studio-session) |
 | Play is unavailable in local Studio | [Check the Controller add-on](references/debugging-workflow.md#studio-play-is-unavailable) |
 | Studio lost a Save or Play reply | [Check the original attempt](references/debugging-workflow.md#save-or-play-is-unclear) |

@@ -1101,6 +1101,21 @@ mem:decision-01mb89g6vf9bs62xa0qbjbkd8a a mem:Decision ;
     mem:createdAt "2027-01-01T09:32:39.151541+00:00"^^xsd:dateTime ;
     mem:rationale "GameActionInput refused extra expectedTurn. Effect Standard Schema silently removed it by default; strict parsing refused it but the paired JSON schema still allowed extras. Removing the Play shape check let a blank actor reach a fixture send." .
 
+mem:decision-01mb9f0vezg3e9x6d0whwpwjdr a mem:Decision ;
+    mem:content "Documentation owns the path from a player or contributor question to the guide with a verifiable result. Keep one procedure with its domain owner. AGENTS.md directs work to the nearest decision and check. Skills routes recurring Civ requests; use the selected Habitat blueprint version or shared tools for reusable methods. Guides must work without host plugins, personal paths or machine-specific aliases." ;
+    mem:tag "documentation" ;
+    mem:tag "portability" ;
+    mem:tag "skills" ;
+    mem:tag "stewardship" ;
+    mem:scope mem:repo ;
+    mem:artifactRef ".agents/skills/README.md" ;
+    mem:artifactRef "AGENTS.md" ;
+    mem:artifactRef "docs/DOCS.md" ;
+    mem:artifactRef "docs/process/STEWARDS.md" ;
+    mem:branch "main" ;
+    mem:createdAt "2027-01-01T20:28:21.855652+00:00"^^xsd:dateTime ;
+    mem:rationale "A repository reader may have only the checkout. A copied guide can be accurate for a different blueprint version, profile or application and still produce the wrong result." .
+
 mem:fact-01mb5xjed7z7a60t2d9qxdng4q a mem:Fact ;
     mem:content "CIV-129 on Civ VII 1.5.1 (1334128, Metal) reached turn one for draft A, native Restart and draft B in one process with the same registered script path. Menu, Studio and CLI agreed on both displayed settings. Restart changed both settings but generation used A's embedded map seed. Compiled plans distinguished the drafts at the recorded setups. Both Host replies stayed unknown; status checks did not launch again. This proves same-process registration reuse, not final-grid equality or current-world identity." ;
     mem:tag "civ7" ;

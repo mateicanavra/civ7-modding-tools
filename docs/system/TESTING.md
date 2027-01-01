@@ -1,7 +1,64 @@
 # Testing
 
-This repository routes project test suites through Nx. Projects use Vitest or
-Bun according to their runtime and package contract.
+## Choose a check
+
+Start with the result a person should see. Run commands from the repository
+root after [setting up the checkout](../process/CONTRIBUTING.md#getting-started).
+If `nx` isn't on your path, use `bunx --no-install nx`.
+
+| Question | Start with |
+| --- | --- |
+| Does the [first Heartlands preview](#does-the-first-heartlands-preview-show-the-right-hex) show the right hex? | `nx run mapgen-studio:verify:browser` (local Chrome) |
+| Does Ctrl+Enter run the visible draft while the replacement loads? | [`nx run mapgen-studio:test`](studio/verification.md#check-a-react-change) |
+| Will a [mod icon](#sdk-playground) ship with the right registration and bytes? | `nx run civ7-playground:check` |
+| Does a [game command](#cli) parse the right flags? | `nx run cli-game:test` |
+| Do the [game API declarations](game-api.md#check-the-generated-api-offline) match the pinned resources? | `nx run civ7-api-materializer:api:check` |
+| Can callers use the declared APIs in their script contexts? | `nx run civ7-game-api:check:contract` |
+| Is a file, export or dependency unused? | `nx run civ7-workspace:check:dead-code` (Knip) |
+| Are hooks unconditional, dependencies complete and list keys present? | `nx run civ7-workspace:lint` (Biome) |
+| Do formatting, imports and package ordering pass? | `nx run civ7-workspace:check:hygiene` |
+| Does the Tuner contract discard an Effect? | `nx run resource-civ7-tuner:diagnostics:effect` |
+
+For [Studio implementation](../../.agents/skills/civ7-ui/SKILL.md#studio-implementation),
+check [import direction](#project-import-boundaries) with Biome. Use the
+[browser checks](studio/verification.md#verify-the-browser-experience)
+for keyboard focus, pointer interaction and the shipped worker.
+
+For Markdown under `docs/`, [preview the guides](../DOCS.md#preview-the-guides)
+and follow the changed links. For Mintlify MDX under `apps/docs/`,
+`nx run civ7-docs:check` checks [navigation, snippets and images](../../apps/docs-authoring/test/site.test.ts).
+It doesn't render the pages or follow links in your Markdown edits.
+
+### Does the first Heartlands preview show the right hex?
+
+Follow [Explore Heartlands offline](../../apps/mapgen-studio/README.md#explore-heartlands-offline).
+For **Orison / Heartlands**
+with default settings, **Large** and seed `-1486618096`, hex `53:32` (tile
+`3125`) should have a minor river. Switch to **Woodland** and look for
+`222/255` at that same hex. If the value differs,
+[check the recipe, size and seed](../../apps/mapgen-studio/README.md#explore-heartlands-offline)
+and run the draft again.
+
+To check that result in the packaged editor, run this with local Chrome installed.
+
+```sh
+bunx --no-install nx run mapgen-studio:verify:browser
+```
+
+The [browser test](../../apps/mapgen-studio/src/tools/verify-browser.ts)
+runs the worker and checks the selected tile in a fresh standalone preview.
+The ordinary `mapgen-studio:check` includes a [bundle check](../../apps/mapgen-studio/src/tools/verify-browser-bundle.mjs)
+that can detect a missing worker file and still pass with the wrong tile.
+See [Preview without a game](studio/verification.md#preview-without-a-game)
+for the browser checks and their limits. A preview cannot tell you what Civ VII loaded.
+
+### Before pushing
+
+[Install Gitleaks](../process/CONTRIBUTING.md#prerequisites) before
+workspace checks. The [pre-push hook](../../.husky/pre-push) runs `bun run check`.
+Run `bun run ci` locally for the build, check and test graph.
+The [GitHub workflow](../../.github/workflows/ci.yml) calls the same command
+when enabled. Check its status separately.
 
 ## One graph per output namespace
 
@@ -23,28 +80,6 @@ and concrete graph-backed rules are sibling leaves under dependency-only
 `check:policy` owner targets. Public `check` targets compose `typecheck`,
 `check:policy`, and upstream `check` targets; Nx chooses concurrency and restores
 cached outputs once per graph.
-
-## Choose a check
-
-Run commands from the workspace root after [setup](../process/CONTRIBUTING.md#prerequisites).
-Use the project target first. The [pre-push hook](../../.husky/pre-push) runs
-`bun run check`. Run `bun run ci` locally for the build, check and test graph.
-The [GitHub workflow](../../.github/workflows/ci.yml) calls the same command
-when enabled. A local result does not mean a hosted check ran.
-
-| Question | Command |
-| --- | --- |
-| Is a file, export or dependency unused? | `nx run civ7-workspace:check:dead-code` (Knip) |
-| Are hooks unconditional, dependencies complete and list keys present? | `nx run civ7-workspace:lint` (Biome) |
-| Do formatting, imports and package ordering pass? | `nx run civ7-workspace:check:hygiene` |
-| Does the Tuner contract discard an Effect? | `nx run resource-civ7-tuner:diagnostics:effect` |
-| Does the editor dispatch a shortcut to the visible draft? | `nx run mapgen-studio:test` |
-
-[Bulletproof React](../../.agents/skills/bulletproof-react/SKILL.md#studio-implementation)
-guides design. Biome checks the [Studio import direction](#project-import-boundaries).
-Use the [browser check](studio/verification.md#verify-the-browser-experience)
-for focus, pointer interaction and the shipped worker. A passing lint run
-cannot establish those behaviors.
 
 ## Effect diagnostics
 
@@ -114,68 +149,30 @@ identifies generated output on its own.
 bun run test
 ```
 
-This runs every project that currently exposes an Nx `test` target. Use
-`nx show projects --with-target test` to inspect the current set.
-
-To run only the Vitest projects:
-
-```bash
-bunx vitest run
-```
-
-To run only the mapgen-core Bun tests:
-
-```bash
-nx run mapgen-core:test
-```
-
-To run only the reusable Swooper definition tests:
-
-```bash
-nx run swooper-physics:test
-```
-
-The map release tests cover the standalone maps and optional pack.
-
-```bash
-nx run map-releases:test
-```
-
-To run only the Civ7 adapter tests:
-
-```bash
-nx run civ7-adapter:test
-```
-
-See the [Swooper Physics definition router](../../packages/swooper-physics/AGENTS.md)
-and [map releases guide](../../apps/map-releases/AGENTS.md)
-for the current ownership split and focused project verification targets.
-
-See the [MapGen Core test corpus guide](../../packages/mapgen-core/test/README.md)
-for the generic component ownership tree.
-
-## Visualizing test runs
-
-```bash
-bunx vitest --ui
-```
-
-Opens the interactive Vitest UI for all workspaces.
+This selects projects with an Nx `test` target. Inspect the list with
+`nx show projects --with-target test`. Run browser checks separately.
 
 ## Running a single workspace
 
-```bash
-bunx vitest run --project <name>
-```
+Use the project's Nx target so it builds the dependencies the tests need.
+Bun and Vitest transpile TypeScript. To catch type errors in a passing
+suite, choose a TypeScript target that includes the test files.
 
-Use the name from [the Vitest configuration](../../vitest.config.ts), such as
-`cli`, `cli-game` or `mapgen-studio`. Prefer the Nx target when a suite
-needs generated files or a built dependency.
+| What to exercise | Command |
+| --- | --- |
+| [MapGen Core components](../../packages/mapgen-core/test/README.md) | `nx run mapgen-core:test` |
+| [Swooper definitions](../../packages/swooper-physics/AGENTS.md) | `nx run swooper-physics:test` |
+| [Standalone maps and optional pack](../../apps/map-releases/AGENTS.md) | `nx run map-releases:test` |
+| Civ VII adapter | `nx run civ7-adapter:test` |
 
-Test ownership and execution are declared by each project's Nx targets and its
-nearest test-corpus guide. Bun and Vitest execute transpiled TypeScript; a
-passing runtime suite does not substitute for a TypeScript target whose file
-set includes that suite.
+### Visualizing test runs
+
+For Vitest projects with current dependencies, `bunx --no-install vitest --ui`
+opens the interactive runner. Use `bunx --no-install vitest run` to run the
+Vitest suites or `bunx --no-install vitest run --project mapgen-studio` to
+select one. Find names such as `cli`, `cli-game` and `mapgen-studio` in the
+[Vitest configuration](../../vitest.config.ts). Direct Vitest commands skip
+Nx dependency preparation and suites run by Bun or Node.
 
 ### CLI
 
@@ -190,7 +187,8 @@ acquisition tests run separately with `bun run resources:test`.
 
 ### SDK playground
 
-Run `nx run civ7-playground:check` at the repository root. Nx builds the
+To [check the Scout icon](sdk/overview.md#check-a-scout-icon-before-installing),
+run `nx run civ7-playground:check` at the repository root. Nx builds the
 public SDK and the example mod before the suite checks the result under
 `apps/playground/example-generated-mod`. For just the playground suite, use
 `nx run civ7-playground:test`. The tests inspect the loader registrations,

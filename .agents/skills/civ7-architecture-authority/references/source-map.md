@@ -18,6 +18,15 @@ owner's SDK versions against their manifests and `bun.lock` before using an
 example. In this workspace the SDK is under the consuming project, so start
 at `services/civ7-play/node_modules/@habitat-ai/sdk/` for Play.
 
+For projects without a direct SDK dependency, use that Play path after
+checking it matches the workspace CLI's SDK. Read `blueprint` and
+`blueprintVersion` in the project's `habitat.toml`. Under the installed
+SDK, start at `dist/blueprints/<blueprint>/`. For version 1, open
+`skill.md` there. For a later version, open `versions/<version>/skill.md`.
+If the selected version has no guide, read its `blueprint.toml` and
+`structure.toml` and follow their rule references. Don't substitute the
+unversioned guide. For example, Swooper Physics selects package version 2.
+
 For the 0.44.1 release, open these paths relative to that SDK.
 
 | Question | Installed source |

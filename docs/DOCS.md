@@ -68,9 +68,9 @@ Copy a template to the project, leaving the original intact:
 
 - [Project](_templates/project.md) for an outcome spanning several changes.
 - [Milestone](_templates/milestone.md) for acceptance and
-  [branch order](process/GRAPHITE.md#stacks--milestones).
+  [branch order](process/GRAPHITE.md#stacks-and-milestones).
 - [Issue](_templates/issue.md) when a local draft helps. Follow the
-  [ID and linking workflow](process/LINEAR.md#id-assignment--linking-workflow).
+  [ID and linking workflow](process/LINEAR.md#id-assignment-and-linking-workflow).
 
 ## Public content boundary
 
