@@ -380,15 +380,28 @@ A failed preparation returns `result.status: "unavailable"` and exits 1.
 Invalid combinations of `--now`, `--send` and `--receipt` exit 2 before
 connecting.
 
-**If Civ stays open:** [inspect the session](#inspect-the-current-session)
-with `civ7 game status --session`. On macOS with Civ VII 1.5.1, the same
-shell remained interactive for over three minutes after `sent`, with no
-quit dialog. The receipt records the call, not its effect. Do not resend.
+**If Civ stays open, stop.** Do not resend or click Exit again. On macOS
+with Civ VII 1.5.1, the same menu remained interactive for over three minutes
+after `sent`, with no quit dialog. In a separate test, clicking Exit once
+reached the native call and left Civ VII open.
 
-Verify the original process has exited before replacing live settings or
-databases. A disconnect cannot prove closure. Even a confirmed quit can
-crash during shutdown. Check the game's shutdown log and the matching
-Steam exit code and macOS crash report before calling it a clean exit.
+[Inspect the session](#inspect-the-current-session) on the same host with
+`civ7 game status --session --json`. If `session.controller` reports a
+matched shell, compare its `target.boot` with the saved request's
+`expectedTarget.target.boot`. The same boot with
+`evidence.interactiveMainMenu: true` shows that the original menu was
+still interactive at the check. Report that observation with the request.
+A different boot, missing evidence or a disconnect cannot establish how
+the original process ended.
+
+Before relaunching or changing settings or databases, verify independently
+that the original process exited and no replacement is running. Session
+status can exit 0 on Tuner discovery alone. The macOS process count gives
+no process IDs.
+
+Even a confirmed quit can crash during shutdown. Check the game's shutdown
+log and the matching Steam exit code and macOS crash report before calling
+it a clean exit.
 
 ### Start an installed single-player map
 

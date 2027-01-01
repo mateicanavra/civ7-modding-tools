@@ -16,7 +16,8 @@ without saving a named map.
 - For the [desktop and session controls](native-execution.md#what-can-i-do-in-this-session),
   distinguish opening Civ from starting a map. Return to the menu for
   another draft. A [sent Exit request](../../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu)
-  cannot establish that Civ closed cleanly.
+  can leave the menu open. [Check what happened](native-execution.md#exit-and-shutdown)
+  without sending a second quit.
 - Before leaving a game, choose **Read Civ seeds** in the Game bar or run
   [`civ7 game map summary --json`](../../system/cli/OPERATIONS.md#recover-the-current-map-and-game-seeds).
   Both read Civ's settings through Play. Neither edits the draft or

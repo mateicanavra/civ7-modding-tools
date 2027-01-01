@@ -152,14 +152,17 @@ map script, use
 in the current match. For an edited Studio draft, use **Play** from the
 main menu. Restart can reuse the old draft.
 
-For a full exit, verify the main menu. Use the game’s
-**Quit** control and confirm once, or request
+To close Civ from the main menu, choose **Exit** or use
 [`civ7 game exit --now`](../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu)
-through the Local API and Controller. Verify independently that the original
-process exited and no replacement is running before updating the Controller,
-settings or databases. Neither a native quit request nor a Tuner disconnect
-proves clean shutdown. See the [game action guide](../../.agents/skills/civ7-operational-debugging/references/graceful-exit.md)
-for automation and uncertain outcomes.
+through the Local API and Controller. Both request the same action. If the
+menu stays open after `sent`, do not send another request. The macOS Quit
+dialog belongs to a different action. It is not a missing confirmation
+for **Exit**.
+
+Before updating the Controller, settings or databases, verify that the
+original process stopped and no replacement is running. A Tuner disconnect
+is inconclusive. See the [game action guide](../../.agents/skills/civ7-operational-debugging/references/graceful-exit.md)
+to recover a lost reply or distinguish a clean shutdown from a crash.
 
 ## Inspect Results
 

@@ -723,6 +723,7 @@ test("linked Exit sends once, keeps uncertainty and checks only the original rec
   expect(help.stdout).toContain("--now");
   expect(help.stdout).not.toMatch(/\|\s*\|/);
   expect(help.stdout).toContain("--receipt");
+  expect(help.stdout.replace(/\s+/g, " ")).toContain("Civ VII can stay open");
   expect(requests).toHaveLength(0);
   const expectedTarget = {
     serverInstanceId: "server",
@@ -784,7 +785,9 @@ test("linked Exit --now keeps the request after a lost reply and never infers cl
   expect(sent.stdout).toContain("Exit sent");
   for (const reply of [missing, sent]) {
     expect(reply.stdout).toContain("civ7 game status --session");
-    expect(reply.stdout).toContain("Do not resend");
+    expect(reply.stdout).toContain("Do not resend or click Exit again");
+    expect(reply.stdout).toContain("Check the original process separately");
+    expect(reply.stdout.trim().split("\n").at(-1)).toBe(JSON.stringify(request));
     expect(reply.stdout).not.toMatch(/GameStarted|game map summary|new game/i);
   }
   expect(requests.map(({ path, body }) => [path, JSON.parse(body).json])).toEqual([

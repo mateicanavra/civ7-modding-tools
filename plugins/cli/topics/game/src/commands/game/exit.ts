@@ -29,7 +29,8 @@ export default function exit(connect: () => Promise<Pick<Civ7LocalClient, "exit"
       "By default, prepare only. Use --now to prepare and send once at the main menu. " +
       "For automation, save result.request and verify " +
       "the main menu before --send. The game checks eligibility at send time. " +
-      "A sent request does not confirm closure. After a lost reply, use --receipt with the same request. Never resend.",
+      "Civ VII can stay open even after a sent request. Do not resend or click Exit again. " +
+      "After a lost reply, use --receipt with the same request. Check the original process separately.",
     examples: [
       "<%= config.bin %> game exit --now",
       "<%= config.bin %> game exit --json",

@@ -2004,6 +2004,37 @@ test("desktop exit submits only the fixed command once for a current shell", asy
   assert.equal(f.reads(), 0);
 });
 
+test("an interactive shell after acknowledged Exit remains observable without rearming Exit", async () => {
+  const f = await exitShell();
+  const timers = new Map<number, () => void>();
+  const handlers = new Map<string, () => void>();
+  let next = 0;
+  f.sandbox.setTimeout = (callback: () => void) => {
+    timers.set(++next, callback);
+    return next;
+  };
+  f.sandbox.clearTimeout = (id: number) => timers.delete(id);
+  Object.assign(f.engine, {
+    on: (event: string, fn: () => void) => handlers.set(event, fn),
+    off: (event: string) => handlers.delete(event),
+  });
+
+  assert.deepEqual(await f.send(), { kind: "dispatched" });
+  const read = (requestId: string) => f.send({ operation: "shell.sessionObserve", requestId });
+  const ready = { foregroundMainMenu: true, interactiveMainMenu: true, inLoading: false };
+  assert.deepEqual((await read("after")).evidence, ready);
+  f.flags.add("shroud");
+  assert.deepEqual((await read("covered")).evidence, { ...ready, interactiveMainMenu: false });
+  f.flags.clear();
+  assert.deepEqual((await read("back")).evidence, ready);
+
+  assert.deepEqual(await f.send(), { kind: "indeterminate" });
+  assert.deepEqual(await f.send({ requestId: "fresh" }), summaryUnavailable);
+  assert.equal(timers.size, 0);
+  assert.deepEqual([...handlers.keys()], []);
+  assert.deepEqual(f.calls, [["exitToDesktop"]]);
+});
+
 test("desktop exit requires the foreground interactive menu at the native boundary", async () => {
   type Shell = Awaited<ReturnType<typeof exitShell>>;
   const changes: ((s: Shell) => void)[] = [
