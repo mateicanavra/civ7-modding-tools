@@ -27,7 +27,7 @@ The build checks both projects. The app verifies the file list and relative
 asset links in `apps/civ7-atlas/dist`. The plugin tests book selection,
 chapter navigation, tables, captions, older links and missing or unsafe input.
 
-For a reader change, add the smallest Markdown book that exercises the action
+For a reader change, add a Markdown book that exercises the action
 to the [reader tests](../../plugins/web/app/civ7-atlas/src/reader.test.mjs).
 Run `nx run web-civ7-atlas:test` to mount the React view in jsdom.
 The app’s `verify` target checks the built files and browser adapter.

@@ -31,6 +31,9 @@ import type { Civ7StudioSetupConfig } from "@/features/civ7Setup/setupConfig";
 // Advance 3 (CIV-96) adds the labelled Game seed input in the two open
 // scenes and gives the two story frames room for the expanded setup panel.
 //
+// Advance 4 (CIV-158) makes the AppBrand trigger a native button with
+// aria-expanded in all seven scenes so a keyboard can reopen it after Escape.
+//
 // Generated ids are NORMALIZED out of both capture and fixture (see
 // `normalizeGeneratedIds`): a `useId()` value is a React implementation detail
 // whose text depends on hook ordering and render entry point, so pinning it

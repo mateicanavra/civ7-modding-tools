@@ -19,9 +19,8 @@ export type KeyboardShortcutContext = {
   toggleLeftPanel(): void;
 };
 
+/** Dispatch shortcuts to the visible editor, even while a replacement render is suspended. */
 export function useKeyboardShortcuts(context: KeyboardShortcutContext): void {
-  // A suspended render can prepare different handlers while the old editor is
-  // still visible. Read the committed context without replacing the listener.
   const getContext = useEffectEvent(() => context);
 
   useEffect(() => {
