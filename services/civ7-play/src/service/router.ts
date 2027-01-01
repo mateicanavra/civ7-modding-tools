@@ -1,6 +1,7 @@
 import { impl } from "./impl.js";
 import { router as attention } from "./modules/attention/router.js";
 import { router as autoplay } from "./modules/autoplay/router.js";
+import { router as begin } from "./modules/begin/router.js";
 import { router as city } from "./modules/city/router.js";
 import { router as map } from "./modules/map/router.js";
 import { router as notifications } from "./modules/notifications/router.js";
@@ -12,6 +13,7 @@ import { router as unit } from "./modules/unit/router.js";
 export const router = impl.router({
   attention,
   autoplay,
+  begin,
   city,
   map,
   notifications,
