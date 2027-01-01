@@ -154,6 +154,13 @@ export type RecipeAsyncExecutionOptions = RecipeExecutionOptions &
     yieldFn?: (() => Promise<void>) | null;
   }>;
 
+declare const projectionType: unique symbol;
+
+/** Inferred host value, not a callable or an alternate execution surface. */
+export interface RecipeProjection<Effect> {
+  readonly [projectionType]?: Effect;
+}
+
 /**
  * Compiled recipe capability exposed to SDK and runtime consumers.
  *
@@ -166,39 +173,41 @@ export type RecipeModule<
   TConfigCompiled = RecipeConfig,
   TInitialSetup extends InitialSetupDefinition = BasePhysicalInitialSetupDefinition,
   TRecipeId extends string = string,
-> = Readonly<{
-  /** Stable recipe identity used in plans, traces, and generated runtime evidence. */
-  readonly id: TRecipeId;
-  /** Exact schema and physical projection authority owned by this recipe. */
-  readonly initialSetup: TInitialSetup;
-  /** Deep-readonly registered step graph snapshotted when the recipe is authored. */
-  readonly recipe: ReadonlyDeep<RecipeV2>;
-  /** Compiles public authoring config for inspection under one admitted physical setup snapshot. */
-  compileConfig: (
-    setup: InitialSetupInputOf<TInitialSetup>,
-    config: TPublicConfig
-  ) => TConfigCompiled;
-  /** Compiles an immutable execution plan that retains its admitted setup identity. */
-  compile: (setup: InitialSetupInputOf<TInitialSetup>, config: TPublicConfig) => ExecutionPlan;
-  /** Observes the exact admitted setup and behavior fingerprint of this recipe's authentic plan. */
-  inspectPlan: (plan: ExecutionPlan) => RecipePlanEvidence<TInitialSetup, TRecipeId>;
-  /** Executes the exact supplied plan synchronously and refuses a different context setup identity. */
-  execute: (context: MapContext, plan: ExecutionPlan, options?: RecipeExecutionOptions) => void;
-  /** Compiles exactly once from `context.setup`, then delegates to `execute`. */
-  run: (context: MapContext, config: TPublicConfig, options?: RecipeExecutionOptions) => void;
-  /** Executes the exact supplied plan asynchronously and refuses a different setup identity. */
-  executeAsync: (
-    context: MapContext,
-    plan: ExecutionPlan,
-    options?: RecipeAsyncExecutionOptions
-  ) => Promise<void>;
-  /** Compiles exactly once from `context.setup`, then delegates to `executeAsync`. */
-  runAsync: (
-    context: MapContext,
-    config: TPublicConfig,
-    options?: RecipeAsyncExecutionOptions
-  ) => Promise<void>;
-}>;
+  TEffect = never,
+> = RecipeProjection<TEffect> &
+  Readonly<{
+    /** Stable recipe identity used in plans, traces, and generated runtime evidence. */
+    readonly id: TRecipeId;
+    /** Exact schema and physical projection authority owned by this recipe. */
+    readonly initialSetup: TInitialSetup;
+    /** Deep-readonly registered step graph snapshotted when the recipe is authored. */
+    readonly recipe: ReadonlyDeep<RecipeV2>;
+    /** Compiles public authoring config for inspection under one admitted physical setup snapshot. */
+    compileConfig: (
+      setup: InitialSetupInputOf<TInitialSetup>,
+      config: TPublicConfig
+    ) => TConfigCompiled;
+    /** Compiles an immutable execution plan that retains its admitted setup identity. */
+    compile: (setup: InitialSetupInputOf<TInitialSetup>, config: TPublicConfig) => ExecutionPlan;
+    /** Observes the exact admitted setup and behavior fingerprint of this recipe's authentic plan. */
+    inspectPlan: (plan: ExecutionPlan) => RecipePlanEvidence<TInitialSetup, TRecipeId>;
+    /** Executes the exact supplied plan synchronously and refuses a different context setup identity. */
+    execute: (context: MapContext, plan: ExecutionPlan, options?: RecipeExecutionOptions) => void;
+    /** Compiles exactly once from `context.setup`, then delegates to `execute`. */
+    run: (context: MapContext, config: TPublicConfig, options?: RecipeExecutionOptions) => void;
+    /** Executes the exact supplied plan asynchronously and refuses a different setup identity. */
+    executeAsync: (
+      context: MapContext,
+      plan: ExecutionPlan,
+      options?: RecipeAsyncExecutionOptions
+    ) => Promise<void>;
+    /** Compiles exactly once from `context.setup`, then delegates to `executeAsync`. */
+    runAsync: (
+      context: MapContext,
+      config: TPublicConfig,
+      options?: RecipeAsyncExecutionOptions
+    ) => Promise<void>;
+  }>;
 
 /** Exact initial-setup authority retained by a recipe module. */
 export type RecipeInitialSetupDefinitionOf<TRecipe> =

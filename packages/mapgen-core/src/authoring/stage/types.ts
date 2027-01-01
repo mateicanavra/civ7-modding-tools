@@ -25,8 +25,8 @@ type NonReservedStepIdOf<TSteps extends StageStepList> = Exclude<
   ReservedStageKey
 >;
 
-/** Compile-time marker for a stage with no authored configuration at this boundary. */
-export type EmptyStageConfig = Readonly<EmptyObject>;
+/** Named so emitted recipe declarations can refer to Core, not its private type dependency. */
+export interface EmptyStageConfig extends Readonly<EmptyObject> {}
 
 type StageRawSteps<StepId extends string> = [StepId] extends [never]
   ? EmptyStageConfig

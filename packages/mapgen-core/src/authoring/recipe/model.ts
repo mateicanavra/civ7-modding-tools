@@ -3,7 +3,7 @@ import type { MapSetup, MapSetupInput } from "@mapgen/core/map-setup.js";
 import type { UnionToIntersection } from "type-fest";
 import { type Static, type TObject, type TSchema, Type } from "typebox";
 import { Value } from "typebox/value";
-import type { Artifact, ArtifactReadValueOf } from "../artifact/contract.js";
+import type { Artifact } from "../artifact/contract.js";
 import { readArtifact } from "../artifact/observation.js";
 import type { BasePhysicalInitialSetupDefinition } from "../initial-setup/definition.js";
 import { freezeContractGraph } from "../snapshot/contract-graph.js";
@@ -11,17 +11,12 @@ import { captureOwnDataArray, captureOwnDataRecord } from "../snapshot/own-data.
 import { createStage } from "../stage/create.js";
 import type { StageObservation } from "../stage/types.js";
 import { isCanonicalStepInternal } from "../step/authority.js";
-import { defineStep, type StepContract } from "../step/contract.js";
-import { createStep } from "../step/create.js";
-import {
-  applyEffectInternal,
-  bindInternal,
-  type RecipeBinding,
-  type RecipeProgram,
-} from "./binding.js";
+import type { StepContract } from "../step/contract.js";
+import { bindInternal, type RecipeBinding, type RecipeProgram } from "./binding.js";
 import { deriveRecipeConfigSchema } from "./config-schema.js";
 import { createRecipe } from "./create.js";
 import { buildRecipeDag, type RecipeDag } from "./dag.js";
+import { createEffectStage, type Observed } from "./effect.js";
 import type { RecipeConfig, RecipeModule } from "./types.js";
 
 type FieldStep = Readonly<{
@@ -40,9 +35,10 @@ type Groups = Readonly<Record<string, readonly FieldStep[]>>;
 type Members<S extends Groups> = S[keyof S][number];
 type ControlValues<P> = P extends FieldStep ? Static<P["contract"]["schema"]> : never;
 type Settings<S extends Groups> = UnionToIntersection<ControlValues<Members<S>>>;
-type Results<S extends Groups> = {
-  readonly [A in Members<S>["contract"]["provides"][0] as A["name"]]: ArtifactReadValueOf<A>;
+type Fields<S extends Groups> = {
+  readonly [A in Members<S>["contract"]["provides"][0] as A["name"]]: A;
 };
+type Results<S extends Groups> = Observed<Fields<S>>;
 
 /** The public settings and output view over one compiled Core recipe. */
 export type ModelRecipe<Id extends string, S extends Groups, Effect = never> = Omit<
@@ -51,7 +47,7 @@ export type ModelRecipe<Id extends string, S extends Groups, Effect = never> = O
 > &
   Readonly<{
     id: Id;
-    core: RecipeModule<RecipeConfig, RecipeConfig, BasePhysicalInitialSetupDefinition, Id>;
+    core: RecipeModule<RecipeConfig, RecipeConfig, BasePhysicalInitialSetupDefinition, Id, Effect>;
     stages: readonly StageObservation[];
     nativeSchema: TObject;
     affectedBy: (control: keyof Settings<S> & string) => string[];
@@ -121,23 +117,7 @@ export function recipe<const Id extends string, const S extends Groups, Effect =
     return Object.freeze(createStage({ id: stageId, steps }));
   });
   if (options) {
-    const { id: effectId, project } = options.effect;
-    if (typeof project !== "function") throw new TypeError("Expected a recipe effect projection");
-    const contract = defineStep({
-      id: effectId,
-      requires: Array.from(outputs.values()),
-      provides: [],
-    });
-    const effect = createStep(contract, {
-      run(context, _config, _ops, deps) {
-        const readers = deps.artifacts as Record<string, { read: () => unknown }>;
-        const world = Object.freeze(
-          Object.fromEntries(Array.from(outputs.keys(), (key) => [key, readers[key]!.read()]))
-        ) as Results<S>;
-        applyEffectInternal(context, project(world, context.setup));
-      },
-    });
-    stages.push(createStage({ id: "effects", steps: [effect] }));
+    stages.push(createEffectStage(Object.fromEntries(outputs) as Fields<S>, options.effect));
   }
   const core = createRecipe({
     id,

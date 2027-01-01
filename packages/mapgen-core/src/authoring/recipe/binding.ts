@@ -1,15 +1,10 @@
 import type { EngineAdapter } from "@civ7/adapter";
 import { validateStrict } from "@mapgen/compiler/normalize.js";
-import {
-  activeRecipeRootInternal,
-  createMapContext,
-  type MapContext,
-} from "@mapgen/core/map-context.js";
+import { createMapContext, type MapContext } from "@mapgen/core/map-context.js";
 import type { ExecutionPlan } from "@mapgen/engine/execution-plan.js";
-import { classifyThenable, containThenable } from "@mapgen/lib/async/thenable.js";
 import type { TObject } from "typebox";
 import { Value } from "typebox/value";
-import type { Artifact, ArtifactReadValueOf } from "../artifact/contract.js";
+import type { Artifact } from "../artifact/contract.js";
 import { readArtifact } from "../artifact/observation.js";
 import {
   basePhysicalInitialSetupDefinition,
@@ -23,11 +18,11 @@ import { formatRecipeStepId } from "./artifact-analysis.js";
 import { deriveRecipeConfigSchema } from "./config-schema.js";
 import { recipeDeclarationInternal } from "./create.js";
 import { buildRecipeDag, type RecipeDag } from "./dag.js";
+import { type Observed, type Outputs, setEffectSinkInternal } from "./effect.js";
 import type { RecipeAsyncExecutionOptions, RecipeExecutionOptions, RecipeModule } from "./types.js";
 
 declare const bindingBrand: unique symbol;
 const bindings = new WeakSet<object>();
-const effectSinks = new WeakMap<MapContext, (value: unknown) => void>();
 
 type HostOptions<Effect> = Readonly<{
   emitEvidence?: (line: string) => void;
@@ -75,19 +70,17 @@ export function assertRecipeBinding(
   }
 }
 
-type Outputs = Readonly<Record<string, Artifact>>;
-type Observed<O extends Outputs> = { readonly [K in keyof O]: ArtifactReadValueOf<O[K]> };
-
 /** Bind a staged recipe's own settings schema and selected terminal artifacts. */
 export function bindRecipe<
   Config,
   Compiled,
   D extends InitialSetupDefinition,
   const O extends Outputs = {},
+  Effect = never,
 >(
-  module: RecipeModule<Config, Compiled, D>,
+  module: RecipeModule<Config, Compiled, D, string, Effect>,
   outputs?: O
-): RecipeBinding<Config, InitialSetupInputOf<D>, Observed<O>> {
+): RecipeBinding<Config, InitialSetupInputOf<D>, Observed<O>, Effect> {
   const { stages } = recipeDeclarationInternal(module);
   const providers = new Set(
     stages.flatMap((stage) => stage.steps.flatMap((s) => s.contract.provides))
@@ -116,21 +109,6 @@ export function bindRecipe<
   );
 }
 
-/** @internal Ordered projections never receive an adapter or outlive their active step. */
-export function applyEffectInternal(context: MapContext, value: unknown) {
-  const root = activeRecipeRootInternal(context);
-  const projection = classifyThenable(value);
-  if (projection.kind !== "none") {
-    containThenable(projection);
-    throw new TypeError("A recipe effect projection must complete synchronously");
-  }
-  const result = classifyThenable(effectSinks.get(root)?.(value));
-  if (result.kind !== "none") {
-    containThenable(result);
-    throw new TypeError("A recipe effect sink must complete synchronously");
-  }
-}
-
 /** @internal Both flat controls and structured stages share this single admission and execution path. */
 export function bindInternal<
   Config,
@@ -141,7 +119,7 @@ export function bindInternal<
   Extras extends object,
   Effect = never,
 >(
-  module: RecipeModule<Config, Compiled, D>,
+  module: RecipeModule<Config, Compiled, D, string, Effect>,
   surface: {
     schema: TObject;
     project: (settings: Settings) => Config;
@@ -195,7 +173,7 @@ export function bindInternal<
         emitEvidence: options?.emitEvidence,
       });
       if (options?.applyEffect)
-        effectSinks.set(ctx, options.applyEffect as (value: unknown) => void);
+        setEffectSinkInternal(ctx, options.applyEffect as (value: unknown) => void);
       return ctx;
     }
     return Object.freeze({
