@@ -9,6 +9,7 @@ import type {
   MapSummaryQuery,
   NotificationsEvidence,
   RestartEvidence,
+  ReturnToMenuEvidence,
   TurnDispatch,
   TurnEvidence,
   UnitPathEvidence,
@@ -56,6 +57,11 @@ export interface Controller {
     readonly beginSend?: Operation<{ expected: BeginEvidence }, Refusal | LifecycleDispatch>;
     readonly restartObserve?: Operation<{ expectedPlayerId: number }, Read<RestartEvidence>>;
     readonly restartSend?: Operation<{ expected: RestartEvidence }, Refusal | LifecycleDispatch>;
+    readonly returnToMenuObserve?: Operation<unknown, Read<ReturnToMenuEvidence>>;
+    readonly returnToMenuSend?: Operation<
+      { expected: ReturnToMenuEvidence },
+      Refusal | LifecycleDispatch
+    >;
     readonly autoplayConfigure?: AutoplayChange;
     readonly autoplayStart?: AutoplayChange;
     readonly autoplayStop?: AutoplayChange;

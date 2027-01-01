@@ -18,7 +18,7 @@ import { assertNoPriorOperations, createOperationRecords } from "./adapters/oper
 import type { createStudioStart } from "./adapters/studio-start.js";
 import { createTargetOwnership, selectInstallation } from "./adapters/target-ownership.js";
 import type { DaemonConfig } from "./config.js";
-import { observations, waitingParticipant } from "./observations.js";
+import { lifecycleParticipant, observations } from "./observations.js";
 
 /** The local principal is authenticated here. The service alone admits operations. */
 export async function composeDaemon(config: DaemonConfig, studioStart?: typeof createStudioStart) {
@@ -82,11 +82,15 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
     records: createOperationRecords(join(config.coordinationRoot, "operations")),
     observation,
     ...(mods ? { installedStart: createInstalledStart(managedController, mods) } : {}),
-    async playContext(caller, begin) {
+    async playContext(caller, action) {
       if (caller !== actor) return null;
-      if (begin) {
-        const participant = await waitingParticipant(managedController(), begin.requestId);
-        return participant && { ...participant, permissions: ["read", "begin"] };
+      if (action) {
+        const participant = await lifecycleParticipant(
+          managedController(),
+          action.requestId,
+          action.action
+        );
+        return participant && { ...participant, permissions: ["read", action.action] };
       }
       const observed = await watch.observePlayer();
       if (!observed) return null;

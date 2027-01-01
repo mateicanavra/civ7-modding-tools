@@ -5,6 +5,7 @@ import {
   type LifecycleDispatch,
   type NativeCall,
   type RestartEvidence,
+  type ReturnToMenuEvidence,
   TurnEvidence,
 } from "@civ7/controller-wire/values";
 import { Check } from "typebox/value";
@@ -21,7 +22,7 @@ export function method(receiver: unknown, key: string) {
     : undefined;
 }
 
-/** A normal Begin or Restart return says nothing about the resulting game. */
+/** A normal lifecycle return says nothing about the resulting game. */
 export function lifecycleReturn(value: unknown): LifecycleDispatch {
   if (value === undefined) return { kind: "dispatched" };
   if (value === true) return { kind: "dispatched", returned: true };
@@ -67,7 +68,12 @@ export function autoplayState(document: Document) {
 }
 
 export function matches<
-  T extends TurnEvidence | AutoplayEvidence | RestartEvidence | BeginEvidence,
+  T extends
+    | TurnEvidence
+    | AutoplayEvidence
+    | RestartEvidence
+    | BeginEvidence
+    | ReturnToMenuEvidence,
 >(expected: T, actual: T) {
   return Object.keys(expected).every(
     (key) => Reflect.get(expected, key) === Reflect.get(actual, key)

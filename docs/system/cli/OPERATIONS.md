@@ -40,8 +40,8 @@ Run `civ7 --help` for the available commands and `civ7 --version` for the
 installed package version. Unknown and retired commands exit 2. The
 [shell inventory](../../../apps/cli/test/pre-migration.json) tracks all 96
 historical commands, including their aliases. Only `selected` rows are
-executable. The shell also exposes `game operations current`, `game start` and
-`game begin`, added after that inventory.
+executable. The shell also exposes `game operations current`, `game start`,
+`game begin` and `game return-to-menu`, added after that inventory.
 See [legacy game commands](#legacy-game-commands) before adapting a script.
 
 See [CLI resource configuration](configuration.md) for profile and archive inputs.
@@ -365,6 +365,44 @@ Require a confirmed read with `result.value.target` matching the saved Begin
 request’s `expectedTarget.target` and `result.value.loadingState` equal to
 `GameStarted`. This can confirm play even when dispatch remains indeterminate.
 Do not resend Begin if the game is waiting or the target differs.
+
+### Leave a single-player game for the main menu
+
+**Leaving discards unsaved progress.** Save first if needed. To play an
+edited draft, return to the menu separately before requesting Play in
+Studio. Restart can reuse the earlier draft. Returning to the menu does
+not quit Civ VII or start another game.
+
+Prepare through the authenticated Local API. This only reads the target.
+
+```sh
+menu_record=$(mktemp) &&
+  civ7 game return-to-menu --json > "$menu_record" &&
+  jq -e 'select(.ok and .result.status == "prepared") | .result.request' "$menu_record"
+```
+
+Stop if preparation fails. Check the daemon, game boot and epoch, player
+and turn in `expectedTarget`. The turn cannot identify changes within it.
+If the game has changed or you are unsure, stop. To leave now, pass the
+complete request and explicitly accept losing unsaved progress.
+
+```sh
+request=$(jq -ec '.result.request' "$menu_record") &&
+  civ7 game return-to-menu --send "$request" --discard-unsaved-progress --json
+```
+
+If the reply is lost, look up the same request without sending again.
+
+```sh
+request=$(jq -ec '.result.request' "$menu_record") &&
+  civ7 game return-to-menu --receipt "$request" --json
+```
+
+On send or receipt, `result.dispatch` of `sent` (exit 0) confirms dispatch
+only. `not-dispatched` and `indeterminate` exit 1. A missing receipt leaves
+the outcome unknown. Do not retry. Verify the main menu directly before
+choosing another action. Invalid requests or missing confirmation exit 2
+before a call to the daemon.
 
 ### Request one single-player Restart
 

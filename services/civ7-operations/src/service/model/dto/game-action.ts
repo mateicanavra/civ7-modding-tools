@@ -29,10 +29,27 @@ export const GameOutcome = Type.Object(
 );
 export type GameOutcome = Static<typeof GameOutcome>;
 
-export const BeginInput = Type.Object({ requestId }, closed);
-export type BeginInput = Static<typeof BeginInput>;
+export const GameActionInput = Type.Object({ requestId }, closed);
+export type GameActionInput = Static<typeof GameActionInput>;
 export const BeginRequest = Type.Object(
   { requestId, action: Type.Literal("begin"), expectedTarget: GameTarget },
   closed
 );
 export type BeginRequest = Static<typeof BeginRequest>;
+
+export const ReturnToMenuRequest = Type.Object(
+  {
+    requestId,
+    action: Type.Literal("returnToMenu"),
+    expectedTarget: Type.Object(
+      {
+        ...GameTarget.properties,
+        playerId: Type.Integer({ minimum: 0, maximum: 1024 }),
+        turn: Type.Integer({ minimum: 0, maximum: 2147483647 }),
+      },
+      closed
+    ),
+  },
+  closed
+);
+export type ReturnToMenuRequest = Static<typeof ReturnToMenuRequest>;

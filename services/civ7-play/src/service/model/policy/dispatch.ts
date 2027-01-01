@@ -4,7 +4,7 @@ import type { DispatchOutcome } from "../dto/index.js";
 import type { DispatchReceipt, Observation } from "../ports/index.js";
 import { correlated, type Player } from "./player.js";
 
-type Action = "begin" | "restart";
+type Action = "begin" | "restart" | "returnToMenu";
 
 export function actionTarget(play: Player, requestId: string, action: Action) {
   const playerId = play.playerId;
@@ -31,7 +31,11 @@ export function dispatchResult(
   if (correlated(call, receipt)) {
     if (receipt.value.kind === "refused") return refused(requestId, receipt.value.reason);
     if (Value.Check(LifecycleDispatch, receipt.value) && receipt.value.kind === "dispatched")
-      return { requestId, dispatch: "sent", reason: `${action}-dispatched` };
+      return {
+        requestId,
+        dispatch: "sent",
+        reason: action === "returnToMenu" ? "return-to-menu-dispatched" : `${action}-dispatched`,
+      };
   }
   return { requestId, dispatch: "indeterminate", reason: "dispatch-unverified" };
 }

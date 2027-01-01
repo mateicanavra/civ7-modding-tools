@@ -122,6 +122,17 @@ export const BeginEvidence = Type.Object(
 );
 export type BeginEvidence = Static<typeof BeginEvidence>;
 
+export const ReturnToMenuEvidence = Type.Object(
+  {
+    playerId: VisibilityEvidence.properties.playerId,
+    observerId: VisibilityEvidence.properties.observerId,
+    turn: VisibilityEvidence.properties.turn,
+    loadingState: Type.Literal("GameStarted"),
+  },
+  closed
+);
+export type ReturnToMenuEvidence = Static<typeof ReturnToMenuEvidence>;
+
 export const RestartQuery = Type.Object(
   { expectedPlayerId: VisibilityQuery.properties.expectedPlayerId },
   closed

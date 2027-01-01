@@ -7,6 +7,7 @@ import { contract as map } from "./modules/map/contract/index.js";
 import { contract as notifications } from "./modules/notifications/contract/index.js";
 import { contract as planning } from "./modules/planning/contract/index.js";
 import { contract as restart } from "./modules/restart/contract/index.js";
+import { contract as returnToMenu } from "./modules/return-to-menu/contract/index.js";
 import { contract as turn } from "./modules/turn/contract/index.js";
 import { contract as unit } from "./modules/unit/contract/index.js";
 
@@ -19,6 +20,7 @@ export const contract = oc.router({
   notifications,
   planning,
   restart,
+  returnToMenu,
   turn,
   unit,
 });

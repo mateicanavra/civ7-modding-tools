@@ -30,6 +30,7 @@ type RealmGlobal = typeof globalThis &
     GameContext?: unknown;
     Autoplay?: unknown;
     Automation?: unknown;
+    Online?: unknown;
     Benchmark?: unknown;
     GameplayMap?: unknown;
     Players?: unknown;
@@ -52,6 +53,7 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
   const attempts: ReturnType<NonNullable<DocumentState["start"]>>["attempts"] = new Map();
   const pending = {};
   const beginAttempt = {};
+  const menuAttempt = {};
   const restarts = new Set<string>();
   const current = (): boolean => host.document === document && host.Civ7ControllerV1 === enter;
   const enter: Entry = createRealmEntry(() => {
@@ -122,6 +124,16 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
         automation: host.Automation,
         benchmark: host.Benchmark,
         attempt: beginAttempt,
+      }),
+      returnToMenu: () => ({
+        engine: host.engine,
+        online: host.Online,
+        automation: host.Automation,
+        benchmark: host.Benchmark,
+        attempt: menuAttempt,
+        timer:
+          typeof setTimeout === "function" ? (fn, ms) => Number(setTimeout(fn, ms)) : undefined,
+        cancel: typeof clearTimeout === "function" ? (id) => clearTimeout(id) : undefined,
       }),
       restart: () => ({ network: host.Network, attempts: restarts }),
       revealedStates: () => host.RevealedStates,

@@ -96,6 +96,18 @@ export function createRealmEntry(current: ReadDocument) {
           const send = await client.game.beginSend({ ...target, requestId, ...request.input });
           return reply(send.boot, send.receipt);
         }
+        case "game.returnToMenuObserve": {
+          const read = await client.game.returnToMenuObserve({ ...target, ...request.input });
+          return reply(read.boot, { kind: "observed", evidence: read.evidence });
+        }
+        case "game.returnToMenuSend": {
+          const send = await client.game.returnToMenuSend({
+            ...target,
+            requestId,
+            ...request.input,
+          });
+          return reply(send.boot, send.receipt);
+        }
         case "game.restartObserve": {
           const read = await client.game.restartObserve({ ...target, ...request.input });
           return reply(read.boot, { kind: "observed", evidence: read.evidence });

@@ -3243,3 +3243,198 @@ for (const action of ["begin", "restart"] as const) {
     }
   });
 }
+
+async function reviewedGame(reply: () => unknown = () => Promise.resolve()) {
+  const f = await withRestart();
+  f.settings.previousAgeCount = 2;
+  f.settings.isSavedGame = true;
+  const ui = Object.assign(f.ui, { isInLoading: (): boolean => false });
+  const handlers = new Map<string, () => void>();
+  const engine = {
+    isAttached: true,
+    on(event: string, invalidate: () => void) {
+      assert.equal(handlers.has(event), false);
+      handlers.set(event, invalidate);
+    },
+    off(event: string, invalidate: () => void) {
+      if (handlers.get(event) === invalidate) handlers.delete(event);
+    },
+    call(...args: unknown[]) {
+      f.calls.push("menu");
+      assert.equal(this, engine);
+      assert.deepEqual(args, ["exitToMainMenu"]);
+      return reply();
+    },
+  };
+  const online = {
+    LiveEvent: { getLiveEventGameFlag: (): boolean => false },
+    Metaprogression: { isPlayingActiveEvent: (): boolean => false },
+  };
+  const automation = { isActive: false };
+  Object.assign(f.sandbox, {
+    setTimeout,
+    clearTimeout,
+    engine,
+    Online: online,
+    Automation: automation,
+  });
+  delete f.sandbox.Configuration.getMap;
+  delete f.sandbox.GameplayMap;
+  delete f.sandbox.document.querySelector;
+  const observe = () => f.ask("returnToMenuObserve");
+  const send = (expected: unknown, requestId = "leave", boot?: string) =>
+    f.ask("returnToMenuSend", { expected }, boot, requestId);
+  return { ...f, ui, engine, automation, online, handlers, observe, send };
+}
+
+const reviewed = { playerId: 0, observerId: 0, turn: 41, loadingState: "GameStarted" };
+
+test("explicit return requests the menu once from a reviewed saved later-age game without map, panel or follow-up", async () => {
+  const f = await reviewedGame();
+  assert.deepEqual(await f.send(reviewed), summaryUnavailable);
+  assert.deepEqual(await f.observe(), { kind: "observed", evidence: reviewed });
+  assert.deepEqual(await f.observe(), { kind: "observed", evidence: reviewed });
+  assert.equal(f.handlers.size, 3);
+  assert.deepEqual(await f.send(reviewed, "leave", "older"), { kind: "replaced" });
+  assert.deepEqual(f.calls, []);
+  const replies = await Promise.all([f.send(reviewed), f.send(reviewed)]);
+  assert.deepEqual(replies.map((r) => r.kind).sort(), ["dispatched", "indeterminate"]);
+  assert.deepEqual(await f.send(reviewed, "other"), { kind: "refused", reason: "blocked" });
+  assert.deepEqual(await f.observe(), summaryUnavailable);
+  assert.deepEqual(f.calls, ["menu"]);
+});
+
+test("a loading edge, another game start or unload revokes even the same boot, participant and turn", async () => {
+  for (const event of ["UIGameLoadingStateChanged", "BeforeUnload", "GameStarted"]) {
+    const f = await reviewedGame();
+    const { evidence } = await f.observe();
+    f.handlers.get(event)?.();
+    assert.deepEqual(await f.observe(), summaryUnavailable);
+    assert.deepEqual(await f.send(evidence), summaryUnavailable);
+    assert.equal(f.handlers.size, 0);
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test("a new player, changed progress or ineligible game cannot receive a prior confirmation", async () => {
+  type Game = Awaited<ReturnType<typeof reviewedGame>>;
+  const change: ((f: Game) => void)[] = [
+    (f) => {
+      f.game.turn++;
+    },
+    (f) => {
+      f.viewer.localPlayerID = f.viewer.localObserverID = 1;
+      f.players.isParticipant = () => true;
+    },
+    (f) => {
+      f.viewer.localObserverID = 1;
+    },
+    (f) => {
+      f.settings.isHotseat = true;
+    },
+    (f) => {
+      f.settings.isNetworkMultiplayer = true;
+    },
+    (f) => {
+      f.ui.isMultiplayer = () => true;
+    },
+    (f) => {
+      f.ui.isInLoading = () => true;
+    },
+    (f) => {
+      f.ui.getGameLoadingState = () => f.states.WaitingToStart;
+    },
+    (f) => {
+      f.setActive(false);
+    },
+    (f) => {
+      f.autoplay.isActive = true;
+    },
+    (f) => {
+      f.automation.isActive = true;
+    },
+    (f) => {
+      f.sandbox.Benchmark = { Game: { isRunning: () => true } };
+    },
+    (f) => {
+      f.engine.isAttached = false;
+    },
+    (f) => {
+      f.sandbox.Game = { turn: 41 };
+    },
+    (f) => {
+      f.sandbox.engine = { ...f.engine };
+    },
+    (f) => {
+      f.online.LiveEvent.getLiveEventGameFlag = () => true;
+    },
+    (f) => {
+      f.online.Metaprogression.isPlayingActiveEvent = () => true;
+    },
+    (f) => {
+      delete f.sandbox.Online;
+    },
+    (f) => {
+      delete f.sandbox.setTimeout;
+    },
+  ];
+  for (const apply of change) {
+    const f = await reviewedGame();
+    const { evidence } = await f.observe();
+    apply(f);
+    assert.equal((await f.send(evidence)).kind, "refused", String(apply));
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test("unload during the native call leaves a late fulfillment indeterminate", async () => {
+  let finish = () => {};
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const f = await reviewedGame(() => pending);
+  const { evidence } = await f.observe();
+  const result = f.send(evidence);
+  await settle();
+  assert.deepEqual(f.calls, ["menu"]);
+  f.handlers.get("BeforeUnload")?.();
+  finish();
+  assert.deepEqual(await result, { kind: "indeterminate" });
+  assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+  assert.deepEqual(f.calls, ["menu"]);
+});
+
+test("return observes one bounded Cohtml promise and never infers arrival or retries", async () => {
+  for (const [reply, expected] of [
+    [() => Promise.resolve(true), { kind: "dispatched", returned: true }],
+    [() => Promise.resolve(false), { kind: "indeterminate" }],
+    [() => Promise.resolve(1), { kind: "indeterminate" }],
+    [() => undefined, { kind: "indeterminate" }],
+    [() => true, { kind: "indeterminate" }],
+    [
+      () => {
+        throw new Error("sent");
+      },
+      { kind: "indeterminate" },
+    ],
+    [() => Promise.reject(new Error("No handler registered")), { kind: "indeterminate" }],
+  ] as const) {
+    const f = await reviewedGame(reply);
+    const { evidence } = await f.observe();
+    assert.deepEqual(await f.send(evidence), expected);
+    assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+    assert.deepEqual(f.calls, ["menu"]);
+  }
+  let finish = () => {};
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const f = await reviewedGame(() => pending);
+  f.sandbox.setTimeout = (expire: () => void) => setTimeout(expire, 0);
+  const { evidence } = await f.observe();
+  assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+  finish();
+  await settle();
+  assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+  assert.deepEqual(f.calls, ["menu"]);
+});

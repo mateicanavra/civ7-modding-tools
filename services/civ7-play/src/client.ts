@@ -50,6 +50,7 @@ export function makePlay<Ready>(
     view: {
       begin: { send: router.begin.send },
       restart: { send: router.restart.send },
+      returnToMenu: { send: router.returnToMenu.send },
       autoplay: {
         status: router.autoplay.status,
         checkSettings: router.autoplay.checkSettings,

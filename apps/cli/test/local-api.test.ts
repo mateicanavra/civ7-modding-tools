@@ -78,6 +78,7 @@ async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
   async function invoke(args: string[], token = "only-this-fixture", expectedCode = 1) {
     const { stdout, stderr } = await run([...args, "--json"], token, expectedCode);
     if (
+      args[0] === "return-to-menu" ||
       args[0] === "begin" ||
       args[0] === "start" ||
       args[0] === "restart" ||
@@ -659,3 +660,54 @@ test("linked Begin preserves the refusal of a game that no longer awaits manual 
   });
   expect(requests.map(({ path }) => path)).toEqual(["/rpc/begin/send"]);
 }, 15000);
+
+test("linked return-to-menu requires explicit loss confirmation and never replays a lost send", async ({
+  onTestFinished,
+}) => {
+  const { run, invoke, requests, replies } = await sharedCli(onTestFinished);
+  const command = "return-to-menu";
+  const confirm = "--discard-unsaved-progress";
+  const help = await run([command, "--help"], undefined, 0);
+  expect(help.stdout).toContain(confirm);
+  expect(help.stdout).toMatch(/unsaved\s+progress/i);
+  const expectedTarget = { ...restartTarget, playerId: 0, turn: 7 };
+  replies.push(
+    ({ requestId }) =>
+      ({
+        requestId,
+        expectedTarget,
+        action: "returnToMenu",
+      }) satisfies Parameters<Civ7LocalClient["returnToMenu"]["send"]>[0]
+  );
+  const prepared = await invoke([command], undefined, 0);
+  const { request } = prepared.result;
+  expect(prepared).toEqual({
+    ok: true,
+    result: {
+      status: "prepared",
+      request: { requestId: expect.any(String), action: "returnToMenu", expectedTarget },
+    },
+  });
+  const saved = JSON.stringify(request);
+  const rejected = await run([command, "--send", saved, "--json"], undefined, 2);
+  expect(rejected.stderr).toContain(confirm);
+  expect(rejected.stdout.trim()).toBe("");
+  expect(requests).toHaveLength(1);
+
+  expect(await invoke([command, "--send", saved, confirm])).toMatchObject({
+    ok: false,
+    result: { request, dispatch: "indeterminate" },
+  });
+  const outcome = { dispatch: "sent", reason: "dispatched" };
+  replies.push(({ requestId }) => ({ requestId, ...outcome }));
+  expect(await invoke([command, "--receipt", saved], undefined, 0)).toEqual({
+    ok: true,
+    result: { request, ...outcome },
+  });
+  expect(requests.map(({ path, body }) => [path, JSON.parse(body).json])).toEqual([
+    ["/rpc/returnToMenu/prepare", { requestId: request.requestId }],
+    ["/rpc/returnToMenu/send", request],
+    ["/rpc/returnToMenu/receipt", request],
+  ]);
+  for (const call of requests) expect(call.authorization).toBe("Bearer only-this-fixture");
+}, 35000);
