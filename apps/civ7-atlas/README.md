@@ -8,8 +8,12 @@ to an existing gallery at its original address.
 This is a standalone React site. The Habitat app selects the
 [web plugin](../../plugins/web/app/civ7-atlas/src/index.ts) and Vite builds
 the reader. At each visit the [reader](../../plugins/web/app/civ7-atlas/src/Atlas.tsx)
-loads the shelf or selected Markdown book relative to the site URL. It
-needs only static files, not Studio, a daemon or a game connection.
+loads the shelf or selected Markdown book relative to the site URL. The
+[browser entry](src/entry.ts) supplies a Markdown reader scoped to that
+site’s `books/` directory. Document requests reject redirects. The reader
+checks each image URL before the browser loads the original file. Linked
+studies open only when a reader follows their link. The site needs only
+static hosting.
 
 ## Build and check
 

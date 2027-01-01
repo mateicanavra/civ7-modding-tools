@@ -28,9 +28,10 @@ async function read(search, text) {
   async function mount(markdown = text) {
     if (root) act(() => root.unmount());
     root = createRoot(document.getElementById("atlas"));
-    const page = loadDocument(new URL(document.URL), async (url, options) => {
-      requests.push([String(url), options]);
-      return new Response(markdown, { status: markdown === null ? 404 : 200 });
+    const page = loadDocument(new URL(document.URL), async (url) => {
+      requests.push(String(url));
+      if (markdown === null) throw new Error("Unavailable");
+      return markdown;
     });
     await act(async () => {
       root.render(createElement(StrictMode, null, createElement(Atlas, { page })));
@@ -46,7 +47,7 @@ test("follow a shelf link to the selected nested book and preserve independent s
     "",
     "# Maps\n\n- [Coasts](coasts/book.md#estuaries)\n- [Field notes](../../old/index.html)"
   );
-  assert.deepEqual(shelf.requests, [[base + "books/index.md", { redirect: "error" }]]);
+  assert.deepEqual(shelf.requests, [base + "books/index.md"]);
   const [entry, old] = shelf.document.links;
   assert.equal(entry.href, base + "?book=coasts#estuaries");
   assert.equal(old.href, "https://example.test/trials/old/index.html");
@@ -63,7 +64,7 @@ test("follow a shelf link to the selected nested book and preserve independent s
 
 ## Estuaries`
   );
-  assert.deepEqual(requests, [[base + "books/coasts/book.md", { redirect: "error" }]]);
+  assert.deepEqual(requests, [base + "books/coasts/book.md"]);
   assert.equal(document.title, "Coasts · Civ VII Atlas");
   assert.equal(document.activeElement.id, "estuaries");
   assert.deepEqual(
