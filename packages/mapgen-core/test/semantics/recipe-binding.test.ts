@@ -95,3 +95,45 @@ it("projects shared controls once, runs the declared effect in-plan and isolates
   expect((await program.runAsync(adapter())).rain.water[0]).toBe(9);
   expect(calls).toEqual(["project", "apply:9", "project", "project"]);
 });
+
+it("refuses pending effects before reporting completion, even for callable thenables", () => {
+  let contained = 0;
+  const pending = Object.assign(() => undefined, {
+    then() {
+      contained++;
+    },
+  });
+  const projection = recipe(
+    "delayed",
+    { climate: [uplift] },
+    {
+      effect: { id: "finish", project: () => pending },
+    }
+  );
+  let writes = 0;
+  expect(() =>
+    projection.compile(setup).run(adapter(), {
+      applyEffect() {
+        writes++;
+      },
+    })
+  ).toThrow(/projection must complete synchronously/);
+  expect(writes).toBe(0);
+  const model = recipe(
+    "direct",
+    { climate: [uplift] },
+    {
+      effect: { id: "finish", project: (world) => world.land.height[0] },
+    }
+  );
+  expect(() =>
+    model.compile(setup).run(adapter(), {
+      applyEffect() {
+        writes++;
+        return pending;
+      },
+    })
+  ).toThrow(/sink must complete synchronously/);
+  expect(writes).toBe(1);
+  expect(contained).toBe(2);
+});

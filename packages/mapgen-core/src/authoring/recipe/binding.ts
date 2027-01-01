@@ -6,6 +6,7 @@ import {
   type MapContext,
 } from "@mapgen/core/map-context.js";
 import type { ExecutionPlan } from "@mapgen/engine/execution-plan.js";
+import { classifyThenable, containThenable } from "@mapgen/lib/async/thenable.js";
 import type { TObject } from "typebox";
 import { Value } from "typebox/value";
 import type { Artifact, ArtifactReadValueOf } from "../artifact/contract.js";
@@ -118,11 +119,14 @@ export function bindRecipe<
 /** @internal Ordered projections never receive an adapter or outlive their active step. */
 export function applyEffectInternal(context: MapContext, value: unknown) {
   const root = activeRecipeRootInternal(context);
-  const sink = effectSinks.get(root);
-  if (!sink) return;
-  const result: unknown = sink(value);
-  if (result && typeof result === "object" && "then" in result) {
-    void Promise.resolve(result).catch(() => undefined);
+  const projection = classifyThenable(value);
+  if (projection.kind !== "none") {
+    containThenable(projection);
+    throw new TypeError("A recipe effect projection must complete synchronously");
+  }
+  const result = classifyThenable(effectSinks.get(root)?.(value));
+  if (result.kind !== "none") {
+    containThenable(result);
     throw new TypeError("A recipe effect sink must complete synchronously");
   }
 }
