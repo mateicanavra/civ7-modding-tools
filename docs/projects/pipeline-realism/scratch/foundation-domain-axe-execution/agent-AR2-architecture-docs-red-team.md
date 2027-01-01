@@ -7,7 +7,7 @@
 ## Startup Attestation
 ```yaml
 agent: AR2
-worktree: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails
+worktree: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails"
 branch_expected: codex/prr-m4-s06d-foundation-scratch-audit-ledger
 absolute_paths_only: true
 docs_read_required:
@@ -24,8 +24,8 @@ hard_invariants:
 ## Scope and hotspots
 ```yaml
 implementation_paths:
-  - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/**
-  - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/domain/foundation/**
+  - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/**"
+  - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/domain/foundation/**"
 planning_paths:
   - docs/projects/pipeline-realism/milestones/M4-foundation-domain-axe-cutover.md
   - docs/projects/pipeline-realism/issues/LOCAL-TBD-PR-M4-001-planning-contract-freeze.md

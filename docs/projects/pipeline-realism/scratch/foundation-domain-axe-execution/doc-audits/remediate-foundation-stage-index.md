@@ -24,21 +24,21 @@ observations:
 ```
 
 ```yaml
-path: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/AGENTS.md
+path: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/AGENTS.md"
 observations:
-  - `src/**` entry surfaces should stay small/declarative.
+  - "`src/**` entry surfaces should stay small/declarative."
   - Use package-local bun checks/tests for validation.
 ```
 
 ```yaml
-path: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/packages/mapgen-core/src/compiler/normalize.ts
+path: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/packages/mapgen-core/src/compiler/normalize.ts"
 observations:
-  - `prefillOpDefaults` auto-injects missing op envelopes from op contract defaults.
+  - "`prefillOpDefaults` auto-injects missing op envelopes from op contract defaults."
   - This makes stage-side re-declaration of default op config unnecessary and architecture-smelly.
 ```
 
 ```yaml
-path: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/index.ts
+path: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/index.ts"
 observations:
   - Prior implementation duplicated many op defaults and applied knob-related logic in stage compile.
   - Prior return payload included full default envelopes for most ops where compiler already prefilled defaults.
@@ -89,7 +89,7 @@ observations:
 
 ### YAML evidence
 ```yaml
-path: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/index.ts
+path: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/index.ts"
 removed:
   - clamp imports and clamp/derive normalization helpers
   - stage-local numeric normalization of mantle amplitude/radius selectors
@@ -102,7 +102,7 @@ added:
 ```
 
 ```yaml
-path: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/maps/__type_tests__/createMap-config.inference.ts
+path: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/maps/__type_tests__/createMap-config.inference.ts"
 compatibility_reason:
   - keeps `advanced.mantleForcing.potentialAmplitude01` typed surface present
   - compile lowers legacy selectors directly (without stage normalization) to preserve authoring DX/tests
@@ -176,7 +176,7 @@ alignment:
 
 ### YAML evidence
 ```yaml
-path: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/index.ts
+path: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/index.ts"
 before:
   - defined public schema surface for version/profiles/advanced
   - implemented compile-time lowering and default routing

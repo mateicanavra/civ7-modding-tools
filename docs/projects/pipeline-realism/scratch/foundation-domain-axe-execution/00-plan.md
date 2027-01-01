@@ -184,8 +184,8 @@ docs_anchor_contract:
   required_canonical_example:
     minimum_examples: 1
     example_sources:
-      - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/packages/mapgen-core/src/authoring/stage.ts
-      - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/steps
+      - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/packages/mapgen-core/src/authoring/stage.ts"
+      - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/steps"
   worker_must_record:
     - docs_read
     - canonical_examples
@@ -250,7 +250,7 @@ enforcement:
 ```yaml
 anchoring_pass_activation:
   timestamp_local: 2026-02-15
-  orchestrator_worktree: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails
+  orchestrator_worktree: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails"
   orchestrator_branch: codex/prr-m4-s06d-foundation-scratch-audit-ledger
   stack_snapshot:
     - codex/prr-m4-s06d-foundation-scratch-audit-ledger

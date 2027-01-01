@@ -7,7 +7,7 @@
 ## Startup Attestation
 ```yaml
 agent: AR1
-worktree: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails
+worktree: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails"
 branch_expected: codex/prr-m4-s06d-foundation-scratch-audit-ledger
 absolute_paths_only: true
 docs_read_required:
@@ -27,11 +27,11 @@ hard_invariants:
 ## Scope and hotspots
 ```yaml
 hotspot_paths:
-  - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/index.ts
-  - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/steps/tectonics.ts
-  - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/domain/foundation/ops/compute-tectonic-history/index.ts
-  - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/domain/foundation/ops/compute-tectonic-history/strategies/**
-  - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/domain/foundation/ops/compute-tectonic-history/rules/**
+  - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/index.ts"
+  - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/steps/tectonics.ts"
+  - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/domain/foundation/ops/compute-tectonic-history/index.ts"
+  - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/domain/foundation/ops/compute-tectonic-history/strategies/**"
+  - "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/domain/foundation/ops/compute-tectonic-history/rules/**"
 required_output:
   ranked_findings:
     - severity: P0|P1|P2
