@@ -409,7 +409,6 @@ it.each([
   ],
   [{ check: "modules" }, /Civ could not report its add-ons/],
   [{ check: "map-eligibility" }, /Check the draft map registration in Civ VII Controller/],
-  [{ check: "saved-unverified" }, /could not confirm that the saved setup loaded/],
 ] as const)(
   "shows a specific setup refusal on the submitted attempt without retrying (%o)",
   async (setupIssue, message) => {
@@ -430,6 +429,52 @@ it.each([
     const reason = await screen.findByText(message);
     expect(reason.closest("details")).toBeNull();
     expect(reason.textContent).toContain("No setup commands ran. The game start was withheld.");
+    expect(request).toHaveBeenCalledOnce();
+  }
+);
+
+it.each([
+  ["saved-mod-incompatible", "none", /cannot use an add-on required by this saved setup/],
+  ["saved-unverified", "none", /could not verify the saved setup/],
+  ["saved-unverified", "observed", /could not verify the saved setup/],
+  ["module-civ7-controller", "none", /Check that Civ VII Controller is enabled/],
+  [
+    "module-civ7-controller",
+    "observed",
+    /after loading the saved setup.*add-ons required by that file/,
+  ],
+  ["module-civ7-controller", "possible", /could not verify Civ VII Controller for this setup/],
+  ["module-civ7-controller", undefined, /could not verify Civ VII Controller for this setup/],
+] as const)(
+  "explains the submitted saved setup's %s check with %s setup writes",
+  async (check, setupWrites, reason) => {
+    const draft = editor();
+    const savedConfig = { id: "alpha", fileName: "alpha.Civ7Cfg", displayName: "Alpha" };
+    request.mockImplementationOnce(async (call) => {
+      const { json } = await call.clone().json();
+      return Response.json({
+        json: {
+          ...(setupWrites === "none" ? withheld(json.requestId) : uncertainRun(json.requestId)),
+          settled: true,
+          safeFailureCategory: "runtime-control",
+          host: "withheld",
+          setupWrites,
+          setupIssue: { check },
+        },
+      });
+    });
+    const view = render(review({ ...draft, setupConfig: { ...draft.setupConfig, savedConfig } }));
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    await screen.findByText(reason);
+    view.rerender(review({ ...draft, authoringRevision: 3 }));
+    const message = screen.getByText(reason).textContent;
+    expect(message).toContain("The game start was withheld.");
+    if (setupWrites === "none") expect(message).toContain("No setup commands ran.");
+    if (setupWrites === "observed") expect(message).toContain("Setup commands ran.");
+    if (check !== "module-civ7-controller" || setupWrites !== "none")
+      expect(message).not.toContain("Additional Content");
+    if (check !== "module-civ7-controller" || setupWrites !== "observed")
+      expect(message).not.toContain("after loading");
     expect(request).toHaveBeenCalledOnce();
   }
 );

@@ -10,6 +10,52 @@ export function identity(saved: Saved) {
   return JSON.stringify([saved.id, saved.fileName, saved.displayName]);
 }
 
+// Mirror the release single-player configuration check in core/ui/save-load/model-save-load.js.
+// A file can omit currently enabled modules. The loaded setup still needs its own checks.
+function savedModIssue(api: SaveApi, file: Record<string, unknown>): SetupIssue | undefined {
+  const unverified = { check: "saved-unverified" } as const;
+  const incompatible = { check: "saved-mod-incompatible" } as const;
+  try {
+    const mods = file.enabledMods;
+    if (!Array.isArray(mods)) return unverified;
+    if (!mods.length) return;
+    const ids = new Set<string>();
+    for (const mod of mods) {
+      const id = mod?.ID;
+      if (typeof id !== "string" || !id.trim()) return unverified;
+      ids.add(id);
+    }
+    const { modding, full } = api.mods?.() ?? {};
+    const excluded = modding?.getModulesToExclude?.();
+    if (!Array.isArray(excluded)) return unverified;
+    for (const id of excluded) {
+      if (typeof id !== "string" || !id.trim()) return unverified;
+      ids.delete(id);
+    }
+    if (!ids.size) return;
+    if (!modding?.getModHandle || !Number.isSafeInteger(full)) return unverified;
+    const installed = modding.getInstalledMods();
+    if (!Array.isArray(installed)) return unverified;
+    const visited = new Set<number>();
+    for (const id of ids) {
+      const handle = modding.getModHandle(id);
+      if (handle == null) return incompatible;
+      if (typeof handle !== "number" || !Number.isSafeInteger(handle)) return unverified;
+      if (visited.has(handle)) continue;
+      visited.add(handle);
+      const info = installed.find((row) => row.handle === handle);
+      if (!info)
+        return installed.every((row) => Number.isSafeInteger(row.handle))
+          ? incompatible
+          : unverified;
+      if (!Number.isSafeInteger(info.allowance)) return unverified;
+      if (info.allowance !== full) return incompatible;
+    }
+  } catch {
+    return unverified;
+  }
+}
+
 // The host derives its display label from the filename. Civ supplies a separate
 // label in FileQueryEntry. Only the scoped filename identifies the native row.
 function selectFile(api: SaveApi, saved: Saved, files: readonly Record<string, unknown>[]): Lookup {
@@ -38,6 +84,8 @@ function selectFile(api: SaveApi, saved: Saved, files: readonly Record<string, u
   const flags = [file.isDirectory, file.isAutosave, file.isQuicksave, file.isPrevious];
   const manual = flags.every((flag) => flag === false || (category !== 0 && flag === undefined));
   if (typeof file.displayName !== "string" || !manual) return { check: "saved-entry" };
+  const issue = savedModIssue(api, file);
+  if (issue) return issue;
   return {
     entry: {
       Location: local,

@@ -59,6 +59,7 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
     contentType: 4,
     fileName: "River Trial.Civ7Cfg",
     displayName: "River Trial",
+    enabledMods: [] as { ID: string }[],
     slot: 1,
     additionalInfo: "",
   };
@@ -89,6 +90,7 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
   let active: Counts | undefined;
   let lostRequest: string | undefined;
   let registered = true,
+    clearConfiguredMods = false,
     drift = false,
     loseHost = false,
     loseSetup = false;
@@ -148,11 +150,14 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
       GameModeTypes: { SINGLEPLAYER: 5 },
       GameSetup: setup,
       GameSetupDomainValueInvalidReason: { Valid: 0 },
+      ModAllowance: { Full: 7 },
       Modding: {
+        getModulesToExclude: () => [],
+        getModHandle: (id: string) => (modules.includes(id) ? modules.indexOf(id) : undefined),
         getInstalledMods: () =>
           modules
             .filter((id) => registered || id !== "civ7-controller")
-            .map((id) => ({ id, enabled: true })),
+            .map((id) => ({ id, enabled: true, handle: modules.indexOf(id), allowance: 7 })),
         getActiveMods: () => [],
         getModInfo: () => assert.fail(),
       },
@@ -200,6 +205,7 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
           );
           countSetter();
           loaded = saved.fileName;
+          if (clearConfiguredMods) game.enabledModCount = 0;
           setup.currentRevision++;
           Object.assign(values, {
             Difficulty: "DIFFICULTY_PRINCE",
@@ -339,6 +345,12 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
     command,
     setRegistered(value: boolean) {
       registered = value;
+    },
+    setSavedMods(ids: string[]) {
+      saved.enabledMods = ids.map((ID) => ({ ID }));
+    },
+    clearConfiguredModsOnLoad() {
+      clearConfiguredMods = true;
     },
     async replaceDocument(initial: "small" | "spare-capacity" | "retained" = "retained") {
       // A withdrawn attempt can leave the previous document's fault unused.

@@ -2553,6 +2553,7 @@ async function configuredDraft() {
     isPrevious: false,
     type: 3,
     contentType: 4,
+    enabledMods: [],
     slot: 7,
     additionalInfo: "x",
   };
@@ -2702,6 +2703,91 @@ test("saved inspection matches the scoped filename and loads with Civ's own disp
       },
     ],
   ]);
+});
+
+async function savedWithMods() {
+  const s = await configuredDraft();
+  Object.assign(s.files[0], { enabledMods: [{ ID: "private-addon" }] });
+  const addon = { id: "private-addon", enabled: false, handle: 0, allowance: 7 };
+  Object.assign(s.installed[0], { handle: 1, allowance: 7 });
+  s.installed.push(addon);
+  Object.assign(s.f.sandbox, { ModAllowance: { Full: 7 } });
+  Object.assign(s.modding, {
+    getModulesToExclude() {
+      assert.equal(this, s.modding);
+      return ["excluded"];
+    },
+    getModHandle(id: string) {
+      assert.equal(this, s.modding);
+      return id === addon.id || id === "alias" ? 0 : null;
+    },
+  });
+  return { ...s, addon };
+}
+
+test("saved setup refuses missing and unowned add-ons before load or setup writes", async () => {
+  for (const variant of ["missing", "uninstalled", "unowned"]) {
+    const s = await savedWithMods();
+    if (variant === "missing") Object.assign(s.files[0], { enabledMods: [{ ID: "obsolete" }] });
+    if (variant === "uninstalled") s.installed.pop();
+    if (variant === "unowned") s.addon.allowance = 0;
+    assert.deepEqual(await s.inspect(), {
+      kind: "refused",
+      reason: "unavailable",
+      check: "saved-mod-incompatible",
+    });
+    assert.deepEqual(s.calls, []);
+    assert.deepEqual(s.closed, [42]);
+    assert.equal(s.events.size, 0);
+  }
+});
+
+test("saved setup with unverifiable metadata or bindings stays read-only", async () => {
+  type Shell = Awaited<ReturnType<typeof savedWithMods>>;
+  const changes: ((s: Shell) => void)[] = [
+    ...[undefined, null, {}, [null], [{ modID: "other" }], [{ ID: "" }]].map(
+      (enabledMods) => (s: Shell) => Object.assign(s.files[0], { enabledMods, requiredMods: [] })
+    ),
+    (s) => Object.assign(s.f.sandbox, { ModAllowance: undefined }),
+    (s) => Object.assign(s.modding, { getModHandle: undefined }),
+    (s) => Object.assign(s.modding, { getModulesToExclude: () => null }),
+    (s) =>
+      Object.assign(s.modding, {
+        getInstalledMods: () => {
+          throw new Error("private");
+        },
+      }),
+    (s) => Object.assign(s.addon, { allowance: undefined }),
+  ];
+  for (const change of changes) {
+    const s = await savedWithMods();
+    change(s);
+    assert.deepEqual(await s.inspect(), {
+      kind: "refused",
+      reason: "unavailable",
+      check: "saved-unverified",
+    });
+    assert.deepEqual(s.calls, []);
+    assert.deepEqual(s.closed, [42]);
+    assert.equal(s.events.size, 0);
+  }
+});
+
+test("eligible saved add-ons allow one load and still require Controller after load", async () => {
+  const s = await savedWithMods();
+  Object.assign(s.files[0], {
+    enabledMods: [{ ID: "excluded" }, { ID: s.addon.id }, { ID: "alias" }],
+    requiredMods: [{ ID: "unrelated" }],
+  });
+  const before = await s.inspect();
+  assert.equal(before.evidence?.step, "saved", JSON.stringify(before));
+  assert.deepEqual(s.calls, []);
+  assert.equal((await s.apply(before.evidence)).kind, "applied");
+  s.configured.length = 0;
+  assert.equal((await s.inspect()).check, "module-civ7-controller");
+  assert.equal(s.calls.length, 1);
+  assert.doesNotMatch(JSON.stringify(s.calls), /enabledMods|requiredMods|private-addon/);
+  assert.equal(s.addon.enabled, false);
 });
 
 test("saved inspection distinguishes query and identity failures without leaking file metadata", async () => {

@@ -12,6 +12,18 @@ type SetupParameter = {
   domain?: { possibleValues?: readonly NativeValue[] };
 };
 type LoadResult = (result: { result: unknown }) => void;
+type Modding = {
+  getInstalledMods(): readonly {
+    id: unknown;
+    enabled: unknown;
+    handle?: unknown;
+    allowance?: unknown;
+  }[];
+  getActiveMods(): readonly unknown[];
+  getModInfo(handle: unknown): { id: unknown };
+  getModulesToExclude?(): readonly string[];
+  getModHandle?(id: string): unknown;
+};
 export type SaveResult = (id: number, files: readonly Record<string, unknown>[]) => void;
 export type Document = {
   readonly start?: () => {
@@ -26,6 +38,7 @@ export type Document = {
       };
     };
     saves?: () => {
+      mods?: () => { modding?: Modding; full: unknown };
       storage?: {
         querySaveGameList(options: Record<string, unknown>): number;
         closeFileListQuery(id: number): void;
@@ -104,11 +117,7 @@ export type Document = {
         getEnabledModId(index: number): unknown;
       };
     };
-    Modding?: {
-      getInstalledMods(): readonly { id: unknown; enabled: unknown }[];
-      getActiveMods(): readonly unknown[];
-      getModInfo(handle: unknown): { id: unknown };
-    };
+    Modding?: Modding;
     GameSetup?: { currentRevision: unknown };
   };
   readonly configuration?: () => unknown;

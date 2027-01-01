@@ -239,6 +239,7 @@ export const NamedSetupCheck = Type.Union([
   Type.Literal("saved-stem-only"),
   Type.Literal("saved-ambiguous"),
   Type.Literal("saved-entry"),
+  Type.Literal("saved-mod-incompatible"),
   Type.Literal("saved-unverified"),
   Type.Literal("setup-evidence"),
   Type.Literal("setup-changed"),
