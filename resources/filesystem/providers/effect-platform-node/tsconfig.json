@@ -1,0 +1,21 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../../..",
+    "types": ["node"],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "includeSuggestionsInTsc": false,
+        "allowedUnstableApis": [
+          "@effect/platform-node/NodeFileSystem#layer",
+          "effect/FileSystem#FileSystem",
+          "effect/FileSystem#File",
+          "effect/PlatformError#PlatformError"
+        ]
+      }
+    ]
+  },
+  "include": ["*.ts", "test/**/*.ts", "../../contract.ts", "../../runtime.ts"],
+  "exclude": ["dist", "node_modules"]
+}

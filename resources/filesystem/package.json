@@ -1,0 +1,35 @@
+{
+  "name": "@civ7/filesystem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only file metadata and bounded observations for selected hosts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./contract.ts",
+      "bun-source": "./contract.ts",
+      "import": "./dist/contract.js"
+    },
+    "./providers/effect-platform-node": {
+      "types": "./providers/effect-platform-node/index.ts",
+      "bun-source": "./providers/effect-platform-node/index.ts",
+      "import": "./dist/providers/effect-platform-node/index.js"
+    },
+    "./runtime": {
+      "types": "./runtime.ts",
+      "bun-source": "./runtime.ts",
+      "import": "./dist/runtime.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check:test": "tsc -p tsconfig.json --noEmit --composite false --incremental false",
+    "clean": "rimraf dist tsconfig.tsbuildinfo",
+    "typecheck": "tsc -p tsconfig.json --noEmit --composite false --incremental false"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.2",
+    "@habitat-ai/sdk": "0.43.8",
+    "effect": "4.2.2"
+  }
+}

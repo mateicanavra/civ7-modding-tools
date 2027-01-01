@@ -43,6 +43,10 @@
         ]
       }
     },
+    "apps/cli": {
+      // The optional native table probe and its fixture use host executables.
+      "ignoreBinaries": ["which", "sqlite3"]
+    },
     "apps/civ7-controller-mod": {
       // The compiler selects both game realm roots dynamically.
       "entry": ["src/game.ts", "src/shell.ts"]
@@ -114,6 +118,9 @@
     "apps/swooper-physics-map-mod": {
       "entry": ["test/live/*.live.test.ts"]
     },
+    "resources/filesystem": {
+      "entry": ["test/**/*.typecheck.ts"]
+    },
     "resources/civ7-tuner": {
       "entry": ["test/**/*.typecheck.ts"]
     },
@@ -162,9 +169,7 @@
       "entry": ["src/commands/**/*.ts"]
     },
     "plugins/cli/topics/game": {
-      "entry": ["src/commands/**/*.ts"],
-      // Local-data inspection invokes the host's POSIX `which` command to locate sqlite3.
-      "ignoreBinaries": ["which"]
+      "entry": ["src/commands/**/*.ts"]
     },
     "plugins/cli/topics/mapgen": {
       "entry": ["src/commands/**/*.ts"]

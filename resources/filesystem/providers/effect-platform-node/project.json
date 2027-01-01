@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "provider-filesystem-effect-platform-node",
+  "projectType": "library",
+  "sourceRoot": "resources/filesystem/providers/effect-platform-node",
+  "tags": ["type:provider", "resource:filesystem", "provider:effect-platform-node"],
+  "targets": {
+    "typecheck": {
+      "command": "tsc -p tsconfig.json --noEmit --composite false --incremental false",
+      "options": {
+        "cwd": "resources/filesystem/providers/effect-platform-node"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "check:test": {
+      "command": "tsc -p tsconfig.json --noEmit --composite false --incremental false",
+      "options": {
+        "cwd": "resources/filesystem/providers/effect-platform-node"
+      },
+      "cache": true,
+      "outputs": []
+    },
+    "diagnostics:effect": {},
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "diagnostics:effect", "test"],
+      "cache": false,
+      "outputs": []
+    },
+    "test": {
+      "command": "vitest run --config vitest.config.ts test",
+      "options": {
+        "cwd": "resources/filesystem/providers/effect-platform-node"
+      },
+      "cache": true,
+      "outputs": []
+    }
+  }
+}

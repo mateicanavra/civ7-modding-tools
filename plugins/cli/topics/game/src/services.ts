@@ -1,3 +1,4 @@
+import { filesystem } from "@civ7/filesystem/runtime";
 import type { PlayReader } from "@civ7/play/client";
 import type { Civ7Tuner } from "@civ7/tuner";
 import { civ7Tuner } from "@civ7/tuner/runtime";
@@ -8,6 +9,10 @@ import type { ServiceClients, ServiceUse } from "@habitat-ai/sdk/service";
 import type { Interfaces } from "@oclif/core";
 import { Effect } from "effect";
 
+export const localFiles = requireResource({
+  resource: filesystem,
+  reason: "Read local inventory and bounded map evidence on request.",
+});
 export const connection = requireResource({
   resource: civ7Tuner,
   reason: "Verify the current game target and actor before a Play invocation.",

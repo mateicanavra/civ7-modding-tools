@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "filesystem"
+ownerProject = "resource-filesystem"
+blueprint = "resource"
+blueprintVersion = 3
+
+[roots]
+project = "resources/filesystem"
+
+[selections]

@@ -1,105 +1,95 @@
 import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
-import { Flags, ux } from "@oclif/core";
-import { Data, Effect } from "effect";
+import { Flags } from "@oclif/core";
+import { Effect } from "effect";
 import {
   type Civ7LocalDataInventory,
   inspectCiv7LocalData,
   type LocalDatabaseEntry,
+  type LocalDataHost,
   type LocalFileEntry,
 } from "../../../local-data.js";
-import { inspectMapGeneration } from "../../../map-generation.js";
+import { type Generation, inspectMapGeneration } from "../../../map-generation.js";
+import { localFiles } from "../../../services.js";
 
-export class LocalDataInspectionFailure extends Data.TaggedError("LocalDataInspectionFailure")<{
-  readonly cause: unknown;
-  readonly message: string;
-}> {}
-
-export default createOclifCommand({
-  id: "game:local-data:inspect",
-  summary: "Inspect local Civ7 disk evidence",
-  description:
-    "Inventories local Civ7 SQLite, save, and log files for read-only enrichment and forensic use. This does not replace live observations.",
-  examples: [
-    "<%= config.bin %> game local-data inspect --json",
-    "<%= config.bin %> game local-data inspect --map-generation --json",
-    "<%= config.bin %> game local-data inspect --no-table-counts",
-    '<%= config.bin %> game local-data inspect --app-support-dir "/path/to/Civilization VII"',
-  ],
-  args: {},
-  flags: {
-    "map-generation": Flags.boolean({
-      description:
-        "Read only the last logged map selection and its generation evidence, not live game state",
-      exclusive: ["table-counts", "max-logs", "max-saves"],
-    }),
-    "app-support-dir": Flags.string({
-      description: "Civilization VII application-support directory to inspect",
-    }),
-    "table-counts": Flags.boolean({
-      description: "Run read-only sqlite3 table-count probes for discovered databases",
-      default: true,
-      allowNo: true,
-    }),
-    "max-saves": Flags.integer({
-      description: "Maximum save files to include",
-      default: 20,
-    }),
-    "max-logs": Flags.integer({
-      description: "Maximum log files to include",
-      default: 20,
-    }),
-    json: Flags.boolean({
-      description: "Emit machine-readable JSON",
-      default: false,
-    }),
-  },
-  effect: ({ flags }) =>
-    Effect.try({
-      try: () => {
+export default function localData(host: LocalDataHost) {
+  return createOclifCommand({
+    id: "game:local-data:inspect",
+    summary: "Inspect local Civ7 disk evidence",
+    description:
+      "Inventories local Civ7 SQLite, save, and log files for read-only enrichment and forensic use. This does not replace live observations.",
+    examples: [
+      "<%= config.bin %> game local-data inspect --json",
+      "<%= config.bin %> game local-data inspect --map-generation --json",
+      "<%= config.bin %> game local-data inspect --no-table-counts",
+      '<%= config.bin %> game local-data inspect --app-support-dir "/path/to/Civilization VII"',
+    ],
+    args: {},
+    flags: {
+      "map-generation": Flags.boolean({
+        description:
+          "Read only the last logged map selection and its generation evidence, not live game state",
+        exclusive: ["table-counts", "max-logs", "max-saves"],
+      }),
+      "app-support-dir": Flags.string({
+        description: "Civilization VII application-support directory to inspect",
+      }),
+      "table-counts": Flags.boolean({
+        description: "Run read-only sqlite3 table-count probes for discovered databases",
+        default: true,
+        allowNo: true,
+      }),
+      "max-saves": Flags.integer({
+        description: "Maximum save files to include",
+        default: 20,
+      }),
+      "max-logs": Flags.integer({
+        description: "Maximum log files to include",
+        default: 20,
+      }),
+      json: Flags.boolean({
+        description: "Emit machine-readable JSON",
+        default: false,
+      }),
+    },
+    effect: ({ resources, flags }) =>
+      Effect.gen(function* () {
+        const files = resources.get(localFiles);
+        const root = host.root(flags["app-support-dir"]);
         if (flags["map-generation"]) {
-          const generation = inspectMapGeneration(flags["app-support-dir"]);
-          if (flags.json) ux.stdout(JSON.stringify({ ok: true, generation }));
-          else logGeneration(generation);
-          return;
+          return { ok: true, generation: yield* inspectMapGeneration(files, root) } as const;
         }
-        const inventory = inspectCiv7LocalData({
-          appSupportDir: flags["app-support-dir"],
-          includeTableCounts: flags["table-counts"],
-          maxSaves: flags["max-saves"],
-          maxLogs: flags["max-logs"],
-        });
+        return {
+          ok: true,
+          inventory: yield* inspectCiv7LocalData(files, host, root, {
+            includeTableCounts: flags["table-counts"],
+            maxSaves: flags["max-saves"],
+            maxLogs: flags["max-logs"],
+          }),
+        } as const;
+      }),
+    present(result, cli, { flags }) {
+      const log = (line: string) => cli.log(line);
+      if (flags.json) log(JSON.stringify(result));
+      else if (result.inventory) logInventory(log, result.inventory);
+      else logGeneration(log, result.generation);
+    },
+  });
+}
 
-        if (flags.json) {
-          ux.stdout(JSON.stringify({ ok: true, inventory }));
-          return;
-        }
-
-        logInventory(ux.stdout, inventory);
-      },
-      catch: (cause) => {
-        if (cause instanceof Error && "code" in cause) return cause;
-        return new LocalDataInspectionFailure({
-          cause,
-          message: cause instanceof Error ? cause.message : "Could not inspect local Civ7 data.",
-        });
-      },
-    }),
-});
-
-function logGeneration(attempt: ReturnType<typeof inspectMapGeneration>) {
-  if (!attempt) return ux.stdout("No unambiguous map selection in the recent logs.");
+function logGeneration(log: (line: string) => void, attempt: Generation) {
+  if (!attempt) return log("No unambiguous map selection in the recent logs.");
   const { selectedAt, script, summary, scriptError, missingStarts } = attempt;
-  ux.stdout(`Logged selection at ${selectedAt}: ${script} (not live state)`);
-  if (scriptError) ux.stdout(scriptError);
+  log(`Logged selection at ${selectedAt}: ${script} (not live state)`);
+  if (scriptError) log(scriptError);
   if (summary) {
-    ux.stdout(
+    log(
       `${summary.id}: ${summary.width}x${summary.height}, map seed ${summary.mapSeed}, starts ${summary.starts}`
     );
-    ux.stdout(
+    log(
       `Land/water differences: ${summary.landWaterDifferences}; cover mismatches: ${summary.coverReadbackMismatches}`
     );
-  } else ux.stdout("No unambiguous MapGen completion record in this window.");
-  ux.stdout(
+  } else log("No unambiguous MapGen completion record in this window.");
+  log(
     `Players logged without starts: ${missingStarts?.join(", ") || (missingStarts ? "none reported" : "unknown")}`
   );
 }

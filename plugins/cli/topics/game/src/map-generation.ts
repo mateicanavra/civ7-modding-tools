@@ -1,7 +1,6 @@
-import fs from "node:fs";
 import path from "node:path";
-import { Option, Schema } from "effect";
-import { DEFAULT_APP_SUPPORT_DIR } from "./local-data.js";
+import type { FileTail, ReadFiles } from "@civ7/filesystem";
+import { Effect, Option, Schema } from "effect";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const dimension = Schema.Int.check(Schema.isGreaterThan(0));
@@ -21,46 +20,65 @@ const decode = Schema.decodeUnknownOption(
 
 const marker = "[MapGen] generation complete ";
 
-// Read just the tail. An attempt whose boundaries have scrolled out is unknown.
-function entries(directory: string, name: string) {
-  const file = path.join(directory, "Logs", name + ".log");
-  if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) return [];
-  const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
-  try {
-    const size = fs.fstatSync(fd).size;
-    const buffer = Buffer.alloc(Math.min(size, 2 ** 20));
-    const n = fs.readSync(fd, buffer, 0, buffer.length, size - buffer.length);
-    const lines = buffer.toString("utf8", 0, n).split(/\r?\n/);
-    if (size > buffer.length) lines.shift();
-    if (lines.pop()) return [];
-    return lines.flatMap((line) => {
-      const match = /^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\]\s+(.+)$/.exec(line);
-      return match ? [{ at: match[1], text: match[2] }] : [];
-    });
-  } finally {
-    fs.closeSync(fd);
-  }
+function entries(tail: FileTail | null) {
+  if (!tail) return [];
+  const lines = new TextDecoder().decode(tail.bytes).split(/\r?\n/);
+  if (tail.truncated) lines.shift();
+  if (lines.pop()) return [];
+  return lines.flatMap((line) => {
+    const match = /^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\]\s+(.+)$/.exec(line);
+    return match ? [{ at: match[1], text: match[2] }] : [];
+  });
 }
 
-/** Log facts only. A map selection starts a new window even if generation never ran. */
-export function inspectMapGeneration(directory = DEFAULT_APP_SUPPORT_DIR) {
-  const selections = entries(directory, "Modding").filter(({ text }) =>
-    text.startsWith("Map Script:")
+/** Bracket the observations with the selection log. Never splice two load attempts. */
+export function inspectMapGeneration(files: ReadFiles, directory: string) {
+  const read = (name: string) => files.tail(path.join(directory, "Logs", name + ".log"), 2 ** 20);
+  return Effect.gen(function* () {
+    const before = yield* read("Modding");
+    if (!before) return null;
+    const core = yield* read("GameCore");
+    const scripting = yield* read("Scripting");
+    const after = yield* read("Modding");
+    if (
+      !after ||
+      after.revision !== before.revision ||
+      after.truncated !== before.truncated ||
+      after.bytes.length !== before.bytes.length ||
+      !after.bytes.every((value, i) => value === before.bytes[i])
+    )
+      return null;
+    return interpretGeneration(before, core, scripting);
+  }).pipe(
+    Effect.catch((error) =>
+      error.reason === "changed" ? Effect.succeed(null) : Effect.fail(error)
+    )
   );
+}
+
+export type Generation = ReturnType<typeof interpretGeneration>;
+
+/** Log facts only. A map selection starts a new window even if generation never ran. */
+function interpretGeneration(
+  selectionLog: FileTail,
+  coreLog: FileTail | null,
+  scriptingLog: FileTail | null
+) {
+  const selections = entries(selectionLog).filter(({ text }) => text.startsWith("Map Script:"));
   const selection = selections.at(-1);
   if (!selection) return null;
   const selectedAt = selection.at;
   const script = selection.text.slice("Map Script:".length).trim();
   if (!script || /\p{Cc}/u.test(script) || selections.at(-2)?.at === selectedAt) return null;
 
-  const core = entries(directory, "GameCore").filter(({ at }) => at >= selectedAt);
+  const core = entries(coreLog).filter(({ at }) => at >= selectedAt);
   const missingStarts = core.length
     ? core.flatMap(({ text }) => {
         const match = /^Player (\d+) lacks a starting location$/.exec(text);
         return match ? [Number(match[1])] : [];
       })
     : null;
-  const events = entries(directory, "Scripting").filter(({ at }) => at >= selectedAt);
+  const events = entries(scriptingLog).filter(({ at }) => at >= selectedAt);
   const contexts = events.flatMap(({ text }, i) =>
     /^Creating Context -\s+MapGeneration$/.test(text) ? [i] : []
   );

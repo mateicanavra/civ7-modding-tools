@@ -1,57 +1,44 @@
-import { spawnSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { describe, expect, test } from "vitest";
-import { inspectCiv7LocalData } from "../../../src/local-data";
+import { FileReadFailure, type ReadFiles } from "@civ7/filesystem";
+import { Effect } from "effect";
+import { expect, test, vi } from "vitest";
+import inspect from "../../../src/commands/game/local-data/inspect";
+import { localFiles } from "../../../src/services";
+import { run } from "../../run";
 
-describe("inspectCiv7LocalData", () => {
-  test("labels local disk surfaces as enrichment rather than live authority", () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "civ7-local-data-"));
-    try {
-      fs.mkdirSync(path.join(root, "Debug"), { recursive: true });
-      fs.mkdirSync(path.join(root, "Saves", "SinglePlayer"), { recursive: true });
-      fs.mkdirSync(path.join(root, "Logs"), { recursive: true });
-      createSqliteOrPlaceholder(path.join(root, "Debug", "gameplay-copy.sqlite"));
-      fs.writeFileSync(path.join(root, "Saves", "SinglePlayer", "AutoSave.Civ7Save"), "CIV7");
-      fs.writeFileSync(path.join(root, "Logs", "UnitOperations.log"), "operation log");
+const files: ReadFiles = {
+  list: (path) =>
+    Effect.succeed(path === "/virtual" ? [{ name: "game.sqlite", kind: "file" as const }] : null),
+  metadata: () => Effect.succeed({ sizeBytes: 42, mtimeMs: 0 }),
+  tail: () => {
+    throw new Error("unexpected log read");
+  },
+};
+function inventory(selected: ReadFiles) {
+  const host = {
+    root: () => "/virtual",
+    findSqlite3Path: () => "/bin/sqlite3",
+    readTableCount: vi.fn(() => ({ tableCount: 1 })),
+  };
+  const get = vi.fn(() => selected);
+  return { result: run(inspect(host), ["--json"], { resources: { get }, clients: {} }), host, get };
+}
 
-      const inventory = inspectCiv7LocalData({ appSupportDir: root, includeTableCounts: true });
-
-      expect(inventory.exists).toBe(true);
-      expect(inventory.authority.play).toContain("live authority");
-      expect(inventory.authority.warning).toContain("does not prove current turn legality");
-      expect(inventory.databases.map((database) => database.relativePath)).toContain(
-        "Debug/gameplay-copy.sqlite"
-      );
-      expect(inventory.saves.map((save) => save.relativePath)).toContain(
-        "Saves/SinglePlayer/AutoSave.Civ7Save"
-      );
-      expect(inventory.logs.map((log) => log.relativePath)).toContain("Logs/UnitOperations.log");
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
-    }
+test("only the selected provider supplies metadata, a virtual path never reaches sqlite3", async () => {
+  const { host, get, result } = inventory(files);
+  expect(await result).toMatchObject({
+    ok: true,
+    inventory: { exists: true, databases: [{ relativePath: "game.sqlite", sizeBytes: 42 }] },
   });
-
-  test("returns a missing inventory for absent app-support directories", () => {
-    const inventory = inspectCiv7LocalData({
-      appSupportDir: path.join(os.tmpdir(), "missing-civ7-local-data-dir"),
-    });
-
-    expect(inventory.exists).toBe(false);
-    expect(inventory.databases).toEqual([]);
-    expect(inventory.saves).toEqual([]);
-    expect(inventory.logs).toEqual([]);
-  });
+  expect(host.readTableCount).not.toHaveBeenCalled();
+  expect(get).toHaveBeenCalledExactlyOnceWith(localFiles);
 });
 
-function createSqliteOrPlaceholder(file: string): void {
-  const sqlite3 = spawnSync("which", ["sqlite3"], { encoding: "utf8" }).stdout.trim();
-  if (sqlite3) {
-    spawnSync(sqlite3, [file, "create table Things(id integer primary key);"], {
-      encoding: "utf8",
-    });
-    return;
-  }
-  fs.writeFileSync(file, "");
-}
+test("absent data returns an empty inventory while access refusal fails", async () => {
+  expect(await inventory({ ...files, list: () => Effect.succeed(null) }).result).toMatchObject({
+    inventory: { exists: false, logs: [], saves: [], databases: [] },
+  });
+  const denied = new FileReadFailure({ reason: "unavailable", message: "denied" });
+  await expect(
+    inventory({ ...files, list: () => Effect.fail(denied) }).result
+  ).rejects.toMatchObject({ message: "denied" });
+});

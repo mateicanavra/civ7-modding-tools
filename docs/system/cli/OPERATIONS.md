@@ -177,11 +177,24 @@ other writers and inspect the reported `.civ7-<mod-id>-*/previous` directory
 before retrying. Never replace a competing install blindly. A cleanup warning
 after a successful deployment does not mean the mod needs deploying again.
 
+## Inspect local files
+
+The CLI selects the read-only filesystem provider in its local profile.
+`civ7 game local-data inspect` inventories local databases, saves and logs.
+Only a local database with a native path can receive a separate read-only
+SQLite table-count probe. Use `--no-table-counts` to skip that probe.
+Missing directories return an empty inventory. Denied access fails inspection.
+
 ## Inspect a map load without a Controller
 
 Run `civ7 game local-data inspect --map-generation` after opening or restarting
 a game. This reads only the recent Modding, Scripting and GameCore logs. Use
 `--app-support-dir <directory>` to inspect a saved copy containing `Logs/`.
+
+Each read covers at most the last MiB of a log. The command reads Modding
+again after GameCore and Scripting. If the selection log changes or is
+replaced during those reads, the result is unknown. This check cannot make
+three independently written logs an atomic snapshot.
 
 The latest map selection starts a new window. The command shows the selected
 script, a MapGen completion record if present, a script error if logged, and

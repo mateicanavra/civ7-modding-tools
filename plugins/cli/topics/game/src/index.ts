@@ -23,10 +23,12 @@ import {
   type Endpoint,
   gameServices,
   type Identify,
+  localFiles,
   type Observe,
 } from "./services.js";
 
 type Inputs = {
+  localDataHost: Parameters<typeof localData>[0];
   play: PlayReader;
   identify: Identify;
   observe: Observe;
@@ -36,6 +38,7 @@ type Inputs = {
 };
 
 export function gameTopic({
+  localDataHost,
   play,
   identify,
   observe,
@@ -46,14 +49,14 @@ export function gameTopic({
   return defineCliTopicPlugin({
     capability: "game",
     services: gameServices(play),
-    resourceRequirements: [connection],
+    resourceRequirements: [connection, localFiles],
     commands: [
       autoplay(localApi),
       current(localApi),
       health(endpoint, observe),
       status(observe),
       watch(identify, appendObservation),
-      localData,
+      localData(localDataHost),
       grid(identify),
       summary(identify),
       visibility(identify),

@@ -41,6 +41,7 @@
     }
   },
   "dependencies": {
+    "@civ7/filesystem": "workspace:*",
     "@civ7/local-api": "workspace:*",
     "@civ7/play": "workspace:*",
     "@civ7/tuner": "workspace:*",

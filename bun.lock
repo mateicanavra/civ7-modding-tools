@@ -99,6 +99,7 @@
         "@civ7/cli-git-mod": "workspace:*",
         "@civ7/cli-mapgen": "workspace:*",
         "@civ7/controller-link": "workspace:*",
+        "@civ7/filesystem": "workspace:*",
         "@civ7/local-api": "workspace:*",
         "@civ7/mapgen-diagnostics": "workspace:*",
         "@civ7/play": "workspace:*",
@@ -483,6 +484,7 @@
       "name": "@civ7/cli-game",
       "version": "0.1.0",
       "dependencies": {
+        "@civ7/filesystem": "workspace:*",
         "@civ7/local-api": "workspace:*",
         "@civ7/play": "workspace:*",
         "@civ7/tuner": "workspace:*",
@@ -593,6 +595,15 @@
       "name": "@civ7/tuner",
       "version": "0.1.0",
       "dependencies": {
+        "@habitat-ai/sdk": "0.43.8",
+        "effect": "4.2.2",
+      },
+    },
+    "resources/filesystem": {
+      "name": "@civ7/filesystem",
+      "version": "0.1.0",
+      "dependencies": {
+        "@effect/platform-node": "4.2.2",
         "@habitat-ai/sdk": "0.43.8",
         "effect": "4.2.2",
       },
@@ -1030,6 +1041,8 @@
     "@civ7/daemon": ["@civ7/daemon@workspace:apps/civ7-daemon"],
 
     "@civ7/docs": ["@civ7/docs@workspace:apps/docs-authoring"],
+
+    "@civ7/filesystem": ["@civ7/filesystem@workspace:resources/filesystem"],
 
     "@civ7/game-api": ["@civ7/game-api@workspace:packages/civ7-game-api"],
 
