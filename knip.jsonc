@@ -102,6 +102,9 @@
         "test/recipes/swooper-physics-standard/fixtures/earth-thermal/response-capture.ts"
       ]
     },
+    "packages/mapgen-cartography": {
+      "entry": ["test/contract/*.typecheck.ts"]
+    },
     "packages/swooper-map-realization": {
       // The compiler resolves the bootstrap and uri-js during the build. Probe builders
       // reference the diagnostic registrations in generated game source.

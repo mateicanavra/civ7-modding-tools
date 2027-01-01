@@ -556,6 +556,18 @@
     {
       "project": "web-civ7-atlas",
       "target": "test"
+    },
+    {
+      "project": "mapgen-cartography",
+      "target": "typecheck"
+    },
+    {
+      "project": "mapgen-cartography",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-cartography",
+      "target": "test"
     }
   ],
   "owners": [
@@ -854,6 +866,17 @@
         "version": 3,
         "source": "@habitat-ai/sdk",
         "sha256": "6b45b218b357abe74005b02e00088968fa884ea74ba9982f2d7eb253bf38ee0a"
+      }
+    },
+    {
+      "owner": "mapgen-cartography",
+      "root": "packages/mapgen-cartography",
+      "instance": {
+        "id": "mapgen-cartography",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "6e63a72a73d4eeef3bed4af7294bcd42a1069494cd982e86c0b7c3389a30df72"
       }
     },
     {
