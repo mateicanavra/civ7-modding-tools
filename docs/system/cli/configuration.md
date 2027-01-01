@@ -46,12 +46,18 @@ When running from a subdirectory, resolve relative paths as follows:
   The CLI uses the nearest parent or current directory whose `package.json`
   declares `workspaces`.
 
-These commands write a graph and render its DOT file using the same profile:
+From the repository root, use the [built CLI](overview.md#run-your-first-command)
+and the default profile to trace Amina across the pinned resources. These
+commands write the graph and render its DOT file.
 
 ```bash
-civ7 data crawl LEADER_AMANITORE --profile default
-civ7 data render LEADER_AMANITORE --profile default
+civ7 data crawl LEADER_AMINA --profile default
+civ7 data render LEADER_AMINA --profile default
 ```
+
+With the repository configuration, open
+`.civ7/outputs/graph/LEADER_AMINA/graph.svg`. For a smaller example,
+[trace one XML file and copy its source](xml-graph.md).
 
 When overriding the graph directory, pass the resulting DOT path to
 `data render`. Explicit DOT and SVG paths resolve from the current directory,

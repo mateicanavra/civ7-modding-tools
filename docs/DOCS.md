@@ -10,7 +10,7 @@
 - **System architecture?** → Start with `SYSTEM.md`
 - **How to work here?** → Start with `PROCESS.md`
 - **Current direction?** → Start with `ROADMAP.md`
-- **Adding a new doc?** → See [Section 4: Naming & Placement](#4-naming--placement-heuristics)
+- **Adding a new doc?** Choose [where it belongs](#4-naming--placement-heuristics) or [start a project document](#35-project-templates).
 
 ---
 
@@ -56,7 +56,7 @@ docs/
   system/         # Architecture, testing, security, components
   process/        # Collaboration, process, and workflows
   projects/       # Time-bound work, tied to initiatives
-  templates/      # Scaffolds for new docs
+  _templates/     # Project, milestone and issue drafts
   _archive/       # Retired/old docs
 ```
 
@@ -142,7 +142,7 @@ docs/process/
 ```text
 docs/projects/
   <project-slug>/
-    README.md       # Project overview & status
+    README.md       # Project overview and links
     # milestones/, issues/, logs/, resources/ as needed
 ```
 
@@ -152,7 +152,7 @@ docs/projects/
 
 For non-trivial projects, use a three-layer structure:
 
-- **Project directional doc** (e.g., `docs/projects/<project-slug>/PRD-<project-slug>.md`)
+- **Project directional doc** (e.g., `docs/projects/<project-slug>/PROJECT-<project-slug>.md`)
   - Defines goals, high-level milestones, and links to feature PRDs and milestone docs.
   - Acts as the *entrypoint* for people trying to understand the project.
 - **Milestone docs** (e.g., `docs/projects/<project-slug>/milestones/M2-*.md`)
@@ -176,18 +176,20 @@ When deciding what to create for a project:
   - The work is short-lived, localized, or purely internal (e.g., internal refactors that do not change public behavior).
   - A clear issue description, possibly with a short design note, is enough to express intent and acceptance criteria.
 
-### 3.5 `templates/` — Scaffolds
+### 3.5 Project templates
 
-```text
-docs/templates/
-  project.md
-  service.md
-  issue.md
-  milestone.md
-```
+Copy the relevant file from [`docs/_templates/`](_templates/) into
+`docs/projects/<slug>/` and edit the copy. Keep progress in Linear.
 
-- Reusable scaffolds for new docs.
-- Copy these into `projects/`, `system/`, or `product/` as appropriate; do not edit them in place for project-specific work.
+- [Project](_templates/project.md) — Describe the outcome and link the milestones.
+- [Milestone](_templates/milestone.md) — Put the plan in `milestones/` and
+  [sequence the Graphite stacks](process/GRAPHITE.md#stacks--milestones).
+- [Issue](_templates/issue.md) — Start in `issues/LOCAL-TBD.md` and
+  [replace the placeholder when Linear assigns an ID](process/LINEAR.md#id-assignment--linking-workflow).
+
+For service documentation, follow the [component overview](#7-component-overview-guidelines).
+Describe the [service’s public client](system/ARCHITECTURE.md#authority)
+and the entry point its callers use.
 
 ### 3.6 `_archive/` — Retired Docs
 
@@ -303,7 +305,7 @@ For **evergreen** docs, decide if they are canonical or supporting:
 | Process & workflow policies | `docs/process/`                   | ALL‑CAPS filename (canonical)|
 | Component/system details    | `docs/system/<area>/`             | lowercase (see note below)  |
 | Project work                | `docs/projects/<project>/`        | lowercase                   |
-| Templates                   | `docs/templates/`                 | lowercase                   |
+| Templates                   | `docs/_templates/`                | lowercase                   |
 | Archived docs               | `docs/_archive/`                  | preserve original           |
 
 ---

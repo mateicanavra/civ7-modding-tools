@@ -1,30 +1,25 @@
-# Milestone Template
+---
+id: <milestone-id>
+---
 
-```
-## <Milestone ID>: <Title>
-**Goal:** <one-line outcome>
-**Status:** Planned | Active | Complete
-**Target Date:** <date>
-**Owner:** <name/team>
+# Milestone title
 
-### Acceptance Criteria
+- Goal: One observable outcome
+- Target date: YYYY-MM-DD
+- Owner: Person or team
+
+## Acceptance Criteria
 - ...
 
-### Issues / Deliverables
-- [ ] <Issue or task>
+## Issues / Deliverables
+- [ ] Link the issue or describe the task.
 
-### Sequencing & Parallelization Plan
-**Stacks Overview**
-- Stack A: <parent issues or layers> (sequential)
-- Stack B: <parent issues> (parallel with Stack A once prerequisites land)
+## Sequencing & Parallelization Plan
+- Stack A: List issues in merge order.
+- Stack B: Identify prerequisites for any parallel work.
 
-**Notes**
-- Reference `docs/GRAPHITE.md#stacks--milestones` for how to translate these stacks into Graphite branches, even when Linear context is missing.
-- Update the matching Linear milestone description with the same plan so issue tracking and Git stacks stay in sync.
+Follow `docs/process/GRAPHITE.md#stacks--milestones` for branch order.
+Mirror the same plan in the Linear milestone description.
 
-### Risks
-- <Dependencies, blockers, verification gaps>
-
-### Notes
-- Risks, dependencies, links
-```
+## Risks and dependencies
+- List blockers and verification gaps.

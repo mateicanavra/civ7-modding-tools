@@ -42,7 +42,7 @@ when enabled. A local result does not mean a hosted check ran.
 
 [Bulletproof React](../../.agents/skills/bulletproof-react/SKILL.md#studio-implementation)
 guides design. Biome checks the [Studio import direction](#project-import-boundaries).
-Use the [browser check](../../apps/mapgen-studio/README.md#verify-the-browser-experience)
+Use the [browser check](studio/verification.md#verify-the-browser-experience)
 for focus, pointer interaction and the shipped worker. A passing lint run
 cannot establish those behaviors.
 

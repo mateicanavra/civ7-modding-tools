@@ -111,7 +111,7 @@ after editing B while A is in flight.
   A fresh turn takes precedence with **Map unverified**. Restore the
   warning when the turn goes stale.
 
-The [desktop check](../../../apps/mapgen-studio/README.md#verify-the-browser-experience)
+The [desktop check](../../system/studio/verification.md#verify-play-and-lost-replies)
 uses the built editor and daemon with simulated game bindings. Verify two
 distinct installed programs, then replace the daemon with an ordinary one.
 Both original requests must remain readable without offering another Start.

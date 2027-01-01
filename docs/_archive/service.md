@@ -1,6 +1,9 @@
 # Service Template
 
-```
+Archived. For current guidance, see [service ownership](../system/ARCHITECTURE.md#authority)
+and [component documentation](../DOCS.md#7-component-overview-guidelines).
+
+````
 # Service: <Name>
 
 **Type:** Library | API | CLI | Plugin
@@ -35,4 +38,4 @@ import { ... } from '@civ7/<package-name>';
 ## Links
 - [Technical Guide](../system/<area>/technical-guide.md)
 - [API Reference](../system/<area>/api.md)
-```
+````

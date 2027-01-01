@@ -1,118 +1,61 @@
-<toc>
-  <item id="purpose" title="Purpose"/>
-  <item id="what-youll-learn" title="What you’ll learn"/>
-  <item id="prereqs" title="Prereqs"/>
-  <item id="walkthrough" title="Walkthrough"/>
-  <item id="verification" title="Verification"/>
-  <item id="next" title="Next steps"/>
-  <item id="anchors" title="Ground truth anchors"/>
-</toc>
+# Run the Standard recipe in Studio
 
-# Tutorial: run the standard recipe in Studio
+Make a preview, change one recipe setting and trace it through the pipeline.
+You need a desktop browser with WebGL. Civ VII can stay closed throughout.
 
-## Purpose
+## Make a baseline
 
-Run the current canonical **standard recipe** end-to-end inside **MapGen Studio** and learn the “happy path” for:
-- selecting a recipe/runtime,
-- compiling config → plan,
-- running the plan in a worker,
-- and inspecting trace/viz outputs.
+1. Follow [Try a map](../../../../../apps/mapgen-studio/README.md#try-a-map)
+   through the first **Ready** result in **Swooper Maps / Standard**.
+   For a new checkout, [start local Studio](../../../../../apps/mapgen-studio/README.md#local-draft-session)
+   first. A standalone editor also works.
+2. Leave Auto-run off. In **Preview inputs and limits**, note the two
+   seeds, size and player order. Keep those inputs fixed for this exercise.
+3. Open **Pipeline** and expand the hydrography stage
+   (`hydrology-hydrography`). The graph shows the recipe's dependencies.
+   Return to **Map**. You should still see your preview and seed.
 
-This tutorial intentionally avoids re-teaching contracts; it routes to reference/policies when needed.
+## Change one value
 
-## What you’ll learn
+1. Expand **Config**. Choose **Enable Overrides** if editing is locked.
+   If you see only one step, choose **Show All Steps**.
+2. Find the plate count in the mantle mesh settings. Its config path is
+   `foundation-mantle → mesh → computeMesh → config → plateCount`.
+   On a fresh Studio Current draft, change eight to nine and press Tab.
+   If your draft has another value, record it first and choose a different
+   valid count.
+3. Look for **Modified**. The previous run is still on screen. Choose
+   **Run** and wait for **Ready**. Open **Inspect preview changes** in
+   **Config**. Expand the changed step to check the compiled input.
+4. Restore the original value and run again. Check that the same input
+   changed back. You can do this without saving or playing the draft.
 
-- Where Studio gets its bundled runtime recipes.
-- How “compile” and “run” are separated.
-- How to use Studio’s worker run boundary as the canonical dev posture.
+## What did you verify?
 
-## Prereqs
+The editor supplied a complete config and the browser worker compiled
+and ran it. The dependency graph shows which steps could be affected.
+[Inspect preview changes](../../../../../apps/mapgen-studio/README.md#inspect-preview-changes)
+compares compiled inputs and the visible tile fields that actually changed.
+A step can run without publishing a layer. A browser preview cannot tell you
+what Civ loaded.
 
-- You can run the repo locally (`bun install` has completed).
-- You have a working browser with WebGL.
+## Go deeper
 
-## Walkthrough
-
-### 1) Start Studio
-
-From the repo root:
-
-- `nx run mapgen-studio:dev`
-
-### 2) Confirm Studio is in Browser mode (live runs)
-
-In the Studio header:
-- set **Mode** to `Browser` (live run in a Web Worker)
-
-Note: `Dump` mode is for **replaying** a saved trace/viz dump; “Run” will open a folder picker instead of running a recipe.
-Replay is covered in:
-- [`docs/system/libs/mapgen/how-to/debug-with-trace-and-viz.md`](/system/libs/mapgen/how-to/debug-with-trace-and-viz.md)
-
-### 3) Select the Standard recipe runtime
-
-Choose **Swooper Maps / Standard**. Its map file uses `"recipe": "standard"`.
-The pipeline diagram uses the namespaced graph key `mod-swooper-maps/standard`.
-
-### 4) Choose run settings and start a run
-
-- Set seed and map dimensions (or accept defaults).
-- Click the run action (the run executes inside a Web Worker).
-
-### 5) Edit the selected complete config (for tuning)
-
-In the left panel, open **Config** and enable editing. The selected catalog
-entry supplies one complete recipe config. Form and JSON edits replace values
-inside that complete object; they are not sparse overrides.
-
-Optional:
-- enable Auto-run so edits re-run quickly (when enabled, changing config causes a run to trigger automatically after a short debounce).
-
-### 6) Observe pipeline stages and step progress
-
-- Verify the UI reflects stage/step identities derived from the recipe’s UI meta.
-- Open step detail views (if present) to correlate:
-  - full step id (namespace + recipe + step)
-  - the exact recipe-assigned stage
-
-### 7) Inspect trace/viz outputs
-
-- Use Studio’s trace/viz views to confirm:
-  - step start/finish ordering aligns with the canonical standard recipe doc
-  - viz layers appear for steps that own optional `viz` projectors
-
-Today’s posture (implementation detail, but important for expectations):
-- Studio’s worker supplies separate trace and visualization facet sinks. Trace verbosity does not
-  gate visualization.
-
-When you need deeper grounding:
-- Standard recipe reference: [`docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`](/system/libs/mapgen/reference/STANDARD-RECIPE.md)
-- Visualization reference: [`docs/system/libs/mapgen/reference/VISUALIZATION.md`](/system/libs/mapgen/reference/VISUALIZATION.md)
-- Studio seam reference: [`docs/system/libs/mapgen/reference/STUDIO-INTEGRATION.md`](/system/libs/mapgen/reference/STUDIO-INTEGRATION.md)
-- Canonical deck.gl viz doc: [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](/system/libs/mapgen/pipeline-visualization-deckgl.md)
-
-## Verification
-
-- Studio can compile and run the selected Standard recipe without crashing.
-- The run shows step-level progress (at minimum: started/finished).
-- With both worker sinks installed, you can see:
-  - step start/finish events
-  - at least one viz layer for stages that emit layers
-
-## Next steps
-
-- Learn how to debug with trace + viz outside Studio: [`docs/system/libs/mapgen/how-to/debug-with-trace-and-viz.md`](/system/libs/mapgen/how-to/debug-with-trace-and-viz.md)
-- Learn the reference contract model for stages/steps: [`docs/system/libs/mapgen/reference/STAGE-AND-STEP-AUTHORING.md`](/system/libs/mapgen/reference/STAGE-AND-STEP-AUTHORING.md)
-- Inspect the artifact/projection model: [`docs/system/libs/mapgen/tutorials/inspect-artifacts-and-projections.md`](/system/libs/mapgen/tutorials/inspect-artifacts-and-projections.md)
+- [Compare a preview with a diagnostic dump](../../../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump)
+  or [investigate traces and layers](../how-to/debug-with-trace-and-viz.md).
+- See the [Standard recipe](../reference/STANDARD-RECIPE.md),
+  [stage and step contracts](../reference/STAGE-AND-STEP-AUTHORING.md)
+  and [artifacts and projections](inspect-artifacts-and-projections.md).
+- Follow the [worker integration](../reference/STUDIO-INTEGRATION.md),
+  [visualization outputs](../reference/VISUALIZATION.md) and
+  [deck.gl rendering](../pipeline-visualization-deckgl.md).
 
 ## Ground truth anchors
 
-- Shared recipe loaders used by the worker: `packages/mapgen-catalog/src/index.ts`
-- Standard's catalog entry (defaults, schema and graph): `packages/swooper-physics/src/maps/catalog/public.ts`
-- Studio bundled recipe catalog (config schema + UI meta): `plugins/web/app/mapgen-studio/src/recipes/catalog.ts`
-- Studio mode selector (Browser/Dump): `packages/mapgen-studio-ui/src/components/composites/AppHeader.tsx`
-- Studio complete-config form + JSON view: `packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx`
-- Studio canonical config admission: `plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts`
-- Recipe-owned complete default artifact: `packages/swooper-physics/src/recipes/standard/artifacts.ts`
-- Studio worker client (worker creation): `plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts`
-- Studio worker entrypoint (plan compile + run): `plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts`
-- Standard recipe module: `packages/swooper-physics/src/recipes/standard/recipe.ts`
+- Recipe catalog: [`plugins/web/app/mapgen-studio/src/recipes/catalog.ts`](../../../../../plugins/web/app/mapgen-studio/src/recipes/catalog.ts)
+- Standard defaults and graph: [`packages/swooper-physics/src/maps/catalog/public.ts`](../../../../../packages/swooper-physics/src/maps/catalog/public.ts)
+- Config editor: [`packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx`](../../../../../packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx)
+- config validation: [`plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts`](../../../../../plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts)
+- Worker client: [`plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts`](../../../../../plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts)
+- worker entry: [`plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts`](../../../../../plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts)
+- Desktop check for the mesh edit: [`apps/mapgen-studio/test/acceptance/studio-run.ts`](../../../../../apps/mapgen-studio/test/acceptance/studio-run.ts)

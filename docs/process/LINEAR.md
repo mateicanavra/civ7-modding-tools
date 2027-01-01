@@ -6,12 +6,13 @@ This document provides conventions for working with Linear in this workspace. It
 
 ## Resources vs. Repo Templates
 - Use Linear’s **Resources** panel to attach specs, links, or documents to a project; that interface remains the canonical location for project resources.
-- When drafting those artifacts locally, copy the appropriate scaffold from `docs/templates/` (project, service, issue, milestone) before syncing the final content into Linear.
+- For a local project, milestone or issue draft, [choose a template](../DOCS.md#35-project-templates)
+  and edit the copy under `docs/projects/<slug>/`.
 - Do **not** create a `docs/resources/` directory in the repo—active resources either live under the relevant `docs/projects/<slug>/` folder or inside Linear itself.
 
 When working on a non-trivial project, use this **three-layer doc structure**:
 
-- **Project directional doc** (e.g., `docs/projects/<project-slug>/PRD-<project-slug>.md`)
+- **Project directional doc** (e.g., `docs/projects/<project-slug>/PROJECT-<project-slug>.md`)
   - Single entrypoint for understanding goals, scope, and milestones.
   - Links to feature PRDs (detailed specs) and milestone docs (time-bounded plans).
 - **Milestone docs** (e.g., `docs/projects/<project-slug>/milestones/M2-*.md`)
@@ -24,7 +25,7 @@ When working on a non-trivial project, use this **three-layer doc structure**:
 **Linear issues then link these layers together:**
 - Each issue should:
   - Reference its milestone (`milestone:` field in the YAML front matter and in Linear).
-  - Link to the relevant feature PRD section in `References` (e.g., config Phase 1, pipeline Phase 1).
+  - Link to the relevant feature PRD section in `Dependencies / Notes` (e.g., config Phase 1, pipeline Phase 1).
   - Optionally link back to the project directional doc if it’s a “top-level” or cross-cutting task.
 
 ### When to Create a PROJECT doc vs PRD vs “just an issue”
@@ -176,44 +177,9 @@ Add these universal description rules to every issue:
 - **Quick Navigation placement:** If you need a TOC, place it under Implementation Details (e.g., `### Quick Navigation`) so the public body stays concise.
 - **No status headers:** Avoid "Status", "Next Steps", or date-stamped headings inside descriptions; use comments/status updates instead.
 
-### Anatomy of a Good Issue Description
-
-```markdown
-**TL;DR:** Single-sentence summary that mirrors the Linear issue intro.
-
-**Complexity:** Low | Medium | High
-**Guidance:** Minimal | Moderate | Heavy
-**Dependencies:** [List prerequisite issues]
-**Value to Deliver:** [One-sentence outcome]
-
-## Objectives
-
-[What this work achieves and why it matters]
-
-## Work Required
-
-- [ ] Specific deliverable 1
-  * Implementation detail
-  * Implementation detail
-- [ ] Specific deliverable 2
-- [ ] Specific deliverable 3
-
-## Acceptance Criteria
-
-- [ ] Criterion 1 (e.g., tests passing)
-- [ ] Criterion 2 (e.g., documentation updated)
-- [ ] Criterion 3 (e.g., regression suite clean)
-
-## Integration
-
-[How this connects to other work, what becomes possible]
-
-## References
-
-* **Technical Plan:** `docs/plan-name.md`
-* **Parent Issue:** TEAM-X
-* **Depends On:** TEAM-Y, TEAM-Z
-```
+Use the [issue template](../_templates/issue.md) for the full example,
+including the [required metadata](#front-matter-requirements). Copy only the
+body from **TL;DR** through **Dependencies / Notes** into the Linear description.
 
 ### Description Best Practices
 
@@ -232,7 +198,7 @@ Add these universal description rules to every issue:
 - The body repeats those relationships for humans (e.g., `- Blocked by [TEAM-10](...)`).
 - When opening/closing work, consult the front matter first so you know what must complete before/after your task.
 
-**4. Work Required uses checkboxes**
+**4. Deliverables use checkboxes**
 - Each top-level item is a significant deliverable
 - Sub-bullets provide implementation details (not status)
 - Enables scope tracking, not progress tracking
@@ -242,7 +208,7 @@ Add these universal description rules to every issue:
 - Not implementation steps
 - Guide validation, not execution
 
-**6. Integration section connects the dots**
+**6. Explain integration in Dependencies / Notes**
 - How does this enable future work?
 - What becomes possible after completion?
 - Where does this fit in the larger architecture?
@@ -495,110 +461,31 @@ Conceptual breakdown (for planning only):
 
 ### Linking to Other Issues
 
-**Preferred: Bare Identifiers (Auto-Linked)**
-
-Linear automatically converts bare issue identifiers to full markdown links when you save an issue description.
-
-```markdown
-## Sub-Issues
-
-- TEAM-23: Baseline Snapshot ✅ Done
-- TEAM-24: Service Design ✅ Done
-- TEAM-25: Build Service (2pt) - Not Started
-- TEAM-26: Integration (2pt) - Not Started
-```
-
-After save, Linear converts these to:
-```markdown
-- [TEAM-23](https://linear.app/your-workspace/issue/TEAM-23/baseline-snapshot-and-dependency-mapping)
-- [TEAM-24](https://linear.app/your-workspace/issue/TEAM-24/service-design)
-```
-
-**Fallback: Explicit Markdown Links**
-
-If auto-linking doesn't occur (e.g., in programmatic updates where you can't verify), use standard markdown links:
-
-```markdown
-[TEAM-23](https://linear.app/your-workspace/issue/TEAM-23)
-```
-
-**Short form (identifier-only URL) works equally well:**
-- Full URL: `[TEAM-23](https://linear.app/your-workspace/issue/TEAM-23/baseline-snapshot)`
-- Short URL: `[TEAM-23](https://linear.app/your-workspace/issue/TEAM-23)`
-- Both route correctly; slug is optional
-
-### Link Stability
-
-**Title changes don't break links:**
-- Linear routes by issue ID, not title slug
-- Old URLs with outdated slugs still work
-- You don't need to update links when renaming issues
-
-### Template: Parent Issue with Sub-Issues
-
-```markdown
-## Sub-Issues
-
-This parent issue has been broken down into 5 sub-issues (8 points total):
-
-- TEAM-23: Baseline Snapshot & Dependency Mapping ✅ Done (1pt)
-- TEAM-24: Service Boundary & Interface Design ✅ Done (1pt)
-- TEAM-25: Build Pure Service Layer (2pt)
-- TEAM-26: Adapter Integration & Hook Refactor (2pt)
-- TEAM-27: Validation & Documentation Sync (1pt)
-```
-
-**Important:** Don't duplicate status information next to links. Update the sub-issue's actual status in Linear and let references reflect it automatically. Status indicators (✅, 🔲) are acceptable for quick visual scanning but should not replace proper Linear status tracking.
-
-### Caveats
-
-**Auto-linking timing:**
-- Auto-linking happens server-side when the issue is saved
-- You must re-fetch the issue to see converted links
-- API responses show stored markdown, not UI-rendered versions
-
-**Related issues:**
-- Linear automatically creates "related issue" links when you reference issues in descriptions
-- This is intentional; it helps surface dependencies
-
-**When using Linear MCP:**
-```typescript
-// Auto-linking approach (recommended)
-await mcp__linear_anvil__update_issue({
-  id: "parent-id",
-  description: "Sub-issues: TEAM-23, TEAM-24, TEAM-25"
-});
-
-// Explicit link approach (when you need immediate control)
-await mcp__linear_anvil__update_issue({
-  id: "parent-id",
-  description: "Sub-issues: [TEAM-23](https://linear.app/.../TEAM-23)"
-});
-```
+In the [issue template](../_templates/issue.md), record issue IDs in the
+relationship fields and put readable links under **Dependencies / Notes**.
+Use each issue’s URL so the link works in the repository too. Keep estimates
+and status in Linear.
 
 ### Documenting Issue Dependencies
 
-**For blocking/blocked relationships created via API:**
-
-When creating issues with dependencies, add a dependency section at the bottom of the issue description. Use explicit markdown links (bare identifiers do not auto-convert via API).
+For example, a parent issue with two children and one blocker can use
+these lines in **Dependencies / Notes**.
 
 ```markdown
-## Blocked
-- [TEAM-23](https://linear.app/your-workspace/issue/TEAM-23)
-- [TEAM-24](https://linear.app/your-workspace/issue/TEAM-24)
-
-## Blocked By
-- [TEAM-9](https://linear.app/your-workspace/issue/TEAM-9)
+- Sub-issues: [TEAM-23](https://linear.app/your-workspace/issue/TEAM-23)
+  and [TEAM-24](https://linear.app/your-workspace/issue/TEAM-24)
+- Blocked by [TEAM-9](https://linear.app/your-workspace/issue/TEAM-9)
 ```
 
-**Note:** Bare identifiers do not auto-convert to links via API. Use explicit markdown links as shown above. Slug is optional (short form works). After creating issues with dependency links, manually establish "blocks/blocked by" relationships in Linear UI (markdown links alone do not create relationships, only visual references).
+Set the corresponding relationships in Linear. A link in the description
+alone does not establish a blocking relationship.
 
 ### ID Assignment & Linking Workflow
 
-- **Draft locally first:** Create the markdown doc (using the issue template) before opening the Linear issue. Use the placeholder `LOCAL-TBD` for the filename and `id` while drafting.
+- **Draft locally first:** Copy the [issue template](../_templates/issue.md) to `docs/projects/<slug>/issues/LOCAL-TBD.md` and keep `id: LOCAL-TBD` until Linear assigns the identifier.
 - **Create in Linear second:** Once the plan looks good, create the Linear issue. Linear assigns IDs sequentially, so do not guess the final identifier in git.
 - **Rename/update immediately:** After the Linear issue exists, rename the local file, update the `id`, and replace any `LOCAL-TBD` references with the actual ID.
-- **Link in bulk:** When all related issues are created, add Markdown links pointing to their Linear URLs near the top of each issue doc. Doing this in one pass prevents churn if IDs shift during creation. Linear will auto-convert those links/references in the UI.
+- **Link in bulk:** When all related issues are created, add their URLs under **Dependencies / Notes** in each local draft.
 - **Existing mismatches:** Some issue docs may carry placeholder IDs because their Linear counterparts were not created yet. Track and reconcile them as the real issues come online.
 
 ### Archiving After Milestones
@@ -881,30 +768,11 @@ Hypothetical: "Backfill filter operation tests"
 
 ---
 
-**Last Updated:** 2024-11-24
-**For Questions:** See project documentation for context
 ### Front Matter Requirements
 
-- Use `id` as the identifier field in every issue/milestone/project doc. All issue docs must include: `id`, `title`, `state`, `priority`, `estimate`, `project`, `milestone`, `assignees`, `labels`, `parent`, `children`, `blocked_by`, `blocked`, and `related_to`. Example:
-
-```yaml
----
-id: TEAM-11
-title: Relocate Frontend App Into TurboRepo
-state: in_progress
-priority: 2
-estimate: 4
-project: monorepo-refactor
-milestone: milestone-3-monorepo
-assignees: [codex]
-labels: [refactor, architecture]
-parent: TEAM-29
-children: [TEAM-11A]
-blocked_by: [TEAM-10]
-blocked: [TEAM-12]
-related_to: []
----
-```
+Copy the [issue template](../_templates/issue.md) for the complete front
+matter and section order. Use `id` on project, milestone and issue documents.
+Keep `LOCAL-TBD` on an unfiled issue until Linear assigns its identifier.
 
 - **Required fields:**
   - `id`: Issue identifier (e.g., TEAM-11)

@@ -7,8 +7,9 @@ recovery records are private operational material, not product documentation.
 
 ## Prepare The Workspace
 
-Use the Bun version in `packageManager` and Node version in `engines.node`
-from [package.json](../../package.json). Install Gitleaks 8.28.0 from its official
+[Select the workspace versions of Node and Bun](CONTRIBUTING.md#prerequisites).
+Use `bunx --no-install nx` in place of `nx` if needed.
+Install Gitleaks 8.28.0 from its official
 release or a trusted package manager for the existing privacy check.
 
 From the repository root:
@@ -17,8 +18,8 @@ From the repository root:
 node --version
 bun --version
 git status --short --branch
-git submodule update --init .civ7/outputs/resources
 bun install --frozen-lockfile
+bun run resources:init
 ```
 
 The pinned resource mirror supplies the current game contracts. Initialize

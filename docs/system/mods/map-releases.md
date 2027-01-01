@@ -5,10 +5,25 @@ Swooper Earthlike, Swooper Desert Mountains, The Sundered Archipelago
 and Orison: Heartlands. It needs the base game, not Studio, Controller
 or either standalone release.
 
+## Check the destination
+
+The [installer](../../../packages/plugin-mods/src/index.ts) uses the player's
+Mods folder, not the directory containing the game executable.
+
+| Platform | Default destination |
+| --- | --- |
+| macOS | `~/Library/Application Support/Civilization VII/Mods` |
+| Windows | `%USERPROFILE%\Documents\My Games\Sid Meier's Civilization VII\Mods` |
+| Other | `~/.local/share/civ7/Mods` |
+
+If your profile is elsewhere, set `CIV7_MODS_DIR` to the absolute path of
+the **Mods folder**, not the map pack inside it. Check that the game uses
+that path, especially with redirected Documents or a compatibility layer.
+
 ## Play a map
 
 1. From a [prepared workspace](../../process/CONTRIBUTING.md#getting-started),
-   run `nx run map-releases:deploy-pack`. This builds the pack, checks
+   run `bunx --no-install nx run map-releases:deploy-pack`. This builds the pack, checks
    its inventory and replaces only the `civ7-map-pack` folder in Mods.
    Keep any hand edits outside that folder.
 2. Let Civ VII discover the new add-on at startup. Enable **Civ VII Map
@@ -28,6 +43,7 @@ with `--mod-id civ7-map-pack --map-id orison-heartlands`.
 
 See [build and install commands](../cli/OPERATIONS.md#map-releases) for
 all three releases. Each can be built and deployed independently.
+Use `bunx --no-install nx` below if `nx` is not on your path.
 
 - To inspect the pack without installing, run `nx run map-releases:build-pack`.
   The complete mod is in `apps/map-releases/dist/pack/`. The adjacent
@@ -38,7 +54,7 @@ all three releases. Each can be built and deployed independently.
 
   ```sh
   mods=$(mktemp -d) &&
-    CIV7_MODS_DIR="$mods" nx run map-releases:deploy-pack
+    CIV7_MODS_DIR="$mods" bunx --no-install nx run map-releases:deploy-pack
   ```
 - `nx run map-releases:build` builds all three. The aggregate `deploy`
   target installs only Swooper and Heartlands, in sequence. It leaves

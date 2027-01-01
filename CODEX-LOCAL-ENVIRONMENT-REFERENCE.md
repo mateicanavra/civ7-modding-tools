@@ -42,18 +42,17 @@ Automatic setup follows the repository's ordinary clean-worktree bootstrap:
 2. `bun run effect:init` initializes and validates the pinned, read-only Effect source reference. The workspace build uses its installed package dependency rather than this checkout.
 3. `bun install --frozen-lockfile` installs the locked workspace and runs the root Husky `prepare` hook.
 4. `bun run build` builds the Nx workspace.
-5. `bun run check` verifies the workspace's static checks.
+5. `bun run check` runs the [workspace checks](docs/system/TESTING.md#choose-a-check).
 
 There is no environment-specific build path. In particular, setup does not copy
 generated output or prebuild Habitat. The pinned `@habitat-ai/cli` development
 dependency supplies Habitat's Nx plugin in every clean checkout; this repository
 does not build or bootstrap a local Habitat producer.
 
-This trades creation speed for a fully primed worktree. `bun run check` includes
-project typechecking and Habitat policy through one Nx graph. Lint and tests
-remain outside setup; tests run in the `bun run ci` graph and lint remains an
-explicit root workflow. Game-data refresh, publication, deployment, live-game
-operations, and ignored machine state remain outside setup.
+The check graph includes typechecking, Habitat policy, lint, Knip, Effect
+diagnostics and tests required by each project. `bun run ci` explicitly
+selects build, check and test together. Neither workflow refreshes game
+data, publishes packages, deploys mods or operates a live game.
 
 **Start MapGen Studio** runs the local host in the foreground. The first
 terminal owns the editor and API listener. Repeating the action prints
