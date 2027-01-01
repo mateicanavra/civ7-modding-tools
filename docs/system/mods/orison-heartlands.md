@@ -52,7 +52,7 @@ Heartlands release uses the same ID. Move any second copy outside Mods
 before starting the game.
 
 `nx run swooper-physics-mod:deploy` follows the same destination rules.
-Neither command installs the optional Studio map or enables mods in the game.
+Neither command installs Controller or enables mods in the game.
 The workspace task `bun run deploy:mods` deploys both map releases and Dacia
 in sequence. Dacia uses its own CLI destination, so use the individual
 map commands when testing with `CIV7_MODS_DIR`.
@@ -71,7 +71,12 @@ compare the four installed paths and their bytes against `dist/mod`.
 3. Use **Restart** to reroll with the selected script. Restart can change
    both seeds. To try a specific pair, enter both in a new game setup.
 
-The shared game entry registers the selected map for each new game. To investigate a particular opening, record
+For automated checks with Controller, use [Start](../cli/OPERATIONS.md#start-an-installed-single-player-map)
+from the main menu and [Restart](../cli/OPERATIONS.md#request-one-single-player-restart)
+from the active game. These tools are optional; the release loads its
+own map script.
+
+To investigate a particular opening, record
 the selected script `{orison-heartlands}/maps/orison-heartlands.js`, size,
 both seeds and player roster. Check `Logs/Scripting.log` for a fresh
 `[MapGen] generation complete` entry matching the map ID and map seed.

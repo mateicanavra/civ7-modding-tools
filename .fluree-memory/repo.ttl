@@ -1090,3 +1090,31 @@ mem:fact-01mb5xjed7z7a60t2d9qxdng4q a mem:Fact ;
     mem:branch "main" ;
     mem:createdAt "2026-12-31T11:25:40.647752+00:00"^^xsd:dateTime ;
     mem:updatedAt "2026-12-31T19:45:03.818497+00:00"^^xsd:dateTime .
+
+mem:fact-01mb87bbe6b0gdwhc9vdtsc7h5 a mem:Fact ;
+    mem:content "A playable Founder at turn one is not proof of successful map generation. Civ VII 1.5.1 reached it after Heartlands stopped at Nachi Falls with all eight starts missing. The same draft, seeds and plan completed after native footprint validation. Check generation completion and starts separately from Host acknowledgement and current game identity." ;
+    mem:tag "civ7" ;
+    mem:tag "controller" ;
+    mem:tag "generation" ;
+    mem:tag "heartlands" ;
+    mem:tag "mapgen" ;
+    mem:tag "wonders" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:artifactRef "packages/mapgen-game/src/adapter.ts" ;
+    mem:branch "main" ;
+    mem:createdAt "2027-01-01T08:55:02.854658+00:00"^^xsd:dateTime .
+
+mem:fact-01mb87bbk07mj47f22yxx6z0hg a mem:Fact ;
+    mem:content "Local Studio Play can inherit Quick from a saved setup and explicitly replace size, roster, both seeds, player, difficulty and an available map option. Check the file's add-ons before draft replacement and the Controller again after load. Balanced read back before Host confirms the setting, not its placement effect." ;
+    mem:tag "civ7" ;
+    mem:tag "controller" ;
+    mem:tag "options" ;
+    mem:tag "play" ;
+    mem:tag "saved-setup" ;
+    mem:tag "studio" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:artifactRef "services/civ7-controller/src/service/modules/shell/model/policy/saved.ts" ;
+    mem:branch "main" ;
+    mem:createdAt "2027-01-01T08:55:03.008775+00:00"^^xsd:dateTime .

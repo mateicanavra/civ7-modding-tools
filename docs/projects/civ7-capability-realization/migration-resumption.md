@@ -82,7 +82,8 @@ There is no per-edit application restart, Save or named installation.
   one dispatch per eligible Start and unchanged catalog bytes. Preserve
   later edits across a lost reply, reconnect and **Check original attempt**.
   Test a host without launch authority and a disconnect during submission.
-  Keep the saved-file and overrides case separate from the verified manual setup.
+  Compare the [saved setup and overrides](native-execution.md#saved-setup-and-overrides)
+  with the explicit setup. An inherited speed is not an explicit edit.
 
 A missing browser reply calls for **Check** on that exact attempt.
 Checking never repeats Start. Verify both [settled outcomes](habitat-migration-design.md#what-a-run-can-report)
