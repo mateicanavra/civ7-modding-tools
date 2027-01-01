@@ -58,6 +58,7 @@ export async function gameDocument(turn: number) {
   };
   const game = { turn };
   const loadingStates = { WaitingForUIReady: 6, WaitingToStart: 7, GameStarted: 8 };
+  const begin = { calls: 0, waiting: false, skip: false, loaded: true, panelReads: 0 };
   const restart = { calls: 0, saved: false, multiplayer: false };
   let gameActive = true;
   async function boot() {
@@ -66,11 +67,21 @@ export async function gameDocument(turn: number) {
       Game: game,
       GameContext: gameContext,
       UI: {
-        getGameLoadingState: () => loadingStates.GameStarted,
+        getGameLoadingState: () =>
+          begin.waiting ? loadingStates.WaitingForUIReady : loadingStates.GameStarted,
+        notifyUIReady() {
+          begin.calls++;
+        },
         isInGame: () => true,
         isMultiplayer: () => restart.multiplayer,
       },
       UIGameLoadingState: loadingStates,
+      Loading: {
+        get isLoaded() {
+          return begin.loaded;
+        },
+      },
+      Automation: { isActive: false },
       Network: {
         restartGame() {
           restart.calls++;
@@ -84,6 +95,7 @@ export async function gameDocument(turn: number) {
         getGame: () => ({
           gameSeed: seeds.gameSeed,
           isSavedGame: restart.saved,
+          skipStartButton: begin.skip,
           previousAgeCount: 0,
           isNetworkMultiplayer: false,
           isHotseat: false,
@@ -93,13 +105,18 @@ export async function gameDocument(turn: number) {
       Players: { isParticipant: (id: number) => id === 0 },
       PlayerIds: { NO_PLAYER: -1, OBSERVER_ID: 63 },
       document: {
-        querySelector: () =>
-          autoplay.isActive
+        querySelector: () => {
+          if (begin.waiting) {
+            begin.panelReads++;
+            return null;
+          }
+          return autoplay.isActive
             ? null
             : {
                 maybeComponent: { canEndTurn: () => true, canUnreadyTurn: () => false },
                 querySelector: () => ({ classList: { contains: () => false } }),
-              },
+              };
+        },
       },
     });
     const script = new SourceTextModule(code, { context });
@@ -224,6 +241,7 @@ export async function gameDocument(turn: number) {
     calls,
     seeds,
     restart,
+    begin,
     advanceTurn() {
       game.turn++;
     },

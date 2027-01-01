@@ -72,6 +72,7 @@ export class Ownership {
       snapshot.target.game === this.host.target.game &&
       (snapshot.kind === "autoplay" ||
         snapshot.kind === "restart" ||
+        snapshot.kind === "begin" ||
         (snapshot.target.installation !== undefined &&
           snapshot.target.installation === this.host.target.installation &&
           (snapshot.kind === "start" ||
@@ -91,7 +92,7 @@ export class Ownership {
   }
   // Exact action IDs remain spent after they leave recent history. A different
   // actor, game endpoint or frozen target cannot claim the earlier dispatch.
-  async recoverAction(attempt: Extract<Snapshot, { kind: "restart" | "start" }>) {
+  async recoverAction(attempt: Extract<Snapshot, { kind: "restart" | "begin" | "start" }>) {
     const existing = await this.read(keyOf(attempt));
     if (!existing) return null;
     if (
@@ -425,6 +426,6 @@ function cleanupWarning(value: Snapshot): Snapshot {
         recoveryActions: ["copy-diagnostics", "retry-status"],
       },
     };
-  if (value.kind === "restart" || value.kind === "start") return value;
+  if (value.kind !== "autoplay") return value;
   return { ...value, receipt: { ...value.receipt, status: "uncertain" } };
 }

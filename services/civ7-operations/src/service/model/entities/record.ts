@@ -2,8 +2,8 @@ import { type Static, Type } from "typebox";
 import { Check } from "typebox/value";
 import {
   AutoplayOutcome,
+  GameOutcome,
   InstalledStartOutcome,
-  RestartOutcome,
   RunReceipt,
   SaveReceipt,
 } from "../dto/index.js";
@@ -41,7 +41,7 @@ const Snapshot = Type.Union([
   Type.Object(
     {
       ...common,
-      kind: Type.Literal("restart"),
+      kind: Type.Union([Type.Literal("restart"), Type.Literal("begin")]),
       receipt: Type.Object(
         {
           requestId: Type.String(),
@@ -50,7 +50,7 @@ const Snapshot = Type.Union([
             Type.Literal("settled"),
             Type.Literal("uncertain"),
           ]),
-          outcome: Type.Optional(RestartOutcome),
+          outcome: Type.Optional(GameOutcome),
         },
         closed
       ),
@@ -135,7 +135,10 @@ export function decode(record: StoredOperation): Entry {
       snapshot.kind === "run-in-game" ||
       snapshot.kind === "start") &&
       snapshot.target.installation === undefined) ||
-    ((snapshot.kind === "autoplay" || snapshot.kind === "restart" || snapshot.kind === "start") &&
+    ((snapshot.kind === "autoplay" ||
+      snapshot.kind === "restart" ||
+      snapshot.kind === "begin" ||
+      snapshot.kind === "start") &&
       snapshot.receipt.outcome !== undefined &&
       snapshot.receipt.outcome.requestId !== record.key.requestId) ||
     snapshot.updatedAt < snapshot.createdAt
@@ -184,7 +187,10 @@ export function withoutLocalOwner(snapshot: Snapshot): Snapshot {
   if (snapshot.kind === "start" && snapshot.receipt.status === "running") {
     return { ...snapshot, receipt: { ...snapshot.receipt, status: "uncertain" } };
   }
-  if (snapshot.kind === "restart" && snapshot.receipt.status === "running") {
+  if (
+    (snapshot.kind === "restart" || snapshot.kind === "begin") &&
+    snapshot.receipt.status === "running"
+  ) {
     return { ...snapshot, receipt: { ...snapshot.receipt, status: "uncertain" } };
   }
   if (snapshot.kind === "autoplay" && snapshot.receipt.status === "running") {

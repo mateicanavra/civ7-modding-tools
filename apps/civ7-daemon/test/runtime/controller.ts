@@ -11,6 +11,7 @@ import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { Effect } from "effect";
 import { startDaemon } from "../../server.js";
+import { qualifyBegin } from "./begin.js";
 import { controllerPeer } from "./controller-peer.js";
 import { qualifyHostTake } from "./host-take.js";
 import { qualifyInstalledStart } from "./installed-start.js";
@@ -331,6 +332,7 @@ try {
   await qualifyStudioEntry();
   await qualifyReportedSeeds();
   await qualifyRestart();
+  await qualifyBegin();
   await qualifyInstalledStart();
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));

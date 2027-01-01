@@ -20,7 +20,7 @@ import type {
 // Switching source never grants another writer on the same installation or game.
 type Target = Readonly<{ game: string; installation?: string; source?: string }>;
 export type OperationKey = Readonly<{
-  kind: "run-in-game" | "save-deploy" | "autoplay" | "restart" | "start" | "mod-deploy";
+  kind: "run-in-game" | "save-deploy" | "autoplay" | "restart" | "start" | "begin" | "mod-deploy";
   requestId: string;
 }>;
 type Revision = Readonly<{ configId: MapConfigId; sourceSha256: string }>;
@@ -168,10 +168,13 @@ export type OperationsAdapters = Readonly<{
   // Bind the caller synchronously. Only the admitted writer may prepare the shell.
   installedStart?: InstalledStart;
   observation: { forAttempt(): RunObservation } | null;
-  playContext(actor: string): Promise<{
+  playContext(
+    actor: string,
+    begin?: { action: "begin"; requestId: string }
+  ): Promise<{
     playerId: number;
     target: { realm: "game" | "shell"; boot: string; epoch: number };
-    permissions: readonly ("read" | "turn" | "autoplay" | "restart")[];
+    permissions: readonly ("read" | "turn" | "autoplay" | "restart" | "begin")[];
   } | null>;
   // Invalidate the caller's view. Only the service supplies authoritative receipts.
   publish(event: { type: "operation"; key: OperationKey; observedAt: string }): void;

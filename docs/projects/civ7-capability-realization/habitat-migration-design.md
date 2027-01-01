@@ -1503,11 +1503,11 @@ also requires a trusted release inventory.
    Hold both claims through the result. Record the returned Boolean or
    uncertainty separately from any later game observation.
 
-**Restart the observed game.** The authenticated [Local API](../../../plugins/server/internal/civ7-local/src/restart.ts)
+**Restart the observed game.** The authenticated [Local API](../../../plugins/server/internal/civ7-local/src/game-action.ts)
 exposes three calls. Keep the request ID and the result of `restart.target({})`
 before calling `restart.send({ requestId, expectedTarget })`. A null target
 stops the attempt. A target alone makes no promise of eligibility.
-[Operations](../../../services/civ7-operations/src/service/model/policy/restart.ts)
+[Operations](../../../services/civ7-operations/src/service/model/policy/game-action.ts)
 uses the same writer without a file claim. Play checks the actor and
 current game under that reservation. Controller
 rechecks the same started game and native eligibility immediately before
@@ -1525,6 +1525,16 @@ This lookup reads the operation record without opening a game connection.
 delivery. A missing receipt, failed lookup or `indeterminate` leaves the
 attempt unresolved. Never repeat the command to recover. Observe the
 current game separately with the [manual summary](#manual-map-summary).
+
+**Begin deliberately.** Call `begin.prepare({requestId})` only for a
+loaded game waiting for manual readiness. Keep the result, including
+`action: "begin"`, and stop on a missing response. `begin.send` claims
+the game writer and resolves the waiting participant again on the
+original target. Play verifies that participant independently before
+Controller can call `UI.notifyUIReady()` once. No turn panel, map
+installation or Start receipt is required. After response loss use
+`begin.receipt` with the retained request. A sent notification does
+not prove that play started.
 
 **Acceptance checks.** With a disposable installation, admit a named
 map without the temporary mod, verify unchanged files and count one Host.
