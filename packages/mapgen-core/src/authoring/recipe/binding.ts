@@ -10,7 +10,11 @@ import type { TObject } from "typebox";
 import { Value } from "typebox/value";
 import type { Artifact, ArtifactReadValueOf } from "../artifact/contract.js";
 import { readArtifact } from "../artifact/observation.js";
-import type { InitialSetupDefinition, InitialSetupInputOf } from "../initial-setup/definition.js";
+import {
+  basePhysicalInitialSetupDefinition,
+  type InitialSetupDefinition,
+  type InitialSetupInputOf,
+} from "../initial-setup/definition.js";
 import { freezeContractGraph } from "../snapshot/contract-graph.js";
 import { captureOwnDataRecord } from "../snapshot/own-data.js";
 import type { StageObservation } from "../stage/types.js";
@@ -50,6 +54,8 @@ export type RecipeProgram<Settings, Setup, Result, Effect = never> = Readonly<{
 export type RecipeBinding<Settings, Setup, Result, Effect = never> = Readonly<{
   [bindingBrand]: true;
   id: string;
+  /** Exact Core setup authority, independent of textual IDs or schema similarity. */
+  usesPhysicalSetup: boolean;
   schema: TObject;
   defaults: Readonly<Settings>;
   admit: (input: unknown) => Readonly<Settings>;
@@ -210,6 +216,7 @@ export function bindInternal<
   const binding = Object.freeze({
     ...extras,
     id: module.id,
+    usesPhysicalSetup: module.initialSetup === basePhysicalInitialSetupDefinition,
     schema,
     defaults,
     admit,

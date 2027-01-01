@@ -71,6 +71,7 @@ it("projects shared controls once, runs the declared effect in-plan and isolates
     }
   );
   assertRecipeBinding(model);
+  expect(model.usesPhysicalSetup).toBe(true);
   const nodes = model.graph().stages.flatMap((s) => s.steps);
   expect(nodes.map((n) => model.settingsPaths(n.fullStepId))).toEqual([[["gain"]], [["gain"]], []]);
   expect(nodes[2].artifactRequires.map((a) => a.name)).toEqual(["land", "rain"]);
