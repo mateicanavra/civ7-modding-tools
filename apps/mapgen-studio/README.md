@@ -499,6 +499,12 @@ editor and starts its Local API. Keep that terminal open while editing.
 Stop the session with Ctrl+C after pending operations finish. Opening
 Studio never launches Civ VII or installs a mod.
 
+Run the same command again from this checkout to find the running editor.
+The second command checks the editor and daemon, prints the existing URL
+and exits. The original terminal owns shutdown. Keep the original tab to
+check a pending Save or Play after reload. A new tab can see shared activity
+but has no submission record of its own.
+
 Choose a recipe and edit your draft. **Run** generates a browser preview.
 To play an unsaved draft, [install Civ VII Controller](../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
 and enable it in **Additional Content > Add-ons**. This is the only add-on
@@ -517,8 +523,8 @@ installing the Controller. The game still has to accept the setup.
 ### Where the editor is served
 
 **Local host.** The built editor uses the loopback preview on port
-`5173` and a paired daemon on port `5174`. If another session owns a
-port, stop that session before starting this one. Each browser origin
+`5173` and a paired daemon on port `5174`. If the selected port belongs to an
+unrelated listener, startup fails without switching ports or stopping it. Each browser origin
 has its own local draft storage. Keep an existing tab open or export
 its draft before switching origins.
 
@@ -528,11 +534,16 @@ For a nonstandard installation, set absolute paths before starting Nx.
 `CIV7_APP_RESOURCES_DIR` supplies installed setup definitions in addition
 to the repository resource mirror. Isolated sessions can set
 `STUDIO_DEV_PORT` and `CIV7_STUDIO_API_PORT` to separate free ports.
-Leave `CIV7_LOCAL_API_URL` unset unless it names the selected loopback listener.
+Keep these settings consistent for repeat invocations and the CLI.
+Leave `CIV7_LOCAL_API_URL` and `CIV7_LOCAL_API_TOKEN` unset for discovery.
 
-Nx waits for the daemon to listen before starting Vite. The daemon creates a
-fresh credential for that invocation and hands it to the preview through
-a private temporary file. The preview removes the file during startup.
+Nx shares the daemon across invocations. Only the first launcher builds
+the editor, in a private session directory so another build cannot replace
+the active worker. A private Unix socket under `.mapgen-studio` introduces
+the local host and [CLI](../../docs/system/cli/OPERATIONS.md) to the daemon
+in memory. Discovery checks the OS account, physical checkout, installation,
+selected roots and ports. If any of those change, finish pending work and
+restart Studio. No bearer token is written to a file or sent to the browser.
 Only the [host proxy](src/proxy.ts) adds the credential to same-origin
 POSTs to `/rpc`. The HTML marker advertises the route. The daemon's
 authenticated greeting reports whether it offers draft Start.

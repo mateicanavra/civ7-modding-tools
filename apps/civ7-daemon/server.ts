@@ -1,7 +1,5 @@
-import { rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findStudio, publishStudio, studioTarget } from "@civ7/local-api/studio-host";
 import { defineEntrypoint, startApp } from "@habitat-ai/sdk/app";
 import { createElysiaHarness } from "@habitat-ai/sdk/runtime/harnesses/elysia";
 import { harnessId, processes } from "./runtime/processes.js";
@@ -60,7 +58,7 @@ export async function startDaemon(config: DaemonConfig, args: readonly string[] 
     await stop();
     throw new Error("Local API did not bind.");
   }
-  return { origin, stop };
+  return { origin, stop, serverInstanceId };
 }
 
 if (import.meta.main) {
@@ -70,34 +68,42 @@ if (import.meta.main) {
   const args = process.argv.slice(2);
   const paired = args.length === 1 && args[0] === "--pair-studio";
   const config = paired ? studioConfig(root, process.env) : daemonConfig(root, process.env);
-  const daemon = await startDaemon(
-    config,
-    paired ? (selectInstallation(config.modsDirectory) ? ["--studio"] : []) : args
-  );
-  if (paired) {
-    // Nx starts the preview only after the listening message. Its process id
-    // names this invocation, never the credential. Refuse an existing handoff.
-    try {
-      const run = process.env.NX_INVOCATION_ANCESTOR_PIDS?.split(",").at(-1);
-      if (!run || !/^\d+$/.test(run))
-        throw new Error("Start local Studio with nx run mapgen-studio:dev.");
-      const path = join(tmpdir(), `civ7-studio-${run}.json`);
-      writeFileSync(path, JSON.stringify({ token: config.token, port: config.port }), {
-        flag: "wx",
-        mode: 0o600,
-      });
-      process.once("exit", () => rmSync(path, { force: true }));
-    } catch (error) {
-      await daemon.stop();
-      throw error;
+  const target = paired ? studioTarget(root, process.env) : undefined;
+  const existing = target && (await findStudio(target));
+  if (existing) {
+    // The foreground Vite task verifies the existing editor before reporting its URL.
+    console.info("Civ 7 Local API listening on " + target.url);
+  } else {
+    const daemon = await startDaemon(
+      config,
+      paired ? (selectInstallation(config.modsDirectory) ? ["--studio"] : []) : args
+    );
+    let unpublish: (() => void) | undefined;
+    if (target) {
+      try {
+        const run = process.env.NX_INVOCATION_ANCESTOR_PIDS?.split(",").at(-1);
+        if (!run || !/^\d+$/.test(run))
+          throw new Error("Start local Studio with nx run mapgen-studio:dev.");
+        unpublish = await publishStudio(target, {
+          run,
+          token: config.token,
+          serverInstanceId: daemon.serverInstanceId,
+        });
+      } catch (error) {
+        await daemon.stop();
+        throw error;
+      }
     }
+    console.info("Civ 7 Local API listening on " + daemon.origin + "/rpc");
+    const stop = () => {
+      unpublish?.();
+      unpublish = undefined;
+      void daemon.stop().catch(() => {
+        console.error("Civ 7 Local API failed to stop cleanly.");
+        process.exitCode = 1;
+      });
+    };
+    process.on("SIGINT", stop);
+    process.on("SIGTERM", stop);
   }
-  console.info("Civ 7 Local API listening on " + daemon.origin + "/rpc");
-  const stop = () =>
-    void daemon.stop().catch(() => {
-      console.error("Civ 7 Local API failed to stop cleanly.");
-      process.exitCode = 1;
-    });
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
 }

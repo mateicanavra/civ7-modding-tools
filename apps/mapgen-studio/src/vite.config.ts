@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { type ConfigEnv, defineConfig, normalizePath, type Plugin } from "vite";
 
 import { editorModule } from "../web.js";
-import { pairedProxy, studioHost, studioProxy } from "./proxy.js";
+import { studioHost, studioProxy } from "./proxy.js";
 
 const STUDIO_DEV_PORT = parsePort(process.env.STUDIO_DEV_PORT, 5173, "STUDIO_DEV_PORT");
 
@@ -79,7 +79,7 @@ function browserBoundary(target: "editor" | "preview"): Plugin {
 
 function localHost({ command, mode, isPreview }: ConfigEnv) {
   if (command !== "serve") return false;
-  if (isPreview && mode === "local-studio") return studioHost(pairedProxy());
+  if (isPreview && mode === "local-studio") return false;
   const token = process.env.CIV7_LOCAL_API_TOKEN;
   if (isPreview && mode === "authoring" && !/^[!-~]+$/.test(token ?? ""))
     throw new Error("Studio authoring requires CIV7_LOCAL_API_TOKEN on the host.");

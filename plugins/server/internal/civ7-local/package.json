@@ -9,6 +9,11 @@
       "bun-source": "./src/api.ts",
       "default": "./dist/api.js"
     },
+    "./studio-host": {
+      "types": "./dist/studio-host.d.ts",
+      "bun-source": "./src/studio-host.ts",
+      "default": "./dist/studio-host.js"
+    },
     "./client": {
       "types": "./dist/client.d.ts",
       "bun-source": "./src/client.ts",

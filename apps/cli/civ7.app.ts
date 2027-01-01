@@ -6,7 +6,7 @@ import { mapgenTopic } from "@civ7/cli-mapgen";
 import * as git from "@civ7/plugin-git";
 import * as mods from "@civ7/plugin-mods";
 import { defineApp } from "@habitat-ai/sdk/app";
-import { localApiSettings } from "./src/runtime/adapters/local-api.js";
+import { localConnection } from "./src/runtime/adapters/local-api.js";
 import { localDataHost } from "./src/runtime/adapters/local-data.js";
 import { diagnostics } from "./src/runtime/adapters/mapgen-diagnostics.js";
 import { identify, observe, play } from "./src/runtime/adapters/play.js";
@@ -14,7 +14,7 @@ import { tunerConfigForCli } from "./src/runtime/adapters/tuner.js";
 import { appendObservation } from "./src/runtime/adapters/watch.js";
 
 async function localApi() {
-  const settings = localApiSettings(process.env);
+  const settings = await localConnection(process.env);
   const { createLocalClient } = await import("@civ7/local-api/client");
   return createLocalClient(settings);
 }
