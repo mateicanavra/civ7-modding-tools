@@ -633,7 +633,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "69b81e5262b0dcc7e7bef8c9b3ce0756ffc6b745a6f1cc1d95d17ae0ab2d87f4"
       },
-      "overlay": "361f023574403da5fd34165f57d83e8dae5c872419066cdbfeb44af506dbfa26"
+      "overlay": "811786ee2f37cbc1e7928e7656d73f29316356329117b2bc21437c705d268620"
     },
     {
       "owner": "civ7-atlas",
@@ -745,7 +745,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "69b5d00de2a20bba84281dab87ae2e31134c694d8ff0ffff8c855c76427cc311"
       },
-      "overlay": "aac70caa31b1f19c776bf6a72d84ec12551b06070a7f6f374c57a1c1fe4fdec6"
+      "overlay": "d04ba632ed22d4f1cfc31f6993365c0e2220d42c12c8ac07659800f1446caa81"
     },
     {
       "owner": "civ7-local-api",

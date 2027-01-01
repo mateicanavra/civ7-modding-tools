@@ -13,6 +13,7 @@ required = [
   "model.ts",
   "module-catalog.ts",
   "module-resolution.ts",
+  "native-calls.ts",
   "projection-receipt.ts",
   "projection.ts",
   "realms.ts",
@@ -39,6 +40,7 @@ allowEmpty = false
 required = [
   "declaration-projection.test.ts",
   "module-resolution.test.ts",
+  "native-calls.test.ts",
   "projection-receipt.test.ts",
   "projection-tree.test.ts",
   "realms-projection.test.ts",

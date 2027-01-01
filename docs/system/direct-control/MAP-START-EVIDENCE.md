@@ -7,6 +7,96 @@ The references below are relative to `Base/modules/` in the
 `9cca6c6521aa7e5ae2f78d90982acd5d96c2cc18`. Recheck these call sites when
 the pin changes. A matching declaration alone cannot qualify a running target.
 
+## Find related controls in the pinned build
+
+Run this offline from the repository root. The query reads generated metadata
+and never loads a game script.
+
+```sh
+(cd packages/civ7-game-api && bun -e '
+import { appUiCalls } from "@civ7/game-api/catalog";
+for (const m of appUiCalls.modules) {
+  for (const s of m.shipped) {
+    const name = s.selector ?? s.member;
+    if (["canExitToDesktop", "exitToDesktop", "exitToMainMenu", "userConfirmedClose", "startGame",
+         "hostGame", "notifyUIReady", "restartGame"].includes(name)) {
+      console.log(m.id, s.line, m.staticImports, s.receiver, name, s.operandCount);
+    }
+  }
+}')
+```
+
+The [materializer](../../../apps/civ7-api-materializer/src/native-calls.ts)
+scans direct calls in `Base/modules/*/ui/` and `ui-next/`. For this pin it
+reads 1,346 shipped JS files and 902 embedded TS or TSX sources. The 85
+matching modules contain 265 shipped observations and 262 source observations.
+Count each column separately. For example, 42 shipped `engine.call` sites
+include 39 literals with eight distinct names and three unresolved selectors.
+The embedded sources contain 39 such calls. The three additional JS sites
+belong to the speech bridge. A selector that appears only in a source map
+cannot satisfy a shipped-site check.
+
+| Caller under `Base/modules/` | Shipped observation | Limit |
+| --- | --- | --- |
+| `core/ui/shell/main-menu/main-menu.js:394,1647,2009` | `UI.canExitToDesktop()`, `engine.call("startGame")` and `engine.call("exitToDesktop")` | Check the foreground menu and capability again on the current boot. Neither bridge call proves completion. |
+| `base-standard/ui-next/screens/pause-menu/pause-menu-model.js:78,146,158,352` | `Network.restartGame()`, return to menu and desktop exit | The game caller confirms exit separately. Sharing the desktop selector grants no permission to abandon a game. |
+| `base-standard/ui-next/screens/load-screen/load-screen-model.js:439` | `UI.notifyUIReady()` | The shared component loader also uses this method. Only the actual waiting state can establish manual Begin readiness. |
+| `base-standard/ui/automation/automation-base-play-game.js:229` | `Network.hostGame` with one operand | All four direct Host sites are in automation, outside both scanned import paths. Keep Host distinct from Start. |
+
+Keep the receiver and caller when comparing names. The shell's
+`core/ui/shell/mp-staging/model-mp-staging-new.js:906,1080` calls
+`Network.startGame()` during multiplayer staging. The main menu uses the
+engine bridge instead. `core/ui/shell/root-shell.js:38–60` calls
+`userConfirmedClose` in response to a close request and confirmation.
+It supplies no alternative entry point for quitting from the menu.
+
+Use `appUiCalls.snapshotSha256` to join the observations to
+`provenance.receipt.sourceSnapshot.sha256`. Prefix the virtual module ID with
+`Base/modules` for the shipped path. The adjacent `.js.map` holds the
+`source` when present. Line and column start at one in each artifact.
+`staticImports` follows static JS imports and re-exports within the UI
+scan from the existing modinfo roots. `declarations` follows retained
+declaration edges. For the pause model these are `game` and `neither`.
+`neither` means no path was found. HTML entries, dynamic imports, DLC,
+runtime conditions and injected globals need separate evidence.
+
+The current scan includes `engine.call`, UI capability and state checks
+(`can…`, `isIn…`, `notifyUIReady…`), Network methods starting with `can`
+or ending in `Game` or `AgeTransition`, GameSetup methods containing
+`Parameter` or `CreateGameSettings`, and GameStateStorage calls. It skips
+local bindings, aliases, indirect receivers and computed members. A null
+selector is unresolved. Spread arguments leave counts unknown. Operand
+syntax and immediate result use describe the caller only. A discarded
+result can still be a Promise.
+
+For Controller, use a type-only import so game bundles carry no inventory.
+
+```ts
+import type { ShippedUiCall } from "@civ7/game-api/catalog";
+
+type Menu = ShippedUiCall<"/core/ui/shell/main-menu/main-menu.js">;
+type MenuSelector = Extract<Menu, {
+  receiver: "engine";
+  member: "call";
+  argumentCount: 1;
+  operandCount: 0;
+}>["selector"];
+const selector = "exitToDesktop" satisfies MenuSelector;
+```
+
+The bridge selector counts as an argument. Direct methods count all
+arguments as operands. Keep the reviewed selector literal, native checks
+and completion rules in Controller. This type supplies no function, return
+type, input semantics or permission to send.
+
+After a pin update, run `nx run civ7-api-materializer:api:generate`, inspect
+the observations alongside the changed callers, then run
+`nx run civ7-api-materializer:api:check` and
+`nx run civ7-game-api:check:contract` from the repository root. To extend
+coverage, change the syntactic families in the materializer, add a contrasting
+fixture and check the intended caller in the
+[type contract](../../../packages/civ7-game-api/test/contract/civ7-v8.typecheck.ts).
+
 ## Which UI answered?
 
 Both `app-ui/shell` and `app-ui/game` declare the lexical class `Loading`.

@@ -24,6 +24,19 @@ export type {
   Scope,
 } from "@civ7/controller/client";
 
+type RealmDocument = NonNullable<ReturnType<CreateClientOptions["deps"]["instance"]>>;
+declare const exit: ReturnType<NonNullable<RealmDocument["desktopExit"]>>;
+exit.ui?.canExitToDesktop();
+exit.engine?.call("exitToDesktop");
+// @ts-expect-error A second no-payload call in the same menu is outside the exit binding.
+exit.engine?.call("startGame");
+// @ts-expect-error Return to Menu belongs to the game document.
+exit.engine?.call("exitToMainMenu");
+// @ts-expect-error The desktop selector has no payload.
+exit.engine?.call("exitToDesktop", true);
+// @ts-expect-error Capability checks take no operands.
+exit.ui?.canExitToDesktop(true);
+
 void client.shell.mapSelection({ expectedBoot: "A" });
 void client.shell.moduleStatus({ expectedBoot: "A", query: { moduleIds: ["maps"] } });
 // @ts-expect-error Module evidence requires an expected shell boot.

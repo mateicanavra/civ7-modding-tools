@@ -7,6 +7,7 @@ import {
   CIV7_MAP_SCRIPT_MODULE_RESOLUTION_FILE,
   renderModuleResolution,
 } from "./module-resolution.js";
+import { projectNativeCalls } from "./native-calls.js";
 import {
   type OfficialBaseDeclarationProjection,
   projectOfficialBaseDeclarations,
@@ -144,9 +145,50 @@ function provenanceValue(projection: OfficialBaseDeclarationProjection): unknown
   };
 }
 
+type NativeCalls = Awaited<ReturnType<typeof projectNativeCalls>>;
+
+function renderNativeCalls({ modules, ...coverage }: NativeCalls, snapshotSha256: string) {
+  // Keep one line per observation so changes to a caller are easy to review.
+  const rows = modules.map(({ shipped, embedded, ...identity }) => {
+    const sites = (calls: typeof shipped) =>
+      calls.map((call) => "        " + JSON.stringify(call) + ",").join("\n");
+    return [
+      "    {",
+      ...Object.entries(identity).map(([key, value]) => `      ${key}: ${JSON.stringify(value)},`),
+      "      shipped: [",
+      sites(shipped),
+      "      ],",
+      "      embedded: [",
+      sites(embedded),
+      "      ],",
+      "    },",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  });
+  return `// ${GENERATED_BANNER}
+/** Static Base UI observations. Import only types in Controller. No runtime availability is implied. */
+export const appUiCalls = {
+  snapshotSha256: "${snapshotSha256}",
+  schemaVersion: ${coverage.schemaVersion},
+  shippedFiles: ${coverage.shippedFiles},
+  embeddedFiles: ${coverage.embeddedFiles},
+  modules: [
+${rows.join("\n")}
+  ],
+} as const;
+
+type ObservedModule = (typeof appUiCalls.modules)[number];
+/** Syntax at the shipped JS site, excluding mapped-only observations. No binding or return contract. */
+export type ShippedUiCall<Id extends ObservedModule["id"]> =
+  Extract<ObservedModule, { id: Id }>["shipped"][number];
+`;
+}
+
 /** Renders one complete generated API tree without touching the filesystem. */
 function renderApiProjection(
-  projection: OfficialBaseDeclarationProjection
+  projection: OfficialBaseDeclarationProjection,
+  calls: NativeCalls
 ): readonly RenderedProjectionFile[] {
   const shardFileByModuleId = new Map(
     projection.declarations.shards.map((shard) => [shard.virtualId, shard.outputFileName] as const)
@@ -163,7 +205,11 @@ function renderApiProjection(
     },
     {
       path: "catalog.ts",
-      text: `// ${GENERATED_BANNER}\n${generatedValue("catalog", "Official Civ7 API module and realm catalog.", catalogValue(projection))}`,
+      text: `// ${GENERATED_BANNER}\nexport { appUiCalls, type ShippedUiCall } from "./app-ui-calls.js";\n${generatedValue("catalog", "Official Civ7 API module and realm catalog.", catalogValue(projection))}`,
+    },
+    {
+      path: "app-ui-calls.ts",
+      text: renderNativeCalls(calls, projection.receipt.sourceSnapshot.sha256),
     },
     {
       path: "provenance.ts",
@@ -272,7 +318,8 @@ async function renderPinnedApiProjection(
   const snapshot = await inspectSnapshot(snapshotRoot);
   assertSnapshotReceipt(snapshot);
   const projection = await projectOfficialBaseDeclarations(snapshotRoot);
-  const files = renderApiProjection(projection);
+  const calls = await projectNativeCalls(snapshotRoot, projection.catalog, projection.realms);
+  const files = renderApiProjection(projection, calls);
   const tree = fingerprintRenderedApiProjection(files);
   return { projection, tree, files };
 }

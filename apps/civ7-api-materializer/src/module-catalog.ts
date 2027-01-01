@@ -83,7 +83,7 @@ export type RetainedModuleResolution =
       readonly rewrittenSpecifier: string;
     };
 
-function parseDiagnostics(sourceFile: ts.SourceFile): readonly ts.DiagnosticWithLocation[] {
+export function parseDiagnostics(sourceFile: ts.SourceFile): readonly ts.DiagnosticWithLocation[] {
   return (
     (
       sourceFile as ts.SourceFile & {
