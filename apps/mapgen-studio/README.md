@@ -1,14 +1,16 @@
 # MapGen Studio
 
-[Start local Studio](#local-draft-session) or [try a map](#try-a-map) in
-a standalone browser tab. **Run** previews your draft without starting Civ.
+[Start local Studio](#local-draft-session) and preview a world without
+opening Civ VII. In a standalone browser tab you can go straight to
+[Heartlands](#explore-heartlands-offline) or [Standard](#try-a-map).
 
 | I want to… | Next step |
 | --- | --- |
+| See what one edit changes | [Raise the sea on the same continents](#compare-two-heartlands-previews) |
 | Keep my edits | [Export a file](#keep-a-portable-copy) or [save and install a named map](#save-a-map) |
 | Try the draft in Civ VII | [Configure and play](#configure-a-draft-for-play) without saving first |
 | Recover a lost reply | Keep the submitting tab. [Check Save](#recover-a-save) or [check Play](#recover-a-play-request) |
-| Compare results | [Inspect changes](#inspect-preview-changes), [compare Heartlands previews](#compare-two-heartlands-previews) or [check a CLI dump](#compare-a-preview-with-a-diagnostic-dump) |
+| Investigate a result | [Inspect changes](#inspect-preview-changes) or [check a CLI dump](#compare-a-preview-with-a-diagnostic-dump) |
 | Work on Studio | [Development and verification](../../docs/system/studio/verification.md) |
 
 ## Local draft session
@@ -34,17 +36,104 @@ Studio. Repeating the command from the same checkout with the same settings
 prints the existing address and exits. After pending operations finish,
 press Ctrl+C in the original terminal to stop the session.
 
-Opening Studio never starts Civ or installs a mod. [Try a map](#try-a-map).
-A **Game bar** means the editor has a route to the local service. Expand
-its status to check the connection or see why an action is unavailable.
-You can [watch a game](#watch-a-game) separately.
+**Which editor did I open?** Look at the top of the window.
 
-**Already seeing “Standalone preview · Open local Studio to play”?** You can
-edit, import, export and preview here. This page has no connection to your
-project files or game. To switch, [export the map](#keep-a-portable-copy),
-open the local URL above and import it. Starting Civ alone won't connect
-a standalone page. For a port conflict or custom install, see
-[host settings](#where-the-editor-is-served).
+- **Game bar** means the editor has a route to the local service. Expand
+  its status to check the connection. You can edit and choose **Run**
+  without installing a mod, [watching Civ](#watch-a-game) or starting a game.
+- **Standalone preview · Open local Studio to play** means you can edit,
+  import, export and preview here. To save into a project or play the
+  draft, [export the map and record the setup](#keep-a-portable-copy).
+  Open the printed local URL and import the map there.
+
+For a port conflict or custom installation, see [host settings](#where-the-editor-is-served).
+
+## Explore Heartlands offline
+
+If Studio restored work you want to keep, [export it](#keep-a-portable-copy)
+before switching recipes. **Replace draft** discards unsaved map edits.
+It keeps your seeds and World settings.
+
+1. Under **Recipe**, choose **Orison / Heartlands**. Confirm **Replace draft**
+   if prompted. Start with the default settings and leave **Auto-run** off.
+2. In the footer choose **Size → Large**, set **Seed** to `-1486618096`
+   and choose **Run**. Wait for **Ready**.
+3. In **Explore**, select hex `53:32` (tile 3125). Coordinates start in the
+   southwest. Click near the center, then use the arrow keys with the map
+   focused to reach the hex. Drag to pan, scroll to zoom or choose **Fit to view**.
+4. Look for **Minor river**. Under **Map layer**, switch from **Terrain**
+   to **Woodland**. The same hex should read **Woodland index 222/255**.
+
+**Layers** shows fields such as sediment. [Pipeline](#read-the-pipeline)
+shows the recipe graph. Return to **Explore** at the same hex and zoom.
+**Forecast** estimates resources and possible starts from map seed, size,
+latitude bounds and recipe controls. Civ determines actual placements.
+
+Next, [raise the sea and measure the change](#compare-two-heartlands-previews).
+
+## Compare two Heartlands previews
+
+Raise the sea around one set of continents and watch a river tile turn
+into coast. This example uses a different seed. If you
+want to keep the [first preview](#explore-heartlands-offline),
+[export its config and record its setup](#keep-a-portable-copy) first.
+
+1. Choose **Orison / Heartlands** under **Recipe**. Turn **Auto-run** off.
+   Set **Size** to **Large**, **Players** to `10` and **Seed** to `-315697329`. Open the
+   **Game setup** gear and set **Game seed** to `123`. Use the same setup
+   for both runs.
+2. Expand **Config**. Choose **Enable Overrides** if locked and **Show All
+   Steps** if a field is hidden. Start with **Compression** `1.12`,
+   **Tropical vapor** `1.18` and **Forest recovery** `1`. With **Keep
+   continents** off, set **Sea datum** to `0.38`. Turn **Keep continents**
+   on and look for **Held at 0.38**.
+3. Choose **Run**. At **Ready**, choose **Pin preview** beside the map
+   name in **Explore**. Look for **Pinned for comparison**. To keep a
+   copy beyond this session, [export the draft](#keep-a-portable-copy) now.
+4. Change only **Sea datum** to `0.60`. Check that **Held at 0.38** remains
+   visible. Choose **Run** again. With **Show changes** on, select
+   **Land and water** under **Compare field**.
+5. Look for **204 hexes** in the field selector. The legend should show
+   **191 to Water** and **13 to Land**.
+   Select hex `71:43` (tile 4199). Look for **Land → Water**. Switch
+   **Compare field** to **River channels** for **Minor river → No river**.
+   Switch between **Pinned** and **Draft** to see the original land and
+   the new coast. The arrows always point from pin to draft.
+
+### Hold the ranking level while changing sea level
+
+Check the count as well as the hex. With **Keep continents** off, the
+same hex floods but **2,059** hexes change land status. Ranking at the
+new sea level switches the continental candidate from 2 to 0.
+
+Turning on **Keep continents** at `0.38` saves the ranking level in
+`config.anchor` as
+`{ "referenceSea": 0.38 }`. **Re-roll** ranks a new seed’s
+candidates at that level. Turn off **Keep continents** to rank at the
+current sea level again (`"anchor": "auto"`).
+See [Controlled geography](../../docs/projects/civ7-capability-realization/controlled-geography.md)
+for the effect of changing candidates.
+
+### Keep the version you want
+
+**Pinned** changes only the view. With the draft still at `0.60`,
+[Export](#keep-a-portable-copy), [Save & Deploy As](#save-a-map) and
+[Play](#configure-a-draft-for-play) all use `0.60` even while you see
+the original river. To keep both versions, export the `0.60` draft first.
+Then select **Draft**, restore **Sea datum** to `0.38` and **Run**.
+With all other inputs unchanged, **Land and water** should show zero
+changed hexes. Export that draft under a different filename.
+
+Finish comparing before using Save As. When Studio adopts a new map ID,
+the next completed preview starts a fresh comparison. Reloading or replacing
+the draft also clears pins. You can keep up to four in memory. Hover over
+the map name to check the seed. With several pins, use **Pinned preview**
+to choose by seed and run number. Switch to **Pinned** to **Unpin** one.
+
+**Missing Show changes?** Run after each edit. Different seeds or setups
+allow visual comparison on matching grids. To measure changes, restore
+the pinned setup including both seeds and run again. Turn off **Show
+changes** to see the underlying map layer.
 
 ## Try a map
 
@@ -83,13 +172,18 @@ and Re-roll. Reload restores the last valid value. You can also
 If a saved setup has a player outside the roster, increase **Players** or
 [clear its options](#clear-game-setup-options) before running.
 
-### Keep a portable copy
+## Keep a portable copy
 
-Choose **Export…** at the bottom of the recipe panel. Look under **File** in
-standalone preview or during Save review, and under **Save & Deploy** or
-**Save & Deploy As** when connected. Export downloads the current
-`.config.json`, even if the preview is older. Record the two seeds, size,
-ordered players and setup options separately to reproduce a run.
+At the bottom of the recipe panel choose **Export…** under **File** in
+standalone preview or during Save review. In local Studio look under
+**Save & Deploy** or **Save & Deploy As**.
+
+The `.config.json` contains the editable map, including a held sea level.
+It omits setup, preview pins and results. To repeat a run, choose **Run**
+and open **Preview inputs and limits**. Keep both seeds, size and ordered
+player IDs with the file. Record any game, map and player options separately.
+Export before making another edit. Even when viewing a pin or an older
+preview, Studio exports the current draft.
 
 Use **Import…** in the same menu to replace the map. Studio keeps the
 receiving draft's setup and seeds. Select a complete map config. Partial
@@ -119,9 +213,9 @@ Saving a second custom map leaves the first in **Open project maps**.
 Reopen it and save it again to put it back in the installation.
 
 1. On a new draft open **Save & Deploy**, choose **Save & Deploy As…**,
-   enter a distinct name and choose **Save**. “Studio Current” is a preview
-   label. The draft stays unnamed until a Save succeeds, even after a reload.
-   Cancel leaves it alone.
+   enter a distinct name and choose **Save**. This names the editable draft,
+   even when viewing a pin. “Studio Current” is a preview label. Until a
+   Save succeeds, a new draft stays unnamed across reloads. Cancel leaves it alone.
 2. For later updates choose **Save & Deploy** to use the same ID. If the
    reply goes missing, [check the original Save](#recover-a-save).
 3. To compare the saved catalog with the installed files, use
@@ -159,7 +253,7 @@ repeats the write.
   That choice persists until you open a project copy or save a new map.
 - **Save status unknown?** [Export your edits](#keep-a-portable-copy). Check
   **Open project maps** for the submitted ID. The list omits private recovery
-  copies. Ask the checkout owner to [preserve and compare all copies](../../docs/projects/civ7-capability-realization/habitat-architecture.md#if-another-editor-saves-during-publication-or-recovery)
+  copies. Ask the checkout owner to [preserve and compare all copies](../../docs/system/studio/save-recovery.md)
   before staging files or cleaning up.
 - **Deployment status unknown?** Check the deployment output and installed
   files separately, even if the project copy was restored. Once you open a
@@ -328,63 +422,6 @@ request ID before sending and never automatically starts again. A missing
 receipt leaves the outcome unknown. A confirmed start can already have
 finished. Check the live game separately.
 
-## Explore Heartlands offline
-
-[Export edits](#keep-a-portable-copy) before choosing **Recipe → Orison /
-Heartlands → Replace draft**. The recipe and settings change. Your seeds and
-World size stay put. Start with the default recipe settings.
-
-1. If editing is locked, choose **Enable Overrides** in **Config**.
-   Set **Size** to **Large**, enter map seed `-1486618096` and choose **Run**.
-2. In **Explore**, select a hex. Drag to pan, scroll to zoom or choose
-   **Fit to view**. With the map focused, use the arrow keys to move the selection.
-   Coordinates start at the southwest. Hex `53:32` is tile 3125.
-3. Under **Map layer**, switch from **Terrain** to **Woodland**. With the default settings,
-   that tile has a minor river and a woodland index of 222/255.
-   **Forecast** estimates resources and possible starting sites. The game
-   determines actual placements. The preview uses map seed, dimensions,
-   latitude bounds and recipe controls. Game settings and player choices
-   do not determine the forecast.
-4. Open **Layers** for the sediment field or [Pipeline](#read-the-pipeline) for the recipe
-   graph. Return to **Explore** to continue at the same hex and zoom.
-   These views share one run. Adjust a control and choose **Run** again,
-   or **Re-roll** to edit the map seed and generate once.
-
-### Hold the ranking level while changing sea level
-
-By default, Heartlands ranks continents at the current **Sea datum**
-(`"anchor": "auto"`). Turn on **Keep continents** before changing the sea.
-The draft stores the ranking level in `config.anchor`, for example
-`{ "referenceSea": 0.38 }`. It travels with exports and named saves.
-Re-rolling ranks new candidates at that level. Turn the switch off to
-rank at the current level again.
-
-## Compare two Heartlands previews
-
-1. Start with the defaults on **Large**, map seed `-315697329`. Turn on
-   **Keep continents** at 0.38 and choose **Run**. This holds the ranking
-   level for future runs, including rerolls.
-2. In **Explore**, choose **Pin preview** beside the map name. Raise
-   **Sea datum** to 0.60 and run again. Switch between **Pinned** and
-   **Draft** to inspect the same hex on either map.
-3. With **Show changes** on, choose **Land and water** under **Compare field**.
-   Markers show the transition from pin to draft on both maps. Hex `71:43`
-   is one of 204 hexes that changed land status. Choose **River channels**
-   to see the minor river disappear. Turn off **Show changes** to see the
-   underlying map layer.
-
-Hover over the map name to see the seed. Use **Pin preview** on another
-finished draft to keep it too. **Pinned preview** chooses a reference by seed
-and run number. Switch to **Pinned** to **Unpin** it. Up to four pins stay
-in memory until you reload or replace the draft. Choosing a pin never changes
-the editable draft or starts a run.
-
-A draft edit hides the comparison until a successful run. Different seeds
-or setups allow visual comparison on matching grids. To measure changes,
-restore the pinned setup including both seeds and run again.
-[Controlled geography](../../docs/projects/civ7-capability-realization/controlled-geography.md)
-explains how to interpret a different continental candidate.
-
 ## Inspect preview changes
 
 After a completed run, choose **Inspect preview changes** in the **Config**
@@ -403,12 +440,11 @@ Multiple edits share one comparison. Changing either seed prevents measurement
 against the old setup. Replacing the draft clears the references. Canceled
 runs never become references.
 
-On Large map seed `-315697329` with Heartlands defaults and **Keep continents** off, raising
-**Sea datum** from `0.38` to `0.60` switches continental candidates from 2 to
-0. The 2,059 land/water differences include that change of continent. With
-the original sea datum, raising only **Forest recovery** from `1` to `1.5`
-keeps candidate 2. The rainforest layer changes on 14 tiles while growth
-potential and river channels stay fixed.
+Try a smaller change on the [Heartlands comparison](#compare-two-heartlands-previews)
+seed. Start with the defaults on **Large** and **Keep continents** off.
+Leave **Sea datum** at `0.38` and raise only **Forest recovery** from `1`
+to `1.5`. Candidate 2 stays selected. The rainforest layer changes on 14
+tiles while growth potential and river channels stay fixed.
 
 ## Read the pipeline
 
@@ -434,7 +470,7 @@ publishing a visual layer.
 2. Follow [Match a saved dump to a preview](../../docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#match-a-saved-dump-to-a-preview)
    with the [linked CLI](../../docs/system/cli/OPERATIONS.md). Substitute
    your file and displayed inputs. The example starts with game seed
-   `123`. The [first preview above](#try-a-map) uses `789`. Use
+   `123`. The [Standard example](#try-a-map) uses `789`. Use
    `--config-file` for edits and reserve `--map-id` for unedited presets.
 3. To [check which starts moved](../../docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#did-the-starting-positions-change),
    keep the same file, map seed and roster order. Vary only the game seed.
@@ -448,5 +484,5 @@ limits. Compare the grids before drawing conclusions about results.
 
 For manual use, [start Studio](#local-draft-session) and [run a preview](#try-a-map).
 For automated checks, choose [offline preview](../../docs/system/studio/verification.md#preview-without-a-game),
-[shared Save](../../docs/system/studio/verification.md#recover-save-and-stop-autoplay-from-the-cli)
+[shared Save](../../docs/system/studio/verification.md#verify-studio-save-recovery-and-cli-activity)
 or [Play recovery](../../docs/system/studio/verification.md#verify-play-and-lost-replies).
