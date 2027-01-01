@@ -96,6 +96,22 @@ export type RecipeDag = Readonly<{
   diagnostics: readonly RecipeDagDiagnostic[];
 }>;
 
+/** Direct readers and their artifact consumers in authored order. Completion fences
+ * order effects, but do not declare dataflow. Reach does not imply a value changed. */
+export function affectedSteps(dag: RecipeDag, direct: ReadonlySet<string>): RecipeDagStep[] {
+  const reached = new Set(direct);
+  const consumers = new Map<string, string[]>();
+  for (const { from, to } of dag.edges) {
+    const ids = consumers.get(from.fullStepId) ?? [];
+    ids.push(to.fullStepId);
+    consumers.set(from.fullStepId, ids);
+  }
+  for (const id of reached) {
+    for (const next of consumers.get(id) ?? []) reached.add(next);
+  }
+  return dag.stages.flatMap((stage) => stage.steps.filter((step) => reached.has(step.fullStepId)));
+}
+
 /**
  * Least contract metadata accepted for one DAG step projection.
  * Artifact authorities create edges; string completion ids are copied as metadata only.

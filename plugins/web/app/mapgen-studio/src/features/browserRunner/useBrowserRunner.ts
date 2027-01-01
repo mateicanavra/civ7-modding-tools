@@ -1,10 +1,17 @@
 import type { HeadlessExecutionEvidence } from "@civ7/adapter";
 import type { InspectionView } from "@civ7/mapgen-cartography";
-import { useCallback, useEffect, useState } from "react";
+import type { PreviewImpact } from "@civ7/mapgen-studio-ui";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { BrowserRunErrorEvent, BrowserRunnerInputs } from "../../browser-runner/protocol";
 import type { VizEvent } from "../../shared/vizEvents";
 import { toVizEvent } from "./adapter";
 import { formatErrorForUi } from "./errorFormat";
+import {
+  type AcceptedPreview,
+  collectPreviewGrid,
+  type PreviewGrids,
+  previewImpact,
+} from "./previewImpact";
 import { createWorkerClient } from "./workerClient";
 
 type BrowserRunnerStatus = "idle" | "running" | "finished" | "error";
@@ -12,6 +19,7 @@ type BrowserRunnerStatus = "idle" | "running" | "finished" | "error";
 type BrowserRunnerState = {
   recipeId?: string;
   inspection?: InspectionView;
+  impact?: PreviewImpact;
   generation?: number;
   status: BrowserRunnerStatus;
   running: boolean;
@@ -49,6 +57,7 @@ function formatRunError(event: BrowserRunErrorEvent): string {
 export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerResult {
   const { enabled, onVizEvent } = args;
   const [client] = useState(createWorkerClient);
+  const previous = useRef<AcceptedPreview | undefined>(undefined);
   const [state, setState] = useState<BrowserRunnerState>({
     status: "idle",
     running: false,
@@ -88,9 +97,12 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
         error: null,
       });
 
+      const grids: PreviewGrids = new Map();
       client.start(inputs, {
         onEvent: (event) => {
           onVizEvent(toVizEvent(event));
+
+          if (event.type === "viz.layer.upsert") collectPreviewGrid(grids, event.layer);
 
           if (event.type === "run.progress" && event.kind === "step.start") {
             setState((prev) => ({
@@ -101,12 +113,24 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
           }
 
           if (event.type === "run.finished") {
+            // workerClient has already rejected canceled, stale and foreign generations.
+            const current = event.inputs && {
+              request: inputs,
+              inputs: event.inputs,
+              generation: event.generation,
+              selection: event.inspection?.selection,
+              grids,
+            };
+            const prior = previous.current;
+            previous.current = current;
+            const impact = current && previewImpact(current, prior);
             setState((prev) => ({
               ...prev,
               status: "finished",
               running: false,
               evidence: event.evidence,
               inspection: event.inspection,
+              impact,
               generation: event.generation,
             }));
             return;

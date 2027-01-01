@@ -1,3 +1,4 @@
+import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
 import { mapCatalog } from "@civ7/mapgen-catalog";
 import { describe, expect, it, vi } from "vitest";
 import type {
@@ -5,6 +6,12 @@ import type {
   BrowserRunnerInputs,
   BrowserRunRequest,
 } from "@/browser-runner/protocol";
+import {
+  type AcceptedPreview,
+  collectPreviewGrid,
+  type PreviewGrids,
+  previewImpact,
+} from "@/features/browserRunner/previewImpact";
 import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
 
@@ -15,6 +22,7 @@ type WorkerHarness = {
 };
 
 type WorkerHarnessOptions = Readonly<{
+  setup?: BrowserRunnerInputs["initialSetup"];
   failVizDataTypeKey?: string;
   document?: BrowserRunnerInputs["canonicalConfig"];
   aliveMajorPlayerIds?: readonly number[];
@@ -81,7 +89,7 @@ async function runRecipeInWorker(options?: WorkerHarnessOptions): Promise<Browse
       runToken: TEST_RUN_TOKEN,
       generation: 1,
       canonicalConfig: options?.document ?? getRecipeDefaultCanonicalConfig("standard"),
-      initialSetup: {
+      initialSetup: options?.setup ?? {
         ...TEST_BROWSER_RUN_INITIAL_SETUP,
         aliveMajorPlayerIds: options?.aliveMajorPlayerIds ?? [0, 1],
       },
@@ -100,6 +108,193 @@ async function runRecipeInWorker(options?: WorkerHarnessOptions): Promise<Browse
 
   return harness.events;
 }
+
+async function capture(
+  request: BrowserRunnerInputs,
+  generation: number,
+  failVizDataTypeKey?: string
+): Promise<AcceptedPreview> {
+  const events = await runRecipeInWorker({
+    document: request.canonicalConfig,
+    setup: request.initialSetup,
+    failVizDataTypeKey,
+  });
+  expect(events.filter((e) => e.type === "run.started")).toHaveLength(1);
+  const finished = events.find((e) => e.type === "run.finished");
+  if (!finished?.inputs) throw Error("Incomplete preview: " + JSON.stringify(events.at(-1)));
+  const grids: PreviewGrids = new Map();
+  for (const event of events) {
+    if (event.type === "viz.layer.upsert") collectPreviewGrid(grids, event.layer);
+  }
+  return {
+    request,
+    generation,
+    inputs: structuredClone(finished.inputs),
+    grids,
+    selection: finished.inspection?.selection,
+  };
+}
+
+describe("preview consequences", () => {
+  const large = getCiv7StandardMapSizePreset("MAPSIZE_LARGE");
+  const initialSetup = {
+    ...TEST_BROWSER_RUN_INITIAL_SETUP,
+    mapSizeId: large.id,
+    dimensions: large.dimensions,
+    mapSeed: -315697329,
+  };
+  const base = getRecipeDefaultCanonicalConfig("orison-heartlands");
+  const request = (edits: Record<string, number> = {}) => ({
+    initialSetup,
+    canonicalConfig: { ...base, config: { ...base.config, ...edits } },
+  });
+
+  it("distinguishes reranking from flooding and repeated previews from absent layers", async () => {
+    const a = await capture(request(), 1);
+    const b = await capture(request({ sea: 0.6 }), 2);
+    const change = previewImpact(b, a);
+    expect(change.selection?.index).toBe(0);
+    expect(change.comparison?.selection?.index).toBe(2);
+    expect(change.comparison?.edits).toEqual([{ path: "Sea datum", before: "0.38", after: "0.6" }]);
+    expect(change.comparison?.inputs).toMatchObject([
+      { step: "lithosphere.drift", edits: [{ path: "sea", before: "0.38", after: "0.6" }] },
+    ]);
+    expect(JSON.parse(change.comparison!.inputs[0].resolved)).toEqual({ sea: 0.6, anchor: "auto" });
+    expect(change.comparison?.fields.find((row) => row.label === "Land and water")?.changed).toBe(
+      2059
+    );
+    const replay = await capture(request({ sea: 0.6 }), 3);
+    const same = previewImpact(replay, b).comparison;
+    expect(same?.fields).toHaveLength(13);
+    expect(same?.fields.every((row) => row.changed === 0)).toBe(true);
+    expect(same?.inputs).toEqual([]);
+    const diagnostics = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const incomplete = await capture(request({ sea: 0.6 }), 4, "heartlands.sediment");
+      expect(
+        previewImpact(incomplete, replay).comparison?.fields.find((row) => row.label === "Sediment")
+          ?.changed
+      ).toBeNull();
+      expect(diagnostics).toHaveBeenCalledWith(expect.stringContaining("viz.emit failed"));
+    } finally {
+      diagnostics.mockRestore();
+    }
+  }, 60000);
+
+  it("recovery directly enters two steps without changing vigor, rivers or continents", async () => {
+    const a = await capture(request(), 1);
+    const b = await capture(request({ recovery: 1.5 }), 2);
+    const report = previewImpact(b, a);
+    const steps = ["biosphere.canopy", "biosphere.succession"];
+    expect(report.controls.find((c) => c.label === "Forest recovery")?.readers).toEqual(steps);
+    expect(report.comparison?.inputs.map((row) => row.step)).toEqual(steps);
+    expect(report.comparison?.reach.map((row) => row.step)).toEqual([
+      ...steps,
+      "heartlands.provenance",
+      "effects.realize-map",
+    ]);
+    const tiles = (label: string) =>
+      report.comparison?.fields.find((row) => row.label === label)?.changed;
+    expect(tiles("Rainforest")).toBe(14);
+    expect(tiles("Vegetation cover")).toBe(87);
+    expect(tiles("Grove potential")).toBe(1857);
+    expect(report.comparison?.fields.filter((row) => row.changed === 0)).toHaveLength(10);
+    for (const label of [
+      "Growth potential",
+      "River channels",
+      "Continental shield",
+      "Land and water",
+    ])
+      expect(tiles(label)).toBe(0);
+    expect(report.selection).toEqual(report.comparison?.selection);
+    for (const setup of [
+      { ...initialSetup, mapSeed: 1 },
+      { ...initialSetup, gameSeed: 2 },
+      { ...initialSetup, mapSizeId: "MAPSIZE_TINY" },
+      { ...initialSetup, aliveMajorPlayerIds: [1, 0] },
+      { ...initialSetup, options: { ...initialSetup.options, game: { speed: 2 } } },
+      {
+        ...initialSetup,
+        options: { ...initialSetup.options, player: [{ playerId: 0, options: { difficulty: 3 } }] },
+      },
+    ])
+      expect(
+        previewImpact({ ...b, request: { ...b.request, initialSetup: setup } }, a).comparison
+      ).toBeUndefined();
+    const reloaded = { ...b, request: { ...b.request, documentGeneration: 1 } };
+    expect(previewImpact(reloaded, a).comparison).toBeUndefined();
+    const overridden = (speed: number) => ({
+      ...a,
+      request: {
+        ...a.request,
+        initialSetup: { ...initialSetup, options: { ...initialSetup.options, game: { speed } } },
+      },
+    });
+    expect(previewImpact(overridden(1), overridden(2)).comparison).toBeUndefined();
+    const fields = new Map(b.grids);
+    const land = [...fields.values()].find((f) => f.meta?.label === "Land and water")!;
+    for (const changed of [
+      { ...land, dims: { width: 60, height: 96 } },
+      { ...land, field: { ...land.field, format: "f32" as const } },
+    ]) {
+      fields.set(land.layerKey, changed);
+      expect(
+        previewImpact({ ...b, grids: fields }, a).comparison?.fields.find(
+          (row) => row.id === land.layerKey
+        )?.changed
+      ).toBeNull();
+    }
+    const shifted = { ...base, latitudeBounds: { ...base.latitudeBounds, topLatitude: 65 } };
+    expect(
+      previewImpact({ ...b, request: { ...b.request, canonicalConfig: shifted } }, a).comparison
+    ).toBeUndefined();
+  }, 60000);
+
+  it("shows the resolved Standard operation inputs, not only the authored density knob", async () => {
+    const canonicalConfig = getRecipeDefaultCanonicalConfig("standard");
+    const before = await capture(
+      { canonicalConfig, initialSetup: TEST_BROWSER_RUN_INITIAL_SETUP },
+      1
+    );
+    const stage = "hydrology-hydrography";
+    const config = canonicalConfig.config[stage];
+    if (!config || typeof config !== "object" || !("knobs" in config))
+      throw Error("Missing hydrology knobs");
+    const after = await capture(
+      {
+        initialSetup: TEST_BROWSER_RUN_INITIAL_SETUP,
+        canonicalConfig: {
+          ...canonicalConfig,
+          config: {
+            ...canonicalConfig.config,
+            [stage]: { ...config, knobs: { riverDensity: "dense" } },
+          },
+        },
+      },
+      2
+    );
+    const comparison = previewImpact(after, before).comparison;
+    expect(comparison?.edits).toEqual([
+      { path: stage + ".knobs.riverDensity", before: '"normal"', after: '"dense"' },
+    ]);
+    const inputs = comparison?.inputs.find((row) => row.step === stage + ".network");
+    expect(JSON.parse(inputs!.resolved).projectRiverNetwork).toEqual({
+      strategy: "discharge-percentiles",
+      config: {
+        minorPercentile: 0.78,
+        majorPercentile: 0.91,
+        minMinorDischarge: 0,
+        minMajorDischarge: 0,
+      },
+    });
+    expect(inputs?.edits).toEqual(
+      expect.arrayContaining([
+        { path: "projectRiverNetwork.config.minorPercentile", before: "0.85", after: "0.78" },
+        { path: "projectRiverNetwork.config.majorPercentile", before: "0.95", after: "0.91" },
+      ])
+    );
+  }, 120000);
+});
 
 describe("registered preview worker", () => {
   it("runs the admitted Heartlands plan once and returns the inspection with its raw layers", async () => {

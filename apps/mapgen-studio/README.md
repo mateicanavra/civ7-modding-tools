@@ -58,6 +58,27 @@ river thresholds when compiling the recipe.
    These views share one run. Adjust a control and choose **Run** again,
    or **Re-roll** to edit the map seed and generate once.
 
+## Inspect preview changes
+
+After a completed run, choose **Inspect preview changes** in the **Config**
+header. The first result shows the baseline and any declared shared controls.
+Expand a control to see its direct readers and the steps that consume their
+outputs. This is a list of possible effects, not a prediction.
+
+Keep the same draft and setup, change one setting and run again. Expand a
+changed step to see its full compiled inputs. The tile counts compare the
+current and previous completed previews, not the saved file. They cover
+visible scalar tile layers, not every artifact or the game's placements.
+Multiple edits share one comparison. Changing either seed or replacing the
+draft starts a new baseline. Canceled runs never replace it.
+
+For example, on Large map seed `-315697329` with Heartlands defaults, raising
+**Sea datum** from `0.38` to `0.60` switches continental candidates from 2 to
+0. The 2,059 land/water differences include that change of continent. With
+the original sea datum, raising only **Forest recovery** from `1` to `1.5`
+keeps candidate 2. The rainforest layer changes on 14 tiles while growth
+potential and river channels stay fixed.
+
 ## Clear game setup options
 
 **No saved config** deselects the file but keeps its options. To remove

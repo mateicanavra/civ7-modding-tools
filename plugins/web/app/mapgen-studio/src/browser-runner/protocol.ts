@@ -2,6 +2,7 @@ import type { HeadlessExecutionEvidence } from "@civ7/adapter";
 import type { InspectionView } from "@civ7/mapgen-cartography";
 import type { MapHostSetup } from "@civ7/mapgen-catalog/factory";
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import type { RecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
 import type { VizInlineRef, VizLayerEntryV2 } from "@civ7/mapgen-viz";
 
 /** The portable document is the only source of recipe identity, latitude and settings. */
@@ -9,6 +10,14 @@ export type BrowserRunInitialSetup = Omit<MapHostSetup, "latitudeBounds">;
 export type BrowserRunnerInputs = Readonly<{
   canonicalConfig: MapConfigEnvelope;
   initialSetup: BrowserRunInitialSetup;
+  documentGeneration?: number;
+}>;
+
+/** A data-only projection of the program that actually finished. Never a runnable plan. */
+export type PreviewInputs = Readonly<{
+  settings: MapConfigEnvelope["config"];
+  steps: readonly { stepId: string; config: Readonly<Record<string, unknown>> }[];
+  graph: RecipeDag;
 }>;
 
 type BrowserRunStartRequest = BrowserRunnerInputs & {
@@ -55,6 +64,7 @@ type BrowserRunFinishedEvent = {
   type: "run.finished";
   evidence: HeadlessExecutionEvidence;
   inspection?: InspectionView;
+  inputs?: PreviewInputs;
   runToken: string;
   generation: number;
 };

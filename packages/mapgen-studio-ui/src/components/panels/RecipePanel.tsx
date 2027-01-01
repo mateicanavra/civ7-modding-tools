@@ -39,11 +39,13 @@ import {
 import { IconButton } from "../ui/icon-button.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
 import { MapPicker, type MapPickerProps } from "./MapPicker.js";
+import { type PreviewImpact, PreviewImpactDialog } from "./PreviewImpact.js";
 import { formatMapConfigSaveDeployPhaseLabel, type SaveDisplay } from "./statusLabels.js";
 // ============================================================================
 // Props
 // ============================================================================
 export interface RecipePanelProps {
+  previewImpact?: PreviewImpact;
   /** Current pipeline configuration */
   config: PipelineConfig;
   /**
@@ -118,6 +120,7 @@ export interface RecipePanelProps {
 // Main Component
 // ============================================================================
 export const RecipePanel: React.FC<RecipePanelProps> = ({
+  previewImpact,
   config,
   baselineConfig,
   configSchema,
@@ -366,6 +369,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
             title={<span className={cn("text-[13px] font-semibold", textPrimary)}>Config</span>}
             actions={
               <>
+                {previewImpact && <PreviewImpactDialog report={previewImpact} />}
                 {/* Overrides toggle (flat-and-flush delta 3): ONE icon-only
                     control — a fixed Power glyph whose highlight alone carries
                     on/off, matching the row's other icon buttons. As a sibling

@@ -360,7 +360,7 @@ function select(setup, sea, fixed, motion = 1) {
 export const winner = (setup, sea) => select(setup, sea).index;
 
 export function buildCrust(setup, sea, fixed) {
-  const { faults, layer, g, m } = select(setup, sea, fixed);
+  const { faults, layer, g, m, index } = select(setup, sea, fixed);
   const compression = new Float32Array(g.n),
     arc = new Float32Array(g.n);
   for (const { i, u, v } of g.tiles) {
@@ -387,5 +387,5 @@ export function buildCrust(setup, sea, fixed) {
     compression[i] = high * texture;
     arc[i] = hot * texture;
   }
-  return { ...layer, compression, arc };
+  return { ...layer, compression, arc, candidate: index };
 }

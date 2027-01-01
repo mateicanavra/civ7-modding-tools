@@ -109,6 +109,11 @@ async function runRecipe(request: StartRequest, abortSignal: { readonly aborted:
   return {
     evidence: adapter.readExecutionEvidence(),
     inspection: selected.inspection?.(program.plan.setup, result),
+    inputs: {
+      settings: program.settings,
+      graph: selected.recipe.graph(),
+      steps: program.plan.nodes.map(({ stepId, config }) => ({ stepId, config })),
+    },
   };
 }
 

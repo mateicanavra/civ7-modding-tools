@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  affectedSteps,
   buildRecipeDag,
   type CompletionId,
   createStage,
@@ -105,6 +106,12 @@ describe("recipe DAG authoring model", () => {
     });
 
     expect(dag.recipeKey).toBe("test-mod/standard");
+    // A completion makes consume-internal wait for produce-source; no data flows along it.
+    expect(
+      affectedSteps(dag, new Set(["test-mod.standard.source-stage.produce-source"])).map(
+        (s) => s.stepId
+      )
+    ).toEqual(["produce-source", "consume-source"]);
     expect(dag.stages.map((node) => node.stageId)).toEqual(["source-stage", "target-stage"]);
     const completionMetadata = dag.stages
       .flatMap((stage) => stage.steps)
@@ -283,6 +290,9 @@ describe("recipe DAG authoring model", () => {
     const dag = buildRecipeDag({ recipeId: "authority-mismatch", stages });
 
     expect(dag.edges).toEqual([]);
+    expect(
+      affectedSteps(dag, new Set(["authority-mismatch.alpha.produce"])).map((s) => s.stepId)
+    ).toEqual(["produce"]);
     expect(dag.diagnostics).toEqual([
       {
         kind: "artifact-authority-mismatch",

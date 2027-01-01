@@ -12,7 +12,7 @@ export type {
   RecipeDagStep,
   RecipeDagStepContractInput,
 } from "./dag.js";
-export { buildRecipeDag } from "./dag.js";
+export { affectedSteps, buildRecipeDag } from "./dag.js";
 export type {
   CompiledRecipeConfigOf,
   RecipeConfig,

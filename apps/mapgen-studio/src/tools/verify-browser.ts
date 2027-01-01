@@ -394,12 +394,16 @@ async function checkHeartlands(page: Page) {
     await page.locator(selector).click();
     assert(await page.waitForSelector('[role="option"]', { timeout: 5000 }));
     await page.getByRole("option", { name: option }).click();
-    await page.waitForFunction(() => !document.querySelector('[role="listbox"]'));
+    await page.waitForFunction(() => !document.querySelector('[role="listbox"]'), undefined, {
+      timeout: 5000,
+    });
   }
   await choose("Recipe", "Orison / Heartlands");
   assert(await page.waitForSelector('[role="dialog"]', { timeout: 5000 }));
   await button("Replace draft").click();
-  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), undefined, {
+    timeout: 5000,
+  });
   await choose("World size", "Large");
   const seed = page.locator('input[aria-label^="Generation seed"]');
   await seed.fill("-1486618096");
@@ -469,7 +473,9 @@ async function checkHeartlands(page: Page) {
   assert((await colorDifference(zoomed)) > 5, "Dragging did not pan the map");
   const panned = await pixels();
   await button("Layers").click();
-  await page.waitForFunction(() => /sediment/i.test(document.body.innerText));
+  await page.waitForFunction(() => /sediment/i.test(document.body.innerText), undefined, {
+    timeout: 5000,
+  });
   await button("Pipeline").click();
   assert(await page.waitForSelector('[data-stage-id="watersheds"]', { timeout: 5000 }));
   await button("Explore").click();

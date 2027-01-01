@@ -323,16 +323,30 @@ export function StudioShell(props: StudioShellProps) {
 
   const inspection = completedRun ? browserRunner.state.inspection : undefined;
   const hasLayers = Boolean(sameRecipe && preferredLayer);
-  // A recipe can emit its first visible layer after an empty opening step.
-  // Resolve that initial view once, then respect explicit navigation to empty steps.
+  // A populated first step can mask the recipe's preferred layer. Apply the
+  // hint once per recipe, then keep the author's selection across previews.
   const generation = browserRunner.state.generation;
-  const openedGeneration = useRef<number | undefined>(undefined);
+  const opened = useRef<{ recipe: string; generation: number } | undefined>(undefined);
   useEffect(() => {
-    if (!completedRun || inspection || !hasLayers || generation === undefined) return;
-    if (openedGeneration.current === generation) return;
-    openedGeneration.current = generation;
-    if (!viz.effectiveLayer) selectPreferredLayer();
-  }, [completedRun, generation, hasLayers, inspection, selectPreferredLayer, viz.effectiveLayer]);
+    if (!completedRun || !hasLayers || generation === undefined) return;
+    if (opened.current?.generation === generation) return;
+    const firstPreview = opened.current?.recipe !== canonicalConfig.recipe;
+    opened.current = { recipe: canonicalConfig.recipe, generation };
+    if (
+      (firstPreview && recipeArtifacts.layerHints?.preferredDataTypeKey) ||
+      (!inspection && !viz.effectiveLayer)
+    )
+      selectPreferredLayer();
+  }, [
+    canonicalConfig.recipe,
+    completedRun,
+    generation,
+    hasLayers,
+    inspection,
+    recipeArtifacts.layerHints,
+    selectPreferredLayer,
+    viz.effectiveLayer,
+  ]);
   const exploring = Boolean(inspection && (!inspectLayers || !hasLayers));
   const settingsPaths = recipeArtifacts.uiMeta.stages
     .find((stage) => stage.stageId === selectedStageId)
@@ -549,6 +563,9 @@ export function StudioShell(props: StudioShellProps) {
 
   const leftPanel = (
     <RecipePanel
+      previewImpact={
+        completedRun && !isDirty && !gameSeedInvalid ? browserRunner.state.impact : undefined
+      }
       config={pipelineConfig}
       baselineConfig={baselineConfig}
       configSchema={recipeArtifacts.configSchema}

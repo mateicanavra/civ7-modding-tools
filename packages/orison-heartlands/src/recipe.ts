@@ -1,7 +1,24 @@
-import { grids, type ModelProgram, recipe, step } from "@civ7/mapgen-core/authoring";
+import {
+  defineArtifact,
+  grids,
+  type ModelProgram,
+  recipe,
+  step,
+  Type,
+  TypedArraySchemas,
+  type VizGridProjection,
+} from "@civ7/mapgen-core/authoring";
 import { mapEffect } from "@civ7/mapgen-game";
 import { countMetricMask } from "@civ7/mapgen-metrics";
-import { anchor, checkAnchor, compression, recovery, sea, tropicalVapor } from "./controls.js";
+import {
+  anchor,
+  candidateIndex,
+  checkAnchor,
+  compression,
+  recovery,
+  sea,
+  tropicalVapor,
+} from "./controls.js";
 import { succession } from "./model/ecology.mjs";
 import { evolveLandscape } from "./model/history.mjs";
 import { channels } from "./model/hydrology.mjs";
@@ -20,23 +37,62 @@ export { surface } from "./surface.js";
 
 const grid = grids(id);
 
+/** These are the raw fields used by the model, not the atlas color or forecast indices. */
+function layer(
+  dims: VizGridProjection["dims"],
+  key: string,
+  label: string,
+  field: VizGridProjection["field"]
+): VizGridProjection {
+  return {
+    kind: "grid",
+    spaceId: "tile.hexOddR",
+    dataTypeKey: `heartlands.${key}`,
+    dims,
+    meta: { label },
+    field,
+  };
+}
+
+const crustField = TypedArraySchemas.f32({ cardinality: "map-grid" });
 const crust = step("drift", {
-  output: grid("crust", {
-    rock: "f32",
-    shield: "f32",
-    rift: "f32",
-    compression: "f32",
-    arc: "f32",
+  output: defineArtifact({
+    name: "crust",
+    id: `artifact:${id}.crust`,
+    schema: Type.Object(
+      {
+        candidate: candidateIndex,
+        rock: crustField,
+        shield: crustField,
+        rift: crustField,
+        compression: crustField,
+        arc: crustField,
+      },
+      { additionalProperties: false }
+    ),
   }),
   controls: { sea, anchor },
   run: ({ setup, settings }) =>
     buildCrust(setup, settings.sea, checkAnchor(setup, settings.anchor)),
+  viz: ({ dimensions, observation }) => [
+    layer(dimensions, "shield", "Continental shield", {
+      format: "f32",
+      values: observation.shield,
+    }),
+    layer(dimensions, "rock", "Crust height", { format: "f32", values: observation.rock }),
+  ],
 });
 const uplands = step("orogeny", {
   from: [crust],
   controls: { compression },
   output: grid("uplands", { land: "u8", z: "f32" }),
   run: ({ setup, inputs, settings }) => relief(setup, inputs.crust, settings.compression),
+  viz: ({ dimensions, observation }) => [
+    layer(dimensions, "earlyLand", "Land before erosion", {
+      format: "u8",
+      values: observation.land,
+    }),
+  ],
 });
 const catchments = step("ice-ages", {
   from: [crust, uplands],
@@ -59,6 +115,8 @@ const catchments = step("ice-ages", {
     evolveLandscape(setup, inputs.crust, inputs.uplands, settings),
   metrics: ({ observation }) => ({ land: countMetricMask(observation.land) }),
   viz: ({ observation, dimensions }) => [
+    layer(dimensions, "land", "Land and water", { format: "u8", values: observation.land }),
+    layer(dimensions, "elevation", "Elevation", { format: "f32", values: observation.z }),
     {
       kind: "grid",
       spaceId: "tile.hexOddR",
@@ -97,6 +155,10 @@ const chart = step("ecotones", {
     rain: "u8",
   }),
   run: ({ setup, inputs }) => landscape(setup, inputs.crust, inputs.catchments),
+  viz: ({ dimensions, observation }) => [
+    layer(dimensions, "rain", "Rainfall", { format: "u8", values: observation.rain }),
+    layer(dimensions, "biome", "Biome", { format: "u8", values: observation.biome }),
+  ],
 });
 const rivers = step("channels", {
   from: [chart, catchments],
@@ -108,6 +170,9 @@ const rivers = step("channels", {
     dryFlow: "f32",
   }),
   run: ({ setup, inputs }) => channels(setup, inputs.chart, inputs.catchments),
+  viz: ({ dimensions, observation }) => [
+    layer(dimensions, "channel", "River channels", { format: "u8", values: observation.channel }),
+  ],
 });
 const forestCover = step("canopy", {
   from: [chart, catchments],
@@ -115,6 +180,10 @@ const forestCover = step("canopy", {
   output: grid("forestCover", { forest: "u8", vigor: "f32" }),
   run: ({ setup, inputs, settings }) =>
     growForest(setup, inputs.chart, inputs.catchments, settings.recovery),
+  viz: ({ dimensions, observation }) => [
+    layer(dimensions, "forest", "Rainforest", { format: "u8", values: observation.forest }),
+    layer(dimensions, "vigor", "Growth potential", { format: "f32", values: observation.vigor }),
+  ],
 });
 const plants = step("succession", {
   from: [chart, catchments, rivers, forestCover],
@@ -130,6 +199,9 @@ const plants = step("succession", {
   }),
   run: ({ setup, inputs: { chart, catchments, rivers, forestCover }, settings }) =>
     succession(setup, chart, catchments, rivers, forestCover, settings.recovery),
+  viz: ({ dimensions, observation }) => [
+    layer(dimensions, "cover", "Vegetation cover", { format: "u8", values: observation.cover }),
+  ],
 });
 const districts = step("provenance", {
   from: [crust, catchments, chart, rivers, plants],
@@ -148,6 +220,9 @@ const districts = step("provenance", {
   }),
   run: ({ setup, inputs: { crust, catchments, chart, rivers, plants } }) =>
     provenance(setup, crust, catchments, chart, rivers, plants),
+  viz: ({ dimensions, observation }) => [
+    layer(dimensions, "grove", "Grove potential", { format: "u8", values: observation.grove }),
+  ],
 });
 
 const stages = {

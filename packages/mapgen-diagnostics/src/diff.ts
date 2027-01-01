@@ -1,4 +1,4 @@
-import { xyFromIndex } from "@civ7/mapgen-core/lib/grid";
+import { compareGridValues, xyFromIndex } from "@civ7/mapgen-core/lib/grid";
 import type { VizScalarFormat, VizScalarSource } from "@civ7/mapgen-viz";
 import { inventoryPathVizLayers, readGridBinary } from "./binary.js";
 import { type PathVizManifest, readPathVizManifest } from "./evidence.js";
@@ -223,35 +223,19 @@ export function diffComparableLayerPair(args: {
   const Values = gridArrays[format];
   const valuesA = new Values(readGridBinary(runDirA, layerA, format).buffer);
   const valuesB = new Values(readGridBinary(runDirB, layerB, format).buffer);
-  if (valuesA.length !== valuesB.length) {
-    throw new Error(`Hamming length mismatch: ${valuesA.length} vs ${valuesB.length}`);
-  }
-
-  let firstDifference: FirstDifference | null = null;
-  let hamming = 0;
-  let nonFiniteMismatchCount = 0;
-  let maxAbsDiff: number | null = null;
-  for (let index = 0; index < valuesA.length; index++) {
-    const valueA = valuesA[index];
-    const valueB = valuesB[index];
-    // Object.is treats two NaNs as equal and distinguishes the signs of zero.
-    if (Object.is(valueA, valueB)) continue;
-    hamming++;
-    firstDifference ??= {
-      index,
-      valueA: diffValue(valueA),
-      valueB: diffValue(valueB),
-      ...tileCoordinates(layerA, layerB, index),
-    };
-    if (format !== "f32") continue;
-    if (!Number.isFinite(valueA) || !Number.isFinite(valueB)) {
-      nonFiniteMismatchCount++;
-      continue;
-    }
-    const difference = Math.abs(valueA - valueB);
-    maxAbsDiff = maxAbsDiff === null ? difference : Math.max(maxAbsDiff, difference);
-  }
-
+  const { firstIndex, hamming, nonFiniteMismatchCount, maxAbsDiff } = compareGridValues(
+    valuesA,
+    valuesB
+  );
+  const firstDifference =
+    firstIndex === null
+      ? null
+      : {
+          index: firstIndex,
+          valueA: diffValue(valuesA[firstIndex]),
+          valueB: diffValue(valuesB[firstIndex]),
+          ...tileCoordinates(layerA, layerB, firstIndex),
+        };
   const hammingPct = hamming / valuesA.length;
   const comparison = { ...identity, hamming, hammingPct, firstDifference };
   if (format === "f32") {

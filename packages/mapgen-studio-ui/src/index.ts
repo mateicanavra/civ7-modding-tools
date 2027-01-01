@@ -125,6 +125,7 @@ export {
   type GameConsoleLiveRuntime,
   type GameConsoleProps,
 } from "./components/panels/GameConsole.js";
+export type { PreviewImpact } from "./components/panels/PreviewImpact.js";
 export { RecipePanel, type RecipePanelProps } from "./components/panels/RecipePanel.js";
 export { parseArtifactPresentation } from "./components/panels/recipe-dag/artifactPresentation.js";
 export {

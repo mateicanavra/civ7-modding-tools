@@ -1,4 +1,5 @@
 export * from "@mapgen/lib/grid/bounds.js";
+export * from "@mapgen/lib/grid/compare.js";
 export * from "@mapgen/lib/grid/components.js";
 export * from "@mapgen/lib/grid/distance/bfs.js";
 export * from "@mapgen/lib/grid/flow-routing.js";
