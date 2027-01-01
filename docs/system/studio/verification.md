@@ -1,30 +1,30 @@
 # Verify a Studio change
 
-To edit a map, [start local Studio](README.md#local-draft-session).
-To test a change, use the workspace [runtimes and resource snapshot](../../docs/process/CONTRIBUTING.md#prerequisites)
+To edit a map, [start local Studio](../../../apps/mapgen-studio/README.md#local-draft-session).
+To test a change, use the workspace [runtimes and resource snapshot](../../process/CONTRIBUTING.md#prerequisites)
 and run the relevant commands from the repository root. Use
 `bunx --no-install nx` for `nx` if it isn't on your path.
 
 ## Check a React change
 
 Start with the action an author takes and the result they should see.
-The [app](mapgen-studio.app.ts) selects the [Studio web plugin](../../plugins/web/app/mapgen-studio/src/).
+The [app](../../../apps/mapgen-studio/mapgen-studio.app.ts) selects the [Studio web plugin](../../../plugins/web/app/mapgen-studio/src/).
 Keep draft state, the Local API client and the preview worker in the plugin.
-Pass the [reusable UI](../../packages/mapgen-studio-ui/) values and callbacks.
-See the [design guide](../../plugins/web/app/mapgen-studio/src/design/system.md).
+Pass the [reusable UI](../../../packages/mapgen-studio-ui/) values and callbacks.
+See the [design guide](../../../plugins/web/app/mapgen-studio/src/design/system.md).
 
 | Change | Focused command | What to look for |
 | --- | --- | --- |
-| Editor behavior | `nx run mapgen-studio:test` | Add a [regression](test/) for the visible outcome, including transitions. |
+| Editor behavior | `nx run mapgen-studio:test` | Add a [regression](../../../apps/mapgen-studio/test/) for the visible outcome, including transitions. |
 | Shared control | `nx run mapgen-studio-ui:test` | Check keyboard activation and focus after dismissal. |
 | Hooks or JSX | `nx run civ7-workspace:lint` | Check hook order, dependencies and list keys with Biome. |
 | Worker imports | `nx run web-mapgen-studio:check:worker` | Type-check with worker globals and without page or Node globals. |
 | Built editor | `nx run mapgen-studio:verify` | Verify the shipped worker and browser bundle. |
 
-For example, the [keyboard test](test/controllers/useKeyboardShortcuts.test.tsx)
+For example, the [keyboard test](../../../apps/mapgen-studio/test/controllers/useKeyboardShortcuts.test.tsx)
 presses Ctrl+Enter while React is preparing another draft. Only the visible
 editor should handle Run until the replacement commits. For Play, the
-[transport tests](test/controllers/runInGameTransport.test.tsx) restore two
+[transport tests](../../../apps/mapgen-studio/test/controllers/runInGameTransport.test.tsx) restore two
 attempts and finish the latest first. Check that the Game bar directs the
 author to the earlier request in **History and diagnostics**.
 
@@ -39,11 +39,11 @@ info card, dismiss it with Escape and reopen it with Enter and Space.
 Check that Tab reaches the link. Run `nx run mapgen-studio-ui:build-storybook`
 for the static workbench under `packages/mapgen-studio-ui/dist/storybook`.
 
-Stories live beside the UI source. See the [app host exclusions](../../packages/mapgen-studio-ui/test/storybook/EXCLUSIONS.md).
+Stories live beside the UI source. See the [app host exclusions](../../../packages/mapgen-studio-ui/test/storybook/EXCLUSIONS.md).
 The package builds its own styles and declarations. Its theme and fonts
-feed [Studio's stylesheet](../../plugins/web/app/mapgen-studio/src/index.css).
+feed [Studio's stylesheet](../../../plugins/web/app/mapgen-studio/src/index.css).
 For design sync, run `nx run 'mapgen-studio-ui:"design-sync:check"'`
-and follow the [converter notes](../../scripts/mapgen-studio/.design-sync/NOTES.md).
+and follow the [converter notes](../../../scripts/mapgen-studio/.design-sync/NOTES.md).
 
 ## Verify the browser experience
 
@@ -53,7 +53,7 @@ what a live game loaded.
 
 ### Preview without a game
 
-Run `nx run mapgen-studio:verify:browser`. The [Stagehand check](src/tools/verify-browser.ts)
+Run `nx run mapgen-studio:verify:browser`. The [Stagehand check](../../../apps/mapgen-studio/src/tools/verify-browser.ts)
 builds on the packaged editor and Storybook. It starts loopback previews
 with a fresh browser profile. No model key, running service or game is required.
 
@@ -69,12 +69,12 @@ with a fresh browser profile. No model key, running service or game is required.
   proxy refuses requests. Missing worker and RPC paths must never return HTML.
 - Verify that changing river density on Earthlike Tiny changes the river
   class and projected mask grids. Restoring normal density must restore
-  both grids. Check [Heartlands](README.md#explore-heartlands-offline)
+  both grids. Check [Heartlands](../../../apps/mapgen-studio/README.md#explore-heartlands-offline)
   for layer changes and camera retention.
 
 ### Recover Save and stop autoplay from the CLI
 
-Run `nx run mapgen-studio:test:shared`. The [shared check](test/acceptance/studio-save.ts)
+Run `nx run mapgen-studio:test:shared`. The [shared check](../../../apps/mapgen-studio/test/acceptance/studio-save.ts)
 uses copies of project maps, an empty Mods directory and a proxy that
 can delay requests.
 
@@ -95,7 +95,7 @@ can delay requests.
 
 ### Verify Play and lost replies
 
-Run `nx run mapgen-studio:test:run`. The [desktop check](test/acceptance/studio-run.ts)
+Run `nx run mapgen-studio:test:run`. The [desktop check](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
 uses a disposable installation, the built editor and Controller, simulated
 game bindings and the authenticated Local API.
 
@@ -111,20 +111,20 @@ game bindings and the authenticated Local API.
 - Distinguish a missing browser reply from a finished operation with no
   answer from Civ. Simulate a turn, preview a revision and drop the reading.
   Only an explicit Play may submit the revision. After another edit and reload,
-  [check both attempts](README.md#recover-a-play-request) without losing the edit.
+  [check both attempts](../../../apps/mapgen-studio/README.md#recover-a-play-request) without losing the edit.
 
 ## Editor and daemon
 
-The [local launcher](project.json) serves a private build so a concurrent
+The [local launcher](../../../apps/mapgen-studio/project.json) serves a private build so a concurrent
 build cannot replace the active worker. The browser reads the host marker
 in HTML and uses same-origin `/rpc`. The host checks origin. A private Unix
 socket under `.mapgen-studio` introduces the CLI to that same daemon.
 The bearer token stays out of the browser and files. The
-[API-only daemon](../civ7-daemon/src/runtime/composition.ts) doesn't offer draft Play.
+[API-only daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) doesn't offer draft Play.
 
-Keep receipt checks separate from [current installation](README.md#check-installation).
+Keep receipt checks separate from [current installation](../../../apps/mapgen-studio/README.md#check-installation).
 The daemon stores receipts under `.local/state/civ7` in the account home.
-The [Save recovery tests](test/controllers/saveRecovery.test.tsx) exercise
+The [Save recovery tests](../../../apps/mapgen-studio/test/controllers/saveRecovery.test.tsx) exercise
 the tab's submission record. Match the original instance and start time,
 request ID, create or update intent, submitted map and update baseline.
 A replacement daemon must still match caller, endpoint, source and installation.
@@ -139,9 +139,9 @@ Never put a daemon token in a Vite client variable.
 
 ## Static hosting
 
-The [Railway configuration](src/railway.json) uses the repository root
+The [Railway configuration](../../../apps/mapgen-studio/src/railway.json) uses the repository root
 and runs `bun run nx run mapgen-studio:build --outputStyle=static`.
-[Caddy](src/Caddyfile) serves `dist` from `apps/mapgen-studio`.
+[Caddy](../../../apps/mapgen-studio/src/Caddyfile) serves `dist` from `apps/mapgen-studio`.
 This gives standalone preview without project or game access.
 
 To check routing, load and refresh a nested document path such as

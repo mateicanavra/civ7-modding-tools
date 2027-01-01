@@ -52,10 +52,10 @@ what Civ loaded.
 
 ## Ground truth anchors
 
-- [Recipe catalog](../../../../../plugins/web/app/mapgen-studio/src/recipes/catalog.ts)
-  and [Standard defaults and graph](../../../../../packages/swooper-physics/src/maps/catalog/public.ts)
-- [Config editor](../../../../../packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx)
-  and [config validation](../../../../../plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts)
-- [Worker client](../../../../../plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts)
-  and [worker entry](../../../../../plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts)
-- [Desktop check for the mesh edit](../../../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
+- Recipe catalog: [`plugins/web/app/mapgen-studio/src/recipes/catalog.ts`](../../../../../plugins/web/app/mapgen-studio/src/recipes/catalog.ts)
+- Standard defaults and graph: [`packages/swooper-physics/src/maps/catalog/public.ts`](../../../../../packages/swooper-physics/src/maps/catalog/public.ts)
+- Config editor: [`packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx`](../../../../../packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx)
+- config validation: [`plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts`](../../../../../plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts)
+- Worker client: [`plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts`](../../../../../plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts)
+- worker entry: [`plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts`](../../../../../plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts)
+- Desktop check for the mesh edit: [`apps/mapgen-studio/test/acceptance/studio-run.ts`](../../../../../apps/mapgen-studio/test/acceptance/studio-run.ts)

@@ -9,7 +9,7 @@ a standalone browser tab. **Run** previews your draft without starting Civ.
 | Try the draft in Civ VII | [Configure and play](#configure-a-draft-for-play) without saving first |
 | Recover a lost reply | Keep the submitting tab. [Check Save](#recover-a-save) or [check Play](#recover-a-play-request) |
 | Compare results | [Inspect changes](#inspect-preview-changes), [compare Heartlands previews](#compare-two-heartlands-previews) or [check a CLI dump](#compare-a-preview-with-a-diagnostic-dump) |
-| Work on Studio | [Development and verification](verification.md) |
+| Work on Studio | [Development and verification](../../docs/system/studio/verification.md) |
 
 ## Local draft session
 
@@ -289,7 +289,7 @@ set absolute paths before starting Studio.
 with the original paths and port, then reload that tab at the same URL.
 [Check Save](#recover-a-save) or [check Play](#recover-a-play-request).
 A new tab can show shared activity but lacks the original submission record.
-For Vite or static hosting, see [development hosts](verification.md#editor-and-daemon).
+For Vite or static hosting, see [development hosts](../../docs/system/studio/verification.md#editor-and-daemon).
 
 **Changing addresses?** Finish pending work and [export the map](#keep-a-portable-copy)
 first. Studio stores the draft and theme per browser origin. Tabs can have
@@ -447,6 +447,6 @@ limits. Compare the grids before drawing conclusions about results.
 ## Verify the browser experience
 
 For manual use, [start Studio](#local-draft-session) and [run a preview](#try-a-map).
-For automated checks, choose [offline preview](verification.md#preview-without-a-game),
-[shared Save](verification.md#recover-save-and-stop-autoplay-from-the-cli)
-or [Play recovery](verification.md#verify-play-and-lost-replies).
+For automated checks, choose [offline preview](../../docs/system/studio/verification.md#preview-without-a-game),
+[shared Save](../../docs/system/studio/verification.md#recover-save-and-stop-autoplay-from-the-cli)
+or [Play recovery](../../docs/system/studio/verification.md#verify-play-and-lost-replies).

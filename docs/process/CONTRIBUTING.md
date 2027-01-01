@@ -53,7 +53,7 @@ build to work on one project.
 
 | Work on | Start with | More |
 | --- | --- | --- |
-| Studio | `nx run mapgen-studio:dev --outputStyle=stream` | [React and browser checks](../../apps/mapgen-studio/verification.md) |
+| Studio | `nx run mapgen-studio:dev --outputStyle=stream` | [React and browser checks](../system/studio/verification.md) |
 | Maps | `nx run map-releases:build-pack` | [Check the pack without installing](../system/mods/map-releases.md#choose-a-release) |
 | CLI | `nx run civ7-cli:build` | [Run from source or link the CLI](../system/cli/overview.md) |
 | Mod SDK | `nx run civ7-sdk:test` | [Check an isolated consumer](../system/sdk/testing.md) |
