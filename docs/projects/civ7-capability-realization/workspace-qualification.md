@@ -38,6 +38,26 @@ and through Bun. A version file does not change a running process.
 
 ### Integrated local authoring
 
+**One local host.** [Local Studio](migration-resumption.md#local-studio-session)
+uses Habitat 0.44.0. Run `nx run mapgen-studio:dev --outputStyle=stream`
+again with the same settings. The second command prints the original
+URL and exits. Confirm
+that **Run** produces a map, **Pipeline** loads the selected graph, and
+the [CLI](../../system/cli/OPERATIONS.md#game-commands) sees the same
+Operations instance. The first terminal stays in charge of shutdown.
+
+- `nx run civ7-daemon:test:runtime` holds a Save in progress. The editor
+  and CLI must see one request, reject a mismatched installation and
+  recover the original receipt after the daemon changes.
+- `nx run mapgen-studio:test:run` checks the built worker, lazy assets
+  and streamed RPC on the shared listener. After a lost response and
+  reload, checking Save or Play must not submit again or discard edits.
+  The game is simulated. [Live evidence](native-execution.md#configured-play-with-one-controller)
+  is separate.
+- `nx run mapgen-studio:verify:browser` checks standalone preview.
+  Use `nx run mapgen-studio:hmr` for frontend development, not to
+  qualify the everyday host.
+
 [PR 2450](https://github.com/mateicanavra/civ7-modding-tools/pull/2450)
 merged at `6d059c810` with the tested tree `4b81223c0`. The matched
 Habitat 0.43.8 CLI and SDK passed 390 local CI tasks and 383 check tasks.

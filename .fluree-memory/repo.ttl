@@ -331,16 +331,18 @@ mem:decision-01mate5twjs1v6skazksqshmtp a mem:Decision ;
     mem:rationale "No second router, HTTP server in the game or supplemental bindClient is needed. Embedded execution still requires qualification." .
 
 mem:decision-01mate5v0ygnaz5m20a3bbttj8 a mem:Decision ;
-    mem:content "The host composes typed game calls over the existing civ7-tuner resource and socket provider. Neither Play nor Civ 7 Operations acquires a socket. Do not create another Controller resource." ;
+    mem:content "Keep Tuner transport inside its Effect-scoped resource. Neither Play nor Operations acquires a socket or a second Controller resource. Retain the private node:net implementation until a replacement also awaits closure during host stop and interrupted reset. With Effect 4.2.2 on Bun 1.5.0, makeNet and layerNet settled both before the peer released FIN." ;
     mem:tag "controller" ;
     mem:tag "provider" ;
     mem:tag "transport" ;
     mem:tag "tuner" ;
     mem:scope mem:repo ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md" ;
+    mem:artifactRef "resources/civ7-tuner/providers/local-socket/index.ts" ;
+    mem:artifactRef "resources/civ7-tuner/providers/local-socket/test/execution/lifecycle.test.ts" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-27T00:25:00.190380+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-28T10:34:08.099732+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T07:04:56.371807+00:00"^^xsd:dateTime ;
     mem:rationale "The physical transport and the native service have different lifetimes." .
 
 mem:decision-01mate5v9ttw4zz3d1mvjejfhk a mem:Decision ;
@@ -773,34 +775,36 @@ mem:decision-01mb1aenwnw7ypvw6fyfxjspfv a mem:Decision ;
     mem:rationale "A blocked output root returned success for a nonexistent directory. A missing middle event can still leave a successful run.finish. A real generation error takes precedence; layer totals and individual probes do not define completeness." .
 
 mem:decision-01mb1g3nbxs4kf257msy5x9382 a mem:Decision ;
-    mem:content "Studio discovers a shared Local API only when its host supplies the same-origin proxy and serve-time marker. A static editor uses local content without probing. A marked host can recover if the daemon starts late. Match hello and current before retrying failed setup reads; replace setup data, not the draft, on daemon change." ;
+    mem:content "Local Studio serves the built editor and /rpc on one Habitat listener. One daemon owns Operations. The CLI discovers it in the same checkout and account with matching installation and port, without passing a bearer to the browser. The host marks the editor; standalone builds do not probe. Keep the original tab and origin for recovery. On a daemon change, match hello and current, refresh setup, preserve the draft and check the original request without replay." ;
     mem:tag "host" ;
     mem:tag "local-api" ;
     mem:tag "offline" ;
     mem:tag "recovery" ;
     mem:tag "studio" ;
     mem:scope mem:repo ;
-    mem:artifactRef "apps/mapgen-studio/src/proxy.ts" ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:artifactRef "apps/civ7-daemon/server.ts" ;
+    mem:artifactRef "apps/mapgen-studio/README.md" ;
+    mem:artifactRef "plugins/server/internal/civ7-local/src/studio-host.ts" ;
     mem:artifactRef "plugins/web/app/mapgen-studio/src/app/hooks/useSetupDataQueries.ts" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T18:13:27.037889+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-30T03:30:43.632593+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T07:04:55.882964+00:00"^^xsd:dateTime ;
     mem:rationale "Connection failures do not distinguish a static site from a late daemon. With only the event stream restored, the saved configuration was still missing. The marker selects UI, not authentication or authority." .
 
 mem:decision-01mb1j0jy0p4meapfbvxk6geb2 a mem:Decision ;
-    mem:content "Pipeline uses the authored graph of the recipe shipped with Studio. MapGen Core builds the DAG; Swooper generates typed data from Standard during its metadata build. Studio checks the recipe key, namespace and ID and loads the data on demand, with no graph RPC, daemon reader or fallback. Project maps and setup still require the configured proxy." ;
+    mem:content "Pipeline loads the authored graph bundled with the selected recipe. MapGen Core defines the DAG; Standard and Heartlands provide it through the map catalog. Studio checks recipe key, namespace and ID. There is no graph RPC, daemon reader or fallback. Project maps and game setup use the Local API independently of offline preview." ;
     mem:tag "authored-data" ;
     mem:tag "mapgen" ;
     mem:tag "pipeline" ;
     mem:tag "studio" ;
     mem:scope mem:repo ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/workspace-qualification.md" ;
+    mem:artifactRef "packages/mapgen-catalog/src/catalog.ts" ;
+    mem:artifactRef "packages/orison-heartlands/src/catalog-entry.ts" ;
     mem:artifactRef "packages/swooper-physics/src/authoring/targets.ts" ;
     mem:artifactRef "plugins/web/app/mapgen-studio/src/recipes/catalog.ts" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T18:46:43.393034+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-30T03:30:44.235673+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T07:04:56.150659+00:00"^^xsd:dateTime ;
     mem:rationale "The worker executes the bundled recipe, not an independently deployed daemon revision. An edge-only change can leave every step ID and UI metadata unchanged. Revisit only for a real runtime-selected recipe." .
 
 mem:fact-01mate5w73xnw792x0wn13vqs4 a mem:Fact ;

@@ -3,6 +3,7 @@ name: civ7-operational-debugging
 description: |
   Use in Civ7 Modding Tools for "check the deployed mod", "inspect Civ7 logs",
   "did Civ7 load this", "is the Tuner healthy", "capture the Civ7 window",
+  "why does Studio say Standalone preview", "the CLI can’t find Studio",
   "which add-on does Studio Play need", "why is Play unavailable",
   "recover a Save", "quit Civ gracefully",
   "compare generated and deployed files", "recover an unresponsive session",
@@ -37,7 +38,8 @@ or failure. Avoid repeating the action to get a clearer answer.
 
 | Symptom | Next check |
 | --- | --- |
-| Studio Play is unavailable | [Check the Controller add-on](references/debugging-workflow.md#studio-play-is-unavailable) |
+| Studio only previews maps or the CLI cannot find Studio | [Identify the local session](references/debugging-workflow.md#find-the-local-studio-session) |
+| Play is unavailable in local Studio | [Check the Controller add-on](references/debugging-workflow.md#studio-play-is-unavailable) |
 | Studio lost a Save or Play reply | [Check the original attempt](references/debugging-workflow.md#save-or-play-is-unclear) |
 | Autoplay Start lost its reply | [Check that request before acting](references/debugging-workflow.md#autoplay-start-lost-its-reply) |
 | Tuner responds but a game read fails | [State, target and Controller reply](references/firetuner-runtime.md) |
