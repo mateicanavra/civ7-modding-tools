@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Project Docs</title>
+  <title>Civ7 Modding Tools</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify-themeable@0/dist/css/theme-simple.min.css">
   <!-- Sidebar collapse arrow style -->
@@ -491,29 +491,6 @@
     .sidebar-resize-handle.dragging {
       background: var(--theme-color);
       opacity: 0.3;
-    }
-
-    /* Breadcrumbs */
-    .breadcrumb {
-      padding: 0.5rem 0 1rem;
-      font-size: 0.85em;
-      color: var(--ui-text-subtle);
-      border-bottom: 1px solid var(--sidebar-border-color);
-      margin-bottom: 1.5rem;
-    }
-
-    .breadcrumb a {
-      color: var(--theme-color);
-      text-decoration: none;
-    }
-
-    .breadcrumb a:hover {
-      text-decoration: underline;
-    }
-
-    .breadcrumb span {
-      margin: 0 0.4rem;
-      color: var(--ui-text-subtle);
     }
 
     /* Right-side TOC */
@@ -1044,12 +1021,48 @@
   <div id="app">Loading...</div>
   <div class="sidebar-resize-handle"></div>
 
-  <script>
+  <script id="project-reader">
+    // Docsify shares one Markdown renderer between the guide and the root sidebar.
+    let guideFile;
+    function guideLinks(hook, vm) {
+      hook.beforeEach(markdown => {
+        guideFile = vm.route.file;
+        return markdown;
+      });
+      hook.afterEach(html => {
+        guideFile = undefined;
+        return html;
+      });
+    }
+
+    function guideHref(href) {
+      if (!guideFile || /^(?:[a-z][\w+.-]*:|[/?#])/i.test(href)) return href;
+
+      // Resolve against the file's Git path, including the docs/ boundary.
+      const base = new URL('/docs/' + guideFile.replace(/^\//, ''), location.origin);
+      const target = new URL(href, base);
+      const { pathname, search, hash } = target;
+      if (pathname.startsWith('/docs/') && !pathname.endsWith('/')) {
+        return pathname.slice('/docs'.length) + search + hash;
+      }
+
+      // The local server has neither a repository root nor directory listings.
+      const kind = pathname.endsWith('/') ? 'tree' : 'blob';
+      return `https://github.com/mateicanavra/civ7-modding-tools/${kind}/main${pathname}${search}${hash}`;
+    }
+
     window.$docsify = {
-      name: 'Project Docs',
-      homepage: 'DOCS.md',
+      name: 'Civ7 Modding Tools',
+      homepage: 'PRODUCT.md',
+      plugins: [guideLinks],
+      markdown: {
+        renderer: {
+          link(href, title, text) {
+            return this.origin.link(guideHref(href), title, text);
+          }
+        }
+      },
       loadSidebar: '_sidebar.md',
-      autoHeader: true,
       subMaxLevel: 0,
       auto2top: true,
       alias: {
@@ -1058,10 +1071,9 @@
       sidebarDisplayLevel: 1, // Initially show 1 level expanded
 
       search: {
-        placeholder: 'Search docs...',
+        placeholder: 'Search sidebar guides...',
         noData: 'No results found',
-        depth: 6,
-        pathNamespaces: ['/']
+        depth: 6
       },
 
       copyCode: {
@@ -1089,7 +1101,7 @@
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-yaml.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-markdown.min.js"></script>
 
-  <!-- Resizable sidebar + breadcrumbs -->
+  <!-- Reader navigation -->
   <script>
     // Resizable sidebar with localStorage persistence
     (function() {
@@ -1661,37 +1673,26 @@
       updateActive();
     }
 
-    function breadcrumbsPlugin(hook) {
+    // Keep the original code block until the diagram is ready.
+    async function renderDiagrams() {
+      const blocks = document.querySelectorAll('.markdown-section pre > code.lang-mermaid');
+      if (!blocks.length) return;
+
+      const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.esm.min.mjs');
+      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
+      for (const [i, block] of blocks.entries()) {
+        if (!block.isConnected) return;
+        const { svg } = await mermaid.render('guide-diagram-' + i, block.textContent);
+        const figure = document.createElement('figure');
+        figure.innerHTML = svg;
+        block.parentElement.replaceWith(figure);
+      }
+    }
+
+    function readerPlugin(hook) {
       hook.ready(function () {
         ensureSidebarChrome();
         ensureRightTocContainer();
-      });
-
-      hook.afterEach(function(html, next) {
-        const path = window.location.hash.replace('#', '').replace(/\?.*/, '');
-        if (!path || path === '/') {
-          next(html);
-          return;
-        }
-
-        const parts = path.split('/').filter(Boolean);
-        let crumbs = '<div class="breadcrumb"><a href="#/">Home</a>';
-        let accumulated = '';
-
-        parts.forEach((part, i) => {
-          accumulated += '/' + part;
-          const name = part.replace('.md', '').replace(/-/g, ' ').replace(/_/g, ' ');
-          const isLast = i === parts.length - 1;
-
-          if (isLast) {
-            crumbs += `<span>›</span>${name}`;
-          } else {
-            crumbs += `<span>›</span><a href="#${accumulated}">${name}</a>`;
-          }
-        });
-
-        crumbs += '</div>';
-        next(crumbs + html);
       });
 
       hook.doneEach(function () {
@@ -1700,11 +1701,12 @@
           setupFocusNavFromActive();
         }
         buildRightToc();
+        renderDiagrams().catch(error => console.warn('Showing diagram source:', error));
       });
     }
 
     window.$docsify.plugins = (window.$docsify.plugins || []).concat(
-      breadcrumbsPlugin
+      readerPlugin
     );
   </script>
 </body>

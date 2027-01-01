@@ -1,9 +1,31 @@
 ---
-title: Civ7 Modding Tools
+title: Civilization VII modding reference
+sidebarTitle: Start here
+description: Read the game’s mod format, explore community examples or build a mod in the Civ7 Modding Tools workspace.
 ---
 
-# Civ7 Modding Tools
+Reading the source on GitHub? [Preview the guides](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/DOCS.md#preview-the-guides)
+to follow the links below from the modding reference home page.
 
-Welcome to the Mintlify documentation for Civ7 Modding Tools. Use the sidebar to navigate.
+## How does the game load a mod?
 
-> The CLI can prepare local resources in `public/civ7-official`. For an offline copy, run `DOCS_ENABLE_RESOURCES=1 nx run civ7-docs:sync` with a local archive or initialized resources.
+Open the [official `.modinfo` sample](/official/guides/modinfo-files-overview).
+Follow `antiquity-age-current` from the age condition to the action group.
+Its `UpdateDatabase` action names the XML file the game should read.
+The [official guide index](/official/guides/guide-index) also covers databases,
+modifiers and narrative events.
+
+## How do I build a mod in this checkout?
+
+[Build a sample mod and check its scout icon](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing)
+with the workspace SDK, `@mateicanavra/civ7-sdk`. You can inspect the files
+before installing anything in Civilization VII.
+
+For maps, Studio and the CLI, open the [workspace manual](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/PRODUCT.md).
+
+## How have other modders done it?
+
+Browse [community guides](/community/README) for examples of civilizations,
+leaders and units. The TypeScript examples use
+[izica’s original toolkit](https://github.com/izica/civ7-modding-tools).
+Its package name and project layout differ from the workspace SDK.

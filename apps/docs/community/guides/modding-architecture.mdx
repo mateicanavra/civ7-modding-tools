@@ -68,11 +68,14 @@ A basic Civilization VII mod consists of:
 4. **UI files** - JavaScript (JS) files for interface modifications (Civ VII uses JS instead of Lua)
 5. **Map scripts** - JS files for procedural map generation (if applicable)
 
-When creating a mod, it should be installed in the user's mod directory at `<GAME_DATA>/Mods/your-mod-name/`.
+You can inspect a mod before installing it. In this checkout,
+[build and check the scout example](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing)
+in a separate output directory. The SDK clears that directory by default.
 
 ### Mod Loading Process
 
-When Civilization VII loads a mod:
+Follow the [official sample](/official/guides/modinfo-files-overview) through its
+[criteria](/official/guides/modinfo-files-structure) and [actions](/official/guides/modinfo-files-actions).
 
 1. The game reads the mod's `.modinfo` file to identify dependencies and actions
 2. Action groups define what files to load and when they should load

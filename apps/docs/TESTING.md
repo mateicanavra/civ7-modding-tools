@@ -18,6 +18,9 @@ assets and the reader summary. A URL such as
 `/public/civ7-official/modding/guides/images/banner.png` starts at the
 Mintlify site root. Do not add or strip `public/` when resolving it.
 
+A separate test covers how the [project reader](../../docs/DOCS.md#preview-the-guides)
+resolves links from nested files. It does not crawl the manual.
+
 The docs topic tests use temporary sites, real archive operations and a
 loopback HTTP listener. They do not launch Mintlify or need game files.
 The file tests cover missing inputs, failed copies and invalid archives.

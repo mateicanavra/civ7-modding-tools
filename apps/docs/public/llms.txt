@@ -1,14 +1,21 @@
-# Civ7 Modding Tools Docs
+# Civilization VII modding reference
 
-> Documentation for Civilization VII modding tools, SDK, CLI, and guides.
+> Official game documentation and community examples. Workspace instructions live in the repository manual.
 
-## Guides
-- [Overview](/index): Start here
-- [Community Docs](/community/README): Tutorials and best practices
+## Game format
 
-## Official Docs
-- [Getting Started](/official/guides/getting-started): Official modding intro
+- [Official guide index](/official/guides/guide-index)
+- [Sample .modinfo file](/official/guides/modinfo-files-overview)
+- [Dependencies and criteria](/official/guides/modinfo-files-structure)
+- [Action groups, scopes and actions](/official/guides/modinfo-files-actions)
 
-## Reference
-- GitHub: https://github.com/mateicanavra/civ7-modding-tools-fork
+## Workspace
 
+- [Build a mod with @mateicanavra/civ7-sdk and check the scout icon](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing)
+- [Choose a workspace task](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/PRODUCT.md)
+- [Preview the guides](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/DOCS.md#preview-the-guides)
+
+## Community
+
+- [Community guides](/community/README)
+- [Examples for izica’s original civ7-modding-tools package](/community/guides/typescript/typescript-overview)
