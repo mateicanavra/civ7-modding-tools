@@ -2,7 +2,7 @@ import { type Command, Errors, Flags } from "@oclif/core";
 import { Effect, Schema } from "effect";
 import { jsonFlag } from "./play-flags.js";
 
-type Action = "Restart" | "Start";
+type Action = "Restart" | "Start" | "Begin";
 export const closed = { onExcessProperty: "error" } as const;
 export const identifier = Schema.NonEmptyString.check(
   Schema.makeFilter((s) => [...s].length <= 128)
@@ -150,7 +150,12 @@ export function presentAction(action: Action, result: Result, cli: Command, json
         cli.log(`Selected script: ${JSON.stringify(result.mapScript)}`);
       cli.log(`Setup writes: ${result.setupWrites}. Host: ${result.host}. ${result.reason}`);
     } else cli.log(`${action} ${result.dispatch}: ${result.reason}`);
-    if (ok) cli.log("Check the game separately. A new game is unconfirmed.");
+    if (ok)
+      cli.log(
+        action === "Begin"
+          ? "The readiness notification was sent. Check GameStarted separately."
+          : "Check the game separately. A new game is unconfirmed."
+      );
     else
       cli.log(`Do not repeat ${action}. Use --receipt with the same request and check the game.`);
     cli.log(JSON.stringify(result.request));

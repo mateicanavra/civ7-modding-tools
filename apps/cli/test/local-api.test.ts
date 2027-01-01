@@ -78,6 +78,7 @@ async function sharedCli(onTestFinished: TestContext["onTestFinished"]) {
   async function invoke(args: string[], token = "only-this-fixture", expectedCode = 1) {
     const { stdout, stderr } = await run([...args, "--json"], token, expectedCode);
     if (
+      args[0] === "begin" ||
       args[0] === "start" ||
       args[0] === "restart" ||
       (args[0] === "operations" && expectedCode === 0)
@@ -562,3 +563,63 @@ test("linked Start distinguishes a refusal, possible changes and a negative Host
     ...Array(3).fill("/rpc/start/send"),
   ]);
 }, 35000);
+
+test("linked Begin requires its own fresh target and never repeats a lost notification", async ({
+  onTestFinished,
+}) => {
+  const { run, invoke, requests, replies } = await sharedCli(onTestFinished);
+  const help = await run(["begin", "--help"], undefined, 0);
+  expect(help.stdout).toContain("--send");
+  expect(help.stdout).toContain("--receipt");
+  const prior = JSON.stringify({ requestId: "restart", expectedTarget: restartTarget });
+  const rejected = await run(["begin", "--send", prior, "--json"], undefined, 2);
+  expect(rejected.stdout).toBe("");
+  expect(rejected.stderr).toContain("result.request");
+  expect(requests).toHaveLength(0);
+  replies.push(
+    () => null,
+    ({ requestId }) => ({ requestId, action: "begin", expectedTarget: restartTarget })
+  );
+  expect(await invoke(["begin"])).toMatchObject({ ok: false, result: { status: "unavailable" } });
+  const prepared = await invoke(["begin"], undefined, 0);
+  const { request } = prepared.result;
+  expect(request).toEqual({
+    action: "begin",
+    requestId: expect.any(String),
+    expectedTarget: restartTarget,
+  });
+  const saved = JSON.stringify(request);
+  expect(await invoke(["begin", "--send", saved])).toMatchObject({
+    ok: false,
+    result: { request, dispatch: "indeterminate" },
+  });
+  replies.push(({ requestId }) => ({ requestId, dispatch: "sent", reason: "begin-dispatched" }));
+  expect(await invoke(["begin", "--receipt", saved], undefined, 0)).toEqual({
+    ok: true,
+    result: { request, dispatch: "sent", reason: "begin-dispatched" },
+  });
+  expect(requests.map(({ path, body }) => [path, JSON.parse(body).json])).toEqual([
+    ["/rpc/begin/prepare", { requestId: expect.any(String) }],
+    ["/rpc/begin/prepare", { requestId: request.requestId }],
+    ["/rpc/begin/send", request],
+    ["/rpc/begin/receipt", request],
+  ]);
+  for (const call of requests) expect(call.authorization).toBe("Bearer only-this-fixture");
+}, 40000);
+
+test("linked Begin preserves the refusal of a game that no longer awaits manual readiness", async ({
+  onTestFinished,
+}) => {
+  const { invoke, requests, replies } = await sharedCli(onTestFinished);
+  const request = { action: "begin", requestId: "changed", expectedTarget: restartTarget };
+  replies.push(({ requestId }) => ({
+    requestId,
+    dispatch: "not-dispatched",
+    reason: "unavailable",
+  }));
+  expect(await invoke(["begin", "--send", JSON.stringify(request)])).toEqual({
+    ok: false,
+    result: { request, dispatch: "not-dispatched", reason: "unavailable" },
+  });
+  expect(requests.map(({ path }) => path)).toEqual(["/rpc/begin/send"]);
+}, 15000);

@@ -88,6 +88,7 @@ describe("managed Civ7 CLI", () => {
     // New commands have no historical row in the migration inventory.
     for (const [id, need] of [
       ["game:operations:current", "Read active and recent operations."],
+      ["game:begin", "Confirm manual readiness for one verified waiting participant."],
       ["game:start", "Prepare, send and reconcile an installed single-player map start."],
     ]) {
       const evidence = "commands/" + id.replaceAll(":", "/") + ".test.ts";
@@ -107,7 +108,7 @@ describe("managed Civ7 CLI", () => {
         },
       ]);
     }
-    expect(inventory).toHaveLength(51);
+    expect(inventory).toHaveLength(52);
     const expected = inventory.map(([id]) => id).sort();
     expect(Object.keys(manifest.commands).sort()).toEqual(expected);
     expect(sourceBundle.entries.map(({ ref }) => ref.commandId).sort()).toEqual(expected);
@@ -161,7 +162,7 @@ describe("managed Civ7 CLI", () => {
         expect(resolved?.id, key).toBe(key);
       }
     }
-    expect(ids).toHaveLength(64);
+    expect(ids).toHaveLength(65);
     expect([...new Set(ids)].sort()).toEqual(ids.sort());
     expect([...config.commandIDs].sort()).toEqual(ids);
   });

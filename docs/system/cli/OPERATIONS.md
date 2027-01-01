@@ -40,7 +40,8 @@ Run `civ7 --help` for the available commands and `civ7 --version` for the
 installed package version. Unknown and retired commands exit 2. The
 [shell inventory](../../../apps/cli/test/pre-migration.json) tracks all 96
 historical commands, including their aliases. Only `selected` rows are
-executable. The shell also exposes `game operations current` and `game start`, added after that inventory.
+executable. The shell also exposes `game operations current`, `game start` and
+`game begin`, added after that inventory.
 See [legacy game commands](#legacy-game-commands) before adapting a script.
 
 See [CLI resource configuration](configuration.md) for profile and archive inputs.
@@ -294,6 +295,44 @@ the new game loaded. All other outcomes exit 1. A missing or mismatched
 response leaves the effects unknown. Check the game before making another
 decision. Start never presses Begin. Invalid flags or request JSON exit 2
 before contacting the daemon. On exit 2 read stderr and skip JSON parsing.
+
+### Confirm Begin Game separately
+
+Use `game begin` only when a loaded single-player game is waiting for
+manual confirmation. A successful Host call, a loading log entry or a
+waiting state in a map summary cannot authorize this action. Start and
+Restart never send Begin.
+
+Ask the shared Local API for a fresh game target. This read checks the
+local participant and manual readiness independently of the turn controls.
+
+```sh
+begin_record=$(mktemp) &&
+  printf 'Keep %s for receipt checks\n' "$begin_record" &&
+  civ7 game begin --json > "$begin_record" &&
+  jq -e 'select(.ok and .result.status == "prepared") | .result.request' "$begin_record"
+```
+
+Stop if no request is available. Verify the game document and daemon
+before you confirm. A saved Start or Restart request cannot be used here.
+
+```sh
+request=$(jq -ec '.result.request' "$begin_record") &&
+  civ7 game begin --send "$request" --json
+```
+
+If the reply is lost, check the same request without sending again.
+
+```sh
+request=$(jq -ec '.result.request' "$begin_record") &&
+  civ7 game begin --receipt "$request" --json
+```
+
+For send or receipt, `result.dispatch` equal to `sent` (exit 0) confirms
+only the readiness notification. Check the game separately for
+`GameStarted`. Stop on `not-dispatched` or `indeterminate` (exit 1).
+A missing receipt leaves the original send unresolved. Invalid requests
+exit 2 before connecting.
 
 ### Request one single-player Restart
 
