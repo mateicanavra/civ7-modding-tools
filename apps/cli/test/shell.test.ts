@@ -372,6 +372,8 @@ describe("managed Civ7 CLI", () => {
       "dump",
       "--config-file",
       path,
+      "--map-size",
+      "MAPSIZE_TINY",
       "--map-seed=1",
       "--game-seed=2",
       "--players",
@@ -384,6 +386,64 @@ describe("managed Civ7 CLI", () => {
     expect(child.stderr).toMatch(/utf-?8/i);
   });
 
+  test("the linked CLI discovers and executes Heartlands with its own trace and layers", ({
+    onTestFinished,
+  }) => {
+    const { home, linked, execute } = isolatedShell(onTestFinished);
+    const command = ["mapgen", "diagnostics", "dump"];
+    const help = execute(linked, [...command, "--help"]);
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain("orison-heartlands");
+    const args = [
+      "--map-size",
+      "MAPSIZE_LARGE",
+      "--map-seed=0",
+      "--game-seed=-1",
+      "--players",
+      "1,0",
+      "--output-root",
+      home,
+      "--label",
+      "selection",
+    ];
+    const refused = execute(linked, [...command, ...args]);
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain("--map-id");
+    expect(refused.stdout.trim()).toBe("");
+    expect(existsSync(join(home, "selection"))).toBe(false);
+
+    const result = execute(linked, [...command, ...args, "--map-id", "orison-heartlands"]);
+    expect(result.status, result.stderr).toBe(0);
+    const receipt = JSON.parse(result.stdout);
+    expect(receipt.inputs).toMatchObject({
+      recipeId: "orison-heartlands",
+      mapId: "orison-heartlands",
+      mapSizeId: "MAPSIZE_LARGE",
+      mapSeed: 0,
+      gameSeed: -1,
+      aliveMajorPlayerIds: [1, 0],
+      configFileSha256: null,
+    });
+    const trace = mapgenFiles.readDumpTrace(receipt.outputDir);
+    expect(trace.success).toBe(true);
+    expect(trace.events.filter((event) => event.kind === "run.start")).toEqual([
+      expect.objectContaining({ runId: receipt.runId, planFingerprint: receipt.planFingerprint }),
+    ]);
+    const inventory = execute(linked, [
+      "mapgen",
+      "diagnostics",
+      "list",
+      receipt.outputDir,
+      "--data-type-key",
+      "heartlands.sediment",
+    ]);
+    expect(inventory.status, inventory.stderr).toBe(0);
+    expect(JSON.parse(inventory.stdout)).toMatchObject({
+      runId: receipt.runId,
+      layers: [{ dataTypeKey: "heartlands.sediment" }],
+    });
+  }, 75000);
+
   test("the linked offline dump and list produce complete JSON documents", ({ onTestFinished }) => {
     const { home, linked, execute } = isolatedShell(onTestFinished);
     const diagnostics = (...args: string[]) => {
@@ -393,6 +453,8 @@ describe("managed Civ7 CLI", () => {
     };
     const dump = diagnostics(
       "dump",
+      "--map-id",
+      "swooper-earthlike",
       "--map-size",
       "MAPSIZE_TINY",
       "--map-seed=-456",
@@ -414,7 +476,7 @@ describe("managed Civ7 CLI", () => {
       aliveMajorPlayerIds: [1, 0],
       configFileSha256: null,
       effectiveConfigDigest: expect.stringMatching(/^[0-9a-f]{64}$/),
-      recipeOverrideProvided: false,
+      recipeId: "standard",
     });
     expect(dump.outputDir).toBe(join(home, "managed", dump.runId));
     const listed = diagnostics("list", dump.outputDir, "--prefix", "foundation.");

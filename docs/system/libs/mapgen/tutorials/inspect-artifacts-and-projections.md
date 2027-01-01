@@ -39,12 +39,12 @@ This harness runs the complete Standard recipe and writes a dump under
 Preferred CLI path:
 
 ```bash
-civ7 mapgen diagnostics dump --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7
+civ7 mapgen diagnostics dump --map-id swooper-earthlike --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7
 ```
 
 Inputs:
-- `--map-size` optionally selects an official Civ7 map-size id and defaults to
-  `MAPSIZE_STANDARD`.
+- Choose a named map with `--map-id` or pass a complete export with `--config-file`.
+- `--map-size` selects a required official Civ7 map-size id.
 - `--map-seed` and `--game-seed` are required independent Civ7 signed seeds.
 - `--players` is the required ordered list of alive major-player ids.
 
@@ -132,5 +132,5 @@ supply their own facet sink; trace verbosity is unrelated to whether the project
 - Standard recipe wiring: `packages/swooper-physics/src/recipes/standard/recipe.ts`
 - Foundation projection step (source of many viz layer dumps): `packages/swooper-physics/src/recipes/standard/stages/foundation/projection/steps/projection/step.ts`
 - Trace+viz dump capability (writes `trace.jsonl`, `manifest.json`, and `data/*`): `packages/mapgen-diagnostics/src/dump.ts`
-- Standard capture command: `plugins/cli/topics/mapgen/src/commands/mapgen/diagnostics/dump.ts`
+- Map diagnostics command: `plugins/cli/topics/mapgen/src/commands/mapgen/diagnostics/dump.ts`
 - Trace core contract: `packages/mapgen-core/src/trace/index.ts`

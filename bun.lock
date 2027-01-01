@@ -583,9 +583,9 @@
       "name": "@civ7/cli-mapgen",
       "version": "0.1.0",
       "dependencies": {
-        "@civ7/adapter": "workspace:*",
         "@civ7/config": "workspace:*",
         "@civ7/map-policy": "workspace:*",
+        "@civ7/mapgen-catalog": "workspace:*",
         "@civ7/mapgen-core": "workspace:*",
         "@civ7/mapgen-diagnostics": "workspace:*",
         "@civ7/plugin-files": "workspace:*",

@@ -2,13 +2,10 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mapCatalog } from "@civ7/mapgen-catalog";
+import { canonicalMapConfigDigest } from "@civ7/mapgen-catalog/digest";
 import * as files from "@civ7/mapgen-diagnostics";
 import { ux } from "@oclif/core";
-import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
-import {
-  admitStandardMapConfig,
-  canonicalMapConfigDigest,
-} from "@swooper/swooper-physics/standard/map-config";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import MapgenDiagnosticsDiff from "../../../../src/commands/mapgen/diagnostics/diff";
 import MapgenDiagnosticsDump from "../../../../src/commands/mapgen/diagnostics/dump";
@@ -55,12 +52,18 @@ describe.sequential("MapGen diagnostic command workflow", () => {
     logSpy = vi.spyOn(ux, "stdout").mockImplementation((message = "") => {
       messages.push(String(message));
     });
-    await dump(outputRoot);
+    await dump(outputRoot, "--map-id", "swooper-earthlike");
     const receipt = JSON.parse(messages.at(-1) ?? "null") as {
       outputDir: string;
       runId: string;
     };
     expect(receipt).toMatchObject({
+      planFingerprint: files.readPathVizManifest(receipt.outputDir).planFingerprint,
+      inputs: {
+        recipeId: "standard",
+        configFileSha256: null,
+        effectiveConfigDigest: canonicalMapConfigDigest(mapCatalog.choice("swooper-earthlike")),
+      },
       execution: { source: "headless", unavailable: expect.any(Array) },
     });
     runDir = receipt.outputDir;
@@ -77,19 +80,17 @@ describe.sequential("MapGen diagnostic command workflow", () => {
   });
 
   test("dump distinguishes the original file from the effective recipe", async () => {
-    const original = admitStandardMapConfig(
-      standardMapConfigs.find((entry) => entry.id === "swooper-earthlike")
-    );
+    const original = mapCatalog.choice("swooper-earthlike");
     const path = join(outputRoot, "download.json");
     const bytes = Buffer.from(JSON.stringify(original, null, 2) + "\n");
     const edited = JSON.parse(bytes.toString("utf8"));
     edited.config["hydrology-hydrography"].knobs.riverDensity = "dense";
-    const dense = admitStandardMapConfig(edited);
+    const dense = mapCatalog.admit(edited);
 
-    async function inspect(...extra: string[]) {
+    async function inspect() {
       messages.length = 0;
       diagnostics.readConfig.mockClear();
-      await dump(outputRoot, "--config-file", path, ...extra);
+      await dump(outputRoot, "--config-file", path);
       expect(diagnostics.readConfig).toHaveBeenCalledTimes(1);
       expect(messages).toHaveLength(1);
       const { runId, outputDir, inputs } = JSON.parse(messages[0]);
@@ -98,8 +99,9 @@ describe.sequential("MapGen diagnostic command workflow", () => {
     }
 
     writeFileSync(path, bytes);
-    const unchanged = await inspect("--override", "{}");
+    const unchanged = await inspect();
     expect(unchanged).toEqual({
+      recipeId: original.recipe,
       mapId: original.id,
       mapSizeId: "MAPSIZE_TINY",
       mapSeed: 1337,
@@ -107,33 +109,48 @@ describe.sequential("MapGen diagnostic command workflow", () => {
       aliveMajorPlayerIds: [0, 1],
       configFileSha256: sha256(bytes),
       effectiveConfigDigest: canonicalMapConfigDigest(original),
-      recipeOverrideProvided: true,
     });
-    const override = JSON.stringify({
-      "hydrology-hydrography": { knobs: { riverDensity: "dense" } },
-    });
-    const overridden = await inspect("--override", override);
-    expect(overridden).toEqual({
-      ...unchanged,
-      effectiveConfigDigest: canonicalMapConfigDigest(dense),
-    });
-    expect(overridden.effectiveConfigDigest).not.toBe(unchanged.effectiveConfigDigest);
+    const reformatted = Buffer.from(JSON.stringify(original));
+    writeFileSync(path, reformatted);
+    expect(await inspect()).toEqual({ ...unchanged, configFileSha256: sha256(reformatted) });
 
     const replacement = Buffer.from(JSON.stringify(dense));
     writeFileSync(path, replacement);
-    expect(await inspect()).toEqual({
-      ...overridden,
+    const changed = await inspect();
+    expect(changed).toEqual({
+      ...unchanged,
       configFileSha256: sha256(replacement),
-      recipeOverrideProvided: false,
+      effectiveConfigDigest: canonicalMapConfigDigest(dense),
     });
+    expect(changed.effectiveConfigDigest).not.toBe(unchanged.effectiveConfigDigest);
   }, 180_000);
 
-  test("an invalid config or override cannot produce a receipt", async () => {
-    const invalid = join(outputRoot, "invalid.json");
-    writeFileSync(invalid, "{}");
+  test("refuses missing, competing, partial and unknown configurations before opening a dump", async () => {
+    const path = join(outputRoot, "invalid.json");
+    const root = join(outputRoot, "refused");
+    const named = ["--map-id", "swooper-earthlike"];
+    const file = ["--config-file", path];
+    const choice = mapCatalog.choice("swooper-earthlike");
+    writeFileSync(path, JSON.stringify(choice));
     messages.length = 0;
-    await expect(dump(outputRoot, "--config-file", invalid)).rejects.toThrow();
-    await expect(dump(outputRoot, "--override", "[]")).rejects.toThrow();
+    for (const args of [
+      [],
+      [...named, ...file],
+      ["--map-id", "unknown"],
+      [...named, "--override", "{}"],
+    ]) {
+      await expect(dump(root, ...args)).rejects.toThrow();
+    }
+    for (const invalid of [
+      {},
+      { ...choice, config: {} },
+      { ...choice, recipe: "unknown" },
+      { ...choice, extra: 1 },
+    ]) {
+      writeFileSync(path, JSON.stringify(invalid));
+      await expect(dump(root, ...file)).rejects.toThrow();
+    }
+    expect(existsSync(root)).toBe(false);
     expect(messages).toEqual([]);
   });
 
@@ -141,7 +158,9 @@ describe.sequential("MapGen diagnostic command workflow", () => {
     const blocked = join(outputRoot, "not-a-directory");
     writeFileSync(blocked, "preserve");
     messages.length = 0;
-    await expect(dump(blocked)).rejects.toThrow("Diagnostic dump incomplete");
+    await expect(dump(blocked, "--map-id", "swooper-earthlike")).rejects.toThrow(
+      "Diagnostic dump incomplete"
+    );
     expect(messages).toEqual([]);
     expect(readFileSync(blocked, "utf8")).toBe("preserve");
   }, 180_000);
@@ -151,6 +170,10 @@ describe.sequential("MapGen diagnostic command workflow", () => {
     async (label) => {
       await expect(
         run(MapgenDiagnosticsDump(diagnostics), [
+          "--map-id",
+          "swooper-earthlike",
+          "--map-size",
+          "MAPSIZE_TINY",
           "--map-seed",
           "1337",
           "--game-seed=7331",
