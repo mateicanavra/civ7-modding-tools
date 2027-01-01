@@ -16,6 +16,10 @@ import {
   defineStep,
   defineStrategy,
   deriveRecipeConfigSchema,
+  grids,
+  readArtifact,
+  recipe,
+  step,
 } from "@civ7/mapgen-core/authoring";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
@@ -273,5 +277,212 @@ describe("authoring: hello recipe compile/execute", () => {
     await recipe.executeAsync(asyncContext, plan, { trace: null, facets });
 
     expect(emitted).toEqual(["metrics:4", "viz:0", "metrics:4", "viz:0"]);
+  });
+});
+
+describe("single-output models compose as Core steps", () => {
+  const grid = grids("climate");
+  const height = grid("relief", { z: "f32" });
+  const ridge = step("ridge", {
+    output: height,
+    controls: { uplift: Type.Number({ default: 2, minimum: 0 }) },
+    run: ({ setup, settings }) => ({
+      z: new Float32Array(setup.dimensions.width * setup.dimensions.height).fill(settings.uplift),
+    }),
+  });
+  const cloud = step("cloud", {
+    from: [ridge],
+    controls: { vapor: Type.Number({ default: 4, minimum: 0 }) },
+    output: grid("clouds", { water: "f32" }),
+    run: ({ inputs, settings }) => ({
+      water: Float32Array.from(inputs.relief.z, (z) => z * settings.vapor),
+    }),
+    metrics: ({ observation }) => ({ peak: observation.water[0] }),
+  });
+  const weather = recipe("weather", { foundation: [ridge], atmosphere: [cloud] });
+  const adapter = () => createMockAdapter({ ...baseSetup.dimensions, mapSizeId: 1 });
+
+  it("separates creating a preset from admitting complete JSON and uses the native plan", () => {
+    const settings = weather.resolve({ vapor: 5 });
+    expect(weather.defaults).toEqual({ uplift: 2, vapor: 4 });
+    expect(settings).toEqual({ uplift: 2, vapor: 5 });
+    const imported = weather.admit(JSON.parse(JSON.stringify(settings)));
+    expect(Object.isFrozen(imported)).toBe(true);
+    const program = weather.compile(baseSetup, imported);
+    const same = weather.core.compile(baseSetup, {
+      foundation: { ridge: { uplift: 2 } },
+      atmosphere: { cloud: { vapor: 5 } },
+    });
+    expect(program.inspect()).toEqual(weather.core.inspectPlan(same));
+    expect(weather.stages[0].steps[0]).toBe(ridge);
+    expect(weather.graph().edges).toHaveLength(1);
+    expect(weather.affectedBy("uplift")).toHaveLength(2);
+    expect(weather.affectedBy("vapor")).toHaveLength(1);
+    const measurements: unknown[] = [];
+    const result = program.run(adapter(), {
+      facets: {
+        metrics(value) {
+          measurements.push(value);
+        },
+      },
+    });
+    expect(result.clouds.water[0]).toBe(10);
+    expect(measurements).toEqual([{ peak: 10 }]);
+    for (const bad of [
+      undefined,
+      { vapor: 5 },
+      { ...settings, vapor: "5" },
+      { ...settings, extra: true },
+      { ...settings, vapor: -1 },
+      { ...settings, vapor: NaN },
+    ]) {
+      expect(() => weather.admit(bad)).toThrow();
+      expect(() => weather.compile(baseSetup, bad as typeof settings)).toThrow();
+    }
+  });
+
+  it("does not silently drop explicit capabilities from a spread or JavaScript definition", () => {
+    for (const key of [
+      "ops",
+      "engine",
+      "initialSetup",
+      "normalize",
+      "provides",
+      "requires",
+      "typo",
+    ]) {
+      const extra = { [key]: {} };
+      expect(() =>
+        step("invalid", { output: height, run: () => ({ z: new Float32Array(48) }), ...extra })
+      ).toThrow(new RegExp(key + ".*defineStep.*createStep"));
+    }
+  });
+
+  it("can run the same plan asynchronously or synchronously after cancellation", async () => {
+    const program = weather.compile(baseSetup);
+    await expect(program.runAsync(adapter(), { abortSignal: { aborted: true } })).rejects.toThrow();
+    const asyncWorld = await program.runAsync(adapter(), {
+      yieldToEventLoop: true,
+      yieldFn: async () => {},
+    });
+    expect(asyncWorld.clouds.water).toEqual(program.run(adapter()).clouds.water);
+  });
+
+  it("keeps the same steps when an operation and strategy are composed between them", () => {
+    const contract = defineOp({
+      id: "test/erosion/lower",
+      kind: "plan",
+      input: Type.Object({ level: Type.Number() }),
+      output: Type.Object({ remaining: Type.Number() }),
+      strategies: [
+        defineStrategy({
+          id: "uniform",
+          config: Type.Object({ loss: Type.Number({ default: 1 }) }),
+        }),
+      ],
+    });
+    const erode = createOp(contract, {
+      strategies: [
+        createStrategy(contract, contract.strategies.uniform, {
+          run: ({ level }, { loss }) => ({ remaining: level - loss }),
+        }),
+      ],
+    });
+    const basin = grid("basin", { z: "f32" });
+    const lower = createStep(
+      defineStep({
+        id: "lower",
+        requires: [height],
+        provides: [basin],
+        ops: { erode: contract },
+      }),
+      {
+        run(_ctx, config, ops, { artifacts }) {
+          const { z } = artifacts.relief.read();
+          const { remaining } = ops.erode({ level: z[0] }, config.erode);
+          artifacts.basin.publish({ z: new Float32Array(z.length).fill(remaining) });
+        },
+      }
+    );
+    const remaining = grid("surface", { z: "f32" });
+    const survey = step("survey", {
+      from: [basin],
+      output: remaining,
+      run: ({ inputs }) => ({ z: Float32Array.from(inputs.basin.z) }),
+    });
+    const stage = createStage({
+      id: "geology",
+      steps: [ridge, lower, survey],
+      knobsSchema: Type.Object({ activity: Type.Number({ minimum: 0, maximum: 2, default: 1 }) }),
+      public: Type.Object({ ridge: ridge.contract.schema, lower: lower.contract.schema }),
+      compile({ knobs, config }) {
+        const { erode } = config.lower;
+        return {
+          ridge: { uplift: config.ridge.uplift * knobs.activity },
+          lower: { erode: { ...erode, config: { loss: erode.config.loss * knobs.activity } } },
+        };
+      },
+    });
+    const terrain = createRecipe({
+      id: "terrain",
+      stages: [stage],
+      operations: { [erode.id]: erode },
+    });
+    const config = {
+      geology: {
+        knobs: { activity: 1 },
+        ridge: { uplift: 8 },
+        lower: { erode: { strategy: "uniform", config: { loss: 3 } } },
+      },
+    } as const;
+    const ctx = createMapContext({ setup: baseSetup, adapter: adapter() });
+    terrain.run(ctx, config);
+    expect(readArtifact(ctx, remaining).z[0]).toBe(5);
+    const active = { geology: { ...config.geology, knobs: { activity: 2 } } };
+    const compiled = terrain.compileConfig(baseSetup, active);
+    expect(compiled.geology.ridge.uplift).toBe(16);
+    expect(compiled.geology.lower.erode.config.loss).toBe(6);
+    expect(terrain.compileConfig(baseSetup, active)).toEqual(compiled);
+    expect(active.geology.lower.erode.config.loss).toBe(3);
+    expect(active.geology.ridge.uplift).toBe(8);
+  });
+
+  it("preserves exact providers, grid cardinality and closed, unambiguous controls", () => {
+    const other = step("other", {
+      output: grid("relief", { z: "f32" }),
+      run: () => ({ z: new Float32Array(1) }),
+    });
+    expect(() => recipe("mismatch", { one: [other, cloud] })).toThrow(/authority/);
+    expect(() => recipe("backwards", { water: [cloud], rock: [ridge] })).toThrow(/earlier/);
+    expect(() => recipe("reordered", { rock: [ridge], 1: [cloud] })).toThrow(/earlier/);
+    expect(() =>
+      recipe("short", { one: [other] })
+        .compile(baseSetup)
+        .run(adapter())
+    ).toThrow();
+    const conflict = step("conflict", {
+      output: grid("conflict", { z: "u8" }),
+      controls: { uplift: Type.Number({ default: 1 }) },
+      run: () => ({ z: new Uint8Array(48) }),
+    });
+    expect(() => recipe("conflict", { one: [ridge, conflict] })).toThrow(/Conflicting controls/);
+    let reads = 0;
+    const edits = {
+      get uplift() {
+        reads++;
+        return 2;
+      },
+    };
+    expect(() => weather.resolve(edits)).toThrow();
+    expect(() => weather.admit(edits)).toThrow();
+    expect(() =>
+      recipe("dynamic", {
+        get one() {
+          reads++;
+          return [ridge] as const;
+        },
+      })
+    ).toThrow();
+    expect(reads).toBe(0);
   });
 });

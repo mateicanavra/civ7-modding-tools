@@ -1,5 +1,6 @@
 <toc>
   <item id="purpose" title="Purpose"/>
+  <item id="composing-a-single-output-model" title="Composing a single-output model"/>
   <item id="step-contract" title="Step contract (defineStep)"/>
   <item id="step-module" title="Step module (createStep)"/>
   <item id="stage-contract" title="Stage contract (config compilation boundary)"/>
@@ -16,6 +17,67 @@ Define the canonical authoring-time contracts for stages and steps.
 Artifact definitions and catalogs are not stage authoring surfaces. They live
 with the direct producing domain module; step contracts select those exact
 immutable product authorities for reads and publication.
+
+## Composing a single-output model
+
+Use one pipeline: artifact contracts, steps, stages, then a recipe. The
+following helpers from `@civ7/mapgen-core/authoring` remove repetitive
+wiring for synchronous models. They do not discover a graph from source
+files or infer dependencies from execution order.
+
+```ts
+import { grids, recipe, step, Type } from "@civ7/mapgen-core/authoring";
+
+const grid = grids("climate");
+const ridge = step("ridge", {
+  output: grid("relief", { z: "f32" }),
+  controls: { uplift: Type.Number({ default: 2, minimum: 0 }) },
+  run: ({ setup, settings }) => raiseRidge(setup, settings.uplift),
+});
+const clouds = step("clouds", {
+  from: [ridge],
+  output: grid("sky", { water: "f32" }),
+  run: ({ inputs }) => condense(inputs.relief.z),
+});
+export const climate = recipe("climate", { terrain: [ridge], air: [clouds] });
+```
+
+Here `raiseRidge` and `condense` are the author's calculations. They return
+`{ z: Float32Array }` and `{ water: Float32Array }`, respectively, with one
+value per tile. The grid helper creates ordinary artifacts. A `from`
+entry selects one exact artifact, either directly or via its single-output
+producer. Moving a contract to a producer module does not require importing
+its executable step into its consumers. Use `defineArtifact` for non-grid
+payloads, custom metadata, or refinements.
+
+- `step` returns the actual `createStep` module. Use it unchanged in
+  `createStage`. Keep the producing module's contract separate when other
+  steps or tools need it. For operations, strategies, multiple outputs,
+  normalization, initial setup or engine access, use the explicit contract
+  and implementation below, not extra properties on `step`.
+- `recipe` binds the given groups through `createStage` and `createRecipe`.
+  It exposes one flat settings object for models with unique output names.
+  It does not add empty knobs or guess an order. `graph()` projects the Core
+  DAG; `affectedBy(key)` reports potential downstream effects, not measured
+  changes. Keep a shared control definition in one place.
+- A **preset** is a complete value. Construct it with
+  `climate.resolve({ uplift: 3 })`. For saved JSON use
+  `climate.admit(JSON.parse(text))`; no omissions are filled in.
+  `climate.compile(setup, settings)` binds those settings to a Core plan.
+  Omit settings to use the recipe defaults. Run the plan with
+  `run(adapter)` or `runAsync(adapter)`; both use the same executor.
+- A **knob** is a higher-level instruction, not another preset. When it
+  adjusts several operation fields, keep the authored values intact and
+  translate them once in a typed `createStage` compiler. For example,
+  Standard's [hydrography stage](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/index.ts)
+  applies river density to two authored percentiles. Compose such stages
+  with `createRecipe` and the operation registry. Do not persist both the
+  adjustment and already-adjusted values.
+
+The [public execution tests](../../../../../packages/mapgen-core/test/semantics/recipe-execution.test.ts)
+show a step before and after a strategy-backed operation. In a product
+with an enforced module layout, retain its contract, implementation,
+manifest and router boundaries. The helpers do not replace those owners.
 
 ## Step contract (defineStep)
 
