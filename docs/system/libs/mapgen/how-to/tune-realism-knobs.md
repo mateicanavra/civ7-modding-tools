@@ -59,6 +59,10 @@ Examples of common “realism” knob sets (see anchors for exact ranges and map
 - `hydrology-climate-baseline.knobs.dryness`: `wet | mix | dry`
 - `hydrology-climate-baseline.knobs.temperature`: `cold | temperate | hot`
 - `hydrology-climate-baseline.knobs.seasonality`: `low | normal | high`
+  Seasonal debug layers use the fraction of a year from the northward equinox.
+  Two observations share `phase:0.25` and `phase:0.75` with four observations.
+  If a saved run uses `season:0` or other positional keys, regenerate both runs
+  before comparing across observation counts.
 - `hydrology-climate-baseline.knobs.oceanCoupling`: `off | simple | earthlike`
 - `hydrology-climate-refine.knobs.cryosphere`: `off | on`
   With `off`, even the coldest maps retain baseline temperature and the authored base albedo.

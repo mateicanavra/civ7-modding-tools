@@ -83,10 +83,16 @@ export function buildClimateBaselineVizProjections(
   const projections: VizProjection[] = [];
   const { baselineClimateField, seasonalAmplitudes, pressureField, windField, currentField } =
     observation;
-  const seasonLabel = (season: number): string => {
+  // Two observations sample quarters 1 and 3. Their array offsets mean something
+  // different in a four-observation run, so compare by phase from the equinox.
+  const seasonalVariant = (season: number) => {
     const integration = observation.seasonalIntegration;
-    const phase = integration.phases[integration.observationIndices[season]!];
-    return `Phase ${phase} From Northward Equinox`;
+    const index = integration.observationIndices[season];
+    const phase = index === undefined ? undefined : integration.phases[index];
+    if (phase === undefined || !Number.isFinite(phase)) {
+      throw new Error(`Missing climate phase for seasonal observation ${season}`);
+    }
+    return { variantKey: `phase:${phase}`, label: `Phase ${phase} From Northward Equinox` };
   };
 
   if (observation.oceanGeometry) {
@@ -190,10 +196,11 @@ export function buildClimateBaselineVizProjections(
   for (let season = 0; season < observation.seasonalSurfaceTemperatureC.length; season += 1) {
     const temperature = observation.seasonalSurfaceTemperatureC[season];
     if (!temperature) continue;
+    const { variantKey, label } = seasonalVariant(season);
     projections.push(
       ...buildScalarFieldProjections({
         dataTypeKey: "hydrology.climate.baselineSurfaceTemperature",
-        variantKey: `season:${season}`,
+        variantKey,
         spaceId: TILE_SPACE_ID,
         dims: dimensions,
         field: { format: "f32", values: temperature },
@@ -201,7 +208,7 @@ export function buildClimateBaselineVizProjections(
           "hydrology.climate.baselineSurfaceTemperature",
           "climate.temperature",
           {
-            label: `Surface Temperature (${seasonLabel(season)}, C)`,
+            label: `Surface Temperature (${label}, C)`,
             group: GROUP_SEASONALITY,
             visibility: "debug",
           }
@@ -213,15 +220,16 @@ export function buildClimateBaselineVizProjections(
   for (let season = 0; season < observation.seasonalPressure.length; season += 1) {
     const pressure = observation.seasonalPressure[season];
     if (!pressure) continue;
+    const { variantKey, label } = seasonalVariant(season);
     projections.push(
       ...buildScalarFieldProjections({
         dataTypeKey: "hydrology.pressure.pressure",
-        variantKey: `season:${season}`,
+        variantKey,
         spaceId: TILE_SPACE_ID,
         dims: dimensions,
         field: { format: "f32", values: pressure },
         meta: defineStandardVizMeta("hydrology.pressure.pressure", "field.signed", {
-          label: `Circulation Pressure Anomaly (${seasonLabel(season)})`,
+          label: `Circulation Pressure Anomaly (${label})`,
           group: GROUP_PRESSURE,
           visibility: "debug",
         }),
@@ -347,27 +355,28 @@ export function buildClimateBaselineVizProjections(
     const precipitation = observation.seasonalPrecipitation[season];
     const surfaceWetness = observation.seasonalSurfaceWetness[season];
     if (!precipitation || !surfaceWetness) continue;
+    const { variantKey, label } = seasonalVariant(season);
     projections.push(
       ...buildScalarFieldProjections({
         dataTypeKey: "hydrology.climate.precipitation",
-        variantKey: `season:${season}`,
+        variantKey,
         spaceId: TILE_SPACE_ID,
         dims: dimensions,
         field: { format: "f32", values: precipitation },
         meta: defineStandardVizMeta("hydrology.climate.precipitation", "climate.moisture", {
-          label: `Precipitation (${seasonLabel(season)}, Index)`,
+          label: `Precipitation (${label}, Index)`,
           group: GROUP_SEASONALITY,
           visibility: "debug",
         }),
       }),
       ...buildScalarFieldProjections({
         dataTypeKey: "hydrology.climate.surfaceWetness",
-        variantKey: `season:${season}`,
+        variantKey,
         spaceId: TILE_SPACE_ID,
         dims: dimensions,
         field: { format: "f32", values: surfaceWetness },
         meta: defineStandardVizMeta("hydrology.climate.surfaceWetness", "climate.moisture", {
-          label: `Surface Wetness (${seasonLabel(season)}, 0..1)`,
+          label: `Surface Wetness (${label}, 0..1)`,
           group: GROUP_SEASONALITY,
           visibility: "debug",
         }),
@@ -460,16 +469,17 @@ export function buildClimateBaselineVizProjections(
     const currentSeasonU = observation.seasonalCurrentU[season];
     const currentSeasonV = observation.seasonalCurrentV[season];
     if (!windSeasonU || !windSeasonV || !currentSeasonU || !currentSeasonV) continue;
+    const { variantKey, label } = seasonalVariant(season);
     projections.push(
       ...buildVectorFieldProjections({
         dataTypeKey: "hydrology.wind.wind",
-        variantKey: `season:${season}`,
+        variantKey,
         spaceId: TILE_SPACE_ID,
         dims: dimensions,
         u: { format: "i8", values: windSeasonU },
         v: { format: "i8", values: windSeasonV },
         meta: defineStandardVizMeta("hydrology.wind.wind", "field.intensity", {
-          label: `Wind (${seasonLabel(season)})`,
+          label: `Wind (${label})`,
           group: GROUP_WIND,
           visibility: "debug",
         }),
@@ -478,13 +488,13 @@ export function buildClimateBaselineVizProjections(
       }),
       ...buildVectorFieldProjections({
         dataTypeKey: "hydrology.current.current",
-        variantKey: `season:${season}`,
+        variantKey,
         spaceId: TILE_SPACE_ID,
         dims: dimensions,
         u: { format: "i8", values: currentSeasonU },
         v: { format: "i8", values: currentSeasonV },
         meta: defineStandardVizMeta("hydrology.current.current", "field.intensity", {
-          label: `Current (${seasonLabel(season)})`,
+          label: `Current (${label})`,
           group: GROUP_CURRENT,
           visibility: "debug",
         }),
