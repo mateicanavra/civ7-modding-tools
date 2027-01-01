@@ -9,39 +9,33 @@
 
 ## Purpose
 
-How-to guides are task-oriented.
-They assume you already understand the basics and want to accomplish a specific task quickly.
+Choose where to make a change: in a map setting, in the recipe that
+computes a field, or in the tools that display it.
 
 ## Audience
 
-- Developers extending MapGen or integrating it into apps/workers.
-- Authors making new knobs/presets (where supported).
+These guides assume you have a recipe to work on. For a first experiment,
+[run Windward without Studio or the game](../tutorials/write-a-recipe.md#run-windward).
 
 ## Task list
 
-Canonical how-tos:
-
-- Add a step: [`docs/system/libs/mapgen/how-to/add-a-step.md`](/system/libs/mapgen/how-to/add-a-step.md)
-- Add an op: [`docs/system/libs/mapgen/how-to/add-an-op.md`](/system/libs/mapgen/how-to/add-an-op.md)
-- Add a new artifact: [`docs/system/libs/mapgen/how-to/add-a-new-artifact.md`](/system/libs/mapgen/how-to/add-a-new-artifact.md)
-- Add a completion dependency: [`docs/system/libs/mapgen/how-to/add-a-completion.md`](/system/libs/mapgen/how-to/add-a-completion.md)
-- Debug with trace and visualization (deck.gl): [`docs/system/libs/mapgen/how-to/debug-with-trace-and-viz.md`](/system/libs/mapgen/how-to/debug-with-trace-and-viz.md)
-- Tune realism knobs: [`docs/system/libs/mapgen/how-to/tune-realism-knobs.md`](/system/libs/mapgen/how-to/tune-realism-knobs.md)
-- Visualize pipeline (deck.gl): [`docs/system/libs/mapgen/how-to/visualize-pipeline-deckgl.md`](/system/libs/mapgen/how-to/visualize-pipeline-deckgl.md)
-- Integrate the MapGen Studio worker: [`docs/system/libs/mapgen/how-to/integrate-mapgen-studio-worker.md`](/system/libs/mapgen/how-to/integrate-mapgen-studio-worker.md)
-
-Potential future how-tos:
-- Run a recipe headless
+- [Choose a Standard setting](tune-realism-knobs.md) to change an existing map.
+- [Add a step](add-a-step.md) to the recipe's execution sequence.
+- [Add an operation](add-an-op.md) when a calculation needs its own contract and strategies.
+- [Add an artifact](add-a-new-artifact.md) to pass a result between steps.
+- [Add a completion dependency](add-a-completion.md) when a step must wait for an effect rather than read a field.
+- [Debug with trace and visualization](debug-with-trace-and-viz.md).
+- [Visualize the pipeline with deck.gl](visualize-pipeline-deckgl.md).
+- [Integrate the Studio worker](integrate-mapgen-studio-worker.md).
 
 ## See also
 
-- [`docs/system/libs/mapgen/MAPGEN.md`](/system/libs/mapgen/MAPGEN.md)
-- [`docs/system/libs/mapgen/reference/REFERENCE.md`](/system/libs/mapgen/reference/REFERENCE.md)
-- [`docs/system/libs/mapgen/policies/POLICIES.md`](/system/libs/mapgen/policies/POLICIES.md)
-- [`docs/system/libs/mapgen/tutorials/TUTORIALS.md`](/system/libs/mapgen/tutorials/TUTORIALS.md)
+- [MapGen overview](../MAPGEN.md)
+- [SDK reference](../reference/REFERENCE.md)
+- [MapGen policies](../policies/POLICIES.md)
+- [Tutorials](../tutorials/TUTORIALS.md)
 
 ## Ground truth anchors
 
-- Gateway: `docs/system/libs/mapgen/MAPGEN.md`
-- How-to index (this file): `docs/system/libs/mapgen/how-to/HOW-TO.md`
-- Policies (normative): `docs/system/libs/mapgen/policies/POLICIES.md`
+- [Stage and step contracts](../reference/STAGE-AND-STEP-AUTHORING.md)
+- [Core public exports](../../../../../packages/mapgen-core/package.json)

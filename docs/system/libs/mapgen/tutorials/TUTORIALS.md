@@ -9,31 +9,27 @@
 
 ## Purpose
 
-Tutorials are learning-oriented, end-to-end walkthroughs.
+Run a map, change one input and check what happened to the landscape.
 
 ## Audience
 
-- Developers running and debugging MapGen end-to-end.
-- Authors learning how complete config values affect outcomes (without extending the SDK).
+Start in Studio to edit an existing map. Start with Windward to write a
+new generator in TypeScript without launching the game.
 
 ## Tutorial list
 
-Canonical tutorials:
-
-- Run the standard recipe in Studio: [`docs/system/libs/mapgen/tutorials/run-standard-recipe-in-studio.md`](/system/libs/mapgen/tutorials/run-standard-recipe-in-studio.md)
-- Inspect artifacts and projections: [`docs/system/libs/mapgen/tutorials/inspect-artifacts-and-projections.md`](/system/libs/mapgen/tutorials/inspect-artifacts-and-projections.md)
-- Tune a complete recipe config: [`docs/system/libs/mapgen/tutorials/tune-a-preset-and-knobs.md`](/system/libs/mapgen/tutorials/tune-a-preset-and-knobs.md)
-
-Potential future tutorials:
-- Implement a new step end-to-end
+- [Run the Standard recipe in Studio](run-standard-recipe-in-studio.md): change the plate count and trace the result through the pipeline.
+- [Make Earthlike drier](tune-a-preset-and-knobs.md): tune the existing recipe rather than writing a new one.
+- [Write a MapGen recipe](write-a-recipe.md): reverse the wind over a fixed ridge, then change the rain calculation.
+- [Inspect artifacts and projections](inspect-artifacts-and-projections.md): trace a displayed layer back to its source.
 
 ## See also
 
-- [`docs/system/libs/mapgen/MAPGEN.md`](/system/libs/mapgen/MAPGEN.md)
-- [`docs/system/libs/mapgen/how-to/HOW-TO.md`](/system/libs/mapgen/how-to/HOW-TO.md)
-- [`docs/system/libs/mapgen/reference/REFERENCE.md`](/system/libs/mapgen/reference/REFERENCE.md)
+- [MapGen overview](../MAPGEN.md)
+- [How-to guides](../how-to/HOW-TO.md)
+- [SDK reference](../reference/REFERENCE.md)
 
 ## Ground truth anchors
 
-- Gateway: `docs/system/libs/mapgen/MAPGEN.md`
-- Tutorial index (this file): `docs/system/libs/mapgen/tutorials/TUTORIALS.md`
+- [Studio recipe choices](../../../../../plugins/web/app/mapgen-studio/src/recipes/catalog.ts)
+- [Windward recipe](../../../../../packages/mapgen-catalog/test/fixtures/windward.ts)
