@@ -1,6 +1,8 @@
 # Codex Local Environment Reference
 
-This is the source-backed contract for the project-local [`.codex/environments/environment.toml`](.codex/environments/environment.toml). It describes the ChatGPT Desktop Local Environments feature, not a general Codex CLI configuration format.
+> Archived. See [current setup, toolbar actions and recovery](../../process/codex.md).
+
+This is the source-backed contract for the project-local [`.codex/environments/environment.toml`](../../../.codex/environments/environment.toml). It describes the ChatGPT Desktop Local Environments feature, not a general Codex CLI configuration format.
 
 ## Authority and Scope
 
@@ -42,7 +44,7 @@ Automatic setup follows the repository's ordinary clean-worktree bootstrap:
 2. `bun run effect:init` initializes and validates the pinned, read-only Effect source reference. The workspace build uses its installed package dependency rather than this checkout.
 3. `bun install --frozen-lockfile` installs the locked workspace and runs the root Husky `prepare` hook.
 4. `bun run build` builds the Nx workspace.
-5. `bun run check` runs the [workspace checks](docs/system/TESTING.md#choose-a-check).
+5. `bun run check` runs the [workspace checks](../../system/TESTING.md#choose-a-check).
 
 There is no environment-specific build path. In particular, setup does not copy
 generated output or prebuild Habitat. The pinned `@habitat-ai/cli` development

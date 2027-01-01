@@ -1,11 +1,6 @@
-# Status: Mod design doc (Swooper Maps)
-
-This page is a working design doc for one mod’s map style.
-It is **not** canonical MapGen SDK documentation.
-
-Canonical MapGen docs:
-- `docs/system/libs/mapgen/MAPGEN.md`
-- `docs/system/libs/mapgen/explanation/ARCHITECTURE.md`
+> Historical design for a proposed map style. For the current generator,
+> see [Standard](../../libs/mapgen/reference/STANDARD-RECIPE.md) and
+> [MapGen architecture](../../libs/mapgen/explanation/ARCHITECTURE.md).
 
 # Epic Diverse Huge Generator – Terrain & Plate Smash Plan
 
@@ -219,7 +214,7 @@ This guarantees that:
   - Around mountains (distance‑to‑ridge effect).
   - In regions with moderate elevation variance even away from major ranges (e.g., uplands).
 
-### 5. Post‑Processing & Style Modes
+### 5. Post-Processing & Style Modes
 
 **Mountain Wall Softening**
 

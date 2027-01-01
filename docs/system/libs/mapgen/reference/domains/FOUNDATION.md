@@ -30,7 +30,7 @@ module owns the artifacts it produces. The aggregate domain composes those
 module contracts and executable routers.
 
 **Ground truth anchors**
-- `docs/system/libs/mapgen/architecture.md` (section “Causal spine”, “Foundation” summary)
+- [Foundation in the Standard recipe](../STANDARD-RECIPE.md)
 - `packages/swooper-physics/src/domain/foundation/contract.ts`
 - `packages/swooper-physics/src/domain/foundation/router.ts`
 
@@ -44,7 +44,7 @@ FOUNDATION is **mesh-first**: the canonical domain model is authored and compute
 - **Projections must carry an explicit mapping** from tile index → mesh cell index so consumers can cross-walk tile and mesh signals without re-deriving nearest-cell behavior.
 
 **Ground truth anchors**
-- `docs/system/libs/mapgen/architecture.md` (section “Modeling posture: mesh-first (not tile-first)”)
+- [Truth and projection](../../policies/TRUTH-VS-PROJECTION.md#definitions)
 - `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/contract.ts` (`ComputePlatesTensorsContract`, output field description for `tileToCellIndex`)
 - `packages/swooper-physics/src/domain/foundation/modules/projection/ops/compute-plates-tensors/rules/project-plates.ts` (`projectPlatesFromModel`, `tileToCellIndex` construction)
 

@@ -7,8 +7,7 @@ The project-local environment is governed by OpenAI's [Local Environments](https
 ## Corpus
 
 - `.codex/environments/environment.toml` is the executable Desktop configuration selected by the installed app.
-- `CODEX-LOCAL-ENVIRONMENT-REFERENCE.md` is the stable configuration contract and compatibility record.
-- `OPERATIONAL-FIELD-GUIDE.md` maps the owner workflows, effects, recovery, and proof boundaries.
+- [Local environment and toolbar](../../process/codex.md) covers setup, actions and recovery. The [original editor compatibility record](../../_archive/process/CODEX-LOCAL-ENVIRONMENT-REFERENCE.md) describes the version inspected during this work.
 - `docs/process/CONTRIBUTING.md` now defers to the explicit resource-publication workflow rather than claiming a hook publishes resources.
 
 ## Decisions

@@ -1,25 +1,43 @@
-# Contributing to Civ7 Modding Tools
+# Change the tools
 
-For the editor, map pack or CLI, start with the [quick start](../README.md#installation-and-setup).
-To change the tools, [prepare your checkout](process/CONTRIBUTING.md#getting-started)
-and select the [project check](system/TESTING.md#choose-a-check) for what you changed.
+[Prepare a checkout](process/CONTRIBUTING.md#getting-started) and pick
+one result to verify. Running Studio or installing the map pack instead?
+Start with [the first map](../README.md#installation-and-setup).
 
-## Development
+## Find the right project
 
-- [System map](SYSTEM.md): find the package, service, plugin or app that owns a change.
-- [Studio verification](system/studio/verification.md): check React controls, the browser worker and recovery.
-- [Effect diagnostics](system/TESTING.md#effect-diagnostics): configure the editor and run the matching Nx checks.
-- [Local Civ development](process/CIV-DEVELOPMENT-HOST.md): install Controller, inspect a session or try a map in the game.
-- [Operational field guide](../OPERATIONAL-FIELD-GUIDE.md): use the desktop actions and recover an interrupted operation.
+Use [System](SYSTEM.md) for ownership and [the nearest project guide](../AGENTS.md)
+for local conventions. For example, `mapgen-studio` launches the editor.
+The web plugin owns what a click does, the recipe owns how a world forms
+and Operations owns a shared write. Changing the button and changing the
+effect of saving it are different jobs.
 
-A normal checkout needs the [pinned resources](process/resources-submodule.md).
-`bun run resources:init` fetches that snapshot. `bun run refresh:data` replaces it
-from an installed game and can change generated source. Use it only to update the data.
-The [Effect source checkout](process/effect-source-submodule.md) is a read-only reference.
+| Task | Guide |
+| --- | --- |
+| Edit Studio controls or its worker | [Browser and integration checks](system/studio/verification.md) |
+| Write a map or tune an existing one | [MapGen](system/libs/mapgen/MAPGEN.md) |
+| Check a game call without a live installation | [Game API](../packages/civ7-game-api/README.md) |
+| Try a draft on a machine with Civ VII | [Controller and local setup](process/CIV-DEVELOPMENT-HOST.md#install-the-controller) |
+| Check a claim from a map study | [Local viewers](process/LOCAL-VIEWERS.md) |
+| Change a guide or preview a site | [Write and preview a guide](DOCS.md) |
+| Use Codex desktop actions | [Local environment and toolbar](process/codex.md) |
 
-## Collaboration
+## Verify and contribute
 
-- [Contributing](process/CONTRIBUTING.md) and [Graphite](process/GRAPHITE.md): check and submit a change.
-- [Domain stewards](process/STEWARDS.md): find the right owner.
-- [Roadmap](ROADMAP.md) and [map authoring workstream](projects/civ7-capability-realization/WORKSTREAM.md): see how the product fits together.
-- [Linear conventions](process/LINEAR.md) and [documentation guide](DOCS.md): track work and maintain the guides.
+1. [Choose a focused check](system/TESTING.md#choose-a-check). A passing
+   build does not show that a map rendered or a running game loaded it.
+   For editor feedback, see [Effect diagnostics](system/TESTING.md#effect-diagnostics).
+2. Update the guide people use and the tests that would catch the wrong
+   outcome. Use [Graphite](process/GRAPHITE.md) for a checked change.
+   [Contributing](process/CONTRIBUTING.md) covers the workspace and hooks.
+3. For shared work, find [the owner](process/STEWARDS.md) and record the
+   result in [Linear](process/LINEAR.md). Keep long-term decisions in
+   [project memory](../AGENTS.md#project-memory-fluree).
+
+## Maintain source snapshots
+
+Normal setup [checks out the pinned game data](process/resources-submodule.md).
+`bun run refresh:data` can replace it from an installed game and change
+generated source. Use it only for an intentional update. The optional
+[Effect checkout](process/effect-source-submodule.md) is for inspecting
+vendor source, not a build input.
