@@ -100,7 +100,10 @@ not a claim that this first batch proves Earth-scale density or gameplay passage
 
 ## First Comparison
 
-The command lives with the portable definition, not the native app:
+> **Historical commands.** These commands and results describe the original
+> study. The current tool rejects `fluvial-zero`. Its `channel-zero` variant
+> disables certified channel cycles, a different intervention. To run a
+> current comparison, [compare river density](../../process/LOCAL-VIEWERS.md#compare-river-density).
 
 ```sh
 cd packages/swooper-physics
