@@ -516,6 +516,9 @@ and enable it in **Additional Content > Add-ons**. This is the only add-on
 **Play** requires. Leave Civ VII at the main menu with local Tuner access
 enabled. **Play** replaces only the Controller’s registered draft script,
 `{civ7-controller}/maps/studio-run.js`. Its UI and registration stay in place.
+To try an edit, return to Civ's main menu and choose **Play** in Studio
+again. Leave Civ running. In-game **Restart** uses the installed script;
+it does not fetch new edits from the editor.
 **Save & Deploy** updates a named map separately. If a reply is lost,
 check the original attempt before making another request.
 

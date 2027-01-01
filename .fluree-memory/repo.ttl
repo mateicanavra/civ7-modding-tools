@@ -395,18 +395,18 @@ mem:decision-01mate5w2pcrzg01r9xcm8gfbm a mem:Decision ;
     mem:rationale "Bound gains around shipped values and limit integration cost without capping precipitation." .
 
 mem:decision-01matgvgxjcwqmna0asbbhamsn a mem:Decision ;
-    mem:content "MapGen Core supplies generic recipe machinery. Swooper owns Standard, maps and config choices across Studio, CLI and game. @swooper/map-realization binds that product to its game bootstrap and renders complete plans. The release app stages the catalog; the daemon installs the stable catalog or a separate temporary Run. A game loader alone does not imply a Habitat plugin kind." ;
+    mem:content "MapGen Core owns recipe machinery. Standard and Heartlands own authored choices. Both use @civ7/map-realization to produce game programs. A catalog release packages named maps. For local Play the daemon replaces only the registered script in Civ VII Controller; neither a catalog nor another mod is required. A game loader alone does not imply a Habitat plugin kind." ;
     mem:tag "controller" ;
     mem:tag "habitat" ;
     mem:tag "mapgen" ;
     mem:tag "mods" ;
-    mem:tag "swooper" ;
+    mem:tag "studio" ;
     mem:scope mem:repo ;
+    mem:artifactRef "docs/process/CIV-DEVELOPMENT-HOST.md" ;
     mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
-    mem:artifactRef "docs/system/ADR.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-27T01:11:47.890306+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-29T13:06:00.925063+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T05:25:52.796627+00:00"^^xsd:dateTime ;
     mem:rationale "One manifest can mix data and multiple realms without a process. Different hosts run the same product definition. HAB-209 concerns external activation; HAB-219 concerns definition ownership. Neither permits a placeholder kind." .
 
 mem:decision-01matnv4051bh6yt9y9951y0p9 a mem:Decision ;
@@ -610,16 +610,18 @@ mem:decision-01mazbvthjk88canw6aj3xb9az a mem:Decision ;
     mem:rationale "Correct components can fail as a system. The steward traces that failure before owners commit to a workaround." .
 
 mem:decision-01mazdabka8qtdhv5xz2q4p4zt a mem:Decision ;
-    mem:content "Prioritize Studio and map delivery through shared Save and attributable Run. Controller executes native map reads; Play supplies viewer semantics where used, not launch authority. Defer player-only workflows. Keep Save recovery, not a separate release rollback rehearsal." ;
+    mem:content "Prioritize Studio draft Play and shared Save. Operations owns admission and recovery; Controller applies native setup and issues Host from the main menu. Play supplies viewer semantics, not launch authority. Never replay a lost reply. Keep receipt, generated program and observed turn distinct: attribution is not a precondition for dispatch. Do not relaunch Civ to try an edit." ;
     mem:tag "controller" ;
     mem:tag "mapgen" ;
-    mem:tag "migration" ;
+    mem:tag "operations" ;
     mem:tag "play" ;
     mem:tag "studio" ;
     mem:scope mem:repo ;
     mem:artifactRef "docs/projects/civ7-capability-realization/migration-resumption.md" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-28T22:46:11.818397+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T05:26:04.684362+00:00"^^xsd:dateTime ;
     mem:rationale "The map pipeline can converge independently of gameplay design. A correct grid does not prove which launch loaded it." .
 
 mem:decision-01mazq7gy8bxzy7vpaf21nr8jz a mem:Decision ;
@@ -691,16 +693,17 @@ mem:decision-01mb07rsa59x5242thcygpncwb a mem:Decision ;
     mem:rationale "The daemon is a second independent consumer. A release build can disappear without removing draft generation. Two requests with correct headers can still share a stale engine." .
 
 mem:decision-01mb0cfk2vw8ytbmrskx4cse1c a mem:Decision ;
-    mem:content "Use @civ7/mapgen-* for reusable modding tools (Core, config, metrics, viz, diagnostics, Studio UI at 4df25452b); preserve serialized IDs and one physical Core. @swooper/swooper-physics owns Standard and authored maps. @swooper/map-realization binds Standard, its hazard projections and mod IDs even with two callers. Extract only proven generic game registration with a non-Standard emitted example free of Swooper. On reused installs remove only verified obsolete workspace symlinks. See workspace-qualification.md#shared-map-tooling." ;
+    mem:content "Reserve Swooper naming for authored Standard content. Keep one Core and stable serialized IDs. The independent @civ7/orison-heartlands product shares @civ7/map-realization with @swooper/swooper-physics. Standard alone declares its optional hazard bindings. Keep product choices out of host code and avoid recipe-specific launchers." ;
+    mem:tag "heartlands" ;
     mem:tag "mapgen" ;
     mem:tag "naming" ;
     mem:tag "sdk" ;
     mem:tag "swooper" ;
     mem:scope mem:repo ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/SYSTEM-MODEL.md" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-29T07:50:49.180066+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-29T11:07:33.729581+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T05:26:04.454370+00:00"^^xsd:dateTime ;
     mem:rationale "Catalog and draft are two consumers of one authored program. Calling the whole renderer generic would hide a required Standard dependency." .
 
 mem:decision-01mb0rje4np1qj0bysgyazx824 a mem:Decision ;

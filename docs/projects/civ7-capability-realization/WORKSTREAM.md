@@ -1,7 +1,7 @@
 # Civ7 Capability Realization Workstream
 
 **[Author a map](workspace-qualification.md#offline-map-authoring-on-main)
-and [try a revision in Civ VII](native-execution.md#the-local-authoring-loop).**
+and [try a revision in Civ VII](native-execution.md#configured-play-with-one-controller).**
 Preview the shipped recipe, open a project map, save it against its starting
 copy, install it and inspect the same operation from the CLI. A [lost
 reply](habitat-migration-design.md#lost-save-reply) does not authorize a
@@ -41,42 +41,30 @@ pipeline. Neither hosting nor a live trial follows from a code merge.
 
 ## Play the configured draft
 
-**Next outcome.** [Install Controller](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
-once. Launch local Studio. Configure a map and players.
-From Civ's main menu choose **Play**. Keep the draft editable while the
-submitted attempt has its own history. Preview, Save and live observation
-are independent actions.
+**One add-on, one draft.** [Install Controller](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
+once. In [local Studio](migration-resumption.md#local-studio-session),
+edit the map and players. With Civ at the main menu, choose **Play** in
+Studio. Return to the menu to try a revision. Do not relaunch Civ, reinstall
+the mod or save a named map for each edit. **Run** previews in the browser;
+**Save & Deploy** updates a named map independently.
 
-| Already demonstrated | Still to prove together |
+| Boundary | Responsibility |
 | --- | --- |
-| [One local command](migration-resumption.md#local-studio-session) pairs the built editor and daemon. Standalone web keeps browser generation and file exchange. | [Open Studio again](habitat-architecture.md#open-local-studio-again) and show that both tabs and the CLI reach the same Operations owner. |
-| The [two-draft trial](native-execution.md#two-drafts-in-one-civ-process) used a preloaded slot and fixed setup. An installed Heartlands start exercised a different selection. | A real Studio click plays **unsaved** Large Heartlands with a legal roster and explicit choices. Verify the [effective setup](habitat-migration-design.md#configured-draft-setup) and the game separately. |
-| The manual summary reads both seeds. | Explicitly adopt supported setup values without losing newer edits. Exercise saved setup plus overrides and a second draft without changing a named map. |
+| [Map authoring](SYSTEM-MODEL.md#mapgen-realization-chains) | Both recipes use the same realization path. A named release is optional. |
+| [Controller](TOPOLOGY.md#controller-construction) | Register one script and both UI realms. Check the actual menu setup and issue Host. |
+| [Operations and daemon](PRODUCT-AUTHORITY.md#map-configuration-and-run-operations) | Admit the attempt, replace only the registered script, preserve the receipt and never repeat an uncertain Start. |
+| [Editor and CLI](habitat-architecture.md#open-local-studio-again) | Reuse the same authority. Check the original request without discarding later edits. |
 
-**One add-on for local Play.** The [map author](ACTOR-ROLE-OUTCOME-MODEL.md#map-author)
-can try any draft without first shipping a named map. The existing
-[map contract](SYSTEM-MODEL.md#mapgen-realization-chains) separates
-what a recipe produces from where the game finds it. The old setup required
-the Swooper catalog, a Studio map and Controller. The separate map added
-a second installation to maintain and tied every recipe to one catalog.
+[Two Large Heartlands drafts and the six-player Standard case](native-execution.md#configured-play-with-one-controller)
+reached turn one in one process. Check the effective setup, generated
+program and current turn independently. An unreadable Host reply stays
+uncertain even when Civ is playable.
 
-| Boundary | Responsibility and check |
-| --- | --- |
-| [Controller build](TOPOLOGY.md#controller-construction) | Compose the realm entries and one draft registration. Test without either catalog and with both installed. Do not duplicate native keys. |
-| [Operations and daemon](PRODUCT-AUTHORITY.md#map-configuration-and-run-operations) | Retire the companion installer. Verify the static registration, replace only the registered script and keep named files, UI and user edits intact. |
-| [Native execution](OUTCOME-MODEL.md#map-run-operation) | Check the configured main menu, request, generated script and actual game separately. A lost response must not send another Start. |
-
-Reject the design if Civ needs another module to select the map or if a
-revision requires replacing loaded UI. A new recipe should need neither
-another installer nor a new Controller operation.
-
-Keep the Standard regression case. A lost reply calls for a check of the
-original attempt. A fresh turn can guide the author while attribution
-remains unresolved. See [what the author can do next](habitat-architecture.md#run-in-game-delivery).
-
-Continue configured Play on the paired launcher. Replacing Vite preview
-in everyday use depends on [a shared Habitat listener](habitat-migration-design.md#one-listener-for-local-studio).
-That packaging change can follow the authoring trial.
+**Remaining evidence.** Verify [a saved setup with overrides](habitat-migration-design.md#configured-draft-setup)
+against Civ, including a supported map option. Do not infer a loaded file
+from its name or a placement effect from a changed parameter. Keep
+[one-listener packaging](habitat-migration-design.md#one-listener-for-local-studio)
+independent of local authoring.
 
 ## One map contract
 
