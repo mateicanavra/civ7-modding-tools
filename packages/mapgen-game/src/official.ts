@@ -23,7 +23,7 @@ type Bias = { CivilizationType?: string; LeaderType?: string; Score: number } & 
 >;
 declare const GameInfo: {
   Resources: Table<{ ResourceType: string }> & Record<number, { ResourceType: string }>;
-  Features: Table<{ FeatureClassType: string; FeatureType: string }>;
+  Features: Table<{ FeatureClassType: string; FeatureType: string; PlacementClass?: string }>;
   Biomes: Table<{ BiomeType: string }>;
   Terrains: Table<{ TerrainType: string }>;
   Civilizations: Table<{ CivilizationType: string }>;
@@ -139,9 +139,13 @@ export function wonderPolicy(a: Civ7Adapter, count: number, run: NonNullable<Pro
   }));
   definitions.forEach((d) => Object.freeze(d));
   const stamp = wonderWriter(a.width, a.height, definitions, count, ({ x, y }, d) => {
+    const feature = GameInfo.Features.lookup(d.key);
+    if (feature && feature.FeatureType !== d.type)
+      throw Error("Inconsistent wonder identity: " + d.type);
     const outcome = a.placeNaturalWonder(x, y, d.key, d.direction, undefined, {
       type: d.type,
       size: d.size,
+      placementClass: feature?.PlacementClass,
       nameOf: (id) => GameInfo.Features.lookup(id)?.FeatureType,
     });
     if (outcome.status === "rejected" && outcome.reason === "readback-mismatch")

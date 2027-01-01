@@ -43,6 +43,8 @@ async function host() {
     footprint: [9, 13, 10],
     observed: 630,
     wrongNameAt: -1,
+    placementClass: undefined as string | undefined,
+    noFeature: -1,
   };
   const wonder = { FeatureType: "FEATURE_REDWOOD_FOREST", Tiles: 3, Direction: -1, $hash: 10030 };
   const context = createContext({
@@ -85,13 +87,21 @@ async function host() {
             ? scenario.observed
             : -1,
     },
+    FeatureTypes: {
+      get NO_FEATURE() {
+        return scenario.noFeature;
+      },
+    },
     GameInfo: {
       Maps: { lookup: () => ({ NumNaturalWonders: 1 }) },
       Terrains: [{ TerrainType: "TERRAIN_NAVIGABLE_RIVER", Index: 6 }],
       Feature_NaturalWonders: [wonder],
       Features: {
-        lookup: (id: number) =>
-          id === 630 || id === 0 ? wonder : id === 7 ? { FeatureType: "FEATURE_OTHER" } : undefined,
+        lookup(id: number) {
+          if (id === 7) return { FeatureType: "FEATURE_OTHER" };
+          if (id === wonder.$hash || id === 630 || id === 0)
+            return { FeatureType: wonder.FeatureType, PlacementClass: scenario.placementClass };
+        },
       },
     },
     Configuration: { getMapValue: () => [] },
@@ -269,6 +279,80 @@ test("native hash, catalog id and local feature index differ across a three-cell
   expect(generate).toThrow("Wonder footprint differs");
   expect(events.filter((e) => e === "stamp")).toHaveLength(3);
   expect(reports).toHaveLength(1);
+});
+
+test("conflicting write identity or malformed native metadata stops before stamping", async () => {
+  const { generate, init, scenario, events, reports, wonder } = await host();
+  scenario.wonders = true;
+  init();
+  wonder.$hash = 7;
+  expect(generate).toThrow("Inconsistent wonder identity");
+  wonder.$hash = scenario.noFeature;
+  expect(generate).toThrow("Invalid native wonder identity");
+  wonder.$hash = -10030;
+  for (const direction of [-2, 6, 1.5, NaN]) {
+    wonder.Direction = direction;
+    expect(generate).toThrow("wonder footprint");
+  }
+  expect(events).not.toContain("stamp");
+  expect(reports).toHaveLength(0);
+});
+
+test("a native-only fixed class requires the exact connected name without guessing its orientation", async () => {
+  const { generate, init, scenario, events, reports, wonder } = await host();
+  scenario.wonders = true;
+  scenario.placementClass = "FOURPARALLELAGRMWATERFALL";
+  wonder.FeatureType = "FEATURE_NACHI_FALLS";
+  wonder.Direction = 0;
+  wonder.Tiles = 4;
+  scenario.anchor = { x: 0, y: 2 };
+  scenario.footprint = [8, 11, 15, 12];
+  scenario.observed = 0;
+  init();
+  generate();
+  for (const cells of [[8], [8, 11, 15, 2], [8, 11, 15, 12, 9]]) {
+    scenario.footprint = cells;
+    expect(generate).toThrow("Wonder footprint differs");
+  }
+  scenario.footprint = [8, 11, 15, 12];
+  scenario.noFeature = 0;
+  expect(generate).toThrow("Wonder footprint differs");
+  expect(events.filter((event) => event === "stamp")).toHaveLength(5);
+  expect(reports).toHaveLength(1);
+});
+
+test("live geometry can supersede a stale model, but invalid counts cannot authorize a write", async () => {
+  const { generate, init, scenario, events, reports, wonder } = await host();
+  scenario.wonders = true;
+  scenario.placementClass = "TWO";
+  scenario.footprint = [9, 10];
+  wonder.Tiles = 2;
+  init();
+  generate();
+  for (const count of [0, -1, 1, 2.5, NaN, 25]) {
+    wonder.Tiles = count;
+    expect(generate).toThrow("wonder footprint");
+  }
+  expect(events.filter((e) => e === "stamp")).toHaveLength(1);
+  expect(reports).toHaveLength(1);
+});
+
+test("only a modeled class can predict that a fixed direction crosses the map edge", async () => {
+  const { generate, init, scenario, events, reports, wonder } = await host();
+  scenario.wonders = true;
+  scenario.anchor = { x: 0, y: 0 };
+  scenario.footprint = [0, 1, 2];
+  wonder.FeatureType = "FEATURE_ACTIVE_ONLY";
+  wonder.Direction = 2;
+  init();
+  // Both triangle neighbors would land on row -1. A native-only line need not use them.
+  scenario.placementClass = "THREETRIANGLE";
+  generate();
+  expect(events).not.toContain("stamp");
+  scenario.placementClass = "ACTIVE_LINE";
+  generate();
+  expect(events.filter((event) => event === "stamp")).toHaveLength(1);
+  expect(reports).toHaveLength(2);
 });
 
 test("a native Bermuda triangle can rotate across the seam but cannot lose or gain cells", async () => {
