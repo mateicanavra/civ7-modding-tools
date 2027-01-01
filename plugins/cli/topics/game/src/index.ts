@@ -4,6 +4,7 @@ import { defineCliTopicPlugin } from "@habitat-ai/sdk/plugins/cli";
 import autoplay from "./commands/game/autoplay.js";
 import begin from "./commands/game/begin.js";
 import health from "./commands/game/health.js";
+import launch from "./commands/game/launch.js";
 import localData from "./commands/game/local-data/inspect.js";
 import grid from "./commands/game/map/grid.js";
 import summary from "./commands/game/map/summary.js";
@@ -32,6 +33,7 @@ import {
 } from "./services.js";
 
 type Inputs = {
+  launchGame: Parameters<typeof launch>[0];
   localDataHost: Parameters<typeof localData>[0];
   play: PlayReader;
   identify: Identify;
@@ -47,6 +49,7 @@ type Inputs = {
 };
 
 export function gameTopic({
+  launchGame,
   localDataHost,
   play,
   identify,
@@ -69,6 +72,7 @@ export function gameTopic({
       health(endpoint, observe),
       status(observe),
       watch(identify, appendObservation),
+      launch(launchGame),
       localData(localDataHost),
       grid(identify),
       summary(identify),

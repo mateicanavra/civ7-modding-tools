@@ -40,7 +40,7 @@ Run `civ7 --help` for the available commands and `civ7 --version` for the
 installed package version. Unknown and retired commands exit 2. The
 [shell inventory](../../../apps/cli/test/pre-migration.json) tracks all 96
 historical commands, including their aliases. Only `selected` rows are
-executable. The shell also exposes `game operations current`, `game start`,
+executable. The shell also exposes `game launch`, `game operations current`, `game start`,
 `game begin` and `game return-to-menu`, added after that inventory.
 See [legacy game commands](#legacy-game-commands) before adapting a script.
 
@@ -275,6 +275,23 @@ The raw `game exec` command is retired. Use the game's Quit control and
 confirmation for a required application exit. Verify the original process
 has exited before replacing live settings or databases. A disconnected
 Tuner session does not establish that the application has exited.
+
+### Launch Civ VII on macOS
+
+`civ7 game launch` asks Steam to open Civ VII once if the application is
+stopped. It requires neither Studio nor a Tuner connection. Use
+`civ7 game launch --json` for automation.
+
+| `result.status` | Exit code | What the operator knows |
+| --- | --- | --- |
+| `requested` | 0 | macOS accepted the Steam handoff. Check the main menu separately. |
+| `already-running` | 1 | Civ VII was already running. The CLI skipped the launch. |
+| `unsupported` | 1 | The current host does not support this launcher. |
+| `failed` | 1 | The CLI could not establish that Civ VII was stopped or the handoff failed. |
+| `unknown` | 1 | The handoff may have occurred. Inspect Steam and Civ VII before deciding what to do. |
+
+Only `requested` sets `ok` to true. Never retry automatically. Launching
+the application selects no map and sends no Begin notification.
 
 ### Start an installed single-player map
 
