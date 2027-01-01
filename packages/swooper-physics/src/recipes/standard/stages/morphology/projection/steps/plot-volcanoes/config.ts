@@ -4,8 +4,8 @@ import { defineStep } from "@civ7/mapgen-core/authoring/contracts";
 import { STANDARD_COMPLETIONS } from "../../../../../completions.js";
 
 /**
- * Defines volcano projection after continent terrain is stable. Its completion
- * dependency declares a finished projection transaction, not ownership of volcano truth.
+ * A planned volcano can overlap a hill. Stamp the volcano last so the hill
+ * writer cannot replace its mountain terrain after readback.
  */
 export const config = defineStep({
   id: "plot-volcanoes",
@@ -17,7 +17,7 @@ export const config = defineStep({
     "readCurrentMapFeatureTypes",
   ] as const,
   requires: [
-    STANDARD_COMPLETIONS.continentsPlotted,
+    STANDARD_COMPLETIONS.mountainsPlotted,
     hydrographyArtifacts.hydrography,
     morphologyLandformsArtifacts.volcanoes,
   ],

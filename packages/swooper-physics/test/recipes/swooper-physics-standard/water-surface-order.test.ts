@@ -1,8 +1,21 @@
 import { describe, expect, it } from "bun:test";
+import { STANDARD_COMPLETIONS } from "../../../src/recipes/standard/completions.js";
 import { standardStageContractManifest } from "../../../src/recipes/standard/contract-manifest.js";
+import standardRecipe from "../../../src/recipes/standard/recipe.js";
 import { artifacts } from "../../../src/domain/hydrology/modules/hydrography/artifacts/index.js";
+import { createStandardRecipeTestInitialSetup, standardMapConfig } from "./fixtures/standard-recipe.js";
 
 describe("Standard physical water and surface order", () => {
+  it("requires both terrain projections before the lake step reads back the whole map", () => {
+    const { nodes } = standardRecipe.compile(
+      createStandardRecipeTestInitialSetup(),
+      standardMapConfig.config
+    );
+    const lakes = nodes.find((node) => node.provides.includes(artifacts.projectedLakes.id));
+    expect(lakes?.requires).toContain(STANDARD_COMPLETIONS.mountainsPlotted);
+    expect(lakes?.requires).toContain(STANDARD_COMPLETIONS.volcanoesPlotted);
+  });
+
   it("settles ground before water, surface categories after water, and native rivers after elevation", () => {
     const stages = standardStageContractManifest.map(({ id }) => id);
     const ordered = [
