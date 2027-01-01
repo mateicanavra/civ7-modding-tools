@@ -1,4 +1,4 @@
-import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import { isMapConfigId, type MapConfigEnvelope } from "@civ7/mapgen-config";
 import { sha256Hex, stableStringify } from "@civ7/mapgen-core";
 import type { MapProduct } from "@civ7/mapgen-game";
 import { buildMapModFilePlan, buildMapModRegistration } from "@civ7/mapgen-game/registration";
@@ -18,7 +18,12 @@ import {
   type ValidatedMapConfig,
   validateCanonicalMapConfig,
 } from "@swooper/swooper-physics/standard/map-config";
-import { declarations, type HostDeclaration } from "./declarations.js";
+import {
+  declarations,
+  type HostDeclaration,
+  type PackContribution,
+  type ScriptBindings,
+} from "./declarations.js";
 import type { MapScriptInput } from "./map-script/input.js";
 import { controllerHazardFiles, layout, standardHost } from "./products/standard.js";
 
@@ -45,11 +50,7 @@ function digest(value: unknown) {
   return sha256Hex(stableStringify(value));
 }
 
-function catalogScript(
-  host: HostDeclaration,
-  product: MapProduct,
-  bindings?: HostDeclaration["draftBindings"]
-) {
+function catalogScript(host: HostDeclaration, product: MapProduct, bindings?: ScriptBindings) {
   const config = product.envelope;
   return renderMapScript(programFor(host), {
     kind: "catalog",
@@ -160,6 +161,14 @@ function draftPlan(
   return { files: [{ relativePath: STUDIO_RUN_MAP_SCRIPT_PATH, content }], exclusiveSets: [] };
 }
 
+function catalogMap(host: HostDeclaration, product: MapProduct, bindings?: ScriptBindings) {
+  return {
+    product,
+    program: catalogScript(host, product, bindings),
+    disabledParameters: host.disabledParameters,
+  };
+}
+
 function projectPlan(
   host: HostDeclaration,
   configs: readonly MapConfigEnvelope[]
@@ -167,14 +176,76 @@ function projectPlan(
   return buildMapModFilePlan({
     ...host.contributions,
     module: host.module,
-    maps: configs.map((config) => {
-      const product = host.definition.select(config);
-      return {
-        product,
-        program: catalogScript(host, product),
-        disabledParameters: host.disabledParameters,
-      };
-    }),
+    maps: configs.map((config) => catalogMap(host, host.definition.select(config))),
+  });
+}
+
+/** A standalone release of explicitly selected envelopes, independent of project Save. */
+export function buildMapPackFilePlan({
+  module,
+  configs,
+}: Readonly<{
+  module: Readonly<{
+    id: string;
+    version: number;
+    name: string;
+    description: string;
+    authors: string;
+  }>;
+  configs: readonly MapConfigEnvelope[];
+}>): GeneratedFilePlan {
+  const { id, version, name, description, authors } = module;
+  if (!isMapConfigId(id)) throw Error(`Invalid map pack ID: ${id}`);
+  if (id === STUDIO_RUN_MOD_ID || declarations.some((host) => host.module.id === id))
+    throw Error(`Map pack ID conflicts with existing module: ${id}`);
+  if (declarations.some((host) => host.installId === id))
+    throw Error(`Map pack ID conflicts with existing installation folder: ${id}`);
+  if (!name.trim() || !description.trim() || !authors.trim() || !configs.length)
+    throw Error(`Map pack ${id} needs a name, description, authors and at least one map.`);
+
+  // Canonical IDs never contain adjacent separators. Keep the pack/member boundary unique.
+  const namespace = `CIV7_PACK_${id.toUpperCase().replaceAll("-", "_")}`;
+  const recipes = new Map<string, string>();
+  const labels = new Map<string, string>();
+  const contributions = new Map<HostDeclaration, PackContribution>();
+  const maps = configs.map((config) => {
+    const host = declarations.find((entry) => entry.definition.recipe.id === config.recipe);
+    if (!host) throw Error(`Unknown map recipe ${config.recipe} for ${config.id}`);
+    const product = host.definition.select(config);
+    const previous = recipes.get(product.id);
+    if (previous)
+      throw Error(`Duplicate pack map ID ${product.id} in ${previous} and ${config.recipe}`);
+    recipes.set(product.id, config.recipe);
+    const label = product.name.trim();
+    const other = labels.get(label);
+    if (other)
+      throw Error(
+        `Pack maps ${other} and ${product.id} share the name "${label}". Rename one map before building ${id}.`
+      );
+    labels.set(label, product.id);
+    const contribution = contributions.get(host) ?? host.pack?.(namespace) ?? {};
+    contributions.set(host, contribution);
+    return {
+      ...catalogMap(host, product, contribution.bindings),
+      tag: `LOC_${namespace}__${product.id.toUpperCase().replaceAll("-", "_")}`,
+      label: {
+        name: `${name} — ${label}`,
+        description: product.description,
+        sortIndex: product.sortIndex,
+      },
+    };
+  });
+  const selected = [...contributions.values()];
+  return buildMapModFilePlan({
+    module: {
+      id,
+      version,
+      properties: { name, description, authors, package: "Mod" },
+      dependencies: [{ id: "base-standard", title: "LOC_MODULE_BASE_STANDARD_NAME" }],
+    },
+    maps,
+    gameData: selected.flatMap((source) => source.gameData ?? []),
+    extraText: selected.flatMap((source) => source.extraText ?? []),
   });
 }
 

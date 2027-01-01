@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as realization from "@civ7/map-realization";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import { stableStringify } from "@civ7/mapgen-core";
 import { supportsStudioDraftSetup } from "@civ7/mapgen-game/setup";
 import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
@@ -90,12 +91,15 @@ function unpack(script: string, manifest?: StudioRunGenerationManifest) {
   if (!literal) throw new Error("Missing single-line module input");
   const input = JSON.parse(JSON.parse(literal));
   const body = script.slice(boundary + 1);
-  expect(sha256(body)).toBe(receipt.programSha256);
+  const expected = programDigests.get(input.config.recipe);
+  if (!expected) throw new Error(`Missing program receipt for ${input.config.recipe}`);
+  expect(sha256(body)).toBe(expected);
   return { input, body };
 }
 
 test("the emitted host exports its declared plans and release producers and imports no compiler or game", async () => {
   expect(Object.keys(realization).sort()).toEqual([
+    "buildMapPackFilePlan",
     "buildStudioControllerModFilePlan",
     "buildSwooperCatalogModFilePlan",
     "mapHosts",
@@ -136,6 +140,7 @@ async function forbiddenHostImports(host: string) {
   });
   const imports = Object.values(parsed.metafile.outputs).flatMap((output) => output.imports);
   const allowed = new Set([
+    "@civ7/mapgen-config",
     "@civ7/mapgen-core",
     "@civ7/mapgen-game/registration",
     "@civ7/mapgen-game/setup",
@@ -411,6 +416,154 @@ const programDigests = new Map<string, string>([
   ["standard", receipt.programSha256],
   ["orison-heartlands", receipt.heartlandsProgramSha256],
 ]);
+
+const heartlandsProject = realization.mapHosts.find(
+  (host) => host.recipeId === "orison-heartlands"
+)!.project;
+const heartlands: MapConfigEnvelope = JSON.parse(
+  readFileSync(`../../${heartlandsProject.directory}/orison-heartlands.config.json`, "utf8")
+);
+function pack(id: string, members: readonly MapConfigEnvelope[]) {
+  return realization.buildMapPackFilePlan({
+    module: { id, version: 1, name: "Atlas", authors: "Team", description: "Selected maps" },
+    configs: members,
+  });
+}
+
+test("one pack registers each exact envelope with its own compiled program and setup rules", async () => {
+  const variant = JSON.parse(JSON.stringify(earth.canonicalConfig));
+  variant.id = "ridge";
+  variant.name = "Ridge";
+  variant.config["foundation-mantle"].mesh.computeMesh.config.plateCount = 29;
+  const wet = {
+    ...heartlands,
+    id: "wet-valleys",
+    name: "Wet Valleys",
+    config: { ...heartlands.config, tropicalVapor: 1.25 },
+  };
+  const members: readonly MapConfigEnvelope[] = [earth.canonicalConfig, heartlands, variant, wet];
+  const plan = pack("atlas", members);
+  const scripts = members.map(({ id }) => `maps/${id}.js`);
+  const hazards = "data/biome-hazards.xml";
+  expect(plan.files.map(({ relativePath }) => relativePath).sort()).toEqual(
+    [...scripts, hazards, "config.xml", "text.xml", "atlas.modinfo"].sort()
+  );
+  expect(readManifest(content(plan, "atlas.modinfo"))).toEqual({
+    id: "atlas",
+    title: "Atlas",
+    dependencies: [{ id: "base-standard", title: "LOC_MODULE_BASE_STANDARD_NAME" }],
+    registrations: [
+      ["shell", "UpdateDatabase", "config.xml"],
+      ["shell", "UpdateText", "text.xml"],
+      ["game", "UpdateText", "text.xml"],
+      ["game", "UpdateDatabase", hazards],
+      ...scripts.map((path): Registration => ["game", "ImportFiles", path]),
+    ],
+  });
+  const rows = content(plan, "config.xml");
+  const text = content(plan, "text.xml");
+  expect([...rows.matchAll(/File="([^"]+)"/g)].map((match) => match[1])).toEqual(
+    scripts.map((path) => `{atlas}/${path}`)
+  );
+  expect(rows.match(/ParameterID=/g)).toHaveLength(2);
+  for (const { id } of [heartlands, wet])
+    expect(rows).toContain(
+      `ParameterID="MapSeaLevel" ConfigurationGroup="Map" ConfigurationKey="MapScript" Operator="NotEquals" ConfigurationValue="{atlas}/maps/${id}.js"`
+    );
+
+  const effects = content(plan, hazards);
+  const expectedAliases = Object.fromEntries(
+    Object.keys(aliases).map((key) => [
+      key,
+      key.replace("PLOTEFFECT_", "PLOTEFFECT_CIV7_PACK_ATLAS_"),
+    ])
+  );
+  expect(effects.match(/<Row Type=/g)).toHaveLength(3);
+  expect(effects.match(/<Row PlotEffectType=/g)).toHaveLength(3);
+  for (const key of Object.values(expectedAliases)) {
+    expect(effects).toContain(`Type="${key}" Kind="KIND_PLOTEFFECT"`);
+    expect(effects).toContain(`PlotEffectType="${key}" Name="LOC_${key}_NAME"`);
+    expect(text.split(`Tag="LOC_${key}_NAME"`)).toHaveLength(2);
+  }
+  for (const config of members) {
+    const tag = `LOC_CIV7_PACK_ATLAS__${config.id.toUpperCase().replaceAll("-", "_")}`;
+    expect(rows).toContain(`Name="${tag}_NAME"`);
+    expect(text).toContain(`Tag="${tag}_NAME"`);
+    expect(text).toContain(`<Text>Atlas — ${config.name}</Text>`);
+    const script = content(plan, `maps/${config.id}.js`);
+    const hashes = {
+      configHash: sha256(stableStringify(config.config)),
+      envelopeHash: sha256(stableStringify(config)),
+    };
+    const bindings = config.recipe === "standard" ? { plotEffectAliases: expectedAliases } : {};
+    expect(unpack(script).input).toEqual({ kind: "catalog", config, ...hashes, ...bindings });
+    const registered = await evaluateMapRegistration(script);
+    expect(registered).toMatchObject({
+      sourceConfigId: config.id,
+      recipe: { id: config.recipe },
+      envelope: config,
+      ...hashes,
+      ...bindings,
+    });
+    if (config.recipe === heartlands.recipe)
+      expect(registered).not.toHaveProperty("plotEffectAliases");
+  }
+}, 15000);
+
+test("different packs coexist with each other, the Controller and both named releases", () => {
+  const hills = { ...heartlands, id: "hills" };
+  const first = pack("atlas-river", [earth.canonicalConfig, hills]);
+  const second = pack("atlas", [earth.canonicalConfig, { ...hills, id: "river-hills" }]);
+  const solo = pack("heartlands-only", [heartlands]);
+  expect(solo.files).toHaveLength(4);
+  expect(content(solo, "text.xml")).not.toContain("PLOTEFFECT");
+  const keys = new Set<string>();
+  for (const release of [
+    first,
+    second,
+    solo,
+    starter(),
+    catalog({ configs }),
+    heartlandsProject.plan([heartlands]),
+  ]) {
+    for (const file of release.files) {
+      if (!file.relativePath.endsWith(".xml")) continue;
+      for (const [, key] of String(file.content).matchAll(/<Row (?:Tag|Type)="([^"]+)"/g)) {
+        expect(keys.has(key!)).toBe(false);
+        keys.add(key!);
+      }
+    }
+  }
+});
+
+test("pack refusals preserve source identities and recipe-specific release admission", () => {
+  const standard = earth.canonicalConfig;
+  expect(() => pack("atlas", [])).toThrow("at least one map");
+  expect(() => pack("atlas", [standard, { ...heartlands, id: standard.id }])).toThrow(
+    "swooper-earthlike in standard and orison-heartlands"
+  );
+  const copy = { ...standard, id: "dry-earth", name: ` ${standard.name} ` };
+  expect(() => pack("atlas", [standard, copy])).toThrow(
+    /swooper-earthlike and dry-earth.*Rename one map/
+  );
+  expect(() => pack("atlas", [{ ...heartlands, recipe: "missing" }])).toThrow("missing");
+  for (const id of ["orison-heartlands", "swooper-maps", "civ7-controller"])
+    expect(() => pack(id, [standard])).toThrow("existing module");
+  expect(() => pack("mod-swooper-maps", [standard])).toThrow("installation folder");
+  for (const id of ["Atlas", "atlas_river", "atlas--river", "a".repeat(97)])
+    expect(() => pack(id, [standard])).toThrow("Invalid map pack ID");
+  const anchor = {
+    model: "orison-drift-1",
+    seed: 4,
+    width: 96,
+    height: 60,
+    top: 74,
+    bottom: -74,
+    candidate: 1,
+  };
+  const pinned = { ...heartlands, config: { ...heartlands.config, anchor } };
+  expect(() => pack("atlas", [standard, pinned])).toThrow("continental pin");
+});
 
 test("the shipped hosts declare distinct programs and nonempty catalogs", () => {
   expect(realization.mapHosts.map((host) => host.recipeId).sort()).toEqual(

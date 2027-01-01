@@ -6,6 +6,7 @@ const { id, name, description, authors } = definition;
 
 export const heartlandsHost: HostDeclaration = {
   definition,
+  pack: null,
   ...heartlandsRelease,
   program: {
     definition: "@civ7/orison-heartlands",
