@@ -32,8 +32,9 @@ build and document. Do not redeploy just to inspect the installation.
   Never replay Start as a status check.
 - **Which world loaded?** — Follow the [native evidence guide](../../../../docs/projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
   A script path, seed pair or new turn alone cannot identify a launch.
-  The [catalog and Run scripts](../../../../packages/swooper-map-realization/README.md)
-  can take their seeds from different places.
+  Check the [game entry](../../../../packages/mapgen-game/README.md) for
+  the selected script’s seed source. A draft can carry a requested map
+  seed while a catalog map reads Civ’s current seed.
 
 ## Autoplay Start lost its reply
 

@@ -23,7 +23,6 @@ import { useViewStore } from "@/stores/viewStore";
 
 const recipeId = "standard";
 const canonicalConfig = getRecipeArtifacts(recipeId).defaultCanonicalConfig;
-const config = canonicalConfig.config as PipelineConfig;
 
 const previewSetup = {
   mapId: canonicalConfig.id,
@@ -90,16 +89,17 @@ describe("useBrowserRun revision state", () => {
 
     expect(runnerActions.start).toHaveBeenCalledWith(
       expect.objectContaining({
-        recipeId,
-        mapSeed: 123,
-        gameSeed: 789,
-        aliveMajorPlayerIds: [0, 1, 2, 3, 4, 5],
-        options: {
-          map: {},
-          game: {},
-          player: [0, 1, 2, 3, 4, 5].map((playerId) => ({ playerId, options: {} })),
-        },
-        pipelineConfig: config,
+        canonicalConfig,
+        initialSetup: expect.objectContaining({
+          mapSeed: 123,
+          gameSeed: 789,
+          aliveMajorPlayerIds: [0, 1, 2, 3, 4, 5],
+          options: {
+            map: {},
+            game: {},
+            player: [0, 1, 2, 3, 4, 5].map((playerId) => ({ playerId, options: {} })),
+          },
+        }),
       })
     );
     const snapshot = useRunStore.getState().lastRunSnapshot;
@@ -154,7 +154,9 @@ describe("useBrowserRun revision state", () => {
     act(triggerRun);
     expect(useRunStore.getState().lastRunSnapshot).toMatchObject({ ...previewSetup, seed: "-456" });
     expect(runnerActions.start).toHaveBeenLastCalledWith(
-      expect.objectContaining({ mapSeed: -456, gameSeed: 789 })
+      expect.objectContaining({
+        initialSetup: expect.objectContaining({ mapSeed: -456, gameSeed: 789 }),
+      })
     );
     expect(result.current.isDirty).toBe(false);
     act(() =>
@@ -168,7 +170,9 @@ describe("useBrowserRun revision state", () => {
       reroll();
     });
     expect(runnerActions.start).toHaveBeenLastCalledWith(
-      expect.objectContaining({ mapSeed: 456, gameSeed: -7 })
+      expect.objectContaining({
+        initialSetup: expect.objectContaining({ mapSeed: 456, gameSeed: -7 }),
+      })
     );
     expect(useRunStore.getState().lastRunSnapshot).toMatchObject({
       ...previewSetup,
@@ -209,7 +213,9 @@ describe("useBrowserRun revision state", () => {
     act(() => result.current.triggerRun());
 
     expect(runnerActions.start).toHaveBeenCalledWith(
-      expect.objectContaining({ aliveMajorPlayerIds: [0, 1, 2, 3, 4, 5] })
+      expect.objectContaining({
+        initialSetup: expect.objectContaining({ aliveMajorPlayerIds: [0, 1, 2, 3, 4, 5] }),
+      })
     );
   });
 
@@ -297,7 +303,9 @@ describe("useBrowserRun revision state", () => {
       worldSettings: { mapSize: "MAPSIZE_STANDARD", playerCount: 6, resources: "balanced" },
     });
     expect(runnerActions.start).toHaveBeenCalledTimes(1);
-    expect(runnerActions.start).toHaveBeenCalledWith(expect.objectContaining({ mapSeed: 456 }));
+    expect(runnerActions.start).toHaveBeenCalledWith(
+      expect.objectContaining({ initialSetup: expect.objectContaining({ mapSeed: 456 }) })
+    );
   });
 
   it("reconciles an Auto-run reroll through terminal state without starting again", () => {
@@ -473,7 +481,9 @@ describe("useBrowserRun revision state", () => {
     expect(runnerActions.start).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1));
     expect(runnerActions.start).toHaveBeenCalledTimes(1);
-    expect(runnerActions.start).toHaveBeenCalledWith(expect.objectContaining({ mapSeed: 789 }));
+    expect(runnerActions.start).toHaveBeenCalledWith(
+      expect.objectContaining({ initialSetup: expect.objectContaining({ mapSeed: 789 }) })
+    );
   });
 
   it("refuses reroll while another Studio operation is running", () => {
@@ -524,7 +534,9 @@ describe("useBrowserRun revision state", () => {
       act(() => editGameSeed("-2147483648"));
       act(() => vi.advanceTimersByTime(300));
       expect(runnerActions.start).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ gameSeed: -2147483648, mapSeed: -456 })
+        expect.objectContaining({
+          initialSetup: expect.objectContaining({ gameSeed: -2147483648, mapSeed: -456 }),
+        })
       );
       rerender({ ...props, browserStatus: "finished" });
       expect(result.current.isDirty).toBe(false);
@@ -537,7 +549,9 @@ describe("useBrowserRun revision state", () => {
     act(() => editGameSeed("2147483647"));
     act(() => result.current.reroll());
     expect(runnerActions.start).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ mapSeed: 456, gameSeed: 2147483647 })
+      expect.objectContaining({
+        initialSetup: expect.objectContaining({ mapSeed: 456, gameSeed: 2147483647 }),
+      })
     );
     act(() => editGameSeed("-"));
     act(() => setGameSeed("123"));

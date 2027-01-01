@@ -6,6 +6,41 @@ import { TooltipProvider } from "../src/components/ui/tooltip.js";
 
 afterEach(cleanup);
 
+it("edits a focused scalar without replacing the other portable settings", () => {
+  const onChange = vi.fn();
+  render(
+    <TooltipProvider>
+      <RecipePanel
+        config={{ wind: "west", sea: 0.6 }}
+        configSchema={{
+          type: "object",
+          properties: {
+            wind: { type: "string", title: "Wind", anyOf: [{ const: "west" }, { const: "east" }] },
+            sea: { type: "number", title: "Sea datum" },
+          },
+          required: ["wind", "sea"],
+        }}
+        onConfigChange={onChange}
+        recipeOptions={[{ value: "test", label: "Test" }]}
+        mapPicker={{ draft: { id: "test", name: "Test" }, dialog: null, onOpenChange: vi.fn() }}
+        focusRoot="wind"
+        recipeId="test"
+        onRecipeChange={vi.fn()}
+        onImportConfig={vi.fn()}
+        onExportConfig={vi.fn()}
+        isDirty={false}
+        configEditingEnabled
+      />
+    </TooltipProvider>
+  );
+  expect(screen.queryByText("Sea datum")).toBeNull();
+  const choice = screen.getByText("west", { selector: "button span" }).closest("button")!;
+  expect(choice.textContent).toMatch(/west/i);
+  fireEvent.keyDown(choice, { key: "ArrowDown" });
+  fireEvent.click(screen.getByRole("option", { name: /east/i }));
+  expect(onChange).toHaveBeenCalledWith({ wind: "east", sea: 0.6 });
+});
+
 describe("RecipePanel overrides toggle", () => {
   it("reports overrides enablement through the single Power icon toggle", () => {
     const onConfigEditingEnabledChange = vi.fn();
@@ -22,7 +57,6 @@ describe("RecipePanel overrides toggle", () => {
             dialog: null,
             onOpenChange: vi.fn(),
           }}
-          selectedStep=""
           recipeId="standard"
           onRecipeChange={vi.fn()}
           onSaveToCurrent={vi.fn()}
@@ -111,7 +145,6 @@ describe("RecipePanel scoped stage restore (flat-and-flush deltas 5+8, re-cut)",
             dialog: null,
             onOpenChange: vi.fn(),
           }}
-          selectedStep=""
           recipeId="standard"
           onRecipeChange={vi.fn()}
           onImportConfig={vi.fn()}

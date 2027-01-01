@@ -1,4 +1,5 @@
-import { type MapConfigEnvelope, snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
+import { mapCatalog } from "@civ7/mapgen-catalog/editor";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import { findRecipeArtifacts, getRecipeArtifacts } from "../../recipes/catalog";
 
 /** Narrows external config input to record-shaped, non-array data before schema admission. */
@@ -10,14 +11,8 @@ export function isPlainObject(value: unknown): value is Readonly<Record<string, 
 
 /** Admits a complete canonical envelope only when both envelope and recipe config are valid. */
 export function admitCanonicalConfig(value: unknown): MapConfigEnvelope | undefined {
-  const canonicalConfig = snapshotMapConfigEnvelope(value);
-  if (canonicalConfig === undefined) return undefined;
-  const recipe = findRecipeArtifacts(canonicalConfig.recipe);
-  if (recipe === null) return undefined;
   try {
-    return recipe.admitCanonicalConfig(canonicalConfig) === canonicalConfig
-      ? canonicalConfig
-      : undefined;
+    return mapCatalog.admit(value);
   } catch {
     return undefined;
   }

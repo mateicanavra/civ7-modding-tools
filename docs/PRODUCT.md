@@ -14,7 +14,21 @@ game files or confusing local output with game behavior.
 - **Tool builders** consume public contracts, generated Civ7 policy, and
   owner-issued evidence.
 
-## Author a map
+## Play Heartlands
+
+[Install Orison: Heartlands](system/mods/orison-heartlands.md) and enable
+the mod in Civ VII. In single-player setup choose Antiquity, **Orison:
+Heartlands** and Large. Leave the seed random for a new world. The game
+runs the recipe directly, without Studio or the local daemon.
+
+To [explore Heartlands in Studio](../apps/mapgen-studio/README.md#explore-heartlands-offline),
+choose **Orison / Heartlands**, set the size and map seed, and run the
+preview. Explore, Layers and Pipeline show the same result. Re-roll edits
+the current draft. Export the settings to keep them. Forecasts estimate
+placements; only Civ VII determines where players and resources appear.
+Changing the preview does not update the installed map.
+
+## Author a Standard map
 
 1. [Start MapGen Studio](../apps/mapgen-studio/README.md#where-the-editor-is-served),
    choose a bundled map, edit it and select **Run**. The preview runs in

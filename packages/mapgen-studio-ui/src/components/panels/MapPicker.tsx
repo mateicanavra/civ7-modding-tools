@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from "../ui/dialog.js";
 
-type MapLabel = Readonly<{ name: string; id: string; description?: string }>;
+type MapLabel = Readonly<{ name: string; id: string; recipe?: string; description?: string }>;
 type Choice = MapLabel & { select(): void };
 
 export type MapPickerProps = {
@@ -52,17 +52,20 @@ function Choices({
         <p role="status">Some project maps could not be loaded. Only available maps are shown.</p>
       )}
       {!incomplete && maps.length === 0 && <p role="status">No maps found in this project.</p>}
-      {maps.map(({ name, id, description, select }) => (
+      {maps.map(({ name, id, recipe, description, select }) => (
         <Button
-          key={id}
+          key={JSON.stringify([recipe, id])}
           variant="outline"
-          aria-label={`${name} (${id})`}
+          aria-label={`${name} (${id})${recipe ? ` · ${recipe}` : ""}`}
           aria-description={description}
           onClick={select}
           className="grid h-auto justify-stretch gap-0.5 whitespace-normal px-3 py-2 text-left [overflow-wrap:anywhere]"
         >
           <span>{name}</span>
-          <span className="font-mono text-muted-foreground">{id}</span>
+          <span className="font-mono text-muted-foreground">
+            {id}
+            {recipe && ` · ${recipe}`}
+          </span>
           {description && <span className="text-muted-foreground">{description}</span>}
         </Button>
       ))}
@@ -127,6 +130,7 @@ export function MapPicker({
           <div role="status" className="grid gap-2">
             <p>
               {dialog.source} map · <strong>{dialog.selected.name}</strong> ({dialog.selected.id})
+              {dialog.selected.recipe && ` · ${dialog.selected.recipe}`}
             </p>
             <p>Opening this copy discards unsaved map edits. Your setup and seeds stay the same.</p>
           </div>

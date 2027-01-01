@@ -132,7 +132,7 @@ describe("useRunInGame config handoff", () => {
   it("keeps the submitted settings when editing continues before acknowledgement", async () => {
     const response = deferred<RunInGameOperationStatus>();
     runRpc.mockReturnValue(response.promise);
-    const draft = { ...setupConfig, gameOptions: { Victories: ["VICTORY_SCIENCE"] } };
+    const draft = { ...setupConfig, playerOptions: [{ playerId: 0, options: {} }] };
     const world = { ...DEFAULT_WORLD_SETTINGS, playerCount: 6 };
     const { result, setRunInGameSnapshot } = setup({ setupConfig: draft, worldSettings: world });
 
@@ -140,14 +140,14 @@ describe("useRunInGame config handoff", () => {
       const launch = result.current.handleRunInGame();
       expect(runRpc).toHaveBeenCalledOnce();
       expect(setRunInGameSnapshot).not.toHaveBeenCalled();
-      draft.gameOptions.Victories.length = 0;
+      draft.playerOptions.length = 0;
       world.playerCount = 8;
       response.resolve(runningStatus(requestId));
       await launch;
     });
 
     const sent = runRpc.mock.calls[0]?.[0];
-    expect(sent?.setupConfig.gameOptions.Victories).toEqual(["VICTORY_SCIENCE"]);
+    expect(sent?.setupConfig.playerOptions).toEqual([{ playerId: 0, options: {} }]);
     expect(sent?.worldSettings.playerCount).toBe(6);
     expect(setRunInGameSnapshot).toHaveBeenCalledWith({
       authoringRevision: 3,
@@ -160,6 +160,16 @@ describe("useRunInGame config handoff", () => {
         worldSettings: sent?.worldSettings,
       },
     });
+  });
+
+  it("refuses fresh Start for a game option the draft slot cannot apply", async () => {
+    const { result } = setup({
+      setupConfig: { ...setupConfig, gameOptions: { Victories: ["VICTORY_SCIENCE"] } },
+    });
+    expect(result.current.startProblem).toContain("without saved settings or overrides");
+    await act(async () => result.current.handleRunInGame());
+    expect(runRpc).not.toHaveBeenCalled();
+    expect(sessionStorage.length).toBe(0);
   });
 
   it("rejects invalid configs before invoking Run in Game RPC", async () => {

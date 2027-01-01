@@ -1,11 +1,8 @@
 # @civ7/mapgen-studio-ui
 
-MapGen Studio's UI component library: the 46 design-synced components as a real
-package — compiled `dist/index.js`, a strict generated `.d.ts` tree
-(`dist/types/`), a compiled stylesheet (`dist/styles.css`), and the theme/fonts
-seams the app and the Claude Design sync both consume. Single source of truth;
-the retired `build-inputs.sh` reconstruction pipeline is replaced by this
-package's ordinary build.
+MapGen Studio and the Claude Design sync use the same UI package. Its build
+provides `dist/index.js`, generated declarations in `dist/types/`, the compiled
+stylesheet in `dist/styles.css`, and shared theme and font assets.
 
 ## Operating model — a product design system
 
@@ -186,7 +183,10 @@ and autodocs setup are product-specific and intentionally remain in
 The private configuration (`.design-sync/`) and its vendored converter
 (`.ds-sync/`) live together in `scripts/mapgen-studio/` at the workspace root.
 They compare the UI package build against Storybook's rendering of source.
-The 46 co-located story files define the component groups through their titles.
+Each co-located story file defines its component group through its title.
+Register the same component and group in `.design-sync/config.json` under
+`docsMap`. Update the [component census](../test/storybook/EXCLUSIONS.md) and
+list new tooltip consumers in `.design-sync/conventions.md`.
 
 - `bunx nx run 'mapgen-studio-ui:"design-sync:check"'` (colon-named target —
   quote it) — the CI-runnable local

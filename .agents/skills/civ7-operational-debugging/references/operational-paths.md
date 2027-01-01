@@ -6,8 +6,8 @@ to separate code that makes a decision from code that presents it.
 | Question | Start here |
 | --- | --- |
 | Which official scripts and declarations were inspected? | [Game API](../../../../packages/civ7-game-api/AGENTS.md) and its [source receipt](../../../../packages/civ7-game-api/src/provenance.ts) |
-| Which recipe and inputs ran offline? | [Swooper Physics](../../../../packages/swooper-physics/AGENTS.md) and the [Studio preview comparison](../../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump) |
-| Which files were produced or installed? | [Map realization](../../../../packages/swooper-map-realization/README.md), [release app](../../../../apps/swooper-physics-map-mod/AGENTS.md) and [installation checks](../../../../docs/system/cli/OPERATIONS.md#mod-replacement) |
+| Which recipe and inputs ran offline? | `@civ7/mapgen-catalog` and the [Studio preview comparison](../../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump) |
+| Which files were produced or installed? | [Game integration](../../../../packages/mapgen-game/README.md), the selected release app and [installation checks](../../../../docs/system/cli/OPERATIONS.md#mod-replacement) |
 | Did the game answer? | [Tuner resource](../../../../resources/civ7-tuner/AGENTS.md), [socket provider](../../../../resources/civ7-tuner/providers/local-socket/AGENTS.md), [host link](../../../../packages/civ7-controller-link/src/index.ts) and [wire](../../../../packages/civ7-controller-wire/AGENTS.md) |
 | What could this UI document observe or do? | [Controller](../../../../services/civ7-controller/AGENTS.md) in the [Controller mod](../../../../apps/civ7-controller-mod/AGENTS.md) |
 | What does the result mean for the local player? | [Play](../../../../services/civ7-play/src/client.ts) |

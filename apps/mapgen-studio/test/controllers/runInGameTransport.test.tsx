@@ -163,6 +163,67 @@ it("offers Start only on a matched selected hello and clears it on loss or repla
   unmount();
 });
 
+it("sends the selected Heartlands draft through Start without requiring a preview", async () => {
+  const map = getRecipeDefaultCanonicalConfig("orison-heartlands");
+  const canonicalConfig = { ...map, config: { ...map.config, sea: 0.6 } };
+  const input = { ...editor(), canonicalConfig };
+  request.mockRejectedValueOnce(new Error("lost"));
+  render(review(input));
+  fireEvent.click(screen.getByRole("button", { name: "Start a new game with this draft" }));
+  await screen.findByText(/Run in Game status unknown/);
+  expect((await sent(0, "start")).canonicalConfig).toEqual(canonicalConfig);
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("refuses a fresh launch with a mismatched slot roster without recording an attempt", async () => {
+  const props = editor();
+  const { result } = mount({ ...props, worldSettings: { ...props.worldSettings, playerCount: 4 } });
+  expect(result.current.startProblem).toContain("6 players");
+  expect(result.current.canStart).toBe(false);
+  await act(async () => result.current.handleRunInGame());
+  expect(request).not.toHaveBeenCalled();
+  expect(readRunSession()).toBeNull();
+});
+
+it("rejects foreign settings before recording or sending a fresh Start", async () => {
+  const props = editor();
+  const { result } = mount({
+    ...props,
+    canonicalConfig: { ...props.canonicalConfig, recipe: "orison-heartlands" },
+  });
+  expect(result.current.canStart).toBe(false);
+  await act(async () => result.current.handleRunInGame());
+  expect(request).not.toHaveBeenCalled();
+  expect(readRunSession()).toBeNull();
+});
+
+it("checks only the lost Standard request after a same-ID recipe change", async () => {
+  const standard = editor();
+  const map = getRecipeDefaultCanonicalConfig("orison-heartlands");
+  const heartlands = {
+    ...standard,
+    authoringRevision: 3,
+    canonicalConfig: {
+      ...map,
+      id: standard.canonicalConfig.id,
+      config: { ...map.config, sea: 0.6 },
+    },
+  };
+  const { result, rerender } = mount(standard);
+  request.mockRejectedValueOnce(new Error("lost"));
+  await act(async () => result.current.handleRunInGame());
+  const original = await sent(0, "start");
+  rerender({ ...heartlands, worldSettings: { ...heartlands.worldSettings, playerCount: 4 } });
+  expect(result.current.latestRelation).toBe("different");
+  expect(result.current.canStart).toBe(false);
+  await act(async () => result.current.handleRunInGame());
+  expect(request).toHaveBeenCalledOnce();
+  request.mockResolvedValueOnce(Response.json({ json: hostUnknown(original.requestId) }));
+  await act(async () => result.current.checkRunInGame());
+  expect(await sent(1, "status")).toEqual(original);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
 it("retains exact Check and edited inputs after the authoring daemon is replaced", async () => {
   const props = editor();
   const view = render(review(props));

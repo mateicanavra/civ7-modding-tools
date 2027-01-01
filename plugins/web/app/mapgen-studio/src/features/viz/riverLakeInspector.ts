@@ -671,3 +671,13 @@ export function buildRiverLakeFloodplainInspectorSummary(
     }),
   };
 }
+
+/** A declared study may lack evidence. Other maps have no water checklist at all. */
+export function declaredWaterInspection(
+  manifest: Pick<VizManifestV2, "layers"> | null,
+  studies: readonly string[] | undefined
+): RiverLakeFloodplainInspectorSummary | null {
+  return studies?.includes("river-lake-floodplain")
+    ? buildRiverLakeFloodplainInspectorSummary(manifest)
+    : null;
+}

@@ -10,8 +10,8 @@
   },
   "devDependencies": {
     "@browserbasehq/stagehand": "4.5.0",
-    "@civ7/adapter": "workspace:*",
     "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-catalog": "workspace:*",
     "@civ7/mapgen-config": "workspace:*",
     "@civ7/mapgen-studio-ui": "workspace:*",
     "@civ7/mapgen-viz": "workspace:*",

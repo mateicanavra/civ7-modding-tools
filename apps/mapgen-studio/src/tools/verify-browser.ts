@@ -136,7 +136,7 @@ async function checkRiverDensity(page: Page) {
         const worker = new Worker(url, { type: "module" });
         const fields: Record<string, number[]> = {};
         try {
-          const config = request.pipelineConfig as {
+          const config = request.canonicalConfig.config as {
             "hydrology-hydrography": { knobs: { riverDensity: string } };
           };
           config["hydrology-hydrography"].knobs.riverDensity = density;
@@ -373,6 +373,133 @@ async function checkGameSeed(page: Page) {
   );
 }
 
+async function checkHeartlands(page: Page) {
+  await page.setViewportSize(1440, 900);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  async function choose(label: string, option: string) {
+    const selector = `[role="combobox"][aria-label="${label}"]`;
+    // The previous popover still intercepts clicks during its closing animation.
+    await page.waitForFunction(
+      (target) => {
+        const trigger = document.querySelector(target);
+        if (!trigger) return false;
+        const rect = trigger.getBoundingClientRect();
+        return trigger.contains(
+          document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        );
+      },
+      selector,
+      { timeout: 5000 }
+    );
+    await page.locator(selector).click();
+    assert(await page.waitForSelector('[role="option"]', { timeout: 5000 }));
+    await page.getByRole("option", { name: option }).click();
+    await page.waitForFunction(() => !document.querySelector('[role="listbox"]'));
+  }
+  await choose("Recipe", "Orison / Heartlands");
+  assert(await page.waitForSelector('[role="dialog"]', { timeout: 5000 }));
+  await button("Replace draft").click();
+  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+  await choose("World size", "Large");
+  const seed = page.locator('input[aria-label^="Generation seed"]');
+  await seed.fill("-1486618096");
+  await page.keyPress("Tab");
+  const generation = () =>
+    page.evaluate(() => Number(document.documentElement.dataset.previewFinished));
+  const before = await generation();
+  await button("Run current map generation").click();
+  const terrain = 'canvas[aria-label="Orison / Heartlands · Terrain"]';
+  assert(await page.waitForSelector(terrain, { timeout: 30000 }));
+  const { point, lake } = await page.evaluate((selector) => {
+    const canvas = document.querySelector<HTMLCanvasElement>(selector)!;
+    const rect = canvas.getBoundingClientRect();
+    // South-origin even rows on the 96 × 60 Large grid.
+    const center = (x: number, y: number) => ({
+      x: rect.left + (rect.width * (x + 0.25)) / 96,
+      y: rect.top + (rect.height * (59.5 - y)) / 60,
+    });
+    return { point: center(53, 32), lake: center(39, 38) };
+  }, terrain);
+  await page.click(point.x, point.y);
+  const read = () =>
+    page.evaluate(
+      () =>
+        document.querySelector('[aria-label="Explore Orison / Heartlands"] [aria-live]')
+          ?.textContent ?? ""
+    );
+  const pixels = () =>
+    page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>(
+        'canvas[aria-label^="Orison / Heartlands"]'
+      )!;
+      // Read a copy. Repeated getImageData on the displayed canvas can switch
+      // its rasterizer during the test and change anti-aliasing on return.
+      const copy = document.createElement("canvas");
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const ctx = copy.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(canvas, 0, 0);
+      const rgba = ctx.getImageData(0, 0, copy.width, copy.height).data;
+      // Sample RGB across the frame, including both continents and oceans.
+      const samples: number[] = [];
+      for (let i = 0; i < rgba.length; i += 4 * 127) {
+        samples.push(rgba[i]!, rgba[i + 1]!, rgba[i + 2]!);
+      }
+      return samples;
+    });
+  assert.match(await read(), /53:32.*3125.*Minor river.*Savanna woodland/);
+  const original = await pixels();
+  assert(new Set(original).size > 100);
+  const colorDifference = async (reference = original) => {
+    const frame = await pixels();
+    assert.equal(frame.length, reference.length);
+    return frame.reduce((sum, value, i) => sum + Math.abs(value - reference[i]!), 0) / frame.length;
+  };
+  await button("Woodland").click();
+  assert.match(await read(), /53:32.*3125.*Minor river.*222\/255/);
+  assert((await colorDifference()) > 10, "Woodland did not repaint the terrain");
+  // The atlas groups lakes and sea together in the marine biome.
+  await page.click(lake.x, lake.y);
+  assert.match(await read(), /39:38.*Marine.*Water/);
+  await page.click(point.x, point.y);
+  await button("Zoom in").click();
+  const zoomed = await pixels();
+  await page.dragAndDrop(point.x, point.y, point.x + 115, point.y + 44, { steps: 12 });
+  assert.match(await read(), /53:32.*3125.*222\/255/);
+  assert((await colorDifference(zoomed)) > 5, "Dragging did not pan the map");
+  const panned = await pixels();
+  await button("Layers").click();
+  await page.waitForFunction(() => /sediment/i.test(document.body.innerText));
+  await button("Pipeline").click();
+  assert(await page.waitForSelector('[data-stage-id="watersheds"]', { timeout: 5000 }));
+  await button("Explore").click();
+  await button("Terrain").click();
+  assert.match(await read(), /53:32.*3125.*Minor river.*Savanna woodland/);
+  await button("Woodland").click();
+  assert((await colorDifference(panned)) < 3, "Switching views lost the active camera");
+  await button("Terrain").click();
+  await button("Fit to view").click();
+  assert((await colorDifference()) < 3, "Fit did not restore the original view");
+  assert.equal(await generation(), before + 1);
+  assert.equal(await seed.inputValue(), "-1486618096");
+  const sea = page.locator('input[name="sea"]');
+  await sea.fill("0.6");
+  await page.keyPress("Tab");
+  assert.match(await page.evaluate(() => document.body.innerText), /Previous preview/);
+  await button("Re-roll: New seed and run").click();
+  await page.waitForFunction(
+    (n) => Number(document.documentElement.dataset.previewFinished) > n,
+    before + 1,
+    { timeout: 30000 }
+  );
+  assert.equal(await generation(), before + 2);
+  assert.equal(await sea.inputValue(), "0.6");
+  assert.notEqual(await seed.inputValue(), "-1486618096");
+  console.log(
+    "Studio: Heartlands retained the hex and viewport across views, then rerolled the edited draft once"
+  );
+}
+
 async function checkUnavailableProxy(page: Page) {
   await inspect(
     "dist",
@@ -547,6 +674,7 @@ async function checkStudio(page: Page) {
     await page.keyPress("Escape");
     await checkRiverDensity(page);
     await checkGameSeed(page);
+    await checkHeartlands(page);
     console.log(
       `Studio: edited and restored the seed, ran offline and received a ${result.previewGridBytes}-byte grid`
     );

@@ -1,46 +1,20 @@
 import type { HeadlessExecutionEvidence } from "@civ7/adapter";
+import type { InspectionView } from "@civ7/mapgen-cartography";
+import type { MapHostSetup } from "@civ7/mapgen-catalog/factory";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import type { VizInlineRef, VizLayerEntryV2 } from "@civ7/mapgen-viz";
 
-/** Portable setup values authored in Studio and projected by the selected recipe runtime. */
-export type BrowserRunSetupOptionValue = string | number | boolean | readonly string[];
-
-/** Explicit initial-state axes carried to a browser recipe runtime without recipe-specific shape. */
-export type BrowserRunInitialSetup = Readonly<{
-  mapSeed: number;
-  gameSeed: number;
-  mapSizeId: string;
-  dimensions: Readonly<{ width: number; height: number }>;
-  latitudeBounds: Readonly<{ topLatitude: number; bottomLatitude: number }>;
-  aliveMajorPlayerIds: readonly number[];
-  options: Readonly<{
-    map: Readonly<Record<string, BrowserRunSetupOptionValue>>;
-    game: Readonly<Record<string, BrowserRunSetupOptionValue>>;
-    player: readonly Readonly<{
-      playerId: number;
-      options: Readonly<Record<string, BrowserRunSetupOptionValue>>;
-    }>[];
-  }>;
+/** The portable document is the only source of recipe identity, latitude and settings. */
+export type BrowserRunInitialSetup = Omit<MapHostSetup, "latitudeBounds">;
+export type BrowserRunnerInputs = Readonly<{
+  canonicalConfig: MapConfigEnvelope;
+  initialSetup: BrowserRunInitialSetup;
 }>;
 
-type BrowserRunStartRequest = {
+type BrowserRunStartRequest = BrowserRunnerInputs & {
   type: "run.start";
   runToken: string;
   generation: number;
-  /**
-   * A studio-level recipe identifier (typically `${namespace}/${recipeId}`) used
-   * to select a bundled recipe runtime in the worker.
-   */
-  recipeId: string;
-  /**
-   * Complete explicit browser-run setup facts. The selected recipe registry
-   * projects these portable axes into its own admitted initial-setup shape.
-   */
-  initialSetup: BrowserRunInitialSetup;
-  /**
-   * Complete recipe config JSON for this browser run. The worker validates exact
-   * identity against the bundled recipe artifacts before compilation.
-   */
-  pipelineConfig: unknown;
 };
 
 type BrowserRunCancelRequest = {
@@ -80,6 +54,7 @@ export type BrowserVizLayerUpsertEvent = {
 type BrowserRunFinishedEvent = {
   type: "run.finished";
   evidence: HeadlessExecutionEvidence;
+  inspection?: InspectionView;
   runToken: string;
   generation: number;
 };

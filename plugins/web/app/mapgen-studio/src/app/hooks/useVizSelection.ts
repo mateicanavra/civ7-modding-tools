@@ -15,9 +15,13 @@ import {
   parseEraVariantKey,
   resolveFixedEraUiValue,
 } from "../../features/viz/era";
-import { applyRiverLakeInspectorSelection } from "../../features/viz/inspectorSelection";
 import {
-  buildRiverLakeFloodplainInspectorSummary,
+  applyRiverLakeInspectorSelection,
+  preferredInspectionLayer,
+} from "../../features/viz/inspectorSelection";
+import type { VizLayerEntryV2 } from "../../features/viz/model";
+import {
+  declaredWaterInspection,
   type RiverLakeInspectorLayerRef,
 } from "../../features/viz/riverLakeInspector";
 import { type UseVizStateResult, useVizState } from "../../features/viz/useVizState";
@@ -36,7 +40,7 @@ type VizSelection = {
 };
 
 export type UseVizSelectionArgs = {
-  /** Canonical recipe id; drives the overlay-suggestion catalog. */
+  /** Canonical recipe id of the current draft. */
   recipe: StudioRecipeId;
   /** Host-owned recipe artifacts (shared with the config-form surface), threaded in. */
   recipeArtifacts: RecipeArtifacts;
@@ -65,7 +69,9 @@ export type UseVizSelectionResult = {
   eraEnabled: boolean;
   eraRange: { min: number; max: number } | null;
   eraDisplayValue: number;
-  riverLakeInspectorSummary: ReturnType<typeof buildRiverLakeFloodplainInspectorSummary>;
+  preferredLayer: VizLayerEntryV2 | undefined;
+  selectPreferredLayer: () => void;
+  riverLakeInspectorSummary: ReturnType<typeof declaredWaterInspection>;
   /** Single-owner navigation facade (§7.2): select a stage + (explicit/first) step. */
   navigateTo: (stageId: string, stepId?: string) => void;
   handleStageChange: (stageId: string) => void;
@@ -104,7 +110,6 @@ export type UseVizSelectionResult = {
  *     so the source order is load-bearing (EO-1).
  */
 export function useVizSelection({
-  recipe,
   recipeArtifacts,
   browserRunning,
   setLocalError,
@@ -127,7 +132,8 @@ export function useVizSelection({
   // Overlay suggestions are recipe-derived ONLY; `overlayDataTypeKey` must be
   // resolved in render phase before `useVizState` below (the forward edge of the
   // overlay cycle — see invariant 1).
-  const overlaySuggestions = useMemo(() => getOverlaySuggestions(recipe), [recipe]);
+  const { layerHints } = recipeArtifacts;
+  const overlaySuggestions = getOverlaySuggestions(layerHints);
   const overlaySelection = overlaySuggestions.find((opt) => opt.id === overlaySelectionId) ?? null;
   const overlayDataTypeKey = overlaySelection?.overlayDataTypeKey ?? null;
 
@@ -198,8 +204,12 @@ export function useVizSelection({
   }, [dataTypeModel]);
 
   const riverLakeInspectorSummary = useMemo(
-    () => buildRiverLakeFloodplainInspectorSummary(viz.manifest),
-    [viz.manifest]
+    () => declaredWaterInspection(viz.manifest, layerHints?.studies),
+    [viz.manifest, layerHints]
+  );
+  const preferredLayer = useMemo(
+    () => preferredInspectionLayer(viz.manifest?.layers ?? [], layerHints?.preferredDataTypeKey),
+    [viz.manifest, layerHints]
   );
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization -- The React Compiler is not wired into this app's build (no babel-plugin-react-compiler), so this is advisory only. The manual memo is intentional and correct; this documents the bail until/unless the compiler is adopted (checkback: biomejs/biome#10710).
@@ -455,7 +465,7 @@ export function useVizSelection({
   );
 
   const handleRiverLakeInspectorLayerSelect = useCallback(
-    (ref: RiverLakeInspectorLayerRef) => {
+    (ref: Pick<RiverLakeInspectorLayerRef, "stageId" | "stepId" | "layerKey" | "visibility">) => {
       applyRiverLakeInspectorSelection(ref, {
         stages: recipeArtifacts.uiMeta.stages,
         setSelectedStageId,
@@ -467,6 +477,16 @@ export function useVizSelection({
     },
     [recipeArtifacts.uiMeta.stages, viz, setSelectedStepId, setSelectedStageId]
   );
+
+  const selectPreferredLayer = useCallback(() => {
+    if (preferredLayer)
+      handleRiverLakeInspectorLayerSelect({
+        stageId: preferredLayer.stageId,
+        stepId: preferredLayer.stepId,
+        layerKey: preferredLayer.layerKey,
+        visibility: preferredLayer.meta?.visibility ?? "default",
+      });
+  }, [preferredLayer, handleRiverLakeInspectorLayerSelect]);
 
   const handleDataTypeChange = useCallback(
     (next: string) => {
@@ -576,6 +596,8 @@ export function useVizSelection({
     eraRange,
     eraDisplayValue,
     riverLakeInspectorSummary,
+    preferredLayer,
+    selectPreferredLayer,
     navigateTo,
     handleStageChange,
     handleStepChange,

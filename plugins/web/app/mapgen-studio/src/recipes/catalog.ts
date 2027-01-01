@@ -1,94 +1,12 @@
-import { type MapConfigEnvelope, snapshotMapConfigEnvelope } from "@civ7/mapgen-config";
+import { type MapCatalogEntry, mapCatalog } from "@civ7/mapgen-catalog/editor";
 import type { RecipeDag } from "@civ7/mapgen-core/authoring/recipe-dag";
-import type { XSchema } from "typebox/schema";
 
 export type StudioRecipeId = string;
-
-type StudioRecipeUiMeta = Readonly<{
-  namespace: string;
-  recipeId: string;
-  stages: ReadonlyArray<
-    Readonly<{
-      stageId: string;
-      stageLabel: string;
-      steps: ReadonlyArray<
-        Readonly<{
-          stepId: string;
-          stepLabel: string;
-          fullStepId: string;
-          configFocusPathWithinStage: ReadonlyArray<string>;
-        }>
-      >;
-    }>
-  >;
-}>;
-
-export type RecipeArtifacts = Readonly<{
-  id: StudioRecipeId;
-  label: string;
-  /** Raw JSON Schema used for interpreted config validation and the authoring UI. */
-  configSchema: XSchema;
-  /** Complete default installed atomically when the recipe is selected. */
-  defaultCanonicalConfig: MapConfigEnvelope;
-  /** Complete named configs available in the bundled catalog. */
-  catalogConfigs: ReadonlyArray<MapConfigEnvelope>;
-  /** UI-facing stage metadata derived from the authored recipe source. */
-  uiMeta: StudioRecipeUiMeta;
-  /** Load only the graph data shipped alongside this recipe's preview worker. */
-  loadDag: () => Promise<RecipeDag>;
-  /** Applies recipe-owned semantic admission without rebuilding the envelope. */
-  admitCanonicalConfig: (config: MapConfigEnvelope) => MapConfigEnvelope;
-}>;
-
+export type RecipeArtifacts = MapCatalogEntry;
 export type RecipeOption = Readonly<{ id: StudioRecipeId; label: string }>;
 
-import {
-  standardMapConfigs as swooperStandardMapConfigs,
-  validateStandardMapConfigSnapshotForSchema,
-} from "@swooper/swooper-physics/catalog";
-import {
-  STANDARD_RECIPE_CONFIG_SCHEMA as swooperStandardConfigSchema,
-  STANDARD_RECIPE_CONFIG as swooperStandardDefaultConfig,
-  studioRecipeUiMeta as swooperStandardUiMeta,
-} from "@swooper/swooper-physics/standard/artifacts";
-
-function requireCanonicalConfig(value: unknown, label: string): MapConfigEnvelope {
-  const snapshot = snapshotMapConfigEnvelope(value);
-  if (snapshot === undefined) throw new TypeError(`Invalid Studio config: ${label}`);
-  return snapshot;
-}
-
-const standardCatalogConfigs = swooperStandardMapConfigs.map((canonicalConfig) =>
-  requireCanonicalConfig(canonicalConfig, canonicalConfig.id)
-);
-
-const standardDefaultCanonicalConfig = requireCanonicalConfig(
-  {
-    id: "studio-current",
-    name: "Studio Current",
-    description: "Current Studio configuration.",
-    recipe: "standard",
-    sortIndex: 9999,
-    latitudeBounds: { topLatitude: 80, bottomLatitude: -80 },
-    config: swooperStandardDefaultConfig,
-  },
-  "standard default"
-);
-
-/** Canonical registry pairing each Studio recipe with its schemas, defaults, catalog, and UI metadata. */
-export const STUDIO_RECIPE_ARTIFACTS: readonly RecipeArtifacts[] = [
-  {
-    id: "standard",
-    label: "Swooper Maps / Standard",
-    configSchema: swooperStandardConfigSchema,
-    defaultCanonicalConfig: standardDefaultCanonicalConfig,
-    catalogConfigs: standardCatalogConfigs,
-    uiMeta: swooperStandardUiMeta,
-    loadDag: async () => (await import("./standard-dag")).standardRecipeDag,
-    admitCanonicalConfig: (config) =>
-      validateStandardMapConfigSnapshotForSchema(config, swooperStandardConfigSchema),
-  },
-] as const;
+/** Editor metadata in the order declared by the shared catalog. */
+export const STUDIO_RECIPE_ARTIFACTS = mapCatalog.entries;
 
 /** Presentation-safe recipe choices derived from the canonical artifact registry. */
 export const STUDIO_RECIPE_OPTIONS: readonly RecipeOption[] = STUDIO_RECIPE_ARTIFACTS.map((r) => ({
@@ -96,20 +14,19 @@ export const STUDIO_RECIPE_OPTIONS: readonly RecipeOption[] = STUDIO_RECIPE_ARTI
   label: r.label,
 }));
 
-/** Selects the first registered recipe while retaining the standard-recipe bootstrap fallback. */
-export const DEFAULT_STUDIO_RECIPE_ID: StudioRecipeId =
-  STUDIO_RECIPE_ARTIFACTS[0]?.id ?? "standard";
+const [initial] = STUDIO_RECIPE_ARTIFACTS;
+if (!initial) throw new Error("Studio requires a registered recipe.");
+/** The first catalog entry opens when no recipe is selected. */
+export const DEFAULT_STUDIO_RECIPE_ID = initial.id;
 
-/** Looks up recipe-owned artifacts without throwing for an unregistered identity. */
+/** Look up a possibly unavailable recipe from a saved selection. */
 export function findRecipeArtifacts(recipeId: StudioRecipeId): RecipeArtifacts | null {
-  return STUDIO_RECIPE_ARTIFACTS.find((recipe) => recipe.id === recipeId) ?? null;
+  return mapCatalog.find(recipeId) ?? null;
 }
 
-/** Requires a registered recipe and fails at the ownership boundary when it is unknown. */
+/** Require a registered recipe when rendering or running the active selection. */
 export function getRecipeArtifacts(recipeId: StudioRecipeId): RecipeArtifacts {
-  const recipe = findRecipeArtifacts(recipeId);
-  if (recipe === null) throw new Error(`Unknown recipeId: ${recipeId}`);
-  return recipe;
+  return mapCatalog.get(recipeId);
 }
 
 /** Namespaced identity of the registered recipe's authored graph. */

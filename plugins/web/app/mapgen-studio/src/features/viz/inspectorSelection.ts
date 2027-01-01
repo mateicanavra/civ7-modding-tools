@@ -1,4 +1,24 @@
+import type { VizLayerEntryV2 } from "./model";
 import type { RiverLakeInspectorLayerRef } from "./riverLakeInspector";
+
+type SelectableLayer = Pick<VizLayerEntryV2, "layerKey" | "stepIndex" | "dataTypeKey" | "meta">;
+
+/** Prefer an authored key. Otherwise use a stable, visible step and variant, independent of delivery order. */
+export function preferredInspectionLayer<T extends SelectableLayer>(
+  layers: readonly T[],
+  preferredDataTypeKey?: string
+): T | undefined {
+  const rank = (l: T) =>
+    (l.dataTypeKey === preferredDataTypeKey ? 0 : 2) + Number(l.meta?.visibility === "debug");
+  return layers
+    .filter((l) => l.meta?.visibility !== "hidden")
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        a.stepIndex - b.stepIndex ||
+        (a.layerKey < b.layerKey ? -1 : a.layerKey > b.layerKey ? 1 : 0)
+    )[0];
+}
 
 /**
  * Ports the water evidence navigator needs to move the explore selection. Kept as
@@ -27,7 +47,7 @@ export interface RiverLakeInspectorSelectionPorts {
  * the stage/step lists are left alone but the viz layer is still selected.
  */
 export function applyRiverLakeInspectorSelection(
-  ref: RiverLakeInspectorLayerRef,
+  ref: Pick<RiverLakeInspectorLayerRef, "stageId" | "stepId" | "layerKey" | "visibility">,
   ports: RiverLakeInspectorSelectionPorts
 ): void {
   const stage = ports.stages?.find((candidate) => candidate.stageId === ref.stageId);

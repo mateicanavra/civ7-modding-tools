@@ -1,6 +1,6 @@
+import { canonicalMapConfigDigest } from "@civ7/mapgen-catalog/digest";
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import type { WorldSettings } from "@civ7/mapgen-studio-ui/types";
-import { canonicalValueDigest } from "@civ7/studio-run-workspace";
 import { create } from "zustand";
 import { type PersistStorage, persist, type StorageValue } from "zustand/middleware";
 import { normalizeCiv7WorldSettings } from "../features/civ7Setup/mapSizes";
@@ -89,7 +89,7 @@ function baseline(draft: MapConfigEnvelope, projectCopy: AuthoringData["projectC
     startingCopy:
       projectCopy === "unverified" || projectCopy === "unnamed"
         ? null
-        : { digest: canonicalValueDigest(copy), mustExist: projectCopy !== "standalone" },
+        : { digest: canonicalMapConfigDigest(copy), mustExist: projectCopy !== "standalone" },
   };
 }
 

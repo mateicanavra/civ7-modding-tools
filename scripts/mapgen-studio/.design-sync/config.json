@@ -65,6 +65,7 @@
     "AppFooter": "../../scripts/mapgen-studio/.design-sync/groups/composites.md",
     "StageViewTabs": "../../scripts/mapgen-studio/.design-sync/groups/composites.md",
     "ViewControls": "../../scripts/mapgen-studio/.design-sync/groups/composites.md",
+    "ZoomControls": "../../scripts/mapgen-studio/.design-sync/groups/composites.md",
     "WaterStatsSection": "../../scripts/mapgen-studio/.design-sync/groups/composites.md",
     "OptionSelect": "../../scripts/mapgen-studio/.design-sync/groups/composites.md",
     "SegmentedControl": "../../scripts/mapgen-studio/.design-sync/groups/composites.md",

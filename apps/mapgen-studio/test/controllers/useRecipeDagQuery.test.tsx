@@ -8,6 +8,18 @@ import { useRecipeDagQuery } from "@/features/recipeDag/useRecipeDagQuery";
 import { getRecipeArtifacts } from "@/recipes/catalog";
 import "./_setup";
 
+// Registration objects are frozen. Isolate just the lazy import in this test.
+vi.mock("@civ7/mapgen-catalog/editor", async (importOriginal) => {
+  const { mapCatalog } = await importOriginal<typeof import("@civ7/mapgen-catalog/editor")>();
+  const entry = { ...mapCatalog.get("standard") };
+  return {
+    mapCatalog: {
+      ...mapCatalog,
+      get: (id: string) => (id === entry.id ? entry : mapCatalog.get(id)),
+    },
+  };
+});
+
 const standard = getRecipeArtifacts("standard");
 
 afterEach(() => {

@@ -1,23 +1,12 @@
-import { createHeadlessAdapter } from "@civ7/adapter";
-import {
-  createLabelRng,
-  createMapContext,
-  type StepFacetFailure,
-  type TraceEvent,
-  type TraceSink,
-} from "@civ7/mapgen-core";
-import { admitPipelineConfig } from "./pipelineConfig";
+import { mapCatalog } from "@civ7/mapgen-catalog";
+import { createMapHeadlessAdapter } from "@civ7/mapgen-catalog/factory";
+import type { StepFacetFailure, TraceEvent, TraceSink } from "@civ7/mapgen-core";
 import type { BrowserRunEvent, BrowserRunRequest } from "./protocol";
-import { getRuntimeRecipe } from "./recipeRuntime";
 import { createWorkerTraceSink } from "./worker-trace-sink";
 import { createWorkerVizFacetSink } from "./worker-viz-facet-sink";
 
 function post(event: BrowserRunEvent, transfer?: Transferable[]): void {
   (self as DedicatedWorkerGlobalScope).postMessage(event, transfer ?? []);
-}
-
-function formatConfigErrors(errors: ReadonlyArray<{ path: string; message: string }>): string {
-  return errors.map((e) => `${e.path}: ${e.message}`).join("\n");
 }
 
 function safeStringify(value: unknown): string | null {
@@ -103,34 +92,34 @@ function createWorkerFacetFailureReporter(execution: {
   };
 }
 
-async function runRecipe(
-  request: Extract<BrowserRunRequest, { type: "run.start" }>,
+type StartRequest = Extract<BrowserRunRequest, { type: "run.start" }>;
+
+async function runRecipe(request: StartRequest, abortSignal: { readonly aborted: boolean }) {
+  const envelope = mapCatalog.admit(request.canonicalConfig);
+  const definition = await mapCatalog.get(envelope.recipe).load();
+  if (abortSignal.aborted) throw new DOMException("Preview canceled", "AbortError");
+  const selected = definition.select(envelope);
+  const facts = { ...request.initialSetup, latitudeBounds: envelope.latitudeBounds };
+  const program = selected.compile(facts);
+  const adapter = createMapHeadlessAdapter(facts);
+  const result = await program.runAsync(
+    adapter,
+    executionOptions(request, program.plan.nodes, abortSignal)
+  );
+  return {
+    evidence: adapter.readExecutionEvidence(),
+    inspection: selected.inspection?.(program.plan.setup, result),
+  };
+}
+
+function executionOptions(
+  { runToken, generation }: StartRequest,
+  nodes: readonly { stepId: string }[],
   abortSignal: { readonly aborted: boolean }
 ) {
-  const { runToken, generation, recipeId, initialSetup, pipelineConfig } = request;
-  const recipeEntry = getRuntimeRecipe(recipeId);
-
-  const configResult = admitPipelineConfig({
-    schema: recipeEntry.configSchema,
-    config: pipelineConfig,
-    label: "browser-run",
-  });
-  if (!configResult.ok) {
-    throw new Error(`Invalid recipe config:\n${formatConfigErrors(configResult.errors)}`);
-  }
-
-  const plan = recipeEntry.recipe.compile(initialSetup, configResult.value);
-  const adapterSetup = recipeEntry.recipe.projectAdapterSetup(plan);
   const verboseSteps: Record<string, "verbose"> = Object.fromEntries(
-    plan.nodes.map((node) => [node.stepId, "verbose"] as const)
+    nodes.map((node) => [node.stepId, "verbose"] as const)
   );
-
-  const adapter = createHeadlessAdapter({
-    ...adapterSetup,
-    rng: createLabelRng(adapterSetup.mapSeed),
-  });
-
-  const context = createMapContext({ setup: plan.setup, adapter });
 
   const workerTraceSink = createWorkerTraceSink({
     runToken,
@@ -156,7 +145,7 @@ async function runRecipe(
     },
   };
 
-  await recipeEntry.recipe.executeAsync(context, plan, {
+  return {
     trace: {
       config: { steps: verboseSteps },
       sink: traceSink,
@@ -173,8 +162,7 @@ async function runRecipe(
     abortSignal,
     // Yield between steps so cooperative cancellation (via postMessage) can be observed.
     yieldToEventLoop: true,
-  });
-  return adapter.readExecutionEvidence();
+  };
 }
 
 type ActiveRun = {
@@ -204,14 +192,14 @@ self.onmessage = (ev: MessageEvent<BrowserRunRequest>) => {
     active = { runToken: msg.runToken, generation: msg.generation, abortController };
 
     runRecipe(msg, abortController.signal).then(
-      (evidence) => {
+      (result) => {
         // If we were canceled, `worker-trace-sink` suppresses user-facing events; emit run.canceled explicitly.
         if (abortController.signal.aborted) {
           post({ type: "run.canceled", runToken: msg.runToken, generation: msg.generation });
         } else {
           post({
             type: "run.finished",
-            evidence,
+            ...result,
             runToken: msg.runToken,
             generation: msg.generation,
           });

@@ -1,9 +1,8 @@
 // Habitat's required policy checks scheduling; this target checks the built artifacts.
 //
 // Asserts the built package still honors its published contract:
-//   1. dist/index.js exists and carries at least EXPECTED_MIN_EXPORTS named
-//      exports (the floor RISES as each extraction branch lands components —
-//      currently: 46 components + TooltipProvider + library exports).
+//   1. dist/index.js exports at least EXPECTED_MIN_EXPORTS runtime values,
+//      including components, TooltipProvider and library utilities.
 //   2. No Studio wire contract or server dependency in JavaScript or declarations.
 //   3. dist/styles.css ships the dark-default `:root, .dark` token block AND
 //      the `.light` block (the single-source theme survived the compile).
@@ -17,11 +16,8 @@ import { fileURLToPath } from "node:url";
 const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const dist = (p) => join(pkgRoot, "dist", p);
 
-// The floor is recounted from the built public barrel whenever the vocabulary
-// changes. C1 adds SegmentedControl while retiring the unused Tabs and
-// ScrollArea families, leaving 99 runtime exports. Type-only exports do not
-// contribute to this number.
-const EXPECTED_MIN_EXPORTS = 99;
+// Count runtime exports from the built public barrel, including ZoomControls.
+const EXPECTED_MIN_EXPORTS = 100;
 
 const failures = [];
 const assert = (cond, msg) => {

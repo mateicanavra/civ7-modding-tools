@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
 import { useBrowserRunner } from "@/features/browserRunner/useBrowserRunner";
 import { createWorkerClient } from "@/features/browserRunner/workerClient";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import { getVizStore } from "@/features/viz/vizStore";
 import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
 
 const inputs = {
-  recipeId: "standard",
-  pipelineConfig: {},
+  canonicalConfig: getRecipeDefaultCanonicalConfig("standard"),
   initialSetup: TEST_BROWSER_RUN_INITIAL_SETUP,
 };
 
@@ -51,11 +51,7 @@ describe("preview worker lifetime", () => {
       useBrowserRunner({ enabled: true, onVizEvent: viz.ingest })
     );
     function start(index: number) {
-      result.current.actions.start({
-        recipeId: inputs.recipeId,
-        pipelineConfig: inputs.pipelineConfig,
-        ...inputs.initialSetup,
-      });
+      result.current.actions.start(inputs);
       const id = pipeline.identity(index);
       pipeline.onmessage?.({
         data: { type: "run.started", ...id, runId: String(index), planFingerprint: "plan" },
@@ -95,11 +91,7 @@ describe("preview worker lifetime", () => {
     const { result, unmount } = renderHook(() => useBrowserRunner({ enabled: true, onVizEvent }));
     const start = () =>
       act(() => {
-        result.current.actions.start({
-          recipeId: inputs.recipeId,
-          pipelineConfig: inputs.pipelineConfig,
-          ...inputs.initialSetup,
-        });
+        result.current.actions.start(inputs);
       });
     const finish = (index: number, unavailable: readonly ("generateLakes" | "addFeatures")[]) =>
       act(() => {

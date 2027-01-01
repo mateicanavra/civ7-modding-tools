@@ -1,6 +1,11 @@
-import { STANDARD_RECIPE_CONFIG } from "@swooper/swooper-physics/standard/artifacts";
+import { mapCatalog } from "@civ7/mapgen-catalog";
 import { describe, expect, it, vi } from "vitest";
-import type { BrowserRunEvent, BrowserRunRequest } from "@/browser-runner/protocol";
+import type {
+  BrowserRunEvent,
+  BrowserRunnerInputs,
+  BrowserRunRequest,
+} from "@/browser-runner/protocol";
+import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
 import { TEST_BROWSER_RUN_INITIAL_SETUP } from "../setup";
 
 type WorkerHarness = {
@@ -11,7 +16,7 @@ type WorkerHarness = {
 
 type WorkerHarnessOptions = Readonly<{
   failVizDataTypeKey?: string;
-  pipelineConfig?: unknown;
+  document?: BrowserRunnerInputs["canonicalConfig"];
   aliveMajorPlayerIds?: readonly number[];
 }>;
 
@@ -63,9 +68,7 @@ function visibilityOf(
     : "default";
 }
 
-async function runStandardRecipeInWorker(
-  options?: WorkerHarnessOptions
-): Promise<BrowserRunEvent[]> {
+async function runRecipeInWorker(options?: WorkerHarnessOptions): Promise<BrowserRunEvent[]> {
   workerModuleHarness.configure(options);
   const { harness } = workerModuleHarness;
 
@@ -77,12 +80,11 @@ async function runStandardRecipeInWorker(
       type: "run.start",
       runToken: TEST_RUN_TOKEN,
       generation: 1,
-      recipeId: "standard",
+      canonicalConfig: options?.document ?? getRecipeDefaultCanonicalConfig("standard"),
       initialSetup: {
         ...TEST_BROWSER_RUN_INITIAL_SETUP,
         aliveMajorPlayerIds: options?.aliveMajorPlayerIds ?? [0, 1],
       },
-      pipelineConfig: options?.pipelineConfig ?? STANDARD_RECIPE_CONFIG,
     },
   });
 
@@ -99,9 +101,55 @@ async function runStandardRecipeInWorker(
   return harness.events;
 }
 
-describe("standard browser runner layer visibility", () => {
+describe("registered preview worker", () => {
+  it("runs the admitted Heartlands plan once and returns the inspection with its raw layers", async () => {
+    const draft = getRecipeDefaultCanonicalConfig("orison-heartlands");
+    const document = { ...draft, config: { ...draft.config, sea: 0.6 } };
+    const events = await runRecipeInWorker({ document });
+    const definition = await mapCatalog.get(document.recipe).load();
+    const program = definition.select(document).compile({
+      ...TEST_BROWSER_RUN_INITIAL_SETUP,
+      latitudeBounds: document.latitudeBounds,
+    });
+    const starts = events.filter((e) => e.type === "run.started");
+    expect(starts).toHaveLength(1);
+    expect(starts[0]?.planFingerprint).toBe(program.inspect().planFingerprint);
+    expect(
+      events.flatMap((event) =>
+        event.type === "run.progress" && event.kind === "step.finish" ? [event.stepId] : []
+      )
+    ).toEqual(program.plan.nodes.map((node) => node.stepId));
+    expect(
+      events.some(
+        (event) =>
+          event.type === "viz.layer.upsert" && event.layer.dataTypeKey === "heartlands.sediment"
+      )
+    ).toBe(true);
+    const finished = events.filter((event) => event.type === "run.finished");
+    expect(finished).toHaveLength(1);
+    expect(structuredClone(finished[0]?.inspection)?.defaultLensId).toBe("terrain");
+  });
+
+  it("rejects a document carrying a different recipe’s controls before running any step", async () => {
+    const document = {
+      ...getRecipeDefaultCanonicalConfig("standard"),
+      recipe: "orison-heartlands",
+    };
+    expect(await runRecipeInWorker({ document })).toEqual([
+      expect.objectContaining({ type: "run.error" }),
+    ]);
+  });
+
+  it("cancels a pending product load without starting the plan", async () => {
+    const run = runRecipeInWorker();
+    workerModuleHarness.harness.onmessage?.({
+      data: { type: "run.cancel", runToken: TEST_RUN_TOKEN, generation: 1 },
+    });
+    expect(await run).toEqual([expect.objectContaining({ type: "run.canceled" })]);
+  });
+
   it("refuses an empty exact player roster instead of synthesizing identities", async () => {
-    const events = await runStandardRecipeInWorker({ aliveMajorPlayerIds: [] });
+    const events = await runRecipeInWorker({ aliveMajorPlayerIds: [] });
     expect(events).toContainEqual(
       expect.objectContaining({
         type: "run.error",
@@ -112,7 +160,9 @@ describe("standard browser runner layer visibility", () => {
   });
 
   it("reports execution rejection without publishing successful completion", async () => {
-    const events = await runStandardRecipeInWorker({ pipelineConfig: {} });
+    const events = await runRecipeInWorker({
+      document: { ...getRecipeDefaultCanonicalConfig("standard"), config: {} },
+    });
     const terminalEvents = events.filter(
       (event) =>
         event.type === "run.finished" || event.type === "run.error" || event.type === "run.canceled"
@@ -121,7 +171,7 @@ describe("standard browser runner layer visibility", () => {
     expect(terminalEvents).toEqual([
       expect.objectContaining({
         type: "run.error",
-        message: expect.stringContaining("Invalid recipe config"),
+        message: expect.stringMatching(/config|settings|recipe|envelope/i),
       }),
     ]);
   });
@@ -129,7 +179,7 @@ describe("standard browser runner layer visibility", () => {
   it("keeps core balance layers visible with debug layers off", async () => {
     const privateDiagnostics = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const events = await runStandardRecipeInWorker({
+      const events = await runRecipeInWorker({
         failVizDataTypeKey: "foundation.mesh.sites",
       });
       const terminal = events.find(
@@ -145,6 +195,7 @@ describe("standard browser runner layer visibility", () => {
           unavailable: expect.arrayContaining(["generateOfficialDiscoveries"]),
         },
       });
+      expect(terminal).not.toHaveProperty("inspection", expect.anything());
       const started = events.find((event) => event.type === "run.started");
       if (!started || started.type !== "run.started") {
         throw new Error("Browser execution emitted no run.started evidence.");

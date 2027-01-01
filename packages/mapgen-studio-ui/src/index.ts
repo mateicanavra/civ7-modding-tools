@@ -3,8 +3,8 @@
  *
  * B2 surface: the 16 primitives (15 shadcn `components/ui` + FieldRow) and the
  * lib foundation (`cn`, `useResolvedTheme`/`resolveThemeFromDom`, `LAYOUT`).
- * B3 surface: the composites (13: AppBrand, AppFooter, StageViewTabs,
- * SegmentedControl, ViewControls, WaterStatsSection, OptionSelect,
+ * B3 surface: the composites (AppBrand, AppFooter, StageViewTabs,
+ * SegmentedControl, ViewControls, ZoomControls, WaterStatsSection, OptionSelect,
  * DisclosureHeader, EmptyState, ErrorBanner, MapConfigSaveDialog) + layout
  * (LeftDock, RightDock).
  * B4 surface: the forms group (11: the 7 config widgets + the 3 BrowserConfig
@@ -29,7 +29,7 @@
  * shell as a slot-based canonical assembly (the graduation path for
  * reference explorations; README.md → Operating model).
  * Each branch adds its exports here and raises the `verify` export floor.
- * Final surface: the 46 design-synced components (+ TooltipProvider and the
+ * Final surface: the design-synced components (+ TooltipProvider and the
  * lib exports — `cn`, `useResolvedTheme`, `LAYOUT`, statusLabels formatters,
  * `useConfigCollapse`).
  *
@@ -81,6 +81,7 @@ export {
   type WaterStatsSectionProps,
   type WaterStatsSummary,
 } from "./components/composites/WaterStatsSection.js";
+export { ZoomControls, type ZoomControlsProps } from "./components/composites/ZoomControls.js";
 // forms — FieldRow (homed with the forms group; story title stays `primitives/FieldRow`)
 export { FieldRow, type FieldRowProps } from "./components/forms/FieldRow.js";
 // forms — the five-module cohesive unit's public surface (structure-rewire §3.5)
