@@ -72,7 +72,9 @@ with a fresh browser profile. No model key, running service or game is required.
   both grids. Check [Heartlands](../../../apps/mapgen-studio/README.md#explore-heartlands-offline)
   for layer changes and camera retention.
 
-### Recover Save and stop autoplay from the CLI
+<a name="recover-save-and-stop-autoplay-from-the-cli"></a>
+
+### Verify Studio Save recovery and CLI activity
 
 Run `nx run mapgen-studio:test:shared`. The [shared check](../../../apps/mapgen-studio/test/acceptance/studio-save.ts)
 uses copies of project maps, an empty Mods directory and a proxy that
@@ -83,9 +85,12 @@ can delay requests.
    waits, the CLI must see that request and the daemon must refuse a
    conflicting autoplay start.
 2. Interrupt the event stream and restart the daemon on the same address.
-   While the status check waits, keep the previous selection and withhold
-   **Saved**. After an exact match, select River Trial and re-enable Save.
-   The CLI should confirm the same ID. Save must open zero Tuner connections.
+   While Studio waits for the original Save receipt, the replacement
+   daemon already lists the request as complete. Studio must keep the
+   previous selection and withhold **Saved** until the exact lookup matches.
+   Then expect River Trial and an enabled Save. The CLI reads shared
+   activity with `game operations current --json`. Seeing the same ID there
+   cannot settle the submission. Save must open zero Tuner connections.
 3. Compare installed scripts with the shipped catalog plus River Trial.
    Check the new script against the saved config and built program.
 4. With the built Controller and simulated game globals, review autoplay

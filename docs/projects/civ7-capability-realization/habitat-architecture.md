@@ -944,12 +944,10 @@ freshness or identify the writer.
 
 ### If another editor saves during publication or recovery
 
-Keep the draft. After a lost reply, check the original request before
-trying another Save. If the source is uncertain, compare the project file
-with your draft and reopen the version you intend to edit. Use **Save As**
-with a new ID to keep both. Check the stable installation separately.
-Restoring the source says nothing about which mod is installed. See the
-[installation checks](workspace-qualification.md#exact-catalog-installation).
+[Check the original Save](../../../apps/mapgen-studio/README.md#recover-a-save)
+before another write. If the source is uncertain, the checkout owner should
+[preserve and compare all copies](../../system/studio/save-recovery.md)
+before staging or cleanup. Verify the [installation separately](workspace-qualification.md#exact-catalog-installation).
 
 Current and rollback move the entry into a private directory beside the
 source. The daemon checks the displaced file's identity, permissions and
@@ -958,17 +956,6 @@ Current checks hard-link support before moving the original. If the
 filesystem lacks it, keep the draft and use a compatible project volume.
 A reader can briefly see a missing file. A competing publisher keeps the
 name. Create rollback discards only its own verified file.
-
-If the daemon cannot safely return a displaced entry, keep both versions.
-In the recipe's project directory (for Standard, `packages/swooper-physics/src/maps/configs/`),
-wait for writers to finish, then show hidden files and look for
-`.save-<map-id>-<random>/previous`. A recovery directory can hold the
-only copy of an edit. Keep it untracked. Before staging or cleanup,
-preserve the current source and all matching directories privately outside
-the checkout. Do not follow links, replace a newer file or assume the
-newest directory is the desired version. Compare the copies and recover
-a verified regular map under a free name. Neither a receipt nor Studio's
-project list can locate or rule out a recovery copy.
 
 This protects against a competing editor replacing the named file.
 It does not make a multi-file Save atomic across a crash or prevent
