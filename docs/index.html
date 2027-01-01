@@ -1027,7 +1027,8 @@
     function guideLinks(hook, vm) {
       hook.beforeEach(markdown => {
         guideFile = vm.route.file;
-        return markdown;
+        // MapGen's source index repeats heading IDs. Render only the actual headings.
+        return markdown.replace(/^<toc>\r?\n[\s\S]*?\n<\/toc>(?:\r?\n)*/, '');
       });
       hook.afterEach(html => {
         guideFile = undefined;
