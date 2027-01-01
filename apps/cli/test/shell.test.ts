@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -87,6 +88,7 @@ describe("managed Civ7 CLI", () => {
     const inventory = Object.entries(baseline).filter(([, row]) => row.state === "selected");
     // New commands have no historical row in the migration inventory.
     for (const [id, need] of [
+      ["game:launch", "Request one application launch through the local host."],
       ["game:operations:current", "Read active and recent operations."],
       ["game:return-to-menu", "Confirm leaving one active game and discarding unsaved progress."],
       ["game:begin", "Confirm manual readiness for one verified waiting participant."],
@@ -103,13 +105,13 @@ describe("managed Civ7 CLI", () => {
           enableJsonFlag: false,
           explicitJson: true,
           state: "selected",
-          owner: "Map Operations",
+          owner: id === "game:launch" ? "CLI" : "Map Operations",
           need,
           evidence,
         },
       ]);
     }
-    expect(inventory).toHaveLength(53);
+    expect(inventory).toHaveLength(54);
     const expected = inventory.map(([id]) => id).sort();
     expect(Object.keys(manifest.commands).sort()).toEqual(expected);
     expect(sourceBundle.entries.map(({ ref }) => ref.commandId).sort()).toEqual(expected);
@@ -163,7 +165,7 @@ describe("managed Civ7 CLI", () => {
         expect(resolved?.id, key).toBe(key);
       }
     }
-    expect(ids).toHaveLength(66);
+    expect(ids).toHaveLength(67);
     expect([...new Set(ids)].sort()).toEqual(ids.sort());
     expect([...config.commandIDs].sort()).toEqual(ids);
   });
@@ -235,6 +237,52 @@ describe("managed Civ7 CLI", () => {
       expect(unknown.stderr).toContain("command " + argv.join(":") + " not found");
     }
   }, 45000);
+
+  test("linked launch calls only the injected host and reports a request, never readiness", ({
+    onTestFinished,
+  }) => {
+    const { home, execute } = isolatedShell(onTestFinished);
+    // Replace only the OS adapter in a private copy. Never launch through the real host.
+    const app = join(home, "checkout/apps/cli");
+    mkdirSync(app, { recursive: true });
+    const adapter = "dist/src/runtime/adapters/launch.js";
+    for (const part of ["bin", "dist", "package.json", "oclif.manifest.json"]) {
+      cpSync(join(root, part), join(app, part), {
+        recursive: true,
+        filter: (path) => path !== join(root, adapter),
+      });
+    }
+    symlinkSync(join(root, "node_modules"), join(app, "node_modules"), "dir");
+    writeFileSync(
+      join(app, adapter),
+      String.raw`
+      import { appendFileSync, existsSync } from "node:fs";
+      export async function launchGame() {
+        const status = existsSync("calls") ? "already-running" : "requested";
+        appendFileSync("calls", status + "\n");
+        return { status };
+      }
+    `,
+      { flag: "wx" }
+    );
+    const linked = join(home, "fixture-cli");
+    symlinkSync(join(app, packageJson.bin.civ7), linked);
+    const command = ["game", "launch"];
+    const help = execute(linked, [...command, "--help"]);
+    expect(help.status, help.stderr).toBe(0);
+    expect(help.stdout).toContain("Steam");
+    expect(execute(linked, [...command, "--force"]).status).toBe(2);
+    expect(existsSync(join(home, "calls"))).toBe(false);
+
+    const launch = execute(linked, [...command, "--json"]);
+    expect(launch.status, launch.stderr).toBe(0);
+    expect(launch.stderr).toBe("");
+    expect(JSON.parse(launch.stdout)).toEqual({ ok: true, result: { status: "requested" } });
+    const running = execute(linked, command);
+    expect(running.status).toBe(1);
+    expect(running.stdout).toContain("already running");
+    expect(readFileSync(join(home, "calls"), "utf8")).toBe("requested\nalready-running\n");
+  }, 30000);
 
   test("a malformed Tuner port does not prevent JSON diagnostics or offline inspection", ({
     onTestFinished,
