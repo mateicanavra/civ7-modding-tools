@@ -2,7 +2,6 @@ import {
   AutoplayEvidence,
   type AutoplayOptions,
   type BeginEvidence,
-  type LifecycleDispatch,
   type NativeCall,
   type RestartEvidence,
   type ReturnToMenuEvidence,
@@ -20,13 +19,6 @@ export function method(receiver: unknown, key: string) {
   return typeof value === "function"
     ? (...args: unknown[]) => Reflect.apply(value, receiver, args)
     : undefined;
-}
-
-/** A normal lifecycle return says nothing about the resulting game. */
-export function lifecycleReturn(value: unknown): LifecycleDispatch {
-  if (value === undefined) return { kind: "dispatched" };
-  if (value === true) return { kind: "dispatched", returned: true };
-  return { kind: "indeterminate" };
 }
 
 export function turnState(document: Document) {

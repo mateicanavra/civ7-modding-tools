@@ -1,5 +1,6 @@
 import type { LifecycleDispatch } from "@civ7/controller-wire/values";
 import type { Document } from "../../../../base.js";
+import { observeClose } from "../../../../model/policy/index.js";
 
 export async function requestExit(
   document: Document,
@@ -42,26 +43,8 @@ export async function requestExit(
     // A call can tear down the UI before it answers. Consume this document's attempt first.
     attempt.requestId = requestId;
     attempted = true;
-    let timeout: number | undefined;
-    try {
-      // Cohtml invokes the handler from the Promise executor. Bound observation only.
-      const response = call.call(engine, "exitToDesktop");
-      const receipt = await new Promise<LifecycleDispatch>((resolve) => {
-        Promise.prototype.then.call(
-          response,
-          (value: unknown) => {
-            if (value === undefined) resolve({ kind: "dispatched" });
-            else if (value === true) resolve({ kind: "dispatched", returned: true });
-            else resolve(unknown);
-          },
-          () => resolve(unknown)
-        );
-        timeout = timer(() => resolve(unknown), 800);
-      });
-      return current()?.boot === document.boot ? receipt : unknown;
-    } finally {
-      if (timeout !== undefined) cancel(timeout);
-    }
+    const receipt = await observeClose(call.call(engine, "exitToDesktop"), timer, cancel);
+    return current()?.boot === document.boot ? receipt : unknown;
   } catch {
     if (attempted) return unknown;
   }

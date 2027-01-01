@@ -1,9 +1,10 @@
 import { type LifecycleDispatch, RestartEvidence } from "@civ7/controller-wire/values";
 import { Check } from "typebox/value";
 import type { Document } from "../../../../base.js";
+import { lifecycleReturn } from "../../../../model/policy/index.js";
 import { loadingState } from "./map-summary.js";
 import { mapIdentity, sameMapIdentity } from "./map-viewer.js";
-import { field, lifecycleReturn, matches, method } from "./native.js";
+import { field, matches, method } from "./native.js";
 
 type Current = () => Document | undefined;
 

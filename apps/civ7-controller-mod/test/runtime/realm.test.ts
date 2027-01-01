@@ -2053,6 +2053,39 @@ test("desktop exit requires the foreground interactive menu at the native bounda
   }
 });
 
+test("neither close command invokes an arbitrary thenable returned by the bridge", async () => {
+  let invoked = 0;
+  const reply = () => ({
+    then(resolve: (value: boolean) => void) {
+      invoked++;
+      resolve(true);
+    },
+  });
+  const shell = await exitShell(reply);
+  const game = await reviewedGame(reply);
+  const { evidence } = await game.observe();
+  assert.deepEqual(await shell.send(), { kind: "indeterminate" });
+  assert.deepEqual(await game.send(evidence), { kind: "indeterminate" });
+  assert.equal(invoked, 0);
+  assert.deepEqual(shell.calls, [["exitToDesktop"]]);
+  assert.deepEqual(game.calls, ["menu"]);
+});
+
+test("close observation releases timer zero on both reply and expiry", async () => {
+  for (const expires of [false, true]) {
+    const shell = await exitShell(() => (expires ? new Promise(() => {}) : Promise.resolve()));
+    const cancelled: number[] = [];
+    shell.sandbox.setTimeout = (expire: () => void) => {
+      if (expires) queueMicrotask(expire);
+      return 0;
+    };
+    shell.sandbox.clearTimeout = (id: number) => cancelled.push(id);
+    assert.deepEqual(await shell.send(), { kind: expires ? "indeterminate" : "dispatched" });
+    assert.deepEqual(cancelled, [0]);
+    assert.deepEqual(shell.calls, [["exitToDesktop"]]);
+  }
+});
+
 test("desktop exit observes only a bounded native reply without inferring process closure", async () => {
   const unknown = { kind: "indeterminate" };
   for (const [response, expected] of [
