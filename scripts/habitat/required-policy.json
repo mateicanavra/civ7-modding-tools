@@ -875,7 +875,7 @@
         "blueprint": "package",
         "version": 2,
         "source": "@habitat-ai/sdk",
-        "sha256": "73c76f27db79a4e17f3a607a7378caa1159d22afd19f7dd4a01c6140d0cb0d87"
+        "sha256": "7c7446d4c5d3ea8dd06d2ff1459f414bc7d66983b8fd8dd6fda58f8146db9f93"
       },
       "overlay": "eaa7b77e16691f5eec629a0af329c3f900f1cad076d746bf210877966d5ac2db"
     },
