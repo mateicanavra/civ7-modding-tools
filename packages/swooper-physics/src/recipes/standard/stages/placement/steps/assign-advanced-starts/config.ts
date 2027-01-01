@@ -11,5 +11,5 @@ export const config = defineStep({
   id: "assign-advanced-starts",
   engine: ["recalculateFertility", "assignAdvancedStartRegions"] as const,
   requires: [STANDARD_COMPLETIONS.discoveriesPlaced, placementStartArtifacts.startAssignment],
-  provides: [],
+  provides: [STANDARD_COMPLETIONS.advancedStartsAssigned],
 });

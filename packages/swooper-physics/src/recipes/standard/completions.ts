@@ -14,4 +14,5 @@ export const STANDARD_COMPLETIONS = {
   surfacePrepared: "completion:placement.surface-prepared",
   resourcesPlaced: "completion:placement.resources-placed",
   discoveriesPlaced: "completion:placement.discoveries-placed",
+  advancedStartsAssigned: "completion:placement.advanced-starts-assigned",
 } as const satisfies Record<string, CompletionId>;

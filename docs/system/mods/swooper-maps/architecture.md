@@ -132,6 +132,9 @@ Current architecture for ecology, lakes, and placement is intentionally physics-
   resource/wonder plans). Recipe stages select and publish those authorities;
   they do not define artifact catalogs.
 - Map and placement stages project admitted Swooper products to engine state.
+  In `map-morphology`, mountain and hill projection must finish before volcano
+  projection. Where a hill and a volcano overlap, the volcano owns the final
+  mountain terrain and feature together.
   Discovery placement is the explicit exception: Civ7's narrative-coupled
   generator owns that product because Swooper has no independent discovery
   policy or stable catalog to materialize.
@@ -150,6 +153,9 @@ Current architecture for ecology, lakes, and placement is intentionally physics-
 - Certified Earthlike water is computed after final ground but before exposed
   mountain/volcano selection. Exposed land is derived from original land minus
   the accepted physical wet footprint, not a second mutable mask authority.
+  The lake step needs both the physical plans and the completed mountain and
+  volcano projections. Both follow continent and coast projection. Only then
+  can the adapter refresh and read back water across the entire map.
   Classified dry river sources are reserved separately from wet land; neither
   reservation changes ground or turns a dry channel into a lake.
   Thermal forcing retains original marine geography; terrestrial ecology uses
@@ -186,6 +192,9 @@ Discovery materialization delegates to Civ7 because no independent Swooper
 discovery policy exists. Swooper supplies the already-assigned major starts and
 polar exclusion margin, then retains attempted, placed, and rejected totals
 without claiming per-tile reconciliation that Civ7 does not expose.
+After discovery placement, Civ7 recalculates fertility and assigns advanced
+start regions. Terminal parity reads the surface only after both calls finish
+so it can report drift introduced during placement.
 
 ## Current code pointers
 

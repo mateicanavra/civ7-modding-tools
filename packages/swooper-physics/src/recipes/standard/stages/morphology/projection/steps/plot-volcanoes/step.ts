@@ -5,7 +5,7 @@ import { assertNoWaterDrift } from "../../../../../water-surface-parity.js";
 import { config } from "./config.js";
 
 /**
- * Stamps the upstream volcano plan after continent terrain is stable. Exact
+ * Stamps the upstream volcano plan after mountain and hill projection. Exact
  * engine readback must close every planned terrain and feature mutation before
  * successful return makes the projection's completion edge reachable.
  */

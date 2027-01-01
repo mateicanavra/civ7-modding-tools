@@ -19,7 +19,7 @@ export const config = defineStep({
     "readRiverProjection",
   ] as const,
   requires: [
-    STANDARD_COMPLETIONS.surfacePrepared,
+    STANDARD_COMPLETIONS.advancedStartsAssigned,
     morphologyErosionArtifacts.topography,
     hydrographyArtifacts.projectedLakes,
     hydrographyArtifacts.hydrography,
