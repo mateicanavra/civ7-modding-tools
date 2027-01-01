@@ -5,7 +5,7 @@ import { barrier, fixture, save } from "../support/service/fixture.js";
 test("only a separately granted waiting participant can authorize Begin", async () => {
   const { client, host, boot } = fixture();
   const requestId = "manual";
-  expect(await client.begin.prepare({ requestId })).toBeNull();
+  expect(await client.session.prepareBegin({ requestId })).toBeNull();
   const target = { realm: "game" as const, boot: "waiting", epoch: 2 };
   const input = {
     requestId,
@@ -18,7 +18,7 @@ test("only a separately granted waiting participant can authorize Begin", async 
       return { playerId: 1, target, permissions: ["read", "restart"] };
     },
   })();
-  expect((await limited.begin.send(input)).reason).toBe("permission-denied");
+  expect((await limited.session.sendBegin(input)).reason).toBe("permission-denied");
 });
 
 test("lost Begin settlement is spent after daemon replacement without any file claim", async () => {
@@ -32,7 +32,7 @@ test("lost Begin settlement is spent after daemon replacement without any file c
       return { playerId: 1, target, permissions: ["read", "begin"] };
     },
   })();
-  const input = await client.begin.prepare({ requestId });
+  const input = await client.session.prepareBegin({ requestId });
   if (!input) throw new Error("Missing Begin request");
   const enter = barrier(),
     resume = barrier();
@@ -44,8 +44,8 @@ test("lost Begin settlement is spent after daemon replacement without any file c
   };
   Object.assign(play, {
     withInvocation: ({ invocation }: { invocation: unknown }) => ({
-      begin: {
-        send: () =>
+      session: {
+        begin: () =>
           Effect.promise(async () => {
             sends++;
             enter.open();
@@ -61,10 +61,10 @@ test("lost Begin settlement is spent after daemon replacement without any file c
       },
     }),
   });
-  const result = client.begin.send(input);
+  const result = client.session.sendBegin(input);
   await enter.wait;
   try {
-    expect((await client.begin.receipt(input))?.dispatch).toBe("indeterminate");
+    expect((await client.session.beginReceipt(input))?.dispatch).toBe("indeterminate");
     await expect(client.saveDeploy.start(save)).rejects.toMatchObject({ code: "CONFLICT" });
   } finally {
     resume.open();
@@ -75,8 +75,8 @@ test("lost Begin settlement is spent after daemon replacement without any file c
     target: { game: host.target.game },
     identity: { serverInstanceId: "new", serverStartedAt: "later" },
   })();
-  expect((await next.begin.receipt(input))?.dispatch).toBe("indeterminate");
-  expect((await next.begin.send(input)).dispatch).toBe("indeterminate");
+  expect((await next.session.beginReceipt(input))?.dispatch).toBe("indeterminate");
+  expect((await next.session.sendBegin(input)).dispatch).toBe("indeterminate");
   expect(sends).toBe(1);
   expect(calls.filter((x) => x === "acquire")).toHaveLength(1);
 });

@@ -177,8 +177,8 @@ function send(context: Scope, submitted: Input, kind: Attempt["kind"]) {
             },
           });
           const result = yield* kind === "returnToMenu"
-            ? play.returnToMenu.send({ requestId, expectedTurn: live.turn! })
-            : play[kind].send({ requestId });
+            ? play.session.returnToMenu({ requestId, expectedTurn: live.turn! })
+            : play.session[kind]({ requestId });
           const evidence = { requestId, reason: result.reason, dispatch: result.dispatch };
           if (result.requestId === requestId && Check(GameOutcome, evidence)) outcome = evidence;
           return outcome;

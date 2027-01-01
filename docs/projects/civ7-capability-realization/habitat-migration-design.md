@@ -199,9 +199,10 @@ Keep the router private. Do not invent a shared client factory.
 Only the in-game realm entry calls Controller's `createClient({ deps })`.
 It supplies `deps.instance` to read the current document on each invocation.
 Play and Operations also expose sealed handles from `src/client.ts`.
-The CLI topic receives the Play reader. The daemon passes the Play
-selection for autoplay and Restart to `makeCiv7Operations`. The Local API calls Operations for shared
-actions. Exercise these selections in the composed graph.
+The CLI topic receives the Play reader. The daemon passes the
+[session and autoplay selection](#service-and-caller-contracts) to
+`makeCiv7Operations`. The Local API calls Operations for shared actions.
+Exercise these selections in the composed graph.
 
 1. **Game.** Start with Controller `instance/ping`, returning protocol,
    realm, boot and lifecycle evidence correlated to this request. Verify
@@ -405,10 +406,10 @@ as peer modules beside it. The instance probe is common to both realms.
 | lifecycle: single-player-start; display: explore-request, queue | Qualify the native start realm; keep direct lifecycle start refused by the Local API. No queue dependency for Explore or capture. |
 | view: camera-focus, appshot-capture | Controller `ui/camera-focus` only. Capture belongs to the selected host provider. |
 
-Use the [capability map](../../../.agents/skills/civ7-orpc-control-architecture/references/civ7-procedure-map.md)
-to find the current owner of each player intent. Retired Direct Control
-handlers are historical evidence. The **shell** prepares and starts a
-single-player game. Read selection and module state
+Check [application boundaries](#application-boundaries) for placement and
+[service and caller contracts](#service-and-caller-contracts) for grants.
+Retired Direct Control handlers are historical evidence. The **shell**
+prepares and starts a single-player game. Read selection and module state
 through the Controller's [shell operations](#map-realization). Map and UI
 are native API groups, not extra bootstrap processes. Restarting Civ is
 not part of trying a draft.
@@ -550,7 +551,7 @@ which service owns the behavior.
 | Saved game setups and installed setup catalog | Civ 7 daemon | `control.savedConfigs` reads game setup files, not authored map configurations. `control.setupCatalog` reads installed content. Neither needs a game connection. |
 | Open a project map | Daemon: `map-config-source.ts` reads from Save's binding. Local API: `reads.ts` exposes the authenticated `authoring.mapConfigs({})` snapshot. | Studio's `useMapPicker.ts` retains the chosen copy until confirmation. The UI's `MapPicker.tsx` distinguishes project and bundled choices. No caller path, status lookup or second read by name. See [opening a map source](habitat-architecture.md#opening-a-map-source). |
 | Current game observation | Civ 7 daemon to game | Only explicit `studio.liveWatch` demand starts polling. A healthy sample can carry the target, turn and autoplay state. It does not bind a Studio run, supply a setup snapshot or enable Explore. |
-| Save, Run, cancellation, diagnostics, operation status, events, autoplay and Restart | One Civ 7 daemon for the shared targets | Use that daemon's projection from other processes. Its local Civ 7 Operations instance owns admission and records. The browser owns draft adoption, not execution. |
+| Save, Run, cancellation, diagnostics, operation status, events, installed Start, autoplay and session actions | One Civ 7 daemon for the shared targets | Use that daemon's projection from other processes. Its local Civ 7 Operations instance owns admission and records. The browser owns draft adoption. |
 | CLI health, diagnostics and independent reads | CLI process | Local adapters or managed service clients. A live command still crosses Tuner. Neither help nor offline file diagnostics require Studio. |
 
 **Opening a source.** Expose `authoring.mapConfigs`
@@ -932,11 +933,12 @@ records (500). `civ7-daemon:test:controller` distinguishes a refused
 autoplay Start from uncertain dispatch after a lost Stop reply. Preserve
 those outcomes without exposing native diagnostics or retrying.
 
-- **Local API.** In `plugins/server/internal/civ7-local/src`, `actions.ts`
-  and `autoplay.ts` define the twelve public action procedures. `reads.ts`
-  defines authoring, setup, events and live reads. Use one transport
-  representation for the observed and expected target. `api.ts` binds
-  the authenticated actor and calls the selected service through
+- **Local API.** In `plugins/server/internal/civ7-local/src`, `actions.ts`,
+  `autoplay.ts`, `game-action.ts` and `start.ts` define the caller contracts
+  for Operations. `reads.ts` defines authoring, setup, seeds, events and
+  live reads. Use one transport representation for the observed and
+  expected target. `api.ts` binds the authenticated actor and calls
+  the selected service through
   `useService`. `client.ts` exposes the oRPC client for Studio and CLI.
   Own the permitted inputs, results and [public errors](habitat-architecture.md#failure-ownership)
   here, even for a one-to-one call. Neither a new service procedure nor a
@@ -1136,14 +1138,39 @@ the full router.
 | --- | --- | --- |
 | CLI game topic | `apps/cli/src/runtime/adapters/play.ts` supplies `makePlayReader` to `plugins/cli/topics/game/src/services.ts` via `useService`. | `attention.priorities`, `city.ready`, `map.grid`, `map.summary`, `map.visibility`, `notifications.current`, `planning.previewPath`, `turn.check`, `unit.ready` |
 | Local API | The daemon supplies `makePlayReader` over its managed Controller. | Same nine reads internally. Project only `map.summary` through `control.reportedSeeds`. |
-| Operations | `apps/civ7-daemon/src/runtime/composition.ts` supplies `makePlay` to `services/civ7-operations/src/client.ts` via `serviceDep`. | `autoplay.status`, `autoplay.checkSettings`, `autoplay.configure`, `autoplay.start`, `autoplay.stop` |
+| Operations | `apps/civ7-daemon/src/runtime/composition.ts` supplies `makePlay` to `services/civ7-operations/src/client.ts` via `serviceDep`. | `session.begin`, `session.restart`, `session.returnToMenu`, `autoplay.status`, `autoplay.checkSettings`, `autoplay.configure`, `autoplay.start`, `autoplay.stop` |
 
-Neither selection includes `turn.request`. Test that an authorized caller
-cannot reach the omitted handler while the direct client can.
+Neither selection includes `turn.request`. The [managed client tests](../../../services/civ7-play/test/mechanics/client/managed.test.ts)
+check that even a reader with action permissions cannot send. Reaching
+the handler with the direct client does not establish native support.
 Play projects the ready connection once per binding. On each
 `withInvocation`, Play's `captureInvocation` copies the target and
 permissions along with the actor and player ID. The selected procedure
 still enforces its own policy.
+
+**Session transitions.** Keep the [caller contracts](../../../plugins/server/internal/civ7-local/src/game-action.ts)
+stable. Each row lists observation or preparation, send and receipt in
+that order. Only a newly admitted send calls the selected Play procedure.
+
+| Local API | Operations `session` procedures | Play procedure |
+| --- | --- | --- |
+| `begin.prepare`, `begin.send`, `begin.receipt` | `prepareBegin`, `sendBegin`, `beginReceipt` | `session.begin` |
+| `restart.target`, `restart.send`, `restart.receipt` | `restartTarget`, `sendRestart`, `restartReceipt` | `session.restart` |
+| `returnToMenu.prepare`, `returnToMenu.send`, `returnToMenu.receipt` | `prepareReturnToMenu`, `sendReturnToMenu`, `returnToMenuReceipt` | `session.returnToMenu` |
+
+[Operations](../../../services/civ7-operations/src/service/model/policy/game-action.ts)
+shares the actor, game writer and recovery rules across these procedures.
+Play shares the player context and dispatch checks in
+`modules/session/model/policy/dispatch.ts`.
+Pass `read` and only the chosen action in each invocation. Keep eligibility
+specific to that action. Controller rechecks the live document in its
+named `game` procedures. For example, Return to Menu can work without a
+turn panel. A turn readiness check would reject that valid case.
+
+Installed Start also claims an installation and uses the shell. Studio
+Play uses `runInGame.start` for a configured draft. Autoplay tracks a
+controlling player and a decision revision across calls. Keep those
+lifetimes separate from a single session transition.
 
 **One writer across calls.** `makeCiv7Operations` creates one Operations
 instance per daemon composition and registers its shutdown drain before
@@ -1163,7 +1190,7 @@ adapter access. Studio and the CLI share the same admission decision.
 | An observation gains a field. | No automatic publication or persistence. An unsupported identity cannot be silently projected into one that matches. |
 | A diagnostic disappears. | The operation owner can still read an outstanding attempt, including evidence of partial execution, without loading a new Play result. |
 
-The service binds the actual player once for a new write. Its private
+For a new autoplay write, Operations binds the controlling player. Its private
 `autoplay.checkSettings` call asks Play about the exact values to be
 submitted. No extra Controller call, public validator or RPC route.
 The answer confers no permission to send. Play still checks the live
@@ -1176,8 +1203,8 @@ preflight. See [writer ordering](habitat-architecture.md#which-work-needs-a-writ
 
 Under `services/civ7-operations/src/service`, the operation record lives in
 `model/entities/record.ts`. Admission, workflow and recovery belong to
-`model/policy/{ownership,operations,save,run,autoplay,start-history}.ts`.
-The `save-deploy`, `run-in-game`, `autoplay` and `operations` modules
+`model/policy/{ownership,operations,action,game-action,start,save,run,autoplay,start-history}.ts`.
+The `save-deploy`, `run-in-game`, `session`, `start`, `autoplay` and `operations` modules
 declare their own contracts and route to these policies. Do not create
 an operation resource or a proxy registry in a client.
 
@@ -1581,7 +1608,7 @@ also requires a trusted release inventory.
    uncertainty separately from any later game observation.
 
 **Restart the observed game.** The authenticated [Local API](../../../plugins/server/internal/civ7-local/src/game-action.ts)
-exposes three calls. Keep the request ID and the result of `restart.target({})`
+exposes three Restart calls. Keep the request ID and the result of `restart.target({})`
 before calling `restart.send({ requestId, expectedTarget })`. A null target
 stops the attempt. A target alone makes no promise of eligibility.
 [Operations](../../../services/civ7-operations/src/service/model/policy/game-action.ts)
@@ -1596,11 +1623,7 @@ or missing evidence. Record possible dispatch before one
 [The authoring trial](native-execution.md#the-local-authoring-loop)
 shows why a changed native seed can coexist with an embedded draft seed.
 
-After losing the reply, call `restart.receipt` with the original pair.
-This lookup reads the operation record without opening a game connection.
-`sent` reports dispatch only. `not-dispatched` describes the refused
-delivery. A missing receipt, failed lookup or `indeterminate` leaves the
-attempt unresolved. Never repeat the command to recover. Observe the
+Use `restart.receipt` with the original pair after reply loss. Observe the
 current game separately with the [manual summary](#manual-map-summary).
 
 **Begin deliberately.** Call `begin.prepare({requestId})` only for a
@@ -1612,6 +1635,24 @@ Controller can call `UI.notifyUIReady()` once. No turn panel, map
 installation or Start receipt is required. After response loss use
 `begin.receipt` with the retained request. A sent notification does
 not prove that play started.
+
+**Return to Menu.** Keep the complete `returnToMenu.prepare` result.
+The CLI requires `--discard-unsaved-progress` with `--send`. Operations
+keeps one pending review per actor on this daemon. A new send consumes
+the matching review and rechecks the target, player and turn. Play checks
+the reviewed turn against fresh evidence. Controller can still refuse
+after a session transition on the same boot. Dispatch alone cannot
+confirm arrival at the menu.
+
+**Recover any of the three transitions.** Use the original request with
+the matching receipt route. Operations checks the action kind, request ID,
+actor, game endpoint and digest of the original submission, including its
+original daemon target. A replacement daemon can read a matching record
+without a new review or game connection. `sent` confirms dispatch only.
+`not-dispatched` rules out a send for that attempt. A missing or mismatched receipt, failed
+lookup or `indeterminate` leaves the caller uncertain. Never resend.
+The [CLI and daemon fixture](../../../apps/civ7-daemon/test/runtime/return-to-menu.ts)
+checks one native attempt across reply loss and daemon replacement.
 
 **Acceptance checks.** With a disposable installation, admit a named
 map without writing a draft, verify unchanged files and count one Host.

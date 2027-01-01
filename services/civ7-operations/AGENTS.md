@@ -6,9 +6,6 @@ The daemon supplies physical storage, installation and native observations. Play
 
 Installed Start holds the installation claim through Host. Resolve one registration from the selected files and preserve setup exposure separately from Host. Never install or replace a map on this path.
 
-Begin requires the verified manual-ready participant on the selected game. Use the same game writer as Restart. Neither Turn controls nor an installation grant readiness.
-
-Return to menu requires its own confirmed player, turn and game target.
-Keep dispatch separate from evidence of arrival. Never chain it to another command.
+[Session actions](src/service/modules/session/AGENTS.md) share one game writer and one recovery policy. The selected Play writer exposes the three session actions and five autoplay procedures. Bind only the permission for the chosen action alongside read. Neither managed Play selection grants `turn.request`. Keep autoplay's reviewed settings and partial activation evidence separate from session receipts.
 
 See [capability realization](../../docs/projects/civ7-capability-realization/). Verify with `nx run civ7-operations:check` and offline adapters.

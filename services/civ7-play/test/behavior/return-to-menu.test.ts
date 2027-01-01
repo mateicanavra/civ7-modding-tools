@@ -28,7 +28,7 @@ test("leaving requires its own grant on a verified game and an explicit reviewed
     { ...participant, target: { ...actor.target, realm: "shell" } },
     { ...participant, target: { ...actor.target, epoch: 0 } },
   ] satisfies Invocation[]) {
-    expect(await client(game, invocation).returnToMenu.send(input)).toEqual({
+    expect(await client(game, invocation).session.returnToMenu(input)).toEqual({
       requestId,
       dispatch: "not-dispatched",
       reason: "permission-denied",
@@ -36,7 +36,7 @@ test("leaving requires its own grant on a verified game and an explicit reviewed
   }
   const play = client(game, participant);
   // @ts-expect-error A bare Begin or Restart input cannot authorize leaving.
-  await expect(play.returnToMenu.send({ requestId })).rejects.toThrow();
+  await expect(play.session.returnToMenu({ requestId })).rejects.toThrow();
   for (const extra of [
     { expectedTurn: -1 },
     { expectedTurn: 1.5 },
@@ -46,7 +46,7 @@ test("leaving requires its own grant on a verified game and an explicit reviewed
     { force: true },
     { quit: true },
   ]) {
-    await expect(play.returnToMenu.send({ ...input, ...extra })).rejects.toThrow();
+    await expect(play.session.returnToMenu({ ...input, ...extra })).rejects.toThrow();
   }
 });
 
@@ -73,7 +73,7 @@ test("returning to menu checks only the dedicated observation and sends once wit
     },
     participant
   );
-  expect(await play.returnToMenu.send(input)).toEqual({
+  expect(await play.session.returnToMenu(input)).toEqual({
     requestId,
     dispatch: "sent",
     reason: "return-to-menu-dispatched",
@@ -84,7 +84,7 @@ test("returning to menu checks only the dedicated observation and sends once wit
 test("a missing menu binding cannot fall back to another action", async () => {
   for (const game of [{}, { returnToMenuObserve: unexpected }, { returnToMenuSend: unexpected }]) {
     const play = client({ ...game, restartSend: unexpected }, participant);
-    expect(await play.returnToMenu.send(input)).toEqual({
+    expect(await play.session.returnToMenu(input)).toEqual({
       requestId,
       dispatch: "not-dispatched",
       reason: "unsupported",
@@ -112,7 +112,7 @@ test("the same boot cannot authorize leaving after participant, observer or prog
       },
       participant
     );
-    expect(await play.returnToMenu.send(input)).toEqual({
+    expect(await play.session.returnToMenu(input)).toEqual({
       requestId,
       dispatch: "not-dispatched",
       reason,
@@ -133,7 +133,7 @@ test("missing, blocked and unrelated menu observations leave the game untouched"
       { returnToMenuObserve: () => read, returnToMenuSend: unexpected },
       participant
     );
-    expect(await play.returnToMenu.send(input)).toEqual({
+    expect(await play.session.returnToMenu(input)).toEqual({
       requestId,
       dispatch: "not-dispatched",
       reason: "unavailable",
@@ -166,7 +166,7 @@ test("a late native refusal is distinct from an ambiguous exit attempt and never
       },
       participant
     );
-    expect(await play.returnToMenu.send(input)).toMatchObject({ requestId, dispatch });
+    expect(await play.session.returnToMenu(input)).toMatchObject({ requestId, dispatch });
     expect(events).toEqual(["observe", "send"]);
   }
 });

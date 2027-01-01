@@ -134,12 +134,12 @@ resources/
 
 services/                       # each has src/client.ts and src/service/
   civ7-controller/src/service/modules/{instance,shell,game}/
-  civ7-play/src/service/modules/{attention,autoplay,city,map,notifications,planning,turn,unit}/
-  civ7-operations/src/service/modules/{operations,save-deploy,run-in-game,autoplay}/
+  civ7-play/src/service/modules/{attention,autoplay,city,map,notifications,planning,session,turn,unit}/
+  civ7-operations/src/service/modules/{autoplay,operations,run-in-game,save-deploy,session,start}/
 
 plugins/
   cli/topics/{data,docs,game,git-mod,mapgen}/
-  server/internal/civ7-local/src/{api,client,actions,autoplay,reads}.ts
+  server/internal/civ7-local/src/{api,client,actions,autoplay,game-action,reads,start,studio-host}.ts
   web/app/mapgen-studio/src/     # editor and preview worker
 
 apps/
@@ -191,7 +191,7 @@ and workflow layers appear only where actors and lifetimes earn them.
 | Service | Durable authority | Primary consumers | Non-owner boundary |
 | --- | --- | --- | --- |
 | Controller | Typed native observation/check/dispatch semantics in current Civ7 realm | Realm entry serving typed host calls for Play and qualified observations | No Tuner lifecycle, OS effects, actor policy, HTTP or CLI |
-| Play | Situation, intent, policy, orchestration, reconciliation, effect-specific retry safety and next action | Civ 7 Operations for contested decisions and the CLI for independent reads | No raw Tuner, private controller implementation, or provider state |
+| Play | Situation, intent, policy, orchestration, reconciliation, effect-specific retry safety and next action | Operations for shared decisions, CLI for independent reads and Local API for reported seeds | No raw Tuner, private controller implementation, or provider state |
 | Civ 7 Operations | Shared admission, phases, cancellation, durable receipts, recovery and reviewed re-entry | Civ 7 Local API | No portable config ownership, filesystem mechanics, or controller semantics |
 
 ### Plugin Cards
@@ -211,7 +211,7 @@ and workflow layers appear only where actors and lifetimes earn them.
 | Swooper mod app | Stable catalog staging, standalone installation and live proof | Swooper definition and catalog plan | No authored decisions or request-local generation |
 | `apps/orison-heartlands-mod` | Selectable Heartlands release and its installation and loader proof | Heartlands selection, shared compiler options and game loader | No Swooper registration, study lock or Studio dependency |
 | CLI app | oclif process, topic registration, provider selection, client binding, disposal | Tuner and Play for independent reads, Local API for shared work | No command implementation in app root |
-| Civ 7 daemon | Provider selection, service composition, Local API mount, draft installation and disposal | Operations, Play and the temporary plan | No operation semantics or direct autoplay binding for the Local API |
+| Civ 7 daemon | Provider selection, service composition, Local API mount, draft installation and disposal | Operations, Play and the temporary plan | No operation semantics or direct Play writer binding for the Local API |
 | Studio entry | Web composition and asset delivery | Studio web plugin | No second daemon or registry |
 
 ## Runtime Flows
@@ -309,9 +309,10 @@ independent read -> CLI -> Play client -> Play service -> typed call into the ga
   -> native evidence -> Play reconciliation -> actor result
 explicit seed read -> Studio -> authenticated Local API -> Play reader
   -> shared Controller link -> game settings -> labeled pair for copying
-shared game action -> CLI or Studio -> Local API -> Civ 7 Operations
+CLI or Studio autoplay -> Local API -> Operations -> Play with the controlling player
+CLI session action -> Local API -> Civ 7 Operations
   -> authorized exact receipt? return it without a new game call
-  -> new intent: claim writer, recheck history, validate with Play, record admission
+  -> new send: claim writer, recheck history, validate target and record possible dispatch
   -> Play client -> Play service -> Controller in the intended game
   -> native evidence -> Play reconciliation -> Operations records result or uncertainty
   -> release writer -> caller result
@@ -326,8 +327,10 @@ retired. Admit named, typed reads rather than arbitrary source execution.
 
 The Local API binds Civ 7 Operations for shared actions and the Play
 reader for [one manual seed read](habitat-migration-design.md#manual-map-summary).
-Only Operations binds Play's autoplay methods. Both Play clients use
-the same managed Controller link and Tuner connection in the daemon.
+Only Operations binds the [selected Play writer procedures](habitat-migration-design.md#service-and-caller-contracts)
+for session transitions and autoplay. Neither managed view exposes
+`turn.request`. Both Play clients share the daemon's Controller link
+and Tuner connection.
 
 ```text
 civ7-play       -> civ7-controller

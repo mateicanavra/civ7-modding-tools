@@ -45,40 +45,53 @@ function setup() {
   } satisfies Pick<Controller["game"], "returnToMenuObserve" | "returnToMenuSend">;
   Object.assign(f.game, controller);
   const client = f.boot(host)();
-  return { ...f, host, client, api: client.returnToMenu, live, observations, effects };
+  return { ...f, host, client, api: client.session, live, observations, effects };
 }
 
 test("only a dedicated observation prepares the current participant and turn", async () => {
   const { host, api, effects, disk } = setup();
-  expect(await api.prepare({ requestId })).toEqual(input);
+  expect(await api.prepareReturnToMenu({ requestId })).toEqual(input);
   host.playContext = async () => ({
     target,
     playerId: 2,
     turn: 41,
     permissions: ["read", "restart", "begin"],
   });
-  expect(await api.prepare({ requestId })).toBeNull();
-  expect((await api.send(input)).reason).toBe("permission-denied");
+  expect(await api.prepareReturnToMenu({ requestId })).toBeNull();
+  expect((await api.sendReturnToMenu(input)).reason).toBe("permission-denied");
   host.playContext = async () => ({ target, playerId: 2, permissions: ["read", "returnToMenu"] });
-  expect(await api.prepare({ requestId })).toBeNull();
-  expect((await api.send(input)).dispatch).toBe("not-dispatched");
+  expect(await api.prepareReturnToMenu({ requestId })).toBeNull();
+  expect((await api.sendReturnToMenu(input)).dispatch).toBe("not-dispatched");
   expect(effects).toEqual([]);
   expect(disk.size).toBe(0);
 });
 
+test("another allowed actor cannot use or consume the editor's menu review", async () => {
+  const { host, boot, effects, observations } = setup();
+  const connect = boot({ ...host, allowedActors: ["editor", "other"] });
+  const editor = connect().session;
+  const other = connect("other").session;
+  expect(await editor.prepareReturnToMenu({ requestId })).toEqual(input);
+  expect((await other.sendReturnToMenu(input)).reason).toBe("preparation-required");
+  expect((await editor.sendReturnToMenu(input)).dispatch).toBe("sent");
+  expect(await other.returnToMenuReceipt(input)).toBeNull();
+  expect(observations).toHaveLength(2);
+  expect(effects).toHaveLength(1);
+});
+
 test("a send consumes the actor's latest review and cannot refresh the turn by editing JSON", async () => {
   const { api, live, observations, effects, disk } = setup();
-  expect((await api.send(input)).reason).toBe("preparation-required");
-  const stale = await api.prepare({ requestId: "old" });
+  expect((await api.sendReturnToMenu(input)).reason).toBe("preparation-required");
+  const stale = await api.prepareReturnToMenu({ requestId: "old" });
   if (!stale) throw new Error("Missing review");
-  expect(await api.prepare({ requestId })).toEqual(input);
-  expect((await api.send(stale)).reason).toBe("preparation-required");
+  expect(await api.prepareReturnToMenu({ requestId })).toEqual(input);
+  expect((await api.sendReturnToMenu(stale)).reason).toBe("preparation-required");
   live.turn++;
   const edited = { ...input, expectedTarget: { ...expectedTarget, turn: live.turn } };
-  expect((await api.send(edited)).reason).toBe("preparation-required");
-  expect((await api.send(input)).reason).toBe("target-changed");
+  expect((await api.sendReturnToMenu(edited)).reason).toBe("preparation-required");
+  expect((await api.sendReturnToMenu(input)).reason).toBe("target-changed");
   live.turn--;
-  expect((await api.send(input)).reason).toBe("preparation-required");
+  expect((await api.sendReturnToMenu(input)).reason).toBe("preparation-required");
   expect(observations).toHaveLength(3);
   expect(effects).toEqual([]);
   expect(disk.size).toBe(0);
@@ -87,18 +100,18 @@ test("a send consumes the actor's latest review and cannot refresh the turn by e
 for (const field of ["playerId", "turn", "boot", "epoch", "serverInstanceId"] as const) {
   test("refuse a change to only the reviewed " + field + " before admission", async () => {
     const { api, host, live, disk, effects, observations } = setup();
-    const prepared = await api.prepare({ requestId });
+    const prepared = await api.prepareReturnToMenu({ requestId });
     if (!prepared) throw new Error("Missing review");
     if (field === "serverInstanceId") host.identity.serverInstanceId = "replacement";
     else if (field === "boot") live.target.boot = "other";
     else if (field === "epoch") live.target.epoch++;
     else live[field]++;
-    expect(await api.send(prepared)).toEqual({
+    expect(await api.sendReturnToMenu(prepared)).toEqual({
       requestId,
       dispatch: "not-dispatched",
       reason: "target-changed",
     });
-    expect(await api.receipt(prepared)).toBeNull();
+    expect(await api.returnToMenuReceipt(prepared)).toBeNull();
     expect(observations).toHaveLength(field === "serverInstanceId" ? 1 : 2);
     expect(effects).toEqual([]);
     expect(disk.size).toBe(0);
@@ -112,18 +125,18 @@ test("a turn change between admission and Play blocks the conditional send", asy
     if (revision === null) live.turn++;
     return write(record, revision);
   };
-  expect(await api.prepare({ requestId })).toEqual(input);
-  const result = await api.send(input);
+  expect(await api.prepareReturnToMenu({ requestId })).toEqual(input);
+  const result = await api.sendReturnToMenu(input);
   expect(result).toEqual({ requestId, dispatch: "not-dispatched", reason: "turn-changed" });
-  expect(await api.receipt(input)).toEqual(result);
+  expect(await api.returnToMenuReceipt(input)).toEqual(result);
   expect(effects).toEqual([]);
 });
 
 test("only the exact preparation recovers one conditional send after daemon replacement", async () => {
   const { api, host, boot, effects, observations } = setup();
-  const prepared = await api.prepare({ requestId });
+  const prepared = await api.prepareReturnToMenu({ requestId });
   if (!prepared) throw new Error("Missing review");
-  const result = await api.send(prepared);
+  const result = await api.sendReturnToMenu(prepared);
   expect(result).toEqual({ requestId, dispatch: "sent", reason: "return-to-menu-dispatched" });
   const next = boot({
     ...host,
@@ -131,13 +144,13 @@ test("only the exact preparation recovers one conditional send after daemon repl
     identity: { serverInstanceId: "next", serverStartedAt: "later" },
     allowedActors: ["editor", "other"],
   });
-  expect(await next().returnToMenu.receipt(input)).toEqual(result);
-  expect(await next().returnToMenu.send(input)).toEqual(result);
-  expect(await next("other").returnToMenu.receipt(input)).toBeNull();
+  expect(await next().session.returnToMenuReceipt(input)).toEqual(result);
+  expect(await next().session.sendReturnToMenu(input)).toEqual(result);
+  expect(await next("other").session.returnToMenuReceipt(input)).toBeNull();
   for (const changed of [{ turn: 42 }, { playerId: 1 }, { serverInstanceId: "next" }]) {
     const other = { ...input, expectedTarget: { ...expectedTarget, ...changed } };
-    expect(await next().returnToMenu.receipt(other)).toBeNull();
-    expect((await next().returnToMenu.send(other)).reason).toBe("request-conflict");
+    expect(await next().session.returnToMenuReceipt(other)).toBeNull();
+    expect((await next().session.sendReturnToMenu(other)).reason).toBe("request-conflict");
   }
   expect(observations).toEqual([
     { action: "returnToMenu", requestId },
@@ -178,13 +191,13 @@ for (const loss of ["dispatch", "settlement"]) {
           };
         }),
     } satisfies Pick<Controller["game"], "returnToMenuSend">);
-    expect(await api.prepare({ requestId })).toEqual(input);
-    const sending = api.send(input);
+    expect(await api.prepareReturnToMenu({ requestId })).toEqual(input);
+    const sending = api.sendReturnToMenu(input);
     await entered.wait;
     try {
-      expect((await api.receipt(input))?.dispatch).toBe("indeterminate");
-      expect((await api.send(input)).dispatch).toBe("indeterminate");
-      expect((await api.send({ ...input, requestId: "competing" })).reason).toBe(
+      expect((await api.returnToMenuReceipt(input))?.dispatch).toBe("indeterminate");
+      expect((await api.sendReturnToMenu(input)).dispatch).toBe("indeterminate");
+      expect((await api.sendReturnToMenu({ ...input, requestId: "competing" })).reason).toBe(
         "active-operation-conflict"
       );
       await expect(client.saveDeploy.start(save)).rejects.toMatchObject({ code: "CONFLICT" });
@@ -195,9 +208,9 @@ for (const loss of ["dispatch", "settlement"]) {
     const next = boot({
       ...host,
       identity: { serverInstanceId: "new", serverStartedAt: "later" },
-    })().returnToMenu;
-    expect((await next.receipt(input))?.dispatch).toBe("indeterminate");
-    expect((await next.send(input)).dispatch).toBe("indeterminate");
+    })().session;
+    expect((await next.returnToMenuReceipt(input))?.dispatch).toBe("indeterminate");
+    expect((await next.sendReturnToMenu(input)).dispatch).toBe("indeterminate");
     expect(observations).toHaveLength(2);
     expect(sends).toBe(1);
     expect(calls.filter((c) => c === "acquire")).toHaveLength(1);
