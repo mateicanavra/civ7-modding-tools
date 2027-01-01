@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { Effect } from "effect";
 import {
   actor,
@@ -33,7 +33,11 @@ test("Begin requires a verified player, a game target and its own grant", async 
       reason: "permission-denied",
     });
   }
-  const play = client(game, participant);
+});
+
+test("begin rejects malformed input before observing or sending", async () => {
+  const controller = mock(unexpected);
+  const play = client({ beginObserve: controller, beginSend: controller }, participant);
   for (const extra of [
     { target: participant.target },
     { playerId: 7 },
@@ -42,8 +46,11 @@ test("Begin requires a verified player, a game target and its own grant", async 
     { loadingState: "WaitingForUIReady" },
     { permissions: ["read", "begin"] },
   ]) {
-    await expect(play.session.begin({ ...input, ...extra })).rejects.toThrow();
+    await expect(play.session.begin({ ...input, ...extra })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
   }
+  expect(controller).not.toHaveBeenCalled();
 });
 
 test("Begin uses only the manual readiness operations, even without turn controls", async () => {

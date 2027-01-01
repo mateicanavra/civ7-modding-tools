@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { Effect } from "effect";
 import {
   activeParticipant,
@@ -19,7 +19,7 @@ function unexpected(): never {
   throw new Error("Unexpected Controller operation");
 }
 
-test("leaving requires its own grant on a verified game and an explicit reviewed turn", async () => {
+test("leaving requires its own grant on a verified game", async () => {
   const game = { returnToMenuObserve: unexpected, returnToMenuSend: unexpected };
   for (const invocation of [
     { ...participant, permissions: [...actor.permissions, "begin", "restart"] },
@@ -34,9 +34,18 @@ test("leaving requires its own grant on a verified game and an explicit reviewed
       reason: "permission-denied",
     });
   }
-  const play = client(game, participant);
+});
+
+test("returnToMenu rejects malformed input before observing or sending", async () => {
+  const controller = mock(unexpected);
+  const play = client(
+    { returnToMenuObserve: controller, returnToMenuSend: controller },
+    participant
+  );
   // @ts-expect-error A bare Begin or Restart input cannot authorize leaving.
-  await expect(play.session.returnToMenu({ requestId })).rejects.toThrow();
+  await expect(play.session.returnToMenu({ requestId })).rejects.toMatchObject({
+    code: "BAD_REQUEST",
+  });
   for (const extra of [
     { expectedTurn: -1 },
     { expectedTurn: 1.5 },
@@ -46,8 +55,11 @@ test("leaving requires its own grant on a verified game and an explicit reviewed
     { force: true },
     { quit: true },
   ]) {
-    await expect(play.session.returnToMenu({ ...input, ...extra })).rejects.toThrow();
+    await expect(play.session.returnToMenu({ ...input, ...extra })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
   }
+  expect(controller).not.toHaveBeenCalled();
 });
 
 test("returning to menu checks only the dedicated observation and sends once without claiming arrival", async () => {

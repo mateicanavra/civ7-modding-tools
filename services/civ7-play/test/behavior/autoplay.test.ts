@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { actor, client, inactive, matched, observed } from "../support/service/recording.js";
 
 const input = {
@@ -10,9 +10,9 @@ const input = {
 };
 
 test("settings checks use the selected action's complete input without contacting the game", async () => {
-  function unexpected(): never {
+  const unexpected = mock((): never => {
     throw Error("Settings check reached the controller");
-  }
+  });
   const { checkSettings } = client({
     autoplayObserve: unexpected,
     autoplayConfigure: unexpected,
@@ -50,7 +50,8 @@ test("settings checks use the selected action's complete input without contactin
     });
   }
   const forged = { action: "start" as const, settings: input, actor };
-  await expect(checkSettings(forged)).rejects.toThrow();
+  await expect(checkSettings(forged)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  expect(unexpected).not.toHaveBeenCalled();
 });
 
 test("the bound game invocation must allow both read and autoplay before settings are checked", async () => {
@@ -71,17 +72,17 @@ test("the bound game invocation must allow both read and autoplay before setting
 
 test("ordinary binding cannot write; procedure input cannot grant permission", async () => {
   expect(await client({}).autoplay.start(input)).toMatchObject({ reason: "permission-denied" });
+  const unexpected = mock((): never => {
+    throw Error("Unauthorized start reached the controller");
+  });
   const reader = client(
-    {
-      autoplayStart: () => {
-        throw Error("denied");
-      },
-    },
+    { autoplayObserve: unexpected, autoplayStart: unexpected },
     { ...actor, permissions: ["read"] }
   );
   expect(await reader.autoplay.start(input)).toMatchObject({ status: "refused" });
   const forged = { ...input, permissions: ["autoplay"] };
-  await expect(reader.autoplay.start(forged)).rejects.toThrow();
+  await expect(reader.autoplay.start(forged)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  expect(unexpected).not.toHaveBeenCalled();
 });
 
 test("permission to observe another player does not permit a transfer of control", async () => {
