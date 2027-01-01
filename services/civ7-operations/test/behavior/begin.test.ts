@@ -14,8 +14,8 @@ test("only a separately granted waiting participant can authorize Begin", async 
   };
   const limited = boot({
     ...host,
-    async playContext() {
-      return { playerId: 1, target, permissions: ["read", "restart"] };
+    async observePlayer() {
+      return { playerId: 1, target };
     },
   })();
   expect((await limited.session.sendBegin(input)).reason).toBe("permission-denied");
@@ -27,9 +27,10 @@ test("lost Begin settlement is spent after daemon replacement without any file c
   const target = { realm: "game" as const, boot: "waiting", epoch: 2 };
   const client = boot({
     ...host,
-    playContext: async (_actor, action) => {
+    allowedActors: [{ actor: "editor", playPermissions: ["read", "begin"] }],
+    observePlayer: async (action) => {
       expect(action).toEqual({ action: "begin", requestId });
-      return { playerId: 1, target, permissions: ["read", "begin"] };
+      return { playerId: 1, target };
     },
   })();
   const input = await client.session.prepareBegin({ requestId });

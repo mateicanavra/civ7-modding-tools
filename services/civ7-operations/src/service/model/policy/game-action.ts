@@ -29,18 +29,12 @@ function unknown(requestId: string): GameOutcome {
 }
 
 function observe(
-  { actor, operations: { host } }: Scope,
+  { operations: { host } }: Scope,
   action?: { action: "begin" | "returnToMenu"; requestId: string }
 ) {
   return Effect.tryPromise(async () => {
-    const live = await host.playContext(actor, action);
-    if (
-      !live ||
-      !live.permissions.includes("read") ||
-      !Number.isInteger(live.playerId) ||
-      live.playerId < 0 ||
-      live.playerId > 1024
-    )
+    const live = await host.observePlayer(action);
+    if (!live || !Number.isInteger(live.playerId) || live.playerId < 0 || live.playerId > 1024)
       return null;
     const target = { serverInstanceId: host.identity.serverInstanceId, target: live.target };
     if (!Check(GameTarget, target)) return null;
@@ -48,25 +42,27 @@ function observe(
       target,
       playerId: live.playerId,
       turn: live.turn,
-      allowed: live.permissions.includes(action?.action ?? "restart"),
     };
   }).pipe(Effect.catch(() => Effect.succeed(null)));
 }
 
 export function restartTarget(context: Scope) {
+  if (!context.operations.allowsPlay(context.actor, "read")) return Effect.succeed(null);
   return Effect.map(observe(context), (live) => live?.target ?? null);
 }
 
 export function prepareBegin(context: Scope, input: GameActionInput) {
   const { requestId } = input;
+  if (!context.operations.allowsPlay(context.actor, "begin")) return Effect.succeed(null);
   return Effect.map(observe(context, { action: "begin", requestId }), (live) =>
-    live?.allowed ? { requestId, action: "begin" as const, expectedTarget: live.target } : null
+    live ? { requestId, action: "begin" as const, expectedTarget: live.target } : null
   );
 }
 
 export function prepareReturnToMenu(context: Scope, { requestId }: GameActionInput) {
+  if (!context.operations.allowsPlay(context.actor, "returnToMenu")) return Effect.succeed(null);
   return Effect.map(observe(context, { action: "returnToMenu", requestId }), (live) => {
-    if (!live?.allowed) return null;
+    if (!live) return null;
     const prepared = {
       requestId,
       action: "returnToMenu",
@@ -140,6 +136,8 @@ function send(context: Scope, submitted: Input, kind: Attempt["kind"]) {
       Effect.gen(function* () {
         if (host.identity.serverInstanceId !== expectedTarget.serverInstanceId)
           return refused(requestId, "target-changed");
+        if (!context.operations.allowsPlay(actor, kind))
+          return refused(requestId, "permission-denied");
         if (
           kind === "returnToMenu" &&
           !context.operations.takeReturnToMenuReview(actor, initial.fingerprint)
@@ -153,7 +151,6 @@ function send(context: Scope, submitted: Input, kind: Attempt["kind"]) {
         const { target } = expectedTarget;
         if (live.target.target.boot !== target.boot || live.target.target.epoch !== target.epoch)
           return refused(requestId, "target-changed");
-        if (!live.allowed) return refused(requestId, "permission-denied");
         // The user reviewed a particular participant and turn. Never substitute
         // the current player or newer progress on the same game document.
         if (

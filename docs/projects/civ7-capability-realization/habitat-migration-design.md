@@ -1148,6 +1148,37 @@ Play projects the ready connection once per binding. On each
 permissions along with the actor and player ID. The selected procedure
 still enforces its own policy.
 
+**Who may act?** Follow [Habitat's internal RPC path](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.1/docs/system/plugin-invocation.md#internal-rpc).
+The [Local API](../../../plugins/server/internal/civ7-local/src/api.ts) authenticates
+each request using the host's verifier. Studio and the CLI enter as the
+same local operator. Neither supplies an actor in the request body.
+
+```mermaid
+sequenceDiagram
+    participant API as Local API middleware
+    participant Ops as Operations
+    participant Game as Game observation
+    participant Play as Play
+    API->>Ops: Bind authenticated actor to this call
+    Ops->>Ops: Check membership and identify request
+    alt Matching receipt for this actor
+        Ops-->>API: Return recorded outcome without sending
+    else New session action
+        Ops->>Ops: Require read and the requested action
+        Ops->>Game: Observe the selected participant
+        Game-->>Ops: Player, target and applicable turn
+        Ops->>Play: Bind actor, player, target and narrow grant
+        Play->>Play: Check grant and current action requirements
+    end
+```
+
+[Operations](../../../services/civ7-operations/src/service/model/policy/operations.ts)
+copies each actor's Play permissions once when the daemon constructs its
+writer. These permissions govern player actions, not Save or deployment.
+Autoplay status binds only `read`, even for an operator who may start it.
+Observing a player supplies facts, never authority. An old receipt cannot
+authorize a new action.
+
 **Session transitions.** Keep the [caller contracts](../../../plugins/server/internal/civ7-local/src/game-action.ts)
 stable. Each row lists observation or preparation, send and receipt in
 that order. Only a newly admitted send calls the selected Play procedure.

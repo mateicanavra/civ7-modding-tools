@@ -172,10 +172,13 @@ export interface RunObservation {
     readFreshLog?(): Promise<Complete["log"] | null>;
   }>;
 }
+export type PlayPermission = "read" | "autoplay" | "restart" | "begin" | "returnToMenu";
+
 export type OperationsAdapters = Readonly<{
   target: Target;
   identity: { serverInstanceId: string; serverStartedAt: string };
-  allowedActors: readonly string[];
+  // Captured once per service. Membership alone grants no Play permissions.
+  allowedActors: readonly { actor: string; playPermissions?: readonly PlayPermission[] }[];
   supportsDraft(input: LaunchEnvelope): boolean;
   /** Register once during service construction with the selected host's stop hook. */
   onShutdown?(drain: () => Promise<void>): void;
@@ -190,14 +193,10 @@ export type OperationsAdapters = Readonly<{
   // Null until the host has qualified shell control and loaded-game observations.
   // Bind the caller synchronously. Only the admitted writer may prepare the shell.
   observation: { forAttempt(): RunObservation } | null;
-  playContext(
-    actor: string,
-    action?: { action: "begin" | "returnToMenu"; requestId: string }
-  ): Promise<{
+  observePlayer(action?: { action: "begin" | "returnToMenu"; requestId: string }): Promise<{
     playerId: number;
     target: { realm: "game" | "shell"; boot: string; epoch: number };
     turn?: number;
-    permissions: readonly ("read" | "turn" | "autoplay" | "restart" | "begin" | "returnToMenu")[];
   } | null>;
   // Invalidate the caller's view. Only the service supplies authoritative receipts.
   publish(event: { type: "operation"; key: OperationKey; observedAt: string }): void;

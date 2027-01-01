@@ -322,3 +322,65 @@ for (const change of ["root", "retired field", "readback failure"]) {
     ]);
   });
 }
+
+test("caller grants survive configuration edits and never grow from a player observation", async () => {
+  const { boot, host, play, calls, disk } = fixture();
+  const grants: ("read" | "restart" | "autoplay")[] = ["read", "read"];
+  const reader = { actor: "reader", playPermissions: grants };
+  expect(() => boot({ ...host, allowedActors: [reader, { actor: "reader" }] })).toThrow("unique");
+  expect(() => boot({ ...host, allowedActors: [{ actor: " " }] })).toThrow("nonblank");
+  const connect = boot({
+    ...host,
+    allowedActors: [...host.allowedActors, reader, { actor: "no-play" }],
+    async observePlayer() {
+      const observed = await host.observePlayer();
+      return (
+        observed && { ...observed, actor: "editor", permissions: ["read", "autoplay", "restart"] }
+      );
+    },
+  });
+  grants.push("restart", "autoplay");
+  reader.actor = "late";
+  const { session, autoplay } = connect("reader");
+  const requestId = "one";
+  await expect(connect("late").session.restartTarget({})).rejects.toMatchObject({
+    code: "FORBIDDEN",
+  });
+  expect(await connect("no-play").session.restartTarget({})).toBeNull();
+  expect(await connect("no-play").autoplay.status({ requestId })).toMatchObject({
+    reason: "permission-denied",
+  });
+  expect(await session.prepareBegin({ requestId })).toBeNull();
+  expect(await session.prepareReturnToMenu({ requestId })).toBeNull();
+  expect(calls).toEqual([]);
+
+  const bind = play.withInvocation;
+  const invocations: unknown[] = [];
+  const withInvocation: typeof bind = (context) => {
+    invocations.push(context.invocation);
+    return bind(context);
+  };
+  Object.assign(play, { withInvocation });
+  const expectedTarget = await session.restartTarget({});
+  if (!expectedTarget) throw new Error("Missing readable target");
+  const observations = calls.filter((call) => call === "play").length;
+  expect((await session.sendRestart({ requestId, expectedTarget })).reason).toBe(
+    "permission-denied"
+  );
+  expect((await autoplay.start({ requestId, expectedTarget })).reason).toBe("permission-denied");
+  expect(calls.filter((call) => call === "play")).toHaveLength(observations);
+  expect(disk.size).toBe(0);
+  expect(invocations).toEqual([]);
+
+  const editor = connect().autoplay;
+  for (const caller of [autoplay, editor]) {
+    expect((await caller.status({ requestId })).status).toBe("confirmed");
+  }
+  await editor.start({ requestId });
+  const player = { playerId: 0, target: expectedTarget.target };
+  expect(invocations).toEqual([
+    { ...player, actor: "reader", permissions: ["read"] },
+    { ...player, actor: "editor", permissions: ["read"] },
+    { ...player, actor: "editor", permissions: ["read", "autoplay"] },
+  ]);
+});

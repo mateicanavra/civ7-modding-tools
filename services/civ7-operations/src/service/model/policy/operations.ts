@@ -15,7 +15,7 @@ import type {
   SaveReceipt,
 } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
-import type { MapRealization, OperationsAdapters } from "../ports/index.js";
+import type { MapRealization, OperationsAdapters, PlayPermission } from "../ports/index.js";
 import { type Admission, Ownership } from "./ownership.js";
 import { executeRun, type Run, supportedLaunch } from "./run.js";
 import { executeSave, type Save } from "./save.js";
@@ -48,13 +48,21 @@ function snapshotRun(input: RunInput) {
 
 export class Operations {
   readonly owner: Ownership;
-  private readonly allowed: Set<string>;
+  private readonly actors = new Map<string, ReadonlySet<PlayPermission>>();
   constructor(readonly host: OperationsAdapters) {
+    for (const { actor, playPermissions = [] } of host.allowedActors) {
+      if (!actor.trim() || this.actors.has(actor))
+        throw new Error("Expected a unique, nonblank Operations actor.");
+      this.actors.set(actor, new Set(playPermissions));
+    }
     this.owner = new Ownership(host);
-    this.allowed = new Set(host.allowedActors);
   }
   allows(actor: string) {
-    return !!actor.trim() && this.allowed.has(actor);
+    return this.actors.has(actor);
+  }
+  allowsPlay(actor: string, permission: PlayPermission) {
+    const grants = this.actors.get(actor);
+    return !!grants?.has("read") && grants.has(permission);
   }
   // One outstanding confirmation per allowed actor, scoped to this daemon.
   // Recovery consults durable attempts first and never needs this review.

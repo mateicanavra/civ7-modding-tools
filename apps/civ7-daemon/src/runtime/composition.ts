@@ -80,7 +80,9 @@ export async function composeDaemon(
       ...(mods ? { installation: mods.path } : {}),
       source: repoRoot,
     },
-    allowedActors: [actor],
+    allowedActors: [
+      { actor, playPermissions: ["read", "autoplay", "restart", "begin", "returnToMenu"] },
+    ],
     supportsDraft,
     checkInstallation: createInstallationCheck(repoRoot, mods),
     ownership: createTargetOwnership(config.coordinationRoot, mods, (installation) =>
@@ -93,23 +95,10 @@ export async function composeDaemon(
     records: createOperationRecords(join(config.coordinationRoot, "operations")),
     observation,
     ...(mods ? { installedStart: createInstalledStart(managedController, mods) } : {}),
-    async playContext(caller, action) {
-      if (caller !== actor) return null;
-      if (action) {
-        const participant = await lifecycleParticipant(
-          managedController(),
-          action.requestId,
-          action.action
-        );
-        return participant && { ...participant, permissions: ["read", action.action] };
-      }
-      const observed = await watch.observePlayer();
-      if (!observed) return null;
-      return {
-        playerId: observed.playerId,
-        target: observed.target,
-        permissions: ["read", "autoplay", "restart"],
-      };
+    observePlayer(action) {
+      return action
+        ? lifecycleParticipant(managedController(), action.requestId, action.action)
+        : watch.observePlayer();
     },
     publish: watch.publish,
     onShutdown(stop) {

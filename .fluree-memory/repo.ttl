@@ -280,17 +280,18 @@ mem:decision-01mate5aq30yn5v7j69mxrchbb a mem:Decision ;
     mem:rationale "Work survives browser exit; a CLI can reconnect to the same operation without acquiring a second registry." .
 
 mem:decision-01mate5tbea5qkphd86txtjq6j a mem:Decision ;
-    mem:content "Civ 7 Operations owns admission, authorization and lifetime for Save, deploy, Run in Game, cancellation, retention and conflicting autoplay on each target. Authenticate at trusted ingress; enforce permissions inside services for RPC and direct callers." ;
+    mem:content "Authenticate at trusted ingress. Local API middleware binds the actor per request. Operations authorizes the actor and owns admission, receipts and lifetime for Save, deploy, Run, cancellation and competing game actions. Snapshot Play grants when constructing the shared writer. For new actions require read and the specific permission. Device observations supply player and target, never authority. Play enforces the grant on managed and direct paths. Exact same-actor receipt lookup needs no new game observation." ;
     mem:tag "authorization" ;
     mem:tag "autoplay" ;
     mem:tag "cli" ;
     mem:tag "operations" ;
+    mem:tag "play" ;
     mem:tag "studio" ;
     mem:scope mem:repo ;
-    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-architecture.md" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/habitat-migration-design.md#service-and-caller-contracts" ;
     mem:branch "codex/civ7-project-memory" ;
     mem:createdAt "2026-12-27T00:24:59.502123+00:00"^^xsd:dateTime ;
-    mem:updatedAt "2026-12-28T10:34:07.651173+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T10:37:59.370712+00:00"^^xsd:dateTime ;
     mem:rationale "A second local instance cannot see pending work or authorize access to another actor's result." .
 
 mem:decision-01mate5tkv8h0h24axevpzwcpe a mem:Decision ;

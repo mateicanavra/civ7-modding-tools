@@ -26,10 +26,7 @@ test("Restart requires a current game target, read access and an independent res
   for (const permissions of [["read", "autoplay"], ["restart"]] as const) {
     const limited = boot({
       ...host,
-      async playContext(actor) {
-        const live = await host.playContext(actor);
-        return live && { ...live, permissions };
-      },
+      allowedActors: [{ actor: "editor", playPermissions: permissions }],
     })();
     expect((await limited.session.sendRestart(input)).dispatch).toBe("not-dispatched");
   }
@@ -53,7 +50,7 @@ test("an unacknowledged admission stays unresolved and spent, even after replace
   const replacement = boot({
     ...host,
     identity: { serverInstanceId: "new", serverStartedAt: "later" },
-    allowedActors: ["editor", "other"],
+    allowedActors: [{ actor: "editor" }, { actor: "other" }],
   });
   const attempts = calls.length;
   const recovered = await replacement().session.restartReceipt(input);

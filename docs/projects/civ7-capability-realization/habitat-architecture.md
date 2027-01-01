@@ -110,8 +110,8 @@ flowchart TB
 | --- | --- |
 | Studio web plugin | Editing, selection, draft history, preview, presentation, input feedback and reconnecting to a particular request. No privileged effects or operation registry. |
 | CLI topics | Flags, human and JSON output, exit codes. Offline and independent work stays local. A local service instance cannot authorize work owned by another process. |
-| Civ 7 Local API | Internal oRPC projection mounted once at `/rpc`. Authenticate the caller at trusted ingress, pass verified identity and target to services, translate results and stream updates. Never infer permission from the caller, path or UI. |
-| Civ 7 Operations | One service instance handles Save, deploy, Run, cancellation, retention, installed Start, session actions and autoplay. Authorize and admit against the actual targets, own the request through completion. No duplicate CLI or Studio registry. |
+| Civ 7 Local API | Internal oRPC projection mounted once at `/rpc`. Authenticate at ingress, bind the verified actor per call, translate results and stream updates. Never take identity or permissions from request data. |
+| Civ 7 Operations | One service instance handles Save, deploy, Run, cancellation, retention, installed Start, session actions and autoplay. Authorize against the configured grants and current target. Own the request through completion. No duplicate CLI or Studio registry. |
 | Play | Authorize player decisions, not renderer behavior. Use an in-process client where no shared operation is involved. A contested action enters through shared operations, not a second independent Play send. |
 | Controller | A Habitat service, built here and deployed into Civ VII. The mod installs its local oRPC client behind the game global. Validate and invoke a specific native operation. No socket, authoring, workflow or host copy of the game router. |
 

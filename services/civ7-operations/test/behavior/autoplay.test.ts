@@ -22,8 +22,9 @@ test("an autoplay timeout remains uncertain after switching map sources without 
   const later = boot({
     ...host,
     identity: { serverInstanceId: "later", serverStartedAt: "next" },
+    allowedActors: [{ actor: "editor" }],
     target: { game: host.target.game },
-    async playContext() {
+    async observePlayer() {
       throw new Error("offline");
     },
   })();
@@ -80,10 +81,7 @@ test("the same observation permits status but only a granted actor can spend a r
   const { host, client, boot, calls, disk } = fixture();
   const reader = boot({
     ...host,
-    async playContext(actor) {
-      const observed = await host.playContext(actor);
-      return observed && { ...observed, permissions: ["read"] };
-    },
+    allowedActors: [{ actor: "editor", playPermissions: ["read"] }],
   })();
   for (const caller of [client, reader]) {
     expect(await caller.autoplay.status({ requestId: "observe" })).toMatchObject({
@@ -102,10 +100,7 @@ test("the same observation permits status but only a granted actor can spend a r
   };
   const noRead = boot({
     ...host,
-    async playContext(actor) {
-      const observed = await host.playContext(actor);
-      return observed && { ...observed, permissions: ["autoplay"] };
-    },
+    allowedActors: [{ actor: "editor", playPermissions: ["autoplay"] }],
   })();
   expect(await noRead.autoplay.start(input)).toMatchObject(denied);
   expect(await reader.autoplay.start(input)).toMatchObject(denied);
@@ -181,7 +176,7 @@ test("an uncertain Stop survives a change of Mods without reacquiring or observi
       ...host,
       target,
       identity: { serverInstanceId: "later", serverStartedAt: "later" },
-      async playContext() {
+      async observePlayer() {
         calls.push("unexpected");
         throw new Error("offline");
       },
@@ -349,8 +344,8 @@ test("unsupported live identity cannot be collapsed into a reviewed target", asy
   };
   const caller = boot({
     ...host,
-    async playContext(actor) {
-      const observed = await host.playContext(actor);
+    async observePlayer() {
+      const observed = await host.observePlayer();
       return observed && { ...observed, target: { ...observed.target, generation: 2 } };
     },
   })();

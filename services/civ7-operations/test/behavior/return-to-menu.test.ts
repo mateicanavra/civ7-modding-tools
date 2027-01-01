@@ -12,10 +12,13 @@ function setup() {
   const f = fixture();
   const live = { playerId: 2, turn: 41, target: { ...target } };
   const observations: unknown[] = [];
-  const host = { ...f.host };
-  host.playContext = async (_actor, action) => {
+  const host = {
+    ...f.host,
+    allowedActors: [{ actor: "editor", playPermissions: ["read", "returnToMenu"] as const }],
+  };
+  host.observePlayer = async (action) => {
     observations.push(action);
-    return { ...structuredClone(live), permissions: ["read", "returnToMenu"] };
+    return structuredClone(live);
   };
   const effects: unknown[] = [];
   const controller = {
@@ -48,18 +51,18 @@ function setup() {
   return { ...f, host, client, api: client.session, live, observations, effects };
 }
 
-test("only a dedicated observation prepares the current participant and turn", async () => {
-  const { host, api, effects, disk } = setup();
+test("a review needs both the grant and fresh participant evidence in the same service", async () => {
+  const { host, api, effects, disk, boot, observations } = setup();
   expect(await api.prepareReturnToMenu({ requestId })).toEqual(input);
-  host.playContext = async () => ({
-    target,
-    playerId: 2,
-    turn: 41,
-    permissions: ["read", "restart", "begin"],
-  });
-  expect(await api.prepareReturnToMenu({ requestId })).toBeNull();
-  expect((await api.sendReturnToMenu(input)).reason).toBe("permission-denied");
-  host.playContext = async () => ({ target, playerId: 2, permissions: ["read", "returnToMenu"] });
+  const limited = boot({
+    ...host,
+    allowedActors: [{ actor: "editor", playPermissions: ["read", "restart", "begin"] }],
+  })().session;
+  expect(await limited.prepareReturnToMenu({ requestId })).toBeNull();
+  expect((await limited.sendReturnToMenu(input)).reason).toBe("permission-denied");
+  expect((await boot(host)().session.sendReturnToMenu(input)).reason).toBe("preparation-required");
+  expect(observations).toHaveLength(1);
+  host.observePlayer = async () => ({ target, playerId: 2 });
   expect(await api.prepareReturnToMenu({ requestId })).toBeNull();
   expect((await api.sendReturnToMenu(input)).dispatch).toBe("not-dispatched");
   expect(effects).toEqual([]);
@@ -68,7 +71,13 @@ test("only a dedicated observation prepares the current participant and turn", a
 
 test("another allowed actor cannot use or consume the editor's menu review", async () => {
   const { host, boot, effects, observations } = setup();
-  const connect = boot({ ...host, allowedActors: ["editor", "other"] });
+  const connect = boot({
+    ...host,
+    allowedActors: [
+      ...host.allowedActors,
+      { actor: "other", playPermissions: ["read", "returnToMenu"] },
+    ],
+  });
   const editor = connect().session;
   const other = connect("other").session;
   expect(await editor.prepareReturnToMenu({ requestId })).toEqual(input);
@@ -142,7 +151,7 @@ test("only the exact preparation recovers one conditional send after daemon repl
     ...host,
     target: { game: host.target.game },
     identity: { serverInstanceId: "next", serverStartedAt: "later" },
-    allowedActors: ["editor", "other"],
+    allowedActors: [{ actor: "editor" }, { actor: "other" }],
   });
   expect(await next().session.returnToMenuReceipt(input)).toEqual(result);
   expect(await next().session.sendReturnToMenu(input)).toEqual(result);
