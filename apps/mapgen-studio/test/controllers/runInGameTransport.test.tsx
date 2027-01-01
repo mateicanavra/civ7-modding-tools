@@ -51,6 +51,7 @@ function editor() {
     canonicalConfig: getRecipeDefaultCanonicalConfig("standard"),
     authoringRevision: 2,
     setupConfig: { gameOptions: {}, mapOptions: {}, playerOptions: [{ playerId: 0, options: {} }] },
+    runInGameOperation: null,
     setRunInGameOperation: vi.fn(),
     runInGameRunning: false,
     saveDeployRunning: false,
@@ -89,7 +90,7 @@ const review = (
 ) => (
   <TooltipProvider>
     <DraftGameConsole
-      draft={input}
+      draft={{ ...input, runInGameOperation: shared }}
       liveRuntime={liveRuntime}
       runInGameStatus={runDisplay(shared)}
       defaultStatusOpen
@@ -744,7 +745,82 @@ it("keeps a different shared request separate from the checked draft attempt", a
   expect(request).toHaveBeenCalledTimes(2);
 });
 
-it("keeps an admitted Start in progress until a check returns an outcome", async () => {
+it("follows only the admitted pair to settlement and keeps uncertainty separate from a live turn", async () => {
+  const input = editor();
+  request.mockImplementationOnce(async (call) => {
+    const { json } = await call.clone().json();
+    return Response.json({ json: running(json.requestId) });
+  });
+  const view = render(review(input));
+  fireEvent.click(screen.getByRole("button", { name: "Play" }));
+  await screen.findByText(/^In progress/);
+  const attempt = await sent(0, "start");
+  const edited = { ...input, gameSeed: "789", authoringRevision: 3 };
+  const game = { status: "ok", turn: 1 } as const;
+  const terminal = hostUnknown(attempt.requestId);
+  const check = () => screen.getByText("Check original attempt");
+  for (const props of [
+    review(edited, null, game),
+    review(edited, { ...terminal, requestId: "other" }, game),
+    review(edited, { ...terminal, diagnosticsId: "other" }, game),
+    review(edited, { ...terminal, settled: undefined }, game),
+    review({ ...edited, origin: null }, terminal, game),
+    review({ ...edited, origin: { ...input.origin, serverStartedAt: "later" } }, terminal, game),
+  ]) {
+    view.rerender(props);
+    expect(screen.getByText(/^In progress/)).toBeTruthy();
+    expect(check().closest("details")).toBeNull();
+  }
+  view.rerender(review({ ...edited, origin: { ...input.origin } }, terminal, game));
+  expect(screen.queryByText(/^In progress/)).toBeNull();
+  expect(check().closest("details")?.open).toBe(false);
+  expect(screen.getByText("Map unverified")).toBeTruthy();
+  expect(screen.getByLabelText("Current draft").textContent).toContain("Draft changed");
+  expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+
+  // An absent shared row cannot erase the result or turn it into a successful Start.
+  view.rerender(review(edited));
+  expect(
+    screen.getByText("Outcome uncertain. Setup commands ran. The game may have started.")
+  ).toBeTruthy();
+  expect(screen.getByLabelText("Current draft").textContent).toContain("Game seed 789");
+  expect(screen.getByRole("button", { name: "Play" }).hasAttribute("disabled")).toBe(false);
+  expect(readRunSession()).toEqual(attempt);
+  expect(request).toHaveBeenCalledOnce();
+  expect(input.setRunInGameOperation).toHaveBeenCalledOnce();
+});
+
+it("waits for the direct running receipt if settlement reaches Studio before the Start reply", async () => {
+  const release = holdReply();
+  const input = editor();
+  const view = mount(input);
+  let start!: Promise<void>;
+  await act(async () => {
+    start = view.result.current.handleRunInGame();
+  });
+  const attempt = await sent(0, "start");
+  const terminal = hostUnknown(attempt.requestId);
+  view.rerender({ ...input, runInGameOperation: terminal });
+  expect(view.result.current.local.latest?.receipt).toBeUndefined();
+  expect(view.result.current.canStart).toBe(false);
+  await act(async () => {
+    release(Response.json({ json: running(attempt.requestId) }));
+    await start;
+  });
+  expect(view.result.current.local.latest?.receipt).toEqual(terminal);
+  expect(view.result.current.canCancel).toBe(false);
+  expect(view.result.current.canStart).toBe(true);
+  view.rerender({
+    ...input,
+    runInGameRunning: true,
+    runInGameOperation: { ...terminal, requestId: "other" },
+  });
+  expect(view.result.current.local.latest?.receipt).toEqual(terminal);
+  expect(view.result.current.canStart).toBe(false);
+  expect(request).toHaveBeenCalledOnce();
+});
+
+it("keeps an admitted Start in progress without a matching shared settlement until Check returns an outcome", async () => {
   request.mockImplementationOnce(async (call) => {
     const { json } = await call.clone().json();
     return Response.json({
@@ -1319,7 +1395,7 @@ function hostUnknown(requestId: string) {
     host: "unknown",
     settled: true,
     recoveryActions: ["retry-status"],
-  };
+  } satisfies RunInGameOperationStatus;
 }
 
 it("requires exact settlement before a fresh game and preserves both submissions across reload", async () => {

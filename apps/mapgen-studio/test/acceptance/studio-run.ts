@@ -38,7 +38,6 @@ const previous = 'section[aria-label="Previous attempt"]';
 const latest = 'section[aria-label="Latest attempt"]';
 const lostHost = "Setup commands ran. The game may have started.";
 const lostReply = "Run in Game status unknown";
-const admitted = "In progress. Check this attempt again for an update.";
 const acknowledged = "The game acknowledged Start. The loaded map is unverified.";
 const startRoute = "/rpc/runInGame/start";
 const statusRoute = "/rpc/runInGame/status";
@@ -297,8 +296,16 @@ async function previewDraft(
 async function start(page: Page, section: string, expected = lostReply) {
   assert(await page.waitForSelector(playButton + ":enabled", { timeout: 15000 }));
   await page.getByRole("button", { name: "Play", exact: true }).click();
+  if (expected === acknowledged) {
+    await visible(page, editing, "Start acknowledged for this draft.");
+    await expandHistory(page);
+  }
   await visible(page, section + ' [role="status"]', expected);
-  assert.equal(await page.locator(playButton + ":disabled").count(), 1);
+  assert(
+    await page.waitForSelector(playButton + (expected === lostReply ? ":disabled" : ":enabled"), {
+      timeout: 15000,
+    })
+  );
 }
 
 async function expandHistory(page: Page) {
@@ -547,7 +554,8 @@ async function verify(host: Host, scenario: Trial) {
     const watchOff = 'button[aria-label="Watch Civ VII"][aria-pressed="false"]';
     assert.equal(await page.locator(watchOff).count(), 1);
     assert.equal(starts.length, 0);
-    await start(page, previous, admitted);
+    await start(page, previous, "The game start was withheld.");
+    assert.deepEqual(lookups, []);
     const [invalid] = starts;
     assert(invalid);
     assert.deepEqual(starts, [invalid]);
@@ -572,7 +580,9 @@ async function verify(host: Host, scenario: Trial) {
     await page.keyPress("Escape");
     await choose(page, "Start position", "Standard");
     assert.deepEqual(starts, [invalid]);
-    await start(page, latest, admitted);
+    await start(page, latest, acknowledged);
+    assert.deepEqual(lookups, [invalid]);
+    assert.equal(await page.locator(latest + " details").count(), 0);
     const attempt = starts[1];
     assert(attempt);
     assert.deepEqual(deliveries, [200, 200]);
@@ -870,7 +880,7 @@ async function verify(host: Host, scenario: Trial) {
     assert.deepEqual(await host.counts(a.requestId, false), { ...sent, totals: sent });
     assert.deepEqual(starts, [a]);
     assert.equal(admissions.length, 0);
-    await start(page, latest, fresh ? admitted : lostReply);
+    await start(page, latest, fresh ? acknowledged : lostReply);
     if (fresh) {
       const last = await page.evaluate(() => document.documentElement.dataset.preview);
       assert(last, "Start triggered another preview");
@@ -922,7 +932,7 @@ async function verify(host: Host, scenario: Trial) {
         canCancel: true,
         recoveryActions: [],
       });
-      await inspectAttempt(page, latest, b, admitted);
+      await inspectAttempt(page, latest, b, acknowledged);
       await inspectAttempt(page, previous, a, lostHost);
       assert.deepEqual(lookups, priorChecks);
       await check(page, false, b, acknowledged);

@@ -44,6 +44,7 @@ export type RunLaunchArgs = RunContext & {
   worldSettings: WorldSettings;
   canonicalConfig: MapConfigEnvelope;
   setupConfig: Civ7StudioSetupConfig;
+  runInGameOperation: StudioOperations["runInGameOperation"];
   setRunInGameOperation: StudioOperations["setRunInGameOperation"];
   setRunInGameSnapshot: RunState["setRunInGameSnapshot"];
   setLocalError: StudioOperations["setLocalError"];
@@ -124,6 +125,20 @@ type Submission = {
   error?: string;
 };
 
+function matchesReceipt(entry: Submission, receipt: RunInGameOperationStatus) {
+  return (
+    receipt?.requestId === entry.attempt.requestId &&
+    !!receipt.diagnosticsId &&
+    (!entry.receipt || entry.receipt.diagnosticsId === receipt.diagnosticsId) &&
+    ["running", "uncertain", "failed", "cancelled", "acknowledged"].includes(receipt.status) &&
+    Array.isArray(receipt.recoveryActions) &&
+    (receipt.status !== "acknowledged" ||
+      (receipt.phase === "acknowledged" &&
+        receipt.host === "returned-true" &&
+        receipt.recoveryActions.length === 0))
+  );
+}
+
 type LocalRun = {
   latest?: Submission;
   previous?: Submission;
@@ -158,6 +173,23 @@ const unknownStatus =
 export function useRunInGameLaunch(args: RunLaunchArgs) {
   const { origin, setLocalError, toast } = args;
   const [local, setLocal] = useState<LocalRun>(restore);
+  // Only a direct reply binds the frozen draft to a server-issued diagnostics ID.
+  // Keep its settlement when shared activity moves on. A lost reply still needs Check.
+  const shared = args.runInGameOperation;
+  const entry = local.latest;
+  if (
+    !local.pending &&
+    !local.unavailable &&
+    entry?.receipt?.status === "running" &&
+    sameStudioDaemonIdentity(entry.checkedBy, origin) &&
+    shared &&
+    shared.status !== "running" &&
+    shared.settled === true &&
+    matchesReceipt(entry, shared)
+  ) {
+    setLocal({ ...local, latest: { ...entry, receipt: shared } });
+  }
+
   const { seed, gameSeed, worldSettings, setupConfig, authoringRevision } = args;
   const canonicalConfig = useMemo(
     () => admitCanonicalConfig(args.canonicalConfig),
@@ -312,18 +344,7 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
         return checkFailed(unknownStatus);
       }
       const receipt = result.data;
-      if (
-        receipt?.requestId !== attempt.requestId ||
-        !receipt.diagnosticsId ||
-        (entry.receipt && entry.receipt.diagnosticsId !== receipt.diagnosticsId) ||
-        !["running", "uncertain", "failed", "cancelled", "acknowledged"].includes(receipt.status) ||
-        !Array.isArray(receipt.recoveryActions) ||
-        (receipt.status === "acknowledged" &&
-          (receipt.phase !== "acknowledged" ||
-            receipt.host !== "returned-true" ||
-            receipt.recoveryActions.length !== 0))
-      )
-        return checkFailed(unknownStatus);
+      if (!matchesReceipt(entry, receipt)) return checkFailed(unknownStatus);
       // A racing admission can return a live receipt. Never turn withdrawal into
       // a live Cancel button under the same click. Refresh eligibility by status.
       const checkedBy = action === "withdraw" ? null : origin;

@@ -538,6 +538,7 @@ export function StudioShell(props: StudioShellProps) {
               canonicalConfig,
               setupConfig,
               authoringRevision,
+              runInGameOperation,
               setRunInGameOperation,
               runInGameRunning,
               saveDeployRunning,

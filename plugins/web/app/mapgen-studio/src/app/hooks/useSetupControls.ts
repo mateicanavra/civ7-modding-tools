@@ -2,6 +2,7 @@ import { CIV7_SETUP_DOMAIN_EVIDENCE } from "@civ7/map-policy/setup";
 import type { AppHeaderSetupState } from "@civ7/mapgen-studio-ui";
 import { useCallback, useMemo } from "react";
 
+import { getCiv7MapSizePreset } from "../../features/civ7Setup/mapSizes";
 import {
   formatCiv7StudioSeedError,
   parseCiv7StudioSeed,
@@ -267,6 +268,12 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
         savedWorldSettings.playerCount !== undefined
       ) {
         setWorldSettings((current) => ({ ...current, ...savedWorldSettings }));
+      } else if (savedConfig.summary.mapSize?.trim()) {
+        const size = getCiv7MapSizePreset(worldSettings.mapSize).label;
+        toast(
+          `Studio doesn’t support the saved map size. Your draft keeps ${size} with ${worldSettings.playerCount} players.`,
+          { variant: "info", passive: true }
+        );
       }
     },
     [
@@ -276,6 +283,8 @@ export function useSetupControls(args: UseSetupControlsArgs): UseSetupControlsRe
       setSetupConfig,
       setWorldSettings,
       toast,
+      worldSettings.mapSize,
+      worldSettings.playerCount,
     ]
   );
 
