@@ -58,13 +58,15 @@
   provider, transport, raw JavaScript, or private controller implementation.
 - A native refusal or dispatch may be preserved as evidence, but only play
   interprets it as gameplay meaning.
+- To call a player hostile, use official relationship, team or war evidence.
+  Proximity, different ownership and attack legality cannot establish hostility.
 - Uncertain dispatch prevents unsafe repetition until the named fresh
   observation or reconciliation.
 
 ## Civ 7 Operations Policy
 
 - Civ 7 Operations owns Save & Deploy, Studio Play, autoplay, adoption, inspection,
-  and cancellation as request-correlated semantic operations.
+  cancellation and shared session actions under the original request.
 - It owns admission, transaction order, operation records, phase evidence,
   retention, cancellation, correlation, timeout, reconciliation, and final
   semantic outcome.
@@ -127,7 +129,7 @@ epoch, environment, and owner needed to interpret it.
 ## Structural And Vendor Authority Policy
 
 - Upstream Habitat owns the selected shared-kind and structural law. Civ7
-  retains local service law and adds only accepted qualified product facts.
+  owns service decisions, caller grants and qualified product facts.
 - Global vendor skills own generic Effect/oRPC guidance; exact installed source
   resolves version-sensitive behavior.
 - Neither Habitat nor a vendor library defines Civ7 capabilities, actor

@@ -19,11 +19,13 @@ use this repository's `bulletproof-react` even if a global skill shares its name
 | “Did Re-roll use my edit?” or “fix the Studio worker” | [Studio React](bulletproof-react/SKILL.md). Check the draft revision and completed browser run. |
 | “Run works but Save and Play are missing” or “the CLI can’t find Studio” | [Check the local Studio session](civ7-operational-debugging/references/debugging-workflow.md#find-the-local-studio-session) before changing any installation. |
 | “Which add-on do I need to play an unsaved draft?” | [Studio Play setup](civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable). Enable the Controller. Offline **Run** needs no mods. |
-| “Did Civ load that draft?” or “I lost the reply to Save, Play or autoplay Start” | [Operational debugging](civ7-operational-debugging/SKILL.md). Recover the original request and check independent evidence. |
+| “Did Civ load that draft?” or “I lost the reply to Save, Play, autoplay Start or Return to Menu” | [Operational debugging](civ7-operational-debugging/SKILL.md). Recover the original request and check independent evidence. |
 | “Can I end this turn?” | [Play](civ7-play-game/SKILL.md). The CLI can check readiness only. |
 | “What should the CLI promise after a failed Save?” | [Product authority](civ7-product-authority/SKILL.md). Identify the actor, outcome and evidence. |
 | “Where should the shared map compiler live?” | [Architecture authority](civ7-architecture-authority/SKILL.md). Follow the package and app boundaries. |
-| “Which Play methods can this Local API route call?” | [oRPC control architecture](civ7-orpc-control-architecture/SKILL.md). Trace the selected client and its grants. |
+| “Does this service need a new module?” or “add a route to this plugin” | [Architecture](civ7-architecture-authority/SKILL.md#services-and-plugins). Compare sibling operations and the caller before adding files. |
+| “Which Play methods can the Local API call?” | [Trace the bound client](civ7-architecture-authority/references/service-callers.md#check-the-grant) and the methods it excludes. |
+| “Could a lost ticket collection cause a second send?” | [Trace submission and recovery](civ7-architecture-authority/references/service-callers.md#recover-a-lost-reply). |
 
 ## Global Skills
 

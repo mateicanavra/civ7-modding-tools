@@ -74,6 +74,9 @@ package concerns if needed. Do not assume either has a dedicated project.
 
 ## Semantic Services
 
+For a new procedure or plugin route, [compare siblings and trace the caller](service-callers.md)
+before adding a module.
+
 ### Civ7 Controller
 
 `services/civ7-controller` owns typed native observation, check, and
@@ -110,14 +113,10 @@ foundational services.
 ### Civ 7 Operations
 
 `services/civ7-operations` owns request-correlated Save & Deploy, Studio Play,
-autoplay, adoption, inspection, and cancellation semantics:
-
-- intent admission and request identity;
-- transaction order and public phase evidence;
-- operation records across daemon restarts, retention, adoption, cancellation, and
-  events;
-- correlation, timeout policy, reconciliation, and terminal outcome;
-- exclusive admission for autoplay and delegation to Play for player decisions.
+autoplay and player session actions. One writer admits competing requests,
+orders work and tracks phase evidence through cleanup. Operations owns the
+records, retention, adoption, cancellation, timeouts and reconciliation
+across daemon restarts. It delegates player decisions to Play.
 
 The daemon supplies one host port, `OperationsAdapters`, for target ownership,
 records, realization and observations. Operations declares Play as its service
@@ -133,7 +132,7 @@ semantics, HTTP projection, or app startup.
 - `plugins/server/internal/civ7-local` owns its caller-shaped contract, request
   context, projection, public caller client, and server-registration face. It
   delegates shared work only to Civ 7 Operations. For the independent
-  [seed read](../../civ7-orpc-control-architecture/references/civ7-procedure-map.md#trace-a-manual-seed-read),
+  [seed read](service-callers.md#trace-a-manual-seed-read),
   it uses a bound Play reader. That grant cannot start autoplay.
 - `plugins/web/app/mapgen-studio` owns browser views and interactions over
   public API and definition clients. It does not own the retained Studio

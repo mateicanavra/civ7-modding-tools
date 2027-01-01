@@ -38,7 +38,7 @@ packet's current readiness, admission, migration, or proof status.
 7. Installation, loader, and live checks support only their exact setup and
    independent proof class.
 8. Upstream Habitat supports selected shared-kind structural law, not Civ7
-   product meaning or local service law.
+   product meaning or caller grants.
 9. Global vendor skills support generic Effect/oRPC mechanics; exact installed
    source controls version-sensitive details. Neither supports a Civ7 product
    decision.
@@ -54,7 +54,7 @@ packet's current readiness, admission, migration, or proof status.
 | Installation receipt | Exact tree replacement | Loader acceptance |
 | Loader evidence | Exact selected setup observed the artifact | Unobserved gameplay outcome |
 | Live evidence | Exact build/config/environment behavior observed | General behavior outside that setup |
-| Upstream Habitat | Selected shared-kind/structure rules | Civ7 capability, product policy, or local service law |
+| Upstream Habitat | Selected shared-kind/structure rules | Civ7 capability, product policy or caller grants |
 | Global vendor guidance | Generic framework mechanics within its verified profile | Different-version behavior or product ownership |
 | Exact installed vendor source | Installed-version API/lifecycle behavior | Actor outcome or semantic owner |
 

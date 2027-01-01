@@ -10,6 +10,28 @@ For current owner names and paths, start with
 and MapGen-runs proposals describe responsibilities now split between
 Civ 7 Operations, the daemon and the Local API. Do not build both.
 
+## Find the installed guidance
+
+From the workspace root, run `bun habitat resolve --json`. Match the
+application to the owner's `habitat.toml`. Check the installed CLI and the
+owner's SDK versions against their manifests and `bun.lock` before using an
+example. In this workspace the SDK is under the consuming project, so start
+at `services/civ7-play/node_modules/@habitat-ai/sdk/` for Play.
+
+For the 0.44.0 release, open these paths relative to that SDK.
+
+| Question | Installed source |
+| --- | --- |
+| Which caller gets which methods? | `README.md` → **Choose who calls the service** and **Give managed callers different operations**. Compare the full router with selected leaves. |
+| Can sibling procedures share a module? | `dist/blueprints/service/versions/11/components/funnel/router.md` → **Canonical** groups count, read and save. The unversioned service `skill.md` describes version 1. |
+| What does a projection own? | `dist/blueprints/plugin/versions/2/skill.md` for the [Local API selection](../../../../plugins/server/internal/civ7-local/habitat.toml). See **Call a managed service over internal HTTP** in the SDK README. |
+
+For the rationale see Habitat's [design philosophy](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.0/docs/system/HABITAT_DESIGN_PHILOSOPHY.md),
+[architecture](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.0/docs/system/HABITAT_ARCHITECTURE.md)
+and [plugin caller guide](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.0/docs/system/plugin-invocation.md#internal-rpc)
+at the matching tag. These are upstream documents. The installed blueprint
+files are available to read directly even when the host lists no authoring skill.
+
 ## Sealed Civ7 Authority
 
 The following packet controls the accepted destination model:
@@ -36,13 +58,12 @@ status.
    accepted project model.
 3. **Shared structural law:** the installed release's published upstream
    Habitat packets own the selected shared kind shells and structure/source
-   relations. Civ7 may select them and add accepted qualified product facts;
-   it may not fork or locally reproduce them. Local Civ7 service law remains
-   the service authority unless the sealed model selects an upstream successor.
+   relations. Civ7 decides service policy and caller grants. See the [installed examples](#find-the-installed-guidance).
 4. **Generic vendor mechanics:** use global `dev:effect-orpc`, `dev:effect-ts`,
    and `dev:orpc` guidance. For syntax, lifecycle, or API behavior that varies
    by version, exact installed package source and fixtures outrank a profile
-   verified against a different version.
+   verified against a different version. Use a type or lifecycle fixture
+   that distinguishes the behaviors in question.
 5. **Promoted canonical guidance:** evergreen product/system/process docs and
    ADRs apply where they agree with, or explicitly incorporate, the sealed
    model.
@@ -57,7 +78,7 @@ status.
 | Evidence | May support | May not decide |
 | --- | --- | --- |
 | Sealed model | Civ7 product/system/outcome/actor/topology authority | Whether migration or proof has completed unless the exact status section is read |
-| Upstream Habitat | Selected shared-kind and structural law | Civ7 product meaning, local service law, or migration status |
+| Upstream Habitat | Selected shared-kind and structural law | Civ7 product meaning, caller grants or migration status |
 | Global vendor skill | Generic framework model and verified mechanics | Version-sensitive behavior outside its verified profile |
 | Exact installed vendor source/fixture | Behavior of the installed version | Civ7 ownership or product policy |
 | Current source and tests | Current behavior, consumers, and migration evidence | Target owner merely because the code lives there |

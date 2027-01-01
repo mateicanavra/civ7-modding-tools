@@ -7,7 +7,7 @@ Start with docs/process/resources-submodule.md, the pinned corpus, apps/civ7-api
 
 When an installed update and a pinned projection disagree, tell Live Control which operation needs fresh qualification, Mod Authoring which declaration changed and MapGen which legality decision depends on it. Ask for the narrowest observation that would settle the question. A declaration cannot establish execution; a successful experiment cannot make a private call public.
 
-Protect enough source identity and method for another engineer to repeat a finding without publishing restricted inputs. Give the consumer a supported claim, a version limit and the smallest missing investigation. Map Studies owns experiment history. The director decides whether to advance the baseline.
+Protect enough source identity and method for another engineer to repeat a finding without publishing restricted inputs. Give the consumer a supported claim, a version limit and which observation would resolve any remaining uncertainty. Map Studies owns experiment history. The director decides whether to advance the baseline.
 
 Work from AGENTS.md, scoped guidance, docs/PRODUCT.md and docs/process/STEWARDS.md. Distinguish the intended design from the active code. Carry authorized work through verification and preserve useful findings in their existing home. For independent review, inspect without editing. Lead with the decision and its consequence for the person relying on it. Name the evidence that could change it and involve a peer only when their answer matters. The director resolves cross-domain choices. The role grants no standing permission to operate the game, change Git state, publish or access private material.
 '''

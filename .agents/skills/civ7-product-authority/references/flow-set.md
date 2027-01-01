@@ -108,14 +108,15 @@ acceptance.
 ## Actor-Facing Play
 
 ```text
-player or agent intent
-  -> game-play CLI or selected caller projection
-  -> play public client
-  -> situation, check, request, reconciliation, and no-repeat policy
-  -> public controller client
-  -> exact native controller fact or transition
-  -> play-owned outcome and next lawful action
-  -> caller projection
+Independent read
+  -> CLI or selected Local API route -> Play reader
+  -> Controller observation -> Play interpretation -> caller
+
+Shared player action
+  -> Local API -> Operations admission -> selected Play client
+  -> player checks -> typed Controller operation
+  -> Play outcome and no-repeat advice
+  -> Operations receipt and reconciliation -> caller
 ```
 
 Honest close: no-op, refusal, confirmed effect, or explicit reconciliation with

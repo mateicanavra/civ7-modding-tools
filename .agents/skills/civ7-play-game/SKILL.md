@@ -1,7 +1,7 @@
 ---
 name: civ7-play-game
 description: |
-  Use in a running Civ7 game for "can I end this turn?", "what is blocking my turn?", "inspect my city", "preview this unit’s path", "what can I see?" or "play through turn N". The CLI supports observations and readiness checks. Stop at an unsupported action. For a lost autoplay Start reply use civ7-operational-debugging.
+  Use in a running Civ7 game for "can I end this turn?", "what is blocking my turn?", "inspect my city", "preview this unit’s path", "what can I see?" or "play through turn N". The CLI supports observations and readiness checks. Stop at an unsupported action. For lost session action or autoplay replies use civ7-operational-debugging.
 ---
 
 # Civ7 Play Game
@@ -9,7 +9,7 @@ description: |
 ## Purpose
 
 Inspect an already-running game and check the next decision through Play.
-The current CLI supports observations, movement previews and turn readiness.
+The `game play` commands support observations, movement previews and turn readiness.
 It refuses `game play end-turn --send` before connecting. No gameplay read
 authorizes a write. Stop when a step lacks a public command and report the
 [missing capability](../../../docs/system/cli/OPERATIONS.md#legacy-game-commands).
@@ -44,7 +44,8 @@ those values; never invent them.
 - For map generation, use `civ7-mapgen-workstream`. To launch a draft,
   follow [Studio Play setup](../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable).
   [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md) owns the request and recovery.
-- Designing service, resource, provider, API, or CLI architecture.
+- For a lost [session action reply](../civ7-operational-debugging/references/debugging-workflow.md#a-session-action-lost-its-reply), recover the Operations receipt.
+- For a [service or caller grant](../civ7-architecture-authority/references/service-callers.md#check-the-grant), inspect the managed view.
 - Bypassing a missing actor-facing command with raw execution.
 
 ## Establish The Current Command Surface

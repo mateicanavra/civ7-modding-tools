@@ -81,6 +81,9 @@ When play says no dispatch occurred:
 
 ## Uncertain Action
 
+For a shared [session action](../../civ7-operational-debugging/references/debugging-workflow.md#a-session-action-lost-its-reply),
+recover the Operations receipt first. A new Play observation cannot replace it.
+
 When dispatch may have occurred:
 
 1. Preserve the operation/no-repeat identity.

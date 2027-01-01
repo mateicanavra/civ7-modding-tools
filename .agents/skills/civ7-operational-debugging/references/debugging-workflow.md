@@ -85,6 +85,16 @@ the entire package. Each Play request updates only the registered script.
   the selected script’s seed source. A draft can carry a requested map
   seed while a catalog map reads Civ’s current seed.
 
+## A session action lost its reply
+
+Find the saved request for [Begin](../../../../docs/system/cli/OPERATIONS.md#confirm-begin-game-separately),
+[Restart](../../../../docs/system/cli/OPERATIONS.md#request-one-single-player-restart)
+or [Return to Menu](../../../../docs/system/cli/OPERATIONS.md#leave-a-single-player-game-for-the-main-menu).
+Use that command’s `--receipt` lookup with the exact request. Never resend to
+check status. A missing receipt leaves the outcome unknown. A dispatch
+alone cannot confirm the new game state. For a [lost ticket collection](../../civ7-architecture-authority/references/service-callers.md#recover-a-lost-reply),
+check whether submission already occurred.
+
 ## Autoplay Start lost its reply
 
 Follow [Review an autoplay start](../../../../docs/system/cli/OPERATIONS.md#review-an-autoplay-start)
