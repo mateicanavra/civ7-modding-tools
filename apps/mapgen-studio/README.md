@@ -284,6 +284,24 @@ Tailwind compile (`plugins/web/app/mapgen-studio/src/index.css`).
   `scripts/mapgen-studio/`. Run `nx run 'mapgen-studio-ui:"design-sync:check"'`
   for the local check. See the [operator notes](../../scripts/mapgen-studio/.design-sync/NOTES.md).
 
+## Check a React change
+
+Start with the action an author takes and the result they should see.
+Keep draft and operation state in the [web plugin](../../plugins/web/app/mapgen-studio/src/).
+Pass the reusable UI its values and callbacks.
+
+- For editor behavior, add a regression under [the Studio tests](test/) and
+  run `nx run mapgen-studio:test`. For example, the [shortcut test](test/controllers/useKeyboardShortcuts.test.tsx)
+  presses Ctrl+Enter while React is preparing another draft. Only the
+  visible editor should handle Run until the replacement commits.
+- For a reusable control, run `nx run mapgen-studio-ui:test` and exercise its
+  story with the keyboard. Check what keeps focus after Escape and whether
+  the user can reopen the control without a pointer.
+- Run `nx run civ7-workspace:lint` for Biome checks such as hook order,
+  dependencies and list keys. CI also checks project imports, types, tests
+  and the built worker. For changes to focus, canvas interaction or worker
+  loading, run the [browser check](#verify-the-browser-experience) separately.
+
 ## Verify the browser experience
 
 Run from the workspace root after a frozen Bun install. Use the repository

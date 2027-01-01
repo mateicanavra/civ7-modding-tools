@@ -27,6 +27,16 @@ The build checks both projects. The app verifies the file list and relative
 asset links in `apps/civ7-atlas/dist`. The plugin tests book selection,
 chapter navigation, tables, captions, older links and missing or unsafe input.
 
+For a reader change, add the smallest Markdown book that exercises the action
+to the [reader tests](../../plugins/web/app/civ7-atlas/src/reader.test.mjs).
+Run `nx run web-civ7-atlas:test` to mount the React view in jsdom.
+The app’s `verify` target checks the built files and browser adapter.
+Both run in CI alongside Biome and the project boundary checks.
+
+For changes to browser history or scrolling, also try a local book with
+the same photo in two chapters. Open the second occurrence, go Back and
+check that focus and scroll position return to that occurrence.
+
 ## Add a book
 
 Copy the **contents** of `apps/civ7-atlas/dist` into an empty site directory.
