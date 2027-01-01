@@ -191,9 +191,10 @@ export async function shellPeer(
       try {
         const ticket = entry.begin(raw);
         await new Promise<void>((resolve) => setImmediate(resolve));
-        // The synthetic frame happens independently of collecting the reply.
+        // Studio receives a later frame. Installed Start must also work when
+        // the settings and roster settle synchronously at the setter revision.
         if (
-          (operation === "shell.setupApply" || operation === "shell.namedApply") &&
+          operation === "shell.setupApply" &&
           raw.request.input.expected.step === "settings" &&
           active.setupCalls > before
         )

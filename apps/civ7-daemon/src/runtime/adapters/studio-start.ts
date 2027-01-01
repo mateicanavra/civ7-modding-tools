@@ -15,6 +15,19 @@ type Change = Parameters<Controller["shell"]["setupApply"]>[0];
 
 const script = `{${STUDIO_RUN_MOD_ID}}/${STUDIO_RUN_MAP_SCRIPT_PATH}` as const;
 
+// Only read again while the original shell still reports the setter-exit revision.
+// No timer owns a continuation that can edit the shell or start a game.
+async function afterSettings<Evidence extends { revision: number }>(
+  inspect: () => Promise<Evidence | undefined>,
+  exitRevision: number
+) {
+  for (const delay of [0, 50, 100, 200, 400]) {
+    if (delay) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+    const sample = await inspect();
+    if (!sample || sample.revision !== exitRevision) return sample;
+  }
+}
+
 /** Operations owns admission, verified installation and the durable exposure record. */
 export function createStudioStart(controller: () => Controller): Start {
   return {
@@ -81,7 +94,8 @@ function studioAttempt(controller: () => Controller, run: typeof Effect.runPromi
           pinned,
           inspect,
           (expected) => run(shell.setupApply({ ...call, expected })),
-          (expected) => run(shell.hostStart({ ...call, expected }))
+          (expected) => run(shell.hostStart({ ...call, expected })),
+          (revision) => afterSettings(inspect, revision)
         ),
         // The guarded reply has no raw Maps count. A later shell cannot fill that sample.
         readSetup: async () => null,

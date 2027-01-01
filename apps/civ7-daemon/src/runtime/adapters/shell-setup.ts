@@ -7,19 +7,6 @@ type Applied =
   { setupWrites: "observed"; ready: boolean } | { setupWrites: "none" | "possible"; ready: false };
 type Hosted = "withheld" | "returned-true" | "returned-false" | "unknown";
 
-// Only read again while the original shell still reports the setter-exit revision.
-// No timer owns a continuation that can edit the shell or start a game.
-async function afterSettings<Evidence extends { revision: number }>(
-  inspect: () => Promise<Evidence | undefined>,
-  exitRevision: number
-) {
-  for (const delay of [0, 50, 100, 200, 400]) {
-    if (delay) await new Promise<void>((resolve) => setTimeout(resolve, delay));
-    const sample = await inspect();
-    if (!sample || sample.revision !== exitRevision) return sample;
-  }
-}
-
 /** Each session owns one linear setup sequence and at most one conditional Host. */
 export function shellSetup<
   I,
@@ -30,7 +17,8 @@ export function shellSetup<
   pinned: (reply: Pick<Parameters<Shell["setupApply"]>[0], "requestId" | "target">) => boolean,
   inspect: () => Promise<Evidence | undefined>,
   change: (expected: Evidence) => Promise<Result<"setupApply">>,
-  host: (expected: Evidence) => Promise<Result<"hostStart">>
+  host: (expected: Evidence) => Promise<Result<"hostStart">>,
+  afterSettings: (exitRevision: number) => Promise<Evidence | undefined> = inspect
 ) {
   // Consume each permission before the first await. Nothing in apply can invoke hostStart.
   let pending = initial.step === "ready" ? undefined : initial;
@@ -62,7 +50,7 @@ export function shellSetup<
           return { setupWrites: writes === "observed" ? "observed" : "none", ready: false };
         writes = "observed";
         const fresh: Evidence | undefined =
-          step === "settings" ? await afterSettings(inspect, value.revision) : await inspect();
+          step === "settings" ? await afterSettings(value.revision) : await inspect();
         if (
           !fresh ||
           fresh.step === "settings" ||
