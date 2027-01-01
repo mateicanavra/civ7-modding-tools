@@ -1,5 +1,14 @@
 import type { MapSetupInput } from "@civ7/mapgen-core";
-import { createRecipe, createStage, grids, recipe, step, Type } from "@civ7/mapgen-core/authoring";
+import {
+  bindRecipe,
+  createEffectStage,
+  createRecipe,
+  createStage,
+  grids,
+  recipe,
+  step,
+  Type,
+} from "@civ7/mapgen-core/authoring";
 
 const grid = grids("wind");
 const ridge = step("ridge", {
@@ -43,6 +52,30 @@ if (false) {
   // @ts-expect-error Impact is defined only for a declared control.
   weather.affectedBy("uplift");
   structured.compile(setup, { climate: { rain: weather.defaults } });
+  const finish = createEffectStage(
+    { rain: rain.contract.provides[0] },
+    {
+      id: "measure",
+      project(world) {
+        // @ts-expect-error A stage input is not every output of the recipe.
+        world.ridge;
+        return { first: world.rain.water[0] };
+      },
+    }
+  );
+  const binding = bindRecipe(createRecipe({ id: "wind", stages: [stage, finish], operations: {} }));
+  const program = binding.compile(setup, binding.defaults);
+  const observer: NonNullable<Parameters<typeof program.run>[1]> = {
+    applyEffect(value) {
+      const first: number = value.first;
+      void first;
+      // @ts-expect-error The typed projection is not the underlying world.
+      value.rain;
+    },
+  };
+  void observer;
+  // @ts-expect-error No author controls live on the terminal projection.
+  binding.compile(setup, { ...binding.defaults, effects: { measure: 2 } });
   // @ts-expect-error Step controls remain narrow in a structured stage.
   structured.compile(setup, { climate: { rain: { direction: "north", strength: 1 } } });
 }

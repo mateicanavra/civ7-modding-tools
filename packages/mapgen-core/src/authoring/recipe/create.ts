@@ -31,6 +31,7 @@ import { isCanonicalStepContractInternal, isCanonicalStepInternal } from "../ste
 import { assertStepInitialSetupContextInternal } from "../step/context.js";
 import { buildDeclaredStepDependencies } from "../step/dependencies.js";
 import { analyzeRecipeArtifactDependencies, formatRecipeStepId } from "./artifact-analysis.js";
+import { applyEffectInternal, isEffectStepInternal, type StageEffect } from "./effect.js";
 import type {
   CompiledRecipeConfigOf,
   RecipeAsyncExecutionOptions,
@@ -132,8 +133,17 @@ function snapshotAuthorship<T>(value: T, seen = new WeakMap<object, unknown>()):
 }
 
 function assertCanonicalRecipeSteps(recipeId: string, stages: readonly AnyStage[]): void {
+  let terminal = false;
   for (const stage of stages) {
+    if (terminal) throw new Error(`[recipe:${recipeId}] effect stage must be terminal`);
     for (const step of stage.steps) {
+      if (isEffectStepInternal(step)) {
+        if (stage.id !== "effects" || stage.steps.length !== 1)
+          throw new Error(
+            `[recipe:${recipeId}] projection requires its own terminal effects stage`
+          );
+        terminal = true;
+      }
       if (!isCanonicalStepInternal(step)) {
         throw new Error(
           `[recipe:${recipeId}] stage "${stage.id}" contains noncanonical step "${step.contract.id}"; author steps through createStep`
@@ -246,6 +256,7 @@ function finalizeOccurrences(input: {
 
       const boundOps =
         authored.contract.ops && bindOperationRuns(authored.contract.ops, input.operations);
+      const projects = isEffectStepInternal(authored);
 
       out.push({
         stageId: stage.id,
@@ -267,7 +278,15 @@ function finalizeOccurrences(input: {
               owner: `recipe:${input.recipeId}`,
               context,
             });
-            return (authored.run as any)(context, config, boundOps ?? {}, dependencies);
+            const observation = (authored.run as any)(
+              context,
+              config,
+              boundOps ?? {},
+              dependencies
+            );
+            // Only the registered terminal occurrence may apply a projection, not a copied run function.
+            if (projects) return applyEffectInternal(context, observation);
+            return observation;
           }) as MapGenStep<unknown>["run"],
           facets,
         },
@@ -315,7 +334,8 @@ export function createRecipe<
   RecipePublicConfigOf<TStages>,
   CompiledRecipeConfigOf<TStages>,
   TInitialSetup,
-  TRecipeId
+  TRecipeId,
+  StageEffect<TStages[number]>
 > {
   const authorship = snapshotAuthorship(input);
   const initialSetup = (authorship.initialSetup ??

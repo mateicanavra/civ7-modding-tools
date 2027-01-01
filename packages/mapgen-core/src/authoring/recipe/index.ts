@@ -22,5 +22,6 @@ export type {
   RecipeInitialSetupValueOf,
   RecipeModule,
   RecipePlanEvidence,
+  RecipeProjection,
   RecipePublicConfigOf,
 } from "./types.js";

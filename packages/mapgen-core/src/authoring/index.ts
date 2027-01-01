@@ -26,6 +26,7 @@ export {
   observeArtifact,
   readArtifact,
 } from "./artifact/index.js";
+export type { ReadonlyTypedArray } from "./data/readonly-data.js";
 export type {
   DomainAggregateContract,
   DomainAggregateContractAny,
@@ -91,6 +92,7 @@ export {
   type RecipeBinding,
   type RecipeProgram,
 } from "./recipe/binding.js";
+export { createEffectStage, type EffectStage } from "./recipe/effect.js";
 export type {
   BuildRecipeDagInput,
   CompiledRecipeConfigOf,
@@ -110,6 +112,7 @@ export type {
   RecipeInitialSetupValueOf,
   RecipeModule,
   RecipePlanEvidence,
+  RecipeProjection,
   RecipePublicConfigOf,
 } from "./recipe/index.js";
 export { buildRecipeDag, createRecipe, deriveRecipeConfigSchema } from "./recipe/index.js";
@@ -137,6 +140,7 @@ export {
   TypedArraySchemas,
 } from "./schema/typed-array.js";
 export type {
+  EmptyStageConfig,
   StageAuthoringConfigLayer,
   StageAuthoringModel,
   StageAuthoringRuntimeStep,
