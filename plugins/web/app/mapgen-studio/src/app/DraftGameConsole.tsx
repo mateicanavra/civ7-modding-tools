@@ -48,7 +48,7 @@ function describeAttempt(receipt: RunInGameOperationStatus, attempt: RunAttempt)
       return "Check again to confirm the work has finished.";
     if (receipt.host !== "returned-true") return "Outcome uncertain.";
   }
-  return [outcome(), describeSetupIssue(receipt.setupIssue, attempt), setupMessage, hostMessage]
+  return [outcome(), describeSetupIssue(receipt, attempt), setupMessage, hostMessage]
     .filter(Boolean)
     .join(" ");
 }

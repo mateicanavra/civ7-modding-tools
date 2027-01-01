@@ -14,6 +14,7 @@ type RealmGlobal = typeof globalThis &
   ReturnType<NonNullable<DocumentState["selection"]>> &
   ReturnType<NonNullable<DocumentState["modules"]>> & {
     SerializerResult?: { RESULT_OK: number; RESULT_PENDING: number };
+    ModAllowance?: { Full: unknown };
     GameStateStorage?: Saves["storage"];
     engine?: Saves["engine"];
     SaveLocations?: { LOCAL_STORAGE: number };
@@ -66,6 +67,7 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
           attempts,
           pending,
           saves: () => ({
+            mods: () => ({ modding: host.Modding, full: host.ModAllowance?.Full }),
             storage: host.GameStateStorage,
             engine: host.engine,
             local: host.SaveLocations?.LOCAL_STORAGE,

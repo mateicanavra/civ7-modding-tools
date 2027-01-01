@@ -10,10 +10,8 @@ function choiceName({ parameter, playerId }: { parameter?: string; playerId?: nu
 }
 
 /** The exact attempt may explain a refusal even when no setup commands ran. */
-export function describeSetupIssue(
-  issue: RunInGameOperationStatus["setupIssue"],
-  attempt: RunAttempt
-) {
+export function describeSetupIssue(receipt: RunInGameOperationStatus, attempt: RunAttempt) {
+  const issue = receipt.setupIssue;
   if (!Value.Check(setupIssue, issue)) return;
   const name = choiceName(issue);
   switch (issue.check) {
@@ -22,13 +20,22 @@ export function describeSetupIssue(
     case "controller-mismatch":
       return "The Civ VII Controller files do not match this installation. Keep the existing folder and check the selected Mods path and Controller version.";
     case "module-civ7-controller":
-      return "Check that Civ VII Controller is enabled in Additional Content > Add-ons.";
+      if (receipt.host === "withheld") {
+        if (receipt.setupWrites === "none")
+          return "Check that Civ VII Controller is enabled in Additional Content > Add-ons.";
+        // With a saved file, loading it is the first setup command. Civ checks modules again.
+        if (receipt.setupWrites === "observed" && attempt.setupConfig.savedConfig)
+          return "Civ could not verify Civ VII Controller after loading the saved setup. Check the add-ons required by that file or choose a compatible setup.";
+      }
+      return "Civ could not verify Civ VII Controller for this setup.";
     case "modules":
       return "Civ could not report its add-ons. Check the add-on list at the main menu.";
     case "saved-config":
       return "The saved setup is unavailable. Select an available file in Saved config.";
+    case "saved-mod-incompatible":
+      return "Civ cannot use an add-on required by this saved setup. Check your available add-ons or choose another saved setup.";
     case "saved-unverified":
-      return "Civ could not confirm that the saved setup loaded. Check the game setup.";
+      return "Civ could not verify the saved setup. Check the file and its add-ons.";
     case "option-read-only":
       return `${name} is locked by the current game setup.`;
     case "option-choice": {

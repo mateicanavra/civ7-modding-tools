@@ -113,6 +113,12 @@ affected choice or player. When available, **Setup confirmed before Start**
 shows the size, player count, seeds and choices Civ reported for that request.
 It cannot tell you which world loaded. Your current edits stay in Studio.
 
+If Civ cannot use an add-on the file requires, Studio reports the problem
+before loading the saved setup. Choose a file that uses available add-ons.
+If the Controller check fails after loading, check the file’s add-ons
+even if Civ VII Controller was enabled at the main menu. That check alone
+cannot identify a missing add-on.
+
 ## Clear game setup options
 
 **No saved config** deselects the file but keeps its options. To remove

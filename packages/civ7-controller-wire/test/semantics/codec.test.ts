@@ -824,6 +824,9 @@ test("draft wire keeps overrides separate from lifecycle fields and verifies rea
     });
   assert.equal(refusal("module-civ7-controller").result.kind, "refused");
   assert.equal(refusal("map-eligibility").result.kind, "refused");
+  assert.equal(refusal("saved-mod-incompatible").result.kind, "refused");
+  assert.equal(refusal("saved-unverified").result.kind, "refused");
+  assert.throws(() => refusal("saved-mod-incompatible-private-id"));
   assert.throws(() => refusal("module-mod-swooper-studio-run"));
   assert.throws(() => refusal("module-swooper-maps"));
   const host = { ...request, operation: "shell.hostStart" };

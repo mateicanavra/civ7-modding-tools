@@ -1384,9 +1384,15 @@ the failed check, parameter and player where known.
 extracts a partial summary. The [shell lookup](../../../services/civ7-controller/src/service/modules/shell/model/policy/saved.ts)
 requires one matching local single-player configuration. Pass the native
 row's category and display name, not the query mask or the host's label.
-Wait for a confirmed load before applying overrides. Different names can
-produce the same ID.
-Disambiguate before selection. Keep inferred values separate from
+Different names can produce the same ID. Disambiguate before selection.
+Before replacing the draft, check the file's enabled add-ons against
+Civ's exclusions and installed allowances. Reject a missing or disallowed
+add-on without changing setup. Incomplete evidence is not proof that a
+particular add-on is missing. Do not change the enabled set.
+
+Wait for a confirmed load, then check the configured Controller and map
+again before applying overrides. A successful load alone does not prove
+that Civ kept the required modules. Keep inferred values separate from
 explicit edits. A guessed leader must never become a player override.
 Selecting another saved setup replaces prior overrides. Reading a
 pre-Host sample leaves the editor unchanged. Offer explicit adoption

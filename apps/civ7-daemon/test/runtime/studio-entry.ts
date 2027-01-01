@@ -8,6 +8,7 @@ import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "./built-daemon.js";
 import { appUiPeer } from "./controller-peer.js";
 import { installDraftController } from "./draft-controller.js";
+import { riverTrial } from "./river-trial.js";
 import { saveWorkspace } from "./shared.js";
 import { shellPeer } from "./shell-peer.js";
 
@@ -18,6 +19,7 @@ export async function qualifyStudioEntry() {
   const workspace = await saveWorkspace(undefined, peer);
   const { config, connect } = workspace;
   try {
+    const savedConfigsRoot = await riverTrial(config.repoRoot);
     await assert.rejects(startDaemon(config, ["--studio", "--studio"]), /Usage/);
     await assert.rejects(startDaemon(config, ["--studio=false"]), /Usage/);
     for (const modsDirectory of [undefined, join(config.repoRoot, "absent")]) {
@@ -27,7 +29,7 @@ export async function qualifyStudioEntry() {
       );
     }
     async function open(args: string[]) {
-      const daemon = await startDaemon(config, args);
+      const daemon = await startDaemon({ ...config, savedConfigsRoot }, args);
       const client = connect(daemon.origin);
       try {
         const abort = new AbortController();
@@ -105,14 +107,37 @@ export async function qualifyStudioEntry() {
       const root = await installDraftController(config.modsDirectory);
       const script = join(root, "maps/studio-run.js");
       const original = await readFile(script);
+      const saved = {
+        ...attempt,
+        setupConfig: {
+          ...attempt.setupConfig,
+          savedConfig: {
+            id: "river-trial",
+            displayName: "River Trial",
+            fileName: "River Trial.Civ7Cfg",
+          },
+        },
+      };
       shell.setRegistered(false);
-      const disabled = await submit({ ...attempt, requestId: randomUUID() });
+      const disabled = await submit({ ...saved, requestId: randomUUID() });
       assert.deepEqual(disabled.setupIssue, { check: "module-civ7-controller" });
+      assert.equal(disabled.setupWrites, "none");
+      assert.equal(disabled.status, "failed");
       assert.equal(disabled.host, "withheld");
       assert.deepEqual(shell.counts(), { setupCalls: 0, hostCalls: 0 });
       assert(original.equals(await readFile(script)), "Refused attempt changed the script");
 
       shell.setRegistered(true);
+      shell.setSavedMods(["unavailable-fixture"]);
+      const incompatible = await submit({ ...saved, requestId: randomUUID() });
+      assert.deepEqual(incompatible.setupIssue, { check: "saved-mod-incompatible" });
+      assert.equal(incompatible.setupWrites, "none");
+      assert.equal(incompatible.status, "failed");
+      assert.equal(incompatible.host, "withheld");
+      assert.deepEqual(shell.counts(), { setupCalls: 0, hostCalls: 0 });
+      assert(original.equals(await readFile(script)), "Incompatible setup replaced the draft");
+
+      shell.setSavedMods([]);
       receipt = await submit(attempt);
       assert.deepEqual(await readdir(config.modsDirectory), ["civ7-controller"]);
       assert(!original.equals(await readFile(script)), "Draft script was not installed");
@@ -122,6 +147,16 @@ export async function qualifyStudioEntry() {
       assert.equal("safeFailureCategory" in receipt, false);
       assert.deepEqual(receipt.recoveryActions, []);
       assert.equal(shell.counts().hostCalls, 1);
+
+      // The file loads successfully but its setup drops the still-enabled Controller.
+      shell.clearConfiguredModsOnLoad();
+      const afterLoad = await submit({ ...saved, requestId: randomUUID() });
+      assert.deepEqual(afterLoad.setupIssue, disabled.setupIssue);
+      assert.equal(afterLoad.setupWrites, "observed");
+      assert.equal(afterLoad.status, "uncertain");
+      assert.equal(afterLoad.host, "withheld");
+      assert.equal(afterLoad.preHostSetup, undefined);
+      assert.deepEqual(shell.counts(afterLoad.requestId), { setupCalls: 1, hostCalls: 0 });
     } finally {
       await daemon.stop();
     }
