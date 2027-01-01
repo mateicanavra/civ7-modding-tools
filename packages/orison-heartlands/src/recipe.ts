@@ -19,7 +19,7 @@ import {
   sea,
   tropicalVapor,
 } from "./controls.js";
-import { succession } from "./model/ecology.mjs";
+import { features, succession } from "./model/ecology.mjs";
 import { evolveLandscape } from "./model/history.mjs";
 import { channels } from "./model/hydrology.mjs";
 import { landscape } from "./model/landscape.mjs";
@@ -54,6 +54,43 @@ function layer(
   };
 }
 
+// A biome code is a name, not a magnitude. Carry that distinction through every viewer.
+function categories(
+  dims: VizGridProjection["dims"],
+  key: string,
+  label: string,
+  values: Extract<VizGridProjection["field"], { format: "u8" }>["values"],
+  labels: readonly string[],
+  colors: readonly number[]
+): VizGridProjection {
+  const entry = (name: string, value: number) => {
+    const color = colors[value];
+    if (color === undefined) throw Error(`No color for ${key}:${value}`);
+    return {
+      value,
+      label: name,
+      color: [color >> 16, (color >> 8) & 255, color & 255, 255] as const,
+    };
+  };
+  return {
+    ...layer(dims, key, label, {
+      format: "u8",
+      values,
+      valueSpec: { scale: "categorical", domain: { kind: "fromStats" } },
+    }),
+    meta: {
+      label,
+      palette: { kind: "categorical" },
+      categories: [entry(labels[0], 0), ...labels.slice(1).map((name, i) => entry(name, i + 1))],
+    },
+  };
+}
+
+const coast = ["Water", "Land"];
+const coastColors = [0x368ca9, 0xe1c584];
+const coverNames = features.map((name) =>
+  name ? name.replaceAll("_", " ").toLowerCase() : "No cover"
+);
 const crustField = TypedArraySchemas.f32({ cardinality: "map-grid" });
 const crust = step("drift", {
   output: defineArtifact({
@@ -88,10 +125,14 @@ const uplands = step("orogeny", {
   output: grid("uplands", { land: "u8", z: "f32" }),
   run: ({ setup, inputs, settings }) => relief(setup, inputs.crust, settings.compression),
   viz: ({ dimensions, observation }) => [
-    layer(dimensions, "earlyLand", "Land before erosion", {
-      format: "u8",
-      values: observation.land,
-    }),
+    categories(
+      dimensions,
+      "earlyLand",
+      "Land before erosion",
+      observation.land,
+      coast,
+      coastColors
+    ),
   ],
 });
 const catchments = step("ice-ages", {
@@ -115,7 +156,7 @@ const catchments = step("ice-ages", {
     evolveLandscape(setup, inputs.crust, inputs.uplands, settings),
   metrics: ({ observation }) => ({ land: countMetricMask(observation.land) }),
   viz: ({ observation, dimensions }) => [
-    layer(dimensions, "land", "Land and water", { format: "u8", values: observation.land }),
+    categories(dimensions, "land", "Land and water", observation.land, coast, coastColors),
     layer(dimensions, "elevation", "Elevation", { format: "f32", values: observation.z }),
     {
       kind: "grid",
@@ -157,7 +198,14 @@ const chart = step("ecotones", {
   run: ({ setup, inputs }) => landscape(setup, inputs.crust, inputs.catchments),
   viz: ({ dimensions, observation }) => [
     layer(dimensions, "rain", "Rainfall", { format: "u8", values: observation.rain }),
-    layer(dimensions, "biome", "Biome", { format: "u8", values: observation.biome }),
+    categories(
+      dimensions,
+      "biome",
+      "Biome",
+      observation.biome,
+      ["Marine", "Grassland", "Plains", "Tropical", "Desert", "Tundra"],
+      [0x427f99, 0xb1c87e, 0xcebf78, 0x82b16a, 0xe6bc7a, 0xa7bbb1]
+    ),
   ],
 });
 const rivers = step("channels", {
@@ -171,7 +219,14 @@ const rivers = step("channels", {
   }),
   run: ({ setup, inputs }) => channels(setup, inputs.chart, inputs.catchments),
   viz: ({ dimensions, observation }) => [
-    layer(dimensions, "channel", "River channels", { format: "u8", values: observation.channel }),
+    categories(
+      dimensions,
+      "channel",
+      "River channels",
+      observation.channel,
+      ["No river", "Minor river", "Navigable river"],
+      [0xeee1c7, 0x52b2ac, 0x105e80]
+    ),
   ],
 });
 const forestCover = step("canopy", {
@@ -181,7 +236,14 @@ const forestCover = step("canopy", {
   run: ({ setup, inputs, settings }) =>
     growForest(setup, inputs.chart, inputs.catchments, settings.recovery),
   viz: ({ dimensions, observation }) => [
-    layer(dimensions, "forest", "Rainforest", { format: "u8", values: observation.forest }),
+    categories(
+      dimensions,
+      "forest",
+      "Rainforest",
+      observation.forest,
+      ["Absent", "Rainforest"],
+      [0xe4d6aa, 0x287258]
+    ),
     layer(dimensions, "vigor", "Growth potential", { format: "f32", values: observation.vigor }),
   ],
 });
@@ -200,7 +262,17 @@ const plants = step("succession", {
   run: ({ setup, inputs: { chart, catchments, rivers, forestCover }, settings }) =>
     succession(setup, chart, catchments, rivers, forestCover, settings.recovery),
   viz: ({ dimensions, observation }) => [
-    layer(dimensions, "cover", "Vegetation cover", { format: "u8", values: observation.cover }),
+    categories(
+      dimensions,
+      "cover",
+      "Vegetation cover",
+      observation.cover,
+      coverNames,
+      [
+        0xe7dfc4, 0x46885b, 0x9ba855, 0x126357, 0xc29759, 0x417270, 0x69a898, 0x5592bd, 0x1c8f90,
+        0x5bbb63, 0x888993, 0xdb8869, 0xb58abb, 0x2ca7a6, 0xe78aa5,
+      ]
+    ),
   ],
 });
 const districts = step("provenance", {

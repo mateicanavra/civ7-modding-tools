@@ -26,10 +26,12 @@ for diagnostic and game-facing checks.
 
 ## Hold the continent fixed
 
-Heartlands scores continental candidates using sea level. Run
-`nx run orison-heartlands:test` and follow the sea test in
-`packages/orison-heartlands/test/semantics/parity.test.ts`. It uses Large,
-seed `-315697329` and the recipe’s latitude bounds.
+For a map you can save or ship, [keep continents in Studio](../SKILL.md#raise-the-sea-in-heartlands).
+A numbered study pin replays a candidate on one setup. Explore’s **Pin preview**
+keeps a finished result for inspection. Run
+`nx run orison-heartlands:test` and follow the
+[sea test](../../../../packages/orison-heartlands/test/semantics/parity.test.ts)
+on Large, seed `-315697329` and the recipe’s latitude bounds.
 
 Import `heartlands`, `presets`, `latitudeBounds` and `pin` from
 `@civ7/orison-heartlands/recipe`. Capture the original selection with
@@ -40,17 +42,18 @@ Compare each plot to `presets.original` (sea 0.38).
 | Question at sea 0.60 | Settings | Expected result |
 | --- | --- | --- |
 | What would this preset generate? | `presets.inlandSeas` | Candidate 2 gives way to 0. The shield changes and 2,059 cells switch land status. |
+| What does the saved hold generate? | `{ ...presets.inlandSeas, anchor: { referenceSea: 0.38 } }` | Candidate 2 stays. The fields match the pinned study on this setup. |
 | What floods on the original continent? | `{ ...presets.inlandSeas, anchor }` | Same `world.crust.shield`, 204 changed cells in `world.catchments.land`. |
 
 Read the winner with `pin(setup, settings).candidate`. Count changed mask
 cells in both directions. The `ice-ages` land metric gives only a total,
-and its `heartlands.sediment` layer measures another field. A pin belongs
-to this model, seed, grid and latitude range. For a playable pack, use
-a [portable map](../../../../packages/orison-heartlands/src/maps/configs/orison-heartlands.config.json)
-such as the shipped `anchor: "auto"` configuration. To replay the study,
-keep the setup, complete settings including the pin, and recipe revision.
-Check the compiled program’s
+and its `heartlands.sediment` layer measures another field. A study pin belongs
+to this model, seed, grid and latitude range. To replay the study, keep the
+setup, complete settings including the pin, and recipe revision. Check
 `inspect().planFingerprint` and the actual arrays on a fresh run.
+
+A [playable map](../../../../packages/orison-heartlands/src/maps/configs/orison-heartlands.config.json)
+can use `"auto"` or a reference datum. Neither kind of pin ships.
 
 ## Compare saved Heartlands runs
 

@@ -1,7 +1,7 @@
 ---
 name: civ7-mapgen-recipe
 description: |
-  Use in Civ7 for "author a new map recipe", "build a world generator", "prototype a recipe with MapGen Core", "try my own rain shadow model", "keep the same Heartlands continent", "make this procedural across seeds" or "take a headless recipe to a playable map". Use civ7-mapgen-workstream for Standard presets, investigations and strategy changes. Use civ7-recipe-book for an illustrated guide.
+  Use in Civ7 for "author a new map recipe", "build a world generator", "prototype a recipe with MapGen Core", "try my own rain shadow model", "raise the sea on the same Heartlands continent in Studio", "pin a candidate for a study", "make this procedural across seeds" or "take a headless recipe to a playable map". Use civ7-mapgen-workstream for Standard presets, investigations and strategy changes. Use civ7-recipe-book for an illustrated guide.
 ---
 
 # Author a MapGen recipe
@@ -17,7 +17,8 @@ answer one question about a landscape.
 | A drier Earthlike, a different Standard landmask strategy or an unexplained valley | [Change or investigate Standard](../civ7-mapgen-workstream/SKILL.md#route-the-request). |
 | Assemble saved maps from existing recipes | [Select a map pack](../civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack). |
 | A new generator where drainage and erosion co-evolve in place of Standard’s stage sequence | Define the shared state and its first producer and consumer. Continue here. |
-| Raise the sea on the same Heartlands continent | [Pin the original selection](references/verification.md#hold-the-continent-fixed) before changing the sea level. |
+| Inspect a flooded coast and save a rerollable map | [Raise the sea in Heartlands](#raise-the-sea-in-heartlands). |
+| Replay a numbered Heartlands candidate on one setup | [Pin it for a study](references/verification.md#hold-the-continent-fixed). Studio and playable maps reject numbered study pins. |
 | Explain a documented result to readers | [Compose a recipe book](../civ7-recipe-book/SKILL.md). |
 
 An algorithm can be pure, portable and used in three hosts without becoming
@@ -26,6 +27,37 @@ part of the SDK. Keep the product's rules with its definition. Read
 for the definition you are changing.
 If ownership itself is changing, use
 [civ7-architecture-authority](../civ7-architecture-authority/SKILL.md) first.
+
+## Raise the sea in Heartlands
+
+1. Keep your current setup and both seeds. In **Config**, turn on
+   **Keep continents** at the original **Sea datum**, then **Run**.
+   If you already raised the sea, turn the switch off, restore the
+   original datum and turn it back on before running.
+2. In **Explore**, choose **Pin preview** to keep this finished run as
+   a reference. Raise only **Sea datum** and **Run** again.
+3. With **Show changes** on, choose **Land and water** under **Compare field**.
+   Select a hex and switch between **Pinned** and **Draft**. The markers
+   show changes from pin to draft on either map. Choose **River channels**
+   to check the river class.
+
+Try the [coastline example](../../../docs/projects/civ7-capability-realization/controlled-geography.md#inspect-a-coastline-in-studio)
+with **Orison / Heartlands** defaults, **Large**, map seed `-315697329`.
+Raise the sea from `0.38` to `0.60` with **Held at 0.38**. Expect 204
+land/water changes. Hex `71:43` shows **Land → Water** and
+**Minor river → No river**. With **Keep continents** off (`"auto"`), the same hex floods
+but Explore warns **Continental candidate changed**. Ranking at `0.60`
+switches continents and 2,059 hexes change land status.
+
+**File → Export…** downloads the map. **Keep continents** saves the ranking
+datum in `config.anchor` (here, `{ "referenceSea": 0.38 }`). **Re-roll**
+ranks a new seed’s continents at that datum and applies the edited sea level.
+[Preview pins](../bulletproof-react/SKILL.md#compare-previews) stay in memory.
+Record setup and seeds separately to reproduce the preview.
+
+For an authorized local install, [Save & Deploy As…](../../../apps/mapgen-studio/README.md#save-a-map)
+under a distinct name. To ship in a pack, [select the project map](../civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack)
+by recipe and saved ID.
 
 ## Build one complete path
 

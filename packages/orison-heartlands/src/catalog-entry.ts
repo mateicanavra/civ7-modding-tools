@@ -48,7 +48,18 @@ export const mapCatalogEntry = {
   defaultCanonicalConfig: admitCanonicalConfig(editor.draft),
   catalogConfigs: [admitCanonicalConfig(selected)],
   uiMeta: { namespace: id, recipeId: id, stages: editor.stages },
-  layerHints: { preferredDataTypeKey: "heartlands.sediment" },
+  layerHints: {
+    preferredDataTypeKey: "heartlands.sediment",
+    comparisonOrder: [
+      "heartlands.land",
+      "heartlands.channel",
+      "heartlands.biome",
+      "heartlands.cover",
+      "heartlands.forest",
+      "heartlands.rain",
+      "heartlands.elevation",
+    ],
+  },
   loadDag: async () => (await import("../dist/dag.js")).heartlandsRecipeDag,
   admitCanonicalConfig,
 } as const;

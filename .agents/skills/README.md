@@ -13,7 +13,9 @@ use this repository's `bulletproof-react` even if a global skill shares its name
 |---|---|
 | “Make Earthlike drier” or “change how Standard turns uplift into rain” | [MapGen workstream](civ7-mapgen-workstream/SKILL.md#route-the-request) distinguishes an existing control from a change to the calculation. |
 | “Why is this valley dry?” | [Investigate the map](civ7-mapgen-workstream/SKILL.md#route-the-request). Check the run and the fields at that hex before proposing a change. |
-| “Try my own rain shadow model” or “raise the sea on the same Heartlands continent” | [Author a recipe](civ7-mapgen-recipe/SKILL.md). Run Windward or pin Heartlands’ continental selection. |
+| “Raise the sea on the same Heartlands continent and save it” | [Keep continents in Studio](civ7-mapgen-recipe/SKILL.md#raise-the-sea-in-heartlands) before editing. Pin the preview to measure changes at a hex. |
+| “Why can’t I see changes after a reroll?” | [Check the pinned preview](bulletproof-react/SKILL.md#compare-previews). Different seeds allow a visual comparison on matching grids. |
+| “Try my own rain shadow model” | [Author a recipe](civ7-mapgen-recipe/SKILL.md#build-one-complete-path). Run Windward. |
 | “Put two saved maps from different recipes in one mod” | [Build a mixed map pack](civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack). Select the files explicitly and keep the standalone releases separate. |
 | “Why is my map missing from the installed pack?” | [Check the release and installation](civ7-operational-debugging/references/debugging-workflow.md#a-mod-looks-stale) before deploying anything. |
 | “Show players the valley with photos and an interactive plate” | [Compose a recipe book](civ7-recipe-book/SKILL.md). Publishing an edition is separate. |

@@ -52,7 +52,13 @@ describe("preview worker lifetime", () => {
     const { result, unmount } = renderHook(() =>
       useBrowserRunner({ enabled: true, onVizEvent: vi.fn() })
     );
-    const start = () => act(() => result.current.actions.start(request));
+    const start = (mapSeed: number = request.initialSetup.mapSeed) =>
+      act(() =>
+        result.current.actions.start({
+          ...request,
+          initialSetup: { ...request.initialSetup, mapSeed },
+        })
+      );
     const finish = (index: number) =>
       act(() =>
         pipeline.onmessage?.({
@@ -60,6 +66,25 @@ describe("preview worker lifetime", () => {
             ...pipeline.identity(index),
             type: "run.finished",
             evidence: { source: "headless", unavailable: [] },
+            inspection: {
+              grid: {
+                width: 1,
+                height: 1,
+                wrap: false,
+                cells: [{ ground: "flat", biome: "grassland" }],
+              },
+              defaultLensId: "rain",
+              lenses: [
+                {
+                  id: "rain",
+                  name: "Rain",
+                  note: "",
+                  legend: [],
+                  options: {},
+                  readings: { values: [String(index)], indices: new Uint32Array([0]) },
+                },
+              ],
+            },
             inputs: { graph, settings: canonicalConfig.config, steps: [] },
           },
         })
@@ -67,6 +92,7 @@ describe("preview worker lifetime", () => {
     start();
     finish(0);
     expect(result.current.state.impact?.generation).toBe(1);
+    act(() => result.current.baselines!.pin());
     start();
     act(() => result.current.actions.cancel());
     finish(1);
@@ -78,6 +104,43 @@ describe("preview worker lifetime", () => {
       generation: 3,
       comparison: { generation: 1, edits: [] },
     });
+    start();
+    finish(4);
+    expect(result.current.state.impact?.comparison?.generation).toBe(1);
+    act(() => result.current.baselines!.pin());
+    expect(result.current.baselines?.pins.map((pin) => pin.generation)).toEqual([1, 4]);
+    expect(result.current.state.impact?.comparison).toBeUndefined();
+    start();
+    finish(5);
+    expect(result.current.state.impact?.comparison?.generation).toBe(4);
+    act(() => result.current.baselines!.choose(1));
+    expect(result.current.state.impact?.comparison?.generation).toBe(1);
+    expect(pipeline.postMessage).toHaveBeenCalledTimes(6);
+    act(() => result.current.baselines!.remove());
+    expect(result.current.state.impact?.comparison?.generation).toBe(4);
+    start(request.initialSetup.mapSeed + 1);
+    finish(6);
+    expect(result.current.baselines?.reference?.lenses[0].readings.values).toEqual(["4"]);
+    expect(result.current.state.impact?.comparison).toBeUndefined();
+    act(() => result.current.baselines!.pin());
+    start();
+    finish(7);
+    expect(result.current.state.impact?.comparison).toBeUndefined();
+    act(() => result.current.baselines!.choose(4));
+    expect(result.current.state.impact?.comparison?.generation).toBe(4);
+    act(() => result.current.baselines!.pin());
+    start();
+    finish(8);
+    act(() => result.current.baselines!.pin());
+    expect(result.current.baselines?.atLimit).toBe(true);
+    start();
+    finish(9);
+    act(() => result.current.baselines!.pin());
+    expect(result.current.baselines?.pins.map((pin) => pin.generation)).toEqual([4, 6, 7, 8]);
+    act(() => result.current.actions.start({ ...request, documentGeneration: 42 }));
+    finish(10);
+    expect(result.current.state.impact?.comparison).toBeUndefined();
+    expect(result.current.baselines?.pins).toEqual([]);
     unmount();
   });
 

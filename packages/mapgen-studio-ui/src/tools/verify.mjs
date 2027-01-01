@@ -17,7 +17,7 @@ const pkgRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const dist = (p) => join(pkgRoot, "dist", p);
 
 // Count runtime exports from the built public barrel, including ZoomControls.
-const EXPECTED_MIN_EXPORTS = 100;
+const EXPECTED_MIN_EXPORTS = 102;
 
 const failures = [];
 const assert = (cond, msg) => {

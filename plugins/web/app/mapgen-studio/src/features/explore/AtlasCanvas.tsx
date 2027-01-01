@@ -11,19 +11,20 @@ import {
 } from "@civ7/mapgen-cartography";
 import { ZoomControls } from "@civ7/mapgen-studio-ui";
 import { useLayoutEffect, useRef, useState } from "react";
+import type { ChangeOverlay } from "./changes";
 
 type View = { center: Point; zoom: number };
 type Drag = { id: number; x: number; y: number; start: View; moved: boolean };
 
 function constrain(map: Grid, center: Point, zoom: number): View {
   const height = map.height * rise;
-  const half = height / (2 * zoom);
+  // Allow edge tiles to move clear of the floating docks, even at home zoom.
   return {
     center: [
       map.wrap
         ? ((center[0] % map.width) + map.width) % map.width
-        : Math.max(map.width / (2 * zoom), Math.min(map.width - map.width / (2 * zoom), center[0])),
-      Math.max(half, Math.min(height - half, center[1])),
+        : Math.max(0, Math.min(map.width, center[0])),
+      Math.max(0, Math.min(height, center[1])),
     ],
     zoom,
   };
@@ -35,6 +36,9 @@ export function AtlasCanvas({
   lens,
   grid,
   width,
+  height,
+  bottom,
+  overlay,
   selected,
   onSelect,
 }: {
@@ -43,10 +47,12 @@ export function AtlasCanvas({
   lens: InspectionLens;
   grid: boolean;
   width: number;
+  height: number;
+  bottom: number;
+  overlay?: ChangeOverlay;
   selected: number;
   onSelect(index: number): void;
 }) {
-  const height = (width * map.height * rise) / map.width;
   const fit: View = { center: [map.width / 2, (map.height * rise) / 2], zoom: 1 };
   const [view, setView] = useState(fit);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -57,20 +63,22 @@ export function AtlasCanvas({
     center: Point;
     map: Grid;
     lens: InspectionLens;
+    overlay?: ChangeOverlay;
     grid: boolean;
     scale: number;
   } | null>(null);
   const ratio = window.devicePixelRatio || 1;
-  const scale = (view.zoom * width) / map.width;
+  const homeScale = Math.max(width / map.width, height / (map.height * rise));
+  const scale = view.zoom * homeScale;
 
   useLayoutEffect(() => {
     const element = canvas.current;
     const context = element?.getContext("2d");
-    if (!context || !element) return;
+    if (!context || !element || !width || !height) return;
     // Retain a little map beyond the viewport. Panning within it copies pixels
     // without redrawing every hex. Memory stays bounded even at maximum zoom.
     const padX = Math.min(192, width / 4);
-    const padY = view.zoom === 1 ? 0 : Math.min(128, height / 4);
+    const padY = Math.min(128, height / 4);
     const w = width + 2 * padX;
     const h = height + 2 * padY;
     const cached = buffer.current;
@@ -85,6 +93,7 @@ export function AtlasCanvas({
     if (
       cached?.map !== map ||
       cached.lens !== lens ||
+      cached.overlay !== overlay ||
       cached.grid !== grid ||
       cached.scale !== scale ||
       image.width !== pixelWidth ||
@@ -95,7 +104,7 @@ export function AtlasCanvas({
       if (image.width !== pixelWidth) image.width = pixelWidth;
       if (image.height !== pixelHeight) image.height = pixelHeight;
       source.setTransform(image.width / w, 0, 0, image.height / h, 0, 0);
-      draw(source, map, {
+      const projection = draw(source, map, {
         width: w,
         height: h,
         scale,
@@ -103,7 +112,22 @@ export function AtlasCanvas({
         gridlines: grid,
         ...lensOptions(lens),
       });
-      buffer.current = { image, center: view.center, map, lens, grid, scale };
+      if (overlay?.marks.length) {
+        source.fillStyle = "rgba(12,23,33,0.44)";
+        source.fillRect(0, 0, w, h);
+        source.lineWidth = Math.max(1, scale * 0.055);
+        source.strokeStyle = "#152832";
+        for (const { index, color, size } of overlay.marks) {
+          atCopies(projection, index, map, w, h, (x, y) => {
+            source.beginPath();
+            source.arc(x, y, scale * size, 0, Math.PI * 2);
+            source.fillStyle = color;
+            source.fill();
+            source.stroke();
+          });
+        }
+      }
+      buffer.current = { image, center: view.center, map, lens, overlay, grid, scale };
       dx = 0;
       dy = 0;
     }
@@ -112,24 +136,22 @@ export function AtlasCanvas({
     const projection = framing(map, width, height, { scale, center: view.center });
     frame.current = projection;
     if (selected < 0) return;
-    const [x, y] = projection.point(selected);
-    const period = scale * map.width;
-    for (const offset of map.wrap ? [-period, 0, period] : [0]) {
+    atCopies(projection, selected, map, width, height, (x, y) => {
       context.beginPath();
-      context.arc(x + offset, y, Math.max(5, scale * 0.52), 0, 2 * Math.PI);
+      context.arc(x, y, Math.max(5, scale * 0.52), 0, 2 * Math.PI);
       context.strokeStyle = "#172c32";
       context.lineWidth = 4;
       context.stroke();
       context.strokeStyle = "#fff6c7";
       context.lineWidth = 2;
       context.stroke();
-    }
-  }, [map, lens, grid, selected, width, height, view, scale, ratio]);
+    });
+  }, [map, lens, overlay, grid, selected, width, height, view, scale, ratio]);
 
   function zoomBy(factor: number, x = width / 2, y = height / 2) {
     setView(({ center, zoom }) => {
-      const next = Math.min(8, Math.max(1, zoom * factor));
-      const unit = ((1 / zoom - 1 / next) * map.width) / width;
+      const next = Math.min(8, Math.max(0.45, zoom * factor));
+      const unit = (1 / zoom - 1 / next) / homeScale;
       return constrain(
         map,
         [center[0] + (x - width / 2) * unit, center[1] + (y - height / 2) * unit],
@@ -139,7 +161,7 @@ export function AtlasCanvas({
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <>
       <canvas
         ref={canvas}
         width={Math.round(width * ratio)}
@@ -147,7 +169,7 @@ export function AtlasCanvas({
         aria-label={`${title} · ${lens.name}`}
         aria-description="Drag to pan, scroll to zoom, or use the arrow keys to select a hex."
         tabIndex={0}
-        className="touch-none cursor-crosshair rounded-lg ring-1 ring-border shadow-lg active:cursor-grabbing"
+        className="absolute inset-0 touch-none cursor-crosshair active:cursor-grabbing"
         style={{ width, height }}
         onWheel={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
@@ -179,7 +201,7 @@ export function AtlasCanvas({
           if (!pan.moved && Math.hypot(dx, dy) < 4) return;
           pan.moved = true;
           const { center, zoom } = pan.start;
-          const unit = map.width / (width * zoom);
+          const unit = 1 / (homeScale * zoom);
           setView(constrain(map, [center[0] + dx * unit, center[1] + dy * unit], zoom));
         }}
         onPointerUp={(event) => {
@@ -210,11 +232,31 @@ export function AtlasCanvas({
           onSelect(next);
         }}
       />
-      <ZoomControls
-        onZoomOut={() => zoomBy(1 / 1.5)}
-        onFitView={() => setView(fit)}
-        onZoomIn={() => zoomBy(1.5)}
-      />
-    </div>
+      <div className="absolute left-1/2 flex -translate-x-1/2" style={{ bottom }}>
+        <ZoomControls
+          onZoomOut={() => zoomBy(1 / 1.5)}
+          onFitView={() => setView(fit)}
+          onZoomIn={() => zoomBy(1.5)}
+        />
+      </div>
+    </>
   );
+}
+
+// Match the cartographer's repeated world when a marker crosses the date line.
+function atCopies(
+  frame: Frame,
+  index: number,
+  map: Grid,
+  width: number,
+  height: number,
+  paint: (x: number, y: number) => void
+) {
+  const [x, y] = frame.point(index);
+  const margin = frame.scale;
+  if (y < -margin || y > height + margin) return;
+  const period = frame.scale * map.width;
+  const first = map.wrap ? Math.ceil((-margin - x) / period) : 0;
+  const last = map.wrap ? Math.floor((width + margin - x) / period) : 0;
+  for (let i = first; i <= last; i++) paint(x + i * period, y);
 }

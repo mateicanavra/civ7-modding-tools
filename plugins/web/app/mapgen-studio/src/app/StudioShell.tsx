@@ -767,9 +767,12 @@ export function StudioShell(props: StudioShellProps) {
             <Explore
               key={browserRunner.state.generation}
               view={inspection}
+              generation={browserRunner.state.generation}
+              comparison={browserRunner.state.impact?.spatial}
+              baselines={browserRunner.baselines}
               title={recipeArtifacts.label}
               seed={completedRun.seed}
-              dirty={isDirty}
+              dirty={isDirty || gameSeedInvalid}
               grid={showGrid}
               viewport={viewportSize}
               top={panelTop}

@@ -29,6 +29,8 @@ export type MapMetadata = Readonly<{
   }>;
   layerHints?: Readonly<{
     preferredDataTypeKey?: string;
+    /** Data type keys to show first in Explore. Diagnostics still include every measured field. */
+    comparisonOrder?: readonly string[];
     overlays?: readonly Readonly<{
       id: string;
       primaryDataTypeKey: string;
