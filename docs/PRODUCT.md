@@ -94,7 +94,9 @@ import them locally and restore both seeds and the game setup separately.
    To try the changes, return to the main menu and choose **Play** again.
    Civ's **Restart** cannot pick up changes still in the editor.
 
-If Studio loses the reply, choose **Check original attempt** in the Game bar.
+If Studio loses the reply, [check the submitted Play](../apps/mapgen-studio/README.md#recover-a-play-request)
+in the Game bar. Choose **Check latest attempt** when two attempts appear
+or **Check original attempt** when there is only one.
 Do not send **Play** again to recover the result.
 The setup before Start, the game's acknowledgement and a current turn are
 different observations. None alone proves [which draft loaded](projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).

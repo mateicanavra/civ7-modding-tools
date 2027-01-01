@@ -45,7 +45,9 @@ function describeAttempt(receipt: RunInGameOperationStatus, attempt: RunAttempt)
     if (receipt.status === "cancelled") return "Cancelled.";
     if (receipt.status === "failed") return "Start failed.";
     if (receipt.status === "uncertain" && !receipt.settled)
-      return "Check again to confirm the work has finished.";
+      return receipt.safeFailureCategory === "ownership"
+        ? "No final result yet. If the original session stopped before recording one, checking again cannot recover it."
+        : "Check again to confirm the work has finished.";
     if (receipt.host !== "returned-true") return "Outcome uncertain.";
   }
   return [outcome(), describeSetupIssue(receipt, attempt), setupMessage, hostMessage]
@@ -72,6 +74,24 @@ function attemptReview(receipt?: RunInGameOperationStatus) {
   return "settled";
 }
 
+function recoveryHint(run: ReturnType<typeof useRunInGameLaunch>) {
+  const { latest, previous, pending } = run.local;
+  if (pending) return "Waiting for Studio to respond.";
+  if (!run.outstanding) return "Wait for the current operation to finish.";
+  if (run.outstanding === previous)
+    return "Open History and diagnostics and choose Check original attempt for the earlier request.";
+  if (run.canWithdraw) return "Check again or withdraw the pending request.";
+  const receipt = latest?.receipt;
+  if (
+    latest?.missingAt ||
+    (receipt?.status === "uncertain" && receipt.safeFailureCategory === "ownership")
+  )
+    return "The outcome is unknown. You can keep editing in this tab. Play needs a final result.";
+  return previous
+    ? "Choose Check latest attempt for the most recent Play."
+    : "Choose Check original attempt before starting another game.";
+}
+
 /** Keep the submission controller mounted while the Game bar popover is closed. */
 export function DraftGameConsole({ draft, previewNotice, ...activity }: StudioGameBarProps) {
   const run = useRunInGameLaunch(draft);
@@ -84,10 +104,7 @@ export function DraftGameConsole({ draft, previewNotice, ...activity }: StudioGa
         ? "This Studio connection does not offer Play. Check that the Mods folder exists and is accessible, then restart local Studio."
         : activity.operationControlsDisabled
           ? (activity.operationBusyLabel ?? "Wait for the current operation to finish.")
-          : (run.startProblem ??
-            (!run.canStart
-              ? "Check the pending attempt before starting another game."
-              : undefined));
+          : (run.startProblem ?? (!run.canStart ? recoveryHint(run) : undefined));
   const attempts: Review["attempts"][number][] = [];
   for (const entry of [latest, previous]) {
     if (!entry) continue;

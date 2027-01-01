@@ -137,8 +137,7 @@ count or choose a compatible setup. Civ checks which choices can be used
 together when applying the draft.
 
 From Civ’s main menu, choose **Play** once in the Game bar. If you lose
-the reply, open the Game bar and choose **Check original attempt** or
-**Check latest attempt**. This reads the exact request you submitted.
+the reply, [check the submitted attempt](#recover-a-play-request).
 Keep editing while you check. **Watch Civ VII** can show a turn without
 identifying the loaded map. Return to the main menu before playing a
 revision. Civ’s own Restart can reuse the previous draft’s map seed.
@@ -153,6 +152,29 @@ before loading the saved setup. Choose a file that uses available add-ons.
 If the Controller check fails after loading, check the file’s add-ons
 even if Civ VII Controller was enabled at the main menu. That check alone
 cannot identify a missing add-on.
+
+### Recover a Play request
+
+Keep the submitting tab open. You can keep editing. In the Game bar,
+check the request you sent, even if Civ already shows a turn.
+
+- For one attempt, choose **Check original attempt**.
+- For two, choose **Check latest attempt** for the most recent Play.
+  After reload, also open **History and diagnostics** and choose
+  **Check original attempt** for the earlier request. Studio needs a
+  final result for both before you can start another game. Studio can
+  finish a request even when Civ never confirms Start.
+
+Checking never sends Play again. A missing receipt leaves the outcome
+unknown. If **Withdraw pending request** appears, you can block a delayed
+request that Studio has not yet accepted. An accepted request continues.
+Check the same attempt if you lose the withdrawal reply.
+
+If the local Studio host restarts, it can read a matching receipt but
+cannot withdraw the old request. If the original host stopped without recording a final
+result, checking cannot resolve the attempt. Play stays unavailable in
+that tab. Keep the request history and your draft. Do not repeat Play to
+recover a result.
 
 ## Clear game setup options
 
@@ -291,9 +313,9 @@ Save and recovers it in the submitting tab. A separate tab opened at
 `/maps/draft` sees the draft and theme without inheriting either request.
 The fixture counts admissions and verifies installed scripts for both writes.
 
-Separate fault tests use a Vite proxy to simulate two different lost replies. If the browser
-loses the Start response, use **Check original attempt** even if a turn is
-visible. **Check** reads the exact request without sending it again.
+Separate fault tests use a Vite proxy to simulate two different lost replies.
+If the browser loses the Start response, [check the submitted attempt](#recover-a-play-request)
+even if a turn is visible.
 
 If the operation finished without a reply from the game and Studio sees
 a live turn, keep editing and use **Run** to preview your changes. The Game
@@ -589,7 +611,7 @@ Studio stores the editable draft and theme per browser origin. Export
 your map config before changing origins. Keep the submitting tab open
 to recover a pending Save or Play. After a restart, reload that tab at
 the same address. Studio checks the original Save automatically. For
-Play, choose **Check original attempt**. Checking either request leaves
+Play, [check each restored attempt](#recover-a-play-request). Checking either request leaves
 later edits intact. Shared activity alone cannot identify your submission.
 
 For a nonstandard installation, set absolute paths before starting Nx.

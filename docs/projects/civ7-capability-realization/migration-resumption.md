@@ -93,13 +93,15 @@ There is no per-edit application restart, Save or named installation.
 - **Acceptance.** Studio and Testing Design exercise the local host and standalone editor
   with disposable roots and a simulated game. Check the [actual draft program](habitat-migration-design.md#what-a-run-can-report),
   one dispatch per eligible Start and unchanged catalog bytes. Preserve
-  later edits across a lost reply, reconnect and **Check original attempt**.
+  later edits across a lost reply, reconnect and an exact status check.
   Test a host without launch authority and a disconnect during submission.
   Compare the [saved setup and overrides](native-execution.md#saved-setup-and-overrides)
   with the explicit setup. An inherited speed is not an explicit edit.
 
-A missing browser reply calls for **Check original attempt** in the submitting tab.
-Checking never repeats Start. Verify both [settled outcomes](habitat-migration-design.md#what-a-run-can-report)
+After a lost browser reply, [check the submitted attempt](../../../apps/mapgen-studio/README.md#recover-a-play-request)
+in the same tab. After reload, check both retained attempts when present.
+A replacement daemon can return an exact receipt but cannot withdraw a
+missing request. Checking never repeats Start. Verify both [settled outcomes](habitat-migration-design.md#what-a-run-can-report)
 after editing B while A is in flight.
 
 - **Host returned true for A.** Show the acknowledgement for A and

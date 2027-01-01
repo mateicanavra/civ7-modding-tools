@@ -217,14 +217,14 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
   const previousRelation = useDraftRelation(currentInputs, local.previous?.attempt);
   const latest = useLatestRef({ args, local });
   const startProblem = draft.snapshot ? draftProblem(args) : draft.error;
+  const outstanding = [local.latest, local.previous].find((entry) => !settled(entry));
   const canStart = Boolean(
     draft.snapshot &&
       !startProblem &&
       args.studioStart &&
       origin &&
       !local.unavailable &&
-      settled(local.latest) &&
-      settled(local.previous) &&
+      !outstanding &&
       !args.runInGameRunning &&
       !args.saveDeployRunning
   );
@@ -336,11 +336,16 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
         }
         if (error?.code === "GONE")
           return checkFailed("The original Run in Game receipt has expired.");
-        if (error?.code === "NOT_FOUND")
+        if (error?.code === "NOT_FOUND") {
+          const replacement =
+            action === "status" && origin && !sameStudioDaemonIdentity(attempt.origin, origin);
           return checkFailed(
-            "No matching Run in Game receipt was found.",
+            replacement
+              ? "No matching Run in Game receipt was found. Only the original Studio session can withdraw a missing request. Without a saved result, checking again cannot resolve it."
+              : "No matching Run in Game receipt was found.",
             action === "status" ? origin : null
           );
+        }
         return checkFailed(unknownStatus);
       }
       const receipt = result.data;
@@ -436,6 +441,7 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
     runAttempt: local.unavailable ? ("unavailable" as const) : (local.latest?.attempt ?? null),
     runReceipt: local.latest?.receipt,
     local,
+    outstanding,
     canStart,
     canCancel,
     canWithdraw,
