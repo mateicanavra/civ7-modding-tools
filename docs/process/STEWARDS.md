@@ -2,8 +2,8 @@
 
 A steward is the peer you would ask for a consequential judgment, including
 when the current project ends. Start with the person trying to do something
-and the decision they cannot make. Bring in the smallest group whose answers
-could change the result. The groups below help find someone. They are not
+and the decision they cannot make. Involve peers whose perspectives
+could change the decision. The groups below help find someone. They are not
 reporting lines, teams to provision or steps in a review.
 
 ## Who to ask
@@ -41,6 +41,14 @@ an outcome, open **Work with standing stewards** and follow
 `references/working-with-stewards.md`. Start with the Civ owner above.
 Confirm that specific session's commission. Filesystem access alone
 does not grant permission to operate a machine, edit code or release.
+
+Commission the outcome and name the real constraints. Leave the shape of
+the solution open. For consequential choices, compare credible alternatives
+from the user's perspective and the maintainer's. Ask how each works today
+and what the next change would cost. A focused experiment can settle a
+broad design question. Recommend a path, explain the trade-off and say
+what evidence would change your mind. A local fix and a change of ownership
+are both legitimate outcomes.
 
 For example, ask Live Control to ensure an interrupted command cannot
 fire after discovery resumes. Require a working sibling on the same

@@ -19,7 +19,7 @@ Read-only scope: inspect the named scene and directly relevant authority only, a
 Return exactly:
 1. `Verdict`: `ALIGNED`, `LIVED_DEFECT`, `UPSTREAM_REQUIRED`, or `INSUFFICIENT`, with one sentence.
 2. `Observation receipt`: external actor, contextual role, goal, Task or Question, authorized projections, owner-backed answers and proof classes, and controlling `path:line` citations.
-3. `Falsifier`: the smallest false-success or meaning-drift assertion the scene must reject, or `none`.
+3. `Falsifier`: a concrete false-success or meaning-drift assertion the scene must reject, or `none`.
 4. `Defect route`: the earliest owning model, or `none`.
 
 Stop after the named goal is traced through its authorized projections. Do not manufacture a second channel or turn a mechanism leak into new product machinery.

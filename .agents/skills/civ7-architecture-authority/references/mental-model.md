@@ -42,13 +42,13 @@ Civ7; the host app transports typed envelopes to its ingress and binds the
 public client. The projection presents. No layer takes the writer owned by
 another or regenerates a mature operation body.
 
-For live Civ7 behavior, Controller and Play are two authorities:
+Follow the selected [caller](service-callers.md) back to the decision:
 
 ```text
-services/civ7-controller inside the controller mod
-  -> typed native facts and operations through the public controller client
-  -> services/civ7-play: situation, check, request, reconciliation, no-repeat, next action
-  -> CLI or Local API projection
+Independent read -> Play reader -> Controller in the game
+Shared player action -> authenticated Local API -> Operations writer
+  -> Play checks the player and target -> Controller in the game
+  -> Play interprets the reply -> Operations reconciles the original receipt
 ```
 
 Selected Tuner access is a host-app binding concern. Window capture remains
@@ -98,8 +98,8 @@ maintaining a second local relationship glossary.
 ## External Authority
 
 Upstream Habitat owns the generic shells and structural law for the shared
-kinds selected by the sealed model. Civ7 owns its local service law plus
-qualified overlays and product facts. Global vendor skills own generic
+kinds selected by the sealed model. Civ7 owns product decisions, caller
+grants and qualified overlays. Global vendor skills own generic
 Effect/oRPC guidance; exact installed source decides version-sensitive syntax
 and lifecycle behavior. Neither source may be copied into a local pseudo-
 platform or used to invent product authority.

@@ -15,7 +15,7 @@ this reference carries no migration, admission, or proof status.
 | Civ7 controller | Inspect or perform one closed typed native operation in the current Civ7 realm | `services/civ7-controller` owns the native operation. The mod constructs its client in the game. The host sends typed requests over Tuner without regenerating operation bodies. | Play owning native execution; Tuner/window resources owning controller semantics; CLI/API/web; Civ 7 Operations; raw diagnostics |
 | Civ7 play | Understand the playable situation, check or perform one lawful gameplay action, reconcile uncertainty, and choose the next safe action | `services/civ7-play` owns actor-facing observation, checks, requests, reconciliation, no-repeat policy and next actions over typed Controller calls | Controller for actor policy, resources/providers, CLI/API/web projections, postcondition observer |
 | Map configuration authoring | Import, edit, validate, save and export one map file | Authored settings contract and portable envelope. The daemon owns source write and rollback effects. | Studio UI, Local API, Operations, filesystem provider |
-| Shared operations | Save & Deploy, Studio Play, autoplay, adopt, inspect, or cancel one request-correlated operation | `services/civ7-operations` owns admission, order, state, correlation, retention, cancellation, reconciliation and outcome. Daemon adapters supply physical effects and observations. Play decides player actions. | API, browser or host as semantic owner, Tuner, Swooper definition for operation state, production realization targets |
+| Shared operations | Admit and reconcile one request across callers, including Save, Studio Play and player session actions | `services/civ7-operations` owns admission, order, state, correlation, retention, cancellation, reconciliation and outcome. Daemon adapters supply physical effects and observations. Play decides player actions. | API, browser or host as semantic owner, Tuner, Swooper definition for operation state, production realization targets |
 
 ## Selected Owner Inventories
 
@@ -38,9 +38,10 @@ typed Controller operations supplied by the host.
 
 ### Civ 7 Operations
 
-The service modules are `{autoplay, operations, run-in-game, save-deploy}`.
-The service owns semantic operation records and result meaning. App-bound
-adapters own physical effects and exact receipts.
+[Operations](../../../../services/civ7-operations/AGENTS.md) admits shared actions
+and reconciles the original request. Play checks player intent. App-bound
+adapters own physical effects and exact receipts. A [lost Return to Menu reply](../../civ7-architecture-authority/references/service-callers.md#recover-a-lost-reply)
+can leave dispatch uncertain even after recovery.
 
 After a lost Save reply, only a matching receipt can settle the submitted
 draft. Studio advances that document's baseline only after confirmed write

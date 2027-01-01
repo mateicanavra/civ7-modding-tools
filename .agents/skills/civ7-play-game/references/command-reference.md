@@ -28,8 +28,8 @@ link target on the `civ7-cli` Nx project.
 | --- | --- |
 | Controller discovery and turn evidence | game health and status through the Controller |
 | Local map reads and movement preview | Play through the Controller |
-| Actor-facing observations, checks, requests, reconciliation, and next actions selected from play help | actor-facing play |
-| Studio Play and shared autoplay admission, receipts and reconciliation | [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md) through the authenticated Local API. Play owns player intent and verification. |
+| Player observations and readiness checks under `game play` | Play reader |
+| Shared session actions, Studio Play and autoplay | [Civ 7 Operations](../../../../services/civ7-operations/AGENTS.md) through the authenticated Local API. Play owns player intent and verification. |
 | Missing diagnostics | Check [legacy game commands](../../../../docs/system/cli/OPERATIONS.md#legacy-game-commands) and stop if unavailable |
 | CLI output/help/errors | game topic projection |
 
@@ -64,7 +64,7 @@ does not offer live `gameinfo` lookup. Static rows cannot establish eligibility.
 ## Command Discovery
 
 Use `game --help` to select the owning topic and `game play --help` to select
-an actor-facing read or request. Then ask the exact leaf for `--help`
+an observation or readiness check. Then ask the exact leaf for `--help`
 immediately before issuing it. This reference deliberately carries no command
 inventory: the Oclif manifest and native help are the executable authority.
 

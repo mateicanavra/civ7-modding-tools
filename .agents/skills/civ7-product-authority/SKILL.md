@@ -14,10 +14,9 @@ semantic owners, caller projections, external evidence, and proof classes
 separate. It does not restate project status or infer promises from the current
 repository tree.
 
-The overlay owns Civ7-specific product guardrails only. Law for selected shared
-kinds stays upstream in Habitat, while Civ7 service law and qualified product
-overlays stay repo-owned. Generic Effect/oRPC teaching stays in the global
-vendor skills and exact installed source.
+For changes to the service module, plugin route or selected client behind
+a promise, [compare the callers](../civ7-architecture-authority/SKILL.md#services-and-plugins).
+Habitat owns shared structure. Civ7 owns product decisions and grants.
 
 For a specific lost Save reply, [recover the request](../civ7-operational-debugging/SKILL.md).
 For a question about what Save promises across callers, start here.
