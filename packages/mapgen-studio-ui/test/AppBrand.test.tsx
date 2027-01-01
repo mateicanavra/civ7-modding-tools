@@ -26,8 +26,7 @@ describe("AppBrand", () => {
 
   it("opens the info card on keyboard focus and closes when focus leaves", () => {
     const { container } = render(<AppBrand />);
-    const pill = screen.getByText("MapGen Studio").closest("div[tabindex]") as HTMLElement;
-    expect(pill).toBeTruthy();
+    const pill = screen.getByRole("button", { name: /MapGen Studio/ });
 
     fireEvent.focus(pill);
     expect(screen.getByText("View on GitHub")).toBeTruthy();
@@ -41,6 +40,21 @@ describe("AppBrand", () => {
     // Focus moving outside the component closes it.
     fireEvent.blur(link, { relatedTarget: container });
     expect(screen.queryByText("View on GitHub")).toBeNull();
+  });
+
+  it("lets the focused trigger reopen the card after Escape", () => {
+    render(<AppBrand />);
+    const pill = screen.getByRole("button", { name: /MapGen Studio/ });
+    expect(pill.getAttribute("type")).toBe("button");
+    fireEvent.focus(pill);
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(pill, { key: "Escape" });
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("link", { name: "Documentation" })).toBeNull();
+
+    fireEvent.click(pill);
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: "Documentation" })).toBeTruthy();
   });
 
   it("still opens on hover (pointer path unchanged)", () => {

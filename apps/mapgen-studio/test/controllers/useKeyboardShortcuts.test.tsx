@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
+import { Suspense, startTransition } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type KeyboardShortcutContext,
@@ -91,6 +92,52 @@ describe("useKeyboardShortcuts — editable-target suppression (KB-3)", () => {
   });
 });
 
+function ShortcutEditor({
+  context,
+  name,
+}: {
+  context: KeyboardShortcutContext;
+  name: string | Promise<string>;
+}) {
+  useKeyboardShortcuts(context);
+  return <p>{name}</p>;
+}
+
+it("dispatches Run to the visible draft while a replacement is suspended", async () => {
+  const visible = makeContext();
+  const pending = makeContext();
+  let resume!: (name: string) => void;
+  const nextName = new Promise<string>((resolve) => {
+    resume = resolve;
+  });
+  const view = render(
+    <Suspense fallback="Opening draft">
+      <ShortcutEditor context={visible} name="First draft" />
+    </Suspense>
+  );
+  await act(async () => {
+    startTransition(() => {
+      view.rerender(
+        <Suspense fallback="Opening draft">
+          <ShortcutEditor context={pending} name={nextName} />
+        </Suspense>
+      );
+    });
+  });
+  expect(view.getByText("First draft")).toBeTruthy();
+  fireKey({ key: "Enter", ctrlKey: true });
+  expect(pending.run).not.toHaveBeenCalled();
+  expect(visible.run).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    resume("Second draft");
+  });
+  expect(view.getByText("Second draft")).toBeTruthy();
+  fireKey({ key: "Enter", ctrlKey: true });
+  expect(visible.run).toHaveBeenCalledTimes(1);
+  expect(pending.run).toHaveBeenCalledTimes(1);
+});
+
 describe("useKeyboardShortcuts — run / re-roll (KB-4 repeat guard)", () => {
   it("Cmd+Enter runs, Cmd+Shift+Enter re-rolls, and held repeats are ignored", () => {
     const ctx = makeContext();
@@ -162,16 +209,13 @@ describe("useKeyboardShortcuts — stage/step/layer navigation clamps at boundar
   });
 });
 
-describe("useKeyboardShortcuts — render-phase latest-ref freshness (KB-1 / KB-2)", () => {
-  it("dispatches into the LATEST context after a re-render, not the mount-time one", () => {
+describe("useKeyboardShortcuts — committed context (KB-1 / KB-2)", () => {
+  it("dispatches to updated run and navigation handlers after a commit", () => {
     const first = makeContext();
     const { rerender } = renderHook((c: KeyboardShortcutContext) => useKeyboardShortcuts(c), {
       initialProps: first,
     });
 
-    // Swap in a brand-new context (new run/handler spies). A stale closure
-    // capture (deps not `[]`, or no render-phase ref write) would call the
-    // mount-time spies instead.
     const next = makeContext({ selectedStageId: "s1" });
     rerender(next);
 

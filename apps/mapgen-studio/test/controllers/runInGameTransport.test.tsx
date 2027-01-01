@@ -929,6 +929,60 @@ it("keeps an admitted Start in progress without a matching shared settlement unt
 
 const withheldSummary = "Last Start withheld. No setup commands ran.";
 
+it("keeps a missing Play after replacement and checks both restored attempts without replay", async () => {
+  const { view, a, settled, revised } = await reviseAfterUncertainty();
+  request.mockRejectedValueOnce(new Error("lost"));
+  await act(async () => view.result.current.handleRunInGame());
+  const b = await sent(2, "start");
+  view.unmount();
+
+  const edited = {
+    ...revised,
+    gameSeed: "321",
+    origin: { ...revised.origin, serverStartedAt: "later" },
+  };
+  render(review(edited));
+  const play = screen.getByRole("button", { name: "Play" });
+  const check = screen.getByRole("button", { name: "Check latest attempt" });
+  expect(play.getAttribute("aria-description")).toContain("Check latest attempt");
+  expect(request).toHaveBeenCalledTimes(3);
+  request.mockResolvedValueOnce(missingReceipt());
+  fireEvent.click(check);
+  await screen.findByText(/Only the original Studio session can withdraw/);
+  expect(play.getAttribute("aria-description")).toContain("outcome is unknown");
+  expect(screen.queryByRole("button", { name: "Withdraw pending request" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Cancel start" })).toBeNull();
+  fireEvent.click(play);
+  expect(await sent(3, "status")).toEqual(b);
+  expect(request).toHaveBeenCalledTimes(4);
+  expect(readRunSession()).toEqual({ previous: a, latest: b });
+
+  // A missing receipt can still appear. An interrupted writer is not settlement either.
+  request.mockResolvedValueOnce(
+    Response.json({ json: { ...uncertainRun(b.requestId), safeFailureCategory: "ownership" } })
+  );
+  fireEvent.click(check);
+  await screen.findByText(/If the original session stopped/);
+  expect(play.hasAttribute("disabled")).toBe(true);
+  expect(play.getAttribute("aria-description")).toContain("outcome is unknown");
+  const found = { ...hostUnknown(b.requestId), diagnosticsId: `details-${b.requestId}` };
+  request.mockResolvedValueOnce(Response.json({ json: found }));
+  fireEvent.click(check);
+  await screen.findByText(/The game may have started/);
+  expect(await sent(4, "status")).toEqual(b);
+  expect(await sent(5, "status")).toEqual(b);
+  expect(play.hasAttribute("disabled")).toBe(true);
+  expect(play.getAttribute("aria-description")).toContain("History and diagnostics");
+  fireEvent.click(screen.getByText(/History and diagnostics/, { selector: "summary" }));
+  request.mockResolvedValueOnce(Response.json({ json: settled }));
+  fireEvent.click(screen.getByRole("button", { name: "Check original attempt" }));
+  await waitFor(() => expect(play.hasAttribute("disabled")).toBe(false));
+  expect(await sent(6, "status")).toEqual(a);
+  expect(request).toHaveBeenCalledTimes(7);
+  expect(screen.getByLabelText("Current draft").textContent).toContain("Game seed 321");
+  expect(readRunSession()).toEqual({ previous: a, latest: b });
+});
+
 it("moves only the recovered refusal to History and starts the new draft on an explicit click", async () => {
   const { view, a, settled } = await reviseAfterUncertainty();
   request.mockRejectedValueOnce(new Error("lost reply"));

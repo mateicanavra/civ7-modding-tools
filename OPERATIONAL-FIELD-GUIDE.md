@@ -117,8 +117,9 @@ It is the only add-on needed to play a draft. From Civ's main menu, choose
 **Play** in Studio once. To try an edit, return to the main menu and choose
 **Play** again. Leave Civ running. Studio replaces only the draft script.
 
-If a reply is lost, use **Check original attempt** or **Check latest attempt**
-in the submitting tab. Do not use **Play** to check. **Watch Civ VII** can show
+If a reply is lost, [check the submitted attempt](apps/mapgen-studio/README.md#recover-a-play-request)
+in the original tab. Use **Check latest attempt** for the newer of two
+requests. Do not use **Play** to check. **Watch Civ VII** can show
 a turn without identifying the world. The [CLI activity read](docs/system/cli/OPERATIONS.md#game-commands)
 lists shared activity, not a receipt for that tab.
 

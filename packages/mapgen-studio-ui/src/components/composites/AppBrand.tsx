@@ -98,16 +98,15 @@ export const AppBrand: React.FC<AppBrandProps> = ({
         if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
       }}
     >
-      {/* Main Pill — focusable so the info card (and its links) is
-          keyboard-reachable; click toggles for touch/pointerless input. */}
-      <div
-        tabIndex={0}
+      <button
+        type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         className="h-full inline-flex items-center gap-2 px-3 rounded-lg border border-border bg-popover/90 backdrop-blur-sm cursor-default"
       >
         <span className="font-semibold text-[13px] tracking-tight text-foreground">{title}</span>
         <span className="text-label font-mono text-muted-foreground">{version}</span>
-      </div>
+      </button>
 
       {/* Hover Dropdown */}
       {isOpen && (
