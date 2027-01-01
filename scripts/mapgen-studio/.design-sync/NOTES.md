@@ -1,7 +1,9 @@
 # design-sync notes — mapgen-studio
 
-Repo-specific gotchas for future re-syncs. Append a bullet whenever something
-non-obvious comes up.
+Start with [Studio workbench and converter paths](#studio-workbench-and-converter-paths)
+for the current local check. Earlier entries document previous layouts,
+including the retired app-hosted converter. Append new findings to the
+relevant section.
 
 ## Shape & wiring
 - **App shape, not a published library.** `apps/mapgen-studio` is a Vite app; `package.json` has no `main`/`module`/`exports`/`types`. So this runs in **synth/source mode** with a curated `--entry` (`.design-sync/ds-entry.tsx`) that re-exports the DS surface. The curated entry is what scopes the bundle — the converter's auto-synth would `export *` from every `.tsx` under `src/` (server daemon, deck.gl workers, features) and blow up the bundle. Never drop `cfg.entry`.
@@ -33,7 +35,8 @@ non-obvious comes up.
 1. `bash .design-sync/build-inputs.sh` (regenerates `dist/`, `dist/types/` .d.ts, and `dist/assets/_ds-compiled.css` with the dark-default + font-url rewrite). Use `DS_SKIP_VITE=1` only if `dist/` is already current.
 2. Fetch the project's `_ds_sync.json` → `.design-sync/.cache/remote-sync.json`, then run the driver:
    `node .ds-sync/resync.mjs --config .design-sync/config.json --node-modules ./node_modules --entry .design-sync/ds-entry.tsx --out ./ds-bundle --remote .design-sync/.cache/remote-sync.json`
-3. **Render check needs a browser**: there is NO playwright browser installed — set `DS_CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"` (Homebrew `chromium` is a stale wrapper pointing at a non-existent app). The playwright JS is installed under `.ds-sync/node_modules` (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`).
+3. The original render check used an installed Chrome executable because
+   the converter dependency install skipped the browser download.
 
 ## Re-sync risks (watch-list)
 - **Generated build inputs are gitignored** (`dist/`, `dist/types/`, `dist/assets/_ds-compiled.css`) — on a fresh clone they're absent until `build-inputs.sh` runs. The converter depends on all three (synth entry, `.d.ts` extraction, `cssEntry`).
@@ -121,8 +124,7 @@ changed; (4) fetch the anchor `_ds_sync.json` → `.design-sync/.cache/remote-sy
 (5) `node .ds-sync/resync.mjs --config .design-sync/config.json --node-modules
 ./node_modules --entry .design-sync/ds-entry.tsx --out ./ds-bundle --remote
 .design-sync/.cache/remote-sync.json` (routes build→diff→validate→scoped capture).
-Chromium: `DS_CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google
-Chrome"` (Homebrew `chromium` is a stale wrapper). Grade fresh sheets per §4.
+That run selected Chrome with `DS_CHROMIUM_PATH`. Grade fresh sheets per §4.
 
 **`[RENDER_BLANK]` on bare form controls is a false positive.** validate flags
 Checkbox/Input/Textarea + their rjsf widgets (PNG <5KB) — they render correctly
@@ -674,6 +676,14 @@ drift plus a family of design-side loading hazards:
   S1 work, not hidden completion.
 
 ## Studio workbench and converter paths
+
+The render check needs a working Chromium browser. The
+[workspace runner](../../../packages/mapgen-studio-ui/src/tools/design-sync-check.mjs)
+installs converter dependencies without downloading a browser. To select
+an installed executable, set `DS_CHROMIUM_PATH` to its absolute path.
+Otherwise the runner checks for Chrome in the standard macOS location.
+If it finds none, the converter uses Playwright’s default Chromium.
+Running the converter directly skips the runner’s Chrome lookup.
 
 Run `nx run 'mapgen-studio-ui:"design-sync:check"'` from the workspace root.
 Nx builds the library and its Storybook under `packages/mapgen-studio-ui/dist/`.

@@ -2,7 +2,8 @@
 
 ## Preamble
 
-This file is the mandatory first action for Phase 3 hardening.
+This record preserves the Phase 3 assignment. Scratch locations below
+refer to the worktree at the time of the study.
 
 - Base branch: agent-ORCH-feasibility-ecology-arch-alignment
 - Base commit: 15ea01ba01a56a85a4fecd384dd7860eea0582e2
@@ -143,7 +144,7 @@ We will use a small team to parallelize hardening inputs, with ORCH integrating 
 
 All agents:
 - Operate in the same Phase 3 worktree path: `[workspace-root]/worktrees/wt-agent-ORCH-harden-M2-ecology-architecture-alignment`
-- Write only to scratch pads under: `/Users/.../docs/projects/engine-refactor-v1/resources/spike/ecology-arch-alignment/_scratch/phase-3-hardening/`
+- Write only to scratch pads under: `docs/projects/engine-refactor-v1/resources/spike/ecology-arch-alignment/_scratch/phase-3-hardening/`
 - Do not reindex Narsil MCP.
 - Avoid ADRs as primary sources.
 
@@ -176,8 +177,7 @@ Read (do not summarize verbatim; extract constraints and required sections):
 - `<user-home>/.codex-rawr/prompts/dev-prework-sweep.md`
 - Skills: architecture, graphite, git-worktrees, diataxis, deep-search, mental-map, typescript, narsil-mcp
 
-Output (scratch):
-- `/Users/.../_scratch/phase-3-hardening/01-workflow-constraints.md`
+The recorded scratch output was [01-workflow-constraints.md](01-workflow-constraints.md).
 Content:
 - required hardening sections checklist
 - formatting constraints (YAML lists, path roots)
@@ -191,11 +191,12 @@ Create the M2 doc with:
 - Draft issue hierarchy grouped by slices (Prepare → Cutover → Cleanup)
 - Empty placeholders under each issue for acceptance/scope/verification/guidance/prework/open questions
 
-This skeleton should be derived from:
-- `/Users/.../PHASE-3-SKELETON.md`
-- `/Users/.../FEASIBILITY.md`
-- `/Users/.../GREENFIELD.md`
-- `/Users/.../DECISIONS/*.md`
+The plan named these sources in the ecology study directory.
+
+- [Phase 3 skeleton](../../PHASE-3-SKELETON.md)
+- [Feasibility study](../../FEASIBILITY.md)
+- [Greenfield design](../../GREENFIELD.md)
+- [Decisions](../../DECISIONS/)
 
 Critical decision baked into the skeleton (maximal but behavior-preserving):
 - Keep the two-stage posture: `ecology` truth + `map-ecology` gameplay.

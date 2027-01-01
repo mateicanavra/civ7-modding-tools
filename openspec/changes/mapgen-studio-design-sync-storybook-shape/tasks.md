@@ -11,11 +11,11 @@ once #1991 merges. Never stage the foreign `.civ7/outputs/resources`.
       (or `main` if #1991 has merged); commit this change set as the first commit.
       — Branch `mapgen-studio-design-sync-storybook-shape` on `studio-storybook-workbench`;
       46 stories present; frame committed + validated `--strict`.
-- [x] Confirm the toolchain: a chromium binary is reachable
-      (`DS_CHROMIUM_PATH` for system Chrome); the staged `.ds-sync/` converter +
+- [x] Confirm the toolchain: a Chromium binary is reachable,
+      the staged `.ds-sync/` converter +
       `storybook/` scripts are present; `.ds-sync` node deps (esbuild,
       ts-morph, playwright) installed.
-      — Chrome at `/Applications/Google Chrome.app/...`; `.ds-sync/` has all
+      — This run selected Chrome via `DS_CHROMIUM_PATH`. `.ds-sync/` has all
       storybook-shape lib modules (`preview-gen-storybook`, `source-storybook`,
       `story-imports`, `remote-diff`); `non-storybook/` is doc-only (no runtime
       import). Bundled skill not re-stageable (moved path) → drive staged scripts.

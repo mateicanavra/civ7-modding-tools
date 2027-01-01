@@ -59,7 +59,7 @@ No additional deltas beyond the A1 classes.
 - `civ7 game screenshot` (native `XR.World.takeScreenshot`): **unsupported in
   this game build** (`availability.value=false`) — recorded.
 - `civ7 game appshot` (macOS OS-capture fallback): captures succeed
-  (3 shots under `/var/folders/.../civ7-appshots/`), but the rendered frame
+  (3 shots in the temporary `civ7-appshots/` directory), but the rendered frame
   is the Antiquity age-intro cinematic — the autostarted game sits on a
   blocking notification stack (blocker type 20, queue length 17), so the map
   itself is not visible in OS captures. Dismissing the first-turn

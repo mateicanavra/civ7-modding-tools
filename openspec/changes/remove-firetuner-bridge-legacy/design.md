@@ -26,7 +26,7 @@ Repo-owned removal candidates:
 External shared-drive inventory:
 
 - Scanned
-  `~/Parallels Tunnel/Sid Meier's Civilization VII Development Tools/Comms`
+  `[development-tools]/Comms`
   for bridge scripts/wrappers and command/log artifacts.
 - No `.ps1`, `.bat`, `.cmd`, `.ahk`, `.vbs`, command-log, or bridge-named files
   were present during this cleanup pass.

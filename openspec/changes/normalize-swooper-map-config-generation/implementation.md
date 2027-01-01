@@ -103,10 +103,8 @@ Scoped caveat:
   closure gate for this source-authority change and currently reports existing
   world-balance sensitivity for some seeds after using compiled canonical map
   configs. Product world-shape tuning remains a separate balance lane.
-- The live Parallels bridge path is
-  `~/Parallels Tunnel/Sid Meier's Civilization VII Development Tools/Comms/`;
-  the stale `/Volumes/[C] Windows 11` SMB mount entry is not the authoritative
-  access path for this environment.
+- The smoke test used the development tools’ `Comms/` directory through
+  the Parallels bridge. The recorded SMB mount was stale.
 - The `2026-05-31 01:24` Studio save smoke proves source save, build/deploy,
   deployed file mtimes, and Windows FireTuner bridge submission. It does not add
   a new fresh `Scripting.log` MapGeneration proof beyond the earlier runtime

@@ -114,7 +114,7 @@ for the moved module's old path returns empty AND `mapgen-studio:check` + vitest
 Per-branch: package build green (strict d.ts) + `mapgen-studio:check` green + relocated tests
 green + package `build-storybook` smoke. No parity test exists (E1-C: contract types have one
 owner, `@civ7/studio-contract`; the dist grep is the fence). At the repoint branch:
-buildCmd + sb-reference rebuilt together → `resync.mjs --remote` (DS_CHROMIUM_PATH) → expect
+buildCmd + sb-reference rebuilt together → `resync.mjs --remote` (with Chromium) → expect
 changed:[46]/added:[]/removed:[] with anchor ok → full render-check → grade all 46 → portal-4
 manual path → forced-`.light` render canary over a token-heavy story subset (the FRAME's
 both-modes gate). Cutover class-set diff vs the old uploaded stylesheet (+ explorations grep);

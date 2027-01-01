@@ -74,8 +74,8 @@ runtime telemetry from the scripting logs.
     full prefixed log-line length.
 - `~/Library/Application Support/Civilization VII/Logs/Scripting.log` and
   `Modding.log` are present.
-- FireTuner bridge log path is
-  `~/Parallels Tunnel/Sid Meier's Civilization VII Development Tools/Comms/civ7-firetuner-bridge.append-only.log`.
+- The run recorded the FireTuner bridge log at
+  `[development-tools]/Comms/civ7-firetuner-bridge.append-only.log`.
 
 ## Runtime Proof State
 

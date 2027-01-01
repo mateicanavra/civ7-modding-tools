@@ -84,9 +84,8 @@ validate are clean:
    → captures each story per-story (`?story=<Export>`) beside its reference
    render; grade from the images.
 
-Chromium: no Playwright browser is installed in this repo — set
-`DS_CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
-(NOTES.md records that Homebrew `chromium` is a stale wrapper).
+The original run selected Chrome through `DS_CHROMIUM_PATH`.
+For current browser selection, see [the converter notes](../../../scripts/mapgen-studio/.design-sync/NOTES.md#studio-workbench-and-converter-paths).
 
 **Fix decision tree — global first (storybook §4a):** most/all components wrong
 the same way → a `config.json` fix + full rebuild (provider, css, fonts). One

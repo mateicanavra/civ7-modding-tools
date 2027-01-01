@@ -5,7 +5,7 @@
 **Ground truth used** (cited as file:line throughout; repo paths relative to `[workspace-root]/worktrees/wt-studio-ui-extraction/apps/mapgen-studio` unless absolute):
 - LEDGER.md (frozen), esp. adjudications §3 items 11–12 and client demands §6; ledger/coherence.md §2.11–2.12, §3.
 - `.storybook/main.ts` + `.storybook/preview.tsx` (in full), `.design-sync/config.json` (in full), `.design-sync/overrides/source-storybook.mjs` (in full), `.design-sync/NOTES.md` (in full, bottom-up).
-- The bundled storybook sub-skill (`/private/tmp/claude-501/bundled-skills/2.1.197/490ac14382e1a2b8e98edcb63e9bd8d3/design-sync/storybook/SKILL.md`, in full).
+- The bundled storybook sub-skill (`[bundled-skills]/2.1.197/490ac14382e1a2b8e98edcb63e9bd8d3/design-sync/storybook/SKILL.md`, in full).
 - Vendored converter (committed at `.ds-sync/`, verified with `git ls-files`): `package-build.mjs`, `lib/{common,source-kit,source-storybook,story-imports,sync-hashes,remote-diff}.mjs`, `resync.mjs`.
 - Ground reports: `scratchpad/ground/storybook-oracle.md`, `scratchpad/ground/sync-surface.md`.
 
@@ -288,12 +288,14 @@ Move mechanics (all `git mv`, content edits only where §4 says):
 
 Expected verdict shape: **`changed:[46]`** (every sourceKey moves — fork deleted + `storyImports` deleted from the global slice, story bytes edited; M2), `added:[]`, `removed:[]`, anchor `ok` (same shape, M1). Treat any `added`/`removed` entry as a **stop**: it means a title changed or a barrel export is missing (M3), not noise.
 
-Order (skill §7 + NOTES.md:116-125, adjusted to the package home; cwd = `packages/studio-ui/`):
+The following sequence was proposed for `packages/studio-ui/` (skill §7,
+NOTES.md:116–125). For the current layout and browser selection, see
+[Studio workbench and converter paths](../../../../scripts/mapgen-studio/.design-sync/NOTES.md#studio-workbench-and-converter-paths).
 
-1. **Refresh staged scripts** (skill §7.1): re-copy `.ds-sync/` from the bundled skill *or* run the committed-vendored copy — if re-staged, re-apply/verify the `--tw-*` emit patch (M8). Fresh-clone extras: `.ds-sync` dep install + `DS_CHROMIUM_PATH`.
+1. **Refresh staged scripts** (skill §7.1): re-copy `.ds-sync/` from the bundled skill *or* run the committed-vendored copy — if re-staged, re-apply/verify the `--tw-*` emit patch (M8). The plan assumed converter dependencies and a working Chromium browser.
 2. **Build the package + rebuild the reference together** — `buildCmd` (`bunx nx run studio-ui:build`) **and** `node_modules/.bin/storybook build -c .storybook -o .design-sync/sb-reference` move as a pair; `[REFERENCE_STALE?]` in the capture log = you forgot the reference (skill §7.1, §4 state rules). Check `sb-reference/iframe.html` exists and is >10KB (skill §2.2).
 3. **Fetch the anchor**: `DesignSync(get_file, "_ds_sync.json")` → `.design-sync/.cache/remote-sync.json`.
-4. **Run the driver**: `node .ds-sync/resync.mjs --config .design-sync/config.json --node-modules <nm> --entry dist/index.js --out ./ds-bundle --remote .design-sync/.cache/remote-sync.json` with `DS_CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"` (Homebrew `chromium` is a stale wrapper — NOTES.md:36). Bundle + styling + components all moved → the driver runs the **full** render-check tier automatically (skill §7.3); the 46-card chromium pass is the priced-in cost.
+4. **Run the driver**: `node .ds-sync/resync.mjs --config .design-sync/config.json --node-modules <nm> --entry dist/index.js --out ./ds-bundle --remote .design-sync/.cache/remote-sync.json` with the selected browser. Bundle + styling + components all moved → the driver runs the **full** render-check tier automatically (skill §7.3); the 46-card chromium pass is the priced-in cost.
    - Watch the build log for: `source shape: storybook`, `components: 46`, **no** `(grouped … subcomponents …)` line (§4 componentSrcMap safety valve), no `[TITLE_UNMAPPED]`, no `[OVERRIDE_*]`, no `[PROVIDER_UNEXPORTED]`.
    - Known-warn triage: `[RENDER_BLANK]` on bare form controls is the recorded false positive (NOTES.md:127-131); any warn NOT in NOTES is new — investigate (resync.mjs doctrine).
 5. **Grade the full 46 from fresh sheets** (`verification.pendingGrade` will list everything). Sampling rule applies (primary story image-judged; sibling-trusted for warning-free components); grade exhaustively for portals/overlays/provider-sensitive components. Fan out per skill §4c if wall-clock demands (>20 components → scoped batches of 5–8, ≤4 concurrent chromiums; learnings-fold gate between waves — an unfolded `.design-sync/learnings/` file fails the verdict, resync.mjs:33-35). The oracle bar: verbatim-moved components must read `match` — any drift beyond the portal-dialog class is stop-and-diagnose (FRAME §6), never re-grade-around.

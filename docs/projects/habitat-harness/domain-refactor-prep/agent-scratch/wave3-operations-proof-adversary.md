@@ -57,10 +57,12 @@ Accepted Wave 2 scratch read as bounded evidence:
 
 ## Commands Run During Review
 
+The commands below identify the Homebrew installation of Graphite as `gt`.
+
 - `/usr/bin/git status --short --branch`
 - `/usr/bin/git log -1 --oneline`
 - `/bin/zsh -lc 'command -v gt'`
-- `/opt/homebrew/bin/gt log --no-interactive`
+- `gt log --no-interactive`
 - `/usr/bin/git status --short --branch --untracked-files=all`
 
 No build, lint, Habitat command, Nx target, or package test validation commands were rerun during this review. This review evaluates whether the corpus records sufficient validation and closure gates before goal attachment.
@@ -118,12 +120,12 @@ Evidence:
 
 - `docs/projects/habitat-harness/domain-refactor-prep/source-authority.md:5` through `docs/projects/habitat-harness/domain-refactor-prep/source-authority.md:10` records worktree and branch, but not Graphite stack health.
 - `docs/projects/habitat-harness/domain-refactor-prep/phase2-goal.md:17` requires the worktree to be on the expected Graphite branch and clean after commit.
-- `/opt/homebrew/bin/gt log --no-interactive` in `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame` showed `06-13-keep_things (needs restack)` above current branch `codex/habitat-fast-lint-checks`.
+- `gt log --no-interactive` in `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame` showed `06-13-keep_things (needs restack)` above current branch `codex/habitat-fast-lint-checks`.
 - `/usr/bin/git log -1 --oneline` in `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame` returned `ca4db1e86 build(habitat): make root lint fast Route root lint to the repo-wide Biome CI hygiene target instead of fanning out full Habitat owner checks. Add a single aggregate Habitat graph target for explicit full structural proof, update the command-surface docs, and keep the enforcement-surface tests aligned with the separated proof classes.`
 
 Required fix before goal attachment:
 
-- Record Graphite stack state in the final handoff or review ledger with the exact `/opt/homebrew/bin/gt log --no-interactive` result, whether the needs-restack ancestor affects this prep branch, and whether local commit only or Graphite submission is the intended closure class.
+- Record Graphite stack state in the final handoff or review ledger with the exact `gt log --no-interactive` result, whether the needs-restack ancestor affects this prep branch, and whether local commit only or Graphite submission is the intended closure class.
 - If the needs-restack marker affects submission or review, block attachment until the owner dispositions it as stack repair or explicitly moves it outside the prep closure claim.
 
 Goal attachment impact: should block if Graphite submission or clean stack closure is claimed; otherwise requires explicit disposition before attachment.
@@ -148,7 +150,7 @@ Goal attachment impact: does not need to block if `docs/projects/habitat-harness
 
 ## Optional Improvements
 
-- Add a final handoff template under `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/docs/projects/habitat-harness/domain-refactor-prep/` that records preflight, validation commands, `git status`, `git log -1`, `/opt/homebrew/bin/gt log --no-interactive`, commit hash, and proof-class labels.
+- Add a final handoff template under `[workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/docs/projects/habitat-harness/domain-refactor-prep/` that records preflight, validation commands, `git status`, `git log -1`, `gt log --no-interactive`, commit hash, and proof-class labels.
 - Normalize command examples so every path argument is absolute, including `--cwd [workspace-root]/worktrees/wt-codex-habitat-toolkit-domain-refactor-frame/tools/habitat`.
 - In `docs/projects/habitat-harness/domain-refactor-prep/domino-candidate-ledger.md`, split "Proof Class" into "Minimum proof gates" and "Non-claims" so packet authors cannot read broad proof names as closure.
 - Add a short "cached Nx result is not fresh command behavior" reminder next to any Nx proof command list.

@@ -82,7 +82,7 @@ Enumerated via `meta:introspect` over installed plugins (dev ~48, cognition 14, 
 3. **`componentSrcMap` values are dead** under storybook shape (key set = subcomponent-root pins only); story titles are the real manifest+grouping authority.
 4. **`buildCmd` is declarative** — no `.ds-sync` script executes it; deleting `build-inputs.sh` is config+runbook change, zero converter code.
 5. **The `source-storybook.mjs` fork exists only because the app publishes no `exports`/`types`** — a real package with a `types` barrel retires the fork (its deletion re-keys all 46 grades — one-time, coincides with the move's own re-key).
-6. **Fresh grounding gifts**: zero owned previews exist (no `@ds-stories` migration); the app worktree needs `bun install` before typechecks; `.ds-sync/` is committed-vendored in this repo (NOTES' "ephemeral" claim is stale); Chromium via `DS_CHROMIUM_PATH` (Homebrew wrapper is stale); `[RENDER_BLANK]` on bare form controls is a known false positive.
+6. **Fresh grounding gifts**: zero owned previews exist (no `@ds-stories` migration); the app worktree needs `bun install` before typechecks; `.ds-sync/` is committed-vendored in this repo (NOTES' "ephemeral" claim is stale); the original check selected Chromium via `DS_CHROMIUM_PATH`; `[RENDER_BLANK]` on bare form controls is a known false positive.
 
 ## 5b. Clean-package defect inventory (from grounding; per-component detail in LEDGER.md)
 

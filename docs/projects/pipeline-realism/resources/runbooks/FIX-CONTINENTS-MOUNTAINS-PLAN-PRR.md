@@ -1,5 +1,7 @@
-PLEASE IMPLEMENT THIS PLAN:
 # Plan: Fix Continents + Mountains (Maximal Realism, No-Legacy Spine)
+
+> Historical PRR plan. Its commands refer to the original mod layout.
+> For current checks, see [Testing](../../../../system/TESTING.md#choose-a-check).
 
 ## Summary
 We will fix the two “ugly” signatures you care about, in a staged but end-to-end decision-complete implementation:

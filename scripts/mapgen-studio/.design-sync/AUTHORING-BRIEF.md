@@ -49,10 +49,11 @@ For each assigned component `<Name>`, write `.design-sync/previews/<Name>.tsx`:
 
 ## Build + capture + grade loop (per component)
 
-Run from `apps/mapgen-studio`:
+The retired workflow ran from `apps/mapgen-studio` with a browser selected
+through `DS_CHROMIUM_PATH`. For the current check, see
+[Studio workbench and converter paths](NOTES.md#studio-workbench-and-converter-paths).
 
 ```bash
-export DS_CHROMIUM_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 # rebuild ONLY your components' preview html (never the whole bundle):
 node .ds-sync/lib/preview-rebuild.mjs --config .design-sync/config.json --node-modules ./node_modules --out ./ds-bundle --components <Name1>,<Name2>
 # capture ONLY your components (scoped — never run unscoped):
