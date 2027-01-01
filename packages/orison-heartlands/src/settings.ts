@@ -16,8 +16,7 @@ const gain = (title: string, base: number, description: string) => ({
 export const controls = {
   sea: {
     title: "Sea datum",
-    description:
-      "Raise the ocean against the crust. Without an anchor this also re-ranks continents.",
+    description: "Raise the ocean against the crust. Auto also ranks continents at this level.",
     minimum: -1,
     maximum: 1,
     default: 0.38,

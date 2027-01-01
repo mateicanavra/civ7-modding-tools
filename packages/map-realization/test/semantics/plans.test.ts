@@ -439,10 +439,12 @@ test("one pack registers each exact envelope with its own compiled program and s
     ...heartlands,
     id: "wet-valleys",
     name: "Wet Valleys",
-    config: { ...heartlands.config, tropicalVapor: 1.25 },
+    config: { ...heartlands.config, sea: 0.6, anchor: { referenceSea: 0.38 } },
   };
   const members: readonly MapConfigEnvelope[] = [earth.canonicalConfig, heartlands, variant, wet];
   const plan = pack("atlas", members);
+  const named = heartlandsProject.plan([heartlands, wet]);
+  expect(content(plan, "maps/wet-valleys.js")).toBe(content(named, "maps/wet-valleys.js"));
   const scripts = members.map(({ id }) => `maps/${id}.js`);
   const hazards = "data/biome-hazards.xml";
   expect(plan.files.map(({ relativePath }) => relativePath).sort()).toEqual(
@@ -562,6 +564,7 @@ test("pack refusals preserve source identities and recipe-specific release admis
     candidate: 1,
   };
   const pinned = { ...heartlands, config: { ...heartlands.config, anchor } };
+  expect(() => heartlandsProject.plan([pinned])).toThrow("continental pin");
   expect(() => pack("atlas", [standard, pinned])).toThrow("continental pin");
 });
 

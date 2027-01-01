@@ -28,11 +28,12 @@ const identity = Type.Object(
   },
   { additionalProperties: false }
 );
-export const portableAnchor = Type.Literal("auto", {
-  default: "auto",
-  title: "Continental selection",
-});
-/** Automatic selection for games, or a setup-bound candidate for comparisons. */
+/** A reference datum ranks this seed's candidates; it never names a particular world. */
+export const portableAnchor = Type.Union(
+  [Type.Literal("auto"), Type.Object({ referenceSea: sea }, { additionalProperties: false })],
+  { default: "auto", title: "Keep continents" }
+);
+/** Only a study may additionally name the candidate itself. */
 export const anchor = Type.Union([portableAnchor, identity], {
   default: "auto",
   title: "Continental selection",
@@ -58,15 +59,23 @@ export function pin(
     validateStrict(anchor, saved, "/anchor").errors.length
   )
     throw Error("Invalid continental selection");
-  const candidate = checkAnchor(setup, saved) ?? winner(setup, settings.sea);
+  const { fixed, referenceSea } = resolveAnchor(setup, saved);
+  const candidate = fixed ?? winner(setup, referenceSea ?? settings.sea);
   return Object.freeze({ ...address(setup), candidate });
 }
 /** Reject a saved candidate from a different seed, grid, latitude range or model. */
-export function checkAnchor(input: MapSetupInput, saved: Static<typeof anchor>) {
-  if (saved === "auto") return undefined;
+export function resolveAnchor(
+  input: MapSetupInput,
+  saved: Static<typeof anchor>
+): {
+  fixed?: number;
+  referenceSea?: number;
+} {
+  if (saved === "auto") return {};
+  if ("referenceSea" in saved) return saved;
   const current = address(input);
   for (const key of Object.keys(current) as (keyof typeof current)[])
     if (current[key] !== saved[key])
       throw Error("This continental anchor belongs to a different world: " + key);
-  return saved.candidate;
+  return { fixed: saved.candidate };
 }

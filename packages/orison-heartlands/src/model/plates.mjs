@@ -346,12 +346,14 @@ function select(setup, sea, fixed, motion = 1) {
     const r = stream(setup.mapSeed ^ Math.imul(k + 1, 0x7186b123));
     const b = terranes(r, g.w),
       faults = evolve(b, r, motion);
-    const layer = crust(g, m, b, sea, r(0.33, 0.38));
+    const coverage = r(0.33, 0.38);
+    const layer = crust(g, m, b, sea, coverage);
     const score = grade(
       layer.rock.map((t) => Number(t > 0)),
       g.tiles
     );
-    if (!selected || score < selected.score) selected = { layer, faults, score, index: k };
+    if (!selected || score < selected.score)
+      selected = { layer, faults, score, index: k, bodies: b, coverage };
     if (fixed !== undefined || score === 0) break;
   }
   if (!selected) throw Error("No continental candidate");
@@ -359,8 +361,19 @@ function select(setup, sea, fixed, motion = 1) {
 }
 export const winner = (setup, sea) => select(setup, sea).index;
 
-export function buildCrust(setup, sea, fixed) {
-  const { faults, layer, g, m, index } = select(setup, sea, fixed);
+export function buildCrust(setup, sea, selection) {
+  const { fixed, referenceSea = sea } = selection;
+  const {
+    faults,
+    layer: ranked,
+    g,
+    m,
+    index,
+    bodies,
+    coverage,
+  } = select(setup, referenceSea, fixed);
+  // Reproject only the winning bodies. Neither redraw coverage nor advance the random stream.
+  const layer = referenceSea === sea ? ranked : crust(g, m, bodies, sea, coverage);
   const compression = new Float32Array(g.n),
     arc = new Float32Array(g.n);
   for (const { i, u, v } of g.tiles) {

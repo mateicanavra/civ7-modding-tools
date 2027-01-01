@@ -37,7 +37,7 @@ it("round-trips complete Heartlands presets and rejects missing fields, pins and
     recovery: 1,
     anchor: "auto",
   });
-  const edited = { ...map, config: { ...map.config, sea: 0.6 } };
+  const edited = { ...map, config: { ...map.config, sea: 0.6, anchor: { referenceSea: 0.38 } } };
   expect(parseMapConfigFile(serializeMapConfigFile(edited).json)).toEqual({
     ok: true,
     value: edited,
@@ -49,6 +49,8 @@ it("round-trips complete Heartlands presets and rejects missing fields, pins and
     ),
     { ...map.config, extra: true },
     { ...map.config, anchor: { model: "orison-drift-1", candidate: 3 } },
+    { ...map.config, anchor: { referenceSea: 7 } },
+    { ...map.config, anchor: { referenceSea: 0, candidate: 3 } },
     { ...map.config, sea: 2 },
     defaultConfig.config,
   ]) {

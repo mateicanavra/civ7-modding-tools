@@ -57,6 +57,14 @@ test("editor controls and playable presets share the admitted recipe defaults", 
   expect(definition.preset({}, edits).config).toEqual(presets.monsoon);
   expect(() => heartlands.admit(edits)).toThrow();
   const anchor = pin(setup, heartlands.defaults);
+  const held = definition.preset({}, { sea: 0.6, anchor: { referenceSea: 0 } });
+  expect(definition.select(JSON.parse(JSON.stringify(held))).envelope.config).toEqual(held.config);
+  expect(pin(setup, heartlands.admit(held.config))).toEqual(pin(setup, { sea: 0 }));
+  for (const invalid of [{ referenceSea: 2 }, { referenceSea: 0, candidate: 0 }, {}, 0, null]) {
+    expect(() =>
+      definition.select({ ...saved, config: { ...saved.config, anchor: invalid } })
+    ).toThrow();
+  }
   expect(() => definition.preset({}, { anchor })).toThrow(/continental pin/i);
   expect(() => definition.select({ ...saved, config: edits })).toThrow();
   expect(() => definition.select({ ...saved, config: { ...heartlands.defaults, anchor } })).toThrow(

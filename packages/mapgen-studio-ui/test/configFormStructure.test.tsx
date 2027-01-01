@@ -6,12 +6,57 @@
 // `div.rjsf-field` + text-tier shell at every depth — zero pixels, real DOM
 // (bloat, phantom rhythm, and an unnamed-landmark tree for assistive tech).
 import type { RJSFSchema } from "@rjsf/utils";
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SchemaConfigForm } from "../src/components/forms/SchemaConfigForm.js";
 
 import { SchemaForm } from "../src/components/forms/SchemaForm.js";
 
 afterEach(cleanup);
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it("holds a numeric draft value even in focus, then restores auto without reverting sibling edits", () => {
+  // The Radix switch measures its form proxy; jsdom has no layout engine.
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  const onChange = vi.fn();
+  const schema = {
+    type: "object",
+    properties: {
+      datum: { type: "number" },
+      choice: {
+        title: "Keep continents",
+        default: "auto",
+        "x-hold": { source: "datum", property: "level" },
+        anyOf: [
+          { type: "string", const: "auto" },
+          { type: "object", properties: { level: { type: "number" } }, required: ["level"] },
+        ],
+      },
+    },
+    required: ["datum", "choice"],
+  };
+  const form = (value: unknown, focusPath?: string[]) => (
+    <SchemaConfigForm {...{ schema, value, onChange, focusPath }} disabled={false} />
+  );
+  const view = render(form({ datum: 0, choice: "auto" }, ["choice"]));
+  const toggle = () => view.getByRole("switch", { name: "Keep continents" });
+  fireEvent.click(toggle());
+  expect(onChange).toHaveBeenLastCalledWith({ datum: 0, choice: { level: 0 } });
+  view.rerender(form({ datum: 0.6, choice: { level: 0 } }));
+  expect(view.getByText("Held at 0")).toBeTruthy();
+  expect(view.queryByRole("combobox")).toBeNull();
+  fireEvent.click(toggle());
+  expect(onChange).toHaveBeenLastCalledWith({ datum: 0.6, choice: "auto" });
+});
 
 const schema: RJSFSchema = {
   type: "object",

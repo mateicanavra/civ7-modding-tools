@@ -14,7 +14,10 @@ const editor = {
     // belongs only to a study bound to one grid and seed.
     properties: {
       ...heartlands.schema.properties,
-      anchor: portableAnchor,
+      anchor: {
+        ...portableAnchor,
+        "x-hold": { source: "sea", property: "referenceSea" },
+      },
     },
   },
   draft: definition.preset({

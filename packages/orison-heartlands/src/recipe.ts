@@ -13,9 +13,9 @@ import { countMetricMask } from "@civ7/mapgen-metrics";
 import {
   anchor,
   candidateIndex,
-  checkAnchor,
   compression,
   recovery,
+  resolveAnchor,
   sea,
   tropicalVapor,
 } from "./controls.js";
@@ -73,7 +73,7 @@ const crust = step("drift", {
   }),
   controls: { sea, anchor },
   run: ({ setup, settings }) =>
-    buildCrust(setup, settings.sea, checkAnchor(setup, settings.anchor)),
+    buildCrust(setup, settings.sea, resolveAnchor(setup, settings.anchor)),
   viz: ({ dimensions, observation }) => [
     layer(dimensions, "shield", "Continental shield", {
       format: "f32",
