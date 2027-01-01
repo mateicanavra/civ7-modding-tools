@@ -2,7 +2,7 @@
 
 Date: 2026-05-30
 Branch: `codex/normalize-import-boundaries-impl`
-Worktree: `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-DRA-normalize-authority-routing`
+Worktree: `[workspace-root]/worktrees/wt-agent-DRA-normalize-authority-routing`
 
 ## Scope
 

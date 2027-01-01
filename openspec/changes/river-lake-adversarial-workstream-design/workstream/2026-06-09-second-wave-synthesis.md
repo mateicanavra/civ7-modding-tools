@@ -35,9 +35,9 @@ train, not optional commentary.
 One operational wrinkle matters:
 
 - the second-wave subagents executed against the primary checkout at
-  `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools`;
+  `[workspace-root]/civ7/civ7-modding-tools`;
 - the active river stack lives in the dedicated worktree at
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-mapgen-physical-rivers`.
+  `[workspace-root]/worktrees/wt-agent-mapgen-physical-rivers`.
 
 That surfaced a real contradiction, not noise:
 

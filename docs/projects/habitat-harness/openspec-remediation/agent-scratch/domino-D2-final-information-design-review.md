@@ -4,7 +4,7 @@
 
 Final information-design rereview of the repaired D2 Rule Registry Metadata Contract packet:
 
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d2-rule-registry-metadata-contract`
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation/openspec/changes/deep-habitat-d2-rule-registry-metadata-contract`
 
 This review decides whether D2 now clears the prior P1/P2 blockers for design/specification acceptance in the information-design lane. It does not implement source code and does not edit D2 packet files.
 

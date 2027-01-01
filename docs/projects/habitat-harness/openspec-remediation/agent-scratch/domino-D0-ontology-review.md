@@ -25,7 +25,7 @@ implementation review and not a broad corpus sweep.
 - `<user-home>/.agents/skills/domain-design/SKILL.md`
 - `<user-home>/.agents/skills/information-design/SKILL.md`
 - `<user-home>/.agents/skills/solution-design/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
 
 ## Packet Files Read
 

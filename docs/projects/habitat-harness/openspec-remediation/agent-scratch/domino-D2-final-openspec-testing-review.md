@@ -96,7 +96,7 @@ results.
 ## Validation
 
 Commands run from
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation`:
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation`:
 
 | Command | Result | Claim |
 | --- | --- | --- |

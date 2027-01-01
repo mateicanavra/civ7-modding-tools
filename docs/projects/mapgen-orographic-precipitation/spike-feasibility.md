@@ -1,7 +1,7 @@
 # Spike Feasibility: More Physically Realistic Orographic Precipitation + Rain Shadows
 
 Date: 2026-01-29  
-Repo: `<user-home>/Documents/.nosync/DEV/civ7-modding-tools`
+Repo: `[workspace-root]/civ7-modding-tools`
 
 ## 1) Verdict
 

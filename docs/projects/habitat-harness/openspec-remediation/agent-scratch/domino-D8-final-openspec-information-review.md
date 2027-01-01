@@ -13,7 +13,7 @@ final rereview lanes or packet-index closure step.
   - `<user-home>/.agents/skills/domain-design/SKILL.md`
   - `<user-home>/.agents/skills/information-design/SKILL.md`
   - `<user-home>/.agents/skills/testing-design/SKILL.md`
-  - `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/SKILL.md`
+  - `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/civ7-open-spec-workstream/SKILL.md`
   - `civ7-open-spec-workstream/references/source-map.md`
   - `civ7-open-spec-workstream/references/artifact-contracts.md`
   - `civ7-open-spec-workstream/references/validation-checks.md`
@@ -150,7 +150,7 @@ implementation from starting early.
 ## Validation Evidence
 
 Commands run from
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-deep-habitat-openspec-remediation`:
+`[workspace-root]/worktrees/wt-codex-deep-habitat-openspec-remediation`:
 
 | Gate | Result | Non-claim |
 | --- | --- | --- |

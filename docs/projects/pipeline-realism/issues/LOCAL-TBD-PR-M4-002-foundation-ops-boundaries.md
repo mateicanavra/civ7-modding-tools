@@ -77,13 +77,13 @@ anchor_pass_2026_02_15:
   status: resolved
   changes:
     - rewired tests from computeTectonicHistory.run to decomposed-op helper chain
-    - added <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/support/tectonics-history-runner.js for test-only orchestration
+    - added [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/support/tectonics-history-runner.js for test-only orchestration
   impacted_tests:
-    - <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/foundation/m11-projection-boundary-band.test.ts
-    - <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/foundation/mesh-first-ops.test.ts
-    - <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/morphology/m11-crust-baseline-consumption.test.ts
-    - <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/morphology/m11-hypsometry-continental-fraction.test.ts
-    - <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/morphology/m12-mountains-present.test.ts
+    - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/foundation/m11-projection-boundary-band.test.ts
+    - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/foundation/mesh-first-ops.test.ts
+    - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/morphology/m11-crust-baseline-consumption.test.ts
+    - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/morphology/m11-hypsometry-continental-fraction.test.ts
+    - [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/test/morphology/m12-mountains-present.test.ts
   keep_rationale:
     legacy_stub_compute_tectonic_history: retained_temporarily_as_guard_until_post_IG1_cleanup_trigger
 ```

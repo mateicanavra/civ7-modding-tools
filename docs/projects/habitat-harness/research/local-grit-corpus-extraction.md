@@ -1,7 +1,7 @@
 # Local Grit Corpus Extraction Evidence Pack
 
 All paths are repo-relative to
-`<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-F-habitat-harness-workstream`.
+`[workspace-root]/worktrees/wt-agent-F-habitat-harness-workstream`.
 
 Evidence standard: current source and fresh local commands win over historical
 phase records; historical records are cited as context unless current code or a

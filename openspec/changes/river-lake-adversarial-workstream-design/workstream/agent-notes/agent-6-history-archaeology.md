@@ -123,10 +123,10 @@ accepted authority, stale residue, or accidental topology.
 `git worktree list` on 2026-06-09:
 
 - primary checkout:
-  `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools`
+  `[workspace-root]/civ7/civ7-modding-tools`
   at `design/a11y-fixes`
 - active river worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-mapgen-physical-rivers`
+  `[workspace-root]/worktrees/wt-agent-mapgen-physical-rivers`
   at `codex/river-lake-adversarial-synthesis`
 
 Implication:

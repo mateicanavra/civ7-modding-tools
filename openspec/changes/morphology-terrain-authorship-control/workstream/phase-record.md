@@ -56,7 +56,7 @@
 ## Repo State
 
 - Worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-dra-morphology-direct-control-objective`
+  `[workspace-root]/worktrees/wt-agent-dra-morphology-direct-control-objective`
 - Branch: `codex/morphology-peer-review-repairs`
 - Local head before the downstream ecology repair: `8b2f452d8`
   `docs(morphology): record fresh readback retry`.

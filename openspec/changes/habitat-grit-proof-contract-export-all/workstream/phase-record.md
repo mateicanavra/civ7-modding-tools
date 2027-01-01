@@ -103,7 +103,7 @@ Branch/worktree:
 
 - branch: `agent-HG-habitat-grit-pattern-chain`;
 - worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-HG-habitat-grit-pattern-chain`;
+  `[workspace-root]/worktrees/wt-agent-HG-habitat-grit-pattern-chain`;
 - Graphite parent: `main`;
 - row: `grit-contract-export-all` / `contract_export_all`.
 
@@ -143,7 +143,7 @@ Branch/worktree:
 
 - branch: `agent-HG-habitat-grit-contract-export-all-closure`;
 - worktree:
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-HG-habitat-grit-pattern-chain`;
+  `[workspace-root]/worktrees/wt-agent-HG-habitat-grit-pattern-chain`;
 - parent checkpoint: accepted `agent-HG-habitat-grit-domain-root-catalogs-closure`.
 
 Completed row-owned closure work:

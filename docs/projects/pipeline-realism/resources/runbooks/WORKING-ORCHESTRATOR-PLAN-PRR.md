@@ -84,9 +84,9 @@ We follow `dev-loop-parallel` naming rules (agent prefix required) plus phase-re
 **Single milestone worktree + stack base:**
 - Trunk: `main`
 - Milestone base branch: `agent-GOBI-PRR-milestone-no-legacy-foundation-morphology`
-- Worktree root: `<user-home>/Documents/.nosync/DEV/worktrees`
+- Worktree root: `[workspace-root]/worktrees`
 - Milestone worktree path:  
-  `<user-home>/Documents/.nosync/DEV/worktrees/wt-agent-GOBI-PRR-milestone-no-legacy-foundation-morphology`
+  `[workspace-root]/worktrees/wt-agent-GOBI-PRR-milestone-no-legacy-foundation-morphology`
 
 **Slice branches (one per slice, stacked):**
 1. `agent-GOBI-PRR-s00-phase-0-preflight-no-shadow-and-plan-readiness`

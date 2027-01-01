@@ -185,8 +185,8 @@ docs_anchor:
 
 ### Hard precondition
 ```text
-$ cd <user-home>/Documents/.nosync/DEV/worktrees/wt-codex-prr-m4-s05-guardrails && pwd && git rev-parse --abbrev-ref HEAD
-<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-prr-m4-s05-guardrails
+$ cd [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails && pwd && git rev-parse --abbrev-ref HEAD
+[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails
 codex/prr-m4-s06-test-rewrite-architecture-scans
 ```
 

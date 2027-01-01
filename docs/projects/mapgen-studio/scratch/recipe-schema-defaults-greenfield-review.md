@@ -27,11 +27,11 @@ Ensure Studio’s boot-time recipe config defaults match the designed authored p
 
 - Graphite-first branch/stack operations (use `gt`; no ad-hoc rebases/merges/force-pushes).
 - If I change a mid-stack branch in a way that affects upstack diffs, restack/submit the stack via Graphite.
-- Worktree safety: treat `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-recipe-json-schema-defaults-presets` as the source of truth for all edits.
+- Worktree safety: treat `[workspace-root]/worktrees/wt-codex-recipe-json-schema-defaults-presets` as the source of truth for all edits.
 
 ## Breadcrumbs
 
-- Worktree: `<user-home>/Documents/.nosync/DEV/worktrees/wt-codex-recipe-json-schema-defaults-presets`
+- Worktree: `[workspace-root]/worktrees/wt-codex-recipe-json-schema-defaults-presets`
 - Branch: `codex/recipe-json-schema-defaults-presets` (Graphite PR #1055)
 - `gt log --stack --steps 2 --no-interactive` (2026-02-04):
   - Downstack: `codex/config-sync-presets` (PR #1050) → `codex/config-sync-maps` (PR #1049)

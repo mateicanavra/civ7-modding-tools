@@ -22,7 +22,7 @@ Skill anchors read in full before review:
 
 - `<user-home>/.agents/skills/domain-design/SKILL.md`
 - `<user-home>/.agents/skills/information-design/SKILL.md`
-- `<user-home>/Documents/.nosync/DEV/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
+- `[workspace-root]/civ7/civ7-modding-tools/.agents/skills/typescript-refactoring/SKILL.md`
 - Every TypeScript refactoring reference and asset under that skill's `references/` and `assets/`
 - `<user-home>/.agents/skills/testing-design/SKILL.md`
 
