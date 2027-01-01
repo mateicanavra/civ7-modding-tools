@@ -90,8 +90,10 @@ and player count in the footer. **Run** previews the map. **Play** sends
 the current draft, even if the last preview used different settings.
 
 In local Studio, selecting a **Saved config** replaces earlier setup choices
-and applies the seeds, size and player count the file supplies. It keeps the
-map you are editing. Civ loads the file itself. Studio leaves game, map and
+and applies valid seeds and supported world settings. If Studio doesn’t
+support the saved map size, it shows the size and player count your draft
+keeps. You can edit both before choosing **Play**. The map you are editing
+stays selected. Civ loads the file itself. Studio leaves game, map and
 player choices inherited until you edit them. Make your overrides after selecting the file. For
 example, change difficulty, start position and leader. The selector shows
 **Custom**. The saved file remains unchanged. Reapply it to undo those edits.
@@ -339,8 +341,11 @@ unsaved draft, use a [local draft session](#local-draft-session).
 Expand the Game bar to see the live turn and the latest run. Open
 **History and diagnostics** to recheck an acknowledged Start, check an
 earlier attempt or copy the shared run’s diagnostics. The Save & Deploy
-request ID is also there. A pending check stays in front. After the game
-acknowledges Start, compare the draft without sending another request.
+request ID is also there. When Studio receives a running receipt, it follows
+that request and its diagnostics ID in shared activity. A matching final
+result updates the attempt automatically. If the reply was lost or the tab
+reloaded, use **Check** to verify the saved attempt. **Check** also retrieves
+the setup details recorded before Start.
 **Run outcome uncertain** means Studio has a receipt
 but cannot confirm the outcome. Check the request ID. Shared activity can
 show another caller’s run. If the game acknowledged Start, it may already

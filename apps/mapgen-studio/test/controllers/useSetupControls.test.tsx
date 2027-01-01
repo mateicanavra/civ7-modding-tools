@@ -113,11 +113,37 @@ describe("useSetupControls — SC-4 (complete saved-launch exactness)", () => {
     expect(props.toast).toHaveBeenCalledTimes(2);
   });
 
+  it("explains which draft settings remain when the saved size is unsupported", () => {
+    const saved = {
+      ...SAVED_CONFIG,
+      summary: { ...SAVED_CONFIG.summary, mapSize: "MAPSIZE_MASSIVE", playerCount: 11 },
+    };
+    const { result, props } = setup({
+      worldSettings: { mapSize: "MAPSIZE_LARGE", playerCount: 8, resources: "strategic" },
+      savedSetupConfigs: { status: "ok", configurations: [saved] },
+    });
+    act(() =>
+      result.current.handleSavedSetupConfigChange(
+        result.current.setupControlOptions.savedConfigOptions[1]!.value
+      )
+    );
+    expect(props.setWorldSettings).not.toHaveBeenCalled();
+    expect(props.setSetupConfig).toHaveBeenCalledWith(studioSetupConfigFromSavedConfigFile(saved));
+    expect(props.setSeed).toHaveBeenCalledWith("123");
+    expect(props.setGameSeed).toHaveBeenCalledWith("456");
+    expect(result.current.savedSetupConfigModified).toBe(true);
+    expect(props.toast).toHaveBeenCalledOnce();
+    expect(props.toast).toHaveBeenCalledWith(
+      "Studio doesn’t support the saved map size. Your draft keeps Large with 8 players.",
+      { variant: "info", passive: true }
+    );
+  });
+
   it("adopts exact saved seeds, map size, and player count", () => {
     const setSeed = vi.fn();
     const setGameSeed = vi.fn();
     const setWorldSettings = vi.fn();
-    const { result } = setup({ setSeed, setGameSeed, setWorldSettings });
+    const { result, props } = setup({ setSeed, setGameSeed, setWorldSettings });
 
     act(() =>
       result.current.handleSavedSetupConfigChange(
@@ -127,6 +153,7 @@ describe("useSetupControls — SC-4 (complete saved-launch exactness)", () => {
 
     expect(setSeed).toHaveBeenCalledWith("123");
     expect(setGameSeed).toHaveBeenCalledWith("456");
+    expect(props.toast).not.toHaveBeenCalled();
     expect(setWorldSettings).toHaveBeenCalledOnce();
     expect(
       setWorldSettings.mock.calls[0]?.[0]({
