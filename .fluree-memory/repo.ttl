@@ -44,8 +44,9 @@ mem:fact-01mb1v387wpjzptwhrg9dzqxnv a mem:Fact ;
     mem:updatedAt "2026-12-30T03:30:42.976129+00:00"^^xsd:dateTime .
 
 mem:decision-01mb741yn95g92wxna8s37m72b a mem:Decision ;
-    mem:content "Explore in the Studio draft. Re-roll changes its map seed, not its game seed. A canceled or failed run is not a finished preview. Local Start takes the current draft even if the last preview differs." ;
+    mem:content "Explore one Studio draft. Re-roll changes its map seed, not its game seed. Keep continents saves the Heartlands reference sea used for ranking. Pin preview keeps only an accepted result in memory, never a playable candidate or another draft. Compare measured values only across matching setups, recipe and graph. Local Play takes the current draft, not the pin or a stale preview." ;
     mem:tag "draft" ;
+    mem:tag "heartlands" ;
     mem:tag "preview" ;
     mem:tag "reroll" ;
     mem:tag "studio" ;
@@ -53,8 +54,10 @@ mem:decision-01mb741yn95g92wxna8s37m72b a mem:Decision ;
     mem:artifactRef "apps/mapgen-studio/README.md" ;
     mem:artifactRef "apps/mapgen-studio/test/acceptance/studio-run.ts" ;
     mem:artifactRef "docs/ROADMAP.md" ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/controlled-geography.md" ;
     mem:branch "agent-director-authoring-path" ;
     mem:createdAt "2026-12-31T22:38:14.697049+00:00"^^xsd:dateTime ;
+    mem:updatedAt "2027-01-01T12:19:37.174877+00:00"^^xsd:dateTime ;
     mem:rationale "An author may try an edit immediately. Keeping a second draft or requiring another preview would add a step without improving what Start sends." .
 
 mem:decision-01mb7422v24tkha047jqk4smbf a mem:Decision ;
@@ -1139,3 +1142,16 @@ mem:fact-01mb87bbk07mj47f22yxx6z0hg a mem:Fact ;
     mem:artifactRef "services/civ7-controller/src/service/modules/shell/model/policy/saved.ts" ;
     mem:branch "main" ;
     mem:createdAt "2027-01-01T08:55:03.008775+00:00"^^xsd:dateTime .
+
+mem:fact-01mb8k29s4n00zbhhzm523cjn1 a mem:Fact ;
+    mem:content "Steam launch, foreground menu readiness and Exit dispatch are separate observations. On macOS Civ VII 1.5.1 a single acknowledged Exit to Desktop left the same shell interactive. A separate confirmed macOS Quit reached GUI shutdown and crashed. Never repeat the dispatch on transport loss or infer a clean shutdown from process absence. The cause is unknown." ;
+    mem:tag "cli" ;
+    mem:tag "controller" ;
+    mem:tag "desktop" ;
+    mem:tag "operations" ;
+    mem:tag "shutdown" ;
+    mem:scope mem:repo ;
+    mem:artifactRef "docs/projects/civ7-capability-realization/native-execution.md" ;
+    mem:artifactRef "docs/system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu" ;
+    mem:branch "main" ;
+    mem:createdAt "2027-01-01T12:19:49.156344+00:00"^^xsd:dateTime .
