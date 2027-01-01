@@ -31,7 +31,7 @@ export const app = defineApp({
     docsTopic,
     gameTopic({
       launchGame,
-      localDataHost,
+      localDataHost: { ...localDataHost, paths: NodePath.layer },
       play,
       identify,
       observe,

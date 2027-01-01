@@ -9,6 +9,8 @@
         "includeSuggestionsInTsc": false,
         "allowedUnstableApis": [
           "@effect/platform-node/NodeFileSystem#layer",
+          "@effect/platform-node/NodePath#layer",
+          "effect/Path#Path",
           "effect/FileSystem#FileSystem",
           "effect/FileSystem#File",
           "effect/PlatformError#PlatformError"

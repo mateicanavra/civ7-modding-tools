@@ -1,13 +1,9 @@
 import { spawnSync } from "node:child_process";
 import os from "node:os";
-import path from "node:path";
 
 /** Resolve a root only for an admitted inspection. SQLite is an independent native probe. */
 export const localDataHost = {
-  root: (requested?: string) =>
-    path.resolve(
-      requested ?? path.join(os.homedir(), "Library", "Application Support", "Civilization VII")
-    ),
+  defaultRootSegments: () => [os.homedir(), "Library", "Application Support", "Civilization VII"],
   findSqlite3Path,
   readTableCount,
 };

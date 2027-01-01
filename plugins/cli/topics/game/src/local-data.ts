@@ -1,6 +1,5 @@
-import path from "node:path";
 import type { DirectoryEntry, ReadFiles } from "@civ7/filesystem";
-import { Effect } from "effect";
+import { Effect, type Layer, Path } from "effect";
 
 /** Metadata for a discovered Civ7 save or log, with paths anchored to the inspected data root. */
 export type LocalFileEntry = Readonly<{
@@ -41,7 +40,8 @@ export type Civ7LocalDataInventory = Readonly<{
 }>;
 
 export interface LocalDataHost {
-  root(requested?: string): string;
+  readonly paths: Layer.Layer<Path.Path>;
+  defaultRootSegments(): readonly string[];
   findSqlite3Path(): string | null;
   readTableCount(
     executable: string,
@@ -62,6 +62,7 @@ export function inspectCiv7LocalData(
   options: InventoryOptions
 ) {
   return Effect.gen(function* () {
+    const path = yield* Path.Path;
     const entries = yield* files.list(appSupportDir);
     const sqlite3Path = options.includeTableCounts ? host.findSqlite3Path() : null;
     const databases: LocalDatabaseEntry[] = [];
@@ -137,6 +138,7 @@ function collectFiles(
   initial?: readonly DirectoryEntry[]
 ) {
   return Effect.gen(function* () {
+    const path = yield* Path.Path;
     const results: ObservedFile[] = [];
     const pending = [{ directory: start, depth: 0 }];
     while (pending.length) {

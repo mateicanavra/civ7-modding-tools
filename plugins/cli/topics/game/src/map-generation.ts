@@ -1,6 +1,5 @@
-import path from "node:path";
 import type { FileTail, ReadFiles } from "@civ7/filesystem";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option, Path, Schema } from "effect";
 
 const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const dimension = Schema.Int.check(Schema.isGreaterThan(0));
@@ -33,8 +32,9 @@ function entries(tail: FileTail | null) {
 
 /** Bracket the observations with the selection log. Never splice two load attempts. */
 export function inspectMapGeneration(files: ReadFiles, directory: string) {
-  const read = (name: string) => files.tail(path.join(directory, "Logs", name + ".log"), 2 ** 20);
   return Effect.gen(function* () {
+    const path = yield* Path.Path;
+    const read = (name: string) => files.tail(path.join(directory, "Logs", name + ".log"), 2 ** 20);
     const before = yield* read("Modding");
     if (!before) return null;
     const core = yield* read("GameCore");
