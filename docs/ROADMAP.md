@@ -32,7 +32,8 @@ flowchart TB
 
 From a [fresh checkout](../README.md), follow the setup instructions
 through CLI help and one rendered Studio preview. Neither should require
-a running game, a daemon or an unpublished local dependency. A missing
+a running game or a separately started service. Local Studio starts its own
+service. The standalone page can preview a draft entirely in the browser. A missing
 resource snapshot should point to the command that initializes it.
 For a change to an existing map, start with the [authoring guides](../.agents/skills/README.md)
 before creating a new recipe.
@@ -53,17 +54,17 @@ start a game.
   [start grid](system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#did-the-starting-positions-change)
   identifies seats. Swapping two players can change their assignments
   without moving a marker.
-- **What will Start use?** The [local session](../apps/mapgen-studio/README.md#local-draft-session)
+- **What will Play use?** The [local session](../apps/mapgen-studio/README.md#local-draft-session)
   submits the current draft, not an earlier preview. A stale preview is
-  useful information, not a reason to block a valid Start.
+  useful information, not a reason to block Play.
 
 ## Inspect the game
 
 Keep the three questions separate: what did Studio send, what settings
 does Civ report, and [which world loaded](projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map)?
 A native [Restart](projects/civ7-capability-realization/native-execution.md#the-local-authoring-loop)
-can reuse an earlier script. If a Start reply is lost, inspect the original
-attempt instead of sending it again. A matching seed or a new turn alone
+can reuse an earlier script. If Studio loses a Play reply, [check the original
+attempt](../apps/mapgen-studio/README.md#recover-a-play-request) instead of sending it again. A matching seed or a new turn alone
 cannot identify the world. That limit need not stop an author from trying
 a draft and returning to edit it.
 

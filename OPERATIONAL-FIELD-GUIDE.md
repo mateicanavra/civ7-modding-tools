@@ -25,7 +25,7 @@ explicit operational commands. Generated `dist/`, `mod/`, map output,
 lockfiles, and `.civ7/outputs` are evidence surfaces: regenerate them rather
 than editing them.
 
-Environment setup runs the same bootstrap expected in a fully provisioned clean worktree: initialize the resources submodule and pinned read-only Effect source reference, install the frozen Bun graph and Husky hooks, build the workspace, then run its static checks. It has no Codex-specific prebuild and does not copy ignored files because this repository has no `.worktreeinclude`.
+Environment setup runs the same bootstrap expected in a fully provisioned clean worktree: initialize the resources submodule and pinned read-only Effect source reference, install the frozen Bun graph and Husky hooks, build the workspace, then run [the workspace checks](docs/system/TESTING.md#choose-a-check). It has no Codex-specific prebuild and does not copy ignored files because this repository has no `.worktreeinclude`.
 
 The Effect checkout at `.repos/effect` is reference source, not a build input. `bun run effect:init` validates the recorded pin without updating it remotely or replacing a conflicting checkout; recovery belongs to [the Effect source-submodule runbook](docs/process/effect-source-submodule.md).
 
@@ -122,6 +122,12 @@ in the original tab. Use **Check latest attempt** for the newer of two
 requests. Do not use **Play** to check. **Watch Civ VII** can show
 a turn without identifying the world. The [CLI activity read](docs/system/cli/OPERATIONS.md#game-commands)
 lists shared activity, not a receipt for that tab.
+
+**Exit to Desktop.** The [CLI Exit command](docs/system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu)
+requests the same action as the main menu. If the menu stays open after
+`sent`, check the session without issuing Exit again. A Tuner disconnect
+doesn't establish that Civ closed. On macOS, a confirmed Quit can still
+end in a crash.
 
 ## Release and Repository Changes
 

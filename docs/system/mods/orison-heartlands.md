@@ -9,10 +9,10 @@ as one add-on, use the [Civ VII Map Pack](map-releases.md) instead.
 ## Build the map
 
 From the root of a [prepared workspace](../../process/CONTRIBUTING.md#getting-started),
-build the map.
+build the map. Use `bunx --no-install nx` for the workspace copy of `nx`.
 
 ```sh
-nx run map-releases:build-heartlands
+bunx --no-install nx run map-releases:build-heartlands
 ```
 
 The build checks every file in `apps/map-releases/dist/heartlands` against
@@ -33,17 +33,17 @@ orison-heartlands/
 
 Back up any local changes outside Mods. From the
 workspace root, run this command to build and install Heartlands in the
-usual Civ VII Mods directory for your local profile.
+[Civ VII Mods directory](map-releases.md#check-the-destination) for your local profile.
 
 ```sh
-nx run map-releases:deploy-heartlands
+bunx --no-install nx run map-releases:deploy-heartlands
 ```
 
 To install elsewhere, set `CIV7_MODS_DIR` to the absolute path of your
 chosen Mods directory. In a POSIX shell, set it for one command as follows.
 
 ```sh
-CIV7_MODS_DIR="/absolute/path/to/Mods" nx run map-releases:deploy-heartlands
+CIV7_MODS_DIR="/absolute/path/to/Mods" bunx --no-install nx run map-releases:deploy-heartlands
 ```
 
 An empty or relative override stops deployment. The installer checks

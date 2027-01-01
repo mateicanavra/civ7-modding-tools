@@ -27,7 +27,7 @@ only when work must outlive one request.
 | Resource | Provider-neutral external-capability contract, lifecycle vocabulary, ready value, and typed failures | Concrete acquisition, product policy, caller projection, or provider selection |
 | Provider | One concrete acquisition, health, interruption, and release implementation | Product policy, provider selection, process composition, or caller UX |
 | Service | Semantic facts, admission, policy, transitions, correction, private implementation, public client | Transport mounting, provider selection, process startup |
-| Plugin | CLI/API/web/workflow/mod-definition projection | Reusable product truth, private service implementation, process lifetime |
+| Plugin | CLI topics, server API routes and web interfaces | Reusable product truth, private service implementation, process lifetime |
 | App | Runtime configuration, provider selection, ready-capability acquisition, public-client binding, plugin mounting, native role entrypoints, qualified adapters, process lifetime, and realization proof | Reusable semantics, provider implementation, or a second service contract |
 
 Every relation must read in one direction: `defines`, `derives`, `acquires`,
@@ -42,6 +42,10 @@ Imports are evidence of those relations, not the architecture itself.
   selects the package to stage. `@civ7/mod-format` renders supplied
   manifests and English text without filesystem access. Installation,
   loader selection and live behavior each require their own evidence.
+- Portable map definitions use the package blueprint with the `kind:mod`
+  project tag. See [Swooper Physics](../../packages/swooper-physics/habitat.toml)
+  and [Heartlands](../../packages/orison-heartlands/habitat.toml). A release
+  selects maps from these definitions; a recipe doesn't install its own mod.
 - Core compiles and executes the recipe. Swooper Physics owns Standard
   and its presets. Orison owns Heartlands, including its controls,
   landscape model, placement preferences and offline forecast.

@@ -768,30 +768,11 @@ Hypothetical: "Backfill filter operation tests"
 
 ---
 
-**Last Updated:** 2024-11-24
-**For Questions:** See project documentation for context
 ### Front Matter Requirements
 
-- Use `id` as the identifier field in every issue/milestone/project doc. All issue docs must include: `id`, `title`, `state`, `priority`, `estimate`, `project`, `milestone`, `assignees`, `labels`, `parent`, `children`, `blocked_by`, `blocked`, and `related_to`. Example:
-
-```yaml
----
-id: TEAM-11
-title: Relocate Frontend App Into TurboRepo
-state: in_progress
-priority: 2
-estimate: 4
-project: monorepo-refactor
-milestone: milestone-3-monorepo
-assignees: [codex]
-labels: [refactor, architecture]
-parent: TEAM-29
-children: [TEAM-11A]
-blocked_by: [TEAM-10]
-blocked: [TEAM-12]
-related_to: []
----
-```
+Copy the [issue template](../_templates/issue.md) for the complete front
+matter and section order. Use `id` on project, milestone and issue documents.
+Keep `LOCAL-TBD` on an unfiled issue until Linear assigns its identifier.
 
 - **Required fields:**
   - `id`: Issue identifier (e.g., TEAM-11)

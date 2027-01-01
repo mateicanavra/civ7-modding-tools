@@ -1,24 +1,25 @@
 # System
 
-Civ7 Modding Tools is a Bun and Nx monorepo whose components compose product
-capabilities by role rather than by historical package name.
+Studio, the CLI and Civilization VII can run the same authored recipe.
+They differ in how they get inputs, what they can change and what they
+can tell you about the result.
 
 ## System Roles
 
-- **Packages** own pure reusable contracts, algorithms, parsing, planning, and
-  deterministic policy.
-- **Resources and providers** own one foreign capability's acquire/use/release
-  contract and concrete acquisition.
-- **Services** own semantic capability facts, policy, transitions, correction,
-  and a public in-process client.
-- **Plugins** project capabilities into CLI, server API, web, workflow, or mod
-  definition surfaces.
-- **Apps** declare product composition, profiles, roles, qualified adapters,
-  and process entrypoints. Shared runtime owns acquisition, binding, mounting,
-  observation, and disposal.
-
-Every admitted kind is closed: required leaves define its spine and optional
-leaves are finite, explicit capabilities.
+- **Packages** contain reusable code or portable product definitions.
+  [MapGen Core](../packages/mapgen-core/) builds and executes recipes.
+  [Swooper Physics](../packages/swooper-physics/) defines Standard.
+  [Orison](../packages/orison-heartlands/) defines Heartlands.
+- **Resources** describe access to external systems. **Providers** open
+  and close that access, for example a connection to Civ's Tuner.
+- **Services** decide which actions are allowed and track their outcomes.
+  Operations coordinates Save and Play. Controller calls the game.
+  Play interprets game state for a player.
+- **Plugins** expose capabilities through the [CLI](../plugins/cli/),
+  the [Local API](../plugins/server/) and [web interfaces](../plugins/web/).
+- **Apps** select those components and supply the runtime or build target.
+  For example, the map release app turns selected configurations into
+  mods that Civ can load.
 
 ## Current Product Chains
 
@@ -33,7 +34,7 @@ leaves are finite, explicit capabilities.
 - **Standalone maps.** The [map releases app](system/ARCHITECTURE.md#from-recipe-to-selectable-map)
   builds [Swooper Maps](system/mods/swooper-maps/architecture.md),
   [Orison: Heartlands](system/mods/orison-heartlands.md) and the optional
-  Civ VII Map Pack independently. The pack mixes both recipes in one mod.
+  [Civ VII Map Pack](system/mods/map-releases.md) independently. The pack mixes both recipes in one mod.
   Each map runs its own recipe through the shared [game adapter](../packages/mapgen-game/README.md).
 - **Save & Deploy.** Studio submits one configuration to Civ 7 Operations
   through the Local API. The daemon writes its project file and replaces

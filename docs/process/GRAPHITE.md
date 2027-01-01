@@ -105,9 +105,10 @@ manifest generation cannot mistake a ref update for a package path.
 Run the same check locally to investigate a failure. Keep the hook enabled.
 The [privacy check](../../scripts/check-privacy.sh) requires Gitleaks.
 
-[CI](../../.github/workflows/ci.yml) runs `bun run ci` for pull requests
-targeting `main`. An upper PR targeting another branch may have no such
-run. After retargeting to `main`, verify the checks for that head and base.
+When enabled, [GitHub CI](../../.github/workflows/ci.yml) runs `bun run ci`
+for pull requests targeting `main`. An upper PR targeting another branch
+may have no such run. After retargeting, verify the checks for that head
+and base. Report local and hosted results separately.
 
 ## Merging and cleanup
 
@@ -132,7 +133,10 @@ run. After retargeting to `main`, verify the checks for that head and base.
    `git -C "<path>" status --short --ignored` for edits and private files.
    Keep a dirty, offline or uncertain checkout intact. For a clean,
    disposable checkout, run `git worktree remove "<path>"` and verify the
-   list again. Never force removal or prune disconnected worktrees.
+   list again. If Git refuses because of a submodule, inspect its revision,
+   local branches, stashes, ignored files and working tree separately.
+   Stop if anything unique remains. Never force removal of an unverified
+   checkout or prune disconnected worktrees.
 5. Check `gt log short` for surviving children. Remove merged local branches
    you own with `gt delete <branch>`, leaves first, only when no child or
    checkout needs them. Remote deletion is a separate operation.
