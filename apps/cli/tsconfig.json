@@ -13,7 +13,17 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "types": ["bun-types"]
+    "types": ["bun-types"],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "includeSuggestionsInTsc": false,
+        "allowedUnstableApis": [
+          "@effect/platform-node/NodeFileSystem#layer",
+          "@effect/platform-node/NodePath#layer"
+        ]
+      }
+    ]
   },
   "include": ["src/**/*.ts", "*.ts", "runtime/**/*.ts"]
 }

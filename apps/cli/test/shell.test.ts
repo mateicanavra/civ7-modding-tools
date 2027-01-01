@@ -14,7 +14,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import { Config, type Interfaces } from "@oclif/core";
-import { Effect } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 import { describe, expect, test } from "vitest";
 import { artifacts, sourceBundle } from "../cli.js";
 import { diagnostics as mapgenFiles } from "../src/runtime/adapters/mapgen-diagnostics.js";
@@ -393,6 +393,52 @@ describe("managed Civ7 CLI", () => {
     expect(data.stdout).toContain("Successfully created archive");
     expect(readFileSync(archive).subarray(0, 2).toString()).toBe("PK");
   }, 45000);
+
+  test(
+    "linked XML commands share the caller's alias and slice from the physical root",
+    () =>
+      runScoped(
+        Effect.gen(function* () {
+          const home = yield* cliHome();
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const execute = executeIn(home);
+          const linked = path.join(home, "linked civ7");
+          const source = path.join(home, "xml");
+          const alias = path.join(home, "layers");
+          const name = "Layer #1.XML";
+          const xml = '<Database><Traits><Row TraitType="TRAIT_TEST"/></Traits></Database>';
+          yield* fs.writeFileString(
+            path.join(home, "package.json"),
+            JSON.stringify({ workspaces: [] })
+          );
+          yield* fs.symlink(path.join(root, packageJson.bin.civ7), linked);
+          yield* fs.makeDirectory(source);
+          yield* fs.symlink(source, alias);
+          yield* fs.writeFileString(path.join(source, name), xml);
+          for (const command of ["crawl", "explore"]) {
+            const flags = command === "explore" ? ["--no-open"] : [];
+            const graph = execute(linked, [
+              "data",
+              command,
+              "TRAIT_TEST",
+              command,
+              "--root",
+              "layers",
+              ...flags,
+            ]);
+            expect(graph.status, graph.stderr).toBe(0);
+            const out = path.join(home, command);
+            const manifest = path.join(out, "manifest.txt");
+            expect(yield* fs.readFileString(manifest)).toBe(path.join(alias, name));
+            const slice = execute(linked, ["data", "slice", manifest, "--root", source]);
+            expect(slice.status, slice.stderr).toBe(0);
+            expect(yield* fs.readFileString(path.join(out, "slice", name))).toBe(xml);
+          }
+        })
+      ),
+    45000
+  );
 
   test("linked deploy help separates map releases from generic folder replacement", ({
     onTestFinished,
