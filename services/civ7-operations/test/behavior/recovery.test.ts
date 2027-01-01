@@ -154,7 +154,7 @@ test("a lost Run reply cannot credit A's log to game B or replay the launch on r
 
 test("only the frozen attempt can recover or cancel a Run after losing admission", async () => {
   const { host, realization, boot, disk, calls } = fixture();
-  const connect = boot({ ...host, allowedActors: ["editor", "peer"] });
+  const connect = boot({ ...host, allowedActors: [...host.allowedActors, { actor: "peer" }] });
   const author = connect().runInGame;
   const draft = structuredClone(run);
   const retained = structuredClone(draft);

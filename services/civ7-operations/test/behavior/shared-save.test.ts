@@ -79,7 +79,9 @@ test("shared records never disclose results for another game, installation, sour
     ["editor", { ...host.target, source: "repo-b" }],
     ["other", host.target],
   ] as const) {
-    const peer = boot({ ...host, identity: peerIdentity, target, allowedActors: [actor] })(actor);
+    const peer = boot({ ...host, identity: peerIdentity, target, allowedActors: [{ actor }] })(
+      actor
+    );
     await expect(peer.saveDeploy.status(key)).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect((await peer.operations.current({})).saveDeploy).toEqual({ active: null, recent: [] });
     await expect(peer.saveDeploy.start(save)).rejects.toMatchObject({ code: "CONFLICT" });

@@ -30,7 +30,7 @@ function refused(requestId: string, reason: string): AutoplayOutcome {
 
 async function currentPlayer({ operations, actor }: Scope, { prior }: History) {
   const { host } = operations;
-  const live = await host.playContext(actor);
+  const live = await host.observePlayer();
   if (
     !live ||
     !Check(ObservedTarget, {
@@ -47,8 +47,7 @@ async function currentPlayer({ operations, actor }: Scope, { prior }: History) {
   const playerId =
     prior && prior.realm === realm && prior.boot === boot ? prior.playerId : live.playerId;
   if (!Number.isInteger(playerId) || playerId < 0 || playerId > 1024) return null;
-  const permissions = live.permissions.filter((p) => p === "read" || p === "autoplay");
-  return { actor, playerId, target: { realm, boot, epoch } as const, permissions };
+  return { actor, playerId, target: { realm, boot, epoch } as const };
 }
 
 function submittedSettings(action: Mutation, input: StartInput) {
@@ -104,6 +103,8 @@ function underClaim(
 
       if (expectedTarget && expectedTarget.serverInstanceId !== host.identity.serverInstanceId)
         return refused(requestId, "target-changed");
+      if (!context.operations.allowsPlay(context.actor, "autoplay"))
+        return refused(requestId, "permission-denied");
       // Unbound callers can inspect a pending review even when the game is offline.
       const checked = expectedTarget
         ? yield* Effect.tryPromise(() => currentPlayer(context, history))
@@ -133,9 +134,9 @@ function underClaim(
       const invocation =
         checked ?? (yield* Effect.tryPromise(() => currentPlayer(context, history)));
       if (!invocation) return refused(requestId, "unavailable");
-      if (!invocation.permissions.includes("read") || !invocation.permissions.includes("autoplay"))
-        return refused(requestId, "permission-denied");
-      const bound = context.play.withInvocation({ invocation });
+      const bound = context.play.withInvocation({
+        invocation: { ...invocation, permissions: ["read", "autoplay"] },
+      });
       const settings = submittedSettings(action, input);
       const decision = yield* bound.autoplay.checkSettings({ action, settings });
       if (decision.status === "permission-denied") return refused(requestId, "permission-denied");
@@ -183,11 +184,14 @@ export function autoplayStatus(context: Scope, { requestId }: StartInput) {
     actor,
   } = context;
   return Effect.gen(function* () {
+    if (!context.operations.allowsPlay(actor, "read"))
+      return refused(requestId, "permission-denied");
     const history = yield* Effect.tryPromise(() => startHistory(host, actor));
     const invocation = yield* Effect.tryPromise(() => currentPlayer(context, history));
     if (!invocation) return refused(requestId, "unavailable");
-    if (!invocation.permissions.includes("read")) return refused(requestId, "permission-denied");
-    const bound = context.play.withInvocation({ invocation });
+    const bound = context.play.withInvocation({
+      invocation: { ...invocation, permissions: ["read"] },
+    });
     return operationEvidence(requestId, yield* bound.autoplay.status({ requestId }));
   }).pipe(Effect.catchCause(() => Effect.succeed(refused(requestId, "unavailable"))));
 }

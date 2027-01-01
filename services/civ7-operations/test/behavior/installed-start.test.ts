@@ -155,7 +155,7 @@ for (const change of ["none", "drift", "lost-settlement"]) {
       const recovery = {
         ...adapters,
         identity: { serverInstanceId: "new", serverStartedAt: "later" },
-        allowedActors: ["editor", "someone"],
+        allowedActors: [...adapters.allowedActors, { actor: "someone" }],
       };
       const next = boot(recovery)();
       const receipt = await next.start.receipt(input);

@@ -73,10 +73,10 @@ test("a caller cannot replace the reviewed game while the trusted observation is
     resume = barrier();
   const client = boot({
     ...host,
-    async playContext(actor) {
+    async observePlayer() {
       checking.open();
       await resume.wait;
-      return host.playContext(actor);
+      return host.observePlayer();
     },
   })();
   const expectedTarget = { ...live, target: { ...live.target, boot: "old" } };

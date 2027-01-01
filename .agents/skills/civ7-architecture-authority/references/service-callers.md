@@ -39,6 +39,13 @@ authorizes that actor. Play's [session middleware](../../../../services/civ7-pla
 derives the [player and grants](../../../../services/civ7-play/src/service/model/policy/player.ts)
 per call. Keep that context out of shared service scope.
 
+Compare [Autoplay status and Start](../../../../services/civ7-operations/src/service/model/policy/autoplay.ts).
+An operator allowed to start autoplay still reads status with only `read`.
+The host supplies the permissions once at construction. Its player observation
+cannot grant new ones. [Exercise a read-only actor](../../../../services/civ7-operations/test/behavior/admission.test.ts):
+a readable target does not authorize Restart. For a lost reply, check the
+same actor's exact receipt without requiring a fresh game observation.
+
 Habitat's `RuntimeSchema.fromTypeBox` checks the invocation shape before
 capture. It cannot establish who called. The direct client bypasses that
 managed check, so exercise both paths: a malformed invocation and a valid

@@ -5,6 +5,7 @@ export type {
   MapRealization,
   OperationKey,
   OperationsAdapters,
+  PlayPermission,
   RunObservation,
   StoredOperation,
   TargetLease,

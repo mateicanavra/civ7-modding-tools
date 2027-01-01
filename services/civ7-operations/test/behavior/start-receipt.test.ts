@@ -142,7 +142,7 @@ test("a lost final write leaves a possible activation across restart even after 
 test("receipts respect the actor and endpoint and reject invalid or missing history", async () => {
   const { client, host, disk, boot, calls } = fixture();
   await client.autoplay.start({ requestId: "a" });
-  const otherActor = boot({ ...host, allowedActors: ["guest"] })("guest");
+  const otherActor = boot({ ...host, allowedActors: [{ actor: "guest" }] })("guest");
   const otherGame = boot({ ...host, target: { ...host.target, game: "other" } })();
   for (const peer of [otherActor, otherGame]) {
     expect(await peer.autoplay.startReceipt({ requestId: "a" })).toEqual({
@@ -294,8 +294,8 @@ test("a reviewed start does not gate status or return of control to the trusted 
   const observed = (bootId: string) =>
     boot({
       ...host,
-      async playContext(actor) {
-        const trusted = await host.playContext(actor);
+      async observePlayer() {
+        const trusted = await host.observePlayer();
         if (!trusted) return null;
         return {
           ...trusted,
@@ -389,7 +389,7 @@ test("receipt lookup and a missing review require no live connection", async () 
   let probes = 0;
   const offline = boot({
     ...host,
-    async playContext() {
+    async observePlayer() {
       probes++;
       throw new Error("offline");
     },
@@ -433,8 +433,8 @@ test("an unassigned observer has no authority without the recorded game document
   const unassigned = (gameBoot: string) =>
     boot({
       ...host,
-      async playContext(actor) {
-        const trusted = await host.playContext(actor);
+      async observePlayer() {
+        const trusted = await host.observePlayer();
         return (
           trusted && { ...trusted, playerId: -1, target: { ...trusted.target, boot: gameBoot } }
         );

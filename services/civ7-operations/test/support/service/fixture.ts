@@ -180,7 +180,7 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
     {
       identity: { serverInstanceId: "server", serverStartedAt: "boot" },
       target: { game: "game", installation: "mods", source: "repo-a" },
-      allowedActors: ["editor"],
+      allowedActors: [{ actor: "editor", playPermissions: ["read", "autoplay", "restart"] }],
       supportsDraft: () => true,
       checkInstallation: null,
       onShutdown,
@@ -289,11 +289,10 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
           };
         },
       },
-      async playContext() {
+      async observePlayer() {
         calls.push("play");
         return {
           target: { realm: "game", boot: "instance", epoch: 1 },
-          permissions: ["read", "autoplay", "restart"],
           playerId: 0,
         };
       },

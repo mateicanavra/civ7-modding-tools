@@ -42,7 +42,7 @@ test("withdrawal closes only the exact key without binding an installation or pr
     code: "CONFLICT",
   });
   for (const peer of [
-    boot({ ...host, allowedActors: ["peer"] })("peer"),
+    boot({ ...host, allowedActors: [{ actor: "peer" }] })("peer"),
     boot({ ...host, target: { ...host.target, installation: "elsewhere" } })(),
     boot({ ...host, target: { ...host.target, source: "other" } })(),
   ])
