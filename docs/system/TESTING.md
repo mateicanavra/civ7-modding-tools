@@ -24,13 +24,50 @@ and concrete graph-backed rules are sibling leaves under dependency-only
 `check:policy`, and upstream `check` targets; Nx chooses concurrency and restores
 cached outputs once per graph.
 
-Root `format` and `lint` are stable workspace operations backed by the Habitat
-project's `format`, `lint`, and `check:hygiene` targets. Their private
-implementations enforce canonical package-manifest ordering and source hygiene
-without exposing vendor names as root task contracts. `habitat:check:hygiene`
-owns the fast repository-wide native proof; `habitat:lint` retains the stricter
-Effect audit over JavaScript and TypeScript sources while its inherited findings
-are reduced monotonically.
+## Choose a check
+
+Run commands from the workspace root after [setup](../process/CONTRIBUTING.md#prerequisites).
+Use the project target first. The [pre-push hook](../../.husky/pre-push) runs
+`bun run check`. Run `bun run ci` locally for the build, check and test graph.
+The [GitHub workflow](../../.github/workflows/ci.yml) calls the same command
+when enabled. A local result does not mean a hosted check ran.
+
+| Question | Command |
+| --- | --- |
+| Is a file, export or dependency unused? | `nx run civ7-workspace:check:dead-code` (Knip) |
+| Are hooks unconditional, dependencies complete and list keys present? | `nx run civ7-workspace:lint` (Biome) |
+| Do formatting, imports and package ordering pass? | `nx run civ7-workspace:check:hygiene` |
+| Does the Tuner contract discard an Effect? | `nx run resource-civ7-tuner:diagnostics:effect` |
+| Does the editor dispatch a shortcut to the visible draft? | `nx run mapgen-studio:test` |
+
+[Bulletproof React](../../.agents/skills/bulletproof-react/SKILL.md#studio-implementation)
+guides design. Biome checks the [Studio import direction](#project-import-boundaries).
+Use the [browser check](../../apps/mapgen-studio/README.md#verify-the-browser-experience)
+for focus, pointer interaction and the shipped worker. A passing lint run
+cannot establish those behaviors.
+
+## Effect diagnostics
+
+For editor feedback, run `bun run --silent lsp:effect` as the language
+server from the workspace root instead of stock TypeScript-Go. The editor
+starts and stops the process. Alternatively, point the editor at the
+absolute path to `node_modules/.bin/effect-tsgo` with arguments
+`tsc@7.1.2 --lsp --stdio`. In Zed, set `lsp.typescript-ls.binary` in the
+worktree's ignored `.zed/settings.json` for the TypeScript Language Server
+extension.
+
+Nx runs the same compiler without a language server. The
+[required policy](../../scripts/habitat/required-policy.json) lists
+`diagnostics:effect` and, for projects with a separate test program,
+`diagnostics:effect:test`. The [target defaults](../../nx.json) select
+the compiler. A project can include tests in its main program.
+
+To check the editor, open the [Tuner contract test](../../resources/civ7-tuner/test/contract/contract.typecheck.ts)
+and add `export function probe(n: number) { Effect.succeed(n); }` without saving.
+Expect `TS377001`. Return the Effect and check that the diagnostic clears.
+Remove the probe.
+
+## TypeScript checks
 
 TypeScript checks are observation-only. When the effective project config is
 composite or incremental, invoke `tsc --noEmit` with `--composite false
@@ -39,15 +76,22 @@ composite or incremental, invoke `tsc --noEmit` with `--composite false
 Project `typecheck` targets own every authored TypeScript environment. Keep the
 production compiler program source-only, and add owner-local `check:test` or
 `check:tools` programs when tests or build tooling need different ambient types.
-Nx composes those programs into `typecheck`, then `check`; the pre-push hook's
-single affected `check` graph is the development ratchet. A transpile-only test
-runner is never a substitute for compiler ownership.
+Nx composes those programs into `typecheck`, then `check`. A passing runtime
+test does not prove the test file was type-checked.
 
 ## Project import boundaries
 
 Run `nx run civ7-workspace:check:boundaries` at the root. The workspace and
 project checks use `eslint.config.mjs`. Habitat rejects a missing Nx graph;
 Nx enforces imports against the projects' tags.
+
+Within [Studio](../../plugins/web/app/mapgen-studio/src/), the app
+composes features. Features can use shared utilities. Keep `shared/`
+and `lib/` independent of features and the app, and keep features
+independent of the app. For example, pass bounds into `clampNumber`
+instead of importing a particular feature's seed limits there.
+[Biome](../../biome.json) checks relative and `@/` imports for these
+layers. This is a check on import paths, not a resolver for arbitrary aliases.
 
 When changing exclusions, name the authored paths explicitly after the Nx
 check, in the same shell. ESLint skips ignored files during traversal but
@@ -124,7 +168,9 @@ Opens the interactive Vitest UI for all workspaces.
 bunx vitest run --project <name>
 ```
 
-Use the project name from `vitest.config.ts` (`cli`, `sdk`, `docs`, or `playground`) to target an individual suite.
+Use the name from [the Vitest configuration](../../vitest.config.ts), such as
+`cli`, `cli-game` or `mapgen-studio`. Prefer the Nx target when a suite
+needs generated files or a built dependency.
 
 Test ownership and execution are declared by each project's Nx targets and its
 nearest test-corpus guide. Bun and Vitest execute transpiled TypeScript; a

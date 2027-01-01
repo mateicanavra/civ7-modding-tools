@@ -79,6 +79,59 @@
   "overrides": [
     {
       "includes": [
+        "plugins/web/app/mapgen-studio/src/shared/**",
+        "plugins/web/app/mapgen-studio/src/lib/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../**/{features,app,App,App.tsx,App.js,App.jsx}",
+                      "../**/{features,app}/**",
+                      "@/{features,app,App,App.tsx,App.js,App.jsx}",
+                      "@/{features,app}/**"
+                    ],
+                    "message": "Keep shared utilities independent of Studio features and the app. Pass the value in from the caller."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["plugins/web/app/mapgen-studio/src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../**/{app,App,App.tsx,App.js,App.jsx}",
+                      "../**/app/**",
+                      "@/{app,App,App.tsx,App.js,App.jsx}",
+                      "@/app/**"
+                    ],
+                    "message": "Keep Studio features independent of the app. Pass the value in from the app."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
         "**/*.{m,M}{d,D}",
         "**/*.{y,Y}{m,M}{l,L}",
         "**/*.{y,Y}{a,A}{m,M}{l,L}",
