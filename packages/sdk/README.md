@@ -1,18 +1,26 @@
 # Civ7 Modding SDK
 
-This community-derived TypeScript library builds Civilization VII mods in Node.js. It is not an official game API. Use builders to assemble content, or use nodes and files to control the generated XML.
+Use this community TypeScript library to build Civilization VII content mods
+in Node.js or Bun. Builders assemble game records and text. Nodes and files
+give you direct control over the generated XML.
+
+**Working in the Civ7 Modding Tools repository?** Start with the
+[Scout icon walkthrough](https://github.com/mateicanavra/civ7-modding-tools/blob/main/docs/system/sdk/overview.md#check-a-scout-icon-before-installing).
+It uses the workspace SDK and checks a complete example before installation.
 
 ## Features
 
-- **Strongly typed builders** for units, civilizations, constructibles, and more
-- **Full control** over XML generation and mod structure
-- **Comprehensive constants** for game entities (units, abilities, effects, etc.)
+- Typed builders for units, civilizations and constructibles
+- XML nodes and files for custom records and loader actions
+- Constants for units, abilities and effects
 - **English text rows** generated from builder localizations
 - **Import utilities** for SQL files and custom assets
 
 ## Installation
 
-Configure the `@mateicanavra` scope for GitHub Packages (`https://npm.pkg.github.com`) and authenticate for package reads before installing.
+For a separate project, configure the `@mateicanavra` scope for GitHub Packages
+(`https://npm.pkg.github.com`) and authenticate for package reads. Then run
+this command in that project.
 
 ```bash
 bun add @mateicanavra/civ7-sdk
@@ -20,7 +28,10 @@ bun add @mateicanavra/civ7-sdk
 
 ## Quick Start
 
-Use a dedicated output directory. By default `Mod.build` clears it before writing the manifest and payload. Writes are complete when the method returns.
+Save this example as `scout.ts` and run `bun scout.ts` from your project.
+**Reserve `./my-mod` for generated files.** By default `Mod.build` clears
+the destination recursively before collecting files. A failed write can
+leave partial output. Keep your sources outside the destination.
 
 ```typescript
 import { Mod, UnitBuilder, ACTION_GROUP_BUNDLE, UNIT_CLASS, UNIT } from '@mateicanavra/civ7-sdk';
@@ -50,6 +61,10 @@ const unit = new UnitBuilder({
 mod.add([unit]).build('./my-mod');
 ```
 
+Open `my-mod/my-first-mod.modinfo` and compare its registered paths with
+the files under `my-mod/units/custom-scout/`. The build writes synchronously.
+It does not install the mod or confirm that the game accepts the unit.
+
 ## Builder API
 
 ### Available Builders
@@ -77,7 +92,8 @@ Pass a builder or list of builders to `mod.add`. Each builder returns files from
 
 ## Low-Level API
 
-For complete control, you can work directly with nodes:
+To write one database file, construct its nodes and register the file
+with `mod.addFiles`. This example replaces the contents of `./manual-mod`.
 
 ```typescript
 import {
@@ -138,18 +154,29 @@ const civilization = new CivilizationBuilder({
 
 ### Import an existing asset
 
-An import copies the original bytes to `imports/`. It does not convert image formats.
-The builder emits no file if the source does not exist.
+Start with a readable file at `./assets/my-icon.dds`. The builder returns
+an empty list for a missing source. Check that list before calling
+`Mod.build` so a missing input leaves the previous output intact.
+Reserve `./asset-mod` for this example.
 
 ```typescript
-import { ACTION_GROUP_BUNDLE, ImportFileBuilder } from '@mateicanavra/civ7-sdk';
+import { ACTION_GROUP_BUNDLE, ImportFileBuilder, Mod } from '@mateicanavra/civ7-sdk';
 
 const icon = new ImportFileBuilder({
     actionGroupBundle: ACTION_GROUP_BUNDLE.AGE_ANTIQUITY,
     content: './assets/my-icon.dds',
     name: 'my-icon.dds',
 });
+
+const files = icon.build();
+if (files.length === 0) throw new Error(`Missing required icon: ${icon.content}`);
+new Mod({ id: 'asset-mod' }).addFiles(files).build('./asset-mod');
 ```
+
+Check `asset-mod/asset-mod.modinfo` for `ImportFiles` entries in both shell
+and game. Each should name `imports/my-icon.dds`. Compare that file with
+the source byte for byte. Importing copies the file without converting it.
+To display the icon, a game record must also reference it.
 
 ### Start a progression tree
 

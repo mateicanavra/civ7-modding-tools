@@ -1,46 +1,41 @@
 # Testing the SDK
 
-The [mod authoring SDK](overview.md) uses [Vitest](https://vitest.dev/) in Node.
+To check that a mod ships a required file, follow the
+[Scout icon walkthrough](overview.md#check-a-scout-icon-before-installing).
+Use the tests here when changing the SDK, its exports or its package examples.
 
 ## Running tests
 
-```bash
-bunx --no-install nx run civ7-sdk:test
-```
-
-Nx builds the SDK before Vitest runs. The same suite is required by
-`civ7-sdk:check` and `civ7-sdk:publish:npm`. Use the test target for
-local release checks; it does not publish or require credentials.
+From a [prepared repository root](../../process/CONTRIBUTING.md#getting-started),
+run `nx run civ7-sdk:test`. Nx builds the SDK and runs its Vitest suite in Node,
+including the distribution test. For SDK changes, `nx run civ7-sdk:check` also
+checks the types of the tests and build tools. Both commands stay local.
+See the [release instructions](../../process/CONTRIBUTING.md#publish-the-sdk)
+for the separate publication workflow.
 
 ## Distribution
 
-The distribution test packs the built SDK with Bun and uses `tar` to
-extract it in a temporary directory. It copies only the declared production
-dependencies from the frozen install. These packages have no transitive
-dependencies. No registry access or install is needed during the test.
+The [distribution test](../../../packages/sdk/test/semantics/distribution.test.ts)
+packs the built SDK with Bun and extracts it with `tar` in a temporary
+directory. It copies only the declared production dependencies from the
+frozen install. This keeps workspace links from hiding missing dependencies
+and requires no registry access during the test.
 
-TypeScript checks all README examples and two consumers with strict
-NodeNext resolution and library checking enabled. Node runs the controlled
-consumers, one using import and one using require. Each must produce a
-fresh manifest, shell and game imports and the original asset bytes.
-Only generated action-group IDs may differ between the two manifests.
-The README snippets are compiled, not executed.
+| Check | What a pass establishes |
+| --- | --- |
+| [Package README](../../../packages/sdk/README.md) | Each TypeScript block compiles independently against the packed package root with strict NodeNext resolution and library checking. The suite does not execute these snippets. |
+| Node consumers | An ES module using `import` and a CommonJS module using `require` each build a fresh mod. Both register `imports/icon.dds` in shell and game with `ImportFiles` and `always`. Both preserve the source bytes. |
+| Manifest comparison | After normalizing generated action-group IDs, the two parsed manifests match. |
+
+If a README example fails, check its own imports and the
+[package exports](../../../packages/sdk/package.json) first. If only one
+consumer fails, check the corresponding `import` or `require` entry point.
+These checks run without Civ VII. They cannot verify in-game rendering.
 
 ## Other tests
 
-- `Mod` initializes with default values.
-- `BaseBuilder.fill` updates known properties and triggers migration.
-- `BaseFile.modInfoPath` resolves modinfo-relative paths.
-- `Mod` adds builders and files and invokes their `build`/`write` methods.
-- `Mod.build` outputs a modinfo referencing generated files.
-- Two abilities on one unit retain both bindings. The test reads the actual XML
-  files, then checks their game scope, activation criteria and database or text
-  registrations against the authored inputs.
-- Two unit IDs with the same words but different separators retain distinct
-  unit definitions and ability bindings in the generated files.
-- `CivilizationBuilder` migrates trait types and produces core XML files.
-
-## Suggested future tests
-
-- Additional builder coverage and XML validation.
-- Constant exports match game data.
+| Symptom | Start with |
+| --- | --- |
+| A builder ignores a setting or loses a trait | [Property migration](../../../packages/sdk/test/semantics/base-builder.test.ts) and [civilization files](../../../packages/sdk/test/semantics/civilization-builder.test.ts) |
+| A selected file is missing or has the wrong manifest path | [Builder and file selection](../../../packages/sdk/test/semantics/mod.test.ts), [relative paths](../../../packages/sdk/test/semantics/base-file.test.ts) and [generated manifest](../../../packages/sdk/test/semantics/mod-build.test.ts) |
+| One ability overwrites another or binds to the wrong unit | [Ability binding tests](../../../packages/sdk/test/semantics/ability-builder.test.ts) check the XML and loader actions for shared units and IDs that differ only by separators. |
