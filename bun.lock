@@ -109,14 +109,12 @@
         "@civ7/plugin-git": "workspace:*",
         "@civ7/plugin-mods": "workspace:*",
         "@civ7/tuner": "workspace:*",
+        "@effect/platform-node": "4.2.2",
         "@habitat-ai/cli": "0.44.1",
         "@habitat-ai/sdk": "0.44.1",
         "@oclif/core": "5.1.18",
         "@oclif/plugin-help": "7.0.13",
         "effect": "4.2.2",
-      },
-      "devDependencies": {
-        "@effect/platform-node": "4.2.2",
       },
     },
     "apps/dacia-civ-mod": {
@@ -527,6 +525,9 @@
         "@oclif/core": "5.1.18",
         "effect": "4.2.2",
         "tslib": "^2.8.1",
+      },
+      "devDependencies": {
+        "@effect/platform-node": "4.2.2",
       },
     },
     "plugins/cli/topics/docs": {

@@ -10,12 +10,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import Crawl from "../../../src/commands/data/crawl";
 import Render from "../../../src/commands/data/render";
-import Slice from "../../../src/commands/data/slice";
 import Unzip from "../../../src/commands/data/unzip";
 import Zip from "../../../src/commands/data/zip";
 import { run } from "../../run";
+import { Crawl, Slice } from "../../xml";
 
 test("one resource profile survives archive, extraction, graph generation, rendering and slicing", async () => {
   const dir = mkdtempSync(join(tmpdir(), "civ7 data-"));

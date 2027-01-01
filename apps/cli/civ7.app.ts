@@ -5,7 +5,10 @@ import { gitModTopic } from "@civ7/cli-git-mod";
 import { mapgenTopic } from "@civ7/cli-mapgen";
 import * as git from "@civ7/plugin-git";
 import * as mods from "@civ7/plugin-mods";
+import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
+import * as NodePath from "@effect/platform-node/NodePath";
 import { defineApp } from "@habitat-ai/sdk/app";
+import { Layer } from "effect";
 import { observeGameProcess } from "./src/runtime/adapters/game-process.js";
 import { launchGame } from "./src/runtime/adapters/launch.js";
 import { localConnection } from "./src/runtime/adapters/local-api.js";
@@ -24,7 +27,7 @@ async function localApi() {
 export const app = defineApp({
   id: "civ7",
   plugins: [
-    dataTopic,
+    dataTopic(Layer.merge(NodeFileSystem.layer, NodePath.layer)),
     docsTopic,
     gameTopic({
       launchGame,

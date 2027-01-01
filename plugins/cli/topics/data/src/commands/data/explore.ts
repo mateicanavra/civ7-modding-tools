@@ -1,90 +1,90 @@
 import { spawn } from "node:child_process";
-import * as fssync from "node:fs";
 import { promises as fs } from "node:fs";
 import * as http from "node:http";
 import * as path from "node:path";
 import { exploreGraph } from "@civ7/xml-graph";
 import { createOclifCommand } from "@habitat-ai/sdk/plugins/cli/oclif";
 import { Args, Flags, ux } from "@oclif/core";
-import { Effect } from "effect";
-import { resourceFailure } from "../../resource-failure.js";
+import { Effect, Path } from "effect";
 import { loadResourcePaths } from "../../resource-paths.js";
-import { localSourceLinks, readXmlSources } from "../../xml-sources.js";
+import { graphFiles, publishXml } from "../../xml-output.js";
+import { type XmlPlatform, xmlFailure, xmlInput } from "../../xml-sources.js";
 
-export default createOclifCommand({
-  id: "data:explore",
-  summary: "Crawl + render + open a visualization in one pipeline.",
-  description: `Runs the full pipeline: crawl resources for a seed, emit graph.json/graph.dot, render SVG, and optionally open a visualizer (local SVG or Graphviz Online).`,
-  examples: [
-    "<%= config.bin %> data explore LEADER_AMINA",
-    "<%= config.bin %> data explore CIVILIZATION_ROME --openOnline",
-  ],
-  args: {
-    seed: Args.string({
-      description: "Seed identifier: Table:ID or an ID with a known prefix (e.g., LEADER_*)",
-      required: true,
-    }),
-    outDir: Args.string({
-      description: "Output directory (default: configured graph directory for this seed)",
-      required: false,
-    }),
-  } as const,
-  flags: {
-    config: Flags.string({ description: "Path to config file", required: false }),
-    profile: Flags.string({
-      description: "Profile key from config",
-      required: false,
-      default: "default",
-    }),
-    root: Flags.string({
-      description: "Override root folder (XML dir) if not using config",
-      required: false,
-    }),
-    engine: Flags.string({
-      description: "Graphviz engine",
-      options: ["dot", "neato", "fdp", "sfdp", "circo", "twopi"],
-      default: "dot",
-    }),
-    open: Flags.boolean({
-      description:
-        "Open the generated visualization (HTML viewer by default) in your default browser",
-      default: true,
-    }),
-    openOnline: Flags.boolean({
-      description: "Open GraphvizOnline with DOT in the URL hash (may be too long for big graphs)",
-      default: false,
-    }),
-    maxUrlLength: Flags.integer({
-      description: "Max URL length for online viewer (guard)",
-      default: 8000,
-    }),
-    // Viewer options
-    vizHtml: Flags.boolean({
-      description:
-        "Emit a local HTML viewer (graph.html) that embeds the generated SVG and adds pan/zoom",
-      default: true,
-      aliases: ["viz.html"],
-    }),
-    serve: Flags.boolean({
-      description: "Serve the output directory and open http://localhost:<port>/graph.html",
-      default: false,
-    }),
-    port: Flags.integer({
-      description: "Port for --serve (default 3000 or next free)",
-      default: 3000,
-    }),
-  } as const,
-  effect: ({ args, flags }) =>
-    Effect.tryPromise({
-      try: async () => {
-        const paths = await loadResourcePaths(flags);
+export default function explore(platform: XmlPlatform) {
+  return createOclifCommand({
+    id: "data:explore",
+    summary: "Crawl + render + open a visualization in one pipeline.",
+    description: `Runs the full pipeline: crawl resources for a seed, emit graph.json/graph.dot, render SVG, and optionally open a visualizer (local SVG or Graphviz Online).`,
+    examples: [
+      "<%= config.bin %> data explore LEADER_AMINA",
+      "<%= config.bin %> data explore LEADER_AMINA --serve --no-open",
+      "<%= config.bin %> data explore CIVILIZATION_ROME --openOnline",
+    ],
+    args: {
+      seed: Args.string({
+        description: "Seed identifier: Table:ID or an ID with a known prefix (e.g., LEADER_*)",
+        required: true,
+      }),
+      outDir: Args.string({
+        description: "Output directory (default: configured graph directory for this seed)",
+        required: false,
+      }),
+    } as const,
+    flags: {
+      config: Flags.string({ description: "Path to config file", required: false }),
+      profile: Flags.string({
+        description: "Profile key from config",
+        required: false,
+        default: "default",
+      }),
+      root: Flags.string({
+        description: "Override root folder (XML dir) if not using config",
+        required: false,
+      }),
+      engine: Flags.option({
+        description: "Graphviz engine",
+        options: ["dot", "neato", "fdp", "sfdp", "circo", "twopi"] as const,
+        default: "dot",
+      })(),
+      open: Flags.boolean({
+        allowNo: true,
+        description: "Open the local visualization in your default browser",
+        default: true,
+      }),
+      openOnline: Flags.boolean({
+        description:
+          "Open GraphvizOnline with DOT in the URL hash (may be too long for big graphs)",
+        default: false,
+      }),
+      maxUrlLength: Flags.integer({
+        description: "Max URL length for online viewer (guard)",
+        default: 8000,
+      }),
+      // Viewer options
+      vizHtml: Flags.boolean({
+        description:
+          "Emit a local HTML viewer (graph.html) that embeds the generated SVG and adds pan/zoom",
+        default: true,
+        aliases: ["viz.html"],
+      }),
+      serve: Flags.boolean({
+        description:
+          "Serve the output directory and print the viewer URL. Use --no-open to skip the local browser.",
+        default: false,
+      }),
+      port: Flags.integer({
+        description: "Port for --serve (default 3000 or next free)",
+        default: 3000,
+      }),
+    } as const,
+    effect: ({ args, flags }) =>
+      Effect.gen(function* () {
+        const paths = yield* Effect.tryPromise(() => loadResourcePaths(flags));
         const root = paths.resources(flags.root);
-        if (!fssync.existsSync(root)) ux.error(`Root path not found: ${root}`);
-
         const seed = args.seed;
-        const describeSource = localSourceLinks(process.cwd());
+        const { sources, describeSource } = yield* xmlInput("explore", root);
         // Guard against accidental boolean strings being parsed as OUTDIR (e.g., --open=false)
-        let outDirArg = args.outDir as string | undefined;
+        let outDirArg = args.outDir;
         if (
           outDirArg === "false" ||
           outDirArg === "true" ||
@@ -94,55 +94,47 @@ export default createOclifCommand({
         }
         const outDir = paths.graph(seed, outDirArg);
 
-        const useHtmlViewer =
-          Boolean((flags as any)["viz.html"]) || Boolean((flags as any).vizHtml);
-        const { dot, json, svg, html, manifestFiles } = await exploreGraph({
-          sources: readXmlSources(root),
-          describeSource,
-          seed,
-          engine: flags.engine as "dot" | "neato" | "fdp" | "sfdp" | "circo" | "twopi",
-          emitHtml: useHtmlViewer,
-          log: ux.stdout,
-        });
+        const useHtmlViewer = Boolean(flags.vizHtml);
+        const result = yield* Effect.tryPromise(() =>
+          exploreGraph({
+            sources,
+            describeSource,
+            seed,
+            engine: flags.engine,
+            emitHtml: useHtmlViewer,
+            log: ux.stdout,
+          })
+        );
+        yield* publishXml("explore", outDir, graphFiles(result));
+        const pathsForViewer = yield* Path.Path;
+        const { dot } = result;
+        const svgPath = pathsForViewer.join(outDir, "graph.svg");
+        const htmlPath = result.html ? pathsForViewer.join(outDir, "graph.html") : null;
+        yield* Effect.tryPromise(async () => {
+          ux.stdout(`Explore pipeline complete. Output: ${outDir}`);
 
-        await fs.mkdir(outDir, { recursive: true });
-        await fs.writeFile(path.join(outDir, "graph.json"), JSON.stringify(json, null, 2), "utf8");
-        await fs.writeFile(path.join(outDir, "graph.dot"), dot, "utf8");
-        await fs.writeFile(path.join(outDir, "manifest.txt"), manifestFiles.join("\n"), "utf8");
-
-        const svgPath = path.join(outDir, "graph.svg");
-        await fs.writeFile(svgPath, svg, "utf8");
-
-        let htmlPath: string | null = null;
-        if (html) {
-          htmlPath = path.join(outDir, "graph.html");
-          await fs.writeFile(htmlPath, html, "utf8");
-        }
-
-        ux.stdout(`Explore pipeline complete. Output: ${outDir}`);
-
-        const shouldOpen = Boolean(flags.open) && Boolean(process.stdout.isTTY) && !process.env.CI;
-        if (useHtmlViewer) {
-          if (flags.serve) {
-            const { url } = await startStaticServer(outDir, flags.port!);
-            await openUrl(`${url}/graph.html`);
-            ux.stdout(`Serving ${outDir} at ${url} (Ctrl+C to stop)`);
-            await new Promise(() => {});
-          } else if (shouldOpen && htmlPath) {
-            await openInBrowser(htmlPath);
+          const served =
+            useHtmlViewer && flags.serve ? await startStaticServer(outDir, flags.port!) : undefined;
+          if (served) {
+            const viewer = `${served.url}/graph.html`;
+            ux.stdout(`Serving ${outDir} at ${viewer} (Ctrl+C to stop)`);
+            if (flags.open) await openUrl(viewer);
+          } else if (flags.open && process.stdout.isTTY && !process.env.CI) {
+            await openInBrowser(htmlPath ?? svgPath);
           }
-        } else if (shouldOpen) {
-          await openInBrowser(svgPath);
-        }
-        if (flags.openOnline) {
-          const url = buildGraphvizOnlineUrl(dot, flags.maxUrlLength!);
-          if (url) await openUrl(url);
-          else ux.warn(`DOT too large for URL (>${flags.maxUrlLength}). Skipping online viewer.`);
-        }
-      },
-      catch: (cause) => resourceFailure("explore", cause),
-    }),
-});
+          if (flags.openOnline) {
+            const url = buildGraphvizOnlineUrl(dot, flags.maxUrlLength!);
+            if (url) await openUrl(url);
+            else ux.warn(`DOT too large for URL (>${flags.maxUrlLength}). Skipping online viewer.`);
+          }
+          if (served) await new Promise<void>((resolve) => served.server.once("close", resolve));
+        });
+      }).pipe(
+        Effect.mapError((error) => xmlFailure("explore", error)),
+        Effect.provide(platform)
+      ),
+  });
+}
 async function openInBrowser(absPath: string): Promise<void> {
   const platform = process.platform;
   const target = absPath;

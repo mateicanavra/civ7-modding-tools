@@ -7,19 +7,34 @@ to point at one XML file or a directory of layers.
 
 ```sh
 civ7 data crawl LEADER_TEST ./out/leader --root ./fixtures
+civ7 data explore LEADER_TEST ./out/viewer --root ./fixtures --no-open
 civ7 data render ./out/leader/graph.dot ./out/leader/graph.svg
 civ7 data slice ./out/leader/manifest.txt --root ./fixtures --dest ./out/slice
 ```
 
 The CLI sorts matching paths across the whole directory tree, then reads
 one file at a time. A later file can replace a row by primary key. A
-matching delete removes earlier rows, not a replacement in a later file.
-Within one file the indexer groups table rows before deletions; it does
-not emulate the game's loader. The manifest lists files
-that supplied the surviving nodes, not every file that affected selection.
-A slice copies those files; it is not a history of patches. Pass the same
-root to Slice as to Crawl. A single-file root keeps its filename. A missing
-source, source outside the selected root or failed copy fails the command.
+matching delete removes earlier rows. Within one file the indexer groups
+table rows before deletions. This ordering can differ from the game's loader.
+
+The manifest lists the absolute paths that supplied the surviving nodes.
+Links and manifest entries keep the root spelling you used. Pass that root
+or an alias of the same file or directory to `slice`. The CLI resolves each
+source before copying and rejects missing files, relative entries and paths
+outside the selected root. A single-file slice uses the filename selected by
+`--root`. A directory slice preserves the relative paths under the resolved
+root. The copies reflect the source bytes at slice time.
+
+Use `--no-open` to skip opening the local viewer. With `--serve --no-open`,
+the CLI prints the full viewer URL and keeps serving until you press Ctrl+C.
+The separate `--openOnline` flag still requests Graphviz Online with the
+graph in the URL.
+
+Each command stages its outputs before replacing named files. If a replacement
+fails, the CLI restores earlier files and reports where to recover backups
+if restoration also fails. Other files in the directory stay in place.
+Wait for the command to finish before consuming the report. Concurrent
+access and abrupt process termination can expose a partial update.
 
 The [graph package](../../../packages/civ7-xml-graph/src/index.ts) accepts
 ordered XML and source identifiers. For example:
