@@ -1,0 +1,80 @@
+// Run via stdin from packages/mapgen-catalog. No installation or game writes.
+import assert from "node:assert/strict";
+import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
+import { createMapHeadlessAdapter } from "@civ7/mapgen-catalog/factory";
+import compact, { windward } from "./test/fixtures/windward.ts";
+import staged, { core } from "./test/fixtures/windward-staged.ts";
+
+const seeds = [
+  0, -1, 1, -2147483648, 2147483647, -1486618096, -1213507266, 42,
+  ...Array.from({ length: 24 }, (_, i) => Math.imul(i + 3, 0x9e3779b9)),
+];
+
+function run(definition, owner, facts, settings) {
+  const file = definition.preset({}, settings);
+  const program = definition.select(JSON.parse(JSON.stringify(file))).compile(facts);
+  const { planFingerprint } = owner.inspectPlan(program.plan);
+  const layers = [];
+  const proposals = [];
+  const world = program.run(createMapHeadlessAdapter(facts), {
+    facets: { viz(grids) { layers.push(...grids); } },
+    applyEffect(proposal) { proposals.push(proposal); },
+  });
+  assert.equal(proposals.length, 1);
+  assert.equal(layers.length, 1);
+  assert.equal(layers[0].dataTypeKey, "windward.rain");
+  assert.deepEqual(layers[0].field.values, world.rain.water);
+  return { world, proposal: proposals[0], planFingerprint };
+}
+
+function settings(wind, persistence, base, lift) {
+  return {
+    atmosphere: {
+      knobs: { persistence },
+      "rain-shadow": { wind, rainfall: { strategy: "prevailing", config: { base, lift } } },
+    },
+    effects: {},
+  };
+}
+
+const totals = { comparisons: 0, cells: 0, rainChanges: 0, biomeChanges: 0 };
+for (const size of ["TINY", "SMALL", "STANDARD", "LARGE"]) {
+  const preset = getCiv7StandardMapSizePreset("MAPSIZE_" + size);
+  const { dimensions, defaultPlayers, id } = preset;
+  const players = Array.from({ length: defaultPlayers }, (_, i) => i);
+  for (const mapSeed of seeds) {
+    for (const wind of ["east", "west"]) {
+      const facts = {
+        mapSeed, gameSeed: mapSeed ^ 12345, mapSizeId: id, dimensions,
+        latitudeBounds: compact.latitudeBounds,
+        aliveMajorPlayerIds: players,
+        options: {
+          map: {}, game: {}, player: players.map(playerId => ({ playerId, options: {} })),
+        },
+      };
+      const before = run(compact, windward.core, facts, { wind });
+      const after = run(staged, core, facts, settings(wind, 1, 0.09, 0.74));
+      const longer = run(staged, core, facts, settings(wind, 2, 0.09, 0.74));
+      const direct = run(staged, core, facts, settings(wind, 1, 0.045, 0.37));
+
+      assert.deepEqual(before.world, after.world);
+      assert.deepEqual(longer.world, direct.world);
+      assert.equal(longer.planFingerprint, direct.planFingerprint);
+      assert.deepEqual(before.world.ridge, longer.world.ridge);
+      assert.notDeepEqual(before.world.rain, longer.world.rain);
+      for (let i = 0; i < dimensions.width * dimensions.height; i++) {
+        const original = after.proposal.cell(i);
+        const changed = longer.proposal.cell(i);
+        assert.deepEqual(original, before.proposal.cell(i));
+        assert.deepEqual(changed, direct.proposal.cell(i));
+        assert.equal(original.rain, after.world.rain.water[i]);
+        assert.equal(changed.rain, longer.world.rain.water[i]);
+        if (original.rain !== changed.rain) totals.rainChanges++;
+        if (original.biome !== changed.biome) totals.biomeChanges++;
+        totals.cells++;
+      }
+      totals.comparisons++;
+    }
+  }
+}
+console.log(totals);

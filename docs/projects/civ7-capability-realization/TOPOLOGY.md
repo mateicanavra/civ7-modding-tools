@@ -114,14 +114,15 @@ packages/
   civ7-mod-format/              # rendering without installation
   civ7-mod-install/             # planning and receipts
   mapgen-{config,core,diagnostics,metrics,viz}/
+  mapgen-cartography/           # draw and inspect supplied hex fields
+  mapgen-catalog/               # recipe entries, named choices and lazy loading
+  mapgen-game/                  # shared map definition, registration, build and game entries
+  map-realization/              # mapHosts and private programs for release, Save and Run
+  orison-heartlands/            # definition, settings, recipe and forecast
   studio-run-workspace/
   swooper-physics/
     src/mod-definition.ts
     src/{domain,recipes,authoring,maps}/
-  swooper-map-realization/
-    src/index.ts                # catalog and temporary file plans
-    src/map-script/             # only Civ VII executes this program
-    src/tools/                  # compile during the package build
 
 resources/
   civ7-tuner/
@@ -148,6 +149,7 @@ apps/
     test/runtime/realm.test.ts
   swooper-physics-map-mod/
     src/{build,deploy}.ts
+  orison-heartlands-mod/        # standalone selectable map
   cli/
     src/runtime/adapters/
   mapgen-studio/                 # web entry and browser proofs
@@ -168,9 +170,13 @@ and workflow layers appear only where actors and lifetimes earn them.
 | `packages/civ7-game-api` | Generated state-scoped official API declarations and provenance | Exact official source/binary or controlled inventory-capture pipeline | Controller, qualified realizations, adapters, investigators | No handwritten wildcard, current-live claim, or cross-realm omnibus API |
 | `packages/civ7-adapter` | MapGen engine contract, static metadata and headless simulation | MapGen maintainers | MapGen SDK and previews | No concrete Civ7 globals or test recorder in either runtime |
 | `packages/civ7-mod-install` | Pure path grammar, supplied-tree validation, replacement plan, digest and receipt data | Generic mod tooling | Qualified app adapters | No filesystem discovery or mutation |
-| `packages/mapgen-*` | Portable authoring and deterministic execution | MapGen platform | Swooper and other map products | No Civ7 host effects |
-| `packages/swooper-physics` | Product domains, Standard recipe, catalog and authored evidence | Swooper authors | Map release, Studio and CLI diagnostics | No installation or concrete engine globals |
-| `packages/swooper-map-realization` | Private game program and complete file plans | Admitted Swooper definitions and request data | Swooper release app and Civ 7 daemon only | No paths supplied by callers, installation, app imports or compiler at request time |
+| `packages/mapgen-{config,core,diagnostics,metrics,viz}` | Configuration, authoring, deterministic execution and evidence | MapGen platform | Map products and tools | No native map writes or product selection |
+| `packages/mapgen-catalog` | Compose public recipe entries and named choices | Authored packages | Editor, worker, CLI and qualified hosts | No copies of recipes, placement decisions or host defaults |
+| `packages/mapgen-game` | Portable map binding, file-plan builder, compiler and native loader in separate entries | Map integration maintainers | Definitions, builds and map scripts | No catalog import, compiler or engine globals in the portable entry |
+| `packages/mapgen-cartography` | Hex projection, drawing, symbols and picking | Cartography maintainers | Views supplying a canvas and cells | No recipe execution, draft state or forecast policy |
+| `packages/orison-heartlands` | Model, controls, forecast, field projection and placement preferences | Heartlands authors | Catalog and release composition | No game globals, canvas or installer |
+| `packages/swooper-physics` | Standard recipe, domains, presets, setup projection and authored evidence | Swooper authors | Catalog and release composition | No installation or concrete engine globals |
+| `packages/map-realization` | Combine selected products, emitted programs and declared contributions in one file plan | Map definitions and build outputs | Release apps and daemon | No second catalog, recipe execution, installation or compiler at request time |
 
 ### Resource Cards
 
@@ -203,11 +209,74 @@ and workflow layers appear only where actors and lifetimes earn them.
 | Civ7 API materializer | Installed-root selection, exact staged evidence snapshot, provenance receipt, deterministic API projection and replacement | Identified Civ7 installation + pinned resource submodule + generated API destination | No public API authority, handwritten declarations, CLI presentation or reusable support owner without a second consumer |
 | Controller mod app | Select shell and game UIScripts, bundle realm-local ingress and register one client per document | Controller service and official-source wire values | No gameplay policy, Tuner or proof of activation merely from building |
 | Swooper mod app | Stable catalog staging, standalone installation and live proof | Swooper definition and catalog plan | No authored decisions or request-local generation |
+| `apps/orison-heartlands-mod` | Selectable Heartlands release and its installation and loader proof | Heartlands selection, shared compiler options and game loader | No Swooper registration, study lock or Studio dependency |
 | CLI app | oclif process, topic registration, provider selection, client binding, disposal | Tuner and Play for independent reads, Local API for shared work | No command implementation in app root |
 | Civ 7 daemon | Provider selection, service composition, Local API mount, draft installation and disposal | Operations, Play and the temporary plan | No operation semantics or direct autoplay binding for the Local API |
 | Studio entry | Web composition and asset delivery | Studio web plugin | No second daemon or registry |
 
 ## Runtime Flows
+
+### Map composition
+
+`@civ7/mapgen-catalog` composes the authors' lightweight `/catalog`
+exports. Keep the authored packages independent. Neither Core nor
+`@civ7/mapgen-game` imports the catalog.
+
+For offline runs, load `@swooper/swooper-physics/map` or
+`@civ7/orison-heartlands/study` on demand. The native Heartlands entry
+uses `@civ7/orison-heartlands`. Both Heartlands entries bind the same
+recipe. Only `/study` adds forecast and inspection views. Compare the
+compiled plans for the same settings and setup to check parity.
+
+```mermaid
+flowchart TD
+    Editor["Studio editor"] -->|Metadata| C["Map catalog"]
+    Worker["Worker and CLI diagnostics"] -->|Select and load| C
+    C --> S["Standard"]
+    C --> H["Heartlands"]
+    S --> M["Portable map definition"]
+    H --> M
+    M --> K["Core recipe binding"]
+    S --> Build["mapHosts"]
+    H --> Build
+    Build -->|Supply selections and program bytes| P["Registration builder"]
+    P --> F["Complete file plan"]
+    classDef author fill:#234f82,color:#fff,stroke:#83b8f4
+    classDef use fill:#19583f,color:#fff,stroke:#76cfac
+    classDef plan fill:#754512,color:#fff,stroke:#efbb71
+    class S,H,M,K author
+    class C,Editor,Worker,Build use
+    class P,F plan
+```
+
+- **Discover.** `mapCatalog.get(recipeId)` requires a known recipe.
+  `choice(mapId)` selects a named preset. Preserve the complete settings
+  when importing a map. Never fall back to the first registered entry.
+- **Edit.** Show the declared direct settings paths for the selected
+  step. With no direct path, show the complete form. Only authored edits
+  use defaults. Use `canonicalMapConfigDigest` from
+  `@civ7/mapgen-catalog/digest` for the complete file identity.
+- **Run.** Call `definition.select(envelope)`, then
+  `selected.compile(facts)`. The Studio worker and CLI import
+  `createMapHeadlessAdapter` through the catalog and pass it the same
+  facts. Run the program with trace and facets. Derive
+  inspection from its result and `program.plan.setup`. Keep the headless
+  factory and inspection views out of native bundles. Both hosts follow
+  the same [execution contract](SYSTEM-MODEL.md#mapgen-realization-chains).
+- **Package.** [Map realization](../../../packages/map-realization/README.md)
+  exposes `mapHosts` by recipe ID. Each host binds a project and a
+  compatible draft registration. Supply selected products, emitted
+  scripts and contributions to `@civ7/mapgen-game/registration`.
+  Verify the complete file inventory before installation.
+
+**Third recipe check.** Inject Windward through `createMapCatalog` in
+tests. Keep it out of the shipping choices. With Large, seed 0 and
+latitude bounds ±65°, switching west to east must leave the ridge intact
+and change rain at row 30, columns 12 and 36, from `[28, 0]` to
+`[0, 65]`. Require a completed trace even without visible layers. Reject
+missing or invalid wind on import and a copied binding with a replacement
+compiler, even if it returns the expected rain. A recipe-specific code
+change to the editor, CLI or loader to pass this check breaks the contract.
 
 ### Controller Construction
 

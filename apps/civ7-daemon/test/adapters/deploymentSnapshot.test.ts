@@ -9,14 +9,17 @@ import {
   realpath,
   rename,
   rm,
+  stat,
   symlink,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { buildSwooperStudioMapModFilePlan } from "@civ7/map-realization";
 import { encodeBoundedJsonLogLines } from "@civ7/mapgen-core/lib/log";
 import type * as GeneratedFiles from "@civ7/plugin-files/generated-file-plan";
+import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import {
   buildStudioRunGenerationManifest,
@@ -47,6 +50,32 @@ vi.mock("@civ7/plugin-files/generated-file-plan", async (importOriginal) => {
 });
 
 describe("Run in Game deployment snapshot", () => {
+  it("refuses an incompatible preloaded registration before writing even the manifest", async () => {
+    const f = await installationFixture();
+    const row = join(f.modsDir, STUDIO_RUN_MOD_ID, "config/config.xml");
+    await writeFile(row, "wrong registration");
+    await expect(
+      f.ports.writeManifest({ requestId: f.requestId, launchEnvelope: f.launchEnvelope }, f.signal)
+    ).rejects.toThrow("registration");
+    expect(f.deploy).not.toHaveBeenCalled();
+    await expect(readFile(row, "utf8")).resolves.toBe("wrong registration");
+    await expect(stat(f.workspaceRoot)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("rechecks the loaded slot at promotion even after successful generation", async () => {
+    const f = await generationFixture();
+    const generated = await f.generateMod();
+    const definition = join(f.modsDir, STUDIO_RUN_MOD_ID, STUDIO_RUN_MOD_ID + ".modinfo");
+    f.deploy.mockImplementationOnce((options) => {
+      writeFileSync(definition, "different dependency");
+      return f.installation.deploy(options);
+    });
+    await expect(f.ports.deployTemporary(generated, f.signal)).rejects.toThrow("registration");
+    await expect(readFile(definition, "utf8")).resolves.toBe("different dependency");
+    await expect(readFile(f.installed, "utf8")).resolves.toBe("previous");
+    await generated.cleanup();
+  });
+
   it("reserves a single manifest before the first write yields", async () => {
     const { ports, signal, launchEnvelope, requestId, workspaceRoot } = await installationFixture();
     const first = ports.writeManifest({ requestId, launchEnvelope }, signal);
@@ -419,7 +448,9 @@ async function installationFixture() {
   onTestFinished(() => rm(root, { recursive: true, force: true }));
   const modsDir = join(root, "Mods");
   const installed = join(modsDir, STUDIO_RUN_MOD_ID, STUDIO_RUN_MAP_SCRIPT_PATH);
-  await mkdir(resolve(installed, ".."), { recursive: true });
+  await applyGeneratedFilePlan(buildSwooperStudioMapModFilePlan(), {
+    outputRoot: join(modsDir, STUDIO_RUN_MOD_ID),
+  });
   await writeFile(installed, "previous");
   const workspaceRoot = join(root, "workspace");
   const installation = tryAcquireInstallation(modsDir);

@@ -116,7 +116,7 @@ export class Operations {
     };
     const refusal = !observation
       ? "dependency-unavailable"
-      : !supportedLaunch(launch)
+      : !supportedLaunch(launch) || !this.host.supportsDraft(launch)
         ? "request-validation"
         : undefined;
     const writer = await this.owner.reserve(initial, origin, refusal);
@@ -129,15 +129,12 @@ export class Operations {
     );
     return this.owner.runReceipt(initial);
   }
-  async checkInstallation({
-    configId,
-    digest,
-  }: InstallationCheck): Promise<InstallationObservation> {
+  async checkInstallation(input: InstallationCheck): Promise<InstallationObservation> {
     const ticket = this.owner.ticket();
     let result: InstallationObservation["result"] = "unavailable";
     if (typeof ticket === "number" && this.host.checkInstallation) {
       try {
-        const observed = await this.host.checkInstallation({ configId, digest });
+        const observed = await this.host.checkInstallation({ ...input });
         // A writer can start and finish during the read. Never claim a lease to inspect it.
         if (this.owner.ticket() === ticket) result = observed;
       } catch {

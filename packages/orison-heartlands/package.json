@@ -1,0 +1,57 @@
+{
+  "name": "@civ7/orison-heartlands",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Heartlands world model, map proposals and offline forecasts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/map.d.ts",
+      "import": "./dist/map.js"
+    },
+    "./study": {
+      "types": "./dist/study.d.ts",
+      "import": "./dist/study.js"
+    },
+    "./recipe": {
+      "types": "./dist/recipe.d.ts",
+      "import": "./dist/recipe.js"
+    },
+    "./dag": {
+      "types": "./dist/dag.d.ts",
+      "import": "./dist/dag.js"
+    },
+    "./settings": {
+      "types": "./dist/settings.d.ts",
+      "import": "./dist/settings.js"
+    },
+    "./forecast": {
+      "types": "./dist/forecast.d.ts",
+      "import": "./dist/forecast.js"
+    },
+    "./catalog": {
+      "types": "./src/catalog-entry.ts",
+      "import": "./src/catalog-entry.ts"
+    }
+  },
+  "scripts": {
+    "build": "bun src/tools/generate-dag.ts && tsc -p tsconfig.json --noEmit false",
+    "check:test": "tsc -p test/tsconfig.json --noEmit",
+    "clean": "rimraf dist",
+    "test": "bun test ./test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-cartography": "workspace:*",
+    "@civ7/mapgen-config": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mapgen-game": "workspace:*",
+    "@civ7/mapgen-metrics": "workspace:*",
+    "typebox": "catalog:"
+  },
+  "devDependencies": {
+    "@civ7/adapter": "workspace:*",
+    "@civ7/plugin-files": "workspace:*"
+  }
+}

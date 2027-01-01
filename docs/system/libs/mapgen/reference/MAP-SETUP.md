@@ -89,10 +89,12 @@ Map physics derives entropy from `mapSeed`. Gameplay-facing placement, including
 assignment, derives its entropy from `gameSeed`. Neither is an ambient adapter read inside a step or
 operation.
 
-Inside Civ7, the SDK captures the engine's launch surfaces once when `GenerateMap` begins, then the
-map declaration's projector creates the Standard initial value. In Studio, the portable browser
-setup is projected into the same authority before compilation. Both paths therefore execute plans
-that carry the same kind of admitted evidence instead of reconstructing setup during generation.
+In Civ VII, the loader takes the map seed from the draft when present
+and otherwise from the game. At `GenerateMap`, Standard requests one
+capture of its launch facts, including the game's own game seed. Its
+projector produces the same kind of initial value from a native capture
+or from the facts supplied by Studio and the CLI. Heartlands needs only
+the physical setup and skips the Standard projection.
 
 ## Lifecycle
 
@@ -121,8 +123,9 @@ physicalOnlyRecipe.execute(context, plan);
 - Recipe initial-setup authority: `packages/mapgen-core/src/authoring/initial-setup/definition.ts`
 - Recipe binding: `packages/mapgen-core/src/authoring/recipe/create.ts`
 - Standard initial-setup authority: `packages/swooper-physics/src/recipes/standard/initial-setup.ts`
-- Civ7 one-shot setup capture: `packages/swooper-map-realization/src/map-script/setup.ts`
-- Civ7 map-loader integration: `packages/swooper-map-realization/src/map-script/entrypoint.ts`
+- Host selection and setup projection: [product.ts](../../../../../packages/mapgen-game/src/product.ts)
+- Native entry: [program.ts](../../../../../packages/map-realization/src/map-script/program.ts) and [bootstrap.ts](../../../../../packages/map-realization/src/map-script/bootstrap.ts)
+- Native setup and execution: [capture.ts](../../../../../packages/mapgen-game/src/capture.ts) and [loader.ts](../../../../../packages/mapgen-game/src/loader.ts)
 - Declared step context type: `packages/mapgen-core/src/authoring/step/types.ts`
 - Exact step-context binding assertion: `packages/mapgen-core/src/authoring/step/context.ts`
 - Context construction and projection: `packages/mapgen-core/src/core/map-context.ts`

@@ -1,118 +1,75 @@
-// Run via stdin from the definition package. No file access or game required.
+// Run via stdin from packages/mapgen-catalog. The fixture is never shipped.
 import assert from "node:assert/strict";
-import { createHeadlessAdapter } from "@civ7/adapter";
-import { CIV7_STANDARD_MAP_SIZE_PRESETS } from "@civ7/map-policy";
-import { admitMapSetup, createLabelRng, createMapContext } from "@civ7/mapgen-core";
-import {
-  createRecipe, createStage, createStep, defineArtifact, defineStep,
-  readArtifact, Type, TypedArraySchemas,
-} from "@civ7/mapgen-core/authoring";
+import { getCiv7StandardMapSizePreset } from "@civ7/map-policy";
+import { createMapCatalog, createMapHeadlessAdapter } from "@civ7/mapgen-catalog/factory";
+import { mapCatalogEntry } from "./test/fixtures/windward.ts";
+import { windRain } from "./test/fixtures/windward-fields.ts";
 
-function field(name, description) {
-  return defineArtifact({
-    id: "artifact:windward." + name,
-    name,
-    schema: Type.Object({
-      values: TypedArraySchemas.u8({ cardinality: "map-grid", description }),
-    }, { additionalProperties: false }),
-  });
-}
+const catalog = createMapCatalog([mapCatalogEntry]);
+const original = catalog.choice("windward");
+const entry = catalog.get(original.recipe);
+const definition = await entry.load();
+const graph = await entry.loadDag();
+assert.deepEqual(graph, definition.recipe.graph());
 
-const ridge = field("ridge", "Relative elevation, 0 to 100, one byte per hex.");
-const lift = field("lift", "Uphill rise from one upwind neighbour; not rainfall.");
-
-// A deliberately simple wandering ridge. X wraps; Y does not.
-const relief = createStep(
-  defineStep({ id: "raise", requires: [], provides: [ridge] }),
-  {
-    run({ setup }, _config, _ops, { artifacts }) {
-      const { width, height } = setup.dimensions;
-      const phase = createLabelRng(setup.mapSeed)(100003, "ridge-origin") / 100003;
-      const values = new Uint8Array(width * height);
-      for (let y = 0; y < height; y++) {
-        const crest = phase * width + 4 * Math.sin(y / 6);
-        for (let x = 0; x < width; x++) {
-          const dx = x - crest;
-          const distance = Math.abs(dx - Math.round(dx / width) * width);
-          values[y * width + x] = Math.round(Math.max(0, 100 - 12 * distance));
-        }
-      }
-      artifacts.ridge.publish({ values });
+// A complete map file carries settings. The host supplies fresh setup for each run.
+const { dimensions, defaultPlayers, id } = getCiv7StandardMapSizePreset("MAPSIZE_LARGE");
+const aliveMajorPlayerIds = Array.from({ length: defaultPlayers }, (_, i) => i);
+function generate(mapSeed, file) {
+  const selected = definition.select(file);
+  const facts = {
+    mapSeed, gameSeed: 1, mapSizeId: id, dimensions,
+    latitudeBounds: selected.latitudeBounds,
+    aliveMajorPlayerIds,
+    options: {
+      map: {}, game: {},
+      player: aliveMajorPlayerIds.map(playerId => ({ playerId, options: {} })),
     },
-  },
-);
-
-const orography = createStep(
-  defineStep({
-    id: "ascend",
-    requires: [ridge],
-    provides: [lift],
-    schema: Type.Object({ fromWest: Type.Boolean({ default: true }) }, { additionalProperties: false }),
-  }),
-  {
-    run({ setup }, { fromWest }, _ops, { artifacts }) {
-      const { width } = setup.dimensions;
-      const z = artifacts.ridge.read().values;
-      const values = z.map((elevation, i) => {
-        const x = i % width;
-        const upwind = (x + (fromWest ? -1 : 1) + width) % width;
-        return Math.max(0, elevation - z[i - x + upwind]);
-      });
-      artifacts.lift.publish({ values });
-    },
-  },
-);
-
-const recipe = createRecipe({
-  namespace: "windward",
-  id: "windward",
-  operations: {},
-  stages: [createStage({
-    id: "uplands",
-    knobsSchema: Type.Object({}, { additionalProperties: false, default: {} }),
-    steps: [relief, orography],
-  })],
-});
-
-// This harness stands in for a consumer, not a step or a production recipe export.
-function preview(mapSeed, fromWest) {
-  const { dimensions, mapInfo, defaultPlayers, id } =
-    CIV7_STANDARD_MAP_SIZE_PRESETS.find(p => p.id === "MAPSIZE_LARGE");
-  const setup = admitMapSetup({
-    dimensions, mapSeed, latitudeBounds: { topLatitude: 74, bottomLatitude: -74 },
-  });
-  const plan = recipe.compile(setup, { uplands: { knobs: {}, ascend: { fromWest } } });
-  const adapter = createHeadlessAdapter({
-    dimensions, mapInfo, mapSizeId: id, rng: createLabelRng(mapSeed),
-    aliveMajorPlayerIds: Array.from({ length: defaultPlayers }, (_, i) => i),
-  });
-  const ctx = createMapContext({ setup: plan.setup, adapter });
-  recipe.execute(ctx, plan);
-  assert.deepEqual(adapter.readExecutionEvidence().unavailable, []);
-  return {
-    dimensions, z: readArtifact(ctx, ridge).values, rise: readArtifact(ctx, lift).values,
   };
+  const program = selected.compile(facts);
+  const adapter = createMapHeadlessAdapter(facts);
+  const layers = [];
+  const proposals = [];
+  const world = program.run(adapter, {
+    applyEffect(proposal) {
+      const length = dimensions.width * dimensions.height;
+      proposals.push(Array.from({ length }, (_, i) => proposal.cell(i).rain));
+    },
+    facets: { viz(projections) { layers.push(...projections); } },
+  });
+  assert.deepEqual(adapter.readExecutionEvidence().unavailable, []);
+  const layer = layers.find(item => item.dataTypeKey === "windward.rain");
+  assert(layer, "Expected the windward.rain grid");
+  assert.deepEqual(layer.field.values, world.rain.water);
+  assert.deepEqual(proposals, [Array.from(world.rain.water)]);
+  return world;
 }
 
-const zero = preview(0, true);
-assert.notDeepEqual(zero.z, preview(-7, true).z);
-assert.deepEqual(zero, preview(0, true));
+assert.throws(() => catalog.admit({ ...original, config: {} }));
+assert.throws(() => catalog.admit({ ...original, config: { wind: "north" } }));
+const west = generate(0, original);
+assert.notDeepEqual(west.ridge.height, generate(-7, original).ridge.height);
+const imported = catalog.admit(JSON.parse(JSON.stringify(original)));
+assert.deepEqual(west, generate(0, imported));
+const east = generate(0, catalog.choice("windward-east"));
+assert.deepEqual(west.ridge.height, east.ridge.height);
 
-// Seed 0 is flat at the wrap. Seed 9 puts the crest on both sides in different rows.
-const west = preview(9, true);
-const east = preview(9, false);
-assert.deepEqual(west.z, east.z);
-assert.notDeepEqual(west.rise, east.rise);
-const { width, height } = west.dimensions;
-assert.equal(west.rise.length, width * height);
-let westCrossings = 0;
-let eastCrossings = 0;
-for (let row = 0; row < height; row++) {
-  const i = row * width;
-  assert.equal(west.rise[i], Math.max(0, west.z[i] - west.z[i + width - 1]));
-  assert.equal(east.rise[i + width - 1], Math.max(0, east.z[i + width - 1] - east.z[i]));
-  if (west.rise[i] > 0) westCrossings++;
-  if (east.rise[i + width - 1] > 0) eastCrossings++;
+// Seed 0, Large. Two slopes on the same ridge, with higher ground between them.
+const [left, middle, right] = [12, 24, 36].map(x => 30 * dimensions.width + x);
+const z = west.ridge.height;
+assert(z[middle] > z[left] && z[left] > 0 && z[middle] > z[right] && z[right] > 0);
+const w = west.rain.water;
+const e = east.rain.water;
+assert(w[left] > e[left] && e[right] > w[right]);
+assert(w[left] > w[right] && e[right] > e[left]);
+
+// Move the coast across the seam. The rain must move with it in either wind.
+for (const wind of ["west", "east"]) {
+  const row = windRain([0, 0.2, 0.8, 0.3], 4, wind);
+  const shifted = windRain([0.3, 0, 0.2, 0.8], 4, wind);
+  assert.deepEqual([...shifted], [row[3], row[0], row[1], row[2]]);
+  assert.deepEqual([...windRain([0.2, 0.8, 0.3], 3, wind)], [0, 0, 0]);
 }
-assert(westCrossings > 0 && eastCrossings > 0, "Choose a ridge with uphill crossings both ways.");
-console.log("Windward:", west.rise.length, "hexes. Replay, seed response, wind reversal and wrap passed.");
+console.log("Seed 0, Large, row 30. Rain at x=12 and x=36 by wind origin", {
+  west: [w[left], w[right]], east: [e[left], e[right]],
+});

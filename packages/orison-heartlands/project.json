@@ -1,0 +1,20 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "orison-heartlands",
+  "tags": ["kind:mod"],
+  "targets": {
+    "build": {
+      "inputs": ["default", "^default", "typescriptRuntime"],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    },
+    "check:test": { "dependsOn": ["build"] },
+    "typecheck": { "dependsOn": ["build"] },
+    "test": { "dependsOn": ["build"] }
+  }
+}

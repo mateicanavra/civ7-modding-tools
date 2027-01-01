@@ -39,6 +39,53 @@ pipeline. Neither hosting nor a live trial follows from a code merge.
 
 **Owner:** Civ 7 migration director
 
+## One map contract
+
+[P-CIV-52](https://linear.app/mateic/project/play-orison-heartlands-in-civ-vii-and-explore-the-world-in-studio-f7246acd4f13)
+is about playing a shipped recipe and inspecting the same world model while
+authoring it. A standalone game must not depend on Studio, Controller or Atlas.
+The common path is the acceptance target, not a claim that every caller is
+already qualified.
+
+```mermaid
+flowchart LR
+  recipe["Authored map and settings"] --> catalog["Shipped map choices"]
+  catalog --> editor["Studio or CLI"]
+  editor --> plan["Core plan"]
+  recipe --> release["Registration and file plan"]
+  release --> install["Verified mod"]
+  install --> game["Civ VII map script"]
+  game --> plan
+  plan -->|headless adapter| preview["Layers and optional views"]
+  plan -->|native adapter| world["Playable world"]
+  classDef authored fill:#173e60,color:#fff,stroke:#78aed7
+  classDef output fill:#155546,color:#fff,stroke:#64bd98
+  class recipe,catalog,plan authored
+  class preview,world,install output
+```
+
+1. **MapGen and Mod Authoring:** compile once from complete settings and the
+   recipe's declared setup. Run the resulting plan once. Preserve the order
+   of native effects and keep model estimates distinct from game observations.
+2. **Studio, CLI and Map Studies:** load the selected definition. Preserve
+   direct control paths, step traces and optional inspection by key. Re-roll
+   changes the draft; switching views does not generate a second map.
+3. **Delivery and Operations:** use one file plan for the selected installation.
+   Saving one choice preserves its siblings. A draft changes neither membership
+   nor source. Validate the active registration before a script replacement.
+   Reconcile a lost reply before admitting a new write.
+4. **Independent proof:** register Windward only in a test catalog. Changing
+   west to east must change rain without moving the ridge, with no edit to a
+   consumer. Reject partial files and substitutes for a real Core plan.
+   Check both shipping mods, then use the typed game controls for live
+   observation. A generated map or a current turn alone cannot prove replay.
+
+File acquisition belongs to the host. Atlas reads relative to its selected
+web shelf. Local game evidence uses the host's file resource, not a disk path
+picked by a recipe, book or CLI topic.
+
+## Original migration plan
+
 The August plan below records the original acceptance questions. Its
 0.5.5 hold, staffing, transitional code and delivery order are historical.
 

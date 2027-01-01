@@ -543,7 +543,7 @@ The following command builds the fixture only. The native measurements above
 come from the retained trial.
 
 ```sh
-nx run swooper-map-realization:build:river-contract-probe declared-finite-head-1018-v25 authored water-declared-finite-head
+nx run map-realization:build:river-contract-probe declared-finite-head-1018-v25 authored water-declared-finite-head
 ```
 
 ## Alternative Height-Lifecycle Repair

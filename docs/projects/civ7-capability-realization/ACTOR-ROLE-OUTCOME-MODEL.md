@@ -28,7 +28,7 @@ facts or transitions, but they do not have product goals.
 | Human developer | Platform maintainer | Extend or repair one owned capability without reviving a hybrid owner |
 | Modder | Mod author | Express portable Civ7 content and inspect its rendered definition |
 | Release operator | Mod realizer | Materialize, install, and prove one exact mod build |
-| Map author | Swooper author | Author, preview, compare, and explain deterministic map behavior |
+| Map author | Recipe or preset author | Author, preview, compare and explain deterministic map behavior |
 | Map playtester | Run operator | Realize one exact map config in Civ7 and follow its outcome |
 | Human player | Player | Understand the current situation and pursue a lawful gameplay goal |
 | Agent | Player-agent | Observe, decide, act, reconcile, and continue without unsafe repetition |
@@ -66,9 +66,9 @@ definition.
 
 Installation without loader or behavior evidence remains incomplete.
 
-### Swooper Author
+### Map Author
 
-- Is this config canonical and admitted?
+- Which recipe admits this complete file and which controls affect this step?
 - Which domains, operations, strategies, artifacts, and evidence produced the
   map?
 - Is the result deterministic for the exact seeds and dimensions?
@@ -123,10 +123,10 @@ The scene ends at generated authority. It does not prove a running game.
 
 ```text
 map author
-  -> Swooper definition
-  -> admitted canonical config
-  -> deterministic MapGen execution
-  -> artifacts, trace, metrics, visualization
+  -> catalog entry and selected map definition
+  -> complete settings and admitted setup
+  -> one Core plan and ordered execution
+  -> trace, declared results and optional views
   -> author explanation
 ```
 

@@ -24,7 +24,7 @@ export type OperationKey = Readonly<{
   kind: "run-in-game" | "save-deploy" | "autoplay" | "restart" | "start" | "begin" | "mod-deploy";
   requestId: string;
 }>;
-type Revision = Readonly<{ configId: MapConfigId; sourceSha256: string }>;
+type Revision = Readonly<{ recipe: string; configId: MapConfigId; sourceSha256: string }>;
 type PreparedSource = Revision & {
   write(): Promise<"written" | "exists" | "source-conflict">;
   rollback(): Promise<{ restored?: boolean; deleted?: boolean }>;
@@ -160,6 +160,7 @@ export type OperationsAdapters = Readonly<{
   target: Target;
   identity: { serverInstanceId: string; serverStartedAt: string };
   allowedActors: readonly string[];
+  supportsDraft(input: LaunchEnvelope): boolean;
   /** Register once during service construction with the selected host's stop hook. */
   onShutdown?(drain: () => Promise<void>): void;
   ownership: TargetOwnership;

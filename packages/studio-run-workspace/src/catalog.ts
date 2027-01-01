@@ -11,6 +11,7 @@ export const STUDIO_CATALOG_DIRECTORY = "dist/studio-deploy";
 export type CatalogRevision = Readonly<{ configId: string; sourceSha256: string }>;
 
 const inventorySchema = Type.Object({
+  modId: Type.Literal(SWOOPER_PHYSICS_MOD_ID),
   mode: Type.Union([Type.Literal("studio"), Type.Literal("release")]),
   saved: Type.Union([
     Type.Null(),

@@ -25,8 +25,8 @@ The target name alone cannot establish what it verifies.
 - [Studio](../../../../apps/mapgen-studio/README.md) describes the available
   actions and recovery. [Operations](../../../../services/civ7-operations/AGENTS.md)
   owns shared requests, and the daemon supplies physical effects.
-- [Map realization](../../../../packages/swooper-map-realization/README.md)
-  explains the shared program, native seed selection and offline checks.
+- [Game integration](../../../../packages/mapgen-game/README.md)
+  owns native registration. Check the selected script’s seed source.
 
 ## 2. Prove The Definition First
 

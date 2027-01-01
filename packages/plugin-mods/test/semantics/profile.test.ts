@@ -61,3 +61,26 @@ test.each([
     expect(() => resolveFor(platform, home, profile)).toThrow(/Cannot locate Civ7 Mods/);
   }
 );
+
+test.each([
+  ["darwin", "/selected alias/../Mods"],
+  ["linux", "/chosen/Mods"],
+  ["win32", "D:\\Selected Mods"],
+  ["win32", "\\\\server\\share\\Mods"],
+] as const)("preserves an absolute %s override without a profile", (platform, override) => {
+  expect(resolveModsDir({ platform, override })).toEqual({ platform, modsDir: override });
+});
+
+test.each([
+  ["darwin", ""],
+  ["linux", "relative"],
+  ["win32", "D:relative"],
+  ["win32", "\\current-drive"],
+] as const)(
+  "refuses a supplied invalid %s override before profile fallback",
+  (platform, override) => {
+    expect(() =>
+      resolveModsDir({ platform, override, home: "/valid", userProfile: "C:\\valid" })
+    ).toThrow("CIV7_MODS_DIR");
+  }
+);

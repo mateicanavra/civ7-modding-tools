@@ -1,3 +1,5 @@
+import { artifacts as hydrography } from "../../domain/hydrology/modules/hydrography/artifacts/index.js";
+import { artifacts as starts } from "../../domain/placement/modules/starts/artifacts/index.js";
 import ecologyDomain from "../../domain/ecology/router.js";
 import foundationDomain from "../../domain/foundation/router.js";
 import hydrologyDomain from "../../domain/hydrology/router.js";
@@ -5,6 +7,7 @@ import morphologyDomain from "../../domain/morphology/router.js";
 import placementDomain from "../../domain/placement/router.js";
 import resourcesDomain from "../../domain/resources/router.js";
 import {
+  bindRecipe,
   type CompiledRecipeConfigOf,
   collectOperations,
   createRecipe,
@@ -94,6 +97,13 @@ const standardRecipe = createRecipe({
   stages,
   operations,
 } as const);
+
+/** The staged recipe owns its writes. Consumers receive the exact published plans. */
+export const standardBinding = bindRecipe(standardRecipe, {
+  projectedLakes: hydrography.projectedLakes,
+  projectedRivers: hydrography.projectedRivers,
+  startAssignment: starts.startAssignment,
+});
 
 export {
   createStandardInitialSetupInput,

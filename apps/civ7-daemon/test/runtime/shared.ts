@@ -10,7 +10,7 @@ import { SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-workspace";
 import { fileNameForConfigId, MAP_CONFIG_CATALOG_IDS } from "@swooper/swooper-physics/authoring";
 import { validateCanonicalMapConfig } from "@swooper/swooper-physics/standard/map-config";
 import { startDaemon } from "../../server.js";
-import * as sources from "../../src/runtime/adapters/swooper-map-config-source.js";
+import * as sources from "../../src/runtime/adapters/map-config-source.js";
 import { invokeCli } from "./cli.js";
 import { checkProgram } from "./installed-script.js";
 
@@ -56,7 +56,10 @@ export async function saveWorkspace(
   await mkdir(catalog, { recursive: true });
   const members = MAP_CONFIG_CATALOG_IDS.map(fileNameForConfigId).sort();
   for (const name of members)
-    await copyFile(join(sources.mapConfigDirectory(sourceRoot), name), join(catalog, name));
+    await copyFile(
+      join(sources.mapConfigDirectory(sourceRoot, "standard"), name),
+      join(catalog, name)
+    );
   await mkdir(modsDirectory);
   const peer = controller ?? (await offlinePeer());
   const config = {
@@ -80,7 +83,7 @@ export async function saveWorkspace(
       raw: JSON.parse(await readFile(source, "utf8")),
     });
     const installed = join(mods, SWOOPER_PHYSICS_MOD_ID, "maps", configId + ".js");
-    const program = join(sourceRoot, "packages/swooper-map-realization/dist/program.json");
+    const program = join(sourceRoot, "packages/map-realization/dist/program.json");
     const { programSha256 } = JSON.parse(await readFile(program, "utf8"));
     checkProgram(await readFile(installed, "utf8"), canonicalConfig, programSha256);
   }

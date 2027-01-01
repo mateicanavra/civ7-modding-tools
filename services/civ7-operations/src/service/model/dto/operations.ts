@@ -19,7 +19,10 @@ const draft = {
   canonicalConfig: mapConfigEnvelopeSchema,
 };
 const digest = Type.String({ pattern: "^[a-f0-9]{64}$" });
-export const InstallationCheck = Type.Object({ configId: mapConfigIdSchema, digest }, closed);
+export const InstallationCheck = Type.Object(
+  { recipe: Type.Optional(Type.String({ minLength: 1 })), configId: mapConfigIdSchema, digest },
+  closed
+);
 export const InstallationObservation = Type.Object(
   {
     serverInstanceId: Type.String({ minLength: 1 }),

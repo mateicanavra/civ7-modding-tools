@@ -21,7 +21,9 @@
       "kind": "exact-path",
       "patterns": [
         "packages/swooper-physics/src/authoring/**/*.ts",
-        "packages/swooper-physics/src/maps/**/*.ts"
+        "packages/swooper-physics/src/map.ts",
+        "packages/swooper-physics/src/maps/**/*.ts",
+        "packages/swooper-physics/src/mod-definition.ts"
       ]
     }
   ],

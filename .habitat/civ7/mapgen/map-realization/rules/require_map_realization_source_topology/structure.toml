@@ -1,0 +1,25 @@
+schemaVersion = 1
+
+[[scopes]]
+name = "map-renderer"
+root = "packages/map-realization/src"
+kind = "directory"
+mode = "closed"
+allowEmpty = false
+required = ["index.ts", "declarations.ts", "products", "map-script", "tools"]
+
+[[scopes]]
+name = "map-game-program"
+root = "packages/map-realization/src/map-script"
+kind = "directory"
+mode = "closed"
+allowEmpty = false
+required = ["bootstrap.ts", "definition.d.ts", "input.d.ts", "program.ts"]
+
+[[scopes]]
+name = "map-program-build"
+root = "packages/map-realization/src/tools"
+kind = "directory"
+mode = "closed"
+allowEmpty = false
+required = ["build.ts"]

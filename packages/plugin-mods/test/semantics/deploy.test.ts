@@ -7,8 +7,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   compareInstalledFiles,
   deployMod,
+  installStagedMod,
   listMods,
   observeIdleInstallation,
+  stageMod,
   tryAcquireInstallation,
 } from "../../src/index.js";
 
@@ -53,6 +55,114 @@ afterEach(() => {
 function install() {
   return deployMod({ inputDir, modsDir, modId });
 }
+
+describe("separate build and install", () => {
+  const selection = { modId, mode: "release" };
+  const plan = {
+    files: [
+      { relativePath: "mod.xml", content: "registration" },
+      { relativePath: "maps/map.js", content: "first" },
+      { relativePath: "maps/other.js", content: "second" },
+    ],
+    exclusiveSets: [{ relativeDir: "maps", fileExtension: ".js" }],
+  };
+
+  test("binds the entire package to the requested destination and mode", async () => {
+    await stageMod(inputDir, plan, selection);
+    const deploy = () => installStagedMod({ inputDir, modsDir, selection });
+    for (const change of [{ modId: "sibling" }, { mode: "draft" }]) {
+      expect(() =>
+        installStagedMod({ inputDir, modsDir, selection: { ...selection, ...change } })
+      ).toThrow("does not match the requested deployment");
+    }
+    fs.writeFileSync(join(inputDir, "maps/other.js"), "edited");
+    expect(deploy).toThrow("does not match the expected files");
+    expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+    expect(fs.existsSync(join(modsDir, "sibling"))).toBe(false);
+
+    await stageMod(inputDir, plan, selection);
+    expect(deploy().filesCopied).toBe(3);
+    expect(fs.readFileSync(join(target, "maps/other.js"), "utf8")).toBe("second");
+    fs.writeFileSync(inputDir + ".json", JSON.stringify(selection));
+    expect(deploy).toThrow("Invalid catalog inventory");
+    expect(fs.readFileSync(join(target, "maps/map.js"), "utf8")).toBe("first");
+  });
+
+  test("refuses undeclared directories and aliased evidence", async () => {
+    const unused = join(inputDir, "unused");
+    fs.mkdirSync(unused);
+    await expect(stageMod(inputDir, plan, selection)).rejects.toThrow("Unexpected mod output");
+    expect(fs.existsSync(inputDir + ".json")).toBe(false);
+    fs.rmdirSync(unused);
+    await stageMod(inputDir, plan, selection);
+    fs.linkSync(inputDir + ".json", join(root, "alias"));
+    expect(() => installStagedMod({ inputDir, modsDir, selection })).toThrow(
+      "regular mod inventory"
+    );
+    expect(fs.readFileSync(join(target, "previous"), "utf8")).toBe("installed");
+  });
+});
+
+describe("preloaded registration under a claim", () => {
+  const registration = {
+    modId,
+    scriptPath: "maps/map.js",
+    files: [
+      { relativePath: "mod.xml", content: "payload" },
+      { relativePath: "maps/map.js", content: "next" },
+    ],
+  };
+
+  test("accepts only the script change and refuses a released claim", () => {
+    install();
+    const claim = tryAcquireInstallation(modsDir)!;
+    try {
+      expect(claim.matchesRegistration(registration)).toBe(true);
+      expect(claim.matchesRegistration({ ...registration, scriptPath: "mod.xml" })).toBe(false);
+      expect(claim.matchesRegistration({ ...registration, modId: "absent" })).toBe(false);
+      expect(claim.matchesRegistration({ ...registration, modId: "../built" })).toBe(false);
+      claim.deployFiles({
+        ...registration,
+        assertFresh() {
+          if (!claim.matchesRegistration(registration)) throw Error("registration changed");
+        },
+      });
+      expect(fs.readFileSync(join(target, "maps/map.js"), "utf8")).toBe("next");
+    } finally {
+      claim.release();
+    }
+    expect(claim.matchesRegistration(registration)).toBe(false);
+  });
+
+  test.each(["changed", "extra", "empty folder", "empty script", "link", "missing"])(
+    "refuses %s after staging without promoting the draft",
+    (fault) => {
+      install();
+      const claim = tryAcquireInstallation(modsDir)!;
+      const script = join(target, "maps/map.js");
+      try {
+        expect(claim.matchesRegistration(registration)).toBe(true);
+        expect(() =>
+          claim.deployFiles({
+            ...registration,
+            assertFresh() {
+              if (fault === "changed") fs.writeFileSync(join(target, "mod.xml"), "changed");
+              if (fault === "extra") fs.writeFileSync(join(target, "other"), "extra");
+              if (fault === "empty folder") fs.mkdirSync(join(target, "extra"));
+              if (fault === "empty script") fs.writeFileSync(script, "");
+              if (fault === "missing" || fault === "link") fs.unlinkSync(script);
+              if (fault === "link") fs.symlinkSync(join(inputDir, "maps/map.js"), script);
+              if (!claim.matchesRegistration(registration)) throw Error("registration changed");
+            },
+          })
+        ).toThrow("registration changed");
+        if (fs.existsSync(script)) expect(fs.readFileSync(script, "utf8")).not.toBe("next");
+      } finally {
+        claim.release();
+      }
+    }
+  );
+});
 
 describe("read-only installation comparison", () => {
   const files = [
@@ -318,6 +428,28 @@ describe("Installation.deployFiles", () => {
     owner.release();
     expectPrevious();
   });
+
+  test.each(["source", "incoming"])(
+    "rechecks directory %s after the final registration check",
+    (changed) => {
+      const owner = acquire();
+      try {
+        const assertFresh = vi.fn(() => {
+          const stage = fs.readdirSync(root).find((name) => name.startsWith(`.civ7-${modId}-`));
+          if (!stage) throw new Error("Missing stage");
+          const directory = changed === "source" ? inputDir : join(root, stage, "incoming");
+          fs.writeFileSync(join(directory, "maps", "map.js"), "drift");
+          return undefined;
+        });
+        expect(() => owner.deploy({ modId, inputDir, assertFresh })).toThrow(/expected files/);
+        expect(assertFresh).toHaveBeenCalledTimes(1);
+        expect(fs.renameSync).not.toHaveBeenCalled();
+      } finally {
+        owner.release();
+      }
+      expectPrevious();
+    }
+  );
 
   test("rechecks staged bytes after the final source read", () => {
     const owner = acquire();

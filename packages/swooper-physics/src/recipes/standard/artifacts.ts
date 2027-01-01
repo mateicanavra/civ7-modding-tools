@@ -1,12 +1,11 @@
-import { deriveRecipeConfigSchema } from "@civ7/mapgen-core/authoring";
 import { Value } from "typebox/value";
-import { STANDARD_STAGES, type StandardRecipeConfig } from "./recipe.js";
+import { standardBinding, type StandardRecipeConfig } from "./recipe.js";
 
 /**
  * Recipe and stage source feeds both generated Studio artifacts and runtime
  * admission so neither boundary can retain an older generated schema.
  */
-export const STANDARD_RECIPE_CONFIG_SCHEMA = deriveRecipeConfigSchema(STANDARD_STAGES);
+export const STANDARD_RECIPE_CONFIG_SCHEMA = standardBinding.schema;
 
 /**
  * Creates the schema-authored baseline for every Standard stage and step.

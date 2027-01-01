@@ -39,7 +39,7 @@
     "check": "bun scripts/habitat/check.mjs",
     "ci": "bun scripts/habitat/check.mjs --ci",
     "clean": "nx run-many -t clean",
-    "deploy:mods": "nx run-many -t deploy",
+    "deploy:mods": "nx run-many -t deploy --parallel=1",
     "docs:project": "nx run civ7-workspace:serve:project-docs",
     "effect:init": "bash ./scripts/effect-submodule/init-submodule.sh",
     "effect:status": "bash ./scripts/effect-submodule/status.sh",

@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "mapgen-catalog"
+ownerProject = "mapgen-catalog"
+blueprint = "package"
+blueprintVersion = 3
+
+[roots]
+project = "packages/mapgen-catalog"
+
+[selections]
+contract = ["windward"]
+semantics = ["catalog", "windward"]

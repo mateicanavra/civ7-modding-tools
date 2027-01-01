@@ -17,8 +17,11 @@ Canonical MapGen docs:
 maps, metrics, visualizations and diagnostics. A preview runs the recipe
 with the headless adapter. It does not build or install a mod.
 
-`@swooper/map-realization` builds one private program for the game and
-returns plans for these workflows.
+[`@civ7/map-realization`](../../../../packages/map-realization/README.md)
+builds a private program for each product. Its `mapHosts` entry for
+Standard pairs the Swooper membership, hazards and localization with
+that program. Heartlands has its own project plan. The workflows below
+describe Swooper.
 
 | Caller | Input | Output and owner |
 | --- | --- | --- |
@@ -27,7 +30,7 @@ returns plans for these workflows.
 | Civ 7 daemon: Save | Current release members plus the exact saved revision | Renders and installs stable `mod-swooper-maps` directly. |
 | Civ 7 daemon: Run | Reread, admitted draft manifest | Verifies and installs temporary `mod-swooper-studio-run` beside the stable mod. |
 
-Each script supplies one data value to the same game program. The catalog
+Each Swooper script supplies one input to the same Standard program. The catalog
 uses the game's seed. A draft carries its requested calculation seed and
 correlation. Neither host executes the game program. See [ADR-019](../../ADR.md#adr-019-concrete-civ7-map-adaptation-belongs-to-the-mod-realization).
 
@@ -48,17 +51,16 @@ catalog plan and writes the release to `dist/mod`.
 into Studio's built-in catalog.
 
 An explicit authenticated `authoring.mapConfigs({})` request reads the
-checkout directory used by Save. It returns complete Standard map
-envelopes in ID order. Display names can repeat and a local copy can
+project directories used by Save. It returns complete map envelopes
+ordered by ID and then recipe. Display names can repeat and a local copy can
 differ from the bundled preset with the same ID. Each read stands alone.
 Opening a copy grants no write access and cannot settle a pending Save.
 
 If a direct `*.config.json` entry is unreadable, redirected, invalid or
 misnamed, the response keeps valid siblings and sets `incomplete` to
-`true`. An empty, readable directory yields an empty list with
-`incomplete` set to `false`. A missing, unreadable or redirected directory
-makes the read unavailable. Neither case substitutes bundled presets or
-discloses filesystem paths.
+`true`. The reader skips missing directories and requires at least one
+readable project. An unreadable or redirected directory stops the read.
+The response exposes no paths and never substitutes bundled presets.
 
 Studio sends the verified daemon identity (`serverInstanceId` and
 `serverStartedAt`) as `origin` with the request ID, intent and canonical
@@ -196,8 +198,9 @@ without claiming per-tile reconciliation that Civ7 does not expose.
 - Map config authority: `packages/swooper-physics/src/maps/configs/*.config.json`
 - Recipes and domains: `packages/swooper-physics/src/{recipes,domain}/*`
 - Catalog staging and deployment: `apps/swooper-physics-map-mod/`
-- Game entry, setup and adapter: `packages/swooper-map-realization/src/map-script/`
-- File plans: `packages/swooper-map-realization/src/index.ts`
+- Game entry: [program.ts](../../../../packages/map-realization/src/map-script/program.ts) and [bootstrap.ts](../../../../packages/map-realization/src/map-script/bootstrap.ts)
+- Setup and execution: [game loader](../../../../packages/mapgen-game/src/loader.ts), [capture](../../../../packages/mapgen-game/src/capture.ts) and [adapter](../../../../packages/mapgen-game/src/adapter.ts)
+- File plans: [map hosts](../../../../packages/map-realization/src/index.ts) and [registration](../../../../packages/mapgen-game/src/registration.ts)
 - Draft installation: `apps/civ7-daemon/src/runtime/adapters/map-realization.ts`
 - Generated Civ7 mod tree: `apps/swooper-physics-map-mod/dist/mod/*`
 

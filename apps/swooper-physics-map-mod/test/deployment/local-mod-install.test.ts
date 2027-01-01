@@ -48,17 +48,23 @@ describe("Swooper Physics local mod installation", () => {
       false,
       null
     );
-    const { HOME, USERPROFILE } = process.env;
+    const { HOME, USERPROFILE, CIV7_MODS_DIR } = process.env;
     try {
       process.env.HOME = "relative-profile";
       process.env.USERPROFILE = "relative-profile";
       const modsDir = join(root, "override");
+      process.env.CIV7_MODS_DIR = join(root, "release override");
+      const release = () => installLocalSwooperPhysicsMod({ inputDir, saved: null });
+      expect(release().modsDir).toBe(process.env.CIV7_MODS_DIR);
+      process.env.CIV7_MODS_DIR = "relative";
+      expect(release).toThrow("CIV7_MODS_DIR");
+      process.env.CIV7_MODS_DIR = "";
+      expect(release).toThrow("CIV7_MODS_DIR");
       expect(installLocalSwooperPhysicsMod({ inputDir, modsDir, saved: null }).modsDir).toBe(
         modsDir
       );
-      expect(() => installLocalSwooperPhysicsMod({ inputDir, saved: null })).toThrow(
-        /Cannot locate Civ7 Mods/
-      );
+      delete process.env.CIV7_MODS_DIR;
+      expect(release).toThrow(/Cannot locate Civ7 Mods/);
       delete process.env.HOME;
       process.env.USERPROFILE = root;
       const expected =
@@ -71,6 +77,8 @@ describe("Swooper Physics local mod installation", () => {
       expect(result.targetDir).toBe(join(expected, SWOOPER_PHYSICS_MOD_ID));
       expect(readFileSync(join(result.targetDir, "mod.xml"), "utf8")).toBe("payload");
     } finally {
+      if (CIV7_MODS_DIR === undefined) delete process.env.CIV7_MODS_DIR;
+      else process.env.CIV7_MODS_DIR = CIV7_MODS_DIR;
       if (HOME === undefined) delete process.env.HOME;
       else process.env.HOME = HOME;
       if (USERPROFILE === undefined) delete process.env.USERPROFILE;

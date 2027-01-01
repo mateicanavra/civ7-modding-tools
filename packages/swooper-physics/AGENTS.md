@@ -8,7 +8,7 @@ Scope: `packages/swooper-physics/**`
 - Keep the public `src/authoring` entry portable. Private `src/tools` commands
   provide declaration compilation and apply file plans. The `test/semantics`
   proofs exercise the exported calculation and check the generated metadata.
-- Keep the game program and file plans in `packages/swooper-map-realization`.
+- Keep the game program and file plans in `packages/map-realization`.
   The release app stages the shipped catalog. The daemon installs either
   a stable catalog from current sources (Save) or a separate temporary
   draft (Run). Keep filesystem and installation work out of the definition.

@@ -1,0 +1,84 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "mapgen-game",
+  "tags": ["role:mapgen-game"],
+  "targets": {
+    "build": {
+      "executor": "nx:noop",
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "options": {
+        "cwd": "packages/mapgen-game"
+      },
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
+      "outputs": [],
+      "cache": true
+    },
+    "check:test": {
+      "command": "tsc -p test/tsconfig.json --noEmit",
+      "options": {
+        "cwd": "packages/mapgen-game"
+      },
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
+      "outputs": [],
+      "cache": true
+    },
+    "test": {
+      "command": "for suite in ./test/semantics/*.test.ts; do bun test \"$suite\" || exit 1; done",
+      "options": {
+        "cwd": "packages/mapgen-game"
+      },
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
+      "outputs": [],
+      "cache": true
+    },
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}

@@ -175,7 +175,7 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
 - Atlas and Studio React design, state, client boundaries and browser verification:
   [Bulletproof React](.agents/skills/bulletproof-react/SKILL.md).
 - MapGen / Swooper Physics definition: `packages/swooper-physics/AGENTS.md`;
-  shared game program and file plans: `packages/swooper-map-realization/README.md`;
+  shared game program and file plans: `packages/map-realization/README.md`;
   release catalog: `apps/swooper-physics-map-mod/AGENTS.md`. The Civ 7 daemon
   installs temporary drafts under Civ 7 Operations. Canonical docs:
   `docs/system/mods/swooper-maps/` and `docs/system/libs/mapgen/`.

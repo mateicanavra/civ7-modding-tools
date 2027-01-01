@@ -44,6 +44,10 @@
     "./standard/civ7-plot-effects": {
       "types": "./src/recipes/standard/stages/ecology/projection/model/policy/plot-effect-projection.ts",
       "import": "./src/recipes/standard/stages/ecology/projection/model/policy/plot-effect-projection.ts"
+    },
+    "./map": {
+      "types": "./src/map.ts",
+      "import": "./src/map.ts"
     }
   },
   "dependencies": {
@@ -51,6 +55,7 @@
     "@civ7/map-policy": "workspace:*",
     "@civ7/mapgen-config": "workspace:*",
     "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mapgen-game": "workspace:*",
     "@civ7/mapgen-metrics": "workspace:*",
     "@civ7/mapgen-viz": "workspace:*",
     "@civ7/plugin-files": "workspace:*",

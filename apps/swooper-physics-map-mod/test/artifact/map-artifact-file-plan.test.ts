@@ -3,12 +3,13 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { buildSwooperCatalogModFilePlan, mapHosts } from "@civ7/map-realization";
 import {
   type GeneratedFilePlan,
   inspectGeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
+import { plannedInventory } from "@civ7/plugin-mods";
 import { catalogInstallPlan } from "@civ7/studio-run-workspace";
-import { buildSwooperCatalogModFilePlan } from "@swooper/map-realization";
 import {
   projectSwooperDeployCatalog,
   projectSwooperMapConfigCatalog,
@@ -28,6 +29,7 @@ import {
 } from "@swooper/swooper-physics/standard/map-config";
 import { SaxesParser } from "saxes";
 import { loadSwooperStudioDeployConfigRegistry, stageCatalog } from "../../src/build";
+import { installLocalSwooperPhysicsMod } from "../../src/runtime/adapters/local-mod-install.js";
 import { catalogStagingDirectory, savedMapRevision } from "../../src/runtime/file-plan";
 
 type Registration = [scope: string, action: string, path: string];
@@ -91,7 +93,7 @@ function expectCatalogInput(plan: GeneratedFilePlan, { canonicalConfig }: Valida
   const path = `maps/${canonicalConfig.id}.js`;
   const script = textContent(plannedFile(plan, path));
   const line = script.slice(0, script.indexOf("\n"));
-  const match = /^const __swooperMapInput = JSON\.parse\((.+)\);$/.exec(line);
+  const match = /^const __mapInput = JSON\.parse\((.+)\);$/.exec(line);
   if (!match) throw new Error(`Missing catalog input in ${path}`);
   const encoded: unknown = JSON.parse(match[1]);
   if (typeof encoded !== "string") throw new Error(`Invalid catalog input in ${path}`);
@@ -359,6 +361,48 @@ describe("Swooper map artifact file plan", () => {
             path: relativePath,
             sha256: createHash("sha256").update(content).digest("hex"),
           }))
+        );
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("installs a complete host plan with a changed member and unchanged shipped siblings", async () => {
+    const root = await mkdtemp(join(tmpdir(), "swooper-members-"));
+    try {
+      const { configs, modPlan } = buildCurrentPlans();
+      const [first, ...siblings] = configs.map(({ canonicalConfig }) => canonicalConfig);
+      expect(siblings.length).toBeGreaterThan(0);
+      const host = mapHosts.find(({ recipeId }) => recipeId === first.recipe)!;
+      expect(host.project.memberIds).toEqual([first, ...siblings].map(({ id }) => id));
+      const edited = { ...first, name: first.name + " updated" };
+      const content = JSON.stringify(edited);
+      const saved = {
+        configId: first.id,
+        sourceSha256: createHash("sha256").update(content).digest("hex"),
+      };
+      await writeFile(join(root, first.id + ".config.json"), content);
+      const selected = await loadSwooperStudioDeployConfigRegistry({
+        configDirectory: root,
+        saved,
+      });
+      const plan = buildSwooperCatalogModFilePlan({ configs: selected });
+      const fromHost = host.project.plan([edited, ...siblings]);
+      expect(plannedInventory(plan)).toEqual(plannedInventory(fromHost));
+      await stageCatalog(root, plan, true, saved);
+      const { targetDir } = installLocalSwooperPhysicsMod({
+        inputDir: join(root, catalogStagingDirectory(true)),
+        modsDir: join(root, "Mods"),
+        saved,
+      });
+      expect(await inspectGeneratedFilePlan(fromHost, { outputRoot: targetDir })).toEqual({
+        kind: "current",
+      });
+      for (const { id } of siblings) {
+        const path = `maps/${id}.js`;
+        expect(await readFile(join(targetDir, path), "utf8")).toBe(
+          textContent(modPlan.files.find((file) => file.relativePath === path)!)
         );
       }
     } finally {

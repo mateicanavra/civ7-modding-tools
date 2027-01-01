@@ -17,6 +17,7 @@ import { qualifyHostTake } from "./host-take.js";
 import { qualifyInstalledStart } from "./installed-start.js";
 import { qualifyReplacedStart, qualifyStartDiscovery } from "./interrupted-start.js";
 import { qualifyLostStart } from "./lost-start.js";
+import { qualifyMapProducts } from "./map-products.js";
 import { qualifyReportedSeeds } from "./reported-seeds.js";
 import { qualifyRestart } from "./restart.js";
 import { qualifyShellDiscovery } from "./shell-discovery.js";
@@ -330,6 +331,7 @@ try {
   await qualifyShellDiscovery();
   await qualifyHostTake();
   await qualifyStudioEntry();
+  await qualifyMapProducts();
   await qualifyReportedSeeds();
   await qualifyRestart();
   await qualifyBegin();

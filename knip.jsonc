@@ -105,9 +105,16 @@
     "packages/mapgen-cartography": {
       "entry": ["test/contract/*.typecheck.ts"]
     },
-    "packages/swooper-map-realization": {
-      // The compiler resolves the bootstrap and uri-js during the build. Probe builders
-      // reference the diagnostic registrations in generated game source.
+    "packages/mapgen-catalog": {
+      "entry": ["test/contract/*.typecheck.ts"]
+    },
+    "packages/mapgen-game": {
+      "entry": ["test/contract/*.typecheck.ts"],
+      // The compiler resolves uri-js for the game bundle through createRequire.
+      "ignoreDependencies": ["uri-js"]
+    },
+    "packages/map-realization": {
+      // Probe builders reference diagnostic registrations in generated game source.
       "entry": [
         "src/index.ts",
         "src/map-script/program.ts",
@@ -115,8 +122,7 @@
         "test/controls/implementation.mjs",
         "test/semantics/elevation-contract-map.fixture.ts",
         "test/semantics/river-contract-map.fixture.ts"
-      ],
-      "ignoreDependencies": ["uri-js"]
+      ]
     },
     "apps/swooper-physics-map-mod": {
       "entry": ["test/live/*.live.test.ts"]

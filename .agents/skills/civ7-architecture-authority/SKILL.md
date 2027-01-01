@@ -27,7 +27,7 @@ For a specific service client or Local API route, trace the
 - Selecting or changing a package, resource, provider, service, plugin, app, or
   qualified app-adapter boundary.
 - Separating the realm-local controller from actor-facing Play and host access.
-- Changing Swooper definition, production realization, or how the daemon
+- Changing a recipe, catalog binding, release plan or how the daemon
   stages Save and Run.
 - Moving MapGen operation state, host effects, API projection, or process
   composition.
@@ -96,7 +96,7 @@ For a specific service client or Local API route, trace the
 <invariant name="capability-before-container">Name the actor outcome and sole writer for every durable fact, policy, transition, and correction before selecting a container.</invariant>
 <invariant name="current-paths-are-evidence">Current paths, imports, tests, and working behavior describe the estate; the sealed model defines destination authority.</invariant>
 <invariant name="controller-and-play-stay-distinct">The controller owns closed typed native facts and operations executed inside Civ7. Play owns actor-facing observation, checks, requests, reconciliation, no-repeat policy, and next lawful action over the public controller client.</invariant>
-<invariant name="swooper-realization">The definition owns Standard. The shared renderer compiles the map program and returns file plans. The release app owns the production build and deployment. Daemon adapters perform the physical work for stable Save and ephemeral Run, returning receipts to Civ 7 Operations.</invariant>
+<invariant name="map-realization">The catalog composes authored map definitions. Core owns the plan and its execution. Registration derives complete file plans. Release apps stage verified artifacts. Daemon adapters perform stable Save and temporary Run effects and return receipts to Civ 7 Operations.</invariant>
 <invariant name="operations-owns-operation-meaning">Civ 7 Operations owns accepted operation intent, order, state, correlation, cancellation, retention, reconciliation, and final semantic outcome. App adapters own exact host effects and receipts; API and web surfaces only project the service result.</invariant>
 <invariant name="facades-delete">The legacy facade and direct-control convenience shape are deletion evidence only. No successor facade, parallel contract, private contract picking, or service-adapter forwarding layer is allowed.</invariant>
 <invariant name="external-authority-stays-external">Use upstream Habitat for selected shared-kind law and global vendor guidance plus exact installed source for generic Effect/oRPC mechanics. This overlay owns only Civ7 service law and qualified product boundaries.</invariant>

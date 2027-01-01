@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "require_map_realization_source_topology",
+  "title": "Keep the shared map renderer separate from the game program and build tools",
+  "placement": {
+    "niche": "civ7/mapgen/map-realization",
+    "blueprint": "map-script-realization",
+    "category": "structure"
+  },
+  "operation": {
+    "kind": "check"
+  },
+  "ownerProject": "map-realization",
+  "lane": "enforced",
+  "forbids": "a missing or misplaced renderer, definition binding, game input, bootstrap, entrypoint or build command",
+  "why": "Release and draft plans bind the same native entry to an authored definition. The host must never evaluate embedded game code.",
+  "remediate": "Keep the public plan renderer in src/index.ts, the game sources in src/map-script and the build command in src/tools. Use the shared mapgen-game adapter and compiler.",
+  "message": "Restore the shared map renderer, game program and build tool paths.",
+  "pathCoverage": [
+    {
+      "kind": "exact-path",
+      "patterns": ["packages/map-realization/src", "packages/map-realization/src/**"]
+    }
+  ],
+  "supportFiles": {
+    "baseline": ".habitat/civ7/mapgen/map-realization/rules/require_map_realization_source_topology/baseline.json"
+  },
+  "runner": {
+    "name": "habitat",
+    "mode": "structure",
+    "files": {
+      "structure": ".habitat/civ7/mapgen/map-realization/rules/require_map_realization_source_topology/structure.toml"
+    }
+  }
+}

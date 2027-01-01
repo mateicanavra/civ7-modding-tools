@@ -19,10 +19,9 @@ type Failure = Extract<RunReceipt, { status: "failed" }>["safeFailureCategory"];
 const desiredScript = "{" + STUDIO_RUN_MOD_ID + "}/" + STUDIO_RUN_MAP_SCRIPT_PATH;
 const playerIds = Object.freeze([0, 1, 2, 3, 4, 5] as const);
 
-export function supportedLaunch({ canonicalConfig, worldSettings, setupConfig }: LaunchEnvelope) {
+export function supportedLaunch({ worldSettings, setupConfig }: LaunchEnvelope) {
   // Resource labels identify the draft. Neither controls native placement.
   return (
-    canonicalConfig.recipe === "standard" &&
     worldSettings.mapSize === "MAPSIZE_STANDARD" &&
     worldSettings.playerCount === playerIds.length &&
     (worldSettings.resources === undefined ||

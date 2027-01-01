@@ -27,8 +27,8 @@ import { serializeSwooperMapConfig } from "@swooper/swooper-physics/authoring";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { admitStandardMapConfig } from "@swooper/swooper-physics/standard/map-config";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { createMapConfigSource } from "../../src/runtime/adapters/map-config-source.js";
 import { createMapRealization } from "../../src/runtime/adapters/map-realization.js";
-import { createSwooperMapConfigSource } from "../../src/runtime/adapters/swooper-map-config-source.js";
 import { checkProgram } from "../runtime/installed-script.js";
 
 const catalog = "packages/swooper-physics/src/maps/configs";
@@ -137,7 +137,7 @@ describe("Save & Deploy", () => {
     expect(tryAcquireInstallation(f.modsDirectory)).toBeUndefined();
     const maps = join(f.installed, "maps");
     const program = new URL(
-      "../../../../packages/swooper-map-realization/dist/program.json",
+      "../../../../packages/map-realization/dist/program.json",
       import.meta.url
     );
     const { programSha256 } = JSON.parse(await readFile(program, "utf8"));
@@ -404,7 +404,7 @@ describe("Save & Deploy", () => {
   );
   it("allows only one creator and never removes a competing replacement, even with identical bytes", async () => {
     const f = await saveFixture();
-    const prepare = createSwooperMapConfigSource(f.directory);
+    const prepare = createMapConfigSource(f.directory, f.canonicalConfig.recipe);
     const payload = serializeSwooperMapConfig(f.canonicalConfig);
     const writes = [await prepare(payload, "create"), await prepare(payload, "create")] as const;
     const results = await Promise.all(writes.map((source) => source.write()));
@@ -423,7 +423,7 @@ describe("Save & Deploy", () => {
   it("leaves a competing edit alone when the source changes after preparation", async () => {
     const f = await saveFixture();
     await writeFile(f.target, f.expected.bytes);
-    const prepare = createSwooperMapConfigSource(f.directory);
+    const prepare = createMapConfigSource(f.directory, f.canonicalConfig.recipe);
     const transaction = await prepare(
       serializeSwooperMapConfig(f.canonicalConfig),
       current(f.canonicalConfig).startingCopy

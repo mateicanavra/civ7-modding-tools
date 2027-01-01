@@ -534,15 +534,15 @@
       "target": "check:tools"
     },
     {
-      "project": "swooper-map-realization",
+      "project": "map-realization",
       "target": "check:contract"
     },
     {
-      "project": "swooper-map-realization",
+      "project": "map-realization",
       "target": "check:test"
     },
     {
-      "project": "swooper-map-realization",
+      "project": "map-realization",
       "target": "test"
     },
     {
@@ -555,6 +555,54 @@
     },
     {
       "project": "web-civ7-atlas",
+      "target": "test"
+    },
+    {
+      "project": "mapgen-game",
+      "target": "typecheck"
+    },
+    {
+      "project": "mapgen-game",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-game",
+      "target": "test"
+    },
+    {
+      "project": "orison-heartlands",
+      "target": "typecheck"
+    },
+    {
+      "project": "orison-heartlands",
+      "target": "check:test"
+    },
+    {
+      "project": "orison-heartlands",
+      "target": "test"
+    },
+    {
+      "project": "orison-heartlands-mod",
+      "target": "typecheck"
+    },
+    {
+      "project": "orison-heartlands-mod",
+      "target": "check:test"
+    },
+    {
+      "project": "orison-heartlands-mod",
+      "target": "test"
+    },
+    {
+      "project": "mapgen-catalog",
+      "target": "typecheck"
+    },
+    {
+      "project": "mapgen-catalog",
+      "target": "check:test"
+    },
+    {
+      "project": "mapgen-catalog",
       "target": "test"
     },
     {
@@ -869,6 +917,18 @@
       }
     },
     {
+      "owner": "map-realization",
+      "root": "packages/map-realization",
+      "instance": {
+        "id": "map-realization",
+        "blueprint": "package",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "4e8cf952d58c20cc85fd120b91f2d7928ae8f2a17369d60ac8693aeeff9301bf"
+      },
+      "overlay": "9b085e01894b644649a0a06b25ed62548c6e50702f814b5bbfe2d4b6811a88e1"
+    },
+    {
       "owner": "mapgen-cartography",
       "root": "packages/mapgen-cartography",
       "instance": {
@@ -877,6 +937,17 @@
         "version": 2,
         "source": "@habitat-ai/sdk",
         "sha256": "6e63a72a73d4eeef3bed4af7294bcd42a1069494cd982e86c0b7c3389a30df72"
+      }
+    },
+    {
+      "owner": "mapgen-catalog",
+      "root": "packages/mapgen-catalog",
+      "instance": {
+        "id": "mapgen-catalog",
+        "blueprint": "package",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "8ed6c6ea02b4135d7bb9e4df0e61199db97ef93b73c1e131e2b4844eb3f6f1bd"
       }
     },
     {
@@ -912,6 +983,18 @@
         "source": "@habitat-ai/sdk",
         "sha256": "a718ccf3e53d3b2f6a2760240aea8395e725a7369df07e0d6c1a7bc6cb58a255"
       }
+    },
+    {
+      "owner": "mapgen-game",
+      "root": "packages/mapgen-game",
+      "instance": {
+        "id": "mapgen-game",
+        "blueprint": "package",
+        "version": 3,
+        "source": "@habitat-ai/sdk",
+        "sha256": "a2d07f08e67cbdc955a8c5a7f95122badfb3a6e51b6340fc8a36572384622b4e"
+      },
+      "overlay": "fa241d090233b6d0f01e70d6e0000533190a44ffca85b7d596ec4e1c6d49c41d"
     },
     {
       "owner": "mapgen-metrics",
@@ -967,6 +1050,30 @@
         "source": "@habitat-ai/sdk",
         "sha256": "50e1707f1b08301490de984e83fa4c3a8b2fda10df663c8032df1233a9938384"
       }
+    },
+    {
+      "owner": "orison-heartlands",
+      "root": "packages/orison-heartlands",
+      "instance": {
+        "id": "orison-heartlands",
+        "blueprint": "package",
+        "version": 2,
+        "source": "@habitat-ai/sdk",
+        "sha256": "3d7cbdf3cee381c843fdb1c4e041691a31ec10cfb10c6693e577a07ac48b727a"
+      },
+      "overlay": "a7b4921d690274524ff40bc86c02c74dd1cb24bb32e54bd090f745448b5ea4eb"
+    },
+    {
+      "owner": "orison-heartlands-mod",
+      "root": "apps/orison-heartlands-mod",
+      "instance": {
+        "id": "orison-heartlands-mod",
+        "blueprint": "app",
+        "version": 1,
+        "source": "@habitat-ai/sdk",
+        "sha256": "2642bc7d3b0f9616f5c4c57471336351ac6beafffdcecac8ea2610f726812f48"
+      },
+      "overlay": "cf413e2d560d58c82e554e58a89ddeb2c04ad7bcea6f31f84b823c27fe02ea5e"
     },
     {
       "owner": "plugin-files",
@@ -1092,18 +1199,6 @@
       }
     },
     {
-      "owner": "swooper-map-realization",
-      "root": "packages/swooper-map-realization",
-      "instance": {
-        "id": "swooper-map-realization",
-        "blueprint": "package",
-        "version": 3,
-        "source": "@habitat-ai/sdk",
-        "sha256": "674f82a17351f69078817d4c53ccad216038cd316bd736ef799d4d7473e1fbfa"
-      },
-      "overlay": "37f2a71da929c26819876ddfa7a8d199217274bace6cf3fde0ab2789a367ffd2"
-    },
-    {
       "owner": "swooper-physics",
       "root": "packages/swooper-physics",
       "instance": {
@@ -1113,7 +1208,7 @@
         "source": "@habitat-ai/sdk",
         "sha256": "9b5862bfdf1bc11dbe18d69d0dc99410702e99d5020861345984277a2c0a5065"
       },
-      "overlay": "c7e47e6cbed0b6aa7beedb49868f5b6e6c3826f3c4e0358819c6b1a27d71959e"
+      "overlay": "df30f7775e7a3e741dcfc70e5d98aa286f27b5d538ce45e3291eaa9b5c78ca16"
     },
     {
       "owner": "swooper-physics-mod",

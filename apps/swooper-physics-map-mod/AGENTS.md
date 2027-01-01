@@ -10,7 +10,7 @@ This guide covers `apps/swooper-physics-map-mod/**`.
   entrypoint. For a saved deployment, check the selected file against its
   saved SHA-256 and overlay only that revision. Preserve the `standard` recipe.
 - Pass validated configs to `buildSwooperCatalogModFilePlan` from the built
-  `@swooper/map-realization` package. That package owns script compilation and
+  `@civ7/map-realization` package. That package owns script compilation and
   mod rendering. The daemon produces request-local Run mods independently.
   Parity tests can read a supplied Run manifest as evidence.
 

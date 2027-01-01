@@ -54,9 +54,13 @@ packages/
   civ7-controller-wire/        closed values at the foreign boundary
   civ7-controller-link/        typed calls over a supplied host executor
   civ7-map-policy/             generated map policy
-  mapgen-*/                    portable authoring and execution substrate
+  mapgen-{config,core,diagnostics,metrics,viz}/
+                               portable authoring, execution and evidence
+  mapgen-cartography/          hex drawing and picking on a supplied canvas
+  mapgen-catalog/              public map choices and lazy definition loading
+  mapgen-game/                 portable map contract, registration, build and native entry
+  orison-heartlands/           Heartlands definition, proposals and forecast
   swooper-physics/             portable Swooper product definition
-  swooper-map-realization/     game program and supplied-input file plans
   civ7-mod-format/             pure payload and manifest rendering
   civ7-mod-install/            pure planning, validation, digest, receipt data
 
@@ -79,6 +83,7 @@ plugins/
 apps/
   civ7-controller-mod/         realm entry and bundle; verify loading separately
   swooper-physics-map-mod/     catalog build and release delivery
+  orison-heartlands-mod/       standalone Heartlands build and release delivery
   cli/                         local composition and command host
   mapgen-studio/               web entry and asset delivery
   civ7-daemon/                 Local API, provider and service composition
@@ -193,8 +198,10 @@ See [caller and bypass checks](habitat-migration-design.md#application-boundarie
 | Civ 7 Operations | Controller | Typed shell call through the selected local host | Operations admits each Start. A dispatch report alone cannot establish which world loaded. |
 | CLI/API plugin | Services | Caller projection | May translate and compose, never write owner state directly |
 | Workflow | Public service clients | Durable orchestration | Admitted only when work crosses request/process lifetime |
-| Swooper map realization | Swooper definition | Product realization | The renderer takes admitted content and returns a file plan. Its private build compiles the game program, not a second recipe. |
-| Swooper mod app and Civ 7 daemon | Swooper map realization | Separate producers | The app stages the release. The daemon renders either a stable catalog or a temporary draft independently. Neither host runs embedded game code. |
+| Map catalog | Authored packages | Select offerings | One entry per recipe pairs its own metadata with a lazy definition. |
+| Studio and CLI | Map catalog | Discover and inspect | Load the selected definition in the executing host. Project views from that run. |
+| Map definition | Core | Bind a recipe | Core admits setup, compiles and executes the exact plan. |
+| Release app and daemon | Map registration | Stage a complete file plan | Each host verifies its own destination. Neither runs embedded game code. |
 
 ## Civ7 V8 Runtime Closure
 
@@ -289,38 +296,74 @@ then they are explicit qualified app effects, never controller operations.
 
 ## MapGen Realization Chains
 
-```text
-Swooper definition -> headless adapter -> deterministic preview evidence
-Swooper definition -> private game entry and adapter -> one compiled program
+Start with the [public catalog](TOPOLOGY.md#map-composition).
+A recipe ID identifies the authoring contract. Shipped preset IDs are
+unique in the catalog. A project document can reuse an ID across recipes,
+so keep its recipe and source identity when opening or reconciling it.
+Digest the complete envelope separately from its settings. A mod ID
+identifies a unit of installation, which can contain several maps. A
+native choice identifies an exact registered `Maps.File`.
 
-Release app -> selected catalog -> catalog plan -> stable mod
-  -> install receipt -> Civ7 loader and live proof
+### Authoring and execution
 
-Save submission -> Local API -> Civ 7 Operations admission under the writer
-  -> daemon writes the canonical source
-  -> daemon reads current release members and the saved revision
-  -> built Swooper renderer supplies the complete catalog plan
-  -> installer stages files, rechecks all inputs and promotes under the daemon's claim
-  -> Operations records the result -> Local API
+1. **Declare.** Core's `createRecipe` owns the stages, operations and
+   setup contract. The `recipe()` shorthand lowers ordered model steps to
+   that same machinery. The binding provides the public settings schema,
+   defaults, graph, direct control paths and declared results. A flat
+   control can feed several steps. Persist it once. A dependent step is
+   not necessarily a place to edit that control.
+2. **Select.** Snapshot the complete [map envelope](../../../packages/mapgen-config/src/map-config-envelope.ts).
+   The recipe admits the supplied settings. Reject a missing field, a
+   foreign recipe or an unknown value before execution or writing. Keep
+   setup-bound studies distinct from rerollable releases.
+3. **Compile.** Project the available host facts to the recipe's declared
+   initial setup. Keep adapter observations separate. Each host compiles
+   once and inspects its own plan. Create the context from `plan.setup`.
+   A matching fingerprint cannot grant authority to execute a plan made
+   by another registry.
+4. **Execute.** Sync and async execution use the same ordered steps and
+   trace contract. A model can declare a final step that applies its map
+   proposal. Standard already owns its placement steps. It assigns starts
+   before adjusting and placing resources. Heartlands places deposits
+   before settling starts. Preserve both orders. Reject a second placement
+   pass while allowing later steps to refine the same terrain.
+5. **Observe.** Publish completion only after the final effect succeeds.
+   A failed readback cannot authorize a second write. The worker returns
+   data to the page. Selecting another lens reuses that result. A late
+   result belongs to its original run even if the new seed matches.
 
-Admitted Run -> daemon rereads the request manifest -> temporary plan
-  -> stage and verify -> install beside the stable mod -> verify installed files
-  -> separate selection, launch and first-load evidence -> Operations
-```
+Source layout and execution order have different proofs. The
+[stage](../../../.habitat/blueprints/recipe-stage/require_recipe_stage_source_topology/structure.toml)
+and [step](../../../.habitat/blueprints/recipe-step/require_recipe_step_source_topology/structure.toml)
+checks cover file placement in the trees they select. Core verifies
+artifact ownership and producer order for every recipe. Compare the
+graph supplied to Studio with the authored graph, then verify the
+compiled plan independently.
 
-Civ 7 Operations owns operation intent, order, state, cancellation, adoption,
-retention, and reconciliation. It does not own portable configuration,
-filesystem mechanics, controller semantics, or Studio transport.
+### Release, Save and draft Run
 
-The two plans use the same emitted game program. The catalog uses native
-seed selection. The temporary script carries the request's calculation
-seed and correlation. A matching seed is not a launch receipt.
+One host renderer serves permanent releases, Save and temporary drafts.
+It uses the selected product, emitted program and declared contributions.
+The shared registration builder derives the shell row, game import,
+script path and supporting files together. A temporary script swap
+cannot change the shell's preloaded dependencies or configuration.
+Each new initialization clears prior setup. Generate only after
+`SetMapInitData` succeeds for the current initialization.
 
-Standalone deployment claims its own installation. During Save the daemon
-holds the claim and invokes no build. Run uses a separate temporary
-mod and request-correlated evidence. The installation claim covers the
-active attempt through native dispatch and cleanup. The next explicit
-request can replace the script under a fresh claim.
+| Intent | What the host must verify |
+| --- | --- |
+| Release | Stage the complete declared membership and shared contributions. Compare the path and digest of every file before promotion. Rerolls use the native map seed. |
+| Save & Deploy | Under the installation claim, write the submitted source, read the saved revision and current siblings, then recheck every input before replacing the whole mod. |
+| Try an unsaved draft | Before writing, check compatibility with the preloaded temporary registration. Keep the requested calculation seed and correlation with the temporary program. Leave permanent membership unchanged. |
+| Start an installed map | Resolve an unambiguous local registration. Verify continuity with the selected inventory and native choice. A mod ID alone cannot distinguish siblings. |
+
+Release apps own standalone installation. For shared writes, Operations
+owns admission, cancellation, retention and reconciliation. The daemon
+binds the installation and performs the physical work under the claim.
+Use built program bytes without running a build inside a request.
+Keep the claim through dispatch and cleanup. A fresh incompatible
+selection must fail before writing. Check an earlier request against its
+original identity even after switching recipes or refreshing the catalog.
 
 For Save recovery, call `saveDeploy.status` with the original request ID
 and `expected` submission (issuing daemon's `serverInstanceId` and

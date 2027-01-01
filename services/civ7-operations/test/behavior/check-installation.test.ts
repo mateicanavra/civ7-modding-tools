@@ -19,6 +19,7 @@ test("a check observes the saved copy independently of receipts, writers and gam
   });
   for (const input of [
     { ...copy, path: "other" },
+    { ...copy, recipe: "" },
     { ...copy, configId: "../x" },
     { ...copy, digest: "bad" },
   ])
@@ -27,7 +28,9 @@ test("a check observes the saved copy independently of receipts, writers and gam
   const observed = await check(copy);
   expect(observed).toEqual({ ...host.identity, observedAt: expect.any(String), result: "matches" });
   expect(new Date(observed.observedAt).toISOString()).toBe(observed.observedAt);
-  expect(seen).toEqual([copy]);
+  const selected = { ...copy, recipe: save.canonicalConfig.recipe };
+  expect((await check(selected)).result).toBe("matches");
+  expect(seen).toEqual([copy, selected]);
   expect((await client.saveDeploy.checkInstallation(copy)).result).toBe("unavailable");
   const broken = boot({
     ...host,

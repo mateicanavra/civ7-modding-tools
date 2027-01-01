@@ -11,10 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@civ7/map-realization": "workspace:*",
     "@civ7/plugin-files": "workspace:*",
     "@civ7/plugin-mods": "workspace:*",
     "@civ7/studio-run-workspace": "workspace:*",
-    "@swooper/map-realization": "workspace:*",
     "@swooper/swooper-physics": "workspace:*"
   },
   "devDependencies": {

@@ -269,3 +269,27 @@ test("lost admission commit acknowledgement provides no beforeWrite assurance or
   expect(await api.start(run)).toEqual(receipt);
   expect(calls).toEqual(["acquire", "release"]);
 });
+
+test("fresh draft eligibility comes from the selected product and cannot hide a spent request", async () => {
+  const { host, boot, calls } = fixture();
+  const input = { ...run, canonicalConfig: { ...run.canonicalConfig, recipe: "third-recipe" } };
+  const api = boot({
+    ...host,
+    supportsDraft: (launch) => launch.canonicalConfig.recipe === input.canonicalConfig.recipe,
+  })().runInGame;
+  await api.start(input);
+  const original = await until(
+    () => api.status(input),
+    (r) => r.status !== "running"
+  );
+  expect(calls.filter((c) => c === "launch")).toHaveLength(1);
+  const before = calls.length;
+  const changed = boot({ ...host, supportsDraft: () => false })().runInGame;
+  expect(await changed.start(input)).toEqual(original);
+  expect(await changed.status(input)).toEqual(original);
+  await expect(changed.start({ ...input, requestId: "new-draft" })).rejects.toMatchObject({
+    code: "BAD_REQUEST",
+  });
+  await expect(changed.status(run)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  expect(calls.length).toBe(before);
+});

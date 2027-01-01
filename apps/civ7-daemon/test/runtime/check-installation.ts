@@ -10,7 +10,7 @@ import { canonicalValueDigest, SWOOPER_PHYSICS_MOD_ID } from "@civ7/studio-run-w
 import { fileNameForConfigId } from "@swooper/swooper-physics/authoring";
 import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
 import { startDaemon } from "../../server.js";
-import * as sources from "../../src/runtime/adapters/swooper-map-config-source.js";
+import * as sources from "../../src/runtime/adapters/map-config-source.js";
 import { saveWorkspace, settledSave } from "./shared.js";
 
 type Check = Civ7LocalClient["saveDeploy"]["checkInstallation"];

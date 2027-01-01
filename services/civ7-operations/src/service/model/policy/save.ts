@@ -35,7 +35,11 @@ export async function executeSave(
     receipt: { requestId, status: "running", phase: "saving", ok: true, recoveryActions: [] },
   });
   const source = await realization.prepareSource(input);
-  if (source.configId !== input.canonicalConfig.id || !source.sourceSha256)
+  if (
+    source.recipe !== input.canonicalConfig.recipe ||
+    source.configId !== input.canonicalConfig.id ||
+    !source.sourceSha256
+  )
     return failed("save", false, false);
   let writing = true;
   let deploying = false;
@@ -57,6 +61,7 @@ export async function executeSave(
     });
     deploying = true;
     const result = await realization.deployStable({
+      recipe: source.recipe,
       configId: source.configId,
       sourceSha256: source.sourceSha256,
     });

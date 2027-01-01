@@ -7,6 +7,10 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { createLocalClient } from "@civ7/local-api/client";
+import {
+  buildSwooperCatalogModFilePlan,
+  buildSwooperStudioMapModFilePlan,
+} from "@civ7/map-realization";
 import { applyGeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
 import {
   prepareStudioRunManifestFile,
@@ -14,10 +18,6 @@ import {
   STUDIO_RUN_MOD_ID,
   SWOOPER_PHYSICS_MOD_ID,
 } from "@civ7/studio-run-workspace";
-import {
-  buildSwooperCatalogModFilePlan,
-  buildSwooperStudioMapModFilePlan,
-} from "@swooper/map-realization";
 import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
 import { maps, startDaemon, storage, targets } from "./built-daemon.js";
 import { appUiPeer, gameDocument } from "./controller-peer.js";
@@ -206,7 +206,7 @@ try {
         const { reference } = prepareStudioRunManifestFile({ requestId: id, launchEnvelope });
         const code = await readFile(join(slot, STUDIO_RUN_MAP_SCRIPT_PATH), "utf8");
         const receipt = new URL(
-          "../../../../packages/swooper-map-realization/dist/program.json",
+          "../../../../packages/map-realization/dist/program.json",
           import.meta.url
         );
         const { programSha256 } = JSON.parse(await readFile(receipt, "utf8"));

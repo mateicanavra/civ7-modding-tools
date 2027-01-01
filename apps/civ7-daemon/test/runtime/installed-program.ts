@@ -14,6 +14,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
+  buildSwooperCatalogModFilePlan,
+  buildSwooperStudioMapModFilePlan,
+  mapHosts,
+} from "@civ7/map-realization";
+import {
   applyGeneratedFilePlan,
   type GeneratedFilePlan,
 } from "@civ7/plugin-files/generated-file-plan";
@@ -24,11 +29,6 @@ import {
   catalogInstallPlan,
   runCorrelationForManifest,
 } from "@civ7/studio-run-workspace";
-import {
-  buildSwooperCatalogModFilePlan,
-  buildSwooperRunGeneratedModFilePlan,
-  buildSwooperStudioMapModFilePlan,
-} from "@swooper/map-realization";
 import { projectSwooperMapConfigCatalog } from "@swooper/swooper-physics/authoring";
 import {
   admitStandardMapConfig,
@@ -39,7 +39,7 @@ import { checkProgram, exerciseInstalledScript } from "./installed-script.js";
 
 const workspace = resolve(import.meta.dir, "../../../..");
 const adapter = join(workspace, "apps/civ7-daemon/dist/src/runtime/adapters/map-realization.js");
-const renderer = join(workspace, "packages/swooper-map-realization/dist/index.js");
+const renderer = join(workspace, "packages/map-realization/dist/index.js");
 const standard = join(workspace, "packages/swooper-physics/dist/recipes/standard.js");
 const stableFolder = "mod-swooper-maps";
 const runFolder = "mod-swooper-studio-run";
@@ -54,7 +54,7 @@ for (const file of [adapter, renderer, standard]) {
   assert(lstatSync(file).isFile());
   assert.equal(realpathSync(file), file);
 }
-assert.equal(Bun.resolveSync("@swooper/map-realization", dirname(adapter)), renderer);
+assert.equal(Bun.resolveSync("@civ7/map-realization", dirname(adapter)), renderer);
 assert.equal(Bun.resolveSync("@swooper/swooper-physics/standard", dirname(renderer)), standard);
 const receipt = JSON.parse(readFileSync(join(dirname(renderer), "program.json"), "utf8"));
 assert.equal(sha(readFileSync(renderer)), receipt.rendererSha256);
@@ -269,7 +269,9 @@ async function qualify(root: string, catalog?: string) {
       buildStudioRunGenerationManifestPayload(input)
     );
     const correlation = runCorrelationForManifest(manifest);
-    const files = expectedTree(buildSwooperRunGeneratedModFilePlan(manifest));
+    const host = mapHosts.find(({ recipeId }) => recipeId === canonicalConfig.recipe);
+    assert(host);
+    const files = expectedTree(host.draft.plan(manifest));
     assert.deepEqual([...files.keys()].sort(), runFiles);
     const digest = createHash("sha256");
     for (const path of [...files.keys()].sort((a, b) => a.localeCompare(b))) {

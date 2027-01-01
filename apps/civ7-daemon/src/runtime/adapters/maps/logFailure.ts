@@ -43,7 +43,10 @@ export function classifyCiv7MapgenLogFailure(
     /\bStepExecutionError\b/i,
     /\b(?:Uncaught|Exception|Error)\b/i,
   ]);
-  if (generationLine && /(?:MapGeneration|\[SWOOPER_MOD\]|\[recipe:)/i.test(freshLogText)) {
+  if (
+    generationLine &&
+    /(?:MapGeneration|\[(?:MapGen|SWOOPER_MOD)\]|\[recipe:)/i.test(freshLogText)
+  ) {
     return {
       code: "map-generation-script-failed",
       message: "Civ7 loaded the map script, but the map generation script failed",

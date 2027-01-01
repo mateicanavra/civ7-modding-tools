@@ -14,6 +14,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  buildSwooperCatalogModFilePlan,
+  buildSwooperStudioMapModFilePlan,
+  mapHosts,
+} from "@civ7/map-realization";
 import { tryAcquireInstallation } from "@civ7/plugin-mods";
 import {
   buildStudioRunGenerationManifest,
@@ -21,11 +26,6 @@ import {
   STUDIO_RUN_MOD_ID,
   SWOOPER_PHYSICS_MOD_ID,
 } from "@civ7/studio-run-workspace";
-import {
-  buildSwooperCatalogModFilePlan,
-  buildSwooperRunGeneratedModFilePlan,
-  buildSwooperStudioMapModFilePlan,
-} from "@swooper/map-realization";
 import {
   projectSwooperMapConfigCatalog,
   serializeSwooperMapConfig,
@@ -97,7 +97,8 @@ function replaceWithDraft(modsDir: string, studio: string) {
       },
     })
   );
-  const draft = buildSwooperRunGeneratedModFilePlan(manifest);
+  const host = mapHosts.find(({ recipeId }) => recipeId === earth.recipe)!;
+  const draft = host.draft.plan(manifest);
   const changed = draft.files.filter(
     (f) => hash(readFileSync(join(studio, f.relativePath))) !== hash(f.content)
   );
