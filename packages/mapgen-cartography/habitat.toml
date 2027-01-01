@@ -1,0 +1,12 @@
+schemaVersion = 1
+id = "mapgen-cartography"
+ownerProject = "mapgen-cartography"
+blueprint = "package"
+blueprintVersion = 2
+
+[roots]
+project = "packages/mapgen-cartography"
+
+[selections]
+contract = ["drawing"]
+semantics = ["geometry", "rendering"]

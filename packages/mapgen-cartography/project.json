@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "mapgen-cartography",
+  "tags": ["kind:library"],
+  "targets": {
+    "check": {
+      "executor": "nx:noop",
+      "dependsOn": ["...", "check:test", "test"],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}
