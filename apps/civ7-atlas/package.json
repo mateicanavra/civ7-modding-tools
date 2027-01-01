@@ -5,7 +5,7 @@
   "type": "module",
   "dependencies": {
     "@civ7/web-civ7-atlas": "workspace:*",
-    "@habitat-ai/sdk": "0.43.8"
+    "@habitat-ai/sdk": "0.44.0"
   },
   "devDependencies": {
     "vite": "^7.3.1"
