@@ -7,6 +7,7 @@ import {
   clearSubtreeConfigs,
   getSubtreeConfig,
   listSubtreeConfigs,
+  prepareSubtreeAdd,
   removeSubtreeConfig,
   saveSubtreeConfig,
 } from "../../src/index.js";
@@ -31,6 +32,19 @@ function localRepo() {
 }
 
 describe("subtree config helpers", () => {
+  it("keeps the exact checkout name when selecting where to configure an import", async () => {
+    const { git, opts } = localRepo();
+    const sibling = path.join(opts.cwd, "repo");
+    const selected = sibling + " ";
+    git("init", "-q", sibling);
+    git("init", "-q", selected);
+    const cwd = path.join(selected, "nested");
+    fs.mkdirSync(cwd);
+    expect(await prepareSubtreeAdd("one", { allowDirty: true }, { ...opts, cwd })).toBe(
+      fs.realpathSync(selected)
+    );
+  });
+
   it("owns only link fields, keeps the saved remote name distinct and reports a write failure", async () => {
     const { git, opts } = localRepo();
     const link = {

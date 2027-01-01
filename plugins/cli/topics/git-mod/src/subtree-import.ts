@@ -18,7 +18,7 @@ export function subtreeImport(
     aliases?: string[];
   }
 ) {
-  const { configureRemote, importSubtree } = subtreeWorkflows(git);
+  const { importSubtree } = subtreeWorkflows(git);
   return createOclifCommand({
     ...metadata,
     args: {
@@ -40,7 +40,7 @@ export function subtreeImport(
         char: "S",
       }),
       yes: Flags.boolean({
-        description: "Assume yes to safety prompts",
+        description: "Allow a dirty working tree. The target must still be absent.",
         default: false,
         char: "y",
       }),
@@ -55,18 +55,12 @@ export function subtreeImport(
         try: async () => {
           const slug = args.slug;
           const prefix = domain === "mod" ? "mods/" + slug : slug;
-          await configureRemote({
-            domain: domain,
-            slug,
-            repoUrl: flags.repoUrl,
-            branch: flags.branch,
-            verbose: flags.verbose,
-            logger: { log: ux.stdout },
-          });
           await importSubtree({
-            domain: domain,
+            domain,
             slug,
             prefix,
+            repoUrl: flags.repoUrl,
+            branch: flags.branch,
             squash: flags.squash,
             allowDirty: flags.yes,
             autoUnshallow: flags.autoUnshallow,

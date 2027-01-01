@@ -5,12 +5,17 @@ import { join } from "node:path";
 import { expect, onTestFinished, vi } from "vitest";
 
 export function repository() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "civ7-mod-status-")));
+  const temp = mkdtempSync(join(tmpdir(), "civ7-mod-status-"));
   onTestFinished(() => {
     vi.unstubAllEnvs();
-    rmSync(root, { recursive: true, force: true });
+    rmSync(temp, { recursive: true, force: true });
   });
-  const trace = join(root, "trace.jsonl");
+  return initializeRepository(realpathSync(temp));
+}
+
+// The caller owns the temp directory and the lifetime of Vitest's environment stubs.
+export function initializeRepository(root: string) {
+  const trace = join(root, ".git", "trace.jsonl");
   vi.stubEnv("GIT_COMMON_DIR", undefined);
   vi.stubEnv("GIT_INDEX_FILE", undefined);
   vi.stubEnv("GIT_CONFIG", undefined);

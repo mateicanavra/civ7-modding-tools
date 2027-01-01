@@ -1,9 +1,7 @@
-import * as fs from "node:fs";
-import * as os from "node:os";
-import * as path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@civ7/plugin-git", () => ({
+  prepareSubtreeAdd: vi.fn(),
   configureRemoteAndFetch: vi.fn().mockResolvedValue("added"),
   subtreeAddFromRemote: vi.fn().mockResolvedValue(undefined),
   subtreePushWithFetch: vi.fn().mockResolvedValue(undefined),
@@ -22,63 +20,51 @@ import {
   getRemotePushConfig,
   getRemoteUrl,
   getSubtreeConfig,
+  prepareSubtreeAdd,
   saveSubtreeConfig,
   subtreeAddFromRemote,
   subtreePullWithFetch,
   subtreePushWithFetch,
 } from "@civ7/plugin-git";
-import { isNonEmptyDir, subtreeWorkflows } from "../../../../src/subtree-workflows.js";
+import { subtreeWorkflows } from "../../../../src/subtree-workflows.js";
 
 const { configureRemote, importSubtree, pullSubtree, pushSubtree } = subtreeWorkflows(git);
 
 describe("git utilities", () => {
-  describe("isNonEmptyDir", () => {
-    it("returns false for non-existent path", () => {
-      expect(isNonEmptyDir(path.join(os.tmpdir(), "no-such-dir"))).toBe(false);
-    });
-
-    it("detects empty directories", () => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "git-util-empty-"));
-      try {
-        expect(isNonEmptyDir(dir)).toBe(false);
-      } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-      }
-    });
-
-    it("detects directories with files", () => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "git-util-non-empty-"));
-      try {
-        fs.writeFileSync(path.join(dir, "file.txt"), "hi");
-        expect(isNonEmptyDir(dir)).toBe(true);
-      } finally {
-        fs.rmSync(dir, { recursive: true, force: true });
-      }
-    });
-  });
-
   describe("subtree helpers", () => {
     const logger = { log: vi.fn() };
     beforeEach(() => {
       vi.resetAllMocks();
     });
 
-    it("importSubtree wires plugin-git helpers", async () => {
+    it("pins setup, saved-link verification and add to the checked root", async () => {
+      const repoUrl = "https://example.invalid/linked.git";
+      const local = { cwd: "/repo" };
+      vi.mocked(prepareSubtreeAdd).mockResolvedValue(local.cwd);
       mockRemote(undefined, "foo");
       await importSubtree({
         domain: "mod",
         slug: "foo",
         prefix: "mods/foo",
+        repoUrl,
         branch: "main",
         logger,
       });
-      expect(configureRemoteAndFetch).not.toHaveBeenCalled();
+      expect(prepareSubtreeAdd).toHaveBeenCalledWith("mods/foo", { allowDirty: false }, {});
+      expect(configureRemoteAndFetch).toHaveBeenCalledWith("foo", repoUrl, { tags: true }, local);
+      expect(saveSubtreeConfig).toHaveBeenCalledWith(
+        "mod",
+        expect.objectContaining({ repoUrl }),
+        local
+      );
+      expect(getSubtreeConfig).toHaveBeenCalledWith("mod", "foo", local);
+      expect(getRemoteUrl).toHaveBeenCalledWith("foo", local);
       expect(subtreeAddFromRemote).toHaveBeenCalledWith(
         "mods/foo",
         "foo",
         "main",
         { squash: false, autoUnshallow: false, allowDirty: false },
-        {}
+        local
       );
     });
 
@@ -186,14 +172,15 @@ describe("git utilities", () => {
       );
     });
 
-    it("importSubtree blocks non-empty dirs without allowDirty", async () => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "git-util-import-"));
-      fs.writeFileSync(path.join(dir, "x.txt"), "x");
-      mockRemote(undefined, "foo");
+    it("preserves inspection failures before any remote changes, even with --yes", async () => {
+      const failure = Object.assign(new Error("cannot read target"), { code: "EACCES" });
+      vi.mocked(prepareSubtreeAdd).mockRejectedValue(failure);
       await expect(
-        importSubtree({ domain: "mod", slug: "foo", prefix: dir, branch: "main", logger })
-      ).rejects.toThrow(/already exists/);
-      fs.rmSync(dir, { recursive: true, force: true });
+        importSubtree({ ...publish, repoUrl: "https://example.invalid/repo", allowDirty: true })
+      ).rejects.toBe(failure);
+      expect(configureRemoteAndFetch).not.toHaveBeenCalled();
+      expect(saveSubtreeConfig).not.toHaveBeenCalled();
+      expect(subtreeAddFromRemote).not.toHaveBeenCalled();
     });
 
     it("pushSubtree resolves remote and branch from config when omitted", async () => {

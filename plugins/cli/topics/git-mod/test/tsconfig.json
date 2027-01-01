@@ -6,7 +6,19 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "noEmit": true,
-    "rootDir": ".."
+    "rootDir": "..",
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "includeSuggestionsInTsc": false,
+        "allowedUnstableApis": [
+          "@effect/platform-node/NodeFileSystem#layer",
+          "@effect/platform-node/NodePath#layer",
+          "effect/FileSystem#FileSystem",
+          "effect/Path#Path"
+        ]
+      }
+    ]
   },
   "include": ["**/*.ts"],
   "exclude": []

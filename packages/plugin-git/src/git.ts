@@ -91,7 +91,8 @@ async function hasSubtree(opts: GitExecOptions = {}): Promise<boolean> {
 export async function getRepoRoot(opts: GitExecOptions = {}): Promise<string | null> {
   const res = await execGit(["rev-parse", "--show-toplevel"], { ...opts, allowNonZeroExit: true });
   if (res.code !== 0) return null;
-  const root = res.stdout.trim();
+  // Only remove Git's line terminator. Whitespace can distinguish sibling checkouts.
+  const root = res.stdout.replace(/\n$/, "");
   return root.length ? root : null;
 }
 
@@ -245,9 +246,63 @@ export async function getRemoteDefaultBranch(
   return branch && branch.length ? branch : null;
 }
 
-/**
- * Add a subtree after ensuring environment, fetching, and (optionally) full history.
- */
+// git subtree add requires a missing prefix, even when an existing directory is empty.
+// Inspect each component without following links. Only absence admits a new entry.
+function assertMissingPrefix(root: string, prefix: string): void {
+  const parts = prefix.split("/");
+  if (
+    prefix.includes("\\") ||
+    path.isAbsolute(prefix) ||
+    parts.some((part) => !part || part === "." || part === ".." || part.toLowerCase() === ".git")
+  ) {
+    throw new Error(`Invalid repository-relative subtree prefix "${prefix}".`);
+  }
+  let parent = root;
+  for (const [index, part] of parts.entries()) {
+    const target = path.join(parent, part);
+    const entry = fs.lstatSync(target, { throwIfNoEntry: false });
+    if (!entry) {
+      fs.accessSync(parent, fs.constants.W_OK | fs.constants.X_OK);
+      return;
+    }
+    if (index === parts.length - 1) {
+      if (entry.isDirectory() && fs.readdirSync(target).length === 0) {
+        throw new Error(
+          `Subtree target "${prefix}" is an empty directory. Remove it before importing.`
+        );
+      }
+      throw new Error(`Subtree target "${prefix}" already exists. Choose a new prefix.`);
+    }
+    if (!entry.isDirectory()) {
+      throw new Error(
+        `Cannot import "${prefix}": "${parts.slice(0, index + 1).join("/")}" is not a directory or is a symbolic link.`
+      );
+    }
+    parent = target;
+  }
+}
+
+/** Check the target before configuring a remote and pin the worktree for the import. */
+export async function prepareSubtreeAdd(
+  prefix: string,
+  options: { allowDirty?: boolean },
+  opts: GitExecOptions = {}
+): Promise<string> {
+  const root = await getRepoRoot(opts);
+  if (!root) throw new GitError("Not inside a git repository", ["rev-parse", "--show-toplevel"]);
+  assertMissingPrefix(root, prefix);
+  const local = { ...opts, cwd: root };
+  await assertSubtreeReady(local);
+  if (!options.allowDirty && !(await isWorktreeClean(local))) {
+    throw new GitError("Working tree is not clean. Commit or stash changes first.", [
+      "status",
+      "--porcelain",
+    ]);
+  }
+  return root;
+}
+
+/** Add a subtree from the repository root, including when invoked from a subdirectory. */
 export async function subtreeAddFromRemote(
   prefix: string,
   remote: string,
@@ -255,21 +310,13 @@ export async function subtreeAddFromRemote(
   options: { squash?: boolean; autoUnshallow?: boolean; allowDirty?: boolean } = {},
   opts: GitExecOptions = {}
 ): Promise<void> {
-  await assertSubtreeReady(opts);
-  const root = await getRepoRoot(opts);
-  if (!root) throw new GitError("Not inside a git repository", ["rev-parse", "--show-toplevel"]);
-  if (!options.allowDirty) {
-    const clean = await isWorktreeClean(opts);
-    if (!clean)
-      throw new GitError("Working tree is not clean. Commit/stash or pass allowDirty=true.", [
-        "status",
-        "--porcelain",
-      ]);
-  }
-  await fetchRemote(remote, { tags: true }, opts);
+  const root = await prepareSubtreeAdd(prefix, options, opts);
+  const local = { ...opts, cwd: root };
+  await fetchRemote(remote, { tags: true }, local);
   if (options.autoUnshallow) {
-    await assertFullHistory(remote, opts);
+    await assertFullHistory(remote, local);
   }
+  assertMissingPrefix(root, prefix);
   await execGit(
     [
       "subtree",
@@ -279,7 +326,7 @@ export async function subtreeAddFromRemote(
       branch,
       ...(options.squash ? ["--squash"] : []),
     ],
-    opts
+    local
   );
 }
 

@@ -10,6 +10,7 @@ export {
   getRepoRoot,
   getSubtreeConfig,
   listSubtreeConfigs,
+  prepareSubtreeAdd,
   type RemotePushConfig,
   type RemoveSubtreeConfigOptions,
   removeSubtreeConfig,
