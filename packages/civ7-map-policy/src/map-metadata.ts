@@ -3,6 +3,7 @@ import { Value } from "typebox/value";
 import {
   CIV7_MAP_INFO_COLUMN_DESCRIPTORS,
   CIV7_STANDARD_MAP_INFO_ROWS,
+  CIV7_STANDARD_MAP_PLAYER_LIMITS,
 } from "./map-metadata.gen.js";
 
 export {
@@ -104,6 +105,9 @@ export type Civ7StandardMapSizePreset = Readonly<{
   id: Civ7StandardMapSizeId;
   label: string;
   dimensions: Readonly<{ width: number; height: number }>;
+  /** Standard setup bounds. The active shell resolves the current age and map. */
+  minPlayers: number;
+  maxPlayers: number;
   defaultPlayers: number;
   rowLatitudeEndpoints: Civ7RowLatitudeEndpoints;
   mapInfo: Civ7StandardMapInfo;
@@ -134,6 +138,7 @@ export const CIV7_STANDARD_MAP_SIZE_PRESETS: readonly Civ7StandardMapSizePreset[
       id: mapInfo.MapSizeType,
       label: formatStandardMapSizeLabel(mapInfo.MapSizeType),
       dimensions: Object.freeze({ width: mapInfo.GridWidth, height: mapInfo.GridHeight }),
+      ...CIV7_STANDARD_MAP_PLAYER_LIMITS[mapInfo.MapSizeType],
       defaultPlayers: mapInfo.DefaultPlayers,
       rowLatitudeEndpoints: CIV7_STANDARD_ROW_LATITUDE_ENDPOINTS,
       mapInfo,

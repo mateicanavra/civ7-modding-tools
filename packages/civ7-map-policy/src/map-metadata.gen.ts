@@ -182,6 +182,15 @@ export const CIV7_MAP_INFO_BOOLEAN_KEYS = Object.freeze(["AllOnLargestLandmass"]
 /** Nullable GameInfo.Maps columns derived from the official gameplay schema. */
 export const CIV7_MAP_INFO_NULLABLE_KEYS = Object.freeze(["Description"] as const);
 
+/** Setup bounds from StandardMapSizes, keyed separately from gameplay columns. */
+export const CIV7_STANDARD_MAP_PLAYER_LIMITS = Object.freeze({
+  MAPSIZE_TINY: Object.freeze({ minPlayers: 2, maxPlayers: 4 }),
+  MAPSIZE_SMALL: Object.freeze({ minPlayers: 2, maxPlayers: 6 }),
+  MAPSIZE_STANDARD: Object.freeze({ minPlayers: 2, maxPlayers: 8 }),
+  MAPSIZE_LARGE: Object.freeze({ minPlayers: 2, maxPlayers: 10 }),
+  MAPSIZE_HUGE: Object.freeze({ minPlayers: 2, maxPlayers: 12 }),
+});
+
 /** Complete official Standard GameInfo.Maps rows in game selection order. */
 export const CIV7_STANDARD_MAP_INFO_ROWS = Object.freeze([
   Object.freeze({

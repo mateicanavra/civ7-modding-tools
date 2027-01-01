@@ -32,6 +32,18 @@ Omitted rivers, vegetation, deposits and starts use native
 generation. Wonder placement runs only when the product supplies a wonder policy.
 Placement callbacks close at the end of their synchronous phase.
 
+## Previewing a configured draft
+
+Use `studioDraftSetup` and `supportsStudioDraftSetup` from `@civ7/mapgen-game/setup` for size
+and total major-player choices. Defaults are suggestions. Huge defaults to ten and allows twelve.
+These bounds describe the map. The native host still checks age, slots and options before Play.
+
+Pass the same complete `MapHostSetup` to the selected product and the headless adapter. The grid
+must match the named size. Supply signed map and game seeds separately and one player option row
+per active ID in roster order. Only the map seed drives the physical model. A recipe with a setup
+projector receives both seeds. Physical-only offline studies can still use `MapSetupInput` for
+a custom grid without claiming a Civ size.
+
 ## Reading a generation log
 
 `[MapGen] generation complete` appears after advanced start assignment. The JSON

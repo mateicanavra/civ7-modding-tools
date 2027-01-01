@@ -1,5 +1,5 @@
 import type { MapDimensions, MapInfo, MapSizeId } from "@civ7/adapter";
-import type { Civ7MapInfo } from "@civ7/map-policy";
+import { CIV7_STANDARD_MAP_SIZE_PRESETS, type Civ7MapInfo } from "@civ7/map-policy";
 import type {
   Civ7GameOptionDescriptor,
   Civ7MapOptionDescriptor,
@@ -191,8 +191,37 @@ export type MapHostSetup = Readonly<{
   }>;
 }>;
 
-/** Physical eligibility of the registered Studio companion in the current controller. */
-export const studioDraftSetup = Object.freeze({
-  mapSizeId: "MAPSIZE_STANDARD",
-  playerCount: 6,
-} as const);
+/** Size and total major-player limits for one local draft. Native slot eligibility is checked separately. */
+export type StudioDraftSetup = Readonly<{
+  sizes: readonly Readonly<{
+    mapSizeId: string;
+    dimensions: Readonly<MapDimensions>;
+    minPlayers: number;
+    defaultPlayers: number;
+    maxPlayers: number;
+  }>[];
+}>;
+
+/** JSON data for the editor and registered companion, derived from the same official rows. */
+export const studioDraftSetup: StudioDraftSetup = Object.freeze({
+  sizes: Object.freeze(
+    CIV7_STANDARD_MAP_SIZE_PRESETS.map(
+      ({ id, dimensions, minPlayers, defaultPlayers, maxPlayers }) =>
+        Object.freeze({ mapSizeId: id, dimensions, minPlayers, defaultPlayers, maxPlayers })
+    )
+  ),
+});
+
+export function supportsStudioDraftSetup(
+  setup: StudioDraftSetup | undefined,
+  mapSizeId: string,
+  playerCount: number
+): boolean {
+  const size = setup?.sizes.find((row) => row.mapSizeId === mapSizeId);
+  return (
+    !!size &&
+    Number.isInteger(playerCount) &&
+    playerCount >= size.minPlayers &&
+    playerCount <= size.maxPlayers
+  );
+}

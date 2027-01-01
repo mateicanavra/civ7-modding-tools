@@ -116,7 +116,7 @@ describe("Swooper definition authoring targets", () => {
 it("selects the emitted Standard binding and returns its published artifacts without a second projection", async () => {
   expect(definition.recipe).toBe(standardBinding);
   expect(entry.defaultCanonicalConfig).toEqual(definition.preset());
-  expect(entry.draft).toEqual({ mapSizeId: "MAPSIZE_STANDARD", playerCount: 6 });
+  expect(entry.draft).toEqual(studioDraftSetup);
   expect(entry.catalogConfigs.map(({ id }) => id)).toEqual([
     "swooper-earthlike", "swooper-desert-mountains", "sundered-archipelago",
   ]);

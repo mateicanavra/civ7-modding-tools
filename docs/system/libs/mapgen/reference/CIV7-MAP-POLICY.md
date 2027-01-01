@@ -3,6 +3,18 @@
 Pure official map facts and deterministic compliance helpers. This package does
 not own resource selection, density, spacing, habitat targets, or engine calls.
 
+## Player counts
+
+Each `CIV7_STANDARD_MAP_SIZE_PRESETS` entry exposes `minPlayers` and
+`maxPlayers` from the pinned `StandardMapSizes` setup rows. Generation checks
+that `defaultPlayers` falls within those bounds and matches `GameInfo.Maps`.
+For example, Huge defaults to ten players and allows up to twelve.
+
+Use the bounds for draft validation. Keep the gameplay row intact.
+`PlayersLandmass1` and `PlayersLandmass2` describe how the game distributes
+starts. At launch, recheck the active age's size domain and the actual
+participating slots in the shell.
+
 ## Resource Facts
 
 `CIV7_POLICY_TABLES_V1.resourceRows` and `requireResourceRuntimeId` expose
