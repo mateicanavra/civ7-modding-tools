@@ -1,6 +1,7 @@
-import { dirname } from "node:path";
 import { FileReadFailure, type ReadFiles } from "@civ7/filesystem";
-import { Effect, type FileSystem, Option, type PlatformError } from "effect";
+import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
+import * as NodePath from "@effect/platform-node/NodePath";
+import { Effect, FileSystem, Layer, Option, Path, type PlatformError } from "effect";
 
 const changed = () =>
   new FileReadFailure({ reason: "changed", message: "File changed during inspection." });
@@ -29,8 +30,12 @@ function revision(info: FileSystem.File.Info) {
   ].join(":");
 }
 
-export function nodeReads(fs: FileSystem.FileSystem): ReadFiles {
-  return {
+export const nodePlatform = Layer.merge(NodeFileSystem.layer, NodePath.layer);
+
+export const nodeReads = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const files: ReadFiles = {
     list: (directory) =>
       optional(
         Effect.gen(function* () {
@@ -63,7 +68,7 @@ export function nodeReads(fs: FileSystem.FileSystem): ReadFiles {
           Effect.gen(function* () {
             if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2 ** 20)
               return yield* unavailable();
-            if ((yield* fs.lstat(dirname(file))).type !== "Directory") return null;
+            if ((yield* fs.lstat(path.dirname(file))).type !== "Directory") return null;
             const leaf = yield* fs.lstat(file);
             if (leaf.type !== "File") return null;
             const handle = yield* fs
@@ -87,4 +92,5 @@ export function nodeReads(fs: FileSystem.FileSystem): ReadFiles {
         )
       ),
   };
-}
+  return files;
+});

@@ -1,42 +1,69 @@
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Path } from "effect";
 import { expect, test } from "vitest";
-import { nodeReads } from "../../reads.js";
+import { nodePlatform, nodeReads } from "../../reads.js";
 
-const acquire = FileSystem.FileSystem.pipe(Effect.provide(NodeFileSystem.layer));
+test("only regular files supply bounded tails and native metadata", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const files = yield* nodeReads;
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "file-observation-" });
+    const file = path.join(root, "regular");
+    const alias = path.join(root, "alias");
+    const child = path.join(root, "child");
+    yield* fs.writeFileString(file, "old-tail");
+    yield* fs.makeDirectory(child);
+    yield* fs.symlink(file, alias);
 
-test("only regular files supply bounded tails and native metadata", async ({ onTestFinished }) => {
-  const root = mkdtempSync(join(tmpdir(), "file-observation-"));
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-  const file = join(root, "regular");
-  const alias = join(root, "alias");
-  writeFileSync(file, "old-tail");
-  mkdirSync(join(root, "child"));
-  symlinkSync(file, alias);
-  const files = nodeReads(await Effect.runPromise(acquire));
-  expect(await Effect.runPromise(files.list(root))).toEqual(
-    expect.arrayContaining([
-      { name: "regular", kind: "file" },
-      { name: "child", kind: "directory" },
-    ])
-  );
-  expect(await Effect.runPromise(files.metadata(file))).toMatchObject({
-    sizeBytes: 8,
-    nativePath: file,
-  });
-  const first = await Effect.runPromise(files.tail(file, 4));
-  expect(first?.truncated).toBe(true);
-  expect(new TextDecoder().decode(first?.bytes)).toBe("tail");
-  expect(await Effect.runPromise(files.tail(alias, 4))).toBeNull();
-  expect(await Effect.runPromise(files.tail(join(root, "missing"), 4))).toBeNull();
-  expect(await Effect.runPromise(files.metadata(alias))).toBeNull();
-  await expect(Effect.runPromise(files.tail(file, 2 ** 20 + 1))).rejects.toMatchObject({
-    reason: "unavailable",
-  });
-  renameSync(file, join(root, "old"));
-  writeFileSync(file, "old-tail");
-  expect((await Effect.runPromise(files.tail(file, 4)))?.revision).not.toBe(first?.revision);
-});
+    const entries = yield* files.list(root);
+    expect(entries).toHaveLength(2);
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        { name: "regular", kind: "file" },
+        { name: "child", kind: "directory" },
+      ])
+    );
+    expect(yield* files.metadata(file)).toMatchObject({ sizeBytes: 8, nativePath: file });
+    const first = yield* files.tail(file, 4);
+    expect(first?.truncated).toBe(true);
+    expect(new TextDecoder().decode(first?.bytes)).toBe("tail");
+    expect(yield* files.tail(alias, 4)).toBeNull();
+    expect(yield* files.metadata(alias)).toBeNull();
+    expect(yield* files.tail(child, 4)).toBeNull();
+    expect(yield* files.list(file)).toBeNull();
+
+    const missing = path.join(root, "missing");
+    expect(yield* files.list(missing)).toBeNull();
+    expect(yield* files.metadata(missing)).toBeNull();
+    expect(yield* files.tail(missing, 4)).toBeNull();
+    expect((yield* Effect.flip(files.tail(file, 2 ** 20 + 1))).reason).toBe("unavailable");
+
+    yield* fs.rename(file, path.join(root, "old"));
+    yield* fs.writeFileString(file, "old-tail");
+    const replacement = yield* files.tail(file, 4);
+    expect(replacement?.bytes).toEqual(first?.bytes);
+    expect(replacement?.revision).not.toBe(first?.revision);
+  }).pipe(Effect.scoped, Effect.provide(nodePlatform), Effect.runPromise));
+
+test("a linked parent is inapplicable and failed lookups stay distinct from missing files", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const files = yield* nodeReads;
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "file-lookup-" });
+    const link = path.join(root, "linked");
+    yield* fs.writeFileString(path.join(root, "regular"), "A");
+    yield* fs.symlink(root, link);
+    expect(yield* files.list(link)).toBeNull();
+    expect(yield* files.tail(path.join(link, "regular"), 1)).toBeNull();
+
+    // A cycle forces a real lookup error even for users who can read every file.
+    const loop = path.join(root, "loop");
+    yield* fs.symlink(loop, loop);
+    const blocked = path.join(loop, "child");
+    expect((yield* Effect.flip(files.list(blocked))).reason).toBe("unavailable");
+    expect((yield* Effect.flip(files.metadata(blocked))).reason).toBe("unavailable");
+    expect((yield* Effect.flip(files.tail(path.join(blocked, "file"), 1))).reason).toBe(
+      "unavailable"
+    );
+  }).pipe(Effect.scoped, Effect.provide(nodePlatform), Effect.runPromise));

@@ -1,74 +1,79 @@
-import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import { Deferred, Effect, Fiber, FileSystem } from "effect";
+import { Cause, Deferred, Effect, Exit, Fiber, FileSystem, Path } from "effect";
 import { expect, test } from "vitest";
-import { nodeReads } from "../../reads.js";
+import { nodePlatform, nodeReads } from "../../reads.js";
 
-const acquire = FileSystem.FileSystem.pipe(Effect.provide(NodeFileSystem.layer));
-
-test("a replacement while the handle is open refuses the observation and closes the handle", async ({
-  onTestFinished,
-}) => {
-  const root = mkdtempSync(join(tmpdir(), "file-replaced-"));
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-  const file = join(root, "current");
-  writeFileSync(file, "A");
-  let closed = false;
-  const fs = await Effect.runPromise(acquire);
-  const files = nodeReads({
-    ...fs,
-    open: (name, opts) =>
-      fs.open(name, opts).pipe(
-        Effect.tap(() =>
-          Effect.gen(function* () {
-            yield* Effect.addFinalizer(() =>
-              Effect.sync(() => {
-                closed = true;
-              })
-            );
-            renameSync(file, join(root, "before"));
-            writeFileSync(file, "B");
-          })
-        )
-      ),
-  });
-  await expect(Effect.runPromise(files.tail(file, 1))).rejects.toMatchObject({ reason: "changed" });
-  expect(closed).toBe(true);
+const currentFile = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "file-lifecycle-" });
+  const file = path.join(root, "current");
+  yield* fs.writeFileString(file, "A");
+  return { fs, file, before: path.join(root, "before") };
 });
 
-test("interrupting a pending read releases the operation scope", async ({ onTestFinished }) => {
-  const root = mkdtempSync(join(tmpdir(), "file-cancel-"));
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
-  const file = join(root, "current");
-  writeFileSync(file, "A");
-  let closed = false;
-  await Effect.runPromise(
-    Effect.gen(function* () {
-      const fs = yield* acquire;
-      const opened = yield* Deferred.make<void>();
-      const files = nodeReads({
+test("a replacement while the handle is open refuses the observation and closes the handle", () =>
+  Effect.gen(function* () {
+    const { fs, file, before } = yield* currentFile;
+    const opened = yield* Deferred.make<FileSystem.File>();
+    const files = yield* nodeReads.pipe(
+      Effect.provideService(FileSystem.FileSystem, {
         ...fs,
-        open: (name, opts) =>
-          fs.open(name, opts).pipe(
-            Effect.tap(() =>
-              Effect.gen(function* () {
-                yield* Effect.addFinalizer(() =>
-                  Effect.sync(() => {
-                    closed = true;
-                  })
-                );
-                yield* Deferred.succeed(opened, undefined);
-                return yield* Effect.never;
-              })
-            )
+        open: (name, options) =>
+          fs.open(name, options).pipe(
+            Effect.tap((handle) => Deferred.succeed(opened, handle)),
+            Effect.tap(() => fs.rename(file, before)),
+            Effect.tap(() => fs.writeFileString(file, "B"))
           ),
-      });
-      const job = yield* Effect.forkChild(files.tail(file, 1));
-      yield* Deferred.await(opened);
-      yield* Fiber.interrupt(job);
-    })
-  );
-  expect(closed).toBe(true);
-});
+      })
+    );
+
+    expect((yield* Effect.flip(files.tail(file, 1))).reason).toBe("changed");
+    const handle = yield* Deferred.await(opened);
+    expect((yield* Effect.flip(handle.stat)).reason.cause).toMatchObject({ code: "EBADF" });
+    expect(yield* fs.readFileString(before)).toBe("A");
+    expect(yield* fs.readFileString(file)).toBe("B");
+  }).pipe(Effect.scoped, Effect.provide(nodePlatform), Effect.runPromise));
+
+test("a symlink substituted just before open is refused even when it points to the original", () =>
+  Effect.gen(function* () {
+    const { fs, file, before } = yield* currentFile;
+    const files = yield* nodeReads.pipe(
+      Effect.provideService(FileSystem.FileSystem, {
+        ...fs,
+        open: (name, options) =>
+          fs
+            .rename(file, before)
+            .pipe(Effect.andThen(fs.symlink(before, file)), Effect.andThen(fs.open(name, options))),
+      })
+    );
+
+    expect((yield* Effect.flip(files.tail(file, 1))).reason).toBe("unavailable");
+    expect(yield* fs.readLink(file)).toBe(before);
+  }).pipe(Effect.scoped, Effect.provide(nodePlatform), Effect.runPromise));
+
+test("interrupting a pending observation closes the real handle before the fixture is removed", () =>
+  Effect.gen(function* () {
+    const { fs, file } = yield* currentFile;
+    const opened = yield* Deferred.make<FileSystem.File>();
+    const files = yield* nodeReads.pipe(
+      Effect.provideService(FileSystem.FileSystem, {
+        ...fs,
+        open: (name, options) =>
+          fs.open(name, options).pipe(
+            Effect.tap((handle) => Deferred.succeed(opened, handle)),
+            Effect.andThen(Effect.never)
+          ),
+      })
+    );
+
+    const job = yield* Effect.forkChild(files.tail(file, 1));
+    const handle = yield* Effect.raceFirst(
+      Deferred.await(opened),
+      Fiber.join(job).pipe(Effect.andThen(Effect.die("Observation returned before open")))
+    );
+    expect((yield* handle.stat).type).toBe("File");
+    yield* Fiber.interrupt(job);
+    const exit = yield* Fiber.await(job);
+    expect(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)).toBe(true);
+    expect((yield* Effect.flip(handle.stat)).reason.cause).toMatchObject({ code: "EBADF" });
+  }).pipe(Effect.scoped, Effect.provide(nodePlatform), Effect.runPromise));
