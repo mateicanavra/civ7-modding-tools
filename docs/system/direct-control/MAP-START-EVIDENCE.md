@@ -1,9 +1,9 @@
 # Game API evidence for starting a map
 
 `@civ7/game-api` projects official scripts for a particular build. The
-[projection receipt](src/provenance.ts) identifies Civ VII 1.5.1.38 (1334128).
+[projection receipt](../../../packages/civ7-game-api/src/provenance.ts) identifies Civ VII 1.5.1.38 (1334128).
 The references below are relative to `Base/modules/` in the
-[resources submodule](../../docs/process/resources-submodule.md) at
+[resources submodule](../../process/resources-submodule.md) at
 `9cca6c6521aa7e5ae2f78d90982acd5d96c2cc18`. Recheck these call sites when
 the pin changes. A matching declaration alone cannot qualify a running target.
 
@@ -24,7 +24,7 @@ host checks in the answering document.
 | `Loading.isFinished` | Outside a game this can be true immediately after load. In game the loader waits for `GameStarted`. |
 
 See `core/ui/component-support.js:1334–1549` and
-[Controller installation](../../apps/civ7-controller-mod/src/bootstrap.ts).
+[Controller installation](../../../apps/civ7-controller-mod/src/bootstrap.ts).
 Check realm and boot independently. `ContextManager.isGameActive()` in
 `core/ui/context-manager/context-manager.js:659–661` checks age and retirement.
 The event `user-interface-loaded-and-ready` in `base-standard/ui/root-game.js:178–202`

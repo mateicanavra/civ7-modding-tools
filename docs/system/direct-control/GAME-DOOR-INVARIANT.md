@@ -57,6 +57,9 @@ versions and load the mod in a fresh document.
 
 ### Game map summary
 
+For the game build, loading states and native calls behind map selection,
+Start, Begin and Restart, see [Map start evidence](MAP-START-EVIDENCE.md).
+
 `game.mapSummary` reads the current game for a verified local participant
 whose observer matches and whose autoplay is off. It samples
 `Configuration.getMap().script` and `.mapSeed` together with
