@@ -817,3 +817,30 @@ test("named Host binds an installed non-Studio script, signed seeds and exact ta
   ])
     assert.throws(() => parse({}, change));
 });
+
+test("Begin accepts only waiting evidence for the same participant and no settings", () => {
+  const expected = {
+    playerId: 0,
+    observerId: 0,
+    turn: 1,
+    loadingState: "WaitingForUIReady",
+    mapScript: "map.js",
+  };
+  const read = { ...target, operation: "game.beginObserve", input: {} };
+  const send = { ...target, operation: "game.beginSend", input: { expected } };
+  assert.deepEqual(parseGameRequest(send), send);
+  assert.throws(() => parseGameRequest({ ...read, input: { playerId: 0 } }));
+  assert.throws(() => parseGameRequest({ ...send, input: { expected, mapSeed: 1 } }));
+  for (const change of [{ observerId: 1 }, { loadingState: "GameStarted" }, { mapSeed: 1 }]) {
+    const evidence = { ...expected, ...change };
+    assert.throws(() => parseGameRequest({ ...send, input: { expected: evidence } }));
+    assert.throws(() =>
+      parseGameReply(read, {
+        ...header,
+        operation: read.operation,
+        boot: "A",
+        result: { kind: "observed", evidence },
+      })
+    );
+  }
+});

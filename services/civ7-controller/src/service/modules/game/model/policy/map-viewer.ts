@@ -3,14 +3,15 @@ import { Check } from "typebox/value";
 import type { Document } from "../../../../base.js";
 import { field, method } from "./native.js";
 
-export function mapIdentity(document: Document, expectedPlayerId: number) {
+export function participant(document: Document, expectedPlayerId?: number) {
   if (document.manager?.isGameActive() !== true || field(document.autoplay, "isActive") !== false)
     return;
   const playerId = field(document.gameContext, "localPlayerID");
   const observerId = field(document.gameContext, "localObserverID");
   const turn = field(document.game, "turn");
   if (
-    playerId !== expectedPlayerId ||
+    !Check(VisibilityEvidence.properties.playerId, playerId) ||
+    (expectedPlayerId !== undefined && playerId !== expectedPlayerId) ||
     observerId !== playerId ||
     typeof turn !== "number" ||
     !Number.isSafeInteger(turn) ||
@@ -20,7 +21,7 @@ export function mapIdentity(document: Document, expectedPlayerId: number) {
 
   const bindings = document.map?.();
   if (!bindings) return;
-  const { gameplayMap, players, playerIds } = bindings;
+  const { players, playerIds } = bindings;
   const noPlayer = field(playerIds, "NO_PLAYER");
   const observer = field(playerIds, "OBSERVER_ID");
   if (
@@ -31,6 +32,18 @@ export function mapIdentity(document: Document, expectedPlayerId: number) {
     method(players, "isParticipant")?.(playerId) !== true
   )
     return;
+  return { playerId, observerId, turn, bindings };
+}
+
+export function mapIdentity(document: Document, expectedPlayerId: number) {
+  const viewer = participant(document, expectedPlayerId);
+  if (!viewer) return;
+  const {
+    playerId,
+    observerId,
+    turn,
+    bindings: { gameplayMap },
+  } = viewer;
   const mapSize = {
     width: method(gameplayMap, "getGridWidth")?.(),
     height: method(gameplayMap, "getGridHeight")?.(),

@@ -26,6 +26,8 @@ export {
   AutoplayDispatch,
   AutoplayEvidence,
   AutoplayOptions,
+  BeginDispatch,
+  BeginEvidence,
   HostReceipt,
   MapEligibilityEvidence,
   MapEligibilityQuery,

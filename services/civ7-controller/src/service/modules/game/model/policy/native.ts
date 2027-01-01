@@ -1,6 +1,7 @@
 import {
   AutoplayEvidence,
   type AutoplayOptions,
+  type BeginEvidence,
   type NativeCall,
   type RestartEvidence,
   TurnEvidence,
@@ -57,10 +58,9 @@ export function autoplayState(document: Document) {
   }
 }
 
-export function matches<T extends TurnEvidence | AutoplayEvidence | RestartEvidence>(
-  expected: T,
-  actual: T
-) {
+export function matches<
+  T extends TurnEvidence | AutoplayEvidence | RestartEvidence | BeginEvidence,
+>(expected: T, actual: T) {
   return Object.keys(expected).every(
     (key) => Reflect.get(expected, key) === Reflect.get(actual, key)
   );

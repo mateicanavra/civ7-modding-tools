@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
+import { createContext, runInContext, SourceTextModule, SyntheticModule } from "node:vm";
 import { TextEncoder as TypeBoxEncoder } from "../../src/typebox-encoder.ts";
 
 type Enter = {
@@ -1041,6 +1041,13 @@ test("missing or throwing map bindings leave sibling reads on the same boot inta
       touched++;
       throw new Error("map absent");
     },
+  });
+  // Without a participant there is no reason to read the grid at all.
+  assert.deepEqual(await f.ask("mapVisibility", visibility), unavailable);
+  assert.equal(touched, 0);
+  Object.assign(f.sandbox, {
+    Players: { isParticipant: (id: number) => id === 0 },
+    PlayerIds: { NO_PLAYER: -1, OBSERVER_ID: 99 },
   });
   assert.deepEqual(await f.ask("mapVisibility", visibility), unavailable);
   assert.deepEqual(JSON.parse(JSON.stringify(await enter(ping))), before);
@@ -2711,4 +2718,139 @@ test("installed Start refuses ambiguous defaults, hidden players, missing module
   s.parameter.domain.possibleValues.push({ value: installedSetup.mapScript, invalidReason: 0 });
   await refused();
   assert.deepEqual(s.calls, []);
+});
+
+async function waiting() {
+  const f = await withRestart();
+  f.ui.getGameLoadingState = () => f.states.WaitingForUIReady;
+  const settings = Object.assign(f.settings, { skipStartButton: false });
+  const automation = { isActive: false };
+  const benchmark = { isRunning: (): boolean => false };
+  Object.assign(f.sandbox, { Automation: automation, Benchmark: { Game: benchmark } });
+  runInContext("class Loading { static isLoaded = true; }", f.sandbox);
+  // The load screen need not have an action panel, a usable grid or turn controls.
+  Object.defineProperty(f.sandbox, "GameplayMap", {
+    get() {
+      throw new Error("Grid unavailable on the load screen");
+    },
+  });
+  delete f.sandbox.document.querySelector;
+  delete f.sandbox.GameContext.hasSentTurnComplete;
+  Object.assign(f.ui, {
+    notifyUIReady(...args: unknown[]) {
+      f.calls.push("begin");
+      assert.equal(this, f.ui);
+      assert.deepEqual(args, []);
+    },
+  });
+  const observe = () => f.ask("beginObserve");
+  const send = (expected: unknown, requestId = "begin-1") =>
+    f.ask("beginSend", { expected }, undefined, requestId);
+  return { ...f, settings, automation, benchmark, observe, send };
+}
+
+test("manual Begin observes the local waiting participant without turn controls and dispatches once", async () => {
+  const f = await waiting();
+  const { evidence } = await f.observe();
+  assert.deepEqual(evidence, {
+    playerId: 0,
+    observerId: 0,
+    turn: 41,
+    mapScript,
+    loadingState: "WaitingForUIReady",
+  });
+  assert.deepEqual(f.calls, []);
+  assert.deepEqual(await f.ask("beginSend", { expected: evidence }, "prior"), { kind: "replaced" });
+  const replies = await Promise.all([f.send(evidence), f.send(evidence)]);
+  assert.deepEqual(replies.map((x) => x.kind).sort(), ["dispatched", "indeterminate"]);
+  assert.deepEqual(await f.send(evidence, "other"), { kind: "refused", reason: "blocked" });
+  assert.deepEqual(await f.observe(), summaryUnavailable);
+  assert.deepEqual(f.calls, ["begin"]);
+});
+
+test("manual Begin refuses a changed game, automatic readiness, invalid viewers and unavailable native evidence", async () => {
+  type Waiting = Awaited<ReturnType<typeof waiting>>;
+  const changes: ((f: Waiting) => void)[] = [
+    (f) => {
+      f.setActive(false);
+    },
+    (f) => {
+      f.viewer.localObserverID = 1;
+    },
+    (f) => {
+      f.players.isParticipant = () => false;
+    },
+    (f) => {
+      f.autoplay.isActive = true;
+    },
+    (f) => {
+      f.settings.isHotseat = true;
+    },
+    (f) => {
+      f.settings.isNetworkMultiplayer = true;
+    },
+    (f) => {
+      f.settings.skipStartButton = true;
+    },
+    (f) => {
+      f.ui.isInGame = () => false;
+    },
+    (f) => {
+      f.ui.isMultiplayer = () => true;
+    },
+    (f) => {
+      f.ui.getGameLoadingState = () => f.states.WaitingToStart;
+    },
+    (f) => {
+      f.ui.getGameLoadingState = () => f.states.GameStarted;
+    },
+    (f) => {
+      f.automation.isActive = true;
+    },
+    (f) => {
+      f.benchmark.isRunning = () => true;
+    },
+    (f) => {
+      runInContext("Loading.isLoaded = false", f.sandbox);
+    },
+    (f) => {
+      delete f.sandbox.Automation;
+    },
+  ];
+  for (const change of changes) {
+    const f = await waiting();
+    const { evidence } = await f.observe();
+    change(f);
+    assert.deepEqual(await f.observe(), summaryUnavailable);
+    assert.deepEqual(await f.send(evidence), summaryUnavailable);
+    assert.deepEqual(f.calls, []);
+  }
+  const f = await waiting();
+  const { evidence } = await f.observe();
+  f.configured.script = "another.js";
+  assert.deepEqual(await f.send(evidence), { kind: "refused", reason: "changed" });
+  Object.defineProperty(f.ui, "notifyUIReady", {
+    get() {
+      f.sandbox.document = {};
+      return () => f.calls.push("stale");
+    },
+  });
+  assert.deepEqual(await f.send(evidence), summaryUnavailable);
+  assert.deepEqual(f.calls, []);
+});
+
+test("a thrown or unexpected Begin result consumes the attempt even if the UI is still waiting", async () => {
+  for (const result of [true, new Error("after notify")]) {
+    const f = await waiting();
+    const { evidence } = await f.observe();
+    Object.assign(f.ui, {
+      notifyUIReady() {
+        f.calls.push("begin");
+        if (result instanceof Error) throw result;
+        return result;
+      },
+    });
+    for (let i = 0; i < 2; i++) assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+    assert.deepEqual(f.calls, ["begin"]);
+  }
 });

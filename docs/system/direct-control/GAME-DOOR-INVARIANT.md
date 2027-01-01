@@ -78,6 +78,22 @@ or loading state withholds the summary.
 Update the reader and Controller mod together. The closed reply schema
 rejects an older seed-only summary even if the Controller answered a ping.
 
+### Deliberate Begin
+
+Only the shared link exposes `game.beginObserve` and `game.beginSend`.
+The observation identifies the active local participant, observer, turn
+and selected script while the original document reports both
+`Loading.isLoaded` and `WaitingForUIReady`. It requires single player,
+inactive autoplay and automation, no start-button skip and no running
+benchmark. It needs neither a map grid nor the turn panel.
+
+The send checks that evidence again and consumes the document's one
+attempt before calling `UI.notifyUIReady()`. No deferred callback runs
+when a game finishes loading. A void return confirms dispatch only.
+An unexpected return, throw or lost collection leaves the effect unknown.
+Start and Restart never request Begin. Observe the game's later state
+separately.
+
 ### In-game Restart
 
 Only the shared Controller link supplies `game.restartObserve` and

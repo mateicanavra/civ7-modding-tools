@@ -79,6 +79,12 @@ export type Document = {
   };
   readonly configuration?: () => unknown;
   readonly loadingStates?: () => unknown;
+  readonly begin?: () => {
+    loaded: unknown;
+    automation: unknown;
+    benchmark: unknown;
+    attempt: { requestId?: string };
+  };
   readonly restart?: () => { network: unknown; attempts: Set<string> };
   readonly revealedStates?: () => unknown;
   readonly map?: () => {

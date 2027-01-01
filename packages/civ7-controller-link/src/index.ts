@@ -574,6 +574,14 @@ export function createSharedController(connection: Connection) {
     },
     game: {
       ...base.game,
+      beginObserve: ({ requestId, target, ...input }: Call & Query<"game.beginObserve">) =>
+        game(connection, { requestId, target }, { operation: "game.beginObserve", input }, (r) =>
+          r.operation === "game.beginObserve" ? r.result : undefined
+        ),
+      beginSend: ({ requestId, target, ...input }: Call & Query<"game.beginSend">) =>
+        game(connection, { requestId, target }, { operation: "game.beginSend", input }, (r) =>
+          r.operation === "game.beginSend" ? r.result : undefined
+        ),
       restartObserve: ({ requestId, target, ...input }: Call & Query<"game.restartObserve">) =>
         game(connection, { requestId, target }, { operation: "game.restartObserve", input }, (r) =>
           r.operation === "game.restartObserve" ? r.result : undefined
