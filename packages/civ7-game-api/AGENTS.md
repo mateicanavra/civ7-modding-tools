@@ -1,8 +1,8 @@
 # Generated Civ7 Game API
 
-## Scope
-
-- Applies to `packages/civ7-game-api`.
+Start with [Look up a Civ VII game call](README.md) to choose a script
+context, trace a declaration and run the offline checks. For a changed
+pin, follow the [resource guide](../../docs/process/resources-submodule.md#daily-usage).
 
 ## Role
 
