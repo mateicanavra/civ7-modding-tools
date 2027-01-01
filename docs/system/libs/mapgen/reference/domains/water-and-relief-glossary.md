@@ -1,3 +1,11 @@
+<toc>
+  <item id="reading-the-network" title="Reading the network"/>
+  <item id="temperature-and-water-supply" title="Temperature and water supply"/>
+  <item id="shaping-the-terrain" title="Shaping the terrain"/>
+  <item id="mapping-into-civ" title="Mapping into Civ"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
+</toc>
+
 # Water And Relief Glossary
 
 A functional companion to [Hydrology](HYDROLOGY.md), [Morphology](MORPHOLOGY.md)
@@ -265,3 +273,7 @@ certified settlement mask. Always name the denominator. Our river-source counts
 are not Earth river length per area, and equal seeds at different dimensions do
 not identify the same geography. [Metrics](../../../../../../packages/swooper-physics/src/recipes/standard/metrics/families/hydrology/network-coherence.ts).
 Learn: [USGS computed drainage paths versus streams](https://www.usgs.gov/streamstats/what-are-blue-pixelated-lines-are-they-real-streams-why-are-there-so-manyfew-them).
+
+## Ground truth anchors
+
+- [Network measurements: `packages/swooper-physics/src/recipes/standard/metrics/families/hydrology/network-coherence.ts`](../../../../../../packages/swooper-physics/src/recipes/standard/metrics/families/hydrology/network-coherence.ts)

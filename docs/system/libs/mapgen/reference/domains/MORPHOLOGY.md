@@ -93,7 +93,7 @@ artifact evidence consumed through declared step contracts.
 For the common “ops module” wiring pattern (operation contracts, envelopes,
 canonical implementations, and recipe collection), see:
 
-- [`docs/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md`](/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md)
+- [`docs/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md`](../OPS-MODULE-CONTRACT.md)
 
 ### Requires
 
@@ -749,7 +749,7 @@ This page contains many inline “Ground truth anchors” callouts. This section
 
 - Domain declaration: `packages/swooper-physics/src/domain/morphology/contract.ts`
 - Domain executable router: `packages/swooper-physics/src/domain/morphology/router.ts`
-- Module contract/executable law: [`docs/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md`](/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md)
+- Module contract/executable law: [`docs/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md`](../OPS-MODULE-CONTRACT.md)
 - Standard recipe stages:
   - `packages/swooper-physics/src/recipes/standard/stages/morphology/coasts/index.ts`
   - `packages/swooper-physics/src/recipes/standard/stages/morphology/erosion/index.ts`

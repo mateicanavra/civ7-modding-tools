@@ -15,10 +15,10 @@ Add a new **step** to a recipe stage using exact artifacts and only the completi
 
 This how-to is **recipe-level** (steps are authored/registered in a recipe). It routes to:
 
-- Step authoring contract reference: [`docs/system/libs/mapgen/reference/STAGE-AND-STEP-AUTHORING.md`](/system/libs/mapgen/reference/STAGE-AND-STEP-AUTHORING.md)
-- Dependency reference: [`docs/system/libs/mapgen/reference/DEPENDENCIES.md`](/system/libs/mapgen/reference/DEPENDENCIES.md)
-- Artifact reference: [`docs/system/libs/mapgen/reference/ARTIFACTS.md`](/system/libs/mapgen/reference/ARTIFACTS.md)
-- Import policy: [`docs/system/libs/mapgen/policies/IMPORTS.md`](/system/libs/mapgen/policies/IMPORTS.md)
+- Step authoring contract reference: [`docs/system/libs/mapgen/reference/STAGE-AND-STEP-AUTHORING.md`](../reference/STAGE-AND-STEP-AUTHORING.md)
+- Dependency reference: [`docs/system/libs/mapgen/reference/DEPENDENCIES.md`](../reference/DEPENDENCIES.md)
+- Artifact reference: [`docs/system/libs/mapgen/reference/ARTIFACTS.md`](../reference/ARTIFACTS.md)
+- Import policy: [`docs/system/libs/mapgen/policies/IMPORTS.md`](../policies/IMPORTS.md)
 
 ## Prereqs
 
@@ -240,7 +240,7 @@ export default createStage({
 
 If a later step consumes a payload-free external-state transaction:
 
-- Add one typed completion constant and select it directly (see: [`docs/system/libs/mapgen/how-to/add-a-completion.md`](/system/libs/mapgen/how-to/add-a-completion.md)).
+- Add one typed completion constant and select it directly (see: [`docs/system/libs/mapgen/how-to/add-a-completion.md`](add-a-completion.md)).
 
 ## Verification
 

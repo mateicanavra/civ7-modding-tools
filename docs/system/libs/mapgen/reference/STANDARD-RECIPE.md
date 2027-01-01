@@ -13,30 +13,11 @@
 
 ## Purpose
 
-Define the canonical “standard recipe” contract as a reference point for:
-
-- pipeline composition,
-- domain boundaries,
-- and Studio’s default end-to-end run.
-
-## Normalization status
-
-Active MapGen / Swooper Maps normalization work is governed by
-`docs/projects/engine-refactor-v1/architecture-normalization-packet.md`.
-This reference records the current standard recipe surface, but parts of it are
-known to be transitional during the OpenSpec change train:
-
-- Config posture uses flat, closed stage surfaces. Internal stages use
-  `{ knobs?, [stepId]?: stepConfig }`; compiled stages use
-  `{ knobs?, [publicKey]?: publicConfig }`. A compiled stage with no authored
-  controls persists exactly `{}` while still compiling fixed step config.
-  Persisted SDK-native `advanced` wrappers and fictional empty knobs are rejected.
-- Import boundaries and guardrails are updated by their respective
-  `openspec/changes/normalize-*` slices.
-
-When this page conflicts with the normalization packet during that workstream,
-follow the packet and the controlling OpenSpec slice, then update this page in
-the topic slice that changes the underlying source.
+[Standard](../../../../../packages/swooper-physics/src/recipes/standard/recipe.ts)
+is the recipe behind Earthlike, Desert Mountains and The Sundered
+Archipelago. To change a named map, [edit a setting in Studio](../tutorials/tune-a-preset-and-knobs.md).
+To change the calculations, find the stage below and follow its inputs
+to the [domain operations](domains/DOMAINS.md).
 
 ## Scope + ownership
 
@@ -44,7 +25,7 @@ The standard recipe is **content-owned** (not SDK-owned):
 
 - Recipe implementation lives in the reusable Standard content package:
   `packages/swooper-physics/**`. The shared renderer in `packages/map-realization`
-  supplies plans to `apps/map-releases` for standalone builds and deployment.
+  supplies plans to `apps/map-releases` for standalone builds and the mixed pack.
 - The core SDK (`@civ7/mapgen-core`) provides the authoring/runtime mechanism.
 
 ## Contract (what is guaranteed)
@@ -140,6 +121,12 @@ completion because no selected consumer reads their resulting engine state.
 
 ## Config surface (schema + posture)
 
+An internal stage exposes step settings alongside any knobs. A stage with
+its own compiler can expose different public controls. Both shapes are
+closed. A compiled stage with no controls persists exactly `{}` even if
+it supplies fixed step settings. An `advanced` wrapper or invented empty
+knobs are not valid substitutes. See [validation](../policies/SCHEMAS-AND-VALIDATION.md).
+
 The standard recipe publishes:
 
 - `STANDARD_RECIPE_CONFIG_SCHEMA` (strict)
@@ -147,16 +134,14 @@ The standard recipe publishes:
 
 Config is stage-scoped and must be strict (`additionalProperties: false`).
 
-Stage-level posture:
+Examples in Standard:
 
-- Wrapper-only `advanced` stage surfaces have been removed. Step overrides live
-  at `<stageId>.<stepId>`.
-- Fixed projection `map-*` stages do not expose fictional empty knobs.
-  `hydrology-hydrography.water` contains the `certified-sill-spill` identity
+- Step overrides on internal stages live at `<stageId>.<stepId>`.
+- `hydrology-hydrography.water` contains the `certified-sill-spill` identity
   and its four physical operation envelopes. `knobs.riverDensity` controls
   physical classification. There is no legacy solver, lake quota or fallback.
 - `map-rivers` is configurationless: Core supplies its closed empty surface,
-  with no redundant projection identity or selection controls. All shipped maps use this physical/native
+  with no redundant projection identity or selection controls. All shipped Standard maps use this physical/native
   chain, preserving their own forcing and density settings. Retired config
   identities are refused rather than silently interpreted as current physics.
 - `map-hydrology` projects final-refined rainfall and accepted lake water before
@@ -182,23 +167,16 @@ Stage-level posture:
   select-resource-sites → assign-starts → adjust-resources →
   place-resources`). The final `placement`
   step consumes product artifacts; it does not rerun product materialization.
-  See [`docs/system/libs/mapgen/reference/domains/PLACEMENT.md`](/system/libs/mapgen/reference/domains/PLACEMENT.md).
+  See [`docs/system/libs/mapgen/reference/domains/PLACEMENT.md`](domains/PLACEMENT.md).
 
 ## Domains + ops registry
 
-The standard recipe collects compile-time domain ops into a single registry:
-
-- foundation ops
-- morphology ops
-- hydrology ops
-- ecology ops
-- placement ops
-
-This registry is used during config compilation to bind op contracts to implementations by op id.
-
-Domain contract references:
-
-- [`docs/system/libs/mapgen/reference/domains/DOMAINS.md`](/system/libs/mapgen/reference/domains/DOMAINS.md)
+`collectOperations` registers Foundation, Morphology, Hydrology, Ecology,
+Placement **and Resources**. Configuration compilation uses the registry
+to bind operation contracts to implementations by ID. For example, the
+placement stage calls `resources.sites.ops.selectResourceSites`.
+[Trace the plan](domains/DOMAINS.md#trace-a-resource) before changing
+a placement step.
 
 ## Ground truth anchors
 

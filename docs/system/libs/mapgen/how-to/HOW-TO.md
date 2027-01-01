@@ -38,4 +38,4 @@ These guides assume you have a recipe to work on. For a first experiment,
 ## Ground truth anchors
 
 - [Stage and step contracts](../reference/STAGE-AND-STEP-AUTHORING.md)
-- [Core public exports](../../../../../packages/mapgen-core/package.json)
+- [Core public exports: `packages/mapgen-core/package.json`](../../../../../packages/mapgen-core/package.json)

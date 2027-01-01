@@ -1,3 +1,10 @@
+<toc>
+  <item id="checklist" title="Checklist"/>
+  <item id="how-settings-affect-the-calculation" title="How settings affect the calculation"/>
+  <item id="verification" title="Verification"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
+</toc>
+
 # Choose a Standard setting
 
 Use a stage **knob** to change how Standard runs an existing calculation.
@@ -56,7 +63,7 @@ input and still produce the same value on a particular tile.
 
 ## Ground truth anchors
 
-- [Standard recipe](../reference/STANDARD-RECIPE.md), [schema and defaults](../../../../../packages/swooper-physics/src/recipes/standard/artifacts.ts) and [stage definitions](../../../../../packages/swooper-physics/src/recipes/standard/stages/)
+- [Standard recipe](../reference/STANDARD-RECIPE.md), [schema and defaults: `packages/swooper-physics/src/recipes/standard/artifacts.ts`](../../../../../packages/swooper-physics/src/recipes/standard/artifacts.ts) and [stage definitions](../../../../../packages/swooper-physics/src/recipes/standard/stages/)
 - [Authored moisture limits](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/index.ts) and [moisture operation schema](../../../../../packages/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-moisture-forcing/strategies/source-limited/config.ts)
 - [Climate settings](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/model/policy/climate-knob-policy.ts) and [climate refinement](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/refine/index.ts)
 - [River thresholds](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/index.ts) and [river density policy](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/model/policy/hydrography-knob-policy.ts)

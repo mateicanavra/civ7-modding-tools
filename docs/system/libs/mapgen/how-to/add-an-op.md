@@ -16,8 +16,8 @@ implementation + direct module contract/router composition).
 
 This how-to is **module-level** (ops live inside a semantic module under a
 domain). It routes to:
-- Ops module contract reference: [`docs/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md`](/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md)
-- Import policy: [`docs/system/libs/mapgen/policies/IMPORTS.md`](/system/libs/mapgen/policies/IMPORTS.md)
+- Ops module contract reference: [`docs/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md`](../reference/OPS-MODULE-CONTRACT.md)
+- Import policy: [`docs/system/libs/mapgen/policies/IMPORTS.md`](../policies/IMPORTS.md)
 
 ## Prereqs
 

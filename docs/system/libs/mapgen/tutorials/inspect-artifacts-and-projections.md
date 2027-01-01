@@ -63,7 +63,7 @@ Inside the run directory:
 ### 3) Inspect the dump
 
 Follow the concrete diagnostic workflow:
-- [`docs/system/libs/mapgen/how-to/debug-with-trace-and-viz.md`](/system/libs/mapgen/how-to/debug-with-trace-and-viz.md)
+- [`docs/system/libs/mapgen/how-to/debug-with-trace-and-viz.md`](../how-to/debug-with-trace-and-viz.md)
 
 The diagnostic commands admit `manifest.json` and read its referenced `data/*` payloads. Studio's
 deck.gl viewer consumes live worker emissions rather than path-backed dump folders.
@@ -71,7 +71,7 @@ deck.gl viewer consumes live worker emissions rather than path-backed dump folde
 ### 4) Open the deck.gl visualization workflow (system reference)
 
 Follow the canonical viz doc (do not invent alternate viewers):
-- [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](/system/libs/mapgen/pipeline-visualization-deckgl.md)
+- [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](../pipeline-visualization-deckgl.md)
 
 ### 5) Correlate projections back to their source step
 

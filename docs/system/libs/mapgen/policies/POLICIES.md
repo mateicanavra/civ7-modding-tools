@@ -1,44 +1,24 @@
 <toc>
-  <item id="purpose" title="Purpose"/>
-  <item id="audience" title="Audience"/>
-  <item id="policies" title="Policy bundle"/>
-  <item id="anchors" title="Ground truth anchors"/>
+  <item id="before-you-change-a-recipe" title="Before you change a recipe"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
 </toc>
 
 # MapGen policies
 
-## Purpose
+## Before you change a recipe
 
-Policies are the guardrails that prevent MapGen docs and examples from drifting into multiple parallel architectures.
+| Decision | Check |
+| --- | --- |
+| Where should this calculation live? | [Module responsibilities](MODULE-SHAPE.md) and [public imports](IMPORTS.md) |
+| Can a missing value use a default? | [Schemas and validation](SCHEMAS-AND-VALIDATION.md). An imported document is not an edit to the defaults. |
+| Should a step read a field or wait for an effect? | [Dependencies](DEPENDENCIES.md) and [artifact ownership](ARTIFACT-MUTATION.md) |
+| When should a setting become a calculation input? | [Configuration and plan compilation](CONFIG-VS-PLAN-COMPILATION.md) |
+| Is this field a model result or a view of one? | [Truth and projection](TRUTH-VS-PROJECTION.md) |
+| Which checks establish the boundary? | [Normalization checks and limits](NORMALIZATION-GUARDRAILS.md) |
 
-Policies are _normative_ (“Allowed / Disallowed”) and must be anchored to code/spec.
-
-## Audience
-
-- Developers extending MapGen or writing examples.
-- Documentation authors maintaining canon pages.
-- AI agents needing “the rules”.
-
-## Policy bundle
-
-Canonical policies:
-
-- Imports: [`docs/system/libs/mapgen/policies/IMPORTS.md`](/system/libs/mapgen/policies/IMPORTS.md)
-- Schemas and validation: [`docs/system/libs/mapgen/policies/SCHEMAS-AND-VALIDATION.md`](/system/libs/mapgen/policies/SCHEMAS-AND-VALIDATION.md)
-- Step dependencies: [`docs/system/libs/mapgen/policies/DEPENDENCIES.md`](/system/libs/mapgen/policies/DEPENDENCIES.md)
-- Artifact mutation: [`docs/system/libs/mapgen/policies/ARTIFACT-MUTATION.md`](/system/libs/mapgen/policies/ARTIFACT-MUTATION.md)
-- Config vs plan compilation: [`docs/system/libs/mapgen/policies/CONFIG-VS-PLAN-COMPILATION.md`](/system/libs/mapgen/policies/CONFIG-VS-PLAN-COMPILATION.md)
-- Truth vs projection: [`docs/system/libs/mapgen/policies/TRUTH-VS-PROJECTION.md`](/system/libs/mapgen/policies/TRUTH-VS-PROJECTION.md)
-- Module shape: [`docs/system/libs/mapgen/policies/MODULE-SHAPE.md`](/system/libs/mapgen/policies/MODULE-SHAPE.md)
-- Normalization guardrails: [`docs/system/libs/mapgen/policies/NORMALIZATION-GUARDRAILS.md`](/system/libs/mapgen/policies/NORMALIZATION-GUARDRAILS.md)
-
-## See also
-
-- [`docs/system/libs/mapgen/MAPGEN.md`](/system/libs/mapgen/MAPGEN.md)
-- [`docs/system/libs/mapgen/reference/REFERENCE.md`](/system/libs/mapgen/reference/REFERENCE.md)
-- [`docs/system/libs/mapgen/how-to/HOW-TO.md`](/system/libs/mapgen/how-to/HOW-TO.md)
+[Make a change](../how-to/HOW-TO.md) · [Look up a contract](../reference/REFERENCE.md) · [Choose an experiment](../MAPGEN.md)
 
 ## Ground truth anchors
 
-- Gateway: `docs/system/libs/mapgen/MAPGEN.md`
-- Policy index (this file): `docs/system/libs/mapgen/policies/POLICIES.md`
+- Public imports: `packages/mapgen-core/package.json`
+- Step and stage declarations: `packages/mapgen-core/src/authoring/index.ts`

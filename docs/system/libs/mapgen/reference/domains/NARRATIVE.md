@@ -1,22 +1,17 @@
 <toc>
-  <item id="purpose" title="Purpose"/>
-  <item id="anchors" title="Ground truth anchors"/>
+  <item id="current-owners" title="Current owners"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
 </toc>
 
-# Narrative domain (legacy router)
+# Narrative (legacy router)
 
-## Purpose
+## Current owners
 
-“Narrative” is legacy naming.
-
-Target posture: narrative/playability work is **Gameplay-owned** (Narrative is absorbed into Gameplay).
-
-Canonical doc:
-
-[`docs/system/libs/mapgen/reference/domains/GAMEPLAY.md`](/system/libs/mapgen/reference/domains/GAMEPLAY.md)
+Standard has no Narrative domain or stage. To follow discovery placement,
+look up [the placement stage](PLACEMENT.md#stage-shape-standard-recipe).
+For the earlier design, see [Gameplay](GAMEPLAY.md#earlier-design).
 
 ## Ground truth anchors
 
-- Target absorption posture (Gameplay owns Narrative): `docs/projects/engine-refactor-v1/resources/workflow/domain-refactor/plans/gameplay/APPENDIX-SCOPE-AND-ABSORPTION.md`
-- Standard recipe stage list (Narrative absent today): `packages/swooper-physics/src/recipes/standard/recipe.ts`
-- Current tree has no Narrative domain source directory; use Gameplay as the live owner.
+- `packages/swooper-physics/src/recipes/standard/contract-manifest.ts`
+- `packages/swooper-physics/src/recipes/standard/recipe.ts`

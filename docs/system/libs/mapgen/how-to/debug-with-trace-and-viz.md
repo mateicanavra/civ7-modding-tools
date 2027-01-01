@@ -20,10 +20,10 @@ Enable trace + viz emissions for a run so you can debug:
 - scalar field correctness through live deck.gl rendering or persisted diagnostic layers.
 
 Routes to:
-- Observability reference: [`docs/system/libs/mapgen/reference/OBSERVABILITY.md`](/system/libs/mapgen/reference/OBSERVABILITY.md)
-- Visualization reference: [`docs/system/libs/mapgen/reference/VISUALIZATION.md`](/system/libs/mapgen/reference/VISUALIZATION.md)
-- Canonical viz doc (deck.gl): [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](/system/libs/mapgen/pipeline-visualization-deckgl.md)
-- Dump-first diagnosis: [`docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md`](/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md)
+- Observability reference: [`docs/system/libs/mapgen/reference/OBSERVABILITY.md`](../reference/OBSERVABILITY.md)
+- Visualization reference: [`docs/system/libs/mapgen/reference/VISUALIZATION.md`](../reference/VISUALIZATION.md)
+- Canonical viz doc (deck.gl): [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](../pipeline-visualization-deckgl.md)
+- Dump-first diagnosis: [`docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md`](diagnose-with-viz-dumps.md)
 
 ## When to use
 
@@ -111,14 +111,14 @@ Studio's Explore panel is the live deck.gl viewer. It consumes worker emissions 
 path-backed dump folders.
 
 For the full system explanation (streaming vs replay, schema, layer taxonomy), see:
-- [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](/system/libs/mapgen/pipeline-visualization-deckgl.md)
+- [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](../pipeline-visualization-deckgl.md)
 
 ## Workflow: live streaming in Studio (optional)
 
 If you’re iterating on worker-side visualization behavior (Transferables, upsert semantics), prefer the live Studio run and inspect `viz.layer.upsert` events.
 
 Routing:
-- Studio integration seam reference: [`docs/system/libs/mapgen/reference/STUDIO-INTEGRATION.md`](/system/libs/mapgen/reference/STUDIO-INTEGRATION.md)
+- Studio integration seam reference: [`docs/system/libs/mapgen/reference/STUDIO-INTEGRATION.md`](../reference/STUDIO-INTEGRATION.md)
 
 ## Footguns
 

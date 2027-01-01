@@ -16,7 +16,7 @@
 
 ## Purpose
 
-Placement is the standard recipe's gameplay-product vertical: the pipeline boundary where "map content" becomes "gameplay outcomes":
+Standard's placement stage uses plans from several domains to:
 
 - plan and assign player starts,
 - plan and place natural wonders and resources, and invoke Civ7-owned
@@ -31,9 +31,10 @@ invocation-local adapter observations, then materialized through typed adapter
 intent APIs. Civ7 remains authoritative for narrative-coupled discovery
 generation. Current engine surfaces are never published as cross-step
 artifacts; readbacks and generator counts are evidence-only (see
-[`docs/system/ADR.md`](/system/ADR.md) ADR-009).
+[`docs/system/ADR.md`](../../../../ADR.md) ADR-009).
 
-Naming note: a future Gameplay domain consolidation may absorb starts/discoveries/wonders orchestration, but `domain/resources` owns resource planning and is not re-owned by that absorption (ADR-008). See [`docs/system/libs/mapgen/reference/domains/GAMEPLAY.md`](/system/libs/mapgen/reference/domains/GAMEPLAY.md).
+For the division of work between the Placement and Resources domains, see
+[Trace a resource](DOMAINS.md#trace-a-resource).
 
 ## Stage shape (standard recipe)
 
@@ -80,7 +81,7 @@ not a consequence of successful headless observation.
 
 The plan→starts→support-adjust→stamp ordering is a deliberate contract: resource *planning* happens before starts (starts score planned sites), resource *stamping* happens after the support pass, so the support guarantee is enforced on the plan rather than by post-stamp mutation (which would need an engine resource-removal capability that does not exist).
 
-See: [`docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`](/system/libs/mapgen/reference/STANDARD-RECIPE.md).
+See: [`docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`](../STANDARD-RECIPE.md).
 
 ## Ownership (decision logic lives in domain ops)
 
@@ -321,7 +322,7 @@ categorical layers declare transparent zero categories. Coverage is pinned by
 ## Verification surfaces
 
 - The generic benchmark subsystem and proof boundary are defined in
-  [`docs/system/libs/mapgen/benchmarks/BENCHMARKS.md`](/system/libs/mapgen/benchmarks/BENCHMARKS.md).
+  [`docs/system/libs/mapgen/benchmarks/BENCHMARKS.md`](../../benchmarks/BENCHMARKS.md).
   The Standard recipe's executable twenty-seed placement/resource study, exact
   targets, dimensions, expectations, and measurement-family links live in its
   [Earthlike placement study sheet](../../../../../../packages/swooper-physics/src/recipes/standard/metrics/studies/benchmarks/earthlike-placement.md).

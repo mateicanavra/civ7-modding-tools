@@ -1,3 +1,10 @@
+<toc>
+  <item id="player-counts" title="Player counts"/>
+  <item id="resource-facts" title="Resource facts"/>
+  <item id="verification" title="Verification"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
+</toc>
+
 # Civ7 Map Policy
 
 Pure official map facts and deterministic compliance helpers. This package does
@@ -52,3 +59,8 @@ generator depend on that build; the build already verifies its outputs.
 verify their freshness. Resource tests compare every corpus entry and placement
 tuple to the pinned XML, verify SQL defaults and malformed-value refusal, and
 prove agreement between symbolic resource IDs, row slots, and generated facts.
+
+## Ground truth anchors
+
+- [Runtime facts: `packages/civ7-map-policy/src/index.ts`](../../../../../packages/civ7-map-policy/src/index.ts)
+- [Generator tasks: `packages/civ7-map-policy-tools/project.json`](../../../../../packages/civ7-map-policy-tools/project.json)

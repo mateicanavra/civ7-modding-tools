@@ -8,6 +8,10 @@ concern: adr-index
 
 > Historical records. Log new decisions in [project Fluree memory](../../AGENTS.md#project-memory-fluree).
 
+Early records have their own numbering: [MapGen Core](libs/mapgen/adrs/index.md)
+and [Swooper Maps](mods/swooper-maps/adrs/index.md). For current ownership,
+see [the system map](../SYSTEM.md).
+
 ---
 
 ## Format

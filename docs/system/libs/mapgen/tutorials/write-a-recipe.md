@@ -140,6 +140,6 @@ the recipe asked for, not what Civilization VII placed.
 
 ## Ground truth anchors
 
-- [Compact and staged recipe checks](../../../../../packages/mapgen-catalog/test/semantics/windward.test.ts)
+- [Compact and staged recipe checks: `packages/mapgen-catalog/test/semantics/windward.test.ts`](../../../../../packages/mapgen-catalog/test/semantics/windward.test.ts)
 - [Studio's editor catalog](../../../../../packages/mapgen-catalog/src/editor.ts)
 - [Game programs and file plans](../../../../../packages/map-realization/README.md)

@@ -1,46 +1,29 @@
 <toc>
-  <item id="purpose" title="Purpose"/>
-  <item id="audience" title="Audience"/>
-  <item id="topics" title="Explanation topics"/>
-  <item id="anchors" title="Ground truth anchors"/>
+  <item id="follow-a-river" title="Follow a river"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
 </toc>
 
-# MapGen explanation
+# How MapGen works
 
-## Purpose
+## Follow a river
 
-Explanation pages help you understand the system: architecture, rationale, and mental models.
+Suppose you see water flowing across a dry valley in Studio. Changing
+the color scale, changing the rainfall model and changing what the
+game places there are three different decisions.
 
-Explanation pages should link down to reference/policies — not the other way around.
+1. [Architecture](ARCHITECTURE.md) separates the generator, host and
+   renderer. [Domain modeling](DOMAIN-MODELING.md) explains which
+   calculation belongs in a domain and what a step coordinates.
+2. The [pipeline model](PIPELINE-MODEL.md) connects upstream fields to
+   downstream steps. [Compilation](PIPELINE-COMPILATION.md) explains why
+   resolving the settings and preparing the execution plan are separate.
+3. [Model results and projections](TRUTH-VS-PROJECTION.md) explain why a
+   displayed layer isn't the underlying field. [Reproducibility](DETERMINISM.md)
+   explains what to hold fixed before attributing a difference to an edit.
 
-## Audience
-
-- Developers onboarding to MapGen architecture.
-- Authors/tooling maintainers who need to understand “why”.
-
-## Explanation topics
-
-Canonical explanation pages:
-
-- System architecture + ownership boundaries: [`docs/system/libs/mapgen/explanation/ARCHITECTURE.md`](/system/libs/mapgen/explanation/ARCHITECTURE.md)
-- Pipeline model (mental model): [`docs/system/libs/mapgen/explanation/PIPELINE-MODEL.md`](/system/libs/mapgen/explanation/PIPELINE-MODEL.md)
-- Truth vs projection (rationale): [`docs/system/libs/mapgen/explanation/TRUTH-VS-PROJECTION.md`](/system/libs/mapgen/explanation/TRUTH-VS-PROJECTION.md)
-- Pipeline compilation (why split compile phases): [`docs/system/libs/mapgen/explanation/PIPELINE-COMPILATION.md`](/system/libs/mapgen/explanation/PIPELINE-COMPILATION.md)
-- Domain modeling + boundaries: [`docs/system/libs/mapgen/explanation/DOMAIN-MODELING.md`](/system/libs/mapgen/explanation/DOMAIN-MODELING.md)
-- Determinism + reproducibility: [`docs/system/libs/mapgen/explanation/DETERMINISM.md`](/system/libs/mapgen/explanation/DETERMINISM.md)
-
-Potential future explanation pages (only if they add clarity beyond policy/reference):
-- Narrative status (target contract + current wiring status) — if this warrants its own page
-- Studio as a reference consumer (not architecture authority) — may be folded into Studio docs
-
-## See also
-
-- [`docs/system/libs/mapgen/MAPGEN.md`](/system/libs/mapgen/MAPGEN.md)
-- [`docs/system/libs/mapgen/reference/REFERENCE.md`](/system/libs/mapgen/reference/REFERENCE.md)
-- [`docs/system/libs/mapgen/policies/POLICIES.md`](/system/libs/mapgen/policies/POLICIES.md)
+[Inspect a run](../how-to/debug-with-trace-and-viz.md) · [Look up a contract](../reference/REFERENCE.md) · [Choose an experiment](../MAPGEN.md)
 
 ## Ground truth anchors
 
-- Gateway: `docs/system/libs/mapgen/MAPGEN.md`
-- Explanation pages root: `docs/system/libs/mapgen/explanation/`
-- Reference index (contracts): `docs/system/libs/mapgen/reference/REFERENCE.md`
+- Core compilation: `packages/mapgen-core/src/compiler/recipe-compile.ts`
+- Standard composition: `packages/swooper-physics/src/recipes/standard/recipe.ts`

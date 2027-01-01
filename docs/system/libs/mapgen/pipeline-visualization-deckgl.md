@@ -24,7 +24,7 @@
 - **Dump folder**: replayable output containing `manifest.json` plus payloads under `data/`.
 - `outputsRoot`: where dump folders are written (implementation chooses the root; the contract only assumes a per-run folder containing `manifest.json`).
 - `runId`: unique execution-attempt identity assigned by Core and shared by trace and facet sinks; repeated attempts of one plan receive different values.
-- `planFingerprint`: plan identity (hash of plan inputs); see [`docs/system/libs/mapgen/reference/GLOSSARY.md`](/system/libs/mapgen/reference/GLOSSARY.md) and `packages/mapgen-core/src/engine/observability.ts`.
+- `planFingerprint`: plan identity (hash of plan inputs); see [`docs/system/libs/mapgen/reference/GLOSSARY.md`](reference/GLOSSARY.md) and `packages/mapgen-core/src/engine/observability.ts`.
 - `dataTypeKey`: stable semantic identity for a data product (e.g. `"hydrology.wind.wind"`).
 - `layerKey`: canonical, opaque identity for a layer within a run (used for streaming upserts and dump replay identity).
 - `variantKey`: optional disambiguator for variants within the same semantic data product (UI label: “Variant”).

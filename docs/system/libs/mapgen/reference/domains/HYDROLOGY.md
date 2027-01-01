@@ -48,7 +48,7 @@ Projection stage:
 - `map-hydrology`
 - `map-rivers`
 
-See: [`docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`](/system/libs/mapgen/reference/STANDARD-RECIPE.md).
+See: [`docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`](../STANDARD-RECIPE.md).
 
 ## Contract (requires/provides)
 
@@ -345,7 +345,7 @@ coefficients. Baseline `dryness` remains the existing atmospheric authoring knob
 ## River network benchmark contract
 
 The generic measurement, target, study, and proof contract is owned by
-[`docs/system/libs/mapgen/benchmarks/BENCHMARKS.md`](/system/libs/mapgen/benchmarks/BENCHMARKS.md).
+[`docs/system/libs/mapgen/benchmarks/BENCHMARKS.md`](../../benchmarks/BENCHMARKS.md).
 The Standard recipe's current river measurements, scale constraints, regime
 interpretation, and Earth anchors live with the executable product in its
 [Hydrology metric-family sheet](../../../../../../packages/swooper-physics/src/recipes/standard/metrics/studies/families/hydrology.md).

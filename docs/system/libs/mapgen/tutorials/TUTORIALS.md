@@ -32,4 +32,4 @@ new generator in TypeScript without launching the game.
 ## Ground truth anchors
 
 - [Studio recipe choices](../../../../../plugins/web/app/mapgen-studio/src/recipes/catalog.ts)
-- [Windward recipe](../../../../../packages/mapgen-catalog/test/fixtures/windward.ts)
+- [Windward recipe: `packages/mapgen-catalog/test/fixtures/windward.ts`](../../../../../packages/mapgen-catalog/test/fixtures/windward.ts)

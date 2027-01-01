@@ -1,53 +1,40 @@
 <toc>
-  <item id="purpose" title="Purpose"/>
-  <item id="domain-index" title="Domain index (canonical)"/>
-  <item id="how-to-read" title="How to read these pages"/>
-  <item id="anchors" title="Ground truth anchors"/>
+  <item id="domain-index" title="Domain index"/>
+  <item id="trace-a-resource" title="Trace a resource"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
 </toc>
 
-# Domains (MapGen)
+# Domains in the Standard recipe
 
-## Purpose
+Standard draws its calculations from six domains. A domain owns operations.
+A [stage](../STANDARD-RECIPE.md#stage-order-current) decides when to use
+them. They do not have to share a name.
 
-Define the canonical, target-architecture-first documentation surface for MapGen’s **domain model**:
-- what each domain owns,
-- where it runs in the standard recipe,
-- what exact artifacts and earned completions it requires and provides,
-- and what is considered truth vs projection.
+## Domain index
 
-This section is the intended “source of truth” for domain boundaries and contracts.
+| Where does the question start? | Domain |
+| --- | --- |
+| Plates, boundaries and tectonic history | [Foundation](FOUNDATION.md) |
+| Coasts, relief and exposed landforms | [Morphology](MORPHOLOGY.md) |
+| Rain, drainage, lakes and rivers | [Hydrology](HYDROLOGY.md) · [Water and relief glossary](water-and-relief-glossary.md) |
+| Soil, biomes and vegetation | [Ecology](ECOLOGY.md) |
+| Resource demand, habitat, sites and support for starts | [Resources](../../../../../../packages/swooper-physics/src/domain/resources/router.ts) |
+| Natural wonders, player starts and how the plans reach the game | [Placement](PLACEMENT.md) |
 
-## Domain index (canonical)
+## Trace a resource
 
-Truth-first simulation domains:
+A resource missing near a starting position could reflect two different
+decisions. Check the [resource plan and adjustment](PLACEMENT.md#key-artifacts)
+to see which site the recipe intended. Check [placement](PLACEMENT.md#stage-shape-standard-recipe)
+to see when the adapter tried to place it. For the game's static rules,
+look up [Civ VII map policy](../CIV7-MAP-POLICY.md). A planned site is
+not evidence of what the game accepted.
 
-- Foundation: [`docs/system/libs/mapgen/reference/domains/FOUNDATION.md`](/system/libs/mapgen/reference/domains/FOUNDATION.md)
-- Morphology: [`docs/system/libs/mapgen/reference/domains/MORPHOLOGY.md`](/system/libs/mapgen/reference/domains/MORPHOLOGY.md)
-- Hydrology: [`docs/system/libs/mapgen/reference/domains/HYDROLOGY.md`](/system/libs/mapgen/reference/domains/HYDROLOGY.md)
-- Ecology: [`docs/system/libs/mapgen/reference/domains/ECOLOGY.md`](/system/libs/mapgen/reference/domains/ECOLOGY.md)
-
-Gameplay / engine-facing integration domain (target):
-
-- Gameplay: [`docs/system/libs/mapgen/reference/domains/GAMEPLAY.md`](/system/libs/mapgen/reference/domains/GAMEPLAY.md)
-
-Legacy domain naming (mapping only; not target-canonical domains):
-
-- Placement (legacy name for Gameplay’s placement phase): [`docs/system/libs/mapgen/reference/domains/PLACEMENT.md`](/system/libs/mapgen/reference/domains/PLACEMENT.md)
-- Narrative (legacy name; absorbed into Gameplay): [`docs/system/libs/mapgen/reference/domains/NARRATIVE.md`](/system/libs/mapgen/reference/domains/NARRATIVE.md)
-
-## How to read these pages
-
-Each domain page is structured as:
-
-- **Stages**: which standard recipe stages correspond to the domain boundary.
-- **Contract**: required/provided artifact vintages and earned transaction completions.
-- **Truth vs projection**: how to interpret outputs (simulation truth vs engine-facing projections).
-- **Ops surface**: which op contracts the domain exposes (used by steps and by config compilation).
-- **Ground truth anchors**: file paths + symbols you can use to verify the doc against code.
+Earlier designs grouped parts of this work under [Gameplay](GAMEPLAY.md)
+or [Narrative](NARRATIVE.md). Neither is a seventh domain to register.
 
 ## Ground truth anchors
 
-- Standard recipe stage order: `docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`
-- Standard recipe composition: `packages/swooper-physics/src/recipes/standard/recipe.ts`
-- Step contract model: `docs/system/libs/mapgen/reference/STAGE-AND-STEP-AUTHORING.md`
-- Policy: truth vs projection: `docs/system/libs/mapgen/policies/TRUTH-VS-PROJECTION.md`
+- `collectOperations` in [`packages/swooper-physics/src/recipes/standard/recipe.ts`](../../../../../../packages/swooper-physics/src/recipes/standard/recipe.ts)
+- [`packages/swooper-physics/src/domain/resources/router.ts`](../../../../../../packages/swooper-physics/src/domain/resources/router.ts)
+- [`packages/swooper-physics/src/domain/placement/router.ts`](../../../../../../packages/swooper-physics/src/domain/placement/router.ts)

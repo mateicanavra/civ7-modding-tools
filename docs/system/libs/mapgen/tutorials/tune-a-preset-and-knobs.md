@@ -1,3 +1,9 @@
+<toc>
+  <item id="walkthrough" title="Walkthrough"/>
+  <item id="verification" title="Verification"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
+</toc>
+
 # Make Earthlike drier
 
 **Swooper Earthlike** is a named preset for the **Standard** recipe.
@@ -63,7 +69,7 @@ For another experiment, [choose a Standard setting](../how-to/tune-realism-knobs
 
 ## Ground truth anchors
 
-- [Bundled Earthlike config](../../../../../packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json) and [Standard's catalog and defaults](../../../../../packages/swooper-physics/src/maps/catalog/public.ts)
+- [Bundled Earthlike config: `packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json`](../../../../../packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json) and [Standard's catalog and defaults](../../../../../packages/swooper-physics/src/maps/catalog/public.ts)
 - [Climate stage compilation](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/index.ts), [dryness multipliers](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/model/policy/climate-knob-policy.ts) and [compilation test](../../../../../packages/swooper-physics/test/recipes/swooper-physics-standard/stages/hydrology/climate/baseline/steps/climate-baseline/config.test.ts)
 - [Marine moisture calculation](../../../../../packages/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-moisture-forcing/rules/index.ts) and [baseline precipitation layer](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/steps/climate-baseline/viz.ts)
 - [Studio recipe catalog](../../../../../plugins/web/app/mapgen-studio/src/recipes/catalog.ts) and [Standard recipe](../../../../../packages/swooper-physics/src/recipes/standard/recipe.ts)
