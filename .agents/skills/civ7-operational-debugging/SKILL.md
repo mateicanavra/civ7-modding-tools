@@ -42,6 +42,7 @@ or failure. Avoid repeating the action to get a clearer answer.
 | Play is unavailable in local Studio | [Check the Controller add-on](references/debugging-workflow.md#studio-play-is-unavailable) |
 | Studio lost a Save or Play reply | [Check the original attempt](references/debugging-workflow.md#save-or-play-is-unclear) |
 | Autoplay Start lost its reply | [Check that request before acting](references/debugging-workflow.md#autoplay-start-lost-its-reply) |
+| Did the latest map finish generating after Restart? | [Inspect the saved logs offline](references/operational-paths.md#files-and-logs). |
 | A player session action lost its reply | [Recover the original request](references/debugging-workflow.md#a-session-action-lost-its-reply) |
 | Tuner responds but a game read fails | [State, target and Controller reply](references/firetuner-runtime.md) |
 | Open Civ, start or restart a match, leave for the menu or quit to desktop | [Choose the game action](references/graceful-exit.md) |
