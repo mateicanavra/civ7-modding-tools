@@ -57,6 +57,28 @@ can supply those facts. It never calls the menu input handler or prepares
 [Return to Menu](../../../services/civ7-controller/src/service/modules/game/model/policy/return-to-menu.ts),
 which can register listeners. Check eligibility again at execution.
 
+### Exit and shutdown
+
+On Civ VII 1.5.1 for macOS, the normal menu and Controller issued the
+same native request. A successful request did not establish a clean exit.
+
+| Action | What the game did |
+| --- | --- |
+| Select **Exit** on the foreground main menu | Mouse release activated the button and called `engine.call("exitToDesktop")` once. The same menu stayed interactive. No quit dialog appeared. |
+| Send Exit through Controller | The bridge fulfilled the call. The original receipt said `sent`. The same shell still accepted input. |
+| Choose macOS **Quit** directly on a fresh menu | `UserRequestClose` opened **Confirm Quitting**. **OK** invoked `userConfirmedClose` from `core/ui/shell/root-shell.js`. Shutdown began, then the game crashed. The fault also occurred without any community mods active. |
+
+A quit dialog is not a missing step in the menu action. Never have
+Controller confirm a dialog, retry the command or switch quit paths.
+[Check the original attempt](../../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu)
+and observe the process independently. The [shell regression](../../../apps/civ7-controller-mod/test/runtime/realm.test.ts)
+checks that observing a still-interactive menu cannot rearm Exit.
+
+To qualify a fix, verify one action on the target game build. Match the
+process and launch time to a normal Steam exit and check for a matching
+crash report. Neither `GUIShutdown start` nor process disappearance proves
+success. The native fault's cause is unknown.
+
 ### Which controls are missing?
 
 1. **Protect progress before automating Continue.** Save & Deploy writes
@@ -605,16 +627,6 @@ a dialog must refuse. The pause menu also calls `exitToDesktop` in
 `base-standard/ui-next/screens/pause-menu/pause-menu-model.js:158`.
 That second occurrence gives the player no new command. The accepted Exit
 path is restricted to the foreground shell.
-
-**Dispatch and shutdown have different witnesses.** On macOS 1.5.1, the
-bridge fulfilled the menu call and the same shell remained interactive.
-A separate macOS Quit raised the game's confirmation dialog. Confirming it
-logged `UserConfirmedClose` and `GUIShutdown start`, then a native crash
-for the same process. These observations rule out treating either the
-receipt or process disappearance as proof of a clean shutdown. They do not
-identify the fault's cause. The Controller must not synthesize the OS
-confirmation or switch quit paths after sending Exit. See the
-[operator checks](../../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu).
 
 Collect observations from [embedded sources](../../../apps/civ7-api-materializer/src/source-maps.ts)
 before [declaration emit](../../../apps/civ7-api-materializer/src/declaration-emit.ts)
