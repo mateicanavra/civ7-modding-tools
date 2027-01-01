@@ -375,7 +375,10 @@ function snapshotStepDefinition(def: unknown): Readonly<{
   };
 }
 
-/** Admits and freezes one step contract with exact completion and artifact dependencies. */
+/**
+ * Infer only from the declaration. The enclosing createStep constraint would
+ * otherwise supply `any` for omitted schema, engine and initial setup fields.
+ */
 export function defineStep<
   const Id extends string,
   const Requires extends StepDependencyList,
@@ -386,7 +389,9 @@ export function defineStep<
 >(
   def: StepContractInput<Schema, Id, undefined, Requires, Provides, Engine, InitialSetup> &
     ValidatedStepEngineDeclInput<Engine>
-): StepContract<StepSchema<Schema>, Id, undefined, Requires, Provides, Engine, InitialSetup>;
+): NoInfer<
+  StepContract<StepSchema<Schema>, Id, undefined, Requires, Provides, Engine, InitialSetup>
+>;
 
 export function defineStep<
   const Id extends string,
@@ -400,14 +405,16 @@ export function defineStep<
   def: StepContractInput<Schema, Id, Ops, Requires, Provides, Engine, InitialSetup> & {
     ops: Ops;
   } & ValidatedStepEngineDeclInput<Engine>
-): StepContract<
-  SchemaWithOps<StepSchema<Schema>, Ops>,
-  Id,
-  Ops,
-  Requires,
-  Provides,
-  Engine,
-  InitialSetup
+): NoInfer<
+  StepContract<
+    SchemaWithOps<StepSchema<Schema>, Ops>,
+    Id,
+    Ops,
+    Requires,
+    Provides,
+    Engine,
+    InitialSetup
+  >
 >;
 
 export function defineStep(def: any): any {
