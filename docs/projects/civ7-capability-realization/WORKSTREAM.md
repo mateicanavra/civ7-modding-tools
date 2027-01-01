@@ -1,19 +1,22 @@
 # Civ7 Capability Realization Workstream
 
-**[Author a map](workspace-qualification.md#offline-map-authoring-on-main)
-and [try a revision in Civ VII](native-execution.md#configured-play-with-one-controller).**
-Preview the shipped recipe, open a project map, save it against its starting
-copy, install it and inspect the same operation from the CLI. A [lost
-reply](habitat-migration-design.md#lost-save-reply) does not authorize a
-second write. The submitting tab's receipt and the latest draft can refer
-to different maps.
+**Follow one draft from preview to Play.** Start a
+[local Studio session](migration-resumption.md#local-studio-session).
+In the [Heartlands coastline example](controlled-geography.md#inspect-a-coastline-in-studio),
+turn on **Keep continents**, pin the first preview, raise the sea and
+run again. Inspect land and river channels at `71:43` on both maps.
+The pin is a reference. From Civ's main menu, [play the current draft](#play-the-configured-draft)
+without saving a named map.
 
-- In a [local Studio session](migration-resumption.md#local-studio-session),
-  try an unsaved draft, inspect the turn and edit in the same tab.
-  Return to the main menu before starting the revision. Save remains separate.
+- For a named map, [open the project copy](../../../apps/mapgen-studio/README.md#open-a-map)
+  and save against it.
+  Inspect the same operation from the CLI. Recover a [lost Save reply](habitat-migration-design.md#lost-save-reply)
+  without submitting another write. The submitting tab's receipt and
+  the latest draft can refer to different maps.
 - For the [desktop and session controls](native-execution.md#what-can-i-do-in-this-session),
   distinguish opening Civ from starting a map. Return to the menu for
-  another draft. Exit to Desktop is separate and never part of a reroll.
+  another draft. A [sent Exit request](../../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu)
+  cannot establish that Civ closed cleanly.
 - Before leaving a game, choose **Read Civ seeds** in the Game bar or run
   [`civ7 game map summary --json`](../../system/cli/OPERATIONS.md#recover-the-current-map-and-game-seeds).
   Both read Civ's settings through Play. Neither edits the draft or

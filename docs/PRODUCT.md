@@ -29,12 +29,24 @@ the mod in Civ VII. In single-player setup choose Antiquity, **Orison:
 Heartlands** and Large. Leave the seed random for a new world. The game
 runs the recipe directly, without Studio or the local daemon.
 
-To [explore Heartlands in Studio](../apps/mapgen-studio/README.md#explore-heartlands-offline),
-choose **Orison / Heartlands**, set the size and map seed, and run the
-preview. Explore, Layers and Pipeline show the same result. Re-roll edits
-the current draft. Export the settings to keep them. Forecasts estimate
-placements; only Civ VII determines where players and resources appear.
-Changing the preview does not update the installed map.
+## Inspect a changed hex in Heartlands
+
+You can [explore Heartlands offline](../apps/mapgen-studio/README.md#explore-heartlands-offline)
+without Civ VII or an installed map. To play the draft later in the same tab,
+start [local Studio](../apps/mapgen-studio/README.md#local-draft-session)
+from the repository root with `nx run mapgen-studio:dev --outputStyle=stream`.
+
+For the [coastline example](projects/civ7-capability-realization/controlled-geography.md#inspect-a-coastline-in-studio),
+use **Orison / Heartlands** defaults on **Large** with map seed `-315697329`.
+Turn on **Keep continents** to hold the sea level used to rank continents.
+Run the preview and choose **Pin preview** in **Explore**. Raise only
+**Sea datum** from 0.38 to 0.60 and run again. At hex `71:43`, dry land
+with a minor river becomes coast.
+
+Switching between **Pinned** and **Draft** leaves your edits in place.
+[Try the current draft in Civ VII](#try-an-unsaved-revision-in-civ-vii)
+to see where players and resources actually appear. Preview changes
+leave the installed map alone.
 
 ## Author a Standard map
 
@@ -66,23 +78,24 @@ positions even if the exported file and map seed are identical.
 
 ## Try an unsaved revision in Civ VII
 
-[Install and enable Civ VII Controller](process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
-It is the only add-on required to try a draft. Neither the Swooper catalog
-nor a standalone Heartlands installation is necessary. Run `nx run mapgen-studio:dev` from the repository
-root to start [local Studio](../apps/mapgen-studio/README.md#local-draft-session).
-The standalone web build can preview and export maps without the game.
+[Set up Civ VII Controller and local Tuner access](process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
+Controller is the only add-on required. Open or keep using
+[local Studio](../apps/mapgen-studio/README.md#local-draft-session).
+If you started in the standalone web editor, export the map settings,
+import them locally and restore both seeds and the game setup separately.
 
-1. Choose Standard or Heartlands. [Configure the draft](../apps/mapgen-studio/README.md#configure-a-draft-for-play).
+1. [Configure the current Standard or Heartlands draft](../apps/mapgen-studio/README.md#configure-a-draft-for-play).
    To start from a saved setup, select it first, then edit the seeds, world
    size, roster and choices you want to override.
-2. Leave Civ at the main menu and choose **Play** in Studio. Play uses
+2. At Civ's main menu, choose **Play** once in Studio. Play uses
    the current draft, even if you edited it after the last preview. It
    replaces only the temporary map script, not the named maps.
 3. Use **Watch Civ VII** to inspect the turn. Keep editing in the same tab.
    To try the changes, return to the main menu and choose **Play** again.
    Civ's **Restart** cannot pick up changes still in the editor.
 
-If Studio loses the reply, check the original attempt without resending it.
+If Studio loses the reply, choose **Check original attempt** in the Game bar.
+Do not send **Play** again to recover the result.
 The setup before Start, the game's acknowledgement and a current turn are
 different observations. None alone proves [which draft loaded](projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
 

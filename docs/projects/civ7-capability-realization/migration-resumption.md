@@ -1,14 +1,27 @@
 # Civ 7 migration: scope and verification
 
-**Start from the checked-out main revision.** Studio can edit and preview
-a map offline. For a project map, use the authenticated daemon to Open,
-Save or Save As. Inspect the same request from the CLI. If the reply
-is lost, [recover that request](habitat-migration-design.md#lost-save-reply)
+**Start from the checked-out main revision.** Use [local Studio](#local-studio-session)
+to preview and play one draft. The local launcher starts the editor and
+Local API without opening Civ VII. The standalone web editor can preview
+and exchange files but cannot start a game.
+
+On macOS, [`civ7 game launch`](../../system/cli/OPERATIONS.md#launch-civ-vii-on-macos)
+asks Steam to open Civ VII. [Check the session](../../system/cli/OPERATIONS.md#inspect-the-current-session)
+separately. At the interactive main menu, choose **Play** once in local
+Studio to start the configured draft. Edit in the same tab and return
+to the menu before playing a revision.
+[Exit to Desktop](../../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu)
+is a separate request. A receipt cannot confirm a clean shutdown.
+
+For a project map, use the authenticated daemon to Open, Save or Save As.
+Inspect the same request from the CLI. If the reply is lost,
+[recover that request](habitat-migration-design.md#lost-save-reply)
 without resubmitting. [Check installation](#6w-check-a-saved-installation)
 separately to compare the saved catalog with disk.
 
-Keep production Launch, Run in Game and setup sync unavailable. Do not start the
-game, change a player's profile, publish a release or alter hosted checks.
+Keep automatic setup sync off. CI and hosted previews must never start
+Civ VII or change a player's profile. Local verification does not authorize
+a live trial, a release or changes to hosted checks.
 The [catalog read](workspace-qualification.md#river-trial-in-the-installed-game)
 and [local authoring loop](native-execution.md#the-local-authoring-loop)
 establish different facts. Neither identifies the world currently on screen.
@@ -42,7 +55,7 @@ below are [offline authoring evidence](workspace-qualification.md#offline-map-au
 | --- | --- |
 | Can I change just the game seed? | Edit **Game setup** without changing the map seed. Preview again to see the completed run's inputs. Neither seed is part of the exported config. |
 | Can I compare this preview with a CLI dump? | [Copy the completed preview’s setup](../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump) from **Preview inputs and limits** and export the unchanged config. The export omits setup. If Studio warns about option overrides, the dump cannot reproduce them. |
-| Where did the preview change? | [Compare saved grids](#6n-check-the-selected-grid) for the first differing scalar in each comparable layer. [Inspect one attempt](#6x-inspect-one-attempt) for trace evidence. Neither identifies the cause. |
+| Where did the preview change? | [Inspect the same hex in two Heartlands previews](controlled-geography.md#inspect-a-coastline-in-studio). For diagnostics, [compare saved grids](#6n-check-the-selected-grid) or [inspect a run trace](#6x-inspect-one-attempt). A difference alone cannot establish its cause. |
 | What if another editor saves? | Studio retains the opening copy. The daemon protects [a competing replacement](#6y-preserve-a-competing-edit) during publication and rollback. Recover [an interrupted Save As](#6v-separate-pending-save-as-from-the-draft) separately from the draft. |
 | What is installed now? | [Reinstall a saved map](#6l-reinstall-an-earlier-saved-map) explicitly or [compare the full catalog](#6w-check-a-saved-installation) without writing. A Save receipt describes the earlier operation. |
 | Which caller can use autoplay? | [Play gives Operations the autoplay methods](habitat-migration-design.md#service-and-caller-contracts) and the CLI a separate read client. Operations authorizes each request and owns the shared writer. The [Start fixture](#6r-limit-managed-play-callers) distinguishes shutdown from a lost response. |
@@ -50,7 +63,7 @@ below are [offline authoring evidence](workspace-qualification.md#offline-map-au
 
 ### Local Studio session
 
-**Launch once.** Run `nx run mapgen-studio:dev --outputStyle=stream` and open the
+**Start Studio.** Run `nx run mapgen-studio:dev --outputStyle=stream` and open the
 [editor URL](../../../apps/mapgen-studio/README.md#local-draft-session)
 it prints. Edit and preview before starting Civ. The [local host](habitat-migration-design.md#one-listener-for-local-studio)
 serves the editor and authenticated `/rpc` on the existing editor origin
@@ -75,8 +88,8 @@ There is no per-edit application restart, Save or named installation.
   for subsequent drafts and check eligibility each time.
 - **Selection.** Studio checks [launch capability](habitat-architecture.md#run-in-game-delivery).
   A static page or a daemon without launch capability cannot start a draft.
-  Operations authorizes each attempt. Setup adoption remains a separate
-  [design and verification task](habitat-migration-design.md#configured-draft-setup).
+  Operations authorizes each attempt. To [use a saved setup](../../../apps/mapgen-studio/README.md#configure-a-draft-for-play),
+  select it before editing the settings you want to override.
 - **Acceptance.** Studio and Testing Design exercise the local host and standalone editor
   with disposable roots and a simulated game. Check the [actual draft program](habitat-migration-design.md#what-a-run-can-report),
   one dispatch per eligible Start and unchanged catalog bytes. Preserve
@@ -85,7 +98,7 @@ There is no per-edit application restart, Save or named installation.
   Compare the [saved setup and overrides](native-execution.md#saved-setup-and-overrides)
   with the explicit setup. An inherited speed is not an explicit edit.
 
-A missing browser reply calls for **Check** on that exact attempt.
+A missing browser reply calls for **Check original attempt** in the submitting tab.
 Checking never repeats Start. Verify both [settled outcomes](habitat-migration-design.md#what-a-run-can-report)
 after editing B while A is in flight.
 
