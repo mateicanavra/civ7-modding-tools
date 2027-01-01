@@ -10,14 +10,12 @@ offline. Even identical grids cannot identify a running game.
 
 ## A mod looks stale
 
-Identify the producer first. For a [mixed pack](../../civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack),
-check the declared pair of recipe and config ID, then the staged inventory
-and the installed `civ7-map-pack`. A Studio Save can change a project file
-without updating the installed pack. Check both the mod ID and map ID when
-the same map also ships separately. For example, the [installed map selector](../../../../docs/system/cli/OPERATIONS.md#start-an-installed-single-player-map)
-`--mod-id civ7-map-pack --map-id orison-heartlands` identifies Heartlands
-inside the pack. A menu label cannot identify the registration.
-Check the selected file plan and [installation receipt](../../../../docs/system/cli/OPERATIONS.md#mod-replacement).
+Identify the producer first. For a pack, [compare the exact installed files](../../../../docs/system/mods/map-releases.md#check-a-pack-without-redeploying)
+with the intended selection before replacing anything. A Studio Save can
+change a project file without updating the pack. For example, the
+[installed map selector](../../../../docs/system/cli/OPERATIONS.md#start-an-installed-single-player-map)
+`--mod-id civ7-map-pack --map-id orison-heartlands` distinguishes the pack
+from the standalone script. A menu label cannot identify the registration.
 For the current saved catalog, use [Check installation](../../../../apps/mapgen-studio/README.md#check-installation).
 It excludes unsaved edits. For loader or execution questions, correlate
 [fresh log events](operational-paths.md#files-and-logs) with the intended
@@ -51,33 +49,17 @@ add-on, **Civ VII Controller** (`civ7-controller`). It supplies the UI and regis
 An unsaved draft needs no named release. Check that Civ is at the main
 menu with local Tuner access and Studio uses the same Mods directory.
 
-Follow [Install the Controller](../../../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
-for build, update and activation. For an authorized first install, set
-`CIV7_MODS_DIR` to the absolute path of the intended Mods directory.
-From the repository root, build and inspect the destination first.
-
-```sh
-nx run-many -t build -p civ7-cli,civ7-controller-mod
-bun apps/cli/bin/run.js mod manage list --dir "$CIV7_MODS_DIR"
-```
-
-If the Controller is absent, install it once.
-
-```sh
-bun apps/cli/bin/run.js mod manage deploy --dir "$CIV7_MODS_DIR" \
-  --input apps/civ7-controller-mod/dist/mod --id civ7-controller
-```
-
-If installed, check activation in Civ.
-For an update, close Civ and preserve edits first. A full deploy replaces
-the entire package. Each Play request updates only the registered script.
+For an authorized install or update, [check the destination and install the Controller](../../../../docs/process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
+If installed, check activation first. A full deploy replaces the package.
+Each Play request updates only the registered script.
 
 ## Save or Play is unclear
 
 - **Save & Deploy** — Follow [Recover a Save](../../../../apps/mapgen-studio/README.md#recover-a-save).
   Check the original submission and receipt. Separate the project write
   from catalog installation. A current file match cannot settle an
-  unknown request.
+  unknown request. [Shared activity](../../../../docs/system/ARCHITECTURE.md#studio-and-map-deployment)
+  cannot replace the submitting tab’s status check.
 - **Play** — For a lost reply, [recover the Play request](../../../../apps/mapgen-studio/README.md#recover-a-play-request)
   in the submitting tab. If there are two attempts, check both. Never
   replay Start as a status check.

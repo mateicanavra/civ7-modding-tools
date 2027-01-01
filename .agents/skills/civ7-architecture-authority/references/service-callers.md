@@ -21,15 +21,6 @@ Try the next change against those same neighbors. Reuse an existing intent.
 If the caller alone changes, check its projection and authority. Split when
 sharing would grant unrelated powers or tie independent lifetimes together.
 
-**Try it outside Civ.** A library can add renewal beside checkout with the
-same borrower context and a separate due date check. A kiosk can offer that
-renewal through a route that grants only renewal. Keep lending policy in the service
-and collection management out of the kiosk grant. If the route and grant
-already work and only labels differ, change the display alone.
-
-Remove this example when Habitat's installed authoring guide covers reuse,
-placement and exposure together.
-
 ## Check the grant
 
 Check identity separately from data shape. The [Local API](../../../../plugins/server/internal/civ7-local/src/api.ts)

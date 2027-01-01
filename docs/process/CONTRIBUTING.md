@@ -8,6 +8,8 @@ This guide covers changes to the tools.
 
 - [Node 26.15.1](../../.nvmrc)
 - [Bun 1.5.0](../../.bun-version)
+- Gitleaks on `PATH` for workspace checks and pushes. The [CI workflow](../../.github/workflows/ci.yml)
+  pins 8.28.0. You don't need it for a first preview.
 
 The root `package.json` declares these versions in `engines.node` and
 `packageManager` for the whole workspace, including MapGen Studio. The
@@ -79,17 +81,13 @@ folder can read stale compiled dependencies.
 
 - [Set up your editor](../system/TESTING.md#effect-diagnostics) for the same
   Effect diagnostics as the project checks.
-- Install Gitleaks on your path before workspace checks. The [CI workflow](../../.github/workflows/ci.yml)
-  pins 8.28.0. The [pre-push hook](../../.husky/pre-push) runs `bun run check`,
-  including the [privacy check](../../scripts/check-privacy.sh).
+- The [pre-push hook](../../.husky/pre-push) runs `bun run check`,
+  including the [Gitleaks check](../../scripts/check-privacy.sh).
 - Run `bun run ci` locally for the integrated build, check and test graph.
   [Keep tasks that share outputs in one Nx invocation](../system/TESTING.md#one-graph-per-output-namespace).
 
-When adding tasks, put dependency edges in Nx, not in package scripts.
-Keep package-local scripts scoped to that project. Don't start another
-Nx invocation from a target or build sibling packages by hand. The
-[CLI build and link targets](../../apps/cli/project.json) show how a
-local action gets fresh build output.
+When adding a task, follow the [CLI build and link targets](../../apps/cli/project.json)
+for an example of how Nx supplies fresh build output to a local action.
 
 ## Outputs policy
 

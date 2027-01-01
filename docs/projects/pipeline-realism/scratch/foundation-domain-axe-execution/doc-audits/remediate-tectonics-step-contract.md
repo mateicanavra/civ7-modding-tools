@@ -24,7 +24,7 @@ observations:
 ```
 
 ```yaml
-path: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/steps/tectonics.ts
+path: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/steps/tectonics.ts"
 before:
   - Imported DEFAULT_PLATE_MOTION_CONFIG and DEFAULT_TECTONIC_SEGMENTS_CONFIG from an op-internal library path.
   - Era-loop computePlateMotion/computeTectonicSegments calls bypassed step config via local constant envelopes.
@@ -34,7 +34,7 @@ after:
 ```
 
 ```yaml
-path: [workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/steps/tectonics.contract.ts
+path: "[workspace-root]/worktrees/wt-codex-prr-m4-s05-guardrails/mods/mod-swooper-maps/src/recipes/standard/stages/foundation/steps/tectonics.contract.ts"
 observations:
   - Contract already declares the decomposed chain (computePlateMotion, computeTectonicSegments, computeEraPlateMembership, computeSegmentEvents, computeHotspotEvents, computeEraTectonicFields, computeTectonicHistoryRollups, computeTectonicsCurrent, computeTracerAdvection, computeTectonicProvenance).
   - No contract edits were required once step runtime stopped bypassing declared config.

@@ -5,7 +5,7 @@ to separate code that makes a decision from code that presents it.
 
 | Question | Start here |
 | --- | --- |
-| Which official scripts and declarations were inspected? | [Game API](../../../../packages/civ7-game-api/AGENTS.md) and its [source receipt](../../../../packages/civ7-game-api/src/provenance.ts) |
+| Which official scripts and declarations were inspected? | [Game API](../../../../docs/system/game-api.md) and its [source receipt](../../../../packages/civ7-game-api/src/provenance.ts) |
 | Which recipe and inputs ran offline? | `@civ7/mapgen-catalog` and the [Studio preview comparison](../../../../apps/mapgen-studio/README.md#compare-a-preview-with-a-diagnostic-dump) |
 | Which files were produced or installed? | [Map realization](../../../../packages/map-realization/README.md), [map releases](../../../../apps/map-releases/AGENTS.md) and [installation checks](../../../../docs/system/cli/OPERATIONS.md#mod-replacement) |
 | Did the game answer? | [Tuner resource](../../../../resources/civ7-tuner/AGENTS.md), [socket provider](../../../../resources/civ7-tuner/providers/local-socket/AGENTS.md), [host link](../../../../packages/civ7-controller-link/src/index.ts) and [wire](../../../../packages/civ7-controller-wire/AGENTS.md) |

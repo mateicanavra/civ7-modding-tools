@@ -31,7 +31,11 @@ test("the guide resolves Git links from its own directory and the sidebar from t
     },
     { route: { file: "/system/cli/overview.md" } }
   );
-  before!("guide");
+  // A MapGen index item must not take the browser's fragment ahead of its heading.
+  const body = "## Run Windward\n\n`<toc>` is part of the source.\n";
+  const index = '<toc>\n  <item id="run-windward" title="Run Windward"/>\n</toc>\n\n';
+  expect(before!(index + body)).toBe(body);
+  expect(before!(body)).toBe(body);
   expect(render("OPERATIONS.md#documentation-preview")).toBe(
     "/system/cli/OPERATIONS.md#documentation-preview"
   );

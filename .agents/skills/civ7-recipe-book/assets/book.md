@@ -2,7 +2,8 @@
 
 {What does a player notice at this place? State the question in one sentence.}
 
-![{Visible features and their relative positions}](images/valley.webp "{Place}, {seed}, {coordinates}. {Model or observation}. {Where to look}.")
+{Optional plate. Insert a local image with alt text and a caption that identifies
+the place, seed, coordinates and evidence. Remove this paragraph if unused.}
 
 ## {What shaped this place}
 

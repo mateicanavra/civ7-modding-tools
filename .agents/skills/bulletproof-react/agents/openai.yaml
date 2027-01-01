@@ -1,4 +1,0 @@
-interface:
-  display_name: "Bulletproof React for Civ 7"
-  short_description: "Atlas and Studio React behavior and verification"
-  default_prompt: "Use $bulletproof-react to trace this Atlas or Studio feature and verify its behavior."

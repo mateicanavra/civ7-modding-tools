@@ -24,7 +24,9 @@ The check for A should still show A's receipt or an explicit unknown,
 without submitting it again. “The latest request succeeded” would pass
 even if recovery were broken.
 
-## ID assignment & linking workflow
+<a name="id-assignment--linking-workflow"></a>
+
+## ID assignment and linking workflow
 
 If a repository draft is useful, copy the [issue template](../_templates/issue.md)
 to `docs/projects/<slug>/issues/LOCAL-TBD.md`. Use the template's front
@@ -38,7 +40,7 @@ criteria and verification in `SYNC`. Leave local implementation notes in
    reference to that draft. Add readable issue links under **Dependencies / Notes**
    as well as the structured relations.
 3. Link to the maintained project record and guides. For multiple branches,
-   mirror the [Graphite merge order](GRAPHITE.md#stacks--milestones) and
+   mirror the [Graphite merge order](GRAPHITE.md#stacks-and-milestones) and
    note which stacks can progress independently.
 
 ## Report and close

@@ -8,9 +8,9 @@ This is an integration mechanics task, not a product feature task.
 ## Working context
 ```yaml
 agent: RS1
-worktree: [workspace-root]/worktrees/wt-codex-prr-m4-integration-restack
+worktree: "[workspace-root]/worktrees/wt-codex-prr-m4-integration-restack"
 branch_expected: codex/prr-m4-s06d-foundation-scratch-audit-ledger
-repo_root: [workspace-root]/civ7-modding-tools
+repo_root: "[workspace-root]/civ7-modding-tools"
 ```
 
 ## Required startup protocol (docs + introspection)
@@ -110,15 +110,15 @@ A clean, correctly-anchored Graphite stack in the integration worktree, ready fo
 ## RS1 attestation correction (2026-02-15T07:13:58Z)
 
 ```yaml
-worktree_root: [workspace-root]/worktrees/wt-codex-prr-m4-integration-restack
-repo_root_resolved: [workspace-root]/worktrees/wt-codex-prr-m4-integration-restack
+worktree_root: "[workspace-root]/worktrees/wt-codex-prr-m4-integration-restack"
+repo_root_resolved: "[workspace-root]/worktrees/wt-codex-prr-m4-integration-restack"
 branch_at_start: codex/prr-m4-s06d-foundation-scratch-audit-ledger
 required_skills_read:
   - <user-home>/.codex-rawr/skills/introspect/SKILL.md
   - <user-home>/.codex-rawr/skills/graphite/SKILL.md
   - <user-home>/.codex-rawr/skills/git-worktrees/SKILL.md
 repo_router_docs_read:
-  - [workspace-root]/worktrees/wt-codex-prr-m4-integration-restack/AGENTS.md
+  - "[workspace-root]/worktrees/wt-codex-prr-m4-integration-restack/AGENTS.md"
   - docs/process/GRAPHITE.md
 baseline_refs:
   head: 8462f9532a21ce83e4bb76d5046531ace74b3e12
@@ -184,7 +184,7 @@ git status --short --ignore-submodules=all
 ### Conflicts and resolutions
 ```yaml
 conflicts:
-  - file: [workspace-root]/worktrees/wt-codex-prr-m4-integration-restack/mods/mod-swooper-maps/src/presets/standard/earthlike.json
+  - file: "[workspace-root]/worktrees/wt-codex-prr-m4-integration-restack/mods/mod-swooper-maps/src/presets/standard/earthlike.json"
     phase: gt restack (rebasing codex/prr-m4-s06a-foundation-knobs-surface onto codex/prr-m4-s06-test-rewrite-architecture-scans)
     resolution: kept rebase target side via `git checkout --ours` to preserve newer split ecology stage structure in parent lineage
     commands:

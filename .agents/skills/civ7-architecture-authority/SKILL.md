@@ -1,7 +1,7 @@
 ---
 name: civ7-architecture-authority
 description: |
-  Use in Civ7 Modding Tools to place a capability, design a service or plugin, compare sibling procedures, review an oRPC grant or trace a lost Controller reply. Examples include "does this need a new module?", "which Play methods can this Local API route call?", "who binds Tuner?", "where should the shared map compiler live?", "which imports can Studio use?" and "which Habitat blueprint applies?". For changes to what a caller may conclude, use civ7-product-authority.
+  Use in Civ7 Modding Tools to place a capability, design a service or plugin, compare sibling procedures, review an oRPC grant or trace a Controller ticket across an interrupted transport. Examples include "does this need a new module?", "which Play methods can this Local API route call?", "who binds Tuner?", "where should the shared map compiler live?", "which imports can Studio use?" and "which Habitat blueprint applies?". For changes to what a caller may conclude, use civ7-product-authority.
 ---
 
 # Civ7 Architecture Authority
@@ -23,8 +23,12 @@ authority, lifetime, realm crossing or caller contract disappears with it?
 - [Checking who can send](references/service-callers.md#check-the-grant) starts with the bound client. Test a denied call alongside the allowed one.
 - [Losing ticket collection](references/service-callers.md#recover-a-lost-reply) can leave dispatch uncertain even if collection never ran.
 
+For example, [Play A loses its reply while the author edits B](../../../docs/system/ARCHITECTURE.md#studio-and-map-deployment).
+Trace which client can check A. Recent activity, the displayed draft and
+a live seed read each answer a different question.
+
 For the installed service and plugin examples, [match the SDK to the owner](references/source-map.md#find-the-installed-guidance).
-Use global `dev:orpc` for framework mechanics, adding `dev:effect-orpc` and
+When available, use `dev:orpc` for framework mechanics, adding `dev:effect-orpc` and
 `dev:effect-ts` at an Effect boundary. For work that must resume across
 processes, check who retains the original request before considering
 `dev:inngest` or `dev:effect-inngest`. A workflow cannot become a second writer.

@@ -1,13 +1,17 @@
 ---
 name: civ7-recipe-book
 description: |
-  Use in Civ7 to "write a recipe book", "turn a map into an illustrated guide", "explain this watershed to a player", "add photos and an interactive plate", "revise an Atlas edition" or "prepare a reading copy". For a causal investigation use civ7-mapgen-workstream. Publishing to a running site is separate.
+  Use in Civ7 to "write a recipe book", "turn a map into an illustrated guide", "explain this watershed to a player", "add photos and an interactive plate", "revise an Atlas edition" or "compose an Atlas chapter". For a causal investigation use civ7-mapgen-workstream. Publishing to a running site is separate.
 ---
 
 # Compose a map recipe book
 
-Make one real place legible to a player. Let a second reader follow the
-same place down to the algorithm, its inputs and what actually happened.
+To [open an existing book](../../../apps/civ7-atlas/README.md) or
+[check a river-density claim](../../../docs/process/LOCAL-VIEWERS.md#compare-river-density),
+start with the reader or the study.
+
+For a new chapter, make one real place legible to a player. Let a second
+reader follow the same place down to the algorithm, its inputs and what actually happened.
 Write from evidence you can identify. If the question is whether the recipe
 reproduces a photographed site, [investigate the map](../civ7-mapgen-workstream/SKILL.md#route-the-request)
 before attributing a cause. A trusted browser study can illustrate an
@@ -29,7 +33,7 @@ For a new generator, use [recipe authoring](../civ7-mapgen-recipe/SKILL.md).
    the reader's questions, not by source directory. Keep build scripts,
    private evidence and original captures outside the served tree.
 4. **For an Atlas copy, check the real reader.** Follow [Atlas assembly](references/atlas.md)
-   and the [app contract](../../../apps/civ7-atlas/README.md). A fresh directory
+   and the [app contract](../../../apps/civ7-atlas/README.md#add-a-book). A fresh directory
    with a shelf and one book is enough. Verify the place, figures, units,
    navigation, and the limits of the strongest claim. A missing image or
    unavailable explorer must not erase the explanation.

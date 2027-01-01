@@ -14,21 +14,21 @@
 - [System Overview](#system-overview)
 - [Pipeline Summary](#pipeline-summary)
 - [Detailed Stages](#detailed-stages)
-  - [1. Plate and Boundary Input](#1-plate-and-boundary-input)
-  - [2. Orogeny Field](#2-orogeny-field)
-  - [3. Elevation Field](#3-elevation-field)
-  - [4. Terrain Classification](#4-terrain-classification)
-  - [5. Post‑Processing & Style Modes](#5-post-processing--style-modes)
-  - [6. Debugging & Validation](#6-debugging--validation)
+  - [1. Plate and Boundary Input](#stage-1-plate-and-boundary-input)
+  - [2. Orogeny Field](#stage-2-orogeny-field)
+  - [3. Elevation Field](#stage-3-elevation-field)
+  - [4. Terrain Classification](#stage-4-terrain-classification)
+  - [5. Post‑Processing & Style Modes](#stage-5-post-processing-and-style-modes)
+  - [6. Debugging & Validation](#stage-6-debugging-and-validation)
 - [Implementation Plan](#implementation-plan)
 
 ```mermaid
 flowchart LR
-  A[Plate & Boundary Map<br/>+ Mode Config] --> B[Orogeny Field<br/>(mountain potential)]
-  B --> C[Elevation Field<br/>+ Sea Level]
-  C --> D[Terrain Classification<br/>(water / plains / hills / mountains)]
-  D --> E[Post‑Processing<br/>(passes, ridge jitter, style modes)]
-  E --> F[Outputs<br/>ASCII debug, game map, metadata]
+  A["Plate & Boundary Map<br/>+ Mode Config"] --> B["Orogeny Field<br/>(mountain potential)"]
+  B --> C["Elevation Field<br/>+ Sea Level"]
+  C --> D["Terrain Classification<br/>(water / plains / hills / mountains)"]
+  D --> E["Post‑Processing<br/>(passes, ridge jitter, style modes)"]
+  E --> F["Outputs<br/>ASCII debug, game map, metadata"]
 ```
 
 ---
@@ -113,7 +113,9 @@ All terrain placement should flow through `orogeny → elevation → terrain`, n
 
 ## Detailed Stages
 
-### 1. Plate and Boundary Input
+<a name="1-plate-and-boundary-input"></a>
+
+### Stage 1. Plate and Boundary Input
 
 **Inputs**
 
@@ -130,7 +132,9 @@ All terrain placement should flow through `orogeny → elevation → terrain`, n
   - Optional: `convergenceStrength[x, y]` (0–1).
 - No terrain types are assigned here; this stage is tectonics‑only.
 
-### 2. Orogeny Field
+<a name="2-orogeny-field"></a>
+
+### Stage 2. Orogeny Field
 
 **Goal:** Translate boundaries into a smooth mountain‑building potential.
 
@@ -153,7 +157,9 @@ All terrain placement should flow through `orogeny → elevation → terrain`, n
   - Pangea: higher base, wider ridges.
   - Archipelago: lower base, narrower ridges; more islands come from elevation noise instead.
 
-### 3. Elevation Field
+<a name="3-elevation-field"></a>
+
+### Stage 3. Elevation Field
 
 **Goal:** Produce a continuous heightmap that combines tectonics and noise.
 
@@ -180,7 +186,9 @@ elevation[x, y] = base + tectonic + noise
   - A percentile of the elevation distribution (e.g., `seaLevel = percentile(elevation, 0.35)`).
 - A repeatable random seed ensures deterministic output for a given configuration.
 
-### 4. Terrain Classification
+<a name="4-terrain-classification"></a>
+
+### Stage 4. Terrain Classification
 
 **Goal:** Convert `elevation` (and derived `slope`) into discrete terrain, fixing the “no plains” problem.
 
@@ -214,7 +222,9 @@ This guarantees that:
   - Around mountains (distance‑to‑ridge effect).
   - In regions with moderate elevation variance even away from major ranges (e.g., uplands).
 
-### 5. Post-Processing & Style Modes
+<a name="5-post-processing--style-modes"></a>
+
+### Stage 5. Post-Processing and Style Modes
 
 **Mountain Wall Softening**
 
@@ -247,7 +257,9 @@ This guarantees that:
   - Lower orogeny; mountains less dominant.
   - Higher sea level; islands emerge from noise patterns and thinned continents.
 
-### 6. Debugging & Validation
+<a name="6-debugging--validation"></a>
+
+### Stage 6. Debugging and Validation
 
 **ASCII Debug Layers**
 

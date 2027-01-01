@@ -18,6 +18,15 @@ owner's SDK versions against their manifests and `bun.lock` before using an
 example. In this workspace the SDK is under the consuming project, so start
 at `services/civ7-play/node_modules/@habitat-ai/sdk/` for Play.
 
+For projects without a direct SDK dependency, use that Play path after
+checking it matches the workspace CLI's SDK. Read `blueprint` and
+`blueprintVersion` in the project's `habitat.toml`. Under the installed
+SDK, start at `dist/blueprints/<blueprint>/`. For version 1, open
+`skill.md` there. For a later version, open `versions/<version>/skill.md`.
+If the selected version has no guide, read its `blueprint.toml` and
+`structure.toml` and follow their rule references. Don't substitute the
+unversioned guide. For example, Swooper Physics selects package version 2.
+
 For the 0.44.1 release, open these paths relative to that SDK.
 
 | Question | Installed source |
@@ -34,76 +43,15 @@ files are available to read directly even when the host lists no authoring skill
 
 ## Sealed Civ7 Authority
 
-The following packet controls the accepted destination model:
-
-| Source | Controls |
-| --- | --- |
-| `docs/projects/civ7-capability-realization/PRODUCT-AUTHORITY.md` | Capabilities, semantic owners, explicit non-owners, consumer gates, and proof sets |
-| `docs/projects/civ7-capability-realization/SYSTEM-MODEL.md` | Kind placement, relationships, lifecycle ownership, composition, and forbidden edges |
-| `docs/projects/civ7-capability-realization/OUTCOME-MODEL.md` | Honest intent, admission, effect, observation, receipt, reconciliation, and result boundaries |
-| `docs/projects/civ7-capability-realization/ACTOR-ROLE-OUTCOME-MODEL.md` | External actors, contextual roles, Tasks, Questions, scenes, and cross-channel parity |
-| `docs/projects/civ7-capability-realization/TOPOLOGY.md` | Selected owner graph, package ledger, qualified shapes, consumer/proof obligations, and deferred candidates |
-| `docs/projects/civ7-capability-realization/WORKSTREAM.md` | Ratified migration sequence, quarantine law, per-container deletion obligations, and stop conditions |
-
-Read the exact source when a detail matters. This overlay summarizes routing
-only and never owns the packet's readiness, admission, migration, or proof
-status.
+Use the [Civ 7 product and system sources](../../civ7-product-authority/references/source-map.md#sealed-product-packet)
+for accepted capabilities, outcomes, placement and migration constraints.
+The [evidence table](../../civ7-product-authority/references/source-map.md#evidence-classes)
+separates what the design allows from what a current caller actually did.
 
 ## Authority Lanes
 
-1. **Current instruction and scope:** explicit user direction and applicable
-   repo/subtree `AGENTS.md` files control the task and workflow.
-2. **Civ7 product and destination meaning:** the sealed packet above controls
-   owner selection. Stale routers or canonical descriptions do not override an
-   accepted project model.
-3. **Shared structural law:** the installed release's published upstream
-   Habitat packets own the selected shared kind shells and structure/source
-   relations. Civ7 decides service policy and caller grants. See the [installed examples](#find-the-installed-guidance).
-4. **Generic vendor mechanics:** use global `dev:effect-orpc`, `dev:effect-ts`,
-   and `dev:orpc` guidance. For syntax, lifecycle, or API behavior that varies
-   by version, exact installed package source and fixtures outrank a profile
-   verified against a different version. Use a type or lifecycle fixture
-   that distinguishes the behaviors in question.
-5. **Promoted canonical guidance:** evergreen product/system/process docs and
-   ADRs apply where they agree with, or explicitly incorporate, the sealed
-   model.
-6. **Implementation evidence:** current source, tests, dependency graphs, and
-   generated artifacts describe behavior and migration scope, not destination
-   authority.
-7. **External evidence:** official Civ7 resources and live checks support only
-   the exact game fact or runtime observation inspected.
-
-## Evidence Classes
-
-| Evidence | May support | May not decide |
-| --- | --- | --- |
-| Sealed model | Civ7 product/system/outcome/actor/topology authority | Whether migration or proof has completed unless the exact status section is read |
-| Upstream Habitat | Selected shared-kind and structural law | Civ7 product meaning, caller grants or migration status |
-| Global vendor skill | Generic framework model and verified mechanics | Version-sensitive behavior outside its verified profile |
-| Exact installed vendor source/fixture | Behavior of the installed version | Civ7 ownership or product policy |
-| Current source and tests | Current behavior, consumers, and migration evidence | Target owner merely because the code lives there |
-| Generated output | Exact generation result | Editable source, installation, loader, or live behavior |
-| Official resources | Identified game facts | Repo container boundaries |
-| Live observation | Exact setup/epoch behavior observed | General behavior or missing proof classes |
-
-## Re-Grounding Procedure
-
-1. Read the relevant sealed capability, placement, outcome, and topology rows.
-2. Name the actor Task or Question and each owner-local fact.
-3. Classify current paths as keep, move, consolidate, or delete evidence.
-4. Resolve generic structure upstream and generic framework mechanics globally.
-5. Check the exact construction/admission state in the sealed project sources;
-   do not copy it into this overlay.
-6. If evidence falsifies the model, reopen the owning sealed authority before
-   implementing an alternate topology.
-
-## Excluded Inputs
-
-Do not derive target architecture from:
-
-- legacy package families, facade method inventories, or compatibility
-  wrappers;
-- archived docs, chat carry-forward, scratch summaries, or generated trees;
-- dormant/unselected Habitat SDK material or a Civ7-local generic blueprint;
-- framework examples for a different installed version;
-- tests that pass only through the owner being deleted.
+The installed Habitat release determines the selected blueprint’s structure.
+Civ 7 decides what a service means and which methods a caller receives.
+Trace the selected client and a denied call. For version-sensitive behavior,
+check the installed declarations and a distinguishing fixture before applying
+an example from another release.
