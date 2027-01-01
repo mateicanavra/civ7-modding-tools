@@ -11,14 +11,16 @@ import {
   PipelineStage,
   RecipePanel,
   RightDock,
+  SegmentedControl,
   StageViewTabs,
 } from "@civ7/mapgen-studio-ui";
 import type { GenerationStatus } from "@civ7/mapgen-studio-ui/types";
-import { type ComponentType, useCallback, useMemo, useRef, useState } from "react";
+import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBrowserRunner } from "../features/browserRunner/useBrowserRunner";
 import { getCiv7PlayerCountOptions } from "../features/civ7Setup/mapSizes";
 import { CIV7_STUDIO_SEED_MAX, CIV7_STUDIO_SEED_MIN } from "../features/civ7Setup/seedPolicy";
 import { hasStudioSetupOptions } from "../features/civ7Setup/setupConfig";
+import { Explore } from "../features/explore/Explore";
 import { saveDisplay } from "../features/mapConfigSave/status";
 import { runDisplay } from "../features/runInGame/status";
 import { getRecipeDagId } from "../recipes/catalog";
@@ -122,6 +124,7 @@ export function StudioShell(props: StudioShellProps) {
   const exploreWaterStatsExpanded = useViewStore((s) => s.exploreWaterStatsExpanded);
   const setExploreWaterStatsExpanded = useViewStore((s) => s.setExploreWaterStatsExpanded);
   const stageView = useViewStore((s) => s.stageView);
+  const [inspectLayers, setInspectLayers] = useState(false);
   const setStageView = useViewStore((s) => s.setStageView);
   const configEditingEnabled = useViewStore((s) => s.configEditingEnabled);
   const setConfigEditingEnabled = useViewStore((s) => s.setConfigEditingEnabled);
@@ -186,6 +189,8 @@ export function StudioShell(props: StudioShellProps) {
   });
 
   const browserRunning = browserRunner.state.running;
+  const sameRecipe =
+    !browserRunner.state.recipeId || canonicalConfig.recipe === browserRunner.state.recipeId;
 
   const { daemon, installationCheck, clearInstallationCheck, onInstallationContext } =
     useInstallationCheck();
@@ -264,6 +269,8 @@ export function StudioShell(props: StudioShellProps) {
     eraRange,
     eraDisplayValue,
     riverLakeInspectorSummary,
+    preferredLayer,
+    selectPreferredLayer,
     handleStageChange,
     handleStepChange,
     handleDataTypeChange,
@@ -279,14 +286,14 @@ export function StudioShell(props: StudioShellProps) {
     browserRunning,
     setLocalError,
   });
-  // eslint-disable-next-line react-hooks/refs -- Host-owned event sink: `vizIngestRef` is declared with a no-op default (line ~304) and consumed by the `onVizEvent` callback created in render scope ABOVE this point, so it cannot route through `useLatestRef` (the consumer precedes `viz`). Wiring it to `viz.ingest` here is the deliberate "create sink early, point it at viz once viz exists" pattern; the write is idempotent and does not affect this render's output.
+  // The worker needs a stable event sink before the visualization hook subscribes.
   vizIngestRef.current = viz.ingest;
   // Deck-camera auto-fit (slice 2.7b): the ordered per-space + first-paint refit
   // pair and their guard refs, consuming the viz read-projection BY VALUE and the
   // deck handle / viewport from `useViewportLayout`. Lifted AFTER `useVizSelection`.
   const { handleFitView } = useDeckAutofit({ deckApiRef, viewportSize, deckApiReadyTick, viz });
 
-  const error = localError ?? browserRunner.state.error;
+  const error = localError ?? (sameRecipe ? browserRunner.state.error : null);
 
   // Selected stage/step are part of the view surface — owned by `viewStore`
   // (single owner; no App-local mirror), per architecture/10 §3.
@@ -306,7 +313,7 @@ export function StudioShell(props: StudioShellProps) {
   const { reroll, triggerRun, isDirty, completedRun, autoRunEnabled, setAutoRunEnabled } =
     useBrowserRun({
       runnerActions: browserRunner.actions,
-      browserStatus: browserRunner.state.status,
+      browserStatus: !browserRunning && !sameRecipe ? "idle" : browserRunner.state.status,
       viz,
       runInGameRunning,
       saveDeployRunning,
@@ -314,6 +321,25 @@ export function StudioShell(props: StudioShellProps) {
       setLocalError,
     });
 
+  const inspection = completedRun ? browserRunner.state.inspection : undefined;
+  const hasLayers = Boolean(sameRecipe && preferredLayer);
+  // A recipe can emit its first visible layer after an empty opening step.
+  // Resolve that initial view once, then respect explicit navigation to empty steps.
+  const generation = browserRunner.state.generation;
+  const openedGeneration = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!completedRun || inspection || !hasLayers || generation === undefined) return;
+    if (openedGeneration.current === generation) return;
+    openedGeneration.current = generation;
+    if (!viz.effectiveLayer) selectPreferredLayer();
+  }, [completedRun, generation, hasLayers, inspection, selectPreferredLayer, viz.effectiveLayer]);
+  const exploring = Boolean(inspection && (!inspectLayers || !hasLayers));
+  const settingsPaths = recipeArtifacts.uiMeta.stages
+    .find((stage) => stage.stageId === selectedStageId)
+    ?.steps.find((step) => step.fullStepId === selectedStepId)?.settingsPaths;
+  // One panel can focus a shared root. Otherwise keep all inputs editable.
+  const root = settingsPaths?.[0]?.[0];
+  const focusRoot = settingsPaths?.every(([key]) => key === root) ? root : undefined;
   const [watching, setWatching] = useState(false);
   const { liveRuntime, setLiveRuntime } = useLiveRuntime(watching);
   const reportedSeeds = useReportedSeeds(watching, liveRuntime, toast);
@@ -539,7 +565,7 @@ export function StudioShell(props: StudioShellProps) {
           ? installationCheck
           : undefined
       }
-      selectedStep={selectedStageId}
+      focusRoot={focusRoot}
       recipeId={canonicalConfig.recipe}
       onRecipeChange={selectRecipe}
       isUnnamedDraft={isUnnamedDraft}
@@ -696,7 +722,9 @@ export function StudioShell(props: StudioShellProps) {
         {/* The map stage stays MOUNTED (just not painted) while the pipeline
             view is up: deck camera state and in-flight generation loops are
             untouched — behavior parity (mapgen-studio-dag-tab). */}
-        <div className={`absolute inset-0 ${stageView === "pipeline" ? "invisible" : ""}`}>
+        <div
+          className={`absolute inset-0 ${stageView === "pipeline" || exploring || !sameRecipe ? "invisible" : ""}`}
+        >
           <CanvasStage
             apiRef={deckApiRef}
             onApiReady={handleDeckApiReady}
@@ -708,6 +736,35 @@ export function StudioShell(props: StudioShellProps) {
             hasManifest={Boolean(viz.manifest)}
           />
         </div>
+        {inspection && completedRun ? (
+          <div
+            className={`absolute inset-0 ${stageView === "pipeline" || !exploring ? "invisible" : ""}`}
+          >
+            <Explore
+              key={browserRunner.state.generation}
+              view={inspection}
+              title={recipeArtifacts.label}
+              seed={completedRun.seed}
+              dirty={isDirty}
+              grid={showGrid}
+              viewport={viewportSize}
+              top={panelTop}
+              bottom={panelBottom}
+            />
+          </div>
+        ) : null}
+        {stageView === "map" && (!sameRecipe || (completedRun && !inspection && !hasLayers)) ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-data">
+            <h2 className="font-semibold text-base">{recipeArtifacts.label}</h2>
+            <p>
+              {completedRun
+                ? "Preview complete. This run has no map layers."
+                : browserRunning
+                  ? "Generating preview…"
+                  : "Choose Run to preview this draft."}
+            </p>
+          </div>
+        ) : null}
         {stageView === "pipeline" ? (
           <PipelineStage
             recipeId={recipeDagId}
@@ -745,7 +802,7 @@ export function StudioShell(props: StudioShellProps) {
       </LeftDock>
       {/* The Explore dock is map-scoped (run stage/step navigation, layers,
           camera); it leaves the stage when the pipeline view is active. */}
-      {stageView === "map" ? (
+      {stageView === "map" && !exploring && sameRecipe ? (
         <RightDock top={panelTop} bottom={panelBottom}>
           {rightPanel}
         </RightDock>
@@ -763,12 +820,32 @@ export function StudioShell(props: StudioShellProps) {
           }),
         }}
       >
-        <StageViewTabs
-          value={stageView}
-          onValueChange={setStageView}
-          top={0}
-          className="pointer-events-auto static translate-x-0 @max-[10rem]:[&_span]:sr-only"
-        />
+        {inspection ? (
+          <SegmentedControl
+            aria-label="Stage view"
+            className="pointer-events-auto rounded-lg border-border bg-popover/95 p-1 backdrop-blur-sm"
+            value={stageView === "pipeline" ? "pipeline" : exploring ? "explore" : "layers"}
+            items={[
+              { value: "explore", label: "Explore", children: "Explore" },
+              { value: "layers", label: "Layers", children: "Layers", disabled: !hasLayers },
+              { value: "pipeline", label: "Pipeline", children: "Pipeline" },
+            ]}
+            onValueChange={(view) => {
+              if (view === "layers" && preferredLayer && !viz.effectiveLayer) {
+                selectPreferredLayer();
+              }
+              if (view !== "pipeline") setInspectLayers(view === "layers");
+              setStageView(view === "pipeline" ? "pipeline" : "map");
+            }}
+          />
+        ) : (
+          <StageViewTabs
+            value={stageView}
+            onValueChange={setStageView}
+            top={0}
+            className="pointer-events-auto static translate-x-0 @max-[10rem]:[&_span]:sr-only"
+          />
+        )}
         <ErrorBanner
           message={error}
           top={0}

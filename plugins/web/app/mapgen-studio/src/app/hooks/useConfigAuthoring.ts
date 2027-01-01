@@ -88,6 +88,7 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
     [canonicalConfig, configIsAdmitted, setCanonicalConfig, toast]
   );
 
+  const { confirmRecipe } = picker;
   const selectRecipe = useCallback(
     (recipeId: string) => {
       const recipe = findRecipeArtifacts(recipeId);
@@ -95,9 +96,11 @@ export function useConfigAuthoring(args: UseConfigAuthoringArgs): UseConfigAutho
         toast(`Recipe is not available: ${recipeId}`, { variant: "error" });
         return;
       }
-      installCanonicalConfig(getRecipeDefaultCanonicalConfig(recipeId), "unnamed");
+      const next = getRecipeDefaultCanonicalConfig(recipeId);
+      if (recipeId !== canonicalConfig.recipe) confirmRecipe(next);
+      else installCanonicalConfig(next, "unnamed");
     },
-    [installCanonicalConfig, toast]
+    [canonicalConfig.recipe, confirmRecipe, installCanonicalConfig, toast]
   );
 
   const exportConfig = useCallback(() => {

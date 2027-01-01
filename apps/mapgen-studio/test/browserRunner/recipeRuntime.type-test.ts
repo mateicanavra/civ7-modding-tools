@@ -1,14 +1,12 @@
-import type { BrowserRunInitialSetup } from "@/browser-runner/protocol";
-import { getRuntimeRecipe } from "@/browser-runner/recipeRuntime";
+import type { MapConfigEnvelope } from "@civ7/mapgen-config";
+import type { BrowserRunInitialSetup, BrowserRunnerInputs } from "@/browser-runner/protocol";
 
-declare const setup: BrowserRunInitialSetup;
+declare const initialSetup: BrowserRunInitialSetup;
+declare const canonicalConfig: MapConfigEnvelope;
+declare function preview(request: BrowserRunnerInputs): void;
 
-const entry = getRuntimeRecipe("standard");
-const plan = entry.recipe.compile(setup, entry.defaultConfig);
-entry.recipe.executeAsync({} as never, plan);
-
-// @ts-expect-error Runtime recipe compilation always requires an admitted config.
-entry.recipe.compile(setup);
-
-// @ts-expect-error Runtime recipe execution always requires the exact compiled plan.
-entry.recipe.executeAsync({} as never);
+preview({ initialSetup, canonicalConfig });
+// @ts-expect-error Settings alone cannot select an executable.
+preview({ initialSetup, recipeId: "standard", pipelineConfig: canonicalConfig.config });
+// @ts-expect-error A second product identity cannot override the document.
+preview({ initialSetup, canonicalConfig, recipeId: "other" });

@@ -4,7 +4,7 @@ import {
   type RunInGameOperationStatus,
   settledHostUnknown,
 } from "../features/runInGame/status";
-import { type RunLaunchArgs, useRunInGameLaunch } from "./hooks/useRunInGameLaunch";
+import { useRunInGameLaunch } from "./hooks/useRunInGameLaunch";
 import type { StudioGameBarProps } from "./StudioShell";
 
 type Review = NonNullable<GameConsoleProps["draftReview"]>;
@@ -19,27 +19,6 @@ function describeInputs({
   worldSettings: { mapSize: string; playerCount?: number };
 }) {
   return `Map seed ${seed} · Game seed ${gameSeed} · ${worldSettings.mapSize.replace("MAPSIZE_", "")} · ${worldSettings.playerCount ?? "Unknown"} players`;
-}
-
-function draftProblem({ canonicalConfig, setupConfig, worldSettings }: RunLaunchArgs) {
-  if (
-    canonicalConfig.recipe !== "standard" ||
-    worldSettings.mapSize !== "MAPSIZE_STANDARD" ||
-    worldSettings.playerCount !== 6
-  )
-    return "Choose Standard with six players.";
-  if (worldSettings.resources !== "balanced" && worldSettings.resources !== "strategic")
-    return "This draft has an unsupported resource setting.";
-  if (
-    setupConfig.savedConfig ||
-    setupConfig.mapScript ||
-    Object.keys(setupConfig.gameOptions).length ||
-    Object.keys(setupConfig.mapOptions).length ||
-    setupConfig.playerOptions.some(
-      ({ playerId, options }) => playerId < 0 || playerId >= 6 || Object.keys(options).length
-    )
-  )
-    return "Use the default setup without saved settings or overrides.";
 }
 
 /** Acknowledgement of a host call alone cannot identify the loaded world. */
@@ -97,9 +76,10 @@ export function DraftGameConsole({ draft, previewNotice, ...activity }: StudioGa
           ? (activity.operationBusyLabel ?? "Wait for the current operation to finish.")
           : run.draftInvalid
             ? "Correct the draft inputs before starting another game."
-            : !run.canStart
-              ? "Check the pending attempt before starting another game."
-              : draftProblem(draft);
+            : (run.startProblem ??
+              (!run.canStart
+                ? "Check the pending attempt before starting another game."
+                : undefined));
   const attempts: Review["attempts"][number][] = [];
   for (const entry of [latest, previous]) {
     if (!entry) continue;

@@ -22,6 +22,42 @@ the partial result and keeps your edits. Run again when ready.
 In a [local draft session](#local-draft-session), **Start** uses the current
 draft even if the preview is out of date.
 
+## Explore Heartlands offline
+
+Choose **Orison / Heartlands** under **Recipe**. Export any map edits you
+want to keep before choosing **Replace draft**. This changes the recipe
+and its settings in the current draft. Your seeds and World size stay put.
+All recipes use the same file import and export controls. In a local authoring
+session, open project maps or save a named copy. **Start** requires a compatible
+installed draft map. After switching recipes, **Check original attempt** still
+checks the submitted draft. It leaves the new draft untouched.
+
+A Heartlands preset stores four editable model inputs — sea datum, compression,
+tropical vapor and forest recovery — and a required `"anchor": "auto"`.
+This lets the recipe select continents for the current seed and settings.
+Studio rejects incomplete settings, extra fields and study pins. To import a
+preset, choose **File → Import…** and select the complete `.config.json` file.
+
+Steps that share a model input use its value directly. For example, changing
+compression affects both mountain formation and glaciation. Standard’s river
+density knob works differently. Its stage translates one choice into two
+river thresholds when compiling the recipe.
+
+1. Set **Size** to **Large**, enter map seed `-1486618096` and choose **Run**.
+2. In **Explore**, select a hex. Drag to pan, scroll to zoom or choose
+   **Fit to view**. With the map focused, use the arrow keys to move the selection.
+   Coordinates start at the southwest. Hex `53:32` is tile 3125.
+3. Switch from **Terrain** to **Woodland**. With the default settings,
+   that tile has a minor river and a woodland index of 222/255.
+   **Forecast** estimates resources and possible starting sites. The game
+   determines actual placements. The preview uses map seed, dimensions,
+   latitude bounds and recipe controls. Game settings and player choices
+   do not determine the forecast.
+4. Open **Layers** for the sediment field or **Pipeline** for the recipe
+   graph. Return to **Explore** to continue at the same hex and zoom.
+   These views share one run. Adjust a control and choose **Run** again,
+   or **Re-roll** to edit the map seed and generate once.
+
 ## Clear game setup options
 
 **No saved config** deselects the file but keeps its options. To remove
@@ -54,6 +90,11 @@ civ7 mapgen diagnostics dump --config-file ./studio-current.config.json \
   --players 0,1,2,3,4,5 --output-root ./runs > preview-123.json
 ```
 
+For an unedited shipped preset you can use `--map-id` in place of
+`--config-file`. Use the file for edits. Compare `inputs.recipeId`, `inputs.mapId`,
+`inputs.effectiveConfigDigest` and `receipt.planFingerprint`. For a file,
+`inputs.configFileSha256` identifies the bytes you supplied.
+
 To [check which starts moved](../../docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md#did-the-starting-positions-change),
 change only **Game seed** to `789` and run again. Use the same exported
 file for both dumps. The grid marks seats, so keep the player IDs in order.
@@ -63,7 +104,7 @@ Changing setup or opening another draft with the same ID clears the input
 readout. Run again and export the new draft.
 
 If Studio warns about option overrides, the dump command cannot supply them.
-`--override` changes recipe config only. Empty player option records are fine.
+Empty player option records are fine.
 The two simulations can report different reasons for unavailable values.
 Matching inputs alone cannot establish identical results or a live game outcome.
 
@@ -72,9 +113,9 @@ Matching inputs alone cannot establish identical results or a live game outcome.
 **Map** shows your current draft. Select it to see bundled maps, available
 offline. On a host with the Local API proxy, choose **Open project maps**
 to read the daemon’s map sources once. If some files cannot be read,
-Studio shows a warning and lists the maps
-it could load. Check the group, name, ID and description before choosing a map.
-Two maps can share a name, and a bundled map can differ from its project copy.
+Studio shows a warning and lists the maps it could load. Check the source,
+recipe and ID before choosing. Two recipes can use the same map ID, and
+a bundled map can differ from its project copy.
 
 **Replace draft** opens the displayed copy and discards unsaved map edits.
 Setup and seeds stay the same. Cancel to keep editing. Open the list again
@@ -230,6 +271,13 @@ the proxy. If that graph is missing or belongs to another recipe, Pipeline
 reports it as unavailable. Switch back to **Map** to continue with the same
 draft and preview.
 
+A step can use a single setting, several settings or none. When the settings
+share a top-level field, Studio can focus that field. Choose **Show All Steps**
+to edit the remaining settings. Otherwise the full form stays available.
+**Explore** appears when the finished run supplies an inspection view.
+Layers come from the run’s published data. A recipe can finish without
+publishing a visual layer.
+
 The ordinary proxied editor shows **Run in Game** as **Unavailable**.
 The [ordinary daemon](../civ7-daemon/src/runtime/composition.ts) refuses
 a new Start even with a live connection and a Mods directory. To try an
@@ -324,8 +372,8 @@ your edits, or reopen the project map to start over.
 If another author saves first, Studio keeps your edits. Use **Save &
 Deploy As** to keep both versions before reopening the other author's
 map. Choose a distinct name. "My Map" and "My Map!" produce the same
-ID. The new ID must differ from an already named draft, shipped maps
-and saved files.
+ID. Within the selected recipe, choose an ID distinct from the current
+named draft, shipped maps and saved files.
 
 Each deployment replaces the installed catalog with the current project
 copies of the shipped maps plus the selected map if it is not one of

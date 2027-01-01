@@ -61,7 +61,7 @@ export function useInstallationCheck() {
       let message = unavailable;
       try {
         const observation = await orpcClient.saveDeploy.checkInstallation(
-          { configId: project.id, digest: copy.digest },
+          { recipe: project.recipe, configId: project.id, digest: copy.digest },
           { signal: AbortSignal.timeout(30_000) }
         );
         if (!sameStudioDaemonIdentity(daemon, observation)) {

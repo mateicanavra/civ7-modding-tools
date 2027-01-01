@@ -6,9 +6,13 @@ and is maintained independently.
 
 - [MapGen Studio](apps/mapgen-studio/README.md) edits and previews maps on
   desktop. An optional [local session](apps/mapgen-studio/README.md#local-draft-session)
-  can try an unsaved draft in Civ VII.
+  can try an unsaved Standard draft in Civ VII.
 - [MapGen](docs/system/libs/mapgen/MAPGEN.md) runs map recipes.
   [Swooper Physics](packages/swooper-physics) defines Standard and its maps.
+- [Orison: Heartlands](docs/system/mods/orison-heartlands.md) is a standalone
+  map for Civ VII. Install it once, then choose it in single-player setup.
+  You can also [explore a seed in Studio](apps/mapgen-studio/README.md#explore-heartlands-offline)
+  without installing the game.
 - [The CLI](docs/system/cli/OPERATIONS.md) runs diagnostics, manages resources
   and mods, and inspects a connected game.
 - [Civ VII Atlas](apps/civ7-atlas/README.md) reads illustrated studies on

@@ -55,7 +55,6 @@ function Panel() {
         configSchema={{ type: "object", properties: {} }}
         onConfigChange={setPipelineConfig}
         recipeOptions={recipeOptions}
-        selectedStep=""
         recipeId="standard"
         onRecipeChange={selectRecipe}
         mapPicker={mapPicker}
@@ -108,6 +107,7 @@ it("checks only the saved envelope and leaves edits, Save and the game alone", a
   for (const [request] of fetchRpc.mock.calls) {
     expect(new URL(request.url).pathname).toBe("/rpc/saveDeploy/checkInstallation");
     expect((await request.json()).json).toEqual({
+      recipe: local.recipe,
       configId: local.id,
       digest: canonicalValueDigest(local),
     });
@@ -155,6 +155,30 @@ it.each(["reopen", "baseline", "write", "reconnect", "instance", "started"])(
   }
 );
 
+it("opens another recipe's project map with its own verified starting copy", async () => {
+  const map = {
+    ...getRecipeArtifacts("orison-heartlands").defaultCanonicalConfig,
+    id: "coastal",
+    name: "Coastal",
+  };
+  fetchRpc.mockResolvedValueOnce(response([{ ...local, id: map.id, name: map.name }, map]));
+  render(<Panel />);
+  press(`Open map: ${useAuthoringStore.getState().canonicalConfig.name}`);
+  press("Open project maps");
+  const group = await screen.findByRole("region", { name: "Project maps" });
+  expect(within(group).getByRole("button", { name: "Coastal (coastal) · standard" })).toBeTruthy();
+  fireEvent.click(
+    within(group).getByRole("button", { name: "Coastal (coastal) · orison-heartlands" })
+  );
+  expect(screen.getByRole("status").textContent).toContain("orison-heartlands");
+  press("Replace draft");
+  expect(useAuthoringStore.getState()).toMatchObject({
+    canonicalConfig: map,
+    projectCopy: map,
+    startingCopy: { digest: canonicalValueDigest(map), mustExist: true },
+  });
+});
+
 it("opens only the confirmed source, then the same-ID bundled map without another read", async () => {
   initial.setSeed("419");
   initial.setGameSeed("420");
@@ -172,7 +196,9 @@ it("opens only the confirmed source, then the same-ID bundled map without anothe
   const request = fetchRpc.mock.calls[0]![0];
   expect(new URL(request.url).pathname).toBe("/rpc/authoring/mapConfigs");
   expect((await request.json()).json).toEqual({});
-  fireEvent.click(within(group).getByRole("button", { name: `${local.name} (${local.id})` }));
+  fireEvent.click(
+    within(group).getByRole("button", { name: `${local.name} (${local.id}) · standard` })
+  );
   expect(useAuthoringStore.getState()).toBe(before);
   press("Replace draft");
   const picker = screen.getByRole("button", { name: `Open map: ${local.name}` });
@@ -239,6 +265,16 @@ it("restores edits against the complete project copy despite a bundled map with 
     baselineConfig: local.config,
     startingCopy: { digest: canonicalValueDigest(local), mustExist: true },
   });
+});
+
+it("refuses ambiguous copies within the same recipe", async () => {
+  fetchRpc.mockResolvedValueOnce(response([local, { ...local, name: "Different name" }]));
+  render(<Panel />);
+  const before = useAuthoringStore.getState();
+  press(`Open map: ${before.canonicalConfig.name}`);
+  press("Open project maps");
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Could not load/);
+  expect(useAuthoringStore.getState()).toBe(before);
 });
 
 it.each(["empty", "incomplete", "unavailable"])(

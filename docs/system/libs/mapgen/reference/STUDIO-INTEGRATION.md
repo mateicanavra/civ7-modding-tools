@@ -2,7 +2,7 @@
   <item id="purpose" title="Purpose"/>
   <item id="seam" title="The Studio seam (what it is)"/>
   <item id="protocol" title="Worker protocol"/>
-  <item id="config" title="Config overrides + validation"/>
+  <item id="config" title="Complete config admission"/>
   <item id="execution" title="Plan compile + execution"/>
   <item id="observability" title="Trace + visualization in Studio"/>
   <item id="cancellation" title="Cancellation + concurrency"/>
@@ -32,17 +32,11 @@ Studio’s runtime posture is:
   and rendering.
 - **Web Worker** owns: config validation, plan compilation, pipeline execution, and emitting progress/trace/viz events back to the UI.
 
-Use the map definition's `/catalog` entry for shipped maps and schema-based
-admission, and `/standard/artifacts` for generated defaults, UI metadata and
-schema. These entries do not initialize a recipe. The preview worker loads
-the executable `/standard` entry. A type-only import is not a runtime dependency.
-
-The daemon builds the diagram from `/standard/dag`, which reads the authored
-stage manifest and step contracts, not generated deployment outputs. Studio
-compares the diagram's stage and step order with the editor metadata.
-`nx run mapgen-studio:verify` checks the emitted browser modules and resolves
-the daemon reader independently. `nx run mapgen-studio:verify:browser` checks
-that a real offline preview finishes and delivers a grid.
+The UI reads `@civ7/mapgen-catalog/editor` for defaults, schemas, presets and
+the authored graph. Studio checks the graph's recipe key, namespace and recipe ID
+against the selected entry. Inspecting a recipe does not load its executable.
+The worker uses the same catalog membership through `@civ7/mapgen-catalog` and
+loads only the selected definition when a run starts.
 
 This seam exists to keep:
 - the core pipeline runtime environment-agnostic (no browser coupling),
@@ -55,132 +49,34 @@ Studio’s worker runner uses a small message protocol:
 - `run.cancel` (cooperative cancellation by token/generation)
 - `run.started`, `run.progress`, `viz.layer.upsert`, `run.finished`, `run.canceled`, `run.error`
 
-The protocol is recipe-agnostic but semantically strict at the config boundary:
-- `pipelineConfig: unknown`
-
-The transport does not know a recipe-specific TypeScript type. The selected
-recipe's executable schema still requires one complete config value.
-
-Concrete shapes (excerpt):
+A `run.start` request adds a `runToken` and `generation` to these inputs:
 
 ```ts
-// plugins/web/app/mapgen-studio/src/browser-runner/protocol.ts
-export type BrowserRunStartRequest = {
-  type: "run.start";
-  runToken: string;
-  generation: number;
-  recipeId: string;
-  initialSetup: {
-    mapSeed: number;
-    gameSeed: number;
-    mapSizeId: string;
-    dimensions: { width: number; height: number };
-    latitudeBounds: { topLatitude: number; bottomLatitude: number };
-    aliveMajorPlayerIds: readonly number[];
-    options: {
-      map: Readonly<Record<string, string | number | boolean | readonly string[]>>;
-      game: Readonly<Record<string, string | number | boolean | readonly string[]>>;
-      player: readonly {
-        playerId: number;
-        options: Readonly<Record<string, string | number | boolean | readonly string[]>>;
-      }[];
-    };
-  };
-  pipelineConfig: unknown;
-};
-
-export type BrowserVizLayerUpsertEvent = {
-  type: "viz.layer.upsert";
-  runToken: string;
-  generation: number;
-  layer: VizLayerEntryV2;
-};
+export type BrowserRunInitialSetup = Omit<MapHostSetup, "latitudeBounds">;
+export type BrowserRunnerInputs = Readonly<{
+  canonicalConfig: MapConfigEnvelope;
+  initialSetup: BrowserRunInitialSetup;
+}>;
 ```
 
 ## Complete config admission
 
-The worker treats the protocol boundary as untrusted/unknown input and:
-
-1) clones the supplied value through the portable JSON boundary,
-2) validates the clone unchanged with the selected recipe's executable schema,
-3) fails the run with a structured `run.error` if the value is incomplete,
-   contains unknown properties, or otherwise fails the schema.
-
-The worker never merges defaults, cleans keys, migrates properties, or repairs
-config. Recipe defaults are already complete artifacts, and editing replaces
-values inside a complete editor config before the worker request is created.
-
-Initial setup follows a parallel but recipe-owned boundary. The transport carries portable setup
-axes without claiming they are Core `MapSetup` or Standard initial setup. The selected runtime
-recipe projects those axes into its exact initial-setup schema, and recipe compilation owns final
-admission and snapshotting.
+`canonicalConfig` is the sole source of recipe identity, latitude bounds and settings.
+`mapCatalog.admit` takes a portable snapshot and validates it through the named
+catalog entry before loading any recipe code. An unknown recipe or invalid
+document produces `run.error`. The worker never merges defaults or repairs a file.
 
 ## Plan compile + execution
 
-The worker does not construct a physical setup independently. It:
-
-- projects the portable request through the selected runtime recipe and compiles one authentic plan,
-- derives the headless adapter's map metadata, dimensions, map seed, and exact alive-major player ids
-  from that retained plan,
-- receives the executor-owned `runId` and stable `planFingerprint` from the
-  emitted `run.start` trace event,
-- enables step tracing for Studio's progress posture,
-- constructs the headless adapter from that setup,
-- constructs one map context from `plan.setup`,
-- creates a browser visualization facet sink,
-- and calls `recipe.executeAsync(context, plan, { trace: { config, sink }, facets, abortSignal,
-  yieldToEventLoop: true })`.
-
-For Standard, the runtime projector resolves the official map preset and constructs complete map,
-game, player, and option evidence. `standardRecipe.inspectPlan(plan)` is then the only source used to
-project adapter setup. The raw browser request is not consulted again after compilation, so Studio
-cannot execute one setup while attributing the run to another.
-
-Studio imports the headless adapter from `@civ7/adapter`. The same entry exports the shared
-`DEFAULT_PLOT_EFFECT_TYPES` catalog. Tests that need call recording import `createMockAdapter`
-from `@civ7/adapter/testing`.
-
-```ts
-// plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts
-import { createHeadlessAdapter } from "@civ7/adapter";
-
-const plan = recipeEntry.recipe.compile(initialSetup, configResult.value);
-const adapterSetup = recipeEntry.recipe.projectAdapterSetup(plan);
-const verboseSteps: Record<string, "verbose"> = Object.fromEntries(plan.nodes.map((node) => [node.stepId, "verbose"] as const));
-
-const adapter = createHeadlessAdapter({
-  ...adapterSetup,
-  rng: createLabelRng(adapterSetup.mapSeed),
-});
-const context = createMapContext({ setup: plan.setup, adapter });
-const workerTraceSink = createWorkerTraceSink({ runToken, generation, post, abortSignal });
-const traceSink = {
-  emit(event: TraceEvent) {
-    if (event.kind === "run.start") {
-      post({
-        type: "run.started",
-        runToken,
-        generation,
-        runId: event.runId,
-        planFingerprint: event.planFingerprint,
-      });
-    }
-    workerTraceSink.emit(event);
-  },
-};
-
-await recipeEntry.recipe.executeAsync(context, plan, {
-  trace: {
-    config: { steps: verboseSteps },
-    sink: traceSink,
-  },
-  facets: {
-    viz: createWorkerVizFacetSink({ runToken, generation, post, abortSignal }),
-  },
-  abortSignal,
-  yieldToEventLoop: true,
-});
-```
+1. Load the admitted envelope's recipe and call `definition.select(envelope)`.
+2. Combine `initialSetup` with the envelope's latitude bounds once. Pass the same
+   facts to `selected.compile` and `createMapHeadlessAdapter`. The map definition
+   owns the projection into recipe setup; Studio does not reconstruct it.
+3. Call `program.runAsync` with that adapter, step tracing, visualization and
+   cooperative cancellation. The program owns the Core plan and execution context.
+4. Forward the executor's `runId` and `planFingerprint` in `run.started`. On success,
+   return headless execution evidence and any recipe-provided inspection view in
+   `run.finished`. These describe the preview, not native game placement.
 
 The request token identifies Studio's request lifecycle. The executor allocates
 a distinct run identity only after the context enters its active execution
@@ -234,34 +130,32 @@ Cancellation posture:
 
 ## Determinism posture
 
-Studio’s browser runner is designed to be deterministic (given the same inputs), by:
-- keeping map physics on `mapSeed` and gameplay placement on the distinct `gameSeed`,
-- deriving the browser adapter RNG from the admitted plan's map seed,
-- admitting the exact complete config carried by the request,
-- retaining exact map selection, player identities, and option evidence in the compiled plan, and
-- deriving run identity from the compiled plan.
+To reproduce a preview, keep the recipe version, complete map document and host
+setup fixed, including both seeds, size, dimensions, roster and options. The
+headless adapter uses the map seed for its random stream. The recipe determines
+which setup values enter its plan.
 
-This does not mean “bitwise identical” across engines/platforms; it is a **developer-facing determinism posture** suitable for iteration and debugging.
+Compare the plan fingerprint for plan identity. Each execution has a fresh
+`runId`, even on a replay. Matching fingerprints alone do not prove identical
+native game output.
 
 ## Ground truth anchors
 
 Worker seam + protocol:
 - Worker entrypoint: `plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts`
 - Message protocol types: `plugins/web/app/mapgen-studio/src/browser-runner/protocol.ts`
-- Runtime setup projection: `plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts`
+- Definition selection and compilation: `packages/mapgen-game/src/product.ts`
+- Host setup and headless adapter: `packages/mapgen-game/src/host.ts`
 - Worker trace sink (progress): `plugins/web/app/mapgen-studio/src/browser-runner/worker-trace-sink.ts`
 - Worker visualization facet sink (materialization + Transferables):
   `plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts`
 
 Recipe selection + artifacts boundary:
-- Runtime recipes (worker-side): `plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts`
+- Shared recipe loaders: `packages/mapgen-catalog/src/index.ts`
 - Bundled recipe artifacts (UI schema + defaults + ui meta): `plugins/web/app/mapgen-studio/src/recipes/catalog.ts`
-- Recipe artifacts source: `@swooper/swooper-physics` recipe source is compiled
-  by `nx run swooper-physics:build` into finite package artifact entrypoints
-  such as `@swooper/swooper-physics/standard/artifacts`. Studio imports those
-  first-class package artifacts; generated `dist/` files are build outputs,
-  not editable product policy. The serialized recipe identity remains
-  `mod-swooper-maps/standard`.
+- Shipped recipe metadata: `packages/mapgen-catalog/src/shipped.ts`
+- Editor catalog without executable loaders: `packages/mapgen-catalog/src/editor.ts`
+- Standard's defaults, schema and graph: `packages/swooper-physics/src/maps/catalog/public.ts`
 - Worker creation boundary: `plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts`
 
 Core SDK contracts this seam depends on:

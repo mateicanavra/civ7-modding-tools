@@ -98,7 +98,7 @@ export default defineConfig(async (env) => ({
       "../../../plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts",
     ],
   },
-  worker: { plugins: () => [browserBoundary("preview")] },
+  worker: { format: "es" as const, plugins: () => [browserBoundary("preview")] },
   resolve: {
     alias: [
       {

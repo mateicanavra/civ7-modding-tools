@@ -24,15 +24,20 @@ leaves are finite, explicit capabilities.
 
 - **Game knowledge.** The [official resource workflow](process/resources-submodule.md)
   supplies source evidence for generated script declarations and map policy.
-- **Map preview.** [Studio](../apps/mapgen-studio/README.md) runs the Swooper
-  Standard recipe in a browser worker. The
-  [CLI diagnostic dump](system/libs/mapgen/how-to/debug-with-trace-and-viz.md)
-  runs it locally with explicit inputs. Both use the headless adapter.
-- **Save & Deploy.** Studio sends a request through the daemon's Local API.
+- **Map preview.** [Studio](../apps/mapgen-studio/README.md) runs Standard or
+  Heartlands in its browser worker. The [CLI diagnostic dump](system/libs/mapgen/how-to/debug-with-trace-and-viz.md)
+  runs either recipe locally. Both hosts use the headless adapter.
+  [Heartlands Explore](../apps/mapgen-studio/README.md#explore-heartlands-offline)
+  uses [cartography](../packages/mapgen-cartography/src/index.ts) to draw
+  and pick hexes from a completed preview without rerunning the recipe.
+- **Save & Deploy.** For Standard, Studio sends a request through the daemon's Local API.
   Civ 7 Operations admits the Save. The daemon writes the source and installs
   the catalog. The [CLI](system/cli/OPERATIONS.md#game-commands) can inspect
   the same operation.
 - **Standalone mods.** Release apps package definitions for Civ VII.
+  [Orison: Heartlands](system/mods/orison-heartlands.md) runs its authored
+  recipe through the shared [game adapter](../packages/mapgen-game/README.md)
+  when Civ generates the map.
   [Swooper Maps](system/mods/swooper-maps/architecture.md) shares its map
   program with the daemon. Saving in Studio does not run a release build.
 - **Local playtests.** The [local Studio launcher](../apps/mapgen-studio/README.md#local-draft-session)

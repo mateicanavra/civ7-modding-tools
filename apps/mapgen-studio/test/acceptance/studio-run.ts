@@ -126,7 +126,7 @@ function observePreview() {
       const request: BrowserRunRequest = args[0];
       if (request?.type === "run.start") {
         delete document.documentElement.dataset.preview;
-        const { runToken, generation, pipelineConfig, initialSetup } = structuredClone(request);
+        const { runToken, generation, canonicalConfig, initialSetup } = structuredClone(request);
         const { mapSeed, gameSeed } = initialSetup;
         let sites: number | undefined;
         worker.addEventListener("message", ({ data }: MessageEvent<BrowserRunEvent>) => {
@@ -141,7 +141,7 @@ function observePreview() {
             document.documentElement.dataset.preview = JSON.stringify({
               mapSeed,
               gameSeed,
-              pipelineConfig,
+              pipelineConfig: canonicalConfig.config,
               sites,
             });
         });

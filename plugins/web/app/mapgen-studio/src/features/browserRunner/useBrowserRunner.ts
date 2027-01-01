@@ -1,6 +1,7 @@
 import type { HeadlessExecutionEvidence } from "@civ7/adapter";
+import type { InspectionView } from "@civ7/mapgen-cartography";
 import { useCallback, useEffect, useState } from "react";
-import type { BrowserRunErrorEvent, BrowserRunInitialSetup } from "../../browser-runner/protocol";
+import type { BrowserRunErrorEvent, BrowserRunnerInputs } from "../../browser-runner/protocol";
 import type { VizEvent } from "../../shared/vizEvents";
 import { toVizEvent } from "./adapter";
 import { formatErrorForUi } from "./errorFormat";
@@ -8,12 +9,10 @@ import { createWorkerClient } from "./workerClient";
 
 type BrowserRunnerStatus = "idle" | "running" | "finished" | "error";
 
-type BrowserRunnerInputs = BrowserRunInitialSetup & {
-  recipeId: string;
-  pipelineConfig: unknown;
-};
-
 type BrowserRunnerState = {
+  recipeId?: string;
+  inspection?: InspectionView;
+  generation?: number;
   status: BrowserRunnerStatus;
   running: boolean;
   lastStep: { stepId: string; stepIndex: number } | null;
@@ -81,6 +80,7 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
   const start = useCallback(
     (inputs: BrowserRunnerInputs) => {
       setState({
+        recipeId: inputs.canonicalConfig.recipe,
         status: "running",
         running: true,
         lastStep: null,
@@ -88,21 +88,7 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
         error: null,
       });
 
-      const request = {
-        recipeId: inputs.recipeId,
-        initialSetup: {
-          mapSeed: inputs.mapSeed,
-          gameSeed: inputs.gameSeed,
-          mapSizeId: inputs.mapSizeId,
-          dimensions: inputs.dimensions,
-          latitudeBounds: inputs.latitudeBounds,
-          aliveMajorPlayerIds: inputs.aliveMajorPlayerIds,
-          options: inputs.options,
-        },
-        pipelineConfig: inputs.pipelineConfig,
-      };
-
-      client.start(request, {
+      client.start(inputs, {
         onEvent: (event) => {
           onVizEvent(toVizEvent(event));
 
@@ -120,6 +106,8 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
               status: "finished",
               running: false,
               evidence: event.evidence,
+              inspection: event.inspection,
+              generation: event.generation,
             }));
             return;
           }
@@ -161,7 +149,7 @@ export function useBrowserRunner(args: UseBrowserRunnerArgs): UseBrowserRunnerRe
   );
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- This effect synchronizes an external resource: when the runner is disabled it aborts any in-flight worker generation via `cancel()`. The setState inside `cancel` is incidental to that teardown and has no render-derivable equivalent, so this is a legitimate effect.
+    // Disabling the editor also cancels its active worker generation.
     if (!enabled) cancel();
   }, [enabled, cancel]);
 

@@ -182,7 +182,7 @@ export function SchemaConfigForm<TConfig>(props: SchemaConfigFormProps<TConfig>)
         properties: { [focusKey]: focusSchema as RJSFSchema },
         required: [focusKey],
       };
-      const wrappedValue = { [focusKey]: baseFormValue };
+      const wrappedValue = { [focusKey]: focusValue };
       return {
         resolved: {
           schema: wrappedSchema,
@@ -194,8 +194,10 @@ export function SchemaConfigForm<TConfig>(props: SchemaConfigFormProps<TConfig>)
           const nextObj = isPlainObject(nextFormValue)
             ? (nextFormValue as Record<string, unknown>)
             : {};
-          const nextStage = isPlainObject(nextObj[focusKey]) ? nextObj[focusKey] : {};
-          return setAtPath(value, [focusKey], nextStage) as TConfig;
+          // A direct setting can be a scalar, including false or zero.
+          return Object.hasOwn(nextObj, focusKey)
+            ? (setAtPath(value, [focusKey], nextObj[focusKey]) as TConfig)
+            : value;
         },
       };
     }

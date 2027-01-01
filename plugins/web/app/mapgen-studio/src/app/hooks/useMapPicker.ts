@@ -1,7 +1,10 @@
 import type { MapConfigEnvelope } from "@civ7/mapgen-config";
 import type { RecipePanelProps } from "@civ7/mapgen-studio-ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { admitCanonicalConfig } from "../../features/configAuthoring/canonicalConfig";
+import {
+  admitCanonicalConfig,
+  hasRecipePlaceholder,
+} from "../../features/configAuthoring/canonicalConfig";
 import { orpcClient } from "../../lib/orpc";
 import { type AuthoringState, useAuthoringStore } from "../../stores/authoringStore";
 
@@ -69,8 +72,9 @@ export function useMapPicker(
       for (const value of response.configs) {
         const map = admitCanonicalConfig(value);
         if (!map) continue;
-        if (ids.has(map.id)) throw new Error("Duplicate project map ID");
-        ids.add(map.id);
+        const key = JSON.stringify([map.recipe, map.id]);
+        if (ids.has(key)) throw new Error("Duplicate project map");
+        ids.add(key);
         maps.push(map);
       }
       change({
@@ -87,6 +91,7 @@ export function useMapPicker(
 
   function choices(source: Selection["source"], maps: readonly MapConfigEnvelope[]) {
     return maps.map((map) => ({
+      ...(source === "Project" ? { recipe: map.recipe } : {}),
       id: map.id,
       name: map.name,
       description: map.description,
@@ -125,9 +130,16 @@ export function useMapPicker(
                 if (active.current !== view) return;
                 change(null);
                 if (view.source === "Project") install(view.map, view.map);
+                else if (hasRecipePlaceholder(view.map)) install(view.map, "unnamed");
                 else install(view.map);
               },
             },
   };
-  return { mapPicker, invalidateProjectMaps };
+  const confirmRecipe = useCallback(
+    (map: MapConfigEnvelope) => {
+      change({ kind: "confirm", source: "Bundled", map });
+    },
+    [change]
+  );
+  return { mapPicker, invalidateProjectMaps, confirmRecipe };
 }

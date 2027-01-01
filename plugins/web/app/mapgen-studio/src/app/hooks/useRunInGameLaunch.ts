@@ -24,7 +24,9 @@ import {
 } from "../../features/runInGame/session";
 import type { RunInGameOperationStatus } from "../../features/runInGame/status";
 import { orpcClient } from "../../lib/orpc";
+import { findRecipeArtifacts } from "../../recipes/catalog";
 import type { RunState } from "../../stores/runStore";
+import { MAP_SIZE_SHORT } from "../../ui/constants";
 import { mergeRunInGameOperation } from "../operationAdoption";
 import { type StudioDaemonIdentity, sameStudioDaemonIdentity } from "../studioEventRecovery";
 import { useLatestRef } from "./useLatestRef";
@@ -50,6 +52,27 @@ type Draft = Pick<
   RunLaunchArgs,
   "seed" | "gameSeed" | "worldSettings" | "setupConfig" | "authoringRevision"
 > & { canonicalConfig: MapConfigEnvelope | undefined };
+
+/** The installed slot still has to be verified by Operations. This only gates fresh Start. */
+function draftProblem({ canonicalConfig, setupConfig, worldSettings }: RunLaunchArgs) {
+  const slot = findRecipeArtifacts(canonicalConfig.recipe)?.draft;
+  if (!slot) return "No draft registration is available for this recipe.";
+  if (worldSettings.mapSize !== slot.mapSizeId || worldSettings.playerCount !== slot.playerCount)
+    return `Choose ${MAP_SIZE_SHORT[slot.mapSizeId] ?? slot.mapSizeId} with ${slot.playerCount} players.`;
+  if (worldSettings.resources !== "balanced" && worldSettings.resources !== "strategic")
+    return "This draft has an unsupported resource setting.";
+  if (
+    setupConfig.savedConfig ||
+    setupConfig.mapScript ||
+    Object.keys(setupConfig.gameOptions).length ||
+    Object.keys(setupConfig.mapOptions).length ||
+    setupConfig.playerOptions.some(
+      ({ playerId, options }) =>
+        playerId < 0 || playerId >= worldSettings.playerCount || Object.keys(options).length
+    )
+  )
+    return "Use the default setup without saved settings or overrides.";
+}
 
 /** Compare the same immutable inputs Start would submit, before adding request identity. */
 function prepareDraft(args: Draft) {
@@ -157,8 +180,10 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
   const latestRelation = useDraftRelation(currentInputs, local.latest?.attempt);
   const previousRelation = useDraftRelation(currentInputs, local.previous?.attempt);
   const latest = useLatestRef({ args, local });
+  const startProblem = draftProblem(args);
   const canStart = Boolean(
     draft.snapshot &&
+      !startProblem &&
       args.studioStart &&
       origin &&
       !local.unavailable &&
@@ -329,6 +354,7 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
     if (!origin || !args.studioStart) return fail("Game controls are unavailable.");
     if (local.unavailable) return fail(unavailable);
     if (!draft.snapshot) return fail(draft.error);
+    if (startProblem) return fail(startProblem);
     if (!canStart) return fail(unknownStatus);
     let attempt: RunAttempt;
     let submitted: RunInGameClientSnapshot;
@@ -371,6 +397,7 @@ export function useRunInGameLaunch(args: RunLaunchArgs) {
   return {
     handleRunInGame,
     draftInvalid: !draft.snapshot,
+    startProblem,
     latestRelation,
     previousRelation,
     checkRunInGame: () => lookup("status", "latest"),

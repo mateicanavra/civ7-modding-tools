@@ -1,16 +1,11 @@
-import { createMockAdapter } from "@civ7/adapter/testing";
-import { createMapContext } from "@civ7/mapgen-core";
-import { createLabelRng } from "@civ7/mapgen-core/lib/rng";
-import { standardMapConfigs } from "@swooper/swooper-physics/catalog";
+import { createMapHeadlessAdapter, mapCatalog } from "@civ7/mapgen-catalog";
 import { describe, expect, it } from "vitest";
 import type { BrowserRunEvent } from "@/browser-runner/protocol";
-import { getRuntimeRecipe } from "@/browser-runner/recipeRuntime";
 import { createWorkerTraceSink } from "@/browser-runner/worker-trace-sink";
 import { createWorkerVizFacetSink } from "@/browser-runner/worker-viz-facet-sink";
 import type { VizLayerEntryV2 } from "@/features/viz/model";
 import { buildRiverLakeFloodplainInspectorSummary } from "@/features/viz/riverLakeInspector";
-import { TEST_BROWSER_RUN_INITIAL_SETUP, TEST_MAP_SEED, TEST_MAP_SIZE } from "../setup";
-import { studioStandardRecipeConfig } from "./standardRecipeConfig";
+import { TEST_BROWSER_RUN_INITIAL_SETUP, TEST_MAP_SIZE } from "../setup";
 
 const { width: TEST_WIDTH, height: TEST_HEIGHT } = TEST_MAP_SIZE.dimensions;
 const TEST_CELL_COUNT = TEST_WIDTH * TEST_HEIGHT;
@@ -375,34 +370,21 @@ describe("buildRiverLakeFloodplainInspectorSummary", () => {
   });
 
   it("builds evidence rows from actual standard recipe Studio emissions", async () => {
-    const { width, height } = TEST_MAP_SIZE.dimensions;
-    const mapInfo = TEST_MAP_SIZE.mapInfo;
-    const earthlikeArtifact = standardMapConfigs.find(
-      (canonicalConfig) => canonicalConfig.id === "swooper-earthlike"
-    );
-    if (!earthlikeArtifact)
-      throw new Error("swooper-earthlike config missing from standard map config catalog");
-    const standardConfig = studioStandardRecipeConfig(earthlikeArtifact);
-    const runtimeRecipe = getRuntimeRecipe("standard");
-    const plan = runtimeRecipe.recipe.compile(TEST_BROWSER_RUN_INITIAL_SETUP, standardConfig);
+    const draft = mapCatalog.choice("swooper-earthlike");
+    const definition = await mapCatalog.get(draft.recipe).load();
+    const selected = definition.select(draft);
+    const facts = { ...TEST_BROWSER_RUN_INITIAL_SETUP, latitudeBounds: draft.latitudeBounds };
+    const program = selected.compile(facts);
     const verboseSteps = Object.fromEntries(
-      plan.nodes.map((node) => [node.stepId, "verbose"] as const)
+      program.plan.nodes.map((node) => [node.stepId, "verbose"] as const)
     );
-    const adapter = createMockAdapter({
-      width,
-      height,
-      mapInfo,
-      mapSizeId: TEST_MAP_SIZE.id,
-      aliveMajorPlayerIds: TEST_BROWSER_RUN_INITIAL_SETUP.aliveMajorPlayerIds,
-      rng: createLabelRng(TEST_MAP_SEED),
-    });
-    const context = createMapContext({ setup: plan.setup, adapter });
+    const adapter = createMapHeadlessAdapter(facts);
     const events: BrowserRunEvent[] = [];
     const post = (event: BrowserRunEvent): void => {
       events.push(event);
     };
 
-    await runtimeRecipe.recipe.executeAsync(context, plan, {
+    await program.runAsync(adapter, {
       trace: {
         config: { steps: verboseSteps },
         sink: createWorkerTraceSink({

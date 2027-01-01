@@ -7,12 +7,57 @@ import type { ChangeEvent } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./_setup";
 import { type UseConfigAuthoringArgs, useConfigAuthoring } from "@/app/hooks/useConfigAuthoring";
-import { getRecipeDefaultCanonicalConfig } from "@/features/configAuthoring/canonicalConfig";
-import { serializeMapConfigFile } from "@/features/configAuthoring/importExport";
+import {
+  admitCanonicalConfig,
+  getRecipeDefaultCanonicalConfig,
+} from "@/features/configAuthoring/canonicalConfig";
+import {
+  parseMapConfigFile,
+  serializeMapConfigFile,
+} from "@/features/configAuthoring/importExport";
 import { getRecipeArtifacts } from "@/recipes/catalog";
 import { useAuthoringStore } from "@/stores/authoringStore";
 
 const defaultConfig = getRecipeDefaultCanonicalConfig("standard");
+
+it("round-trips complete Heartlands presets and rejects missing fields, pins and extra inputs", () => {
+  const { result, args } = setup();
+  act(() => result.current.selectRecipe("orison-heartlands"));
+  expect(args.installCanonicalConfig).not.toHaveBeenCalled();
+  const confirmation = result.current.mapPicker.dialog;
+  if (confirmation?.kind !== "confirm") throw new Error("Expected recipe confirmation");
+  act(() => confirmation.confirm());
+  const map = getRecipeDefaultCanonicalConfig("orison-heartlands");
+  expect(args.installCanonicalConfig).toHaveBeenCalledWith(map, "unnamed");
+  expect(map.latitudeBounds).toEqual({ topLatitude: 74, bottomLatitude: -74 });
+  expect(map.config).toEqual({
+    sea: 0.38,
+    compression: 1.12,
+    tropicalVapor: 1.18,
+    recovery: 1,
+    anchor: "auto",
+  });
+  const edited = { ...map, config: { ...map.config, sea: 0.6 } };
+  expect(parseMapConfigFile(serializeMapConfigFile(edited).json)).toEqual({
+    ok: true,
+    value: edited,
+  });
+  for (const config of [
+    {},
+    ...Object.keys(map.config).map((key) =>
+      Object.fromEntries(Object.entries(map.config).filter(([name]) => name !== key))
+    ),
+    { ...map.config, extra: true },
+    { ...map.config, anchor: { model: "orison-drift-1", candidate: 3 } },
+    { ...map.config, sea: 2 },
+    defaultConfig.config,
+  ]) {
+    expect(admitCanonicalConfig({ ...map, config })).toBeUndefined();
+    expect(parseMapConfigFile(JSON.stringify({ ...map, config })).ok).toBe(false);
+  }
+  expect(admitCanonicalConfig({ ...map, recipe: "standard" })).toBeUndefined();
+  expect(admitCanonicalConfig({ ...map, recipe: "unknown" })).toBeUndefined();
+});
 
 function setup(canonicalConfig: MapConfigEnvelope = defaultConfig) {
   const args: UseConfigAuthoringArgs = {

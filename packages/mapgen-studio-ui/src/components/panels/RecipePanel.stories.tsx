@@ -66,7 +66,6 @@ const base = {
     dialog: null,
     onOpenChange: noop,
   },
-  selectedStep: "",
   recipeId: "standard",
   onRecipeChange: noop,
   onSaveToCurrent: noop,
@@ -97,6 +96,23 @@ export const RecipeAndConfig: Story = {
       <RecipePanel {...args} />
     </Dock>
   ),
+};
+
+/** Shared controls have no per-stage focus toggle. */
+export const FlatControls: Story = {
+  ...RecipeAndConfig,
+  args: {
+    ...base,
+    recipeCollapsed: false,
+    configCollapsed: false,
+    onSaveAsNew: undefined,
+    onSaveToCurrent: undefined,
+    configSchema: {
+      type: "object",
+      properties: { sea: { type: "number", title: "Sea datum", default: 0.38 } },
+    },
+    config: { sea: 0.38 },
+  },
 };
 
 /** The saved project can differ from the draft and from installed files. */

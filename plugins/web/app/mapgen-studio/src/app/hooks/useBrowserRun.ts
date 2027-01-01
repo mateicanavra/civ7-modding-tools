@@ -169,13 +169,11 @@ export function useBrowserRun({
 
     runnerActions.clearError();
 
-    const inputs = {
-      recipeId: canonicalConfig.recipe,
+    const initialSetup = {
       mapSeed: admittedSeed,
       gameSeed: gameSeedPolicy.value,
       mapSizeId: mapSize.id,
       dimensions: mapSize.dimensions,
-      latitudeBounds: canonicalConfig.latitudeBounds,
       aliveMajorPlayerIds,
       options: {
         map: setupConfig.mapOptions,
@@ -185,17 +183,16 @@ export function useBrowserRun({
           options: playerOptionsById.get(playerId) ?? {},
         })),
       },
-      pipelineConfig: canonicalConfig.config,
     };
     setLastRunSnapshot(
       buildBrowserRunSnapshot({
         authoringRevision: revision,
         mapId: canonicalConfig.id,
         worldSettings,
-        setup: inputs,
+        setup: initialSetup,
       })
     );
-    runnerActions.start(inputs);
+    runnerActions.start({ canonicalConfig, initialSetup });
   }, [runnerActions, setLastRunSnapshot, setLocalError, toast, viz]);
 
   useEffect(() => {

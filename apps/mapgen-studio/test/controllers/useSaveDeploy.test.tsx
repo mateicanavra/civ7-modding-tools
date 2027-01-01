@@ -88,6 +88,44 @@ afterEach(() => {
 });
 
 describe("useSaveDeploy config ownership", () => {
+  it("creates a Heartlands map from the edited draft through the same Save action", async () => {
+    saveRpc.mockImplementation(async ({ requestId }) => completeStatus(requestId!));
+    const { result, props } = setup();
+    const map = getRecipeDefaultCanonicalConfig("orison-heartlands");
+    const draft = { ...map, config: { ...map.config, sea: 0.6 } };
+    vi.mocked(props.getDocument).mockReturnValue({
+      documentGeneration: 2,
+      projectCopy: "unnamed",
+      startingCopy: null,
+      canonicalConfig: draft,
+    });
+    await act(async () => result.current.handleSaveDialogConfirm({ name: "Coastal" }));
+    expect(saveRpc).toHaveBeenCalledOnce();
+    expect(saveRpc.mock.calls[0]?.[0]).toMatchObject({
+      intent: "create",
+      canonicalConfig: { recipe: map.recipe, config: draft.config, name: "Coastal" },
+    });
+  });
+
+  it("rejects foreign settings on both project paths even with a valid map ID", async () => {
+    const { result, props } = setup();
+    vi.mocked(props.getDocument).mockReturnValue({
+      documentGeneration: 2,
+      projectCopy: "standalone",
+      startingCopy,
+      canonicalConfig: {
+        ...canonicalConfig,
+        recipe: "orison-heartlands",
+      },
+    });
+    await act(async () => result.current.handleSaveToCurrent());
+    await act(async () => result.current.handleSaveDialogConfirm({ name: "Other map" }));
+    expect(props.toast).toHaveBeenCalledTimes(2);
+    expect(submit).not.toHaveBeenCalled();
+    expect(saveRpc).not.toHaveBeenCalled();
+    expect(props.setPendingSaveId).not.toHaveBeenCalled();
+  });
+
   it("saves the exact current config without a path authority field", async () => {
     saveRpc.mockImplementation(async ({ requestId }) => completeStatus(requestId!));
     const { result } = setup();
@@ -418,9 +456,14 @@ describe("useSaveDeploy config ownership", () => {
     expect(props.toast).not.toHaveBeenCalled();
   });
 
-  it.each(["current", "as"])(
-    "does not rebase or rename a same-ID replacement after Save %s",
-    async (mode) => {
+  it.each([
+    ["current", "standard"],
+    ["as", "standard"],
+    ["current", "orison-heartlands"],
+    ["as", "orison-heartlands"],
+  ] as const)(
+    "does not rebase or rename a same-ID replacement after Save %s then opening %s",
+    async (mode, recipe) => {
       const response = deferred<MapConfigSaveDeployStatus>();
       saveRpc.mockReturnValue(response.promise);
       const { result, props } = setup();
@@ -432,7 +475,7 @@ describe("useSaveDeploy config ownership", () => {
         documentGeneration: 2,
         projectCopy: "standalone" as const,
         startingCopy,
-        canonicalConfig: { ...canonicalConfig },
+        canonicalConfig: { ...getRecipeDefaultCanonicalConfig(recipe), id: canonicalConfig.id },
       });
       const [{ requestId }] = submit.mock.calls[0]!;
       await act(async () => {

@@ -50,8 +50,8 @@ Replay is covered in:
 
 ### 3) Select the Standard recipe runtime
 
-In the Studio UI:
-- Choose recipe: `mod-swooper-maps/standard` (label: “Swooper Maps / Standard”).
+Choose **Swooper Maps / Standard**. Its map file uses `"recipe": "standard"`.
+The pipeline diagram uses the namespaced graph key `mod-swooper-maps/standard`.
 
 ### 4) Choose run settings and start a run
 
@@ -92,7 +92,7 @@ When you need deeper grounding:
 
 ## Verification
 
-- Studio can compile and run `mod-swooper-maps/standard` without crashing.
+- Studio can compile and run the selected Standard recipe without crashing.
 - The run shows step-level progress (at minimum: started/finished).
 - With both worker sinks installed, you can see:
   - step start/finish events
@@ -106,7 +106,8 @@ When you need deeper grounding:
 
 ## Ground truth anchors
 
-- Studio runtime recipe selection boundary: `plugins/web/app/mapgen-studio/src/browser-runner/recipeRuntime.ts`
+- Shared recipe loaders used by the worker: `packages/mapgen-catalog/src/index.ts`
+- Standard's catalog entry (defaults, schema and graph): `packages/swooper-physics/src/maps/catalog/public.ts`
 - Studio bundled recipe catalog (config schema + UI meta): `plugins/web/app/mapgen-studio/src/recipes/catalog.ts`
 - Studio mode selector (Browser/Dump): `packages/mapgen-studio-ui/src/components/composites/AppHeader.tsx`
 - Studio complete-config form + JSON view: `packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx`

@@ -120,7 +120,6 @@ const recipePanelProps = {
     dialog: null,
     onOpenChange: noop,
   },
-  selectedStep: "",
   recipeId: "standard",
   onRecipeChange: noop,
   onSaveToCurrent: noop,

@@ -68,8 +68,8 @@ export interface RecipePanelProps {
     message?: string;
     onCheck(): void;
   };
-  /** Currently selected step (for focus mode) */
-  selectedStep: string;
+  /** Focus the top-level setting shared by the selected step’s direct paths, if any. */
+  focusRoot?: string;
   /** Active recipe identity */
   recipeId: string;
   /** Installs the selected recipe's complete default config. */
@@ -125,7 +125,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   recipeOptions,
   mapPicker,
   installationCheck,
-  selectedStep,
+  focusRoot,
   recipeId,
   onRecipeChange,
   isUnnamedDraft,
@@ -212,7 +212,7 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
   // ==========================================================================
   // Derived State
   // ==========================================================================
-  const focusPath = !showAllSteps && selectedStep ? [selectedStep] : null;
+  const focusPath = !showAllSteps && focusRoot ? [focusRoot] : null;
   // Config-object collapse (Pass-4): collapsed by default with manual expand;
   // the focused stage root defaults expanded.
   const collapse = useConfigCollapse({
@@ -388,21 +388,23 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
 
                 {/* Step-visibility toggle. Chain-link glyph (delta 4): "these
                     steps are shown together", not camera focus. */}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <IconButton
-                      onClick={() => setShowAllSteps(!showAllSteps)}
-                      aria-label={showAllSteps ? "Focus Current Step" : "Show All Steps"}
-                      aria-pressed={showAllSteps}
-                      active={!showAllSteps}
-                    >
-                      <Link className="w-3.5 h-3.5" aria-hidden="true" />
-                    </IconButton>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {showAllSteps ? "Focus Current Step" : "Show All Steps"}
-                  </TooltipContent>
-                </Tooltip>
+                {focusRoot !== undefined && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <IconButton
+                        onClick={() => setShowAllSteps(!showAllSteps)}
+                        aria-label={showAllSteps ? "Focus Current Step" : "Show All Steps"}
+                        aria-pressed={showAllSteps}
+                        active={!showAllSteps}
+                      >
+                        <Link className="w-3.5 h-3.5" aria-hidden="true" />
+                      </IconButton>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {showAllSteps ? "Focus Current Step" : "Show All Steps"}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
               </>
             }
           />
@@ -417,7 +419,10 @@ export const RecipePanel: React.FC<RecipePanelProps> = ({
               row (a padded strip here read as a broken slab whenever the
               panel shrank to fit). */}
             <div
-              className={cn(!configEditingEnabled && "opacity-40 pointer-events-none select-none")}
+              className={cn(
+                focusRoot === undefined && "px-4 pb-3",
+                !configEditingEnabled && "opacity-40 pointer-events-none select-none"
+              )}
             >
               <SchemaConfigForm
                 schema={configSchema}

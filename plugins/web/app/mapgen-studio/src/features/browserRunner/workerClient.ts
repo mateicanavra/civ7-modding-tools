@@ -1,14 +1,13 @@
-import type { BrowserRunEvent, BrowserRunRequest } from "../../browser-runner/protocol";
+import type {
+  BrowserRunEvent,
+  BrowserRunnerInputs,
+  BrowserRunRequest,
+} from "../../browser-runner/protocol";
 
 type WorkerClientHandlers = {
   onEvent(event: BrowserRunEvent): void;
   onError(error: unknown): void;
 };
-
-type StartInput = Pick<
-  Extract<BrowserRunRequest, { type: "run.start" }>,
-  "recipeId" | "pipelineConfig" | "initialSetup"
->;
 
 function randomRunToken(): string {
   return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -58,7 +57,7 @@ export function createWorkerClient() {
     return source;
   }
 
-  function start(input: StartInput, handlers: WorkerClientHandlers) {
+  function start(input: BrowserRunnerInputs, handlers: WorkerClientHandlers) {
     active = handlers;
     generation++;
     try {
