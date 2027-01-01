@@ -159,8 +159,10 @@ describe("Earthlike cold-forest consumer flow", () => {
     ];
     const result = runColdForestFlow(cases);
 
-    expect(cryosphereConfig.config.freezeIndexStartC).toBe(2);
-    expect(cryosphereConfig.config.freezeIndexFullC).toBe(-12);
+    expect(cryosphereConfig).toMatchObject({
+      strategy: "temperature-thresholds",
+      config: { freezeIndexStartC: 2, freezeIndexFullC: -12 },
+    });
     expect(biomeConfig.config.temperature.polarCutoff).toBe(-1);
     expect(biomeConfig.config.temperature.tundraCutoff).toBe(4);
     expect(scoreConfig.vegetationSubstrate.config.temperatureMinC).toBe(-22);

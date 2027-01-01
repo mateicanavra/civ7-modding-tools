@@ -21,26 +21,27 @@ function normalizeCryosphere(cryosphere: "off" | "on") {
 }
 
 describe("hydrology climate-refine authoring", () => {
+  it("keeps the ice-free implementation out of saved settings", () => {
+    const recipeConfig = createStandardRecipeTestConfig();
+    const climate = recipeConfig["hydrology-climate-refine"]["climate-refine"];
+    Object.assign(climate, {
+      computeCryosphereState: { strategy: "ice-free", config: { baseAlbedo: 47 } },
+    });
+    expect(() => standardRecipe.compileConfig(setup, recipeConfig)).toThrow(/computeCryosphereState/);
+  });
+
   it("preserves the authored physical controls when cryosphere remains enabled", () => {
     const { authored, compiled } = normalizeCryosphere("on");
     expect(compiled).toEqual(authored);
     expect(compiled).not.toHaveProperty("refinePrecipitation");
   });
 
-  it("neutralizes only cryosphere feedback when disabled", () => {
+  it("disables feedback and frozen products without changing the other selections", () => {
     const { authored, compiled } = normalizeCryosphere("off");
     expect(compiled.applyAlbedoFeedback.config.iterations).toBe(0);
-    expect(compiled.computeCryosphereState.config).toEqual({
-      ...authored.computeCryosphereState.config,
-      landSnowStartC: -60,
-      landSnowFullC: -80,
-      seaIceStartC: -60,
-      seaIceFullC: -80,
-      freezeIndexStartC: -60,
-      freezeIndexFullC: -80,
-      precipitationInfluence: 0,
-      snowAlbedoBoost: 0,
-      seaIceAlbedoBoost: 0,
+    expect(compiled.computeCryosphereState).toEqual({
+      strategy: "ice-free",
+      config: { baseAlbedo: authored.computeCryosphereState.config.baseAlbedo },
     });
     expect(compiled.computePotentialDemand).toEqual(authored.computePotentialDemand);
     expect(compiled.computeLandWaterBudget).toEqual(authored.computeLandWaterBudget);
