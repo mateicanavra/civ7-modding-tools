@@ -20,7 +20,7 @@ export function studioHost(proxy: ProxyOptions): Plugin {
       // Vite preview inherits server.proxy but skips transformIndexHtml. Cover
       // direct index requests before static files and rewritten URLs after fallback.
       const { root, build, mode, preview } = server.config;
-      const authoring = mode === "authoring" || mode === "local-studio";
+      const authoring = mode === "authoring";
       if (authoring && (preview.host !== "127.0.0.1" || preview.cors !== false))
         throw new Error("Studio authoring requires a loopback preview with CORS disabled.");
       const html = withProxy(

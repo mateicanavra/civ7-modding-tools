@@ -648,12 +648,12 @@ read independently through Play. It cannot instantiate a second writer,
 send directly if the daemon fails or force a turn when ordinary end-turn
 is unavailable.
 
-The production daemon binds only `127.0.0.1:5174` and mounts `/rpc`. Refuse an
-alternate server address. Bind before serving and hold the listener until
-admitted effects and cleanup have finished. Test ports are injected only
-in isolated fixtures. A stopped service does not prove a previous action
-failed. Persist exact requests and outcomes under the OS account, not the
-launcher's current directory or overridden home.
+Use the [Studio origin](#one-listener-for-local-studio) for local authoring.
+Explicitly managed clients can still select a separate loopback daemon.
+Never fall back to discovery after invalid explicit settings. Keep the
+listener available through drain and cleanup. A stopped service cannot
+settle a lost request. Persist exact requests and outcomes under the OS
+account, independent of the launcher's current directory or overridden home.
 
 **Shared action proof.** The Local API owns its caller contract and calls Civ 7 Operations.
 It does not reserve a slot and call Play separately. Civ 7 Operations calls
@@ -875,9 +875,9 @@ Check refused, not dispatched and uncertain results separately, including
 exit and JSON.
 Do not promise standalone distribution; see [CLI operations](../../system/cli/OPERATIONS.md#distribution-boundary).
 
-**Civ 7 Local API.** At `632c6341b`, `apps/civ7-daemon/server.ts` starts
-and drains the headless daemon. Its only plugin is the internal oRPC
-Local API. Check the daemon with an authenticated `operations.current`
+**Civ 7 Local API.** The [daemon](../../../apps/civ7-daemon/server.ts)
+owns the internal oRPC plugin and drains admitted work at shutdown.
+Check the daemon with an authenticated `operations.current`
 request. A successful reply identifies the daemon instance. Game readiness
 requires separate evidence. The daemon declares no `/healthz` route.
 The former Studio server and
@@ -890,14 +890,13 @@ router and daemon token out of the browser.
 
 | Mode | What the host serves |
 | --- | --- |
-| Local authoring | [Pair the editor and daemon](migration-resumption.md#local-studio-session) in one invocation. The host owns credentials and readiness. Serve the built editor through the loopback authoring proxy with CORS disabled. Preserve a separate developer path for hot reload. |
-| Served preview with shared operations | `mapgen-studio:test:shared` serves the built editor through Vite preview. `test/acceptance/studio-save.ts` explicitly supplies the same proxy for Save recovery and autoplay with the CLI. |
+| Local authoring | [Start the editor once](migration-resumption.md#local-studio-session). Habitat serves the built editor and streamed RPC from one loopback listener. |
+| Source development | `mapgen-studio:hmr` uses Vite for hot reload. Keep developer proxy tests separate from local launch acceptance. |
 | Static distribution | `src/railway.json` configures Caddy to serve `dist` for editing and offline preview only. `src/Caddyfile` excludes API, RPC, `/healthz` and missing assets from the HTML navigation fallback. |
 
-The host advertises a route, not a healthy daemon. The serve-only
-`studioHost` plugin adds both the proxy and a `civ7-studio-rpc` marker
-for `/rpc`. Neither the marker nor a credential is in the static build.
-The marker only selects UI features. It grants no permission.
+The host adds the `civ7-studio-rpc` marker for `/rpc` to the local
+document. The static build contains neither a marker nor a credential.
+The marker selects UI features. It grants no permissions.
 
 Without the marker, `StudioShell` keeps local files, bundled maps, worker
 preview and Pipeline. It does not subscribe to events, fetch project data,
@@ -917,11 +916,7 @@ not the UI, authorizes a replacement. Preserve local editing and export
 when provenance is lost. `features/mapConfigSave/session.ts` keeps a
 separate record for the submitting tab. See [lost Save reply](#lost-save-reply).
 
-The proxy forwards same-origin POSTs to a loopback `/rpc` endpoint. It
-drops cookies and replaces browser authorization with the host's bearer
-token. The daemon authenticates the caller. `test/devServer/viteProxyStream.test.ts`
-checks rejection of remote targets, wrong paths and cross-origin requests,
-plus stream delivery. Keep hook tests in the app and worker type checks in
+Keep hook tests in the app and worker type checks in
 `web-mapgen-studio:check:worker`. Service tests stay with their owners.
 
 **Mounted errors.** `civ7-daemon:test:runtime` checks typed failures.
@@ -966,47 +961,27 @@ those outcomes without exposing native diagnostics or retrying.
 
 ### One listener for local Studio
 
-**Keep the pair for now.** Platform tested both selected surfaces in one
-`startApp` at Civ `0701a52fa` with SDK `0.43.8`. The primary constraint
-is who owns the listener. There is also an asset format mismatch.
+[Habitat 0.44.0](https://github.com/rawr-ai/rawr-hq-template/blob/habitat-cli-v0.44.0/packages/core/sdk/README.md#serve-a-built-web-app-and-internal-rpc-on-one-port)
+supports the shared mount. Use one `createWebRpcHarness` descriptor for
+`web/app` and `server/internal`. Bind the same web plugin instance selected
+by the app. Take `rpcBase` from the internal plugin. Keep Vite as the
+builder. Everyday launch needs no preview server.
 
-| Isolated test | Result |
+| Owner | Contract |
 | --- | --- |
-| Give two descriptors one ID, then use Elysia alone for both surfaces | Registration rejected conflicting descriptors, then unsupported `web/app` (`dist/app/index.js:4422–4444`). |
-| Select both stock harnesses with different IDs | The [Studio route](../../../plugins/web/app/mapgen-studio/src/index.ts) resolves a browser module specifier. The web harness expected a Bun `HTMLBundle`. Elysia streamed an authenticated hello but returned 404 for the page and worker. |
-| Substitute a native HTML bundle | One process served HTML and RPC on separate ports. Each returned 404 for the other surface. Equal ports failed with `EADDRINUSE` and rolled back the first bind. |
+| Studio and Delivery | Supply the matching read-only `index.html` and `assets/` tree, including the worker, lazy chunks, CSS and fonts. Preserve the served files for the host lifetime. Keep source maps private. |
+| Habitat | Serve `/`, `/index.html` and explicitly selected HTML navigations. Reserve `/rpc` and descendants before navigation, including errors. Missing assets return 404 even when the caller accepts HTML. |
+| Civ host | Declare the `/maps/draft` navigation test path explicitly. Apply Host and Origin policy in `admitHttp` to the parsed pathname before dispatch for documents, assets and RPC. Use `transformIndex` to mark only local, private, uncached HTML. Keep the built index portable. |
+| Local API and Operations | Authenticate browser and CLI calls separately. Keep the bearer out of the browser. Operations authorizes each mutation and records its outcome. |
 
-In the installed SDK, `dist/runtime/harnesses/web.js:15–49` and
-`elysia.js:368–409` each own a `Bun.serve` call. Upstream `62a4f029b`
-(SDK source `0.43.11`) retains the checks in
-`packages/core/sdk/src/app/integrations.ts:152–181` and separate mounts in
-`packages/core/runtime/harnesses/{web,elysia}/index.ts`. A web Effect
-handler still belongs to the web listener. Keep `admitHttp` for admission.
-Avoid a Civ dispatcher, second Studio server or new RPC implementation.
-
-**Dependency.** Habitat also checked the released `0.43.11` SDK. A single
-descriptor can serve multiple supported surfaces, but none ships with
-both `web/app` and `server/internal`. [HAB-291](https://linear.app/mateic/issue/HAB-291)
-tracks serving the built web app and streamed RPC on one listener.
-Civ retains authentication,
-Operations admission, editor reuse and recovery.
-
-**When to switch.** Once Habitat supports both surfaces on one listener,
-Platform and Delivery can replace everyday Vite preview after these checks.
-
-1. Load the same editor from the existing loopback origin. Run the
-   [browser check](../../../apps/mapgen-studio/src/tools/verify-browser.ts)
-   with Civ closed. Verify actual worker grids, chunks and MIME types.
-   A missing worker returns 404 even when the caller accepts HTML.
-2. Reserve `/rpc` and its descendants before navigation fallback, including
-   errors. Verify authenticated streaming hello, cancellation, readiness
-   and drain. Reject a foreign origin and unauthenticated direct calls.
-   Keep the bearer out of the browser. Mark only local, uncached HTML
-   on both direct and fallback navigation. Leave the built index unchanged.
-3. Exercise [reuse and recovery](habitat-architecture.md#open-local-studio-again)
-   with both clients. Preserve developer hot reload and the unmarked
-   standalone build. Neither shared hosting nor Play requires a Tuner
-   transport change.
+[HAB-291](https://linear.app/mateic/issue/HAB-291#comment-cccf759c-d6e4-4c8e-b7ec-f71bbc17482f)
+qualified the SDK. [CIV-146](https://linear.app/mateic/issue/CIV-146)
+checks the actual Studio launch. With Civ closed, load a map through
+the worker and verify its grid. Reject a foreign origin and an
+unauthenticated direct request. Check a streaming hello, cancellation,
+[reuse and recovery](habitat-architecture.md#open-local-studio-again)
+and shutdown. A test that injects its own preview proxy cannot establish
+this path.
 
 ### Trace a Local API read
 
@@ -1032,7 +1007,7 @@ separate caller check.
 
 1. At daemon startup, set `CIV7_OTLP_TRACE_PORT` only in that process to
    the trusted local OTLP HTTP port. It targets `http://127.0.0.1:<port>/v1/traces`.
-   Reserve Local API port 5174, the configured Tuner port and its default
+   Reserve the selected Local API port, the configured Tuner port and its default
    4318. Since `0ef28045a`, `src/runtime/config.ts` disables export for
    absent, invalid or reserved ports even when Tuner moves elsewhere.
 2. With other callers idle, run `civ7 game operations current --json` once
@@ -1066,7 +1041,7 @@ Keep trace context out of the Controller wire contract.
 **Qualification target from `c92b856a9`.** Use the existing Studio client
 in `plugins/web/app/mapgen-studio/src/lib/orpc.ts`. In the served editor,
 call `orpcClient.autoplay.status({ requestId })` once. Observe one same-origin
-POST to `/rpc/autoplay/status` through the authenticated host proxy. Keep
+POST to `/rpc/autoplay/status` on the local listener. Keep
 the fresh request ID in memory for reply validation. Leave Live Watch
 off because it polls. Check Start only reads history.
 
@@ -1117,8 +1092,7 @@ from attributes, events and status messages.
 **Transport qualification.** Start with the [actual negative control](workspace-qualification.md#one-live-studio-read-at-72fa6fe58).
 After Habitat qualifies its transport, check the existing browser
 RPC link and the actual Bun/Elysia daemon. The browser's HTTP CLIENT
-must inject its own parent context only for the trusted route. The
-transparent proxy authenticates and preserves that context. The daemon's
+must inject its own parent context only for the trusted route. The daemon's
 HTTP SERVER must have that CLIENT as its direct parent. Verify that the
 handler and service calls also descend from the SERVER: extracting the
 incoming context again inside oRPC can detach them. Check the waterfall,
@@ -1661,8 +1635,7 @@ both seeds. Start, status and cancellation take the same [attempt](../../../pack
 If the browser cannot retain the submission, stop before sending. Operations
 checks the actor, installation, source and game target. A replacement daemon
 can return A's original record. Missing, expired or mismatched evidence leaves
-A unknown. Reconcile by reading, never by resending. The tested service and
-hook do not enable the production button.
+A unknown. Reconcile by reading, never by resending.
 
 **Desktop interaction in isolation.** Exercise the built editor and daemon
 with `mapgen-studio:test:run`. Use the shipping editor and startup flags
@@ -1671,11 +1644,11 @@ Compare the submitted recipe and emitted program with the expected draft.
 In the mesh example, eight and nine plates produce 16 and 18 worker sites.
 A changed script header alone cannot establish that the edit arrived.
 
-Check both halves independently. Ordinary or static Studio must hide
-Start even with a selected daemon. Authoring preview with an ordinary
-daemon must also hide it. Keep the [original attempt](../../../packages/studio-run-workspace/src/launch-envelope.ts)
+Check both halves independently. Standalone Studio cannot offer Play
+even if a daemon is running. Local Studio needs a matching authenticated
+host with draft Start enabled. Keep the [original attempt](../../../packages/studio-run-workspace/src/launch-envelope.ts)
 available for Check when selection disappears. Confirm default refusal
-before writes in `civ7-daemon:test:runtime` and ordinary editor behavior
+before writes in `civ7-daemon:test:runtime` and shared editor behavior
 in `mapgen-studio:test:shared`.
 
 [The draft panel](../../../plugins/web/app/mapgen-studio/src/app/DraftGameConsole.tsx)

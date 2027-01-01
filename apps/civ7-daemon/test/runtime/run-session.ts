@@ -3,14 +3,17 @@
  */
 import { spyOn } from "bun:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { lstat, readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join, sep } from "node:path";
 import { createInterface } from "node:readline";
+import { pathToFileURL } from "node:url";
 import { createLocalClient } from "@civ7/local-api/client";
 import {
   prepareStudioRunManifestFile,
   STUDIO_RUN_MAP_SCRIPT_PATH,
   STUDIO_RUN_MOD_ID,
+  SWOOPER_PHYSICS_MOD_ID,
 } from "@civ7/studio-run-workspace";
 import { maps, startDaemon, storage, targets } from "./built-daemon.js";
 import { appUiPeer, gameDocument } from "./controller-peer.js";
@@ -24,6 +27,9 @@ import { type Batch, receiveTraces } from "./telemetry.js";
 
 const token = process.env.CIV7_LOCAL_API_TOKEN;
 assert(token);
+const shared = process.argv.indexOf("--shared-host");
+const buildRoot = shared < 0 ? undefined : process.argv[shared + 1];
+if (shared >= 0) assert(buildRoot && isAbsolute(buildRoot));
 const peer = await shellPeer();
 let game: Awaited<ReturnType<typeof gameDocument>> | undefined;
 let dropped = 0;
@@ -58,6 +64,8 @@ const batches: Batch[] = [];
 const receiver = process.argv.includes("--trace-start") ? receiveTraces(batches) : undefined;
 const counter = () => ({ admissions: 0, deployments: 0, promotions: 0 });
 const totals = counter();
+const saves: string[] = [];
+const deployments: string[] = [];
 const history = new Map<
   string,
   { counts: ReturnType<typeof counter>; done: ReturnType<typeof Promise.withResolvers<void>> }
@@ -83,13 +91,10 @@ spyOn(storage, "createOperationRecords").mockImplementation((directory) => {
   const write = result.write;
   result.write = async (record, revision) => {
     const written = await write(record, revision);
-    if (
-      written &&
-      revision === null &&
-      record.key.kind === "run-in-game" &&
-      JSON.parse(record.content).receipt.status === "running"
-    )
-      increment(record.key.requestId, "admissions");
+    if (written && revision === null && JSON.parse(record.content).receipt.status === "running") {
+      if (record.key.kind === "run-in-game") increment(record.key.requestId, "admissions");
+      if (record.key.kind === "save-deploy") saves.push(record.key.requestId);
+    }
     return written;
   };
   return result;
@@ -118,6 +123,10 @@ spyOn(maps, "createMapRealization").mockImplementation((options) => {
   const deploy = result.deployTemporary;
   return {
     ...result,
+    async deployStable(revision) {
+      deployments.push(revision.configId);
+      return result.deployStable(revision);
+    },
     deployTemporary(generated, signal, onPromotion) {
       increment(generated.correlation.requestId, "deployments");
       return deploy(generated, signal, () => {
@@ -130,15 +139,16 @@ spyOn(maps, "createMapRealization").mockImplementation((options) => {
 try {
   const slot = await installDraftController(modsDirectory);
   const before = await stableFiles();
-  let ordinary: Awaited<ReturnType<typeof startDaemon>> | undefined;
-  const { origin, stop } = await startDaemon(
-    {
-      ...workspace.config,
-      tracePort: receiver?.port,
-      ...(configured ? { savedConfigsRoot: await riverTrial(workspace.config.repoRoot) } : {}),
-    },
-    ["--studio"]
-  );
+  let installedDraft: string | undefined;
+  let saved: string | undefined;
+  const browser = buildRoot ? pathToFileURL(buildRoot + sep) : undefined;
+  const config = {
+    ...workspace.config,
+    tracePort: receiver?.port,
+    ...(configured ? { savedConfigsRoot: await riverTrial(workspace.config.repoRoot) } : {}),
+  };
+  let daemon = await startDaemon(config, ["--studio"], browser);
+  const { origin } = daemon;
   try {
     const guest = createLocalClient({ url: origin + "/rpc" });
     await assert.rejects(guest.operations.current({}), { code: "UNAUTHORIZED" });
@@ -172,12 +182,19 @@ try {
         assert(game && game.operations.includes("game.autoplayObserve"));
         game.setGameActive(false);
         console.log(JSON.stringify({ phase }));
-      } else if (phase === "ordinary") {
-        assert.equal(peer.counts().hostCalls, 2);
-        await stop();
+      } else if (phase === "ordinary" || phase === "restart") {
+        const restart = phase === "restart";
+        assert.equal(restart, !!browser);
+        if (!restart) assert.equal(peer.counts().hostCalls, 2);
+        const previous = daemon.serverInstanceId;
+        await daemon.stop();
         await socket.assertReleased();
-        ordinary = await startDaemon({ ...workspace.config, port: Number(new URL(origin).port) });
-        assert.equal(ordinary.origin, origin);
+        const port = Number(new URL(origin).port);
+        daemon = restart
+          ? await startDaemon({ ...config, port, token: randomUUID() }, ["--studio"], browser)
+          : await startDaemon({ ...workspace.config, port });
+        assert.equal(daemon.origin, origin);
+        assert.notEqual(daemon.serverInstanceId, previous);
         console.log(JSON.stringify({ phase }));
       } else if (phase === "arm") {
         if (game) {
@@ -205,6 +222,7 @@ try {
         const { origin: _origin, requestId: id, ...launchEnvelope } = attempt;
         const { reference } = prepareStudioRunManifestFile({ requestId: id, launchEnvelope });
         const code = await readFile(join(slot, STUDIO_RUN_MAP_SCRIPT_PATH), "utf8");
+        if (buildRoot) installedDraft = Bun.SHA256.hash(code, "hex");
         const receipt = new URL(
           "../../../../packages/map-realization/dist/program.json",
           import.meta.url
@@ -247,6 +265,16 @@ try {
           }
         }
         console.log(JSON.stringify({ phase, requestId: id }));
+      } else if (phase === "saved") {
+        assert(buildRoot && installedDraft && !saved);
+        assert.equal(typeof requestId, "string");
+        assert.deepEqual(saves, [requestId]);
+        assert.deepEqual(deployments, ["river-trial"]);
+        await workspace.verifyInstalled("river-trial");
+        const draft = await readFile(join(slot, STUDIO_RUN_MAP_SCRIPT_PATH));
+        assert.equal(Bun.SHA256.hash(draft, "hex"), installedDraft);
+        saved = requestId;
+        console.log(JSON.stringify({ phase, requestId }));
       } else if (phase === "advance") {
         // Move this isolated fixture beyond the recent-history window once.
         assert.equal(Date.now, now);
@@ -270,9 +298,20 @@ try {
       }
     }
   } finally {
-    await (ordinary?.stop() ?? stop());
+    await daemon.stop();
     await socket.assertReleased();
-    assert.deepEqual(await stableFiles(), before);
+    const after = await stableFiles();
+    if (saved) {
+      assert.deepEqual(totals, { admissions: 1, deployments: 1, promotions: 1 });
+      assert.equal(peer.counts().hostCalls, 1);
+      assert.deepEqual(saves, [saved]);
+      assert.deepEqual(deployments, ["river-trial"]);
+      // Only the new named release and its source can accompany the original draft.
+      assert(after.delete(join(workspace.catalog, "river-trial.config.json")));
+      for (const path of after.keys())
+        if (path.startsWith(join(modsDirectory, SWOOPER_PHYSICS_MOD_ID) + sep)) after.delete(path);
+    }
+    assert.deepEqual(after, before);
   }
   if (receiver) {
     assert.equal(dropped, 1);

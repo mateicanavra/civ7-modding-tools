@@ -65,7 +65,7 @@ export type StudioShellProps = {
 /** Wires the authoring, browser-run, and server-operation controllers into the Studio UI. */
 export function StudioShell(props: StudioShellProps) {
   const toast = useToast();
-  // The serving host declares the same-origin proxy. An outage never changes this capability.
+  // The serving host declares the same-origin RPC route. An outage never changes this capability.
   const [hasLocalApi] = useState(() =>
     Boolean(document.head.querySelector('meta[name="civ7-studio-rpc"][content="/rpc"]'))
   );

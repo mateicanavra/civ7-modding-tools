@@ -79,7 +79,6 @@ function browserBoundary(target: "editor" | "preview"): Plugin {
 
 function localHost({ command, mode, isPreview }: ConfigEnv) {
   if (command !== "serve") return false;
-  if (isPreview && mode === "local-studio") return false;
   const token = process.env.CIV7_LOCAL_API_TOKEN;
   if (isPreview && mode === "authoring" && !/^[!-~]+$/.test(token ?? ""))
     throw new Error("Studio authoring requires CIV7_LOCAL_API_TOKEN on the host.");
@@ -92,7 +91,6 @@ export default defineConfig(async (env) => ({
     host: "127.0.0.1",
     cors: false,
     strictPort: true,
-    ...(env.mode === "local-studio" && { port: STUDIO_DEV_PORT }),
   },
   root: fileURLToPath(new URL(".", import.meta.url)),
   plugins: [browserBoundary("editor"), react(), tailwindcss(), localHost(env)],

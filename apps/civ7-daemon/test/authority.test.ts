@@ -21,10 +21,10 @@ import * as watch from "../src/runtime/observations.js";
 
 const tunerPort = 4318;
 
-async function compose(studioStart?: typeof createStudioStart) {
+async function compose(studioStart?: typeof createStudioStart, editor = false) {
   const root = await mkdtemp(join(tmpdir(), "daemon-authority-"));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
-  const { app, close } = await composeDaemon(
+  const { app, internal, close } = await composeDaemon(
     {
       repoRoot: root,
       modsDirectory: root,
@@ -33,28 +33,33 @@ async function compose(studioStart?: typeof createStudioStart) {
       port: 0,
       tunerPort,
     },
-    studioStart
+    studioStart,
+    editor ? () => "http://127.0.0.1:3000" : undefined
   );
   onTestFinished(close);
-  return app;
+  return { app, internal };
 }
 
-function derive(app: AppDefinition) {
+function derive(app: AppDefinition, editor = false) {
+  const selected = editor ? processes.studio : processes.main;
   const profile = local(tunerPort);
   const entrypoint = defineEntrypoint({
     id: "local",
     app,
     profile,
-    process: processes.main,
+    process: selected,
     identity: {
       app: app.id,
-      process: processes.main.id,
+      process: selected.id,
       entrypoint: "local",
       deployment: "local",
       source: "civ7-daemon",
     },
   });
   const { graph } = deriveRuntimeArtifacts({ entrypoint, profileId: profile.id });
+  expect(graph.surfaceRuntimePlans.filter((plan) => plan.surface === "web/app")).toHaveLength(
+    editor ? 1 : 0
+  );
   const writers = graph.serviceBindingPlans.filter((plan) => plan.serviceId === "civ7-operations");
   const play = graph.serviceBindingPlans.filter((plan) => plan.serviceId === "civ7-play");
   expect(play).toHaveLength(1);
@@ -89,12 +94,15 @@ function checkAuthority({ api, writers, readers, serviceUses }: ReturnType<typeo
   });
 }
 
-it("selects one Operations writer between the Local API and Play", async () => {
-  const writer = vi.spyOn(operationsClient, "makeCiv7Operations");
-  onTestFinished(() => writer.mockRestore());
-  checkAuthority(derive(await compose()));
-  expect(writer.mock.calls[0][1].observation).toBeNull();
-});
+it.each([false, true])(
+  "selects one Operations writer between the Local API and Play (editor %s)",
+  async (editor) => {
+    const writer = vi.spyOn(operationsClient, "makeCiv7Operations");
+    onTestFinished(() => writer.mockRestore());
+    checkAuthority(derive((await compose(undefined, editor)).app, editor));
+    expect(writer.mock.calls[0][1].observation).toBeNull();
+  }
+);
 
 it.each(["reader", "writer"])("shares one Controller with %s projected first", async (first) => {
   const reader = vi.spyOn(playClient, "makePlayReader");
@@ -106,7 +114,7 @@ it.each(["reader", "writer"])("shares one Controller with %s projected first", a
   onTestFinished(() => observations.mockRestore());
   onTestFinished(() => factory.mockRestore());
   const trial = vi.fn(createStudioStart);
-  checkAuthority(derive(await compose(trial)));
+  checkAuthority(derive((await compose(trial, true)).app, true));
   expect(trial).toHaveBeenCalledOnce();
   expect(play).toHaveBeenCalledOnce();
   const [[ready]] = trial.mock.calls;
@@ -178,12 +186,11 @@ async function challenge() {
   onTestFinished(() => writer.mockRestore());
   const factory = vi.spyOn(daemon, "daemonApp");
   onTestFinished(() => factory.mockRestore());
-  const app = await compose();
+  const { app, internal: api } = await compose();
   expect(writer).toHaveBeenCalledOnce();
   const [[play]] = writer.mock.calls;
   const [{ operations, reader }] = factory.mock.calls[0];
   expect(operations).toBe(writer.mock.results[0].value);
-  const [api] = app.plugins;
   function variant(services: typeof api.services & ServiceUses) {
     const plugin = defineServerInternalPlugin.factory()({
       capability: api.capability,

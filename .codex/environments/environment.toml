@@ -50,7 +50,7 @@ command = "nx run civ7-playground:build"
 [[actions]]
 name = "Start MapGen Studio"
 icon = "run"
-command = "nx run mapgen-studio:dev"
+command = "nx run mapgen-studio:dev --outputStyle=stream"
 
 [[actions]]
 name = "Build MapGen diagnostic dump"

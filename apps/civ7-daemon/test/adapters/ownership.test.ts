@@ -110,7 +110,7 @@ function owner(root: string, directory?: string) {
 
 it("selects profile defaults and a fresh credential only for local Studio", () => {
   const { root, mods } = fixture();
-  const env = { CIV7_LOCAL_API_TOKEN: "unrelated", CIV7_STUDIO_API_PORT: "38421" };
+  const env = { CIV7_LOCAL_API_TOKEN: "unrelated", STUDIO_DEV_PORT: "38421" };
   const profile = join(root, "Library", "Application Support", "Civilization VII");
   const first = studioConfig(root, env, root);
   expect(first).toMatchObject({
@@ -143,7 +143,7 @@ it("selects profile defaults and a fresh credential only for local Studio", () =
     studioConfig(root, { ...env, CIV7_LOCAL_API_URL: "https://example.org/rpc" }, root)
   ).toThrow("listener");
   expect(() => studioConfig(root, { ...env, CIV7_MODS_DIR: "" }, root)).toThrow("absolute");
-  expect(() => studioConfig(root, { CIV7_STUDIO_API_PORT: "0" }, root)).toThrow("port");
+  expect(() => studioConfig(root, { STUDIO_DEV_PORT: "0" }, root)).toThrow("port");
 });
 
 it("admits game-only hosts without creating, guessing or accepting invalid Mods locations", async () => {

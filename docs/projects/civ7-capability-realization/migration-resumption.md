@@ -50,17 +50,18 @@ below are [offline authoring evidence](workspace-qualification.md#offline-map-au
 
 ### Local Studio session
 
-**Launch once.** `nx run mapgen-studio:dev` pairs the
-[built editor and daemon](../../../apps/mapgen-studio/README.md#local-draft-session)
-without manual credentials. Use `nx run mapgen-studio:hmr` for source
-reloads. Keep the existing editor origin and the submitting tab for
-pending Save or Play checks. File export can move a draft to a different
-origin. It cannot move a pending request.
+**Launch once.** Run `nx run mapgen-studio:dev --outputStyle=stream` and open the
+[editor URL](../../../apps/mapgen-studio/README.md#local-draft-session)
+it prints. Edit and preview before starting Civ. The [local host](habitat-migration-design.md#one-listener-for-local-studio)
+serves the editor and authenticated `/rpc` on the existing editor origin
+(`http://127.0.0.1:5173` by default). Use `nx run mapgen-studio:hmr`
+for source reloads. Standalone web keeps preview and file exchange.
 
 [Open Studio again](habitat-architecture.md#open-local-studio-again) with the
-same command and settings. The launcher checks both listeners and prints
-the running editor's URL. The CLI discovers the same Operations owner.
-A different browser tab does not inherit the first tab's pending request.
+same command and settings. Reuse the running host and its Operations
+owner from the CLI. For a pending Save or Play, reload the **submitting
+tab** at the same origin and check the original attempt. Export moves
+the draft only. A fresh tab has its own session storage.
 
 Choose a recipe and configure the world and players in Studio. With Civ
 at its main menu, choose **Play** in Studio. Preview is optional. Inspect
@@ -72,11 +73,11 @@ There is no per-edit application restart, Save or named installation.
   Controller registers the draft map. No named catalog is required.
   Preserve any existing catalogs. Reuse the registered script path
   for subsequent drafts and check eligibility each time.
-- **Selection.** Studio and Map Operations pair the [local preview and daemon](habitat-architecture.md#run-in-game-delivery).
+- **Selection.** Studio checks [launch capability](habitat-architecture.md#run-in-game-delivery).
   A static page or a daemon without launch capability cannot start a draft.
   Operations authorizes each attempt. Setup adoption remains a separate
   [design and verification task](habitat-migration-design.md#configured-draft-setup).
-- **Acceptance.** Studio and Testing Design exercise both built entry points
+- **Acceptance.** Studio and Testing Design exercise the local host and standalone editor
   with disposable roots and a simulated game. Check the [actual draft program](habitat-migration-design.md#what-a-run-can-report),
   one dispatch per eligible Start and unchanged catalog bytes. Preserve
   later edits across a lost reply, reconnect and **Check original attempt**.

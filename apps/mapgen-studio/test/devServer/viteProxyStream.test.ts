@@ -34,35 +34,24 @@ describe("Vite /rpc dev proxy streaming", () => {
     ).rejects.toThrow("Studio authoring requires CIV7_LOCAL_API_TOKEN");
   });
 
-  it.each(["static", "ordinary", "authoring", "local-studio"])(
+  it.each(["static", "ordinary", "authoring"])(
     "selects %s controls on the same preview files",
     async (mode) => {
       const mounted = mode !== "static";
-      const paired = mode === "local-studio";
-      const authoring = mode === "authoring" || paired;
+      const authoring = mode === "authoring";
       const token = randomUUID();
       const requests: string[] = [];
       const upstream = await listenHttpServer((req, res) => {
         requests.push(req.headers.authorization ?? "none");
         res.writeHead(204).end();
       });
-      vi.stubEnv("CIV7_LOCAL_API_TOKEN", paired ? "ambient" : mounted ? token : undefined);
+      vi.stubEnv("CIV7_LOCAL_API_TOKEN", mounted ? token : undefined);
       vi.stubEnv("CIV7_LOCAL_API_URL", upstream.origin + "/rpc");
       // Serve the source shell through the actual config without requiring a build.
       const host = await preview({
         configFile,
         envFile: false,
         build: { outDir: "." },
-        plugins: paired
-          ? [
-              studioHost(
-                studioProxy({
-                  CIV7_LOCAL_API_URL: upstream.origin + "/rpc",
-                  CIV7_LOCAL_API_TOKEN: token,
-                })
-              ),
-            ]
-          : [],
         mode,
         preview: { port: 0, open: false },
       });

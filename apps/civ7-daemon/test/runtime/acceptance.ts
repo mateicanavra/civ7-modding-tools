@@ -12,8 +12,10 @@ import { verifyContestedRollback, verifyStartingCopy } from "./current-save.js";
 import { verifyMapConfigs } from "./map-configs.js";
 import { settledSave, sharedFixture } from "./shared.js";
 import { expectBusy } from "./sibling.js";
+import { verifyStudioAuthority } from "./studio-authority.js";
 import { verifyLocalTrace } from "./telemetry.js";
 
+await verifyStudioAuthority();
 await verifyMapConfigs();
 await verifyInstallationCheck();
 await verifyStartingCopy();

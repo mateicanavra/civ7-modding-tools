@@ -65,21 +65,6 @@
       "dependsOn": ["build"],
       "cache": false
     },
-    "start:studio": {
-      "metadata": {
-        "description": "Pair the Local API with this Nx Studio invocation. Draft Start requires an accessible Mods directory."
-      },
-      "command": "bun --no-env-file ./server.ts --pair-studio",
-      "options": {
-        "cwd": "apps/civ7-daemon"
-      },
-      "dependsOn": ["^build"],
-      "cache": false,
-      "continuous": true,
-      "readyWhen": {
-        "logMatches": "Civ 7 Local API listening on "
-      }
-    },
     "check": {
       "executor": "nx:noop",
       "dependsOn": [

@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["../vite.config.ts", "verify-browser.ts", "local-studio.ts"]
+  "include": ["../vite.config.ts", "verify-browser.ts"]
 }

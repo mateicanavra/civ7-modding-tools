@@ -5,7 +5,7 @@ import { userInfo } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { createLocalClient } from "./client.js";
 
-/** Host-only defaults. Static Studio and explicitly managed clients never discover a pair. */
+/** Host-only defaults. Static Studio and explicitly managed clients never discover Studio. */
 export function studioPaths(
   env: NodeJS.ProcessEnv,
   home = process.platform === "darwin" ? userInfo().homedir : undefined
@@ -37,15 +37,21 @@ function port(value: string | undefined, fallback: number) {
   return number;
 }
 
+export function studioPort(env: NodeJS.ProcessEnv) {
+  const web = port(env.STUDIO_DEV_PORT, 5173);
+  if (port(env.CIV7_STUDIO_API_PORT, web) !== web)
+    throw new Error("Studio uses one port. Set STUDIO_DEV_PORT and unset CIV7_STUDIO_API_PORT.");
+  return web;
+}
+
 export function studioTarget(root: string, env: NodeJS.ProcessEnv) {
   const repo = realpathSync.native(root);
   const uid = userInfo().uid;
   const paths = studioPaths(env);
-  const web = port(env.STUDIO_DEV_PORT, 5173);
-  const api = port(env.CIV7_STUDIO_API_PORT, 5174);
+  const web = studioPort(env);
   const tuner = port(env.CIV7_TUNER_PORT, 4318);
   if (
-    new Set([web, api, tuner]).size !== 3 ||
+    web === tuner ||
     [env.CIV7_TUNER_HOST, env.CIV7_TUNER_HOSTS].some(
       (host) => host !== undefined && host !== "127.0.0.1"
     )
@@ -59,7 +65,7 @@ export function studioTarget(root: string, env: NodeJS.ProcessEnv) {
       ? relative(realpathSync.native(process.cwd()), absolute)
       : absolute;
   if (Buffer.byteLength(socket) > 103) throw new Error("Use a shorter local Studio checkout path.");
-  const url = "http://127.0.0.1:" + api + "/rpc";
+  const url = "http://127.0.0.1:" + web + "/rpc";
   if (env.CIV7_LOCAL_API_URL !== undefined && env.CIV7_LOCAL_API_URL !== url)
     throw new Error("CIV7_LOCAL_API_URL must match the selected Studio API.");
   const key = createHash("sha256")
@@ -71,7 +77,6 @@ export function studioTarget(root: string, env: NodeJS.ProcessEnv) {
         location(paths.CIV7_SAVED_CONFIGS_DIR),
         location(env.CIV7_APP_RESOURCES_DIR),
         web,
-        api,
         tuner,
       ])
     )
@@ -80,7 +85,7 @@ export function studioTarget(root: string, env: NodeJS.ProcessEnv) {
 }
 
 type Target = ReturnType<typeof studioTarget>;
-type Pair = { key: string; token: string; serverInstanceId: string; run: string };
+type Pair = { key: string; token: string; serverInstanceId: string };
 
 function privateDirectory(target: Target, create: boolean) {
   const parent = join(target.directory, "..");
@@ -99,11 +104,15 @@ function privateDirectory(target: Target, create: boolean) {
 }
 
 /** The socket carries only an in-memory introduction. All operations remain on authenticated RPC. */
-export async function publishStudio(target: Target, session: Omit<Pair, "key">) {
+export async function publishStudio(
+  target: Target,
+  session: Omit<Pair, "key"> | (() => Omit<Pair, "key"> | undefined)
+) {
   privateDirectory(target, true);
   const server = createServer((socket) => {
     socket.on("error", () => socket.destroy());
-    socket.end(JSON.stringify({ ...session, key: target.key }));
+    const ready = typeof session === "function" ? session() : session;
+    socket.end(ready ? JSON.stringify({ ...ready, key: target.key }) : "");
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -129,6 +138,7 @@ export async function findStudio(target: Target) {
     socket.once("error", reject);
     socket.once("end", () => resolve(text));
   });
+  if (!raw) throw new Error("Studio is still starting. Check the original terminal.");
   let pair: Pair;
   try {
     pair = JSON.parse(raw);
@@ -141,23 +151,34 @@ export async function findStudio(target: Target) {
     typeof pair.token !== "string" ||
     !/^[a-f0-9-]{36}$/.test(pair.token) ||
     typeof pair.serverInstanceId !== "string" ||
-    typeof pair.run !== "string" ||
-    !/^\d+$/.test(pair.run)
+    !pair.serverInstanceId
   )
     throw new Error("This Studio session belongs to a different checkout or installation.");
   return pair;
 }
 
-/** Verify only passive hellos. The browser origin never gets the bearer. */
+/** Verify the local document and passive editor hello before sending a CLI credential. */
 export async function connectStudio(target: Target, pair: Pair, requireEditor: boolean) {
   if (pair.key !== target.key) throw new Error("Mismatched Studio installation.");
   const settings = { url: target.url, headers: { Authorization: "Bearer " + pair.token } };
-  const editor = { url: target.editor + "/rpc", headers: { Origin: target.editor } };
+  const editor = { url: target.url, headers: { Origin: target.editor } };
   let started: string | undefined;
   for (const route of requireEditor ? [editor, settings] : [settings]) {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 4000);
     try {
+      if (route === editor) {
+        const page = await fetch(target.editor, { redirect: "error", signal: abort.signal });
+        if (
+          !page.ok ||
+          !page.headers.get("content-type")?.startsWith("text/html") ||
+          !page.headers.get("cache-control")?.includes("no-store") ||
+          !(await page.text()).includes(
+            '<meta name="civ7-studio-rpc" content="/rpc" data-authoring>'
+          )
+        )
+          throw new Error("Missing local Studio editor.");
+      }
       const events = await createLocalClient(route).studio.eventsWatch(
         {},
         { signal: abort.signal }

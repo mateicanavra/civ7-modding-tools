@@ -4,12 +4,12 @@
   "tags": ["kind:app"],
   "targets": {
     "dev": {
-      "command": "node --experimental-strip-types src/tools/local-studio.ts",
+      "command": "bun --no-env-file ../civ7-daemon/dist/server.js --local-studio",
       "options": { "cwd": "apps/mapgen-studio" },
       "dependsOn": [
         "^build",
         { "projects": ["swooper-physics"], "target": "build" },
-        { "projects": ["civ7-daemon"], "target": "start:studio", "waitFor": "ready" }
+        { "projects": ["civ7-daemon"], "target": "build" }
       ],
       "continuous": false,
       "cache": false

@@ -97,9 +97,9 @@ The build uses the workspace copy of Nx. For the examples below, replace
 `civ7` with `bun apps/cli/bin/run.js` or optionally register the global
 command with `bunx --no-install nx run civ7-cli:link:global`.
 
-For [offline Studio](apps/mapgen-studio/README.md#where-the-editor-is-served),
-run `bunx --no-install nx run mapgen-studio:dev` after the install and
-resource steps. Choose a bundled map and select **Run** to preview it.
+After installation and resource setup, start [local Studio](apps/mapgen-studio/README.md#local-draft-session)
+with `bunx --no-install nx run mapgen-studio:dev --outputStyle=stream`.
+Choose a bundled map and select **Run** to preview it without launching Civ VII.
 
 ### Initialize the official resource snapshot
 

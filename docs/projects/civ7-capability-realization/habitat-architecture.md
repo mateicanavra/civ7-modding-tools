@@ -239,8 +239,8 @@ flowchart LR
 
 The React application lives in `plugins/web/app/mapgen-studio`, not in
 the Studio entry point. The entry chooses hosts and mounts. The same web
-build works as static files or behind a [same-origin proxy](workspace-qualification.md#studio-host-capabilities).
-Only the proxy host advertises shared operations. A temporarily unavailable
+build works as static files or on the [shared local listener](habitat-migration-design.md#one-listener-for-local-studio).
+Only a host serving the Local API advertises shared operations. A temporarily unavailable
 daemon is not a reason to switch a shared session to static mode. The web plugin
 owns route and view state, storage recovery, query integration and the worker
 lifetime. A worker needs a separate TypeScript program and browser proof,
@@ -449,9 +449,9 @@ If both are short, inspect the caller and transport separately.
 | Call | Execution path | Where the evidence ends |
 | --- | --- | --- |
 | `civ7 game operations current --json` | CLI → HTTP `/rpc` → Local API → Civ 7 Operations | The spans measure the daemon handler and service call. Measure the full round trip at the caller. This read needs no game. |
-| Studio checks a Save | Editor → host proxy → Local API → Civ 7 Operations | The trace identifies the daemon serving the read. A replacement can return the original issuer's receipt. Match it to the exact submission. |
+| Studio checks a Save | Editor → same-origin `/rpc` → Local API → Civ 7 Operations | The trace identifies the daemon serving the read. A replacement can return the original issuer's receipt. Match it to the exact submission. |
 | [Studio tries a draft in isolation](habitat-migration-design.md#what-a-run-can-report) | Local API → Operations → Controller link → simulated shell | The writer can outlive the HTTP reply. Follow the original Start trace through setup and the host exchange. A later status read is a different request. Neither identifies the loaded world. |
-| [Studio reads autoplay status once](habitat-migration-design.md#trace-one-studio-game-read) | Editor → host proxy → Local API → Operations → Play | Operations identifies the player through the daemon's Controller link. Play reads again through the same link for the answer. Host timing ends at reply validation. |
+| [Studio reads autoplay status once](habitat-migration-design.md#trace-one-studio-game-read) | Editor → same-origin `/rpc` → Local API → Operations → Play | Operations identifies the player through the daemon's Controller link. Play reads again through the same link for the answer. Host timing ends at reply validation. |
 | `civ7 game map grid` | CLI → Play → typed Controller link → Tuner → game document | This read bypasses the daemon. Check the reply against the connection epoch, realm, boot, viewer and bounds. A match cannot identify the loaded map or Controller build. |
 
 The Tuner exchange includes the wait for a game reply. It cannot separate
@@ -459,8 +459,8 @@ socket latency from time spent in Civ VII. Keep the game document free of
 exporters. A matched response can still fail Play's player check.
 
 The [live Studio read](workspace-qualification.md#one-live-studio-read-at-72fa6fe58)
-reached the game, but the trace started in the daemon. Dashed arrows
-below show actual traffic outside the recorded span tree.
+used the earlier preview proxy. The trace started in the daemon. Dashed
+arrows below show traffic outside that recorded span tree.
 
 ```mermaid
 flowchart LR
@@ -988,19 +988,17 @@ needs the release build.
 
 ### Open local Studio again
 
-**Decision.** One launch should open the editor without asking the author
-to select a server or handle credentials. Keep [the paired launch](migration-resumption.md#local-studio-session)
-while [one native listener](habitat-migration-design.md#one-listener-for-local-studio)
-is unavailable. Reusing the right running host is a separate requirement.
+**One owner.** The [launcher](migration-resumption.md#local-studio-session)
+and [CLI](../../../apps/cli/src/runtime/adapters/local-api.ts) discover the
+running host through a private [local socket](../../../plugins/server/internal/civ7-local/src/studio-host.ts).
+Check the OS account, physical checkout, installation, configured roots
+and game target. Keep credentials in host memory. The socket introduces
+the caller. All shared operations still use the [Local API](habitat-migration-design.md#one-listener-for-local-studio).
 
-The [daemon](../../../apps/civ7-daemon/server.ts) publishes a private
-[local socket](../../../plugins/server/internal/civ7-local/src/studio-host.ts)
-for the current account and checkout. The host checks the installation,
-paths and ports. The [launcher](../../../apps/mapgen-studio/src/tools/local-studio.ts)
-and [CLI](../../../apps/cli/src/runtime/adapters/local-api.ts) verify matching
-daemon identity through the loopback API and the editor proxy. A port is
-not an identity. Credentials stay on the host. Only the original launcher
-builds the editor and owns shutdown; a repeat prints the existing URL.
+Only the original launch builds the editor and owns shutdown. Before
+reusing its URL, verify that the editor is served and the authenticated
+API identifies the expected daemon. Reject a mismatched session. A
+second launch must leave the running worker and CLI connection intact.
 
 | Exercise | Required evidence |
 | --- | --- |
@@ -1012,7 +1010,7 @@ builds the editor and owns shutdown; a repeat prints the existing URL.
 ### Run in Game delivery
 
 **One local launch.** The [Studio launcher](migration-resumption.md#local-studio-session)
-pairs the built editor and [daemon](../../../apps/civ7-daemon/server.ts)
+serves the built editor from the [daemon](../../../apps/civ7-daemon/server.ts)
 on loopback. The host manages credentials, process lifetime, installation
 paths and Controller access. React uses the same-origin Local API. Opening
 Studio never starts Civ or replaces a game. **Run** previews locally.
@@ -1028,10 +1026,10 @@ preview or a successful Save cannot answer the other questions.
 
 Offer a fresh **Play** request only when both conditions hold.
 
-1. The local preview explicitly serves the editor in authoring mode.
+1. The host marks the local editor for authoring.
 2. The authenticated `hello` matches the identity in `operations.current` and
-   carries `studioStart: true`. Only a daemon started with `--studio`
-   and a selected Mods directory advertises it.
+   carries `studioStart: true`. The daemon needs a selected Mods directory
+   and the draft Start adapter to advertise it.
 
 That signal says which adapter the host selected. Operations still checks
 the caller and target on every request. On disconnect or replacement,
@@ -1054,8 +1052,8 @@ game scripts and registers the draft map. Play replaces the map script only.
 No named catalog, per-recipe installation or separate Studio mod is required.
 Preview needs no game. Save publishes a named map independently.
 
-**Test the built pair.** Run the [desktop check](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
-through those same entry points. Substitute only the environment, using
+**Test the local host.** Exercise the [desktop workflow](../../../apps/mapgen-studio/test/acceptance/studio-run.ts)
+through the ordinary listener. Substitute only the environment, using
 disposable roots and a loopback peer running the compiled Controller
 with synthetic game APIs. Play, observation and Start share one managed
 Controller connection on demand. Check [dispatch and recovery](habitat-migration-design.md#what-a-run-can-report)
