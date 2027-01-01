@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { Effect } from "effect";
 import {
   actor,
@@ -36,8 +36,11 @@ test("only an authorized player on a verified game may request Restart", async (
       reason: "permission-denied",
     });
   }
+});
 
-  const play = client(game, operator);
+test("restart rejects malformed input before observing or sending", async () => {
+  const controller = mock(unexpected);
+  const play = client({ restartObserve: controller, restartSend: controller }, operator);
   for (const extra of [
     { target: actor.target },
     { playerId: 7 },
@@ -48,8 +51,11 @@ test("only an authorized player on a verified game may request Restart", async (
     { begin: true },
     { force: true },
   ]) {
-    await expect(play.session.restart({ ...input, ...extra })).rejects.toThrow();
+    await expect(play.session.restart({ ...input, ...extra })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
   }
+  expect(controller).not.toHaveBeenCalled();
 });
 
 test("a missing Restart capability cannot fall back to another operation", async () => {
