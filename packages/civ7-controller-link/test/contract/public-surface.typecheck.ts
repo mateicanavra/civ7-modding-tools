@@ -1,5 +1,5 @@
 import { type Connection, createController, createSharedController } from "@civ7/controller-link";
-import type { RestartEvidence, TurnEvidence } from "@civ7/controller-wire";
+import type { BeginEvidence, RestartEvidence, TurnEvidence } from "@civ7/controller-wire";
 
 declare const connection: Connection;
 declare const expected: TurnEvidence;
@@ -23,6 +23,15 @@ void independent.game.unitPath({ ...path, unitId: { owner: 0, id: 7, type: 26 } 
 // @ts-expect-error A path requires a complete component ID, even if ready could not recover its type.
 void independent.game.unitPath({ ...path, unitId: { owner: 0, id: 7 } });
 void shared.game.turnSend({ ...call, expected });
+declare const waiting: BeginEvidence;
+void shared.game.beginObserve(call);
+void shared.game.beginSend({ ...call, expected: waiting });
+// @ts-expect-error Begin needs the managed invocation.
+independent.game.beginSend;
+// @ts-expect-error Begin never infers readiness from a target alone.
+void shared.game.beginSend(call);
+// @ts-expect-error Begin has no settings.
+void shared.game.beginSend({ ...call, expected: waiting, gameSeed: 1 });
 declare const restart: RestartEvidence;
 void shared.game.restartObserve({ ...call, expectedPlayerId: 0 });
 void shared.game.restartSend({ ...call, expected: restart });
@@ -67,3 +76,10 @@ independent.shell.setupApply;
 independent.shell.hostStart;
 // @ts-expect-error Host requires a pinned setup and a fresh observation.
 void shared.shell.hostStart(shell);
+
+// @ts-expect-error Installed map setup requires the managed connection.
+independent.shell.namedApply;
+// @ts-expect-error Installed map hosting requires the managed connection.
+independent.shell.namedHost;
+// @ts-expect-error No host without effective roster and selection evidence.
+void shared.shell.namedHost(shell);

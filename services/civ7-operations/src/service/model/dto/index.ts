@@ -10,6 +10,13 @@ export {
   StopInput,
 } from "./autoplay.js";
 export {
+  BeginInput,
+  BeginRequest,
+  GameOutcome,
+  GameTarget,
+  RestartRequest,
+} from "./game-action.js";
+export {
   Current,
   Diagnostics,
   DiagnosticsLookup,
@@ -25,4 +32,4 @@ export {
   SaveLookup,
   SaveReceipt,
 } from "./operations.js";
-export { RestartOutcome, RestartRequest, RestartTarget } from "./restart.js";
+export { InstalledStartInput, InstalledStartOutcome, StartRefusal, StartRequest } from "./start.js";

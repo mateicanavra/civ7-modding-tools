@@ -1,6 +1,8 @@
 import { withCompletion } from "./completion.js";
 import { createRealmEntry, type ReadDocument } from "./entry.js";
 
+// Component support declares Loading as a global lexical class in the UI document.
+declare const Loading: { readonly isLoaded?: unknown } | undefined;
 type DocumentState = NonNullable<ReturnType<ReadDocument>>;
 const installed = Symbol.for("civ7.controller.document.v1");
 type Entry = ReturnType<typeof createRealmEntry> & {
@@ -19,6 +21,8 @@ type RealmGlobal = typeof globalThis &
     IgnoreNotificationType?: unknown;
     GameContext?: unknown;
     Autoplay?: unknown;
+    Automation?: unknown;
+    Benchmark?: unknown;
     GameplayMap?: unknown;
     Players?: unknown;
     PlayerIds?: unknown;
@@ -39,6 +43,7 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
   const boot = [realm, Date.now().toString(36), Math.random().toString(36).slice(2)].join("-");
   const attempts: ReturnType<NonNullable<DocumentState["start"]>>["attempts"] = new Map();
   const pending = {};
+  const beginAttempt = {};
   const restarts = new Set<string>();
   const current = (): boolean => host.document === document && host.Civ7ControllerV1 === enter;
   const enter: Entry = createRealmEntry(() => {
@@ -91,10 +96,18 @@ export function install(realm: DocumentState["realm"], manager?: DocumentState["
       // Optional map bindings may throw on access in an unrelated game document.
       configuration: () => host.Configuration,
       loadingStates: () => host.UIGameLoadingState,
+      begin: () => ({
+        loaded: typeof Loading === "undefined" ? undefined : Loading?.isLoaded,
+        automation: host.Automation,
+        benchmark: host.Benchmark,
+        attempt: beginAttempt,
+      }),
       restart: () => ({ network: host.Network, attempts: restarts }),
       revealedStates: () => host.RevealedStates,
       map: () => ({
-        gameplayMap: host.GameplayMap,
+        get gameplayMap() {
+          return host.GameplayMap;
+        },
         players: host.Players,
         playerIds: host.PlayerIds,
       }),

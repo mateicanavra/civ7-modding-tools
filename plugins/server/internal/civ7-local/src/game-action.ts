@@ -37,3 +37,16 @@ export const restart = {
   send: recordRead.input(request).output(standard(outcome)),
   receipt: recordRead.input(request).output(standard(Type.Union([outcome, Type.Null()]))),
 };
+
+const prepared = Type.Object(
+  { requestId, action: Type.Literal("begin"), expectedTarget: target },
+  closed
+);
+const beginRequest = standard(prepared);
+export const begin = {
+  prepare: oc
+    .input(standard(Type.Object({ requestId }, closed)))
+    .output(standard(Type.Union([prepared, Type.Null()]))),
+  send: recordRead.input(beginRequest).output(standard(outcome)),
+  receipt: recordRead.input(beginRequest).output(standard(Type.Union([outcome, Type.Null()]))),
+};

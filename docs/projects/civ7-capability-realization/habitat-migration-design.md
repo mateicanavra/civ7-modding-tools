@@ -1466,7 +1466,16 @@ claims the shared writer without queuing and checks again. A duplicate
 returns its existing receipt. Refuse a reused ID with different inputs.
 Require a fresh target for a new action.
 
-**Proposed launch of an installed map.** Resolve the requested ID through
+**Start an installed map.** Call [start.prepare](../../../plugins/server/internal/civ7-local/src/start.ts)
+with the request ID, mod ID, map size and both signed seeds. Stop on a
+missing result. Retain the returned request intact before calling
+`start.send`. Use `start.receipt` on that same request after a lost
+response. The selected script is output evidence. A null receipt,
+`possible` setup writes or an `unknown` Host requires investigation.
+Even `returned-true` only reports the native return value.
+
+[Operations](../../../services/civ7-operations/src/service/model/policy/start.ts)
+resolves the requested ID through
 the host's selected installation and one registered native `Maps.File`.
 For example, `orison-heartlands` belongs to its own mod. The Swooper
 catalog cannot establish its identity. Bind the owner, exact script,
@@ -1494,11 +1503,11 @@ also requires a trusted release inventory.
    Hold both claims through the result. Record the returned Boolean or
    uncertainty separately from any later game observation.
 
-**Restart the observed game.** The authenticated [Local API](../../../plugins/server/internal/civ7-local/src/restart.ts)
+**Restart the observed game.** The authenticated [Local API](../../../plugins/server/internal/civ7-local/src/game-action.ts)
 exposes three calls. Keep the request ID and the result of `restart.target({})`
 before calling `restart.send({ requestId, expectedTarget })`. A null target
 stops the attempt. A target alone makes no promise of eligibility.
-[Operations](../../../services/civ7-operations/src/service/model/policy/restart.ts)
+[Operations](../../../services/civ7-operations/src/service/model/policy/game-action.ts)
 uses the same writer without a file claim. Play checks the actor and
 current game under that reservation. Controller
 rechecks the same started game and native eligibility immediately before
@@ -1516,6 +1525,16 @@ This lookup reads the operation record without opening a game connection.
 delivery. A missing receipt, failed lookup or `indeterminate` leaves the
 attempt unresolved. Never repeat the command to recover. Observe the
 current game separately with the [manual summary](#manual-map-summary).
+
+**Begin deliberately.** Call `begin.prepare({requestId})` only for a
+loaded game waiting for manual readiness. Keep the result, including
+`action: "begin"`, and stop on a missing response. `begin.send` claims
+the game writer and resolves the waiting participant again on the
+original target. Play verifies that participant independently before
+Controller can call `UI.notifyUIReady()` once. No turn panel, map
+installation or Start receipt is required. After response loss use
+`begin.receipt` with the retained request. A sent notification does
+not prove that play started.
 
 **Acceptance checks.** With a disposable installation, admit a named
 map without the temporary mod, verify unchanged files and count one Host.

@@ -2,7 +2,7 @@ import { type Static, Type } from "typebox";
 
 const closed = { additionalProperties: false } as const;
 const requestId = Type.String({ minLength: 1, maxLength: 128 });
-export const RestartTarget = Type.Object(
+export const GameTarget = Type.Object(
   {
     serverInstanceId: Type.String({ minLength: 1 }),
     target: Type.Object(
@@ -16,10 +16,10 @@ export const RestartTarget = Type.Object(
   },
   closed
 );
-export type RestartTarget = Static<typeof RestartTarget>;
-export const RestartRequest = Type.Object({ requestId, expectedTarget: RestartTarget }, closed);
+export type GameTarget = Static<typeof GameTarget>;
+export const RestartRequest = Type.Object({ requestId, expectedTarget: GameTarget }, closed);
 export type RestartRequest = Static<typeof RestartRequest>;
-export const RestartOutcome = Type.Object(
+export const GameOutcome = Type.Object(
   {
     requestId,
     dispatch: Type.Enum(["not-dispatched", "sent", "indeterminate"] as const),
@@ -27,4 +27,12 @@ export const RestartOutcome = Type.Object(
   },
   closed
 );
-export type RestartOutcome = Static<typeof RestartOutcome>;
+export type GameOutcome = Static<typeof GameOutcome>;
+
+export const BeginInput = Type.Object({ requestId }, closed);
+export type BeginInput = Static<typeof BeginInput>;
+export const BeginRequest = Type.Object(
+  { requestId, action: Type.Literal("begin"), expectedTarget: GameTarget },
+  closed
+);
+export type BeginRequest = Static<typeof BeginRequest>;

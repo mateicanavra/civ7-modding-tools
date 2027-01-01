@@ -40,7 +40,8 @@ Run `civ7 --help` for the available commands and `civ7 --version` for the
 installed package version. Unknown and retired commands exit 2. The
 [shell inventory](../../../apps/cli/test/pre-migration.json) tracks all 96
 historical commands, including their aliases. Only `selected` rows are
-executable. The shell also exposes the newer `game operations current` read.
+executable. The shell also exposes `game operations current`, `game start` and
+`game begin`, added after that inventory.
 See [legacy game commands](#legacy-game-commands) before adapting a script.
 
 See [CLI resource configuration](configuration.md) for profile and archive inputs.
@@ -240,6 +241,121 @@ The raw `game exec` command is retired. Use the game's Quit control and
 confirmation for a required application exit. Verify the original process
 has exited before replacing live settings or databases. A disconnected
 Tuner session does not establish that the application has exited.
+
+### Start an installed single-player map
+
+Use the authenticated Local API above with Civ VII at the **main menu**.
+Stay there while preparing and confirming Start. Leave single-player setup
+and leader selection closed.
+
+Use the installed mod's manifest ID. If it registers one map, the mod ID
+alone selects it. For a catalog, also pass the exact map configuration ID
+with `--map-id`. For example, `--mod-id swooper-maps --map-id sundered-archipelago`
+selects the registration `{swooper-maps}/maps/sundered-archipelago.js`.
+An ambiguous mod ID stops preparation. Paths, script names, localized
+labels, the Controller and the temporary Studio companion are not accepted.
+
+Prepare the selection without changing setup. Both seeds are required signed
+32-bit integers, including zero. Use the native size identifier. The game
+determines the roster for the size.
+
+```sh
+start_record=$(mktemp) &&
+  printf 'Keep %s for receipt checks\n' "$start_record" &&
+  civ7 game start --mod-id orison-heartlands --size MAPSIZE_LARGE \
+    --map-seed=-1486618096 --game-seed 0 --json > "$start_record" &&
+  jq -e 'select(.ok and .result.status == "prepared") | .result.request' "$start_record"
+```
+
+Stop if preparation fails. A verified shell refusal exits 1 with
+`result.status` set to `unavailable` and no request to send. Report the
+check code in `result.reason`, for example `size-defaults`. The code
+`shell-unavailable` means the shell did not identify the failed check.
+
+On success, review the mod ID, optional map ID, size, signed
+seeds, `expectedTarget.mapScript` and shell target in the saved request.
+The inventory digest covers the whole installed mod, including sibling maps.
+Changing any file requires fresh preparation before a new launch. The digest
+does not establish that the installation matches a published release.
+
+To apply the settings and request Host once, use the complete request.
+
+```sh
+request=$(jq -ec '.result.request' "$start_record") &&
+  civ7 game start --send "$request" --json
+```
+
+**Setup may change even when Host fails.** If you lose the reply, keep the
+original file. Look up the request under the same Local API identity without
+preparing or sending again.
+
+```sh
+request=$(jq -ec '.result.request' "$start_record") &&
+  civ7 game start --receipt "$request" --json
+```
+
+Read the following fields together under `result` on send or receipt.
+
+| Field | Meaning |
+| --- | --- |
+| `setupWrites` | `none`, `possible` or `observed` reports what is known about changes to setup. |
+| `host` | `withheld` means the daemon stopped before Host. `returned-false` and `returned-true` report the native return value. `unknown` leaves dispatch unresolved. |
+| `mapScript` | When available, the registered script selected by the daemon. |
+| `reason` | The outcome or the reason the command stopped. |
+
+Only `returned-true` exits 0 for send or receipt. It cannot confirm that
+the new game loaded. All other outcomes exit 1. A missing or mismatched
+response leaves the effects unknown. Invalid flags or request JSON exit 2
+before contacting the daemon. On exit 2 read stderr and skip JSON parsing.
+
+If Host remains `unknown`, do not repeat Start. Once the local player can
+be verified, run [`civ7 game map summary --json`](#recover-the-current-map-and-game-seeds).
+Compare the configured script and both signed seeds with the saved Start
+request. The summary shows the current game. It cannot attribute that
+game to this request. Start never presses Begin.
+
+### Confirm Begin Game separately
+
+Use `game begin` only when a loaded single-player game is waiting for
+manual confirmation. A successful Host call, a loading log entry or a
+waiting state in a map summary cannot authorize this action. Start and
+Restart never send Begin.
+
+Ask the shared Local API for a fresh game target. This read checks the
+local participant and manual readiness independently of the turn controls.
+
+```sh
+begin_record=$(mktemp) &&
+  printf 'Keep %s for receipt checks\n' "$begin_record" &&
+  civ7 game begin --json > "$begin_record" &&
+  jq -e 'select(.ok and .result.status == "prepared") | .result.request' "$begin_record"
+```
+
+Stop if no request is available. Verify the game document and daemon
+before you confirm. A saved Start or Restart request cannot be used here.
+
+```sh
+request=$(jq -ec '.result.request' "$begin_record") &&
+  civ7 game begin --send "$request" --json
+```
+
+If the reply is lost, check the same request without sending again.
+
+```sh
+request=$(jq -ec '.result.request' "$begin_record") &&
+  civ7 game begin --receipt "$request" --json
+```
+
+For send or receipt, `result.dispatch` equal to `sent` (exit 0) confirms
+only the readiness notification. Stop on `not-dispatched` or `indeterminate`
+(exit 1). A missing receipt leaves the original send unresolved. Invalid
+requests exit 2 before connecting.
+
+To check whether play started, run [`civ7 game map summary --json`](#recover-the-current-map-and-game-seeds).
+Require a confirmed read with `result.value.target` matching the saved Begin
+request’s `expectedTarget.target` and `result.value.loadingState` equal to
+`GameStarted`. This can confirm play even when dispatch remains indeterminate.
+Do not resend Begin if the game is waiting or the target differs.
 
 ### Request one single-player Restart
 

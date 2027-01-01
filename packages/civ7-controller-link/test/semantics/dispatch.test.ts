@@ -79,6 +79,7 @@ test("only the shared binding exposes mutations", () => {
   assert.equal(typeof independent.game.autoplayObserve, "function");
   const writes = [
     "turnSend",
+    "beginSend",
     "restartSend",
     "autoplayConfigure",
     "autoplayStart",
@@ -1066,4 +1067,43 @@ test("only the shared shell snapshots a ready start and never resubmits a lost c
     { status: "refused" }
   );
   assert.equal(submissions, 1);
+});
+
+test("Begin binds a waiting observation and never resubmits a lost notification", async () => {
+  const evidence = {
+    playerId: 0,
+    observerId: 0,
+    turn: 3,
+    mapScript: "ordinary.js",
+    loadingState: "WaitingForUIReady" as const,
+  };
+  const operations: unknown[] = [];
+  const c = createSharedController(
+    peer(
+      (request, execution) => {
+        assert.equal(execution.expectedConnectionEpoch, target.epoch);
+        assert.equal(request.expectedBoot, target.boot);
+        const { operation } = request;
+        operations.push(operation);
+        const read = operation === "game.beginObserve";
+        assert.deepEqual(request.input, read ? {} : { expected: evidence });
+        const result = read ? { kind: "observed", evidence } : { kind: "dispatched" };
+        return { output: JSON.stringify({ ...reply, operation, result }) };
+      },
+      (ticket, ready) =>
+        ticket.operation === "game.beginSend"
+          ? Effect.fail({ dispatchStatus: "not-dispatched" })
+          : delivery([ready])
+    )
+  );
+  assert.deepEqual(await Effect.runPromise(c.game.beginObserve(call)), {
+    status: "matched",
+    ...call,
+    value: { kind: "observed", evidence },
+  });
+  const expected = structuredClone(evidence);
+  const send = c.game.beginSend({ ...call, expected });
+  expected.turn++;
+  assert.deepEqual(await Effect.runPromise(send), { status: "indeterminate" });
+  assert.deepEqual(operations, ["game.beginObserve", "game.beginSend"]);
 });

@@ -110,6 +110,18 @@ export function matchesMapSummary(query: MapSummaryQuery, evidence: MapSummaryEv
   );
 }
 
+export const BeginEvidence = Type.Object(
+  {
+    playerId: VisibilityEvidence.properties.playerId,
+    observerId: VisibilityEvidence.properties.observerId,
+    turn: VisibilityEvidence.properties.turn,
+    mapScript: script,
+    loadingState: Type.Literal("WaitingForUIReady"),
+  },
+  closed
+);
+export type BeginEvidence = Static<typeof BeginEvidence>;
+
 export const RestartQuery = Type.Object(
   { expectedPlayerId: VisibilityQuery.properties.expectedPlayerId },
   closed
@@ -130,11 +142,11 @@ export const RestartEvidence = Type.Object(
   closed
 );
 export type RestartEvidence = Static<typeof RestartEvidence>;
-export const RestartDispatch = Type.Union([
+export const LifecycleDispatch = Type.Union([
   Type.Object({ kind: Type.Literal("dispatched") }, closed),
   Type.Object({ kind: Type.Literal("indeterminate") }, closed),
 ]);
-export type RestartDispatch = Static<typeof RestartDispatch>;
+export type LifecycleDispatch = Static<typeof LifecycleDispatch>;
 
 export const StudioSetup = Type.Object(
   {
@@ -153,6 +165,50 @@ export const StudioSetup = Type.Object(
   closed
 );
 export type StudioSetup = Static<typeof StudioSetup>;
+export const NamedSetupCheck = Type.Union([
+  Type.Literal("bindings"),
+  Type.Literal("modules"),
+  Type.Literal("map-eligibility"),
+  Type.Literal("map-parameter"),
+  Type.Literal("map-size-choice"),
+  Type.Literal("map-seed-parameter"),
+  Type.Literal("game-seed-parameter"),
+  Type.Literal("configuration"),
+  Type.Literal("participating-slots"),
+  Type.Literal("player-slots"),
+  Type.Literal("size-defaults"),
+  Type.Literal("setup-evidence"),
+  Type.Literal("setup-changed"),
+  Type.Literal("native-read"),
+]);
+export type NamedSetupCheck = Static<typeof NamedSetupCheck>;
+export const NamedSetup = Type.Object(
+  {
+    ...seeds,
+    modId: Type.String({ maxLength: 128, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$" }),
+    mapScript: script,
+    mapSize: Type.String({ pattern: "^MAPSIZE_[A-Z0-9_]+$" }),
+  },
+  closed
+);
+export type NamedSetup = Static<typeof NamedSetup>;
+export function isNamedMap({ modId, mapScript }: NamedSetup) {
+  const prefix = "{" + modId + "}/";
+  if (
+    modId.toLowerCase() === "mod-swooper-studio-run" ||
+    modId.toLowerCase() === "civ7-controller" ||
+    !mapScript.startsWith(prefix)
+  )
+    return false;
+  const file = mapScript.slice(prefix.length);
+  return (
+    file.endsWith(".js") &&
+    !/[{}:?#%\\]/.test(file) &&
+    file
+      .split("/")
+      .every((part) => part.trim() === part && part !== "" && part !== "." && part !== "..")
+  );
+}
 export const SetupEvidence = Type.Object(
   {
     ...seeds,
@@ -165,7 +221,22 @@ export const SetupEvidence = Type.Object(
   closed
 );
 export type SetupEvidence = Static<typeof SetupEvidence>;
-export function setupStep(setup: StudioSetup, read: Omit<SetupEvidence, "step">) {
+export const PlayerCount = Type.Integer({ minimum: 1, maximum: 1024 });
+export const NamedSetupEvidence = Type.Object(
+  { ...SetupEvidence.properties, playerCount: PlayerCount, defaultPlayers: PlayerCount },
+  closed
+);
+export type NamedSetupEvidence = Static<typeof NamedSetupEvidence>;
+export const NamedSetupChange = Type.Object(
+  { setup: NamedSetup, expected: NamedSetupEvidence },
+  closed
+);
+export function setupStep(
+  setup: StudioSetup | NamedSetup,
+  read: Omit<SetupEvidence, "step"> | Omit<NamedSetupEvidence, "step">
+) {
+  if ("modId" in setup && (!("playerCount" in read) || read.playerCount !== read.defaultPlayers))
+    return "settings";
   if (
     read.mapScript !== setup.mapScript ||
     read.mapSize !== setup.mapSize ||

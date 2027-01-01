@@ -1,0 +1,82 @@
+import { expect, test } from "bun:test";
+import { Effect } from "effect";
+import { barrier, fixture, save } from "../support/service/fixture.js";
+
+test("only a separately granted waiting participant can authorize Begin", async () => {
+  const { client, host, boot } = fixture();
+  const requestId = "manual";
+  expect(await client.begin.prepare({ requestId })).toBeNull();
+  const target = { realm: "game" as const, boot: "waiting", epoch: 2 };
+  const input = {
+    requestId,
+    action: "begin" as const,
+    expectedTarget: { serverInstanceId: "server", target },
+  };
+  const limited = boot({
+    ...host,
+    async playContext() {
+      return { playerId: 1, target, permissions: ["read", "restart"] };
+    },
+  })();
+  expect((await limited.begin.send(input)).reason).toBe("permission-denied");
+});
+
+test("lost Begin settlement is spent after daemon replacement without any file claim", async () => {
+  const { host, boot, calls, play } = fixture();
+  const requestId = "lost";
+  const target = { realm: "game" as const, boot: "waiting", epoch: 2 };
+  const client = boot({
+    ...host,
+    playContext: async (_actor, action) => {
+      expect(action).toEqual({ action: "begin", requestId });
+      return { playerId: 1, target, permissions: ["read", "begin"] };
+    },
+  })();
+  const input = await client.begin.prepare({ requestId });
+  if (!input) throw new Error("Missing Begin request");
+  const enter = barrier(),
+    resume = barrier();
+  let sends = 0;
+  const write = host.records.write;
+  host.records.write = async (record, revision) => {
+    if (revision !== null) throw new Error("lost");
+    return write(record, revision);
+  };
+  Object.assign(play, {
+    withInvocation: ({ invocation }: { invocation: unknown }) => ({
+      begin: {
+        send: () =>
+          Effect.promise(async () => {
+            sends++;
+            enter.open();
+            expect(invocation).toEqual({
+              actor: "editor",
+              playerId: 1,
+              target,
+              permissions: ["read", "begin"],
+            });
+            await resume.wait;
+            return { requestId, dispatch: "sent", reason: "begin-dispatched" };
+          }),
+      },
+    }),
+  });
+  const result = client.begin.send(input);
+  await enter.wait;
+  try {
+    expect((await client.begin.receipt(input))?.dispatch).toBe("indeterminate");
+    await expect(client.saveDeploy.start(save)).rejects.toMatchObject({ code: "CONFLICT" });
+  } finally {
+    resume.open();
+  }
+  expect((await result).dispatch).toBe("sent");
+  const next = boot({
+    ...host,
+    target: { game: host.target.game },
+    identity: { serverInstanceId: "new", serverStartedAt: "later" },
+  })();
+  expect((await next.begin.receipt(input))?.dispatch).toBe("indeterminate");
+  expect((await next.begin.send(input)).dispatch).toBe("indeterminate");
+  expect(sends).toBe(1);
+  expect(calls.filter((x) => x === "acquire")).toHaveLength(1);
+});

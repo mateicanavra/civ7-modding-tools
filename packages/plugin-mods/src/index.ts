@@ -6,7 +6,7 @@ import { isPromise } from "node:util/types";
 import { type ModFile, planModInstallation } from "@civ7/mod-install";
 import { copyDirectoryRecursive, ensureDirectory } from "@civ7/plugin-files";
 import type { GeneratedFilePlan } from "@civ7/plugin-files/generated-file-plan";
-import { observeDestination, readInstalledTree } from "./installed-tree.js";
+import { findInstalledMod, observeDestination, readInstalledTree } from "./installed-tree.js";
 
 /**
  * Information about the OS-specific Civilization VII Mods directory
@@ -228,6 +228,54 @@ export function compareInstalledFiles(
   }
 }
 
+// Keep the binding on the provider side. A caller-supplied assertOwned method is not a claim.
+const heldInstallations = new WeakMap<Installation, (target: ExistingDirectory) => void>();
+
+/** Read one local mod without installing, assuming the provider's claim or observing idle.
+ * The parser supplies the manifest's root ID. A second observation checks the complete
+ * inventory and directory revisions before the bytes are handed back. */
+export function readInstalledMod(
+  binding: InstallationBinding,
+  modId: string,
+  identify: (xml: string) => string,
+  claim?: Installation
+) {
+  try {
+    if (!/^[A-Za-z0-9_-]+$/.test(modId)) return null;
+    const selected = { ...binding };
+    const owned = claim === undefined ? undefined : heldInstallations.get(claim);
+    if (claim !== undefined && !owned) return null;
+    const guard = owned ? () => owned(selected) : installationLock(selected.path, selected);
+    checkBinding(selected);
+    const { checkDestination } = observeDestination(selected, guard);
+    function observe(definitions?: Map<string, Buffer>) {
+      checkBinding(selected);
+      checkDestination();
+      const owner = findInstalledMod(selected.path, modId, identify);
+      if (!owner) return null;
+      const tree = readInstalledTree(selected, guard, owner.folder, definitions);
+      checkBinding(selected);
+      checkDestination();
+      const manifests = tree.files.filter((f) => /\.modinfo$/i.test(f.path));
+      if (
+        manifests.length !== 1 ||
+        manifests[0].path !== owner.manifest ||
+        manifests[0].sha256 !== owner.sha256
+      )
+        return null;
+      return { owner, tree };
+    }
+    const definitions = new Map<string, Buffer>();
+    const first = observe(definitions);
+    if (!first || !isDeepStrictEqual(first, observe())) return null;
+    const { files } = first.tree;
+    planModInstallation({ modId, files });
+    return { manifest: first.owner.manifest, files, definitions };
+  } catch {
+    return null;
+  }
+}
+
 /** A disappeared owner is not permission to take over. */
 function claimInstallation(modsDir: string, mods: string, existing?: ExistingDirectory) {
   if (!existing) ensureDirectory(mods);
@@ -274,6 +322,16 @@ function claimInstallation(modsDir: string, mods: string, existing?: ExistingDir
   }
   return {
     assertOwned: () => verifyDestination(),
+    verifyRead(target: ExistingDirectory) {
+      if (
+        deploying ||
+        target.path !== mods ||
+        target.dev !== identity.dev ||
+        target.ino !== identity.ino
+      )
+        throw new Error("Expected a claim for the selected installation.");
+      verifyDestination();
+    },
     deploy(prepare: () => ReturnType<typeof prepareDeployment>) {
       if (deploying) throw new Error("This installation is busy.");
       verifyDestination();
@@ -304,7 +362,7 @@ export function tryAcquireInstallation(
   const mods = resolveDestination(modsDir);
   const claim = claimInstallation(modsDir, mods, options?.requireExisting);
   if (!claim) return undefined;
-  return {
+  const installation: Installation = {
     assertOwned: claim.assertOwned,
     deploy: (options) =>
       claim.deploy(() => prepareDeployment(directoryInput(options), modsDir, mods)),
@@ -312,6 +370,8 @@ export function tryAcquireInstallation(
       claim.deploy(() => prepareDeployment(generatedInput(options), modsDir, mods)),
     release: claim.release,
   };
+  heldInstallations.set(installation, claim.verifyRead);
+  return installation;
 }
 
 /** Standalone installs acquire the same claim, but only after read-only path checks. */

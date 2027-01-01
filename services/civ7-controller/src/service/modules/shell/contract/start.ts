@@ -2,6 +2,10 @@ import {
   closed,
   HostReceipt,
   Id,
+  NamedSetup,
+  NamedSetupChange,
+  NamedSetupCheck,
+  NamedSetupEvidence,
   SetupChange,
   SetupEvidence,
   SetupReceipt,
@@ -29,5 +33,23 @@ export const setupApply = oc
   .errors(errors);
 export const hostStart = oc
   .input(change)
+  .output(standard(Type.Object({ boot: Id, receipt: HostReceipt }, closed)))
+  .errors(errors);
+const namedChange = standard(
+  Type.Object({ expectedBoot: Id, requestId: Id, ...NamedSetupChange.properties }, closed)
+);
+export const namedInspect = oc
+  .input(standard(Type.Object({ expectedBoot: Id, setup: NamedSetup }, closed)))
+  .output(standard(Type.Object({ boot: Id, evidence: NamedSetupEvidence }, closed)))
+  .errors({
+    ...errors,
+    UNAVAILABLE: { data: standard(Type.Object({ check: NamedSetupCheck }, closed)) },
+  });
+export const namedApply = oc
+  .input(namedChange)
+  .output(standard(Type.Object({ boot: Id, receipt: SetupReceipt }, closed)))
+  .errors(errors);
+export const namedHost = oc
+  .input(namedChange)
   .output(standard(Type.Object({ boot: Id, receipt: HostReceipt }, closed)))
   .errors(errors);

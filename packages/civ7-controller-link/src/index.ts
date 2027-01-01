@@ -550,9 +550,38 @@ export function createSharedController(connection: Connection) {
           { operation: "shell.hostStart", input },
           (reply) => (reply.operation === "shell.hostStart" ? reply.result : undefined)
         ),
+      namedInspect: ({ requestId, target, ...input }: Call & ShellInput<"shell.namedInspect">) =>
+        shellStep(
+          connection,
+          { requestId, target },
+          { operation: "shell.namedInspect", input },
+          (reply) => (reply.operation === "shell.namedInspect" ? reply.result : undefined)
+        ),
+      namedApply: ({ requestId, target, ...input }: Call & ShellInput<"shell.namedApply">) =>
+        shellStep(
+          connection,
+          { requestId, target },
+          { operation: "shell.namedApply", input },
+          (reply) => (reply.operation === "shell.namedApply" ? reply.result : undefined)
+        ),
+      namedHost: ({ requestId, target, ...input }: Call & ShellInput<"shell.namedHost">) =>
+        shellStep(
+          connection,
+          { requestId, target },
+          { operation: "shell.namedHost", input },
+          (reply) => (reply.operation === "shell.namedHost" ? reply.result : undefined)
+        ),
     },
     game: {
       ...base.game,
+      beginObserve: ({ requestId, target, ...input }: Call & Query<"game.beginObserve">) =>
+        game(connection, { requestId, target }, { operation: "game.beginObserve", input }, (r) =>
+          r.operation === "game.beginObserve" ? r.result : undefined
+        ),
+      beginSend: ({ requestId, target, ...input }: Call & Query<"game.beginSend">) =>
+        game(connection, { requestId, target }, { operation: "game.beginSend", input }, (r) =>
+          r.operation === "game.beginSend" ? r.result : undefined
+        ),
       restartObserve: ({ requestId, target, ...input }: Call & Query<"game.restartObserve">) =>
         game(connection, { requestId, target }, { operation: "game.restartObserve", input }, (r) =>
           r.operation === "game.restartObserve" ? r.result : undefined

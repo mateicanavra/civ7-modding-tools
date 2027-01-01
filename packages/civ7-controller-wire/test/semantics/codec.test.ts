@@ -767,3 +767,89 @@ test("shell changes require one exact setup, coherent step and correlated outcom
     )
   );
 });
+
+test("named Host binds an installed non-Studio script, signed seeds and exact target roster", () => {
+  const setup = {
+    modId: "maps",
+    mapScript: "{maps}/maps/test.js",
+    mapSize: "MAPSIZE_SMALL",
+    mapSeed: -2147483648,
+    gameSeed: 2147483647,
+  };
+  const expected = {
+    mapScript: setup.mapScript,
+    mapSize: setup.mapSize,
+    mapSeed: setup.mapSeed,
+    gameSeed: setup.gameSeed,
+    revision: 7,
+    playerCount: 6,
+    defaultPlayers: 6,
+    human: true,
+    step: "ready",
+  };
+  const inspect = { ...header, realm: "shell", operation: "shell.namedInspect" };
+  const refusal = (extra: object) =>
+    parseShellReply(
+      { ...inspect, expectedBoot: "A", input: { setup } },
+      { ...inspect, boot: "A", result: { kind: "refused", reason: "unavailable", ...extra } }
+    );
+  assert.equal(refusal({}).result.kind, "refused");
+  assert.equal(refusal({ check: "size-defaults" }).result.kind, "refused");
+  assert.throws(() => refusal({ check: "untrusted-detail" }));
+  const base = { ...header, realm: "shell", operation: "shell.namedHost" };
+  const reply = { ...base, boot: "A", result: { kind: "returned", accepted: true } };
+  const parse = (change = {}, extra = {}) =>
+    parseShellReply(
+      {
+        ...base,
+        expectedBoot: "A",
+        input: { setup: { ...setup, ...change }, expected: { ...expected, ...extra } },
+      },
+      reply
+    );
+  assert.deepEqual(parse(), reply);
+  for (const change of [
+    { modId: "other" },
+    { modId: "mod-swooper-studio-run", mapScript: "{mod-swooper-studio-run}/maps/studio-run.js" },
+    { mapScript: "{maps}/../test.js" },
+    { playerIds: [0] },
+    { mapSeed: -2147483649 },
+  ])
+    assert.throws(() =>
+      parse(change, "mapScript" in change ? { mapScript: change.mapScript } : {})
+    );
+  for (const change of [
+    { playerCount: 5 },
+    { defaultPlayers: 8 },
+    { human: false },
+    { gameSeed: 0 },
+  ])
+    assert.throws(() => parse({}, change));
+});
+
+test("Begin accepts only waiting evidence for the same participant and no settings", () => {
+  const expected = {
+    playerId: 0,
+    observerId: 0,
+    turn: 1,
+    loadingState: "WaitingForUIReady",
+    mapScript: "map.js",
+  };
+  const read = { ...target, operation: "game.beginObserve", input: {} };
+  const send = { ...target, operation: "game.beginSend", input: { expected } };
+  assert.deepEqual(parseGameRequest(send), send);
+  assert.throws(() => parseGameRequest({ ...read, input: { playerId: 0 } }));
+  assert.throws(() => parseGameRequest({ ...send, input: { expected, mapSeed: 1 } }));
+  for (const change of [{ observerId: 1 }, { loadingState: "GameStarted" }, { mapSeed: 1 }]) {
+    const evidence = { ...expected, ...change };
+    assert.throws(() => parseGameRequest({ ...send, input: { expected: evidence } }));
+    assert.throws(() =>
+      parseGameReply(read, {
+        ...header,
+        operation: read.operation,
+        boot: "A",
+        result: { kind: "observed", evidence },
+      })
+    );
+  }
+});

@@ -6,12 +6,12 @@ The app supplies the authenticated invocation and projects an already-ready Cont
 capability. Do not accept authority or target identity from an operation input.
 
 Use `makePlayReader` for independent CLI reads and `makePlay` for the daemon's
-autoplay and Restart dependency. Neither managed client may request an end turn.
+autoplay, Restart and Begin dependency. Neither managed client may request an end turn.
 In each `sealService` call, select individual procedures from the final guarded router
 at their original paths in one inline `view`. The SDK binds that view. Only
 the direct `createClient` factory calls `createRouterClient` with the full router.
 
-Only Civ 7 Operations may receive autoplay and Restart mutation capabilities.
+Only Civ 7 Operations may receive autoplay, Restart and Begin mutation capabilities.
 Operations owns shared admission, records and duplicate suppression. Never open a
 connection, install a mod, retry an uncertain operation or substitute a later game
 instance for the selected one.

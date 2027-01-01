@@ -2,6 +2,8 @@ import { autoplayConfigure } from "./router/autoplay-configure.js";
 import { autoplayObserve } from "./router/autoplay-observe.js";
 import { autoplayStart } from "./router/autoplay-start.js";
 import { autoplayStop } from "./router/autoplay-stop.js";
+import { beginObserve } from "./router/begin-observe.js";
+import { beginSend } from "./router/begin-send.js";
 import { cityReady } from "./router/city-ready.js";
 import { mapGrid } from "./router/map-grid.js";
 import { mapSummary } from "./router/map-summary.js";
@@ -23,7 +25,9 @@ export const router = {
   mapSummary,
   mapVisibility,
   notificationsObserve,
+  beginObserve,
   restartObserve,
+  beginSend,
   restartSend,
 
   turnSend,

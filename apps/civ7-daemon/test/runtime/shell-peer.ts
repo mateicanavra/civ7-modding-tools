@@ -5,17 +5,19 @@ import { createContext, SourceTextModule } from "node:vm";
 type Counts = { setupCalls: number; hostCalls: number; hosted?: unknown };
 
 /** Exercise the emitted shell with the Studio map already registered, without a game process. */
-export async function shellPeer() {
+export async function shellPeer(
+  installed = { modId: "swooper-maps", scripts: ["{swooper-maps}/maps/river-trial.js"] }
+) {
   const code = await readFile(
     new URL("../../../civ7-controller-mod/dist/mod/ui/shell.js", import.meta.url),
     "utf8"
   );
-  const modules = ["swooper-maps", "civ7-controller", "mod-swooper-studio-run"];
+  const modules = [installed.modId, "civ7-controller", "mod-swooper-studio-run"];
   const script = "{mod-swooper-studio-run}/maps/studio-run.js";
-  const river = "{swooper-maps}/maps/river-trial.js";
+  const [initialScript] = installed.scripts;
   const hash = (size: string) => (size === "MAPSIZE_STANDARD" ? 10 : -54);
   const choices: Record<string, string[]> = {
-    Map: [river, script],
+    Map: [...installed.scripts, script],
     MapSize: ["MAPSIZE_SMALL", "MAPSIZE_STANDARD"],
   };
   const ids = [0, 1, 2, 3, 4, 5];
@@ -84,12 +86,14 @@ export async function shellPeer() {
       Database: {
         makeHash: hash,
         changes: () => 1,
-        query: () =>
-          [river, script].map((File) => ({
-            File,
-            Domain: "StandardMaps",
-            WorldBuilderOnly: false,
-          })),
+        query: (_db: string, sql: string, size?: string) =>
+          sql.includes("DefaultPlayers")
+            ? [{ DefaultPlayers: size === "MAPSIZE_STANDARD" ? 8 : 6 }]
+            : choices.Map.map((File) => ({
+                File,
+                Domain: "StandardMaps",
+                WorldBuilderOnly: false,
+              })),
       },
       SlotStatus: { SS_TAKEN: 3, SS_COMPUTER: 1 },
       ServerType: { SERVER_TYPE_NONE: 7 },
@@ -116,7 +120,7 @@ export async function shellPeer() {
       Configuration: {
         getGame: () => game,
         getMap: () => map,
-        getPlayer: () => player,
+        getPlayer: (id: number) => (id === 0 ? player : { slotStatus: 1 }),
         editMap: () => ({
           setScript(value: string) {
             countSetter();
@@ -175,7 +179,7 @@ export async function shellPeer() {
     if (match[1] === "begin") {
       const { operation, requestId } = raw.request;
       assert.notEqual(requestId, lostRequest, "Recovery sent a command for the lost host request");
-      const swap = drift && operation === "shell.hostStart";
+      const swap = drift && (operation === "shell.hostStart" || operation === "shell.namedHost");
       if (swap) {
         drift = false;
         game.participatingPlayerIDs = [0, 2, 1, 3, 4, 5];
@@ -187,7 +191,8 @@ export async function shellPeer() {
       try {
         const ticket = entry.begin(raw);
         await new Promise<void>((resolve) => setImmediate(resolve));
-        // The synthetic frame happens independently of collecting the reply.
+        // Studio receives a later frame. Installed Start must also work when
+        // the settings and roster settle synchronously at the setter revision.
         if (
           operation === "shell.setupApply" &&
           raw.request.input.expected.step === "settings" &&
@@ -202,12 +207,15 @@ export async function shellPeer() {
     }
     const output = entry.take(raw);
     if (JSON.parse(output).status !== "ready") return output;
-    if (raw.operation === "shell.hostStart" && loseHost) {
+    if ((raw.operation === "shell.hostStart" || raw.operation === "shell.namedHost") && loseHost) {
       loseHost = false;
       lostRequest = raw.requestId;
       return null;
     }
-    if (raw.operation === "shell.setupApply" && loseSetup) {
+    if (
+      (raw.operation === "shell.setupApply" || raw.operation === "shell.namedApply") &&
+      loseSetup
+    ) {
       loseSetup = false;
       return null;
     }
@@ -224,13 +232,13 @@ export async function shellPeer() {
       if (initial === "small") {
         setup.currentRevision = 6;
         Object.assign(values, {
-          Map: river,
+          Map: initialScript,
           MapSize: "MAPSIZE_SMALL",
           MapRandomSeed: -1,
           GameRandomSeed: 2,
         });
         Object.assign(map, {
-          script: river,
+          script: initialScript,
           mapSize: hash("MAPSIZE_SMALL"),
           maxMajorPlayers: 6,
           mapSeed: -1,

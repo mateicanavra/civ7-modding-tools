@@ -23,6 +23,7 @@ export const Invocation = Type.Object(
         Type.Literal("turn"),
         Type.Literal("autoplay"),
         Type.Literal("restart"),
+        Type.Literal("begin"),
       ])
     ),
   },

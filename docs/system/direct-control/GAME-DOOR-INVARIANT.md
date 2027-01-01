@@ -78,6 +78,22 @@ or loading state withholds the summary.
 Update the reader and Controller mod together. The closed reply schema
 rejects an older seed-only summary even if the Controller answered a ping.
 
+### Deliberate Begin
+
+Only the shared link exposes `game.beginObserve` and `game.beginSend`.
+The observation identifies the active local participant, observer, turn
+and selected script while the original document reports both
+`Loading.isLoaded` and `WaitingForUIReady`. It requires single player,
+inactive autoplay and automation, no start-button skip and no running
+benchmark. It needs neither a map grid nor the turn panel.
+
+The send checks that evidence again and consumes the document's one
+attempt before calling `UI.notifyUIReady()`. No deferred callback runs
+when a game finishes loading. A void return confirms dispatch only.
+An unexpected return, throw or lost collection leaves the effect unknown.
+Start and Restart never request Begin. Observe the game's later state
+separately.
+
 ### In-game Restart
 
 Only the shared Controller link supplies `game.restartObserve` and
@@ -154,6 +170,37 @@ Require all four counts to equal one for a unique ordinary candidate.
 A hidden duplicate can yield two raw matches and one eligible choice.
 These observations establish neither editability nor module activation.
 Recheck after dependent settings change. This read applies no setup.
+
+### Start with a named installed map
+
+Operations resolves the installed registration to its exact module and script.
+Without a map ID the shell databases declared by the mod must contain exactly
+one map registration. With a map ID, exactly one row must match the full
+`{modId}/maps/<mapId>.js` file. The daemon verifies one game import and a
+nonempty installed file. Only the registered row supplies the script.
+The prepared request pins it in `expectedTarget.mapScript`. Recheck that
+choice and the full inventory under the installation claim before each
+setup change and Host. Receipt lookup uses the original request.
+
+The managed link exposes `shell.namedInspect`, `shell.namedApply` and
+`shell.namedHost`. Each requires the original shell boot, a script owned by
+the named module, an eligible map size and both signed seeds. The temporary
+Studio module is excluded.
+
+Controller requires one eligible size choice for the current age. When the
+same size occurs in several domains, all matching `MapSizes.DefaultPlayers`
+rows must agree on a valid count. An unavailable `shell.namedInspect` can
+identify the failed check without returning native values.
+The initial ordered roster can differ in length. After a successful settings
+write, inspect once on the same shell boot. The setter-exit revision is
+sufficient when both configuration and setup agree with the request, the
+ordered roster matches the default count and the human assignment is
+unchanged. Missing or conflicting evidence ends the attempt. Recheck before
+changing slot zero and inspect again after that change. Host requires the effective
+size, seeds and script, the default number of majors, slot zero human,
+all other slots AI and no hidden players. A partial setup receipt records
+possible changes even when Host never ran. A Host return proves only the
+return value. Begin requires a separate request in the loaded game.
 
 ### Studio Start in the offline shell fixture
 

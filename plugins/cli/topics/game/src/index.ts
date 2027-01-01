@@ -2,6 +2,7 @@ import type { Civ7LocalClient } from "@civ7/local-api/client";
 import type { PlayReader } from "@civ7/play/client";
 import { defineCliTopicPlugin } from "@habitat-ai/sdk/plugins/cli";
 import autoplay from "./commands/game/autoplay.js";
+import begin from "./commands/game/begin.js";
 import health from "./commands/game/health.js";
 import localData from "./commands/game/local-data/inspect.js";
 import grid from "./commands/game/map/grid.js";
@@ -17,6 +18,7 @@ import topics from "./commands/game/play/topics.js";
 import movePreview from "./commands/game/play/unit/move-preview.js";
 import readyUnit from "./commands/game/play/unit/ready.js";
 import restart from "./commands/game/restart.js";
+import start from "./commands/game/start.js";
 import status from "./commands/game/status.js";
 import watch from "./commands/game/watch.js";
 import {
@@ -35,7 +37,9 @@ type Inputs = {
   observe: Observe;
   endpoint: Endpoint;
   appendObservation: Parameters<typeof watch>[1];
-  localApi: () => Promise<Pick<Civ7LocalClient, "autoplay" | "operations" | "restart">>;
+  localApi: () => Promise<
+    Pick<Civ7LocalClient, "autoplay" | "operations" | "restart" | "start" | "begin">
+  >;
 };
 
 export function gameTopic({
@@ -53,8 +57,10 @@ export function gameTopic({
     resourceRequirements: [connection, localFiles],
     commands: [
       autoplay(localApi),
+      begin(localApi),
       current(localApi),
       restart(localApi),
+      start(localApi),
       health(endpoint, observe),
       status(observe),
       watch(identify, appendObservation),

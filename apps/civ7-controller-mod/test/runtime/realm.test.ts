@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
+import { createContext, runInContext, SourceTextModule, SyntheticModule } from "node:vm";
 import { TextEncoder as TypeBoxEncoder } from "../../src/typebox-encoder.ts";
 
 type Enter = {
@@ -1041,6 +1041,13 @@ test("missing or throwing map bindings leave sibling reads on the same boot inta
       touched++;
       throw new Error("map absent");
     },
+  });
+  // Without a participant there is no reason to read the grid at all.
+  assert.deepEqual(await f.ask("mapVisibility", visibility), unavailable);
+  assert.equal(touched, 0);
+  Object.assign(f.sandbox, {
+    Players: { isParticipant: (id: number) => id === 0 },
+    PlayerIds: { NO_PLAYER: -1, OBSERVER_ID: 99 },
   });
   assert.deepEqual(await f.ask("mapVisibility", visibility), unavailable);
   assert.deepEqual(JSON.parse(JSON.stringify(await enter(ping))), before);
@@ -2291,12 +2298,22 @@ const studio = {
   gameSeed: 789,
   playerIds: [0, 1, 2, 3, 4, 5],
 };
-async function startShell(ready = true) {
+const installedSetup = {
+  modId: "swooper-maps",
+  mapScript: "{swooper-maps}/maps/terrain.js",
+  mapSize: "MAPSIZE_LARGE",
+  mapSeed: -1486618096,
+  gameSeed: 2147483647,
+};
+async function startShell(ready = true, named = false) {
   const s = await moduleShell();
-  s.configured.push(moduleIds[2]);
-  s.installed.push({ id: moduleIds[2], enabled: true });
-  s.rows.push({ Domain: "StandardMaps", File: draft, WorldBuilderOnly: false });
-  s.parameter.domain.possibleValues.push({ value: draft, invalidReason: 0 });
+  const script = named ? installedSetup.mapScript : draft;
+  if (!named) {
+    s.configured.push(moduleIds[2]);
+    s.installed.push({ id: moduleIds[2], enabled: true });
+  }
+  s.rows.push({ Domain: "StandardMaps", File: script, WorldBuilderOnly: false });
+  s.parameter.domain.possibleValues.push({ value: script, invalidReason: 0 });
   const sandbox = s.f.sandbox;
   const calls: unknown[] = [];
   const ids = [...studio.playerIds];
@@ -2308,7 +2325,8 @@ async function startShell(ready = true) {
     aiPlayerIDs: ready ? ids.slice(1) : [...ids],
     humanPlayerIDs: ready ? [0] : ([] as number[]),
   });
-  const hash = (value: string) => (value === "MAPSIZE_STANDARD" ? 172 : -54);
+  const hash = (value: string) =>
+    value === "MAPSIZE_STANDARD" ? 172 : value === "MAPSIZE_LARGE" ? 190 : -54;
   const size = ready ? studio.mapSize : "MAPSIZE_SMALL";
   const map = Object.assign(s.map, {
     mapSize: hash(size),
@@ -2323,6 +2341,20 @@ async function startShell(ready = true) {
     { value: "MAPSIZE_SMALL", invalidReason: 0 },
     { value: "MAPSIZE_STANDARD", invalidReason: 0 },
   ];
+  const defaults = [{ Domain: "StandardMapSizes", DefaultPlayers: 10 }];
+  if (named) {
+    sizes.push({ value: installedSetup.mapSize, invalidReason: 0 });
+    const read = s.database.query.bind(s.database);
+    Object.assign(s.database, {
+      query(name: string, sql: string, key?: string) {
+        if (key === undefined) return read(name, sql);
+        assert.equal(name, "config");
+        assert.equal(sql, "SELECT DefaultPlayers from MapSizes where MapSizeType=?");
+        assert.equal(key, installedSetup.mapSize);
+        return defaults.map(({ DefaultPlayers }) => ({ DefaultPlayers }));
+      },
+    });
+  }
   const params: Record<string, ReturnType<typeof param>> = {
     Map: Object.assign(s.parameter, { readOnly: false }),
     MapSize: Object.assign(param(size), { domain: { possibleValues: sizes } }),
@@ -2344,6 +2376,7 @@ async function startShell(ready = true) {
     setMapSize(value: string) {
       calls.push(["size", value]);
       map.mapSize = hash(value);
+      if (named) return;
       map.maxMajorPlayers = 8;
       ids.push(6, 7);
       game.aiPlayerIDs.push(6, 7);
@@ -2359,7 +2392,8 @@ async function startShell(ready = true) {
   };
   Object.assign(s.database, { makeHash: hash });
   Object.assign(sandbox.Configuration, {
-    getPlayer: (id: number) => (id === 0 ? player : undefined),
+    getPlayer: (id: number) =>
+      id === 0 ? player : ids.includes(id) ? { slotStatus: 1 } : undefined,
     editMap: () => editMap,
     editGame: () => ({
       setGameSeed(value: number) {
@@ -2368,6 +2402,10 @@ async function startShell(ready = true) {
       },
       setParticipatingPlayerCount(value: number) {
         calls.push(["count", value]);
+        while (ids.length < value) {
+          game.aiPlayerIDs.push(ids.length);
+          ids.push(ids.length);
+        }
         ids.length = value;
         game.aiPlayerIDs.length = value - game.humanPlayerIDs.length;
       },
@@ -2394,7 +2432,8 @@ async function startShell(ready = true) {
     },
   });
   function begin(operation: string, expected?: unknown, requestId = "studio") {
-    const input = expected ? { setup: studio, expected } : { setup: studio };
+    const wanted = named ? installedSetup : studio;
+    const input = expected ? { setup: wanted, expected } : { setup: wanted };
     return JSON.parse(
       s.enter.begin({
         token: crypto.randomUUID(),
@@ -2419,6 +2458,7 @@ async function startShell(ready = true) {
     ids,
     player,
     editMap,
+    defaults,
     sizes,
     calls,
     begin,
@@ -2614,4 +2654,265 @@ test("a single changed seed does not rewrite size, slots, map or the other seed"
   s.setup.currentRevision++;
   const fresh = (await s.inspect()).evidence;
   assert.equal((await s.host(fresh)).kind, "returned");
+});
+
+test("installed Start resizes from native defaults and hosts exactly once after fresh human and settings reads", async () => {
+  const s = await startShell(false, true);
+  s.defaults.push({ Domain: "DistantLandsMapSizes", DefaultPlayers: 10 });
+  const inspect = async () => (await s.run("shell.namedInspect")).evidence;
+  const before = await inspect();
+  assert.equal(before.step, "settings");
+  assert.equal(before.playerCount, 6);
+  assert.equal(before.defaultPlayers, 10);
+  assert.deepEqual(await s.run("shell.namedApply", before), { kind: "applied", revision: 7 });
+  assert.deepEqual(s.calls.slice(-2), [
+    ["max", 10],
+    ["count", 10],
+  ]);
+  s.setup.currentRevision++;
+  assert.deepEqual(await s.run("shell.namedApply", await inspect()), {
+    kind: "applied",
+    revision: 8,
+  });
+  const ready = await inspect();
+  const { mapScript, mapSize, mapSeed, gameSeed } = installedSetup;
+  assert.deepEqual(ready, {
+    revision: 8,
+    mapScript,
+    mapSize,
+    mapSeed,
+    gameSeed,
+    playerCount: 10,
+    defaultPlayers: 10,
+    human: true,
+    step: "ready",
+  });
+  const host = () => s.run("shell.namedHost", ready);
+  s.defaults[0].DefaultPlayers = 8;
+  assert.equal((await host()).kind, "refused");
+  s.defaults[0].DefaultPlayers = 10;
+  s.game.aiPlayerIDs.reverse();
+  assert.equal((await host()).kind, "refused");
+  s.game.aiPlayerIDs.reverse();
+  s.map.mapSeed++;
+  assert.equal((await host()).kind, "refused");
+  s.map.mapSeed--;
+  assert.deepEqual(await host(), { kind: "returned", accepted: true });
+  assert.equal((await host()).kind, "refused");
+  assert.deepEqual(s.calls.slice(11), [["host", -7]]);
+});
+test("installed Start can verify a synchronous resize at setter exit without another revision", async () => {
+  for (const requestId of ["original", "new-intent"]) {
+    const s = await startShell(false, true);
+    s.setup.currentRevision = 4;
+    const resize = s.editMap.setMaxMajorPlayers;
+    s.editMap.setMaxMajorPlayers = (count) => {
+      resize(count);
+      s.setup.currentRevision = 5;
+    };
+    const inspect = async (id: string) =>
+      (await s.run("shell.namedInspect", undefined, id)).evidence;
+    const initial = await inspect("original");
+    assert.deepEqual(await s.run("shell.namedApply", initial, "original"), {
+      kind: "applied",
+      revision: 5,
+    });
+    const human = await inspect(requestId);
+    assert.equal(human.step, "human");
+    assert.equal(human.revision, 5);
+    const writes = s.calls.length;
+    const apply = () => s.run("shell.namedApply", human, requestId);
+    s.defaults[0].DefaultPlayers = 8;
+    assert.equal((await apply()).kind, "refused");
+    assert.equal(
+      (await s.run("shell.namedApply", await inspect(requestId), requestId)).kind,
+      "refused"
+    );
+    s.defaults[0].DefaultPlayers = 10;
+    s.game.aiPlayerIDs.reverse();
+    assert.equal((await apply()).kind, "refused");
+    s.game.aiPlayerIDs.reverse();
+    s.map.mapSeed++;
+    assert.equal((await apply()).kind, "refused");
+    s.map.mapSeed--;
+    assert.equal(s.calls.length, writes);
+    assert.deepEqual(await apply(), { kind: "applied", revision: 5 });
+    const ready = await inspect(requestId);
+    assert.equal(ready.step, "ready");
+    const host = () => s.run("shell.namedHost", ready, requestId);
+    assert.deepEqual(await host(), { kind: "returned", accepted: true });
+    assert.equal((await host()).kind, "refused");
+    assert.deepEqual(s.calls.slice(writes), [
+      ["human", 0, 3],
+      ["host", -7],
+    ]);
+  }
+});
+
+test("installed Start refuses ambiguous defaults, hidden players, missing modules and duplicate choices before setup", async () => {
+  const s = await startShell(false, true);
+  const before = (await s.run("shell.namedInspect")).evidence;
+  const refused = async (check: string) => {
+    assert.deepEqual(await s.run("shell.namedInspect"), {
+      kind: "refused",
+      reason: "unavailable",
+      check,
+    });
+    assert.equal((await s.run("shell.namedApply", before)).kind, "refused");
+  };
+  s.defaults.push({ Domain: "DistantLandsMapSizes", DefaultPlayers: 8 });
+  await refused("size-defaults");
+  s.defaults.reverse();
+  await refused("size-defaults");
+  s.defaults.shift();
+  const standard = s.defaults.pop();
+  assert.ok(standard);
+  await refused("size-defaults");
+  s.defaults.push({ ...standard, DefaultPlayers: 0 });
+  await refused("size-defaults");
+  s.defaults[0] = standard;
+  s.game.hiddenPlayerCount = 1;
+  await refused("participating-slots");
+  s.game.hiddenPlayerCount = 0;
+  s.installed[0].enabled = false;
+  await refused("modules");
+  s.installed[0].enabled = true;
+  s.parameter.domain.possibleValues.push({ value: installedSetup.mapScript, invalidReason: 0 });
+  await refused("map-eligibility");
+  assert.deepEqual(s.calls, []);
+});
+
+async function waiting() {
+  const f = await withRestart();
+  f.ui.getGameLoadingState = () => f.states.WaitingForUIReady;
+  const settings = Object.assign(f.settings, { skipStartButton: false });
+  const automation = { isActive: false };
+  const benchmark = { isRunning: (): boolean => false };
+  Object.assign(f.sandbox, { Automation: automation, Benchmark: { Game: benchmark } });
+  runInContext("class Loading { static isLoaded = true; }", f.sandbox);
+  // The load screen need not have an action panel, a usable grid or turn controls.
+  Object.defineProperty(f.sandbox, "GameplayMap", {
+    get() {
+      throw new Error("Grid unavailable on the load screen");
+    },
+  });
+  delete f.sandbox.document.querySelector;
+  delete f.sandbox.GameContext.hasSentTurnComplete;
+  Object.assign(f.ui, {
+    notifyUIReady(...args: unknown[]) {
+      f.calls.push("begin");
+      assert.equal(this, f.ui);
+      assert.deepEqual(args, []);
+    },
+  });
+  const observe = () => f.ask("beginObserve");
+  const send = (expected: unknown, requestId = "begin-1") =>
+    f.ask("beginSend", { expected }, undefined, requestId);
+  return { ...f, settings, automation, benchmark, observe, send };
+}
+
+test("manual Begin observes the local waiting participant without turn controls and dispatches once", async () => {
+  const f = await waiting();
+  const { evidence } = await f.observe();
+  assert.deepEqual(evidence, {
+    playerId: 0,
+    observerId: 0,
+    turn: 41,
+    mapScript,
+    loadingState: "WaitingForUIReady",
+  });
+  assert.deepEqual(f.calls, []);
+  assert.deepEqual(await f.ask("beginSend", { expected: evidence }, "prior"), { kind: "replaced" });
+  const replies = await Promise.all([f.send(evidence), f.send(evidence)]);
+  assert.deepEqual(replies.map((x) => x.kind).sort(), ["dispatched", "indeterminate"]);
+  assert.deepEqual(await f.send(evidence, "other"), { kind: "refused", reason: "blocked" });
+  assert.deepEqual(await f.observe(), summaryUnavailable);
+  assert.deepEqual(f.calls, ["begin"]);
+});
+
+test("manual Begin refuses a changed game, automatic readiness, invalid viewers and unavailable native evidence", async () => {
+  type Waiting = Awaited<ReturnType<typeof waiting>>;
+  const changes: ((f: Waiting) => void)[] = [
+    (f) => {
+      f.setActive(false);
+    },
+    (f) => {
+      f.viewer.localObserverID = 1;
+    },
+    (f) => {
+      f.players.isParticipant = () => false;
+    },
+    (f) => {
+      f.autoplay.isActive = true;
+    },
+    (f) => {
+      f.settings.isHotseat = true;
+    },
+    (f) => {
+      f.settings.isNetworkMultiplayer = true;
+    },
+    (f) => {
+      f.settings.skipStartButton = true;
+    },
+    (f) => {
+      f.ui.isInGame = () => false;
+    },
+    (f) => {
+      f.ui.isMultiplayer = () => true;
+    },
+    (f) => {
+      f.ui.getGameLoadingState = () => f.states.WaitingToStart;
+    },
+    (f) => {
+      f.ui.getGameLoadingState = () => f.states.GameStarted;
+    },
+    (f) => {
+      f.automation.isActive = true;
+    },
+    (f) => {
+      f.benchmark.isRunning = () => true;
+    },
+    (f) => {
+      runInContext("Loading.isLoaded = false", f.sandbox);
+    },
+    (f) => {
+      delete f.sandbox.Automation;
+    },
+  ];
+  for (const change of changes) {
+    const f = await waiting();
+    const { evidence } = await f.observe();
+    change(f);
+    assert.deepEqual(await f.observe(), summaryUnavailable);
+    assert.deepEqual(await f.send(evidence), summaryUnavailable);
+    assert.deepEqual(f.calls, []);
+  }
+  const f = await waiting();
+  const { evidence } = await f.observe();
+  f.configured.script = "another.js";
+  assert.deepEqual(await f.send(evidence), { kind: "refused", reason: "changed" });
+  Object.defineProperty(f.ui, "notifyUIReady", {
+    get() {
+      f.sandbox.document = {};
+      return () => f.calls.push("stale");
+    },
+  });
+  assert.deepEqual(await f.send(evidence), summaryUnavailable);
+  assert.deepEqual(f.calls, []);
+});
+
+test("a thrown or unexpected Begin result consumes the attempt even if the UI is still waiting", async () => {
+  for (const result of [true, new Error("after notify")]) {
+    const f = await waiting();
+    const { evidence } = await f.observe();
+    Object.assign(f.ui, {
+      notifyUIReady() {
+        f.calls.push("begin");
+        if (result instanceof Error) throw result;
+        return result;
+      },
+    });
+    for (let i = 0; i < 2; i++) assert.deepEqual(await f.send(evidence), { kind: "indeterminate" });
+    assert.deepEqual(f.calls, ["begin"]);
+  }
 });

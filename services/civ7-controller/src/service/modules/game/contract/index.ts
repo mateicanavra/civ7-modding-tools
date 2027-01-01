@@ -2,6 +2,8 @@ import { autoplayConfigure } from "./autoplay-configure.js";
 import { autoplayObserve } from "./autoplay-observe.js";
 import { autoplayStart } from "./autoplay-start.js";
 import { autoplayStop } from "./autoplay-stop.js";
+import { beginObserve } from "./begin-observe.js";
+import { beginSend } from "./begin-send.js";
 import { cityReady } from "./city-ready.js";
 import { mapGrid } from "./map-grid.js";
 import { mapSummary } from "./map-summary.js";
@@ -23,7 +25,9 @@ export const contract = {
   mapSummary,
   mapVisibility,
   notificationsObserve,
+  beginObserve,
   restartObserve,
+  beginSend,
   restartSend,
 
   turnSend,

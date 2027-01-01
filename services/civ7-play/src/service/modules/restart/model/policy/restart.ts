@@ -1,12 +1,14 @@
-import { RestartDispatch, RestartEvidence } from "@civ7/controller-wire";
+import { RestartEvidence } from "@civ7/controller-wire";
 import { Effect } from "effect";
 import { Value } from "typebox/value";
-import { correlated, type Player } from "../../../../model/policy/index.js";
-import type { Input, Outcome } from "../dto/index.js";
-
-function refused(requestId: string, reason: string): Outcome {
-  return { requestId, dispatch: "not-dispatched", reason };
-}
+import type { DispatchInput } from "../../../../model/dto/index.js";
+import {
+  actionTarget,
+  correlated,
+  dispatchResult,
+  type Player,
+  refused,
+} from "../../../../model/policy/index.js";
 
 function ineligible(evidence: RestartEvidence, playerId: number) {
   if (
@@ -22,16 +24,11 @@ function ineligible(evidence: RestartEvidence, playerId: number) {
   if (evidence.mapScript.toLowerCase().endsWith("huge.civ7map")) return "huge-map";
 }
 
-export function send(play: Player, { requestId }: Input) {
+export function send(play: Player, { requestId }: DispatchInput) {
   return Effect.gen(function* () {
-    const playerId = play.playerId;
-    if (!play.allows("read") || !play.allows("restart") || playerId === undefined)
-      return refused(requestId, "permission-denied");
-    const call = play.observe(requestId);
-    const { epoch, boot } = call.target;
-    if (!Number.isSafeInteger(epoch) || epoch < 1 || boot.length > 128)
-      return refused(requestId, "permission-denied");
-
+    const target = actionTarget(play, requestId, "restart");
+    if (!target) return refused(requestId, "permission-denied");
+    const { call, playerId } = target;
     const { restartObserve, restartSend } = play.game;
     if (!restartObserve || !restartSend) return refused(requestId, "unsupported");
     const read = yield* restartObserve({ ...structuredClone(call), expectedPlayerId: playerId });
@@ -45,17 +42,6 @@ export function send(play: Player, { requestId }: Input) {
     const receipt = yield* Effect.uninterruptible(
       restartSend(structuredClone({ ...call, expected }))
     );
-    if (receipt.status === "refused" || receipt.status === "unavailable")
-      return refused(requestId, "not-sent");
-    if (correlated(call, receipt)) {
-      if (receipt.value.kind === "refused") return refused(requestId, receipt.value.reason);
-      if (Value.Check(RestartDispatch, receipt.value) && receipt.value.kind === "dispatched")
-        return { requestId, dispatch: "sent", reason: "restart-dispatched" } satisfies Outcome;
-    }
-    return {
-      requestId,
-      dispatch: "indeterminate",
-      reason: "dispatch-unverified",
-    } satisfies Outcome;
+    return dispatchResult("restart", call, receipt);
   });
 }

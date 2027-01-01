@@ -8,12 +8,13 @@ import type { Civ7Tuner } from "@civ7/tuner";
 import { civ7Tuner } from "@civ7/tuner/runtime";
 import { daemonApp } from "../../civ7-daemon.app.js";
 import { createHostReads } from "./adapters/host-reads.js";
+import { createInstalledStart } from "./adapters/installed-start.js";
 import { createInstallationCheck, createMapRealization } from "./adapters/map-realization.js";
 import { assertNoPriorOperations, createOperationRecords } from "./adapters/operation-records.js";
 import type { createStudioStart } from "./adapters/studio-start.js";
 import { createTargetOwnership, selectInstallation } from "./adapters/target-ownership.js";
 import type { DaemonConfig } from "./config.js";
-import { observations } from "./observations.js";
+import { observations, waitingParticipant } from "./observations.js";
 
 /** The local principal is authenticated here. The service alone admits operations. */
 export async function composeDaemon(config: DaemonConfig, studioStart?: typeof createStudioStart) {
@@ -74,8 +75,13 @@ export async function composeDaemon(config: DaemonConfig, studioStart?: typeof c
     ),
     records: createOperationRecords(join(config.coordinationRoot, "operations")),
     observation,
-    async playContext(caller) {
+    ...(mods ? { installedStart: createInstalledStart(managedController, mods) } : {}),
+    async playContext(caller, begin) {
       if (caller !== actor) return null;
+      if (begin) {
+        const participant = await waitingParticipant(managedController(), begin.requestId);
+        return participant && { ...participant, permissions: ["read", "begin"] };
+      }
       const observed = await watch.observePlayer();
       if (!observed) return null;
       return {

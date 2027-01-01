@@ -4,6 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import type { OperationsAdapters } from "@civ7/operations/client";
 import { type Installation, tryAcquireInstallation } from "@civ7/plugin-mods";
 
+import { readInstalledMap } from "./maps/installed-map.js";
+
 type TargetOwnership = OperationsAdapters["ownership"];
 type Writer = Extract<Awaited<ReturnType<TargetOwnership["tryAcquire"]>>, { acquired: true }>;
 type InstallationLease = NonNullable<ReturnType<NonNullable<Writer["tryBindInstallation"]>>>;
@@ -62,14 +64,15 @@ export function createTargetOwnership(
   if (!isAbsolute(coordinationRoot)) throw new Error("Expected an absolute coordination root.");
   return {
     async tryAcquire(target, key) {
-      const mapWrite = key.kind === "save-deploy" || key.kind === "run-in-game";
+      const mapWrite =
+        key.kind === "save-deploy" || key.kind === "run-in-game" || key.kind === "start";
       if (mapWrite && target.installation !== mods?.path)
         throw new Error("The requested installation does not match this daemon.");
       const writer = tryClaimWriter(coordinationRoot);
       if (!writer) return { acquired: false };
       let released = false;
       let attempted = false;
-      function tryBindInstallation() {
+      function tryBindInstallation(): InstallationLease | null {
         if (released || attempted || !mods) throw new Error("Installation unavailable.");
         attempted = true;
         const installation = tryAcquireInstallation(mods.directory, { requireExisting: mods });
@@ -77,6 +80,7 @@ export function createTargetOwnership(
         try {
           return {
             realization: bind(installation),
+            readInstalledMap: (selection) => readInstalledMap(mods, selection, installation),
             async release() {
               installation.release();
             },

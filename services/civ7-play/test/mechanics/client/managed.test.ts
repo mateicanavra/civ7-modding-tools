@@ -38,6 +38,7 @@ import {
   observed,
   ready,
   restartable,
+  waiting,
 } from "../../support/service/recording.js";
 
 const reads = [
@@ -57,6 +58,7 @@ const operations = [
   "autoplay.configure",
   "autoplay.start",
   "autoplay.stop",
+  "begin.send",
   "restart.send",
 ] as const;
 const all = [...reads, ...operations, "turn.request"] as const;
@@ -86,6 +88,7 @@ const grid: MapGridEvidence = { ...area, plots: [{ x: 8, y: 5, visibility: "hidd
 const visibility: VisibilityEvidence = { ...area, counts: { hidden: 1, revealed: 0, visible: 0 } };
 const mapInput = { requestId: "grid", bounds };
 const start = { requestId: "start", turns: 1 };
+const begin = { requestId: "begin" };
 const restart = { requestId: "restart" };
 const turn = { requestId: "turn", expectedTurn: ready.turn };
 
@@ -124,6 +127,12 @@ function operationsProbe(play: Play) {
       const admitted = context.deps.play.withInvocation({
         invocation: { ...actor, permissions: ["read", "restart"] },
       });
+      expect((yield* admitted.begin.send(begin)).reason).toBe("permission-denied");
+      const participant = context.deps.play.withInvocation({
+        invocation: { ...actor, permissions: ["read", "begin"] },
+      });
+      expect((yield* participant.restart.send(restart)).reason).toBe("permission-denied");
+      expect((yield* participant.begin.send(begin)).dispatch).toBe("sent");
       expect((yield* admitted.restart.send(restart)).dispatch).toBe("sent");
 
       // A later caller cannot change the target or grants of a checked Start.
@@ -156,6 +165,16 @@ test("managed reader and Operations clients expose only their own operations eve
           before: ready,
           applied: [{ field: "endTurn" as const, value: true as const }],
         });
+      },
+      beginObserve(call) {
+        events.push("begin-observe");
+        expect(call).toEqual({ ...begin, target: actor.target });
+        return observed(call, waiting);
+      },
+      beginSend(call) {
+        events.push("begin-send");
+        expect(call).toEqual({ ...begin, target: actor.target, expected: waiting });
+        return matched(call, { kind: "dispatched" as const });
       },
       restartObserve(call) {
         events.push("restart-observe");
@@ -260,7 +279,7 @@ test("managed reader and Operations clients expose only their own operations eve
     input: RuntimeSchema.fromTypeBox(Type.Object({})),
     effect: function* ({ clients }: CommandExecutionContext<object, typeof services>) {
       const empowered = clients.reader.withInvocation({
-        invocation: { ...actor, permissions: [...actor.permissions, "restart"] },
+        invocation: { ...actor, permissions: [...actor.permissions, "restart", "begin"] },
       });
       expectTypeOf<Paths<typeof empowered>>().toEqualTypeOf<(typeof reads)[number]>();
       expect((yield* empowered.turn.check({ requestId: "check" })).available).toBe(true);
@@ -270,6 +289,8 @@ test("managed reader and Operations clients expose only their own operations eve
       yield* expectOmitted(() => empowered.autoplay.start(start));
       // @ts-expect-error Even an actor with Restart permission has no sender on this binding.
       yield* expectOmitted(() => empowered.restart.send(restart));
+      // @ts-expect-error Begin is unavailable to independent readers even with the grant.
+      yield* expectOmitted(() => empowered.begin.send(begin));
       checkPaths(empowered, reads);
 
       const invocation = structuredClone(actor);
@@ -369,6 +390,8 @@ test("managed reader and Operations clients expose only their own operations eve
     "summary",
     "grid",
     "visibility",
+    "begin-observe",
+    "begin-send",
     "restart-observe",
     "restart-send",
     "autoplay",

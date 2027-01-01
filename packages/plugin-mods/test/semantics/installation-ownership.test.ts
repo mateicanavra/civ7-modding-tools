@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
-import { deployMod, listMods, tryAcquireInstallation } from "../../src/index.js";
+import { deployMod, listMods, readInstalledMod, tryAcquireInstallation } from "../../src/index.js";
 
 function fixture() {
   const root = fs.mkdtempSync(join(tmpdir(), "install-owner-"));
@@ -100,4 +100,68 @@ test("never releases a replacement owner after lock displacement", () => {
   expect(tryAcquireInstallation(mods)).toBeUndefined();
   expect(listMods(mods)).toEqual([]);
   replacement?.release();
+});
+
+function selectionFixture() {
+  const { owner, modsDir, alias } = fixture();
+  const { dev, ino } = fs.statSync(modsDir, { bigint: true });
+  const binding = { directory: alias, path: fs.realpathSync.native(modsDir), dev, ino };
+  const { targetDir } = owner.deployFiles({
+    modId: "example",
+    files: [
+      { relativePath: "example.modinfo", content: "example" },
+      { relativePath: "config.xml", content: "config" },
+      { relativePath: "script.js", content: "first" },
+    ],
+  });
+  return { binding, owner, targetDir };
+}
+
+test.each(["idle", "owned"])("refuses payload drift between %s inventory observations", (mode) => {
+  const { binding, owner, targetDir } = selectionFixture();
+  const claim = mode === "owned" ? owner : undefined;
+  if (!claim) owner.release();
+  try {
+    let count = 0;
+    const result = readInstalledMod(
+      binding,
+      "example",
+      (xml) => {
+        if (++count === 2) fs.writeFileSync(join(targetDir, "script.js"), "other");
+        return xml;
+      },
+      claim
+    );
+    expect(count).toBe(2);
+    expect(result).toBeNull();
+    const stable = readInstalledMod(binding, "example", (xml) => xml, claim);
+    expect(stable?.definitions.get("config.xml")?.toString()).toBe("config");
+    expect(stable?.definitions.has("script.js")).toBe(false);
+  } finally {
+    claim?.release();
+  }
+});
+
+test("rejects losing a claim while identifying the installed owner", () => {
+  const { binding, owner } = selectionFixture();
+  const result = readInstalledMod(
+    binding,
+    "example",
+    (xml) => {
+      owner.release();
+      return xml;
+    },
+    owner
+  );
+  expect(result).toBeNull();
+});
+
+test.each(["hard", "symbolic"])("rejects a %s link even outside the declared script", (kind) => {
+  const { binding, owner, targetDir } = selectionFixture();
+  owner.release();
+  const file = join(targetDir, "script.js");
+  const link = join(targetDir, "extra");
+  if (kind === "hard") fs.linkSync(file, link);
+  else fs.symlinkSync(file, link);
+  expect(readInstalledMod(binding, "example", (xml) => xml)).toBeNull();
 });

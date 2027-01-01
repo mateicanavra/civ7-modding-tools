@@ -2,11 +2,12 @@ import type {
   AutoplayDispatch,
   AutoplayEvidence,
   AutoplayOptions,
+  BeginEvidence,
+  LifecycleDispatch,
   MapGridEvidence,
   MapSummaryEvidence,
   MapSummaryQuery,
   NotificationsEvidence,
-  RestartDispatch,
   RestartEvidence,
   TurnDispatch,
   TurnEvidence,
@@ -25,6 +26,7 @@ export type Receipt<A> =
 
 type Refusal =
   { kind: "replaced" } | { kind: "refused"; reason: "blocked" | "changed" | "unavailable" };
+export type DispatchReceipt = Receipt<Refusal | LifecycleDispatch>;
 type Read<A> = Refusal | { kind: "observed"; evidence: A };
 type AutoplayWrite = Refusal | AutoplayDispatch;
 
@@ -50,8 +52,10 @@ export interface Controller {
     /** Independent Controller bindings omit the sender even when a turn is ready. */
     readonly turnSend?: Operation<{ expected: TurnEvidence }, Refusal | TurnDispatch>;
     /** Only the daemon's Civ 7 Operations dependency receives these mutation capabilities. */
+    readonly beginObserve?: Operation<unknown, Read<BeginEvidence>>;
+    readonly beginSend?: Operation<{ expected: BeginEvidence }, Refusal | LifecycleDispatch>;
     readonly restartObserve?: Operation<{ expectedPlayerId: number }, Read<RestartEvidence>>;
-    readonly restartSend?: Operation<{ expected: RestartEvidence }, Refusal | RestartDispatch>;
+    readonly restartSend?: Operation<{ expected: RestartEvidence }, Refusal | LifecycleDispatch>;
     readonly autoplayConfigure?: AutoplayChange;
     readonly autoplayStart?: AutoplayChange;
     readonly autoplayStop?: AutoplayChange;

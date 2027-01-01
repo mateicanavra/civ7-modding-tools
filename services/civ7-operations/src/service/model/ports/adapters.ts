@@ -8,13 +8,20 @@ import type { RunInGameExactAuthorshipEvidence } from "@civ7/studio-run-workspac
 import type { LaunchEnvelope } from "@civ7/studio-run-workspace/launch-envelope";
 import type { RunInGameMaterializationStatus } from "@civ7/studio-run-workspace/materialization-evidence";
 
-import type { InstallationCheck, InstallationObservation } from "../dto/index.js";
+import type {
+  InstallationCheck,
+  InstallationObservation,
+  InstalledStartInput,
+  InstalledStartOutcome,
+  StartRefusal,
+  StartRequest,
+} from "../dto/index.js";
 
 // The daemon selects these opaque identities. Source scopes map recovery only.
 // Switching source never grants another writer on the same installation or game.
 type Target = Readonly<{ game: string; installation?: string; source?: string }>;
 export type OperationKey = Readonly<{
-  kind: "run-in-game" | "save-deploy" | "autoplay" | "restart" | "mod-deploy";
+  kind: "run-in-game" | "save-deploy" | "autoplay" | "restart" | "start" | "begin" | "mod-deploy";
   requestId: string;
 }>;
 type Revision = Readonly<{ configId: MapConfigId; sourceSha256: string }>;
@@ -67,7 +74,27 @@ type SetupRequest = Readonly<{
 
 // The daemon owns the game writer through drain. The service serializes operations.
 // Delivery excludes competing installers. Installation and release share that claim.
+type MapSelection = Pick<InstalledStartInput, "modId" | "mapId">;
+type InstalledMap = { modId: string; mapScript: string; inventoryDigest: string };
+type InstalledStart = {
+  read(selection: MapSelection): Promise<InstalledMap | null>;
+  prepare(
+    input: InstalledStartInput,
+    mapScript: string
+  ): Promise<
+    StartRequest["expectedTarget"]["target"] | Pick<StartRefusal, "kind" | "reason"> | null
+  >;
+  bind(
+    request: StartRequest,
+    mapScript: string,
+    verify: () => Promise<boolean>
+  ): Promise<{
+    apply?(): Promise<{ setupWrites: InstalledStartOutcome["setupWrites"]; ready: boolean }>;
+    hostStart(): Promise<InstalledStartOutcome["host"]>;
+  } | null>;
+};
 export type InstallationLease = {
+  readInstalledMap?(selection: MapSelection): Promise<InstalledMap | null>;
   readonly realization: MapRealization;
   release(): Promise<void>;
 };
@@ -143,11 +170,15 @@ export type OperationsAdapters = Readonly<{
   records: OperationRecords;
   // Null until the host has qualified shell control and loaded-game observations.
   // Bind the caller synchronously. Only the admitted writer may prepare the shell.
+  installedStart?: InstalledStart;
   observation: { forAttempt(): RunObservation } | null;
-  playContext(actor: string): Promise<{
+  playContext(
+    actor: string,
+    begin?: { action: "begin"; requestId: string }
+  ): Promise<{
     playerId: number;
     target: { realm: "game" | "shell"; boot: string; epoch: number };
-    permissions: readonly ("read" | "turn" | "autoplay" | "restart")[];
+    permissions: readonly ("read" | "turn" | "autoplay" | "restart" | "begin")[];
   } | null>;
   // Invalidate the caller's view. Only the service supplies authoritative receipts.
   publish(event: { type: "operation"; key: OperationKey; observedAt: string }): void;

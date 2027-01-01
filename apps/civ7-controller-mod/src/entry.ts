@@ -55,6 +55,18 @@ export function createRealmEntry(current: ReadDocument) {
         const send = await client.shell.hostStart({ ...target, requestId, ...request.input });
         return reply(send.boot, send.receipt);
       }
+      if (request.operation === "shell.namedInspect") {
+        const read = await client.shell.namedInspect({ ...target, ...request.input });
+        return reply(read.boot, { kind: "observed", evidence: read.evidence });
+      }
+      if (request.operation === "shell.namedApply") {
+        const send = await client.shell.namedApply({ ...target, requestId, ...request.input });
+        return reply(send.boot, send.receipt);
+      }
+      if (request.operation === "shell.namedHost") {
+        const send = await client.shell.namedHost({ ...target, requestId, ...request.input });
+        return reply(send.boot, send.receipt);
+      }
       if (request.operation === "shell.moduleStatus") {
         const read = await client.shell.moduleStatus({ ...target, query: request.input });
         return reply(read.boot, { kind: "observed", evidence: read.evidence });
@@ -76,6 +88,14 @@ export function createRealmEntry(current: ReadDocument) {
         return reply(read.boot, { kind: "observed", evidence: read.evidence });
       }
       switch (request.operation) {
+        case "game.beginObserve": {
+          const read = await client.game.beginObserve({ ...target, ...request.input });
+          return reply(read.boot, { kind: "observed", evidence: read.evidence });
+        }
+        case "game.beginSend": {
+          const send = await client.game.beginSend({ ...target, requestId, ...request.input });
+          return reply(send.boot, send.receipt);
+        }
         case "game.restartObserve": {
           const read = await client.game.restartObserve({ ...target, ...request.input });
           return reply(read.boot, { kind: "observed", evidence: read.evidence });
@@ -137,6 +157,8 @@ export function createRealmEntry(current: ReadDocument) {
         if (ping && error.code === "ACTIVITY_UNAVAILABLE" && error.data.observedBoot === boot)
           return reply(boot, { kind: "unavailable" });
         if (!ping) {
+          if (operation === "shell.namedInspect" && error.code === "UNAVAILABLE")
+            return reply(boot, { kind: "refused", reason: "unavailable", check: error.data.check });
           if (error.code === "UNAVAILABLE")
             return reply(boot, { kind: "refused", reason: "unavailable" });
           if (error.code === "BLOCKED") return reply(boot, { kind: "refused", reason: "blocked" });

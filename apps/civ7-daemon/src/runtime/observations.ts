@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { createController } from "@civ7/controller-link";
+import { isDeepStrictEqual } from "node:util";
+import type { createController, createSharedController } from "@civ7/controller-link";
 import type { LiveEvent, ObservedTarget, StudioEvent } from "@civ7/local-api";
 import type { OperationsAdapters } from "@civ7/operations/client";
 import { Context, Effect, Fiber, Tracer } from "effect";
@@ -25,6 +26,26 @@ function gameTarget(controller: Controller) {
     const { realm, boot, epoch } = identity.target;
     return { realm, boot, epoch } as const;
   });
+}
+
+/** Identify the local participant while the turn panel is still unavailable. */
+export async function waitingParticipant(
+  controller: ReturnType<typeof createSharedController>,
+  requestId: string
+) {
+  const target = await Effect.runPromise(gameTarget(controller));
+  if (!target) return null;
+  const read = await Effect.runPromise(controller.game.beginObserve({ requestId, target }));
+  if (
+    read.status !== "matched" ||
+    read.requestId !== requestId ||
+    !isDeepStrictEqual(read.target, target) ||
+    read.value.kind !== "observed"
+  )
+    return null;
+  const { playerId, observerId, loadingState } = read.value.evidence;
+  if (playerId !== observerId || loadingState !== "WaitingForUIReady") return null;
+  return { playerId, target };
 }
 
 // The turn action panel can disappear during autoplay, including when Stop is needed.

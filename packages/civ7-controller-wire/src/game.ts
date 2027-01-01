@@ -14,13 +14,14 @@ import {
   AutoplayDispatch,
   AutoplayEvidence,
   AutoplayOptions,
+  BeginEvidence,
   closed,
   Id,
+  LifecycleDispatch,
   MapSummaryEvidence,
   MapSummaryQuery,
   matchesMapSummary,
   type NativeCall,
-  RestartDispatch,
   RestartEvidence,
   RestartQuery,
   TurnDispatch,
@@ -44,6 +45,15 @@ const autoplayWrite = Type.Union([
   Type.Literal("game.autoplayStop"),
 ]);
 const Request = Type.Union([
+  Type.Object({ ...target, operation: Type.Literal("game.beginObserve"), input: empty }, closed),
+  Type.Object(
+    {
+      ...target,
+      operation: Type.Literal("game.beginSend"),
+      input: Type.Object({ expected: BeginEvidence }, closed),
+    },
+    closed
+  ),
   Type.Object(
     { ...target, operation: Type.Literal("game.restartObserve"), input: RestartQuery },
     closed
@@ -117,6 +127,25 @@ const Reply = Type.Union([
   Type.Object(
     {
       ...response,
+      operation: Type.Literal("game.beginObserve"),
+      result: Type.Union([
+        refusal,
+        Type.Object({ kind: Type.Literal("observed"), evidence: BeginEvidence }, closed),
+      ]),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...response,
+      operation: Type.Literal("game.beginSend"),
+      result: Type.Union([refusal, LifecycleDispatch]),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...response,
       operation: Type.Literal("game.restartObserve"),
       result: Type.Union([
         refusal,
@@ -129,7 +158,7 @@ const Reply = Type.Union([
     {
       ...response,
       operation: Type.Literal("game.restartSend"),
-      result: Type.Union([refusal, RestartDispatch]),
+      result: Type.Union([refusal, LifecycleDispatch]),
     },
     closed
   ),
@@ -256,10 +285,10 @@ export type GameReply = Static<typeof Reply>;
 export function parseGameRequest(raw: unknown): GameRequest {
   if (!Check(Request, raw)) throw new Error("Invalid Controller game request");
   if (
-    raw.operation === "game.restartSend" &&
+    (raw.operation === "game.restartSend" || raw.operation === "game.beginSend") &&
     raw.input.expected.playerId !== raw.input.expected.observerId
   )
-    throw new Error("Inconsistent Restart viewer");
+    throw new Error("Inconsistent game viewer");
   if (raw.operation === "game.unitPath" && raw.input.expectedPlayerId !== raw.input.unitId.owner)
     throw new Error("Inconsistent path owner");
   if (
@@ -312,6 +341,11 @@ export function parseGameReply(original: unknown, raw: unknown): GameReply {
     throw new Error("Inconsistent Controller boot");
   if (result.kind === "observed") {
     const evidence = result.evidence;
+    if (
+      request.operation === "game.beginObserve" &&
+      (!("observerId" in evidence) || evidence.playerId !== evidence.observerId)
+    )
+      throw new Error("Inconsistent Begin participant");
     if (
       request.operation === "game.restartObserve" &&
       (!("previousAgeCount" in evidence) ||
