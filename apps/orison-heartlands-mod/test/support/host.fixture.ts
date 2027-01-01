@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 // A deliberately small host for the built ES module. Two regions, one
-// eligible resource and one wonder. These writes are not native observations.
+// eligible resource and one wonder slot. These writes are not native observations.
 type Feature = { Feature: number; Direction: number; Elevation: number };
 type Tile = {
   terrainType: number;
@@ -28,6 +28,7 @@ type Writes = {
 // Policy ids are 32 (Gullfoss) and 0 (Bermuda). Write hashes and native
 // feature indices deliberately differ from each other and from both ids.
 const bermuda = process.argv[2] === "bermuda";
+const nachi = process.argv[2] === "nachi";
 const wonderHash = bermuda ? 10000 : 10032;
 const wonderIndex = bermuda ? 600 : 632;
 const goldHash = 901;
@@ -39,6 +40,17 @@ const i = (x: number, y: number) => x + width * y;
 // The Large reference triangle, with (10,38) chosen as a synthetic anchor.
 // Native direction -1 allows this rotation. Forcing 0 would include (11,38).
 const triangle = [i(10, 38), i(9, 39), i(10, 39)];
+// Only the active table knows Nachi. Its four connected cells here are synthetic.
+// Keep Gullfoss eligible behind it so a skipped row could still finish the game.
+const falls = [i(11, 14), i(12, 14), i(11, 15), i(12, 15)];
+const nachiIndex = 699;
+const nachiRow = {
+  FeatureType: "FEATURE_NACHI_FALLS",
+  Tiles: 4,
+  Direction: 0,
+  PlaceFirst: true,
+  $hash: 10999,
+};
 const nop = () => undefined;
 const table = <T>(rows: T[]) => Object.assign(rows, { lookup: (k: number) => rows[k] });
 async function load(file: URL) {
@@ -51,6 +63,8 @@ async function load(file: URL) {
     resources: Int32Array;
   let weighted = false;
   let wonderChecks = 0;
+  let nachiReadBack = false;
+  let completionLogged = false;
   let accepted = -1;
   let reportWrongResource = false;
   let partialWonder = false;
@@ -111,7 +125,7 @@ async function load(file: URL) {
     isMountain: (x: number, y: number) => game.getTerrainType(x, y) === 5,
     isRiver: (x: number, y: number) => water[i(x, y)] >= 0,
     isNavigableRiver: (x: number, y: number) => water[i(x, y)] === 1,
-    isNaturalWonder: (x: number, y: number) => cover[i(x, y)] === wonderIndex,
+    isNaturalWonder: (x: number, y: number) => [wonderIndex, nachiIndex].includes(cover[i(x, y)]),
     isAdjacentToRivers: () => true,
     hasPlotTag: () => false,
     getAreaId: () => 0,
@@ -138,7 +152,18 @@ async function load(file: URL) {
     GameInfo: {
       Terrains: terrains,
       Features: Object.assign(features, {
-        lookup: (k: number) => (k === wonderIndex || k === wonderHash ? wonder : features[k]),
+        lookup: (k: number) => {
+          if (nachi && (k === nachiIndex || k === nachiRow.$hash)) {
+            if (k === nachiIndex && cover[falls[0]] === k) nachiReadBack = true;
+            return {
+              ...wonder,
+              FeatureType: nachiRow.FeatureType,
+              PlacementClass: "FOURPARALLELAGRMWATERFALL",
+              Index: nachiIndex,
+            };
+          }
+          return k === wonderIndex || k === wonderHash ? wonder : features[k];
+        },
       }),
       Resources: Object.assign([gold], {
         lookup: (k: number) => {
@@ -147,11 +172,12 @@ async function load(file: URL) {
         },
       }),
       Feature_NaturalWonders: [
+        ...(nachi ? [nachiRow] : []),
         {
           FeatureType: wonder.FeatureType,
           Tiles: bermuda ? triangle.length : 1,
           Direction: -1,
-          PlaceFirst: true,
+          PlaceFirst: !nachi,
           $hash: wonderHash,
         },
       ],
@@ -174,14 +200,24 @@ async function load(file: URL) {
       canHaveFeatureParam(...args: [number, number, Feature]) {
         assert.equal(args.length, 3);
         const [x, y, f] = args;
-        assert.equal(f.Feature, wonderHash);
-        assert.equal(f.Direction, -1);
         assert.equal(f.Elevation, game.getElevation(x, y));
         wonderChecks++;
+        if (nachi && f.Feature === nachiRow.$hash) {
+          assert.equal(f.Direction, 0);
+          return i(x, y) === falls[0];
+        }
+        assert.equal(f.Feature, wonderHash);
+        assert.equal(f.Direction, -1);
         return bermuda ? i(x, y) === triangle[0] : !game.isWater(x, y);
       },
       setFeatureType: (x: number, y: number, f: Feature) => {
-        if (f.Feature === wonderHash) {
+        if (nachi && f.Feature === nachiRow.$hash) {
+          assert.equal(i(x, y), falls[0]);
+          assert.equal(f.Direction, 0);
+          assert.equal(f.Elevation, game.getElevation(x, y));
+          for (const plot of falls) cover[plot] = nachiIndex;
+          if (partialWonder) cover[falls[3]] = wonderIndex;
+        } else if (f.Feature === wonderHash) {
           assert.equal(f.Direction, -1);
           const plots = bermuda ? triangle : [i(x, y)];
           assert.equal(i(x, y), plots[0]);
@@ -244,6 +280,7 @@ async function load(file: URL) {
     ),
     console: {
       log(message: string, data: string) {
+        if (message.includes("[mapgen-complete]")) completionLogged = true;
         if (message === "River intent/readback") {
           assert.equal(riverMatrix, undefined);
           riverMatrix = JSON.parse(data);
@@ -371,6 +408,8 @@ async function load(file: URL) {
     partialWonder = mode === "partial-wonder";
     weighted = false;
     wonderChecks = 0;
+    nachiReadBack = false;
+    completionLogged = false;
     seed = s;
     cover = new Int32Array(n).fill(-1);
     resources = new Int32Array(n).fill(-1);
@@ -378,13 +417,29 @@ async function load(file: URL) {
     record = { rain: [], deposits: [], seats: [], features: [], rivers: [] };
     if (mode === "init") handlers.RequestMapInitData({ width, height });
     assert.equal(initCalls, 1);
+    function checkStamp() {
+      const known = record.features.filter(([, id]) => id === wonderHash);
+      if (!nachi) return assert.equal(known.length, 1);
+      assert.equal(known.length, 0, "Gullfoss filled the slot reserved for Nachi");
+      const stamps = record.features.filter(([, id]) => id === nachiRow.$hash);
+      assert.deepEqual(stamps, [[falls[0], nachiRow.$hash]]);
+      assert.equal(nachiReadBack, true);
+      assert.deepEqual(
+        falls.map((plot) => cover[plot]),
+        [nachiIndex, nachiIndex, nachiIndex, partialWonder ? wonderIndex : nachiIndex]
+      );
+    }
     if (reportWrongResource || partialWonder) {
       assert.throws(
         () => handlers.GenerateMap(),
-        partialWonder ? /Wonder footprint differs: FEATURE_BERMUDA_TRIANGLE/ : /Mismatched resource/
+        reportWrongResource
+          ? /Mismatched resource/
+          : nachi
+            ? /Wonder footprint differs: FEATURE_NACHI_FALLS/
+            : /Wonder footprint differs: FEATURE_BERMUDA_TRIANGLE/
       );
-      assert.equal(record.features.filter(([, id]) => id === wonderHash).length, 1);
-      if (partialWonder) {
+      checkStamp();
+      if (partialWonder && bermuda) {
         assert.deepEqual(
           triangle.map((plot) => cover[plot]),
           [wonderIndex, wonderIndex, -1]
@@ -392,20 +447,23 @@ async function load(file: URL) {
       }
       assert.equal(record.deposits.length, partialWonder ? 0 : 1);
       assert.deepEqual(record.seats, []);
+      assert.equal(record.discoveries, undefined);
       assert.equal(record.complete, undefined);
+      assert.equal(completionLogged, false);
       assert.equal(summaries.length, 0);
       return;
     }
     handlers.GenerateMap();
     assert.equal(record.complete, true);
+    assert.equal(completionLogged, true);
     assert.equal(record.terrain?.length, n);
     assert.ok(wonderChecks > 0);
-    assert.equal(record.features.filter(([, id]) => id === wonderHash).length, 1);
+    checkStamp();
     if (bermuda) {
       for (const plot of triangle) assert.equal(cover[plot], wonderIndex);
     }
     assert.equal(record.deposits.length, 9);
-    assert.equal(record.seats.length, 2);
+    assert.deepEqual(record.seats.map(([id]) => id).sort(), majors);
     assert.equal(new Set(record.discoveries).size, 2);
     assert.deepEqual(
       record.discoveries,
@@ -427,7 +485,7 @@ async function load(file: URL) {
 }
 // Generate twice in the same module to catch a stale seed or cached proposal.
 const generate = await load(new URL("../../dist/mod/maps/orison-heartlands.js", import.meta.url));
-if (bermuda) {
+if (bermuda || nachi) {
   const complete = generate(-1486618096, "init");
   generate(-1486618096, "partial-wonder");
   process.stdout.write(JSON.stringify(complete));

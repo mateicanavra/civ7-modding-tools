@@ -57,8 +57,9 @@ finalization and terrain repair. Read rows as intended class and columns as
 observed class, both ordered none, minor, navigable. The adapter uses river
 metadata as well as predicates. Later placement can still alter the map.
 
-Wonder placement uses the feature name to select the footprint policy, submits
-the native hash and checks the observed feature name. A fixed direction requires
-the modeled cells. If Civ chooses the orientation, the connected cells at the
-anchor must match the declared count. Three-cell wonders must form a triangle.
-The engine chooses the shape of four-cell wonders.
+Wonder placement uses the active game definition, not the set of wonders known
+to the preview. The adapter writes the native hash and checks the feature name
+at the anchor and on every connected tile. The count must match the definition.
+A known placement class with a fixed direction must also occupy the modeled
+cells. For an unfamiliar class or a direction chosen by Civ, the connected
+count does not establish rotation. A partial stamp stops generation.

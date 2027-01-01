@@ -56,3 +56,9 @@ test("a rotated Bermuda triangle completes generation and a partial stamp stops 
     riverMatrix: [5506, 0, 0, 0, 176, 0, 0, 0, 78],
   });
 }, 60000);
+
+test("the released map places native-only Nachi and stops if the fourth cell is another wonder", () => {
+  expect(simulate("nachi")).toMatchObject({
+    summary: { id: "orison-heartlands", mapSeed: -1486618096, starts: 2 },
+  });
+}, 60000);

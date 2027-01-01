@@ -46,15 +46,21 @@ import { getHexNeighborIndicesOddQ } from "@civ7/mapgen-core/lib/grid";
 type NativeWonderIdentity = Readonly<{
   type: string;
   size: number;
+  placementClass?: string;
   nameOf: (observed: number) => string | undefined;
 }>;
 
-// A native Direction of -1 leaves rotation to Civ. Walk the connected component
+function matchesNativeWonder(identity: NativeWonderIdentity, id: number, noFeature: number) {
+  return id !== noFeature && Number.isSafeInteger(id) && identity.nameOf(id) === identity.type;
+}
+
+// Civ owns self-orientation and shapes outside the offline model. Walk the connected component
 // from the verified anchor, wrapping X only. Stop after one excess matching cell.
 function checkNativeWonderCluster(
   map: Pick<EngineAdapter, "width" | "height" | "getFeatureType" | "NO_FEATURE">,
   anchor: number,
-  identity: NativeWonderIdentity
+  identity: NativeWonderIdentity,
+  placementClass: string | undefined
 ) {
   const { width, height } = map;
   const neighbors = (plot: number) =>
@@ -66,8 +72,7 @@ function checkNativeWonderCluster(
       if (visited.has(adjacent)) continue;
       visited.add(adjacent);
       const id = map.getFeatureType(adjacent % width, Math.floor(adjacent / width));
-      if (id === map.NO_FEATURE || !Number.isInteger(id) || identity.nameOf(id) !== identity.type)
-        continue;
+      if (!matchesNativeWonder(identity, id, map.NO_FEATURE)) continue;
       cluster.push(adjacent);
       if (cluster.length > identity.size)
         throw Error("Wonder footprint differs: " + identity.type + " (excess cells)");
@@ -83,10 +88,9 @@ function checkNativeWonderCluster(
         identity.size +
         ")"
     );
-  // Both three-tile classes in the policy are triangles. Each pair must touch.
-  // Four-tile shapes are engine-owned and can extend beyond the first ring.
+  // Tile count alone says nothing about the shape of an active mod's wonder.
   if (
-    identity.size === 3 &&
+    (placementClass === "THREETRIANGLE" || placementClass === "THREETRIANGLEDEEPOCEAN") &&
     !cluster.every((a) => cluster.every((b) => a === b || neighbors(a).includes(b)))
   )
     throw Error("Wonder footprint differs: " + identity.type + " (not triangular)");
@@ -109,6 +113,32 @@ const FEATURE_POLICIES = CIV7_BROWSER_TABLES_V0.featurePolicies as Record<
   string,
   FeaturePolicy | undefined
 >;
+
+// Active content can add a wonder or change its class without changing the browser tables.
+// Borrow geometry only from the same placement class. Never borrow another feature's id or direction.
+function nativeWonderGeometry(identity: NativeWonderIdentity, direction: number, area: number) {
+  const { type, size, placementClass } = identity;
+  const index = (CIV7_BROWSER_TABLES_V0.featureTypes as Record<string, number>)[type];
+  const snapshot = FEATURE_POLICIES[String(index)];
+  const model = placementClass
+    ? Object.values(FEATURE_POLICIES).find(
+        (row) => row?.naturalWonderTiles && row.placementClass === placementClass
+      )
+    : snapshot?.naturalWonderTiles
+      ? snapshot
+      : undefined;
+  if (
+    !Number.isSafeInteger(size) ||
+    size < 1 ||
+    size > area ||
+    !Number.isInteger(direction) ||
+    direction < -1 ||
+    direction > 5 ||
+    (model && model.naturalWonderTiles !== size)
+  )
+    throw Error("Invalid or inconsistent wonder footprint: " + type);
+  return model;
+}
 
 // Civ7 resolves these absolute module ids in its V8 loader. @civ7/game-api maps the
 // same ids to generated official declarations for authoring.
@@ -1208,15 +1238,20 @@ export class Civ7Adapter implements EngineAdapter {
     };
     // Standard uses a numeric policy id throughout. The native wonder table supplies
     // a hash for writing and the map may return a different local index on readback.
-    const policyIndex = identity
-      ? (CIV7_BROWSER_TABLES_V0.featureTypes as Record<string, number>)[identity.type]
-      : featureType | 0;
-    const policy = FEATURE_POLICIES[String(policyIndex)];
-    if (identity && (!policy || policy.naturalWonderTiles !== identity.size)) {
-      throw Error("Unknown or inconsistent wonder footprint: " + identity.type);
+    if (
+      identity &&
+      (typeof identity.type !== "string" ||
+        !identity.type.trim() ||
+        !Number.isSafeInteger(featureType) ||
+        featureType === this.NO_FEATURE)
+    ) {
+      throw Error("Invalid native wonder identity");
     }
-    const selfOriented = identity && direction === -1 && identity.size > 1;
-    const footprint = selfOriented
+    const policy = identity
+      ? nativeWonderGeometry(identity, direction, this.width * this.height)
+      : FEATURE_POLICIES[String(featureType | 0)];
+    const engineGeometry = identity && (!policy || direction === -1);
+    const footprint = engineGeometry
       ? [plotIndex]
       : getNaturalWonderFootprintIndices({
           x,
@@ -1279,8 +1314,7 @@ export class Civ7Adapter implements EngineAdapter {
     ];
     const matches = (cell: { observedFeatureType: number }) =>
       identity
-        ? Number.isInteger(cell.observedFeatureType) &&
-          identity.nameOf(cell.observedFeatureType) === identity.type
+        ? matchesNativeWonder(identity, cell.observedFeatureType, this.NO_FEATURE)
         : cell.observedFeatureType === (featureType | 0);
     for (const readback of expectedFootprintReadback) {
       if (!matches(readback)) {
@@ -1304,7 +1338,7 @@ export class Civ7Adapter implements EngineAdapter {
         };
       }
     }
-    if (selfOriented) checkNativeWonderCluster(this, plotIndex, identity);
+    if (identity) checkNativeWonderCluster(this, plotIndex, identity, policy?.placementClass);
     return {
       status: "placed",
       plotIndex,
