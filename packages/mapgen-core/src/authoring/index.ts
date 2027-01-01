@@ -85,6 +85,12 @@ export {
   defineStrategy,
   OperationInputAdmissionError,
 } from "./operation/index.js";
+export {
+  assertRecipeBinding,
+  bindRecipe,
+  type RecipeBinding,
+  type RecipeProgram,
+} from "./recipe/binding.js";
 export type {
   BuildRecipeDagInput,
   CompiledRecipeConfigOf,
