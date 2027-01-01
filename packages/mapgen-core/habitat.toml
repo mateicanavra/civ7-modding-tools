@@ -8,4 +8,4 @@ blueprintVersion = 2
 project = "packages/mapgen-core"
 
 [selections]
-semantics = ["recipe-execution"]
+semantics = ["recipe-binding", "recipe-execution"]
