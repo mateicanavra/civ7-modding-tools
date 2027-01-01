@@ -41,16 +41,14 @@ This workflow produces a replayable folder containing:
 From the repo root:
 
 ```bash
-civ7 mapgen diagnostics dump --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7
+civ7 mapgen diagnostics dump --map-id swooper-earthlike --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7
 ```
 
 Notes:
 - Canonical deploy-equivalent builds use Nx from repo root (see `nx run mapgen-studio:dev` / `nx run mapgen-studio:build`).
-- The `mapgen` CLI topic owns argument admission and presentation; Swooper and
-  `@civ7/mapgen-diagnostics` retain recipe and evidence behavior.
-- `--map-size` accepts an official Civ7 map-size id and defaults to
-  `MAPSIZE_STANDARD`; `--map-seed`, `--game-seed`, and the ordered `--players`
-  list are required. For a negative signed seed, use `--map-seed=-1337` or
+- The CLI selects a named map or reads a complete export. The shared catalog
+  validates the configuration and loads the declared recipe.
+- Supply an official `--map-size`, both seeds and the ordered `--players` list. For a negative signed seed, use `--map-seed=-1337` or
   `--game-seed=-7331`.
 
 ### 2) Find the output folder
@@ -143,5 +141,5 @@ Routing:
 - Step facet dispatch: `packages/mapgen-core/src/engine/step-facets.ts`
 - Portable visualization contracts: `packages/mapgen-viz/src/index.ts`
 - Local trace+viz dump capability (writes `trace.jsonl` + `manifest.json`): `packages/mapgen-diagnostics/src/dump.ts`
-- Standard capture command: `plugins/cli/topics/mapgen/src/commands/mapgen/diagnostics/dump.ts`
+- Map diagnostics command: `plugins/cli/topics/mapgen/src/commands/mapgen/diagnostics/dump.ts`
 - Studio live visualization entrypoint: `plugins/web/app/mapgen-studio/src/App.tsx`

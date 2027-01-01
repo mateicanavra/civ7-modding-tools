@@ -37,19 +37,24 @@ In this repo, definition-owned dumps are written under
 
 ## Quickstart (deterministic probes)
 
-Use one official Civ7 map-size preset, independent fixed map/game seeds, and a
-fixed ordered player set so diffs are meaningful. The runner defaults only the
-map size to `MAPSIZE_STANDARD`; all other setup evidence is explicit.
+Run `civ7 mapgen diagnostics dump --help` to see named maps. Select one
+with `--map-id` or pass a complete exported envelope with `--config-file`.
+Each run requires an official map size, both seeds and an ordered roster.
+The CLI no longer merges `--override` patches. To compare settings, edit
+the map in Studio and export the complete variant.
 
-From repo root:
+For example, export Earthlike with a changed plate count as
+`./variant.config.json`. Hold setup fixed across the two runs.
 
-```bash
-# baseline
-civ7 mapgen diagnostics dump --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7 --label probe-baseline
-
-# variant (example: change plateCount)
-civ7 mapgen diagnostics dump --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7 --label probe-platecount6 --override '{"foundation-lithosphere":{"plate-graph":{"computePlateGraph":{"config":{"plateCount":6}}}}}'
+```sh
+civ7 mapgen diagnostics dump --map-id swooper-earthlike --map-size MAPSIZE_STANDARD \
+  --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7 --label probe-baseline
+civ7 mapgen diagnostics dump --config-file ./variant.config.json --map-size MAPSIZE_STANDARD \
+  --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7 --label probe-variant
 ```
+
+The manifest can contain zero layers. In that case, inspect the trace.
+A successful run alone supplies no evidence about a specific grid.
 
 ## Match a saved dump to a preview
 
@@ -69,24 +74,19 @@ Keep the single JSON receipt from stdout with the dump. Use a different
 filename for each attempt and check the exit status before accepting the
 receipt. Warnings go to stderr. A failed dump produces no success receipt.
 
-1. Open `outputDir` or your relocated copy. Match the receipt's `runId` to
+1. Open `outputDir` or your relocated copy. Match the receipt's `runId` and `planFingerprint` to
    `manifest.json` and the trace. A directory name can change.
-2. Compare `inputs.mapId`, `mapSeed`, `gameSeed`, `mapSizeId` and
+2. Compare `inputs.recipeId`, `mapId`, `mapSeed`, `gameSeed`, `mapSizeId` and
    `aliveMajorPlayerIds` in order with the completed preview. Two previews
    can share an export and map seed while using different game seeds.
 3. Run `shasum -a 256 ./studio-current.config.json` and compare the hex
    result with `inputs.configFileSha256`. This identifies the exact bytes
-   read before any override. It is `null` for a bundled config.
-4. Check `inputs.recipeOverrideProvided`. Even `--override '{}'` sets it to
-   `true`. Compare `inputs.effectiveConfigDigest` across receipts to check
-   the complete canonical envelope after merging and validating the recipe,
-   including map metadata and latitude bounds. Reformatting a file can change
-   its byte hash while leaving this digest unchanged.
+   read from the file. It is `null` for a named map.
+4. Compare `inputs.effectiveConfigDigest` across receipts to check the complete
+   canonical envelope, including map metadata and latitude bounds. Reformatting
+   a file can change its byte hash while leaving this digest unchanged.
 
-For example, a dense-river override and an export saved with the same edit
-can share an effective digest but have different file hashes. Keep the
-original export and any override you want to reuse. The receipt identifies
-inputs only. Check `execution` for headless limitations and compare the
+Check `execution` for headless limitations and compare the
 layers themselves to assess results. A plan fingerprint cannot recover
 missing setup values.
 

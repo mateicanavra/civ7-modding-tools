@@ -2,7 +2,7 @@
   "name": "@civ7/cli-mapgen",
   "version": "0.1.0",
   "private": true,
-  "description": "Swooper Physics map-generation diagnostics and metrics commands for the Civ7 CLI.",
+  "description": "Map generation diagnostics and Swooper Physics metrics commands for the Civ7 CLI.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -18,7 +18,7 @@
   "oclif": {
     "topics": {
       "mapgen": {
-        "description": "Run and inspect deterministic Swooper Physics map generation"
+        "description": "Run and inspect declared maps"
       },
       "mapgen:diagnostics": {
         "description": "Capture, inventory, compare, and inspect MapGen diagnostic evidence"
@@ -29,9 +29,9 @@
     }
   },
   "dependencies": {
-    "@civ7/adapter": "workspace:*",
     "@civ7/config": "workspace:*",
     "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-catalog": "workspace:*",
     "@civ7/mapgen-core": "workspace:*",
     "@civ7/mapgen-diagnostics": "workspace:*",
     "@civ7/plugin-files": "workspace:*",
