@@ -1361,24 +1361,23 @@ and module collection shapes in the actual game before relying on them.
 **First use.** [Install and enable Controller](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller)
 before starting Civ. The initial map is playable without a Studio request.
 Play replaces that script at its registered path without reloading Civ.
-The [earlier paired trial](native-execution.md#two-drafts-in-one-civ-process)
-demonstrated script reuse with a different registration; it does not
-qualify the combined add-on.
+[Configured Play](native-execution.md#configured-play-with-one-controller)
+used that registration for two Heartlands drafts and one Standard draft
+with both named releases absent.
 
 #### Configured draft setup
 
-**Baseline at `0701a52fa`.** The Standard-size, six-player case without
-overrides is one regression fixture. Its limits appear in the
-[editor](../../../plugins/web/app/mapgen-studio/src/app/hooks/useRunInGameLaunch.ts),
-generated catalog metadata, [host predicate](../../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts),
-[Operations](../../../services/civ7-operations/src/service/model/policy/run.ts),
-[daemon preparation](../../../apps/civ7-daemon/src/runtime/adapters/studio-start.ts)
-and shell. Change them together. Keep the Controller's registration fixed.
-Regenerate both products' metadata when changing `studioDraftSetup`.
+**Setup admission.** The Standard-size, six-player case is a regression
+fixture, not a product limit. Both recipes consume the [same size and
+player bounds](../../../packages/mapgen-game/src/setup.ts). Regenerate
+both products' metadata when changing `studioDraftSetup`. The
+[host predicate](../../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts)
+checks the recipe and registered slot. [Operations](../../../services/civ7-operations/src/service/model/policy/run.ts)
+checks the request. Controller checks the effective shell choices.
 The resource label remains [request metadata](../../../openspec/changes/studio-run-browser-originated-contract/workstream/browser-originated-live-check.md)
 unless a native effect is demonstrated.
 
-**Target.** Studio's **Play** action calls `runInGame.start` once.
+**Submission.** Studio's **Play** action calls `runInGame.start` once.
 Freeze one [launch envelope](../../../packages/studio-run-workspace/src/launch-envelope.ts)
 from the current draft. Preserve its full settings, both signed seeds,
 size, requested player count and setup through admission and recovery.
@@ -1402,7 +1401,11 @@ Preserve possible or observed setup writes on partial failure and identify
 the failed check, parameter and player where known.
 
 **Saved settings and sync.** The [file reader](../../../apps/civ7-daemon/src/runtime/adapters/host-reads.ts)
-extracts a partial summary. Different names can produce the same ID.
+extracts a partial summary. The [shell lookup](../../../services/civ7-controller/src/service/modules/shell/model/policy/saved.ts)
+requires one matching local single-player configuration. Pass the native
+row's category and display name, not the query mask or the host's label.
+Wait for a confirmed load before applying overrides. Different names can
+produce the same ID.
 Disambiguate before selection. Keep inferred values separate from
 explicit edits. A guessed leader must never become a player override.
 Selecting another saved setup replaces prior overrides. Reading a
@@ -1413,9 +1416,10 @@ Label that sample separately from current game settings and seed reads.
 
 Trace [difficulty and speed](../../../plugins/web/app/mapgen-studio/src/app/hooks/useSetupControls.ts)
 through `gameOptions` and leader and civilization through the intended
-`playerOptions` row. The [preview](../../../plugins/web/app/mapgen-studio/src/app/hooks/useBrowserRun.ts)
-also accepts `mapOptions`. Verify a real map option from the editor to
-native readback. The resource label cannot substitute for that check.
+`playerOptions` row. The [editor](../../../plugins/web/app/mapgen-studio/src/app/StudioShell.tsx)
+sets **Start position** through `mapOptions.StartPosition`. The desktop
+fixture verifies its value at simulated Host. Check native readback
+separately. The resource label cannot substitute for that check.
 
 **Acceptance.** From the main menu play unsaved Large Heartlands with
 seeds `-1486618096` and `-1486618097`, a valid leader and civilization,

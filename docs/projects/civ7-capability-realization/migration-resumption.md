@@ -50,23 +50,23 @@ below are [offline authoring evidence](workspace-qualification.md#offline-map-au
 
 ### Local Studio session
 
-**Launch once.** At `fed04a545`, `nx run mapgen-studio:dev` pairs the
+**Launch once.** `nx run mapgen-studio:dev` pairs the
 [built editor and daemon](../../../apps/mapgen-studio/README.md#local-draft-session)
 without manual credentials. Use `nx run mapgen-studio:hmr` for source
 reloads. Keep the existing editor origin and the submitting tab for
 pending Save or Play checks. File export can move a draft to a different
 origin. It cannot move a pending request.
 
-Keep this pair for [configured Play](WORKSTREAM.md#play-the-configured-draft).
-Prove [repeated open and CLI reuse](habitat-architecture.md#open-local-studio-again)
-independently. Change the host only after the same listener serves the real
-worker and authenticated RPC with the same recovery behavior.
+[Open Studio again](habitat-architecture.md#open-local-studio-again) with the
+same command and settings. The launcher checks both listeners and prints
+the running editor's URL. The CLI discovers the same Operations owner.
+A different browser tab does not inherit the first tab's pending request.
 
-Choose a recipe, configure the world and players, then choose **Play**
-from the main menu. The earlier build calls this **Start**. Preview is
-optional. Connect to observe the turn. Edit B in the same tab. After A
-settles and the author returns to the menu, Play submits B as a new
-attempt. Neither attempt requires Save or changes the named catalog.
+Choose a recipe and configure the world and players in Studio. With Civ
+at its main menu, choose **Play** in Studio. Preview is optional. Inspect
+the turn, edit the draft, then return to the menu before choosing **Play**
+again. [Three drafts ran in one Civ process](native-execution.md#configured-play-with-one-controller).
+There is no per-edit application restart, Save or named installation.
 
 - **First use.** Delivery and Mod Authoring cover [installation](../../process/CIV-DEVELOPMENT-HOST.md#install-the-controller).
   Controller registers the draft map. No named catalog is required.
@@ -81,7 +81,7 @@ attempt. Neither attempt requires Save or changes the named catalog.
   one dispatch per eligible Start and unchanged catalog bytes. Preserve
   later edits across a lost reply, reconnect and **Check original attempt**.
   Test a host without launch authority and a disconnect during submission.
-  Then use a real menu-to-turn journey to check the configured draft.
+  Keep the saved-file and overrides case separate from the verified manual setup.
 
 A missing browser reply calls for **Check** on that exact attempt.
 Checking never repeats Start. Verify both [settled outcomes](habitat-migration-design.md#what-a-run-can-report)

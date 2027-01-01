@@ -141,6 +141,47 @@ during readback. If an accepted dispatch loses its response, report an
 uncertain outcome and do not resend it. A newer log line alone cannot
 resolve that uncertainty.
 
+### Configured Play with one Controller
+
+In [CIV-144](https://linear.app/mateic/issue/CIV-144), one desktop editor
+and one running Civ VII process played three unsaved drafts. Neither named
+map pack nor the old Studio map add-on was present. Controller supplied
+both UI scripts and a single registration. **Play** replaced only
+`{civ7-controller}/maps/studio-run.js`. The other six files stayed unchanged.
+
+| Draft | Size | Major players | Map seed | Game seed | Observed |
+| --- | --- | ---: | ---: | ---: | --- |
+| Heartlands, sea 0.40 | Large, 96 x 60 | 10 | -1486618096 | -1486618097 | Turn 1 |
+| Heartlands, sea 0.46 | Large, 96 x 60 | 10 | -1486618096 | -1486618097 | Turn 1 |
+| Standard | Standard, 84 x 54 | 6 | 1234 | -1234 | Turn 1 |
+
+The operator returned to the main menu between drafts. No application
+restart, catalog installation or Save was needed. The reference to
+**Standard** in the last row is the recipe, not the named map pack.
+
+**What to compare.** Match the request and artifact IDs and the config,
+manifest and launch digests in the installed program to the generation
+and completion logs. Each draft had a distinct plan and game boot.
+Check `GameCoreAppConfig.log` for the selected script, age, signed seeds,
+active slots and player choices. All three used Antiquity, King, Quick
+and Augustus leading Rome. Independently read the game with
+[`game map summary`](../../system/cli/OPERATIONS.md#recover-the-current-map-and-game-seeds).
+A shared script path alone cannot distinguish the drafts.
+
+**What remained unknown.** HyperDX recorded three Start operations,
+three indeterminate `shell.hostStart` exchanges and three invalid Tuner
+results. The daemon spans were internal. Neither a browser-to-daemon trace
+edge nor a successful Host reply was observed. Do not retry to obtain one.
+The generation record and a current turn are still separate evidence.
+
+**Saved setup is a separate case.** A selected file failed lookup before
+Host. The operator then chose an explicit setup. Civ returned category
+`0` on a manual file enumerated with the `NORMAL` filter (`1`). The
+[lookup](../../../services/civ7-controller/src/service/modules/shell/model/policy/saved.ts)
+now forwards the unique file's category. The emitted Controller and a
+simulated shell cover that shape. The three turns above do not establish
+a live file load or the effect of a map option.
+
 ### The local authoring loop
 
 In [CIV-129](https://linear.app/mateic/issue/CIV-129), the

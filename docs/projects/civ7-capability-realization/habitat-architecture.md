@@ -993,11 +993,14 @@ to select a server or handle credentials. Keep [the paired launch](migration-res
 while [one native listener](habitat-migration-design.md#one-listener-for-local-studio)
 is unavailable. Reusing the right running host is a separate requirement.
 
-At `fed04a545`, the [daemon](../../../apps/civ7-daemon/server.ts) issues
-a private credential for one Nx invocation. The [preview](../../../apps/mapgen-studio/src/proxy.ts)
-consumes and removes the handoff. The [CLI](../../../apps/cli/src/runtime/adapters/local-api.ts)
-still requires its own authenticated connection. Neither a port number
-nor the temporary file identifies a reusable session.
+The [daemon](../../../apps/civ7-daemon/server.ts) publishes a private
+[local socket](../../../plugins/server/internal/civ7-local/src/studio-host.ts)
+for the current account and checkout. The host checks the installation,
+paths and ports. The [launcher](../../../apps/mapgen-studio/src/tools/local-studio.ts)
+and [CLI](../../../apps/cli/src/runtime/adapters/local-api.ts) verify matching
+daemon identity through the loopback API and the editor proxy. A port is
+not an identity. Credentials stay on the host. Only the original launcher
+builds the editor and owns shutdown; a repeat prints the existing URL.
 
 | Exercise | Required evidence |
 | --- | --- |
