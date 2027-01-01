@@ -81,20 +81,24 @@ function hazardFiles(hazards: readonly Hazard[]) {
 }
 
 // Installed catalogs insert plain rows. Use separate physical keys in either load order.
-const controllerHazards = CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS.map(
-  ({ engineKey, customHazard }) => {
-    const key = engineKey.replace(/^PLOTEFFECT_/, "PLOTEFFECT_CIV7_CONTROLLER_");
+function scopedHazards(namespace: string) {
+  const hazards = CUSTOM_PLOT_EFFECT_HAZARD_PROJECTIONS.map(({ engineKey, customHazard }) => {
+    const key = engineKey.replace(/^PLOTEFFECT_/, `PLOTEFFECT_${namespace}_`);
     return {
       original: engineKey,
       engineKey: key,
       customHazard: { ...customHazard, localizationTag: `LOC_${key}_NAME` },
     };
-  }
-);
-export const controllerHazardFiles = hazardFiles(controllerHazards);
-const controllerPlotEffectAliases = Object.freeze(
-  Object.fromEntries(controllerHazards.map(({ original, engineKey }) => [original, engineKey]))
-);
+  });
+  const plotEffectAliases = Object.freeze(
+    Object.fromEntries(hazards.map(({ original, engineKey }) => [original, engineKey]))
+  );
+  return { ...hazardFiles(hazards), bindings: { plotEffectAliases } };
+}
+
+const { bindings: controllerBindings, ...controllerHazardFiles } = scopedHazards("CIV7_CONTROLLER");
+
+export { controllerHazardFiles };
 
 const mod = SWOOPER_MAPS_MOD_DEFINITION;
 export const layout = {
@@ -104,7 +108,8 @@ export const layout = {
 } as const;
 export const standardHost: HostDeclaration = {
   definition: standard,
-  draftBindings: { plotEffectAliases: controllerPlotEffectAliases },
+  draftBindings: controllerBindings,
+  pack: scopedHazards,
   directory: "packages/swooper-physics/src/maps/configs",
   memberIds: standardMapConfigs.map(({ id }) => id),
   installId: SWOOPER_PHYSICS_MOD_ID,

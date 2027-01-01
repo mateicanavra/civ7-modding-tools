@@ -9,8 +9,34 @@ Callers check `supportsStudioDraftSetup` from `@civ7/mapgen-catalog/editor` befo
 preparing a launch. Operations and Civ validate the selected options and roster.
 Callers own paths, writes, installation claims and cleanup.
 
-The Swooper release app retains `buildSwooperCatalogModFilePlan({ configs })`
-for filename validation. Its named maps remain independent releases.
+The standalone Swooper release uses `buildSwooperCatalogModFilePlan({ configs })`
+to validate filenames before selecting its maps.
+
+## Build a standalone map pack
+
+Pass `buildMapPackFilePlan({ module, configs })` a module with `id`, `version`,
+`name`, `description` and `authors` (a string), plus an ordered list of complete
+map envelopes. The release app selects the sources and verifies their filenames.
+A saved variant can belong to a pack without joining the recipe’s shipped catalog.
+Studio Save continues to target the recipe’s own installation.
+
+Use a distinct lowercase kebab-case module ID of at most 96 characters for each
+pack and its folder. Config IDs must be unique within a pack, even across recipes.
+Two maps with ID `ridge` would both need `maps/ridge.js`. The planner refuses the
+pair and reports both recipes. Give members distinct names as well. If two names
+match after trimming whitespace, the error identifies both maps so the author
+can rename one. Separately installed packs can share a member.
+Choose a distinct pack name so players can tell the prefixed map labels apart.
+
+Each definition admits its own envelope. The planner keeps the original ID,
+settings and hashes, then registers the selected scripts together. Only members
+of the selected recipe receive its disabled parameters and lookup bindings.
+When adding a host, declare `pack` alongside its program. Return its scoped game
+data, text and bindings once per pack, or use `null` for a self-contained program.
+For example, Standard members share one set of hazard rows and matching aliases.
+A Heartlands-only pack ships no hazards. Both rely only on `base-standard`.
+
+## Studio Play
 
 The Controller app calls `buildStudioControllerModFilePlan({ shell, game })` once
 at build time. The resulting `civ7-controller` add-on includes both UI modules and
