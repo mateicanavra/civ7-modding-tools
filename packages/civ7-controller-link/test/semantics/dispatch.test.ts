@@ -1039,6 +1039,48 @@ test("a ready shell envelope preserves partial setup and uncertain or negative h
   }
 });
 
+test("Host checks the collecting App UI state before parsing malformed output", async () => {
+  const { setup, ready: expected } = readyShell();
+  const input = { ...call, target: { ...target, realm: "shell" as const }, setup, expected };
+  for (const [stateId, rejection] of [
+    ["original", "non-json"],
+    ["replacement", "state-changed"],
+  ] as const) {
+    let submissions = 0;
+    let takes = 0;
+    const connection = peer(
+      () => {
+        submissions++;
+        return { output: "{}" };
+      },
+      () => {
+        takes++;
+        return delivery(["private malformed output"]);
+      }
+    );
+    const controller = createSharedController({
+      execute(execution) {
+        return Effect.map(connection.execute(execution), (response) => ({
+          ...response,
+          state: { ...response.state, id: takes ? stateId : "original" },
+        }));
+      },
+    });
+    const { receipt, spans } = await record(controller.shell.hostStart(input), true);
+    assert.deepEqual(receipt, { status: "indeterminate" });
+    assert.deepEqual(spans, [
+      [
+        "controller.exchange",
+        { "controller.method": "shell.hostStart", "controller.outcome": "indeterminate" },
+      ],
+      ["tuner.begin", { "tuner.outcome": "ticket" }],
+      ["tuner.take", { "tuner.outcome": "invalid", "tuner.rejection": rejection }],
+    ]);
+    assert.equal(submissions, 1);
+    assert.equal(takes, 1);
+  }
+});
+
 test("only the shared shell snapshots a ready start and never resubmits a lost collection", async () => {
   const { setup, ready: expected } = readyShell();
   const shell = { ...target, realm: "shell" } as const;

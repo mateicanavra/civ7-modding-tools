@@ -49,7 +49,12 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
   };
   const saved = {
     location: 1,
-    locationCategories: 2,
+    // A manual configuration can report zero even though the query requests NORMAL.
+    locationCategories: 0,
+    isDirectory: false,
+    isAutosave: false,
+    isQuicksave: false,
+    isPrevious: false,
     type: 3,
     contentType: 4,
     fileName: "River Trial.Civ7Cfg",
@@ -120,7 +125,7 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
         },
       },
       SaveLocations: { LOCAL_STORAGE: 1 },
-      SaveLocationCategories: { NORMAL: 2 },
+      SaveLocationCategories: { NORMAL: 1 },
       SaveTypes: { SINGLE_PLAYER: 3 },
       SaveFileTypes: { GAME_CONFIGURATION: 4 },
       SerializerResult: { RESULT_OK: 0, RESULT_PENDING: 1 },
@@ -128,7 +133,7 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
         querySaveGameList(query: Record<string, unknown>) {
           assert.deepEqual(
             { ...query },
-            { Location: 1, Type: 3, ContentType: 4, LocationOptions: 2, ForceRefresh: true }
+            { Location: 1, Type: 3, ContentType: 4, LocationOptions: 1, ForceRefresh: true }
           );
           const id = ++nextQuery;
           queueMicrotask(() => listeners.get("FileListQueryResults")?.(id, [saved]));
@@ -184,7 +189,7 @@ export async function shellPeer(installed?: { modId: string; scripts: string[] }
             { ...file },
             {
               Location: 1,
-              LocationCategories: 2,
+              LocationCategories: 0,
               Type: 3,
               ContentType: 4,
               FileName: saved.fileName,
