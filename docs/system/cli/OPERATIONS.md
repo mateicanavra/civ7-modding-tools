@@ -229,17 +229,24 @@ Tuner session does not establish that the application has exited.
 
 ### Recover the current map and game seeds
 
-After choosing Restart in Civ VII, wait until you can see the intended
-game. With its Controller active, run the linked command once.
+To check a game after launch or Restart, read its configuration and
+loading state together. The Controller must be active in the game and
+able to verify the local player.
 
 ```sh
 civ7 game map summary --json
 ```
 
-Use the pair only on exit 0 with `ok: true` and `result.status` equal to
-`confirmed`. In `result.value`, check `target`, `turn`, `playerId` and
-`observerId` against the game you intended to inspect. `mapSize.width` and
-`mapSize.height` count plots. They do not identify a size preset.
+Require exit 0, `ok: true` and `result.status` equal to `confirmed`.
+**A confirmed read can still report a waiting game.** Check these fields
+together in `result.value` before continuing.
+
+| Field | What to check |
+| --- | --- |
+| `target`, `turn`, `playerId`, `observerId` | Match the intended game and viewer. A new boot means a different Controller document. |
+| `mapScript` | Compare the exact configured script identifier, including its mod prefix when present. It cannot verify the script bytes or identify a specific Studio draft. |
+| `loadingState` | Only `GameStarted` reports a started game. Stop on `WaitingForUIReady` or `WaitingToStart`. Neither waiting state grants permission to press Begin. |
+| `mapSize.width`, `mapSize.height` | Check the dimensions in plots. They do not identify a size preset. |
 
 To use **Civ's settings** in [Studio](../../../apps/mapgen-studio/README.md#choose-the-two-seeds),
 take both values from the same result. To repeat a **Studio draft** after
@@ -252,14 +259,22 @@ game seed. [Both settings changed in Civ while the draft kept its map seed](../.
 | `result.value.gameSeed` | **Game setup → Game seed** |
 
 Keep each sign. Zero and equal values are valid. Omit `--json` for labeled
-values. An unverified player, a changed target or an incomplete pair fails
-the read with exit 1. Discard the result and check the active game before
-reading again. Never fill in a missing seed from a previous read.
+values. On exit 1, stop and check the active game. A `not-dispatched`
+result means the CLI could not verify the game or player before the
+summary request. An advertised App UI state alone cannot tell you whether
+the game is loading. The Controller can answer a ping before the action
+panel is available to verify the player.
+
+Use matching CLI and Controller builds. A previous Controller can answer
+a ping but lack the required summary fields. A changed target, missing
+script, unknown loading state or incomplete seed pair can also prevent
+a confirmed read.
+Never fill in missing evidence from a previous read.
 Unsupported flags such as `--player-id` or `--bounds` exit 2 before the read.
 On a usage error, inspect stderr and skip JSON parsing even with `--json`.
 
-The command makes one summary request. It cannot confirm that
-Restart occurred, identify the loaded script or draft, or update Studio.
+The command makes at most one summary request. It cannot confirm that
+Restart occurred or update Studio.
 Named catalog maps use the native map seed. A temporary script can override
 it, so the reported pair alone cannot establish which inputs generated the map.
 
@@ -280,7 +295,8 @@ Read `remaining` for the limit or the evidence needed to revisit a decision.
 | Retired | Remove the old call. Its mechanism or inference is unsuitable for the operator workflow. |
 
 **Inspecting a map.** Use the [summary](#recover-the-current-map-and-game-seeds)
-for both seeds and dimensions. Use the [grid](#inspect-one-plot-or-a-small-area)
+for the configured script, loading state, both seeds and dimensions.
+Use the [grid](#inspect-one-plot-or-a-small-area)
 for the visible part of the old map and plot reads. Use
 [visibility](#check-local-map-visibility) for counts. Neither gives another
 player's view. The old starts command used a unit's current location. Even on

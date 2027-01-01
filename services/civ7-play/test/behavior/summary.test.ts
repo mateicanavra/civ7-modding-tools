@@ -17,12 +17,24 @@ const sample: MapSummaryEvidence = {
   observerId: 7,
   turn: 42,
   mapSize: { width: 84, height: 54 },
+  mapScript: "{module}/maps/Map.js",
+  loadingState: "GameStarted",
   mapSeed: -2147483648,
   gameSeed: 2147483647,
 };
 
-test("one read returns both native seeds unchanged for this player and game", async () => {
-  for (const evidence of [sample, { ...sample, mapSeed: 0, gameSeed: -1 }]) {
+test("one read preserves the configured script, loading state and both signed seeds", async () => {
+  for (const evidence of [
+    sample,
+    { ...sample, loadingState: "WaitingForUIReady" },
+    { ...sample, loadingState: "WaitingToStart" },
+    {
+      ...sample,
+      mapScript: "{mod-swooper-studio-run}/maps/studio-run.js",
+      mapSeed: 0,
+      gameSeed: -1,
+    },
+  ] satisfies MapSummaryEvidence[]) {
     const calls: (Observation & MapSummaryQuery)[] = [];
     const play = client(
       {
@@ -63,7 +75,13 @@ test("a summary takes its authority only from the verified game invocation", asy
     });
   }
   const play = client(game, viewer);
-  for (const extra of [{ expectedPlayerId: 7 }, { target: viewer.target }, { mapSeed: 3 }]) {
+  for (const extra of [
+    { expectedPlayerId: 7 },
+    { target: viewer.target },
+    { mapSeed: 3 },
+    { mapScript: sample.mapScript },
+    { loadingState: "GameStarted" },
+  ]) {
     await expect(play.map.summary({ ...input, ...extra })).rejects.toThrow();
   }
   expect(calls).toBe(0);
@@ -127,14 +145,31 @@ test("a mutated query cannot authorize a different player’s seeds", async () =
   });
 });
 
-test("discard the entire observation on partial seeds, wrong viewer or extra claims", async () => {
-  const missingMap = { ...sample };
-  const missingGame = { ...sample };
-  Reflect.deleteProperty(missingMap, "mapSeed");
-  Reflect.deleteProperty(missingGame, "gameSeed");
+test("an older summary with valid seeds cannot establish the script or loading state", async () => {
+  const previous = { ...sample };
+  Reflect.deleteProperty(previous, "mapScript");
+  Reflect.deleteProperty(previous, "loadingState");
+  const play = client({ mapSummary: (call) => observed(call, previous) }, viewer);
+  expect(await play.map.summary(input)).toEqual({
+    requestId,
+    status: "failed",
+    reason: "inconsistent-observation",
+  });
+});
+
+test("discard the entire summary on missing facts, unknown state, wrong viewer or extra claims", async () => {
+  const incomplete = ["mapSeed", "gameSeed", "mapScript", "loadingState"].map((key) => {
+    const evidence = { ...sample };
+    Reflect.deleteProperty(evidence, key);
+    return evidence;
+  });
+  const unknownState = { ...sample };
+  Reflect.set(unknownState, "loadingState", "WaitingForVisualization");
   for (const evidence of [
-    missingMap,
-    missingGame,
+    ...incomplete,
+    unknownState,
+    { ...sample, mapScript: "" },
+    { ...sample, mapScript: " " },
     { ...sample, mapSeed: 2147483648 },
     { ...sample, gameSeed: -2147483649 },
     { ...sample, gameSeed: 1.25 },

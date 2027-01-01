@@ -7,12 +7,13 @@ const options = { json: jsonFlag };
 export default function summary(identify: Identify) {
   return createOclifCommand({
     id: "game:map:summary",
-    summary: "Read the current game's map and game seeds, map dimensions and turn",
+    summary: "Read the configured map script, loading state, turn, dimensions and both seeds",
     description:
-      "These are Civ VII settings. After Restart, a Studio draft can keep its original map seed. " +
-      "To preview that draft again, use its embedded map seed and the reported game seed. " +
-      "This read cannot identify the loaded draft.",
-    examples: ["<%= config.bin %> game map summary --json"],
+      "Requires a verified game and local player. A confirmed read can still report " +
+      "WaitingForUIReady or WaitingToStart. " +
+      "Check for GameStarted before treating the game as started. The configured script and " +
+      "seeds cannot identify the exact script contents or a Studio draft.",
+    examples: ["<%= config.bin %> game map summary", "<%= config.bin %> game map summary --json"],
     args: {},
     flags: options,
     effect: function* ({ clients, resources }: GameContext<typeof options>) {
@@ -25,10 +26,13 @@ export default function summary(identify: Identify) {
       const ok = result.status === "confirmed";
       if (flags.json) cli.log(JSON.stringify({ ok, result }));
       else if (result.status === "confirmed") {
-        const { mapSeed, gameSeed, mapSize, turn, playerId, observerId } = result.value;
+        const { mapScript, loadingState, mapSeed, gameSeed, mapSize, turn, playerId, observerId } =
+          result.value;
         cli.log(
           `Civ VII configuration on turn ${turn} for player ${playerId} (observer ${observerId})`
         );
+        cli.log(`Configured map script: ${mapScript}`);
+        cli.log(`Loading state: ${loadingState}`);
         cli.log(`Map size: ${mapSize.width} × ${mapSize.height}`);
         cli.log(`Map seed: ${mapSeed}`);
         cli.log(`Game seed: ${gameSeed}`);

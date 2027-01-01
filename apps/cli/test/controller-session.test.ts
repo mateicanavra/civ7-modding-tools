@@ -45,7 +45,7 @@ test(
 );
 
 test(
-  "linked CLI reports both current seeds together and refuses incomplete or stale evidence",
+  "linked CLI reports the configured map, loading state and seeds together or refuses the read",
   (ctx) => runFixture("summary", ctx),
   95000
 );

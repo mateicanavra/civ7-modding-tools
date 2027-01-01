@@ -108,6 +108,7 @@ let replaceBefore:
 let discoveredBoot: string | undefined;
 let watchBoots: string[] | undefined;
 let gridCollection: "pending" | "replace" | undefined;
+let legacySummary = false;
 let alterGridReply: ((serialized: string) => string) | undefined;
 const sockets = new Set<Socket>();
 let connections = 0;
@@ -205,6 +206,13 @@ function controllerPeer() {
     if (submitted.replaced) {
       assert.notEqual(reply.boot, discoveredBoot);
       assert.equal(reply.result.kind, "replaced");
+    }
+    if (legacySummary && ticket.operation === "game.mapSummary") {
+      legacySummary = false;
+      assert.equal(reply.result.kind, "observed");
+      Reflect.deleteProperty(reply.result.evidence, "mapScript");
+      Reflect.deleteProperty(reply.result.evidence, "loadingState");
+      return JSON.stringify(collected);
     }
     return grid && alterGridReply ? alterGridReply(output) : output;
   };
@@ -331,9 +339,21 @@ const playerIds = { NO_PLAYER: -1, OBSERVER_ID: 99 };
 async function checkSummary() {
   const command = ["game", "map", "summary"];
   const argv = [...command, "--json"];
-  assert.match(await invoke([...command, "--help"]), /game seeds/);
+  const help = await invoke([...command, "--help"]);
+  assert.match(help, /map script/);
+  assert.match(help, /WaitingForUIReady/);
+  assert.match(help, /WaitingToStart/);
+  assert.match(help, /GameStarted/);
   await invoke([...argv, "--player-id", "7"], false);
   assert.equal(connections, 0);
+
+  gameActive = false;
+  assert.deepEqual(JSON.parse(await invoke(argv, 1)), {
+    ok: false,
+    result: { source: "cli", status: "not-dispatched", reason: "No verified game target." },
+  });
+  assert.deepEqual(operations, ["instance.ping"]);
+  gameActive = true;
 
   // A nonzero player, distinct signed limits and no plot or sight bindings.
   context.PlayerIds = playerIds;
@@ -342,8 +362,36 @@ async function checkSummary() {
   context.GameplayMap = { getGridWidth: () => 32, getGridHeight: () => 16 };
   let mapSeed = -2147483648;
   let gameSeed: number | undefined = 2147483647;
-  context.Configuration = { getMap: () => ({ mapSeed }), getGame: () => ({ gameSeed }) };
+  const states = { WaitingForUIReady: 6, WaitingToStart: 7, GameStarted: 13 };
+  let loadingState = states.WaitingForUIReady;
+  context.UIGameLoadingState = states;
+  context.UI.getGameLoadingState = () => loadingState;
+  let mapScript: string | undefined = "{orison-heartlands}/maps/orison-heartlands.js";
+  context.Configuration = {
+    getMap: () => ({ mapSeed, script: mapScript }),
+    getGame: () => ({ gameSeed }),
+  };
   const read = (expected: 0 | 1) => readMap("game.mapSummary", argv, expected);
+
+  // The same waiting document can answer ping before its action panel is available.
+  const querySelector = context.document.querySelector;
+  context.document.querySelector = () => null;
+  assert.deepEqual(JSON.parse(await invoke(argv, 1)), {
+    ok: false,
+    result: {
+      source: "cli",
+      status: "not-dispatched",
+      reason: "Cannot identify the local player on the verified target.",
+    },
+  });
+  assert.deepEqual(operations, ["instance.ping", "game.turnObserve"]);
+  const waitingBoot = discoveredBoot;
+  context.document.querySelector = querySelector;
+  const waiting = await read(0);
+  assert.equal(waiting.target.boot, waitingBoot);
+  assert.equal(waiting.loadingState, "WaitingForUIReady");
+
+  loadingState = states.WaitingToStart;
   const first = await read(0);
   assert.deepEqual(first, {
     target: { realm: "game", boot: discoveredBoot, epoch: 1 },
@@ -351,14 +399,29 @@ async function checkSummary() {
     observerId: 7,
     turn: 41,
     mapSize: { width: 32, height: 16 },
+    mapScript,
+    loadingState: "WaitingToStart",
     mapSeed,
     gameSeed,
   });
   const human = await invoke(command);
+  assert.ok(human.includes(`Configured map script: ${mapScript}`));
+  assert.match(human, /Loading state: WaitingToStart/);
+  assert.doesNotMatch(human, /GameStarted/);
   assert.match(human, /Map seed: -2147483648/);
   assert.match(human, /Game seed: 2147483647/);
   assert.match(human, /override the map seed/);
 
+  // A previous Controller can still answer ping but lacks the new summary fields.
+  legacySummary = true;
+  await read(1);
+  assert.equal(legacySummary, false);
+  loadingState = -1;
+  await read(1);
+  loadingState = states.GameStarted;
+  mapScript = undefined;
+  await read(1);
+  mapScript = "{mod-swooper-studio-run}/maps/studio-run.js";
   gameSeed = undefined;
   await read(1);
   mapSeed = 0;
@@ -368,6 +431,8 @@ async function checkSummary() {
   assert.equal(replaceBefore, undefined);
   const fresh = await read(0);
   assert.notEqual(fresh.target.boot, first.target.boot);
+  assert.equal(fresh.mapScript, mapScript);
+  assert.equal(fresh.loadingState, "GameStarted");
   assert.equal(fresh.mapSeed, 0);
   assert.equal(fresh.gameSeed, 0);
 }

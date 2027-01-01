@@ -75,6 +75,7 @@ export type Document = {
     GameSetup?: { currentRevision: unknown };
   };
   readonly configuration?: () => unknown;
+  readonly loadingStates?: () => unknown;
   readonly revealedStates?: () => unknown;
   readonly map?: () => {
     gameplayMap: unknown;

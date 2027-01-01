@@ -223,9 +223,9 @@
     "explicitJson": true,
     "state": "selected",
     "owner": "Play + Live Control",
-    "need": "Recover both signed seeds reported by the current game after Restart.",
-    "evidence": "commands/game/map/summary.test.ts",
-    "remaining": "Native configuration with dimensions, turn and local viewer only. No script identity, effective generation seed, plot details or automatic Studio update."
+    "need": "Check the configured map script, loading state, dimensions, turn and both signed seeds for the verified local viewer.",
+    "evidence": "apps/cli/test/support/controller-session.ts",
+    "remaining": "The configured script cannot prove which bytes ran, the effective generation seed or a specific Studio draft. Requires a verified game target."
   },
   "game:map:visibility": {
     "topic": "game",

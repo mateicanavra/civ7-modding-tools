@@ -49,6 +49,8 @@ test("map summary requires the requested player and a complete signed configurat
     observerId: 3,
     turn: 0,
     mapSize: { width: 12, height: 5 },
+    mapScript: "{maps}/maps/large.js",
+    loadingState: "GameStarted",
     mapSeed: -2147483648,
     gameSeed: 2147483647,
   };
@@ -61,9 +63,28 @@ test("map summary requires the requested player and a complete signed configurat
     });
   assert.deepEqual(observe({}).result, { kind: "observed", evidence });
   assert.throws(() => observe({}, "B"));
+  // A matching boot and both seeds from an older mod cannot establish readiness.
+  const { playerId, observerId, turn, mapSize, mapSeed, gameSeed } = evidence;
+  assert.throws(() =>
+    parseGameReply(request, {
+      ...header,
+      operation,
+      boot: "A",
+      result: {
+        kind: "observed",
+        evidence: { playerId, observerId, turn, mapSize, mapSeed, gameSeed },
+      },
+    })
+  );
   for (const change of [
     { playerId: 2, observerId: 2 },
     { observerId: 2 },
+    { mapScript: undefined },
+    { mapScript: "   " },
+    { mapScript: "maps/map.js\n" },
+    { loadingState: undefined },
+    { loadingState: 8 },
+    { loadingState: "WaitingForVisualization" },
     { mapSeed: undefined },
     { gameSeed: null },
     { mapSeed: -2147483649 },

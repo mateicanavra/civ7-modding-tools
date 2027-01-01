@@ -271,9 +271,24 @@ async function withMap() {
 
 const summaryQuery = { expectedPlayerId: 0 };
 const summaryUnavailable = { kind: "refused", reason: "unavailable" };
+const mapScript = "{normal-maps}/maps/large.js";
 
-test("summary reads only current reported seeds, dimensions and actor without sight bindings", async () => {
+async function withSummary() {
   const f = await withMap();
+  // Exercise the enum supplied by the document, independent of its numeric values.
+  const states = { WaitingForUIReady: 19, WaitingToStart: 23, GameStarted: 31 };
+  const ui = { getGameLoadingState: () => states.GameStarted };
+  const map = { script: mapScript, mapSeed: -1 };
+  Object.assign(f.sandbox, {
+    UI: ui,
+    UIGameLoadingState: states,
+    Configuration: { getMap: () => map, getGame: () => ({ gameSeed: 5 }) },
+  });
+  return { ...f, ui, states, configured: map };
+}
+
+test("summary reads the configured script and signed pair with the local loading state, without sight", async () => {
+  const f = await withSummary();
   Object.defineProperty(f.sandbox, "RevealedStates", {
     get() {
       throw new Error("No visibility globals");
@@ -283,11 +298,11 @@ test("summary reads only current reported seeds, dimensions and actor without si
   const configuration = {
     getMap() {
       assert.equal(this, configuration);
-      return { mapSeed: seeds.mapSeed, gameSeed: 77 };
+      return { script: mapScript, mapSeed: seeds.mapSeed, gameSeed: 77 };
     },
     getGame() {
       assert.equal(this, configuration);
-      return { gameSeed: seeds.gameSeed, mapSeed: 88 };
+      return { gameSeed: seeds.gameSeed, mapSeed: 88, script: "wrong.js" };
     },
   };
   f.sandbox.Configuration = configuration;
@@ -297,17 +312,63 @@ test("summary reads only current reported seeds, dimensions and actor without si
     { mapSeed: 123, gameSeed: 123 },
   ]) {
     Object.assign(seeds, pair);
-    assert.deepEqual(await f.ask("mapSummary", summaryQuery), {
-      kind: "observed",
-      evidence: { ...pair, playerId: 0, observerId: 0, turn: 41, mapSize: { width: 9, height: 6 } },
-    });
+    for (const loadingState of ["WaitingForUIReady", "WaitingToStart", "GameStarted"] as const) {
+      f.ui.getGameLoadingState = function () {
+        assert.equal(this, f.ui);
+        return f.states[loadingState];
+      };
+      assert.deepEqual(await f.ask("mapSummary", summaryQuery), {
+        kind: "observed",
+        evidence: {
+          ...pair,
+          mapScript,
+          loadingState,
+          playerId: 0,
+          observerId: 0,
+          turn: 41,
+          mapSize: { width: 9, height: 6 },
+        },
+      });
+    }
   }
   assert.deepEqual(f.plots, []);
   assert.deepEqual(f.calls, []);
 });
 
+test("summary cannot infer readiness from an active game, an unknown code or a transition", async () => {
+  const f = await withSummary();
+  const { WaitingToStart, GameStarted } = f.states;
+  for (const states of [
+    undefined,
+    {},
+    { GameStarted },
+    { WaitingToStart, GameStarted },
+    { ...f.states, GameStarted: WaitingToStart },
+  ]) {
+    f.sandbox.UIGameLoadingState = states;
+    assert.deepEqual(await f.ask("mapSummary", summaryQuery), summaryUnavailable);
+  }
+  f.sandbox.UIGameLoadingState = f.states;
+  let reads = 0;
+  for (const ui of [
+    undefined,
+    {},
+    { getGameLoadingState: () => 8 },
+    {
+      getGameLoadingState: () => {
+        throw new Error("loading");
+      },
+    },
+    { getGameLoadingState: () => (++reads === 1 ? WaitingToStart : GameStarted) },
+  ]) {
+    f.sandbox.UI = ui;
+    assert.deepEqual(await f.ask("mapSummary", summaryQuery), summaryUnavailable);
+  }
+  assert.equal(reads, 2);
+});
+
 test("summary checks boot and local participation before accessing configuration", async () => {
-  const f = await withMap();
+  const f = await withSummary();
   let accesses = 0;
   Object.defineProperty(f.sandbox, "Configuration", {
     get() {
@@ -328,18 +389,22 @@ test("summary checks boot and local participation before accessing configuration
 });
 
 test("summary withholds both seeds on missing, malformed, throwing or changing configuration", async () => {
-  const f = await withMap();
+  const f = await withSummary();
   let mapSeed = -1;
   let gameSeed = 42;
-  const getMap = () => ({ mapSeed });
+  const getMap = () => ({ script: mapScript, mapSeed });
   const getGame = () => ({ gameSeed });
+  let scriptReads = 0;
   for (const configuration of [
     undefined,
     { getMap },
     { getGame },
     { getGame, getMap: () => ({}) },
     { getMap, getGame: () => ({ gameSeed: "-17" }) },
-    { getGame, getMap: () => ({ mapSeed: 2147483648 }) },
+    { getGame, getMap: () => ({ mapSeed }) },
+    { getGame, getMap: () => ({ mapSeed, script: " " }) },
+    { getGame, getMap: () => ({ mapSeed, script: ++scriptReads === 1 ? mapScript : "other.js" }) },
+    { getGame, getMap: () => ({ script: mapScript, mapSeed: 2147483648 }) },
     {
       getMap,
       getGame: () => {
@@ -347,7 +412,7 @@ test("summary withholds both seeds on missing, malformed, throwing or changing c
       },
     },
     { getMap, getGame: () => ({ gameSeed: gameSeed++ }) },
-    { getGame, getMap: () => ({ mapSeed: mapSeed++ }) },
+    { getGame, getMap: () => ({ script: mapScript, mapSeed: mapSeed++ }) },
   ]) {
     f.sandbox.Configuration = configuration;
     assert.deepEqual(await f.ask("mapSummary", summaryQuery), summaryUnavailable);
@@ -355,11 +420,20 @@ test("summary withholds both seeds on missing, malformed, throwing or changing c
 });
 
 test("summary rejects a target change during the last seed getter", async () => {
-  for (const key of ["turn", "viewer", "size", "map", "configuration", "document"]) {
-    const f = await withMap();
+  for (const key of [
+    "turn",
+    "viewer",
+    "size",
+    "map",
+    "configuration",
+    "ui",
+    "states",
+    "document",
+  ]) {
+    const f = await withSummary();
     let calls = 0;
     f.sandbox.Configuration = {
-      getMap: () => ({ mapSeed: -1 }),
+      getMap: () => f.configured,
       getGame() {
         if (++calls === 2) {
           if (key === "turn") f.game.turn++;
@@ -367,6 +441,8 @@ test("summary rejects a target change during the last seed getter", async () => 
           if (key === "size") f.map.getGridWidth = () => 11;
           if (key === "map") f.sandbox.GameplayMap = { ...f.map };
           if (key === "configuration") f.sandbox.Configuration = { ...this };
+          if (key === "ui") f.sandbox.UI = { ...f.ui };
+          if (key === "states") f.sandbox.UIGameLoadingState = { ...f.states };
           if (key === "document") f.sandbox.document = {};
         }
         return { gameSeed: 5 };
