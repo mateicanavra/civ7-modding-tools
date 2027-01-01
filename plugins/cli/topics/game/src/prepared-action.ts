@@ -189,7 +189,9 @@ export function presentAction(action: Action, result: Result, cli: Command, json
       );
     else if (action === "Exit")
       cli.log(
-        "Check process closure separately with civ7 game status --session. Do not resend. Keep the same request for --receipt."
+        "Do not resend or click Exit again. Keep this request for --receipt.\n" +
+          "Run civ7 game status --session. If the same menu is still interactive, Civ VII stayed open.\n" +
+          "Check the original process separately before changing settings or databases."
       );
     else if (ok)
       cli.log(
