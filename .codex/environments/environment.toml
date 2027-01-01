@@ -60,7 +60,19 @@ command = "nx run civ7-cli:build && bun apps/cli/bin/run.js mapgen diagnostics d
 [[actions]]
 name = "Deploy Swooper Maps"
 icon = "run"
-command = "nx run swooper-physics-mod:deploy"
+command = "nx run map-releases:deploy-swooper"
+platform = "darwin"
+
+[[actions]]
+name = "Deploy Heartlands"
+icon = "run"
+command = "nx run map-releases:deploy-heartlands"
+platform = "darwin"
+
+[[actions]]
+name = "Deploy Civ VII Map Pack"
+icon = "run"
+command = "nx run map-releases:deploy-pack"
 platform = "darwin"
 
 [[actions]]

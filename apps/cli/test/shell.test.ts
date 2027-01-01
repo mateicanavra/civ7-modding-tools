@@ -325,6 +325,18 @@ describe("managed Civ7 CLI", () => {
     expect(readFileSync(archive).subarray(0, 2).toString()).toBe("PK");
   }, 45000);
 
+  test("linked deploy help separates map releases from generic folder replacement", ({
+    onTestFinished,
+  }) => {
+    const { linked, execute } = isolatedShell(onTestFinished);
+    const help = execute(linked, ["mod", "manage", "deploy", "--help"]);
+    expect(help.status, help.stderr).toBe(0);
+    for (const slug of ["swooper", "heartlands", "pack"]) {
+      expect(help.stdout).toContain("map-releases:deploy-" + slug);
+    }
+    expect(help.stdout).not.toMatch(/apps\/.*dist\//);
+  }, 15000);
+
   test("the installer refuses a competing CLI deployment without changing Mods", ({
     onTestFinished,
   }) => {

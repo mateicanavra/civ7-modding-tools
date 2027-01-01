@@ -148,7 +148,7 @@ describe("Save & Deploy", () => {
     await expect(stat(join(f.root, "apps"))).rejects.toMatchObject({ code: "ENOENT" });
     f.installation.release();
 
-    const app = join(f.root, "apps/swooper-physics-map-mod", STUDIO_CATALOG_DIRECTORY);
+    const app = join(f.root, "apps/map-releases", STUDIO_CATALOG_DIRECTORY);
     await mkdir(app, { recursive: true });
     await writeFile(app + ".json", "obsolete inventory");
     await writeFile(join(app, "old.js"), "obsolete script");

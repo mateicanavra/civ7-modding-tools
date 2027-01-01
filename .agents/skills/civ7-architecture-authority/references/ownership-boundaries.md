@@ -26,7 +26,7 @@ in the workspace view of `habitat-architecture.md` before placing source.
 | `packages/mapgen-game` | Portable map definition and ordered proposal effect. Use `/registration` for file plans, `/compiler` in builds and `/loader` in game scripts. |
 | `packages/swooper-physics` | Standard recipe, domains, settings, setup projection, presets and authored evidence |
 | `packages/orison-heartlands` | Model, controls, placement preferences, forecasts and inspection projections |
-| Host map renderer | Combine selected membership, declared contributions and emitted program bytes for named packages and the registered Studio draft script |
+| `packages/map-realization` | Combine selected membership, declared contributions and emitted program bytes for named packages and the registered Studio draft script |
 | `packages/mapgen-diagnostics` | Product-neutral diagnostic evidence, binary admission, dump/diff, and qualified publication mechanics |
 | `packages/mapgen-metrics` | Product-neutral measurements, summaries, projections, and target-evaluation mechanics |
 | `packages/mapgen-viz` | Environment-neutral visualization representations, geometry, projection, and injected materialization |
@@ -164,10 +164,11 @@ An adapter receipt alone cannot establish the operation outcome.
 
 ### Map release and authoring hosts
 
-The [Swooper release](../../../../apps/swooper-physics-map-mod/AGENTS.md)
-and Heartlands ship as independent mods. Both use the [map contract](../../../../docs/projects/civ7-capability-realization/SYSTEM-MODEL.md#mapgen-realization-chains).
-Keep dependencies, script choices and additional files in declared
-release data. A recipe must never need its own branch in a consumer.
+[Map releases](../../../../apps/map-releases/AGENTS.md) stages Swooper,
+Heartlands and an optional [mixed pack](../../civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack)
+as independent mods. The app selects members. [Map realization](../../../../packages/map-realization/README.md)
+supplies shared programs and file plans under the [map contract](../../../../docs/projects/civ7-capability-realization/SYSTEM-MODEL.md#mapgen-realization-chains).
+Keep recipe choices in declarations so a consumer needs no recipe-specific branch.
 
 For Studio Play, check that the enabled Controller registration supports
 the planned script and dependencies. For Save, verify the whole mod,

@@ -1,0 +1,226 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "map-releases",
+  "tags": ["kind:app"],
+  "namedInputs": {
+    "studioSelection": [
+      {
+        "env": "SWOOPER_STUDIO_DEPLOY_CONFIG_ID"
+      },
+      {
+        "env": "SWOOPER_STUDIO_DEPLOY_SOURCE_SHA256"
+      }
+    ]
+  },
+  "targets": {
+    "build": {
+      "executor": "nx:noop",
+      "dependsOn": ["build-swooper", "build-heartlands", "build-pack"],
+      "cache": false,
+      "outputs": []
+    },
+    "build-swooper": {
+      "command": "bun ./src/build.ts swooper",
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        "studioSelection",
+        {
+          "dependentTasksOutputFiles": "**/*.{js,mjs,json}",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
+      "outputs": ["{projectRoot}/dist/swooper/**", "{projectRoot}/dist/swooper.json"],
+      "options": {
+        "cwd": "apps/map-releases"
+      },
+      "cache": true
+    },
+    "deploy-swooper": {
+      "command": "bun ./src/deploy.ts swooper",
+      "dependsOn": ["build-swooper"],
+      "cache": false,
+      "outputs": [],
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "build-heartlands": {
+      "command": "bun ./src/build.ts heartlands",
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        "studioSelection",
+        {
+          "dependentTasksOutputFiles": "**/*.{js,mjs,json}",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
+      "outputs": ["{projectRoot}/dist/heartlands/**", "{projectRoot}/dist/heartlands.json"],
+      "options": {
+        "cwd": "apps/map-releases"
+      },
+      "cache": true
+    },
+    "deploy-heartlands": {
+      "command": "bun ./src/deploy.ts heartlands",
+      "dependsOn": ["build-heartlands"],
+      "cache": false,
+      "outputs": [],
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "build-pack": {
+      "command": "bun ./src/build.ts pack",
+      "dependsOn": ["^build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        "studioSelection",
+        {
+          "dependentTasksOutputFiles": "**/*.{js,mjs,json}",
+          "transitive": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.d.ts",
+          "transitive": true
+        }
+      ],
+      "outputs": ["{projectRoot}/dist/pack/**", "{projectRoot}/dist/pack.json"],
+      "options": {
+        "cwd": "apps/map-releases"
+      },
+      "cache": true
+    },
+    "deploy-pack": {
+      "command": "bun ./src/deploy.ts pack",
+      "dependsOn": ["build-pack"],
+      "cache": false,
+      "outputs": [],
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "deploy": {
+      "command": "bun ./src/deploy.ts named",
+      "dependsOn": ["build-swooper", "build-heartlands"],
+      "cache": false,
+      "outputs": [],
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "build:studio-deploy": {
+      "command": "bun ./src/build.ts studio",
+      "cache": false,
+      "inputs": ["default", "^default", "studioSelection"],
+      "outputs": ["{projectRoot}/dist/studio-deploy/**", "{projectRoot}/dist/studio-deploy.json"],
+      "dependsOn": ["^build"],
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "deploy:studio": {
+      "command": "bun ./src/deploy.ts studio",
+      "dependsOn": ["build:studio-deploy"],
+      "cache": false,
+      "options": {
+        "cwd": "apps/map-releases"
+      },
+      "outputs": []
+    },
+    "typecheck": {
+      "command": "tsc --noEmit",
+      "dependsOn": ["check:test", "build"],
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "check:test": {
+      "command": "tsc -p test/tsconfig.json --noEmit",
+      "dependsOn": ["^build"],
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "check": {
+      "dependsOn": ["...", "check:test", "test"],
+      "executor": "nx:noop",
+      "cache": false,
+      "outputs": []
+    },
+    "test": {
+      "command": "bun test",
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        "{workspaceRoot}/vitest.config.ts",
+        {
+          "env": "SWOOPER_TEST_MAP_SIZE"
+        },
+        {
+          "env": "SWOOPER_TEST_MAP_SEED"
+        },
+        {
+          "env": "SWOOPER_TEST_GAME_SEED"
+        },
+        {
+          "dependentTasksOutputFiles": "**/dist/**/*",
+          "transitive": true
+        }
+      ],
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "test:studio-run-in-game": {
+      "command": "bun test ./test/runtime/map-bundle-runtime-compatibility.test.ts ./test/artifact/map-artifact-file-plan.test.ts",
+      "dependsOn": ["build-swooper"],
+      "inputs": [
+        "default",
+        "^default",
+        "typescriptRuntime",
+        {
+          "dependentTasksOutputFiles": "**/dist/**/*",
+          "transitive": true
+        }
+      ],
+      "cache": true,
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "verify:studio-run-in-game-live": {
+      "command": "bun ./test/live/studio-run-in-game.live.test.ts",
+      "dependsOn": ["build-swooper"],
+      "cache": false,
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    },
+    "verify:final-surface-parity": {
+      "command": "bun ./test/live/final-surface-parity.live.test.ts",
+      "dependsOn": ["build-swooper"],
+      "cache": false,
+      "options": {
+        "cwd": "apps/map-releases"
+      }
+    }
+  }
+}

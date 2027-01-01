@@ -582,11 +582,11 @@ packages/swooper-physics/
   package.json
   src/
 
-apps/swooper-physics-map-mod/
+apps/map-releases/
   habitat.toml
   package.json
   src/
-  dist/mod/       (generated)
+  dist/swooper/   (generated)
 
 docs/system/mods/swooper-maps/
   OVERVIEW.md

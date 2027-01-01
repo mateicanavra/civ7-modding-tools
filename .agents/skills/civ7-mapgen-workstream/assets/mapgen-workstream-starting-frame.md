@@ -22,8 +22,9 @@ Hold these boundaries throughout the work:
   `packages/swooper-physics`.
 - Reusable MapGen mechanics: `packages/mapgen-*` by named package authority.
 - Static Civ7 map policy: `packages/civ7-map-policy`.
-- Map selection in `packages/mapgen-catalog`, native script and file plans in `packages/mapgen-game`.
-- Swooper release staging in `apps/swooper-physics-map-mod`.
+- Map selection in `packages/mapgen-catalog` and game bindings in `packages/mapgen-game`.
+- Shared programs and file plans in `packages/map-realization`.
+- Standalone and mixed map staging in `apps/map-releases`.
 - Draft script registration in `apps/civ7-controller-mod`.
 - Shared Save and Studio Play decisions in `services/civ7-operations`.
 - Host effects and receipts in `apps/civ7-daemon/src/runtime/adapters`.

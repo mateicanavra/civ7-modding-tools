@@ -31,9 +31,9 @@ For general development, inspect the targets and build the projects you need.
 
 ```sh
 nx show project civ7-cli --json
-nx show project swooper-physics-mod --json
+nx show project map-releases --json
 nx show project mapgen-studio --json
-nx run-many -t build -p civ7-cli,swooper-physics-mod,mapgen-studio
+nx run-many -t build -p civ7-cli,map-releases,mapgen-studio
 ```
 
 After building, use `bun apps/cli/bin/run.js <args>` from the repository root.
@@ -138,6 +138,11 @@ offers that icon. Inspect the map script, size and seeds before launching;
 loading a configuration does not prove map generation.
 
 ## Deploy And Restart
+
+For an installed [map release](../system/mods/map-releases.md), choose a
+standalone catalog or the combined pack. The game discovers a new add-on
+at startup. Once the script is registered, use in-game Restart to try a
+replacement of that script.
 
 For a new Studio draft, return to the main menu and choose **Play** in Studio.
 An in-game Restart uses the selected script. It does not send edits from

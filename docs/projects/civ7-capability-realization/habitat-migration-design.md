@@ -1325,12 +1325,8 @@ they have a different lifetime from a single generation request.
 See [delivery checks](habitat-architecture.md#run-in-game-delivery) and
 [the browser and worker boundary](habitat-architecture.md#studio-execution).
 
-**Release ownership.** The [release application](workspace-qualification.md#map-release-placement)
-at `apps/swooper-physics-map-mod/` keeps the Nx name `swooper-physics-mod`.
-Paths inside the app are relative to its root, not to a checkout selected by Studio.
-`apps/orison-heartlands-mod` ships Heartlands independently. Neither
-release requires Controller. The daemon
-replaces [the Studio launcher](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/studio/engines.ts).
+**Independent hosts.** [Map releases](#map-releases) and Controller
+install independently. The daemon replaces [the Studio launcher](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/apps/mapgen-studio/src/server/studio/engines.ts).
 Exercise Play without either named map release. Verify that the installed
 Controller includes both UI realms, registration and an initial map script.
 
@@ -1489,9 +1485,72 @@ from a previous installation proves the current state. Run uses only
 `draft.plan(manifest)` to produce `maps/studio-run.js` in the Controller.
 Neither named map installation is consulted or changed.
 
+### Map releases
+
+`apps/map-releases` owns the release declarations, staging and installation.
+Each `nx run map-releases:build-<slug>` writes `dist/<slug>/` and an adjacent
+`dist/<slug>.json` inventory inside the app. `deploy-<slug>` installs only
+that product. Aggregate `build` includes all three. Aggregate `deploy`
+installs only Swooper and Heartlands in sequence. The pack is opt-in.
+Keep the Swooper reference separate. `build:studio-deploy` stages
+`dist/studio-deploy` for comparison. `deploy:studio` requires a saved
+revision and an explicit Mods directory. Interactive Studio Save runs
+neither target.
+
+| Slug | Module ID in Civ VII | Installed folder | Membership |
+| --- | --- | --- | --- |
+| `swooper` | `swooper-maps` | `mod-swooper-maps` | Standard’s shipped catalog |
+| `heartlands` | `orison-heartlands` | `orison-heartlands` | Heartlands’ rerollable map |
+| `pack` | `civ7-map-pack` | `civ7-map-pack` | Explicit selections from both recipes |
+
+**Select sources.** In `apps/map-releases/src/products/releases.ts`,
+the Civ VII Map Pack chooses `swooper-earthlike`,
+`swooper-desert-mountains` and `sundered-archipelago` from `standard`, plus
+`orison-heartlands` from `orison-heartlands`. Resolve each recipe and
+configuration ID together. The project file must match both and pass
+that definition’s release checks. A saved variant outside the shipped
+catalog can be selected explicitly. Use the full `<id>.config.json` created
+by Save As in the recipe’s project directory. A browser export alone
+does not create that file. A variant can share its parent’s sort index.
+Editing a selected source affects the next build. Only deployment changes
+the installed pack. Keep the recipe’s membership intact. A second pack
+needs its own declaration, identity, build and deployment targets and
+proof. It can reuse an existing map ID because the module qualifies the
+script. Scope text and effect keys independently across both packs.
+
+Reject a missing member, an incomplete file or a setup-bound continental pin.
+Two recipes may save the same ID, but one pack must refuse that pair
+before staging because both need `maps/<id>.js`.
+
+**Render once.** `buildMapPackFilePlan` in `@civ7/map-realization` uses
+the existing program per recipe and one registration plan. Keep authored
+names and hashes in the inputs. Qualify the displayed names and text
+keys by pack. Bind Heartlands’ `MapSeaLevel` exclusion to its exact file.
+Emit Standard’s hazard data once per pack with matching pack-specific
+keys, text and script aliases. Resource placement stays with the selected
+recipe. The pack declares only the game’s `base-standard` dependency.
+
+**Check the installed choice.** Match each shell row to exactly one game
+import and nonempty script. For `civ7 game start` supply the manifest ID
+with `--mod-id` and the configuration ID with `--map-id`. The [installed selector](../../../apps/civ7-daemon/src/runtime/adapters/maps/installed-map.ts)
+requires `{<module-id>}/maps/<id>.js`. A label cannot resolve ambiguity.
+A changed sibling invalidates the prepared inventory. Manual selection
+needs no Controller. The [automated launch](#named-launch-and-restart)
+also requires the live shell checks.
+
+**Prove independence.** In a disposable directory, install just the pack,
+then compare it alongside both standalone mods and Controller in either
+order. Check labels, effect keys and script selection across the union.
+Use temporary complete Save variants from each recipe. Compare settings
+and envelope hashes with the selected files and the bytes after the input
+line with the recipe program digest. Editing a variant changes its input
+while keeping that program. These fixtures add no shipped members.
+A missing pack-only input must leave named builds usable. Studio Save
+must leave the installed pack unchanged until explicit redeployment.
+
 ### One map program, two producers
 
-**Implemented at `b8e0e64b2`.** See the [catalog and installed draft comparison](workspace-qualification.md#catalog-and-temporary-map-installation).
+**Original two-producer proof at `b8e0e64b2`.** See the [catalog and installed draft comparison](workspace-qualification.md#catalog-and-temporary-map-installation).
 The [run operator](ACTOR-ROLE-OUTCOME-MODEL.md#run-operator) updates a
 draft without changing any installed catalog. The daemon consumes the
 selected product directly. The Controller app assembles the initial
@@ -1508,12 +1567,12 @@ neither the daemon nor Studio imports the release application for Save or Run.
 | Sole owner | Files and relationships | What stays out |
 | --- | --- | --- |
 | Map realization | [`packages/map-realization`](../../../packages/map-realization/README.md) uses `package@3`, Nx project `map-realization` and tag `role:map-realization`. Its public `mapHosts` binds each recipe to project and draft plans. | No filesystem effects in the renderer, game exports or copy of the recipe. |
-| Release apps | `apps/swooper-physics-map-mod` stages the Swooper catalog. `apps/orison-heartlands-mod` stages its own module. `apps/civ7-controller-mod` uses `buildStudioControllerModFilePlan` to assemble the local host. Check each inventory and registration independently. | No Run manifest, daemon dependency or second compiler. |
+| Release apps | `apps/map-releases` stages each [declared release](#map-releases) independently. `apps/civ7-controller-mod` uses `buildStudioControllerModFilePlan` to assemble the local host. Check each inventory and registration independently. | No Run manifest, daemon dependency or second compiler. |
 | Map Operations | `apps/civ7-daemon/src/runtime/adapters/map-realization.ts` uses current sources for Save and the verified request manifest for Run. Both call the built renderer and install under a claim. `services/civ7-operations/src/service/model/policy/{run,evidence}.ts` checks correlation and owns cancellation and settlement. | No Nx child, no per-request bundler, no browser-selected paths. Keep the Local API and host lifetime independent of the release build. |
 | Platform | Transfer the embedded-import and file-plan checks with their code. Restrict the new role in `eslint.config.mjs` and the [taxonomy](../habitat-harness/taxonomy.md). Account for every new, moved and removed proof in the independent policy comparison. | No general permission for packages to import engine modules. No new generic plugin kind. |
 
 [The build](../../../packages/map-realization/src/tools/build.ts) compiles
-`src/map-script/program.ts` once per product. It binds the typed `./definition.js` import
+`src/map-script/program.ts` once per recipe. It binds the typed `./definition.js` import
 to `@swooper/swooper-physics/map` or `@civ7/orison-heartlands` and embeds
 both programs as strings in `dist/index.js`. Select exactly one program
 for each script. [The bootstrap](../../../packages/map-realization/src/map-script/bootstrap.ts)

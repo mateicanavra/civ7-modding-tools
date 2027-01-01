@@ -1,0 +1,10 @@
+schemaVersion = 1
+id = "map-releases"
+ownerProject = "map-releases"
+blueprint = "app"
+blueprintVersion = 1
+
+[roots]
+project = "apps/map-releases"
+
+[selections]

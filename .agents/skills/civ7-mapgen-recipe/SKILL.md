@@ -15,6 +15,7 @@ answer one question about a landscape.
 | Intent | Where to work |
 | --- | --- |
 | A drier Earthlike, a different Standard landmask strategy or an unexplained valley | [Change or investigate Standard](../civ7-mapgen-workstream/SKILL.md#route-the-request). |
+| Assemble saved maps from existing recipes | [Select a map pack](../civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack). |
 | A new generator where drainage and erosion co-evolve in place of Standard’s stage sequence | Define the shared state and its first producer and consumer. Continue here. |
 | Raise the sea on the same Heartlands continent | [Pin the original selection](references/verification.md#hold-the-continent-fixed) before changing the sea level. |
 | Explain a documented result to readers | [Compose a recipe book](../civ7-recipe-book/SKILL.md). |

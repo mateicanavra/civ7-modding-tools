@@ -30,16 +30,15 @@ leaves are finite, explicit capabilities.
   [Heartlands Explore](../apps/mapgen-studio/README.md#explore-heartlands-offline)
   uses [cartography](../packages/mapgen-cartography/src/index.ts) to draw
   and pick hexes from a completed preview without rerunning the recipe.
-- **Save & Deploy.** For Standard, Studio sends a request through the daemon's Local API.
-  Civ 7 Operations admits the Save. The daemon writes the source and installs
-  the catalog. The [CLI](system/cli/OPERATIONS.md#game-commands) can inspect
-  the same operation.
-- **Standalone mods.** Release apps package definitions for Civ VII.
-  [Orison: Heartlands](system/mods/orison-heartlands.md) runs its authored
-  recipe through the shared [game adapter](../packages/mapgen-game/README.md)
-  when Civ generates the map.
-  [Swooper Maps](system/mods/swooper-maps/architecture.md) shares its map
-  program with the daemon. Saving in Studio does not run a release build.
+- **Standalone maps.** The [map releases app](system/ARCHITECTURE.md#from-recipe-to-selectable-map)
+  builds [Swooper Maps](system/mods/swooper-maps/architecture.md),
+  [Orison: Heartlands](system/mods/orison-heartlands.md) and the optional
+  Civ VII Map Pack independently. The pack mixes both recipes in one mod.
+  Each map runs its own recipe through the shared [game adapter](../packages/mapgen-game/README.md).
+- **Save & Deploy.** Studio submits one configuration to Civ 7 Operations
+  through the Local API. The daemon writes its project file and replaces
+  that recipe’s standalone installation. The pack stays unchanged. The
+  [CLI](system/cli/OPERATIONS.md#game-commands) can inspect the same operation.
 - **Local playtests.** The [local Studio launcher](../apps/mapgen-studio/README.md#local-draft-session)
   pairs the editor with the Local API. **Play** sends the draft to Operations,
   which deploys the temporary script and asks Controller to apply and check

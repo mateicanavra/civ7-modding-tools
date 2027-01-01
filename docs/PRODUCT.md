@@ -14,6 +14,14 @@ game files or confusing local output with game behavior.
 - **Tool builders** consume public contracts, generated Civ7 policy, and
   owner-issued evidence.
 
+## Choose a map release
+
+[Install the Civ VII Map Pack](system/mods/map-releases.md) to get Swooper
+Earthlike, Swooper Desert Mountains, The Sundered Archipelago and Orison:
+Heartlands in one add-on. Each map runs its own recipe with the game's seed.
+Authors can [include a saved variant](system/mods/map-releases.md#include-a-saved-variant)
+without adding it to either standalone catalog.
+
 ## Play Heartlands
 
 [Install Orison: Heartlands](system/mods/orison-heartlands.md) and enable

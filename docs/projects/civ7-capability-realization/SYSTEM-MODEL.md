@@ -82,8 +82,7 @@ plugins/
 
 apps/
   civ7-controller-mod/         realm entry and bundle; verify loading separately
-  swooper-physics-map-mod/     catalog build and release delivery
-  orison-heartlands-mod/       standalone Heartlands build and release delivery
+  map-releases/                Swooper, Heartlands and optional mixed pack
   cli/                         local composition and command host
   mapgen-studio/               web entry and asset delivery
   civ7-daemon/                 Local API, provider and service composition
@@ -342,6 +341,11 @@ compiled plan independently.
 
 ### Release, Save and draft Run
 
+A [release declaration](habitat-migration-design.md#map-releases)
+selects a standalone catalog or an ordered list of recipe and configuration
+pairs for a pack. A pack owns a separate installation. It is neither a new
+recipe nor a destination for Studio Save.
+
 One host renderer serves permanent releases, Save and temporary drafts.
 It uses the selected product, emitted program and declared contributions.
 The shared registration builder derives the shell row, game import,
@@ -359,7 +363,7 @@ Each new initialization clears prior setup. Generate only after
 | Try an unsaved draft | Before writing, check compatibility with the preloaded temporary registration. Keep the requested calculation seed and correlation with the temporary program. Leave permanent membership unchanged. |
 | Start an installed map | Resolve an unambiguous local registration. Verify continuity with the selected inventory and native choice. A mod ID alone cannot distinguish siblings. |
 
-Release apps own standalone installation. For shared writes, Operations
+The map releases app owns standalone map installation. For shared writes, Operations
 owns admission, cancellation, retention and reconciliation. The daemon
 binds the installation and performs the physical work under the claim.
 Use built program bytes without running a build inside a request.

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "require_map_mod_realization_source_topology",
+  "title": "Keep map release commands separate from declarations and plans",
+  "placement": {
+    "niche": "civ7/mapgen/map-releases",
+    "blueprint": "map-mod-realization",
+    "category": "structure"
+  },
+  "operation": {
+    "kind": "check"
+  },
+  "ownerProject": "map-releases",
+  "lane": "enforced",
+  "forbids": "missing release commands, source readers or installation code, and declarations or plans outside their assigned directories",
+  "why": "The release app reads selected map sources, stages a file plan and installs the verified output. The shared renderer owns game programs and the daemon owns Studio actions.",
+  "remediate": "Keep build.ts, deploy.ts, install.ts and sources.ts at the root of src. Put release declarations in products and file plans in plans. Keep both directories flat and use TypeScript files.",
+  "message": "Restore the map release commands, source reader, product declarations and file plans.",
+  "pathCoverage": [
+    {
+      "kind": "exact-path",
+      "patterns": ["apps/map-releases/src", "apps/map-releases/src/**"]
+    }
+  ],
+  "supportFiles": {
+    "baseline": ".habitat/civ7/mapgen/map-releases/rules/require_map_mod_realization_source_topology/baseline.json"
+  },
+  "runner": {
+    "name": "habitat",
+    "mode": "structure",
+    "files": {
+      "structure": ".habitat/civ7/mapgen/map-releases/rules/require_map_mod_realization_source_topology/structure.toml"
+    }
+  }
+}

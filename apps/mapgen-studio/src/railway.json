@@ -7,7 +7,6 @@
       "apps/mapgen-studio/**",
       "packages/**",
       "mods/**",
-      "apps/swooper-physics-map-mod/**",
       "apps/mapgen-studio/src/railway.json",
       ".nvmrc",
       ".bun-version",

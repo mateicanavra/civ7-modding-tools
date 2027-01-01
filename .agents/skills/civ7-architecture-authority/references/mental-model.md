@@ -64,7 +64,7 @@ Swooper definition
   -> domains, recipe, config, diagnostics, metrics, trace, visualization
   -> deterministic MapGen products
 
-Named map definition -> release app -> independent map package
+Selected project maps -> map-releases -> standalone mod or mixed pack
 Controller app -> one add-on with UI and draft script registration
 
 Selected map + shared map renderer -> daemon adapter

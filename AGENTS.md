@@ -177,9 +177,10 @@ See `docs/process/GRAPHITE.md` and `docs/process/LINEAR.md` for full conventions
   [Bulletproof React](.agents/skills/bulletproof-react/SKILL.md).
 - MapGen / Swooper Physics definition: `packages/swooper-physics/AGENTS.md`;
   shared game program and file plans: `packages/map-realization/README.md`;
-  release catalog: `apps/swooper-physics-map-mod/AGENTS.md`. The Civ 7 daemon
+  standalone maps and mixed packs: `apps/map-releases/AGENTS.md`. The Civ 7 daemon
   installs temporary drafts under Civ 7 Operations. Canonical docs:
-  `docs/system/mods/swooper-maps/` and `docs/system/libs/mapgen/`.
+  `docs/system/mods/map-releases.md`, `docs/system/mods/swooper-maps/` and
+  `docs/system/libs/mapgen/`.
 - Platform realization and migration authority:
   `docs/projects/civ7-capability-realization/`. MapGen-internal normalization
   evidence remains in

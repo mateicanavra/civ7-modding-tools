@@ -1,0 +1,30 @@
+{
+  "name": "@civ7/map-releases",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone Civilization VII map releases and optional map packs",
+  "type": "module",
+  "scripts": {
+    "check:test": "tsc -p test/tsconfig.json --noEmit",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@civ7/map-realization": "workspace:*",
+    "@civ7/mapgen-config": "workspace:*",
+    "@civ7/orison-heartlands": "workspace:*",
+    "@civ7/plugin-files": "workspace:*",
+    "@civ7/plugin-mods": "workspace:*",
+    "@civ7/studio-run-workspace": "workspace:*",
+    "@swooper/swooper-physics": "workspace:*"
+  },
+  "devDependencies": {
+    "@civ7/adapter": "workspace:*",
+    "@civ7/game-api": "workspace:*",
+    "@civ7/map-policy": "workspace:*",
+    "@civ7/mapgen-core": "workspace:*",
+    "@civ7/mapgen-diagnostics": "workspace:*",
+    "esbuild": "^0.27.2",
+    "saxes": "^6.0.0"
+  }
+}

@@ -32,6 +32,18 @@ placement and exposure together.
 
 ## Check the grant
 
+Check identity separately from data shape. The [Local API](../../../../plugins/server/internal/civ7-local/src/api.ts)
+authenticates the request and binds the actor, never an actor from the input.
+[Operations middleware](../../../../services/civ7-operations/src/service/middleware/authorize.ts)
+authorizes that actor. Play's [session middleware](../../../../services/civ7-play/src/service/modules/session/module.ts)
+derives the [player and grants](../../../../services/civ7-play/src/service/model/policy/player.ts)
+per call. Keep that context out of shared service scope.
+
+Habitat's `RuntimeSchema.fromTypeBox` checks the invocation shape before
+capture. It cannot establish who called. The direct client bypasses that
+managed check, so exercise both paths: a malformed invocation and a valid
+invocation without the required grant must each reach zero Controller calls.
+
 Follow the [daemon binding](../../../../apps/civ7-daemon/src/runtime/composition.ts)
 to [Play’s public client](../../../../services/civ7-play/src/client.ts).
 Read each inline `view` in `sealService`. The direct `createClient` uses the

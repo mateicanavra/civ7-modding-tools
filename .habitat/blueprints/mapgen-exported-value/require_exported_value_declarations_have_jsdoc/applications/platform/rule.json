@@ -12,7 +12,7 @@
   },
   "ownerProject": "civ7-workspace",
   "lane": "enforced",
-  "forbids": "authored MapGen SDK, Studio, policy, or diagnostic capability value exports without adjacent nonempty declaration-site JSDoc or with an obvious placeholder JSDoc block",
+  "forbids": "authored MapGen SDK, map release, Studio, policy, or diagnostic capability value exports without adjacent nonempty declaration-site JSDoc or with an obvious placeholder JSDoc block",
   "why": "Exported values are cross-module contracts; declaration-site documentation keeps their owner and intended semantics visible through reuse and relocation, while review owns the document's semantic quality.",
   "remediate": "Delete an unused export or add adjacent nonempty, non-placeholder JSDoc before its defining declaration. Document purpose, behavior, or invariants when they are not already obvious. A direct anonymous default value is documented at the export statement; re-export barrels inherit the owner's documentation.",
   "message": "Exported MapGen platform value declarations require adjacent nonempty non-placeholder declaration-site JSDoc.",
@@ -21,6 +21,8 @@
       "kind": "exact-path",
       "patterns": [
         "apps/civ7-daemon/src/**/*.ts",
+        "apps/map-releases/src/**/*.ts",
+        "apps/map-releases/src/**/*.tsx",
         "apps/mapgen-studio/src/**/*.ts",
         "apps/mapgen-studio/src/**/*.tsx",
         "packages/civ7-adapter/src/**/*.ts",
@@ -66,6 +68,7 @@
       "kind": "check",
       "roots": [
         "apps/civ7-daemon/src",
+        "apps/map-releases/src",
         "apps/mapgen-studio/src",
         "packages/civ7-adapter/src",
         "packages/civ7-map-policy-tools/src",

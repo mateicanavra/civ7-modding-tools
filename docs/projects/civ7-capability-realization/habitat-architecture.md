@@ -147,8 +147,8 @@ flowchart TD
 These are dependency roles, not a requirement that every service take a
 resource. The host supplies the game capability; Play never opens Tuner.
 
-The tree shows target responsibilities. Each authored map package has
-its own [release app](workspace-qualification.md#map-release-placement).
+The tree shows target responsibilities. One [map releases app](habitat-migration-design.md#map-releases)
+serves independent products, including packs that span recipes.
 Verify installed [game integration](#game-mods) separately. Other proposed apps still need qualification.
 
 ```text
@@ -159,8 +159,7 @@ apps/
   mapgen-studio/                 Composition entry only: mount, assets, process selection
   civ7-controller-mod/           Bundle, install and prove realm activation
   dacia-civ-mod/                 Private Dacia selection, assembly and release
-  swooper-physics-map-mod/       Standalone catalog release and comparison build
-  orison-heartlands-mod/         Independent Heartlands release
+  map-releases/                  Standalone catalogs, optional packs and comparison build
 plugins/
   server/internal/civ7-local/    First-party API and its typed client
   web/app/mapgen-studio/         Editor, views, events, worker integration
@@ -703,8 +702,8 @@ authoring plugin is a product with a public recipe and its proofs. It need
 not start a process, load a game or produce a mod. This role uses the existing
 Habitat package blueprint.
 
-The [release apps](KIND-LAW-MATRIX.md#mod-realization-project) select
-whole contributions. Standard and Heartlands each declare their own
+The [release app](KIND-LAW-MATRIX.md#mod-realization-project) selects
+complete configurations and their required contributions. Standard and Heartlands each declare their own
 membership, config rules, setup needs and placement order. Neither imports
 the other. Standard supplies the hazards and localization that belong in
 its release. Heartlands can ship without Swooper, Studio or Controller.
@@ -712,7 +711,7 @@ its release. Heartlands can ship without Swooper, Studio or Controller.
 The catalog lets an editor inspect presets without loading either recipe.
 The worker and CLI load the selected definition on demand. The separate
 [map renderer](../../../packages/map-realization/README.md) binds each
-definition to its emitted game program. Release apps and the daemon use
+definition to its emitted game program. The map releases app and daemon use
 the renderer's complete plans and own the writes. `@civ7/mod-format`
 renders manifests and English text and checks references against supplied
 paths. A file can serve both shell and game.
@@ -890,15 +889,17 @@ flowchart LR
     Read --> Plan["Render complete files in memory"]
     Plan --> Gate["Verify staged tree and current sources"]
     Gate --> Install["Selected project installation"]
-    Catalog --> Release["Standalone release build"]
-    Release --> R["dist/mod + sibling inventory"]
-    R -->|Standalone deployment| Install
+    Catalog --> Release["Standalone catalog build"]
+    Release --> R["Product tree and adjacent inventory"]
+    R -->|Named deployment| Install
+    Pack["Explicit recipe and configuration pairs"] --> Snapshot["Pack build and inventory"]
+    Snapshot -->|Opt-in deployment| Separate["Independent pack installation"]
     Draft -->|Local Play| Run["Try an unsaved draft"]
     Run --> Temp["Controller draft script"]
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
     classDef output fill:#216044,color:#fff,stroke:#62cb95
-    class Admit,Catalog source
-    class Install,Temp output
+    class Admit,Catalog,Pack source
+    class Install,Temp,Separate output
 ```
 
 **First Save.** A new recipe has a preview label, not a project file.
@@ -1124,13 +1125,15 @@ flowchart LR
     Recipe["Selected map definition"] --> Compiler["Build private map ESM"]
     Native["Map entry, setup and Civ adapter"] --> Compiler
     Compiler --> Data["Built renderer with private programs"]
-    Definitions["Catalog selection"] --> Release["Map release app"]
+    Definitions["Recipe membership"] --> Release["Map releases app"]
+    Members["Declared pack members"] --> Release
     Data --> Release
-    Release --> Stable["Stable catalog"]
+    Release -->|Named| Stable["Standalone recipe installation"]
+    Release -->|Opt-in| Pack["Pack installation"]
     Data --> Bundle["Build Controller"]
     UI["Shell and game UI scripts"] --> Bundle
     Bundle --> Registration["One installed Controller with draft registration"]
-    Save["Daemon: current map sources"] --> Stable
+    Save["Daemon with current sources and saved revision"] --> Stable
     Data --> Save
     Definitions --> Save
     Input["Operations: admitted request"] --> Daemon["Daemon: verify manifest"]
@@ -1144,7 +1147,7 @@ flowchart LR
     classDef artifact fill:#19583f,color:#fff,stroke:#83bfa8
     class Recipe,Native,Compiler,Data build
     class Daemon,Release,Save,Check,Bundle host
-    class Stable,Temporary,Registration artifact
+    class Stable,Pack,Temporary,Registration artifact
 ```
 
 A request ID identifies a directory, not its contents. Two valid requests
@@ -1270,12 +1273,14 @@ proposed `plugins/mod/{map,civ,ui}` and matching `apps/mods/...` paths.
 Preserve the [definition](KIND-LAW-MATRIX.md#mod-definition-project) and
 release distinction, not a requirement for three plugin kinds. The historical
 [definition rule](https://github.com/mateicanavra/civ7-modding-tools/blob/a1418d209634f0d11639461593120e3f995cd521/.habitat/blueprints/map-mod-project/require_map_mod_project_root_topology/structure.toml)
-requires the pure authoring surface and its test. The separate
-[source](../../../.habitat/blueprints/map-mod-realization/require_map_mod_realization_source_topology/structure.toml)
-and [proof](../../../.habitat/blueprints/map-mod-realization/require_map_mod_realization_proof_topology/structure.toml)
-rules cover the game build. Preserve their intent. They are
-[migration inputs](../../../.habitat/AUTHORITY.md), not authority to add
-new families under the old roots.
+requires the pure authoring surface and its test. The [release app](../../../apps/map-releases/habitat.toml)
+uses Habitat's `app@1`. Two Civ rules apply the
+[realization responsibilities](KIND-LAW-MATRIX.md#mod-realization-project)
+to that app. The [source rule](../../../.habitat/civ7/mapgen/map-releases/rules/require_map_mod_realization_source_topology/structure.toml)
+separates release declarations and file plans from build and install commands.
+The [proof rule](../../../.habitat/civ7/mapgen/map-releases/rules/require_map_mod_realization_proof_topology/structure.toml)
+separates artifact, deployment and runtime checks from live game tests.
+A new release can use those same roles without adding a project or a rule.
 
 ### What the game loads
 
@@ -1403,8 +1408,10 @@ mod. Civ VII starts each entry. Tuner stays on the host machine.
 
 ### What Habitat must support
 
-Keep `standard` (recipe), `swooper-earthlike` (configured map) and
-`swooper-maps` (installed mod) distinct. Removing the build app must
+Keep `standard` (recipe), `swooper-earthlike` (configured map),
+`swooper-maps` (standalone manifest) and `mod-swooper-maps` (folder)
+distinct. The pack can select that same map under `civ7-map-pack`.
+Removing the build app must
 leave the worker and CLI able to use Standard. Its `./standard`
 export ships compiled ESM. No extra build, service or new plugin kind
 is needed to make the calculation portable.

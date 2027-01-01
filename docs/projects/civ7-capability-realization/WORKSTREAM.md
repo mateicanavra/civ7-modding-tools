@@ -71,6 +71,12 @@ to play through normal game setup. [Start and native Restart](native-execution.m
 each generated ten starts on Large. Check generation even if Civ shows
 turn one: an interrupted script can still leave a playable unit.
 
+**Map pack.** [Install the four maps together](../../system/mods/map-releases.md)
+or choose saved configurations from either recipe. The release app builds
+one add-on from those selections. Saving a project map does not change pack
+membership. [Installation and script checks](workspace-qualification.md#catalog-and-temporary-map-installation)
+are separate from the standalone Heartlands game result.
+
 ## One map contract
 
 [P-CIV-52](https://linear.app/mateic/project/play-orison-heartlands-in-civ-vii-and-explore-the-world-in-studio-f7246acd4f13)
@@ -109,8 +115,9 @@ flowchart LR
 4. **Independent proof:** register Windward only in a test catalog. Changing
    west to east must change rain without moving the ridge, with no edit to a
    consumer. Reject partial files and substitutes for a real Core plan.
-   Check both shipping mods, then use the typed game controls for live
-   observation. A generated map or a current turn alone cannot prove replay.
+   Check the two named releases and the optional pack independently. Use
+   typed game controls for live observation. A generated map or a current
+   turn alone cannot prove replay.
 
 File acquisition belongs to the host. Atlas reads relative to its selected
 web shelf. Local game evidence uses the host's file resource, not a disk path

@@ -75,7 +75,8 @@ export default function start(connect: Connect) {
       "when Host fails. Check --receipt with the same request. Never retry automatically. " +
       "Check loading separately. Start never presses Begin.",
     examples: [
-      "<%= config.bin %> game start --mod-id example-map --size MAPSIZE_LARGE --map-seed -1 --game-seed 0 --json",
+      "<%= config.bin %> game start --mod-id orison-heartlands --size MAPSIZE_LARGE --map-seed=-1 --game-seed 0 --json",
+      "<%= config.bin %> game start --mod-id civ7-map-pack --map-id orison-heartlands --size MAPSIZE_LARGE --map-seed=-1 --game-seed 0 --json",
       '<%= config.bin %> game start --send "$request" --json',
       '<%= config.bin %> game start --receipt "$request" --json',
     ],

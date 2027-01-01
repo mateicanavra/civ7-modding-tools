@@ -10,8 +10,13 @@ offline. Even identical grids cannot identify a running game.
 
 ## A mod looks stale
 
-Identify the producer first. A [standalone release](../../../../apps/swooper-physics-map-mod/AGENTS.md),
-a saved catalog and a request-specific script can have different inputs.
+Identify the producer first. For a [mixed pack](../../civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack),
+check the declared pair of recipe and config ID, then the staged inventory
+and the installed `civ7-map-pack`. A Studio Save can change a project file
+without updating the installed pack. Check both the mod ID and map ID when
+the same map also ships separately. For example, the [installed map selector](../../../../docs/system/cli/OPERATIONS.md#start-an-installed-single-player-map)
+`--mod-id civ7-map-pack --map-id orison-heartlands` identifies Heartlands
+inside the pack. A menu label cannot identify the registration.
 Check the selected file plan and [installation receipt](../../../../docs/system/cli/OPERATIONS.md#mod-replacement).
 For the current saved catalog, use [Check installation](../../../../apps/mapgen-studio/README.md#check-installation).
 It excludes unsaved edits. For loader or execution questions, correlate

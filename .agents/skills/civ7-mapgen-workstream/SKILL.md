@@ -1,15 +1,15 @@
 ---
 name: civ7-mapgen-workstream
 description: |
-  Use in the Civ7 Modding Tools repo for Swooper Physics and map diagnosis: "make a drier Standard preset", "why is this valley dry", "improve rivers", "make the map more Earth-like", "split a recipe stage", "add an operation strategy", "why is placement wrong", "compare generated maps", "the Studio visualization looks wrong", "verify this map in Civ7", or "run a mapgen workstream". For a new generator use civ7-mapgen-recipe. For an illustrated guide use civ7-recipe-book.
+  Use in the Civ7 Modding Tools repo for Swooper Physics, map diagnosis and map releases. Examples include "build a mixed map pack", "ship saved Standard and Heartlands maps together", "make a drier Standard preset", "why is this valley dry", "improve rivers", "make the map more Earth-like", "split a recipe stage", "add an operation strategy", "why is placement wrong", "compare generated maps", "the Studio visualization looks wrong", "verify this map in Civ7", or "run a mapgen workstream". For a new generator use civ7-mapgen-recipe. For an illustrated guide use civ7-recipe-book.
 ---
 
 # Civ7 Map-Generation Workstream
 
 ## Purpose
 
-Trace a map symptom to its first cause. Start with the owner of the
-evidence you need. Paths in code spans are relative to the repository root
+For a release, [choose the maps to ship](#build-a-mixed-map-pack).
+For a map symptom, trace the first cause. Paths in code spans are relative to the repository root
 unless a package or skill directory is named.
 
 - [Swooper Physics](../../../packages/swooper-physics/AGENTS.md) owns Standard,
@@ -17,8 +17,8 @@ unless a package or skill directory is named.
   [MapGen Core](../../../packages/mapgen-core/AGENTS.md) owns reusable authoring and execution.
 - `@civ7/mapgen-catalog` lists the available definitions.
   [Game integration](../../../packages/mapgen-game/README.md) binds a
-  selected map to the game and prepares its file plan. Each release app
-  stages its own maps.
+  selected map to the game. [Map realization](../../../packages/map-realization/README.md)
+  prepares programs and file plans for the selected maps.
 - [Studio](../../../apps/mapgen-studio/README.md) edits and previews maps.
   [Civ 7 Operations](../../../services/civ7-operations/AGENTS.md) owns shared
   requests and recovery. The [daemon](../../../apps/civ7-daemon/src/runtime/adapters)
@@ -43,8 +43,11 @@ PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
   [Save & Deploy As](../../../apps/mapgen-studio/README.md#save-a-map) with
   a distinct ID. Save installs the shipped catalog with only the selected
   project map. Other custom maps remain in the project.
-  Only a shipped preset needs [membership](../../../packages/swooper-physics/src/maps/catalog/membership.ts)
-  and a [shipped source](../../../packages/swooper-physics/src/maps/configs/shipped.ts).
+  Change [Swooper membership](../../../packages/swooper-physics/src/maps/catalog/membership.ts)
+  and [shipped sources](../../../packages/swooper-physics/src/maps/configs/shipped.ts)
+  only to ship a new preset in the standalone catalog.
+- **Ship saved maps together.** [Select a mixed pack](#build-a-mixed-map-pack).
+  Studio Save never adds a pack member.
 - **Why is this valley dry?** Follow [the run and the field](references/facet-verification.md)
   at that hex. Separate atmospheric aridity from plant water stress.
   Return the evidence and what it leaves open. A diagnosis alone calls
@@ -68,8 +71,8 @@ PRODUCT-AUTHORITY.md,SYSTEM-MODEL.md,TOPOLOGY.md,CORPUS.md}`.
 | Change a physical or gameplay-facing map outcome | Selected definition, e.g. Swooper’s `src/domain` and `src/recipes` | focused semantics, metric cohort, generated evidence, then live realization for engine-facing claims |
 | Change recipe structure without changing output | Selected definition | contract/type tests plus explicit identity and output invariants |
 | Change reusable authoring/execution mechanics | `packages/mapgen-core` | package contract and deterministic execution proof across consumers |
-| Change generated map-script or Civ7 engine integration | `packages/mapgen-game` | compiled artifact, then separate installation and loader evidence |
-| Change named release staging | Selected release app | selected file plan and installation receipt |
+| Change a generated map script or engine binding | `packages/map-realization` for shared programs and file plans, `packages/mapgen-game` for engine bindings | compiled artifact, then separate installation and loader evidence |
+| Stage a standalone release or a pack | [Map releases](../../../apps/map-releases/AGENTS.md) | selected files and staged inventory. Check installation separately. |
 | Register the Studio draft script | `apps/civ7-controller-mod` | Controller package includes its UI and draft registration |
 | Save & Deploy or Studio Play behavior | `services/civ7-operations` and `apps/civ7-daemon` | admission, adapter receipts, caller status and recovery |
 | Wrong browser rendering with correct diagnostic values | Studio web projection or retained UI package | diagnostic-value comparison plus browser display/interaction proof |
@@ -79,6 +82,53 @@ When a symptom could be generation or display, prove the branch before editing.
 See `references/facet-verification.md`. For a missing layer from a second
 recipe, [check registration and emitted fields](../civ7-mapgen-recipe/references/verification.md)
 before changing the renderer.
+
+## Build a mixed map pack
+
+For one optional mod with maps from several recipes, start at
+[`pack.members`](../../../apps/map-releases/src/products/releases.ts).
+Use the top-level `recipe` and `id` from each project map. For example,
+[Earthlike](../../../packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json)
+and [Heartlands](../../../packages/orison-heartlands/src/maps/configs/orison-heartlands.config.json)
+give this value for `members`.
+
+```ts
+[
+  { recipe: "standard", configId: "swooper-earthlike" },
+  { recipe: "orison-heartlands", configId: "orison-heartlands" },
+]
+```
+
+For exactly two maps, replace the member list with those two entries.
+When adding one, retain the other intended members. Use distinct IDs even
+across recipes because each entry needs its own `maps/<id>.js`.
+
+**Only have a Studio export?** File → Export downloads a complete map.
+Put it beside the example for its recipe as `<id>.config.json`. Give a new
+variant a distinct lowercase kebab-case `id` and a distinct display `name`.
+The [source reader](../../../apps/map-releases/src/sources.ts) finds the file
+by recipe directory and ID. [Match both fields](../../../apps/map-releases/src/plans/pack.ts)
+to the file. A saved game setup, preset fragment or Heartlands study pin
+cannot stand in for a playable map.
+
+Leave standalone membership alone. Editing a shared file affects every
+release that selects it on rebuild. A separate project file lets the pack
+change independently. No Studio deployment is needed to build it.
+
+Run `nx run map-releases:build-pack` to stage `civ7-map-pack`. Under
+`apps/map-releases/dist/`, check the ordered members and file digests in
+`pack.json` against `pack/`. Follow each `config.xml` row to
+`{civ7-map-pack}/maps/<id>.js` and the matching manifest import. Compare
+the script’s [`__mapInput.config`](../../../packages/map-realization/test/semantics/plans.test.ts)
+with the full saved map and check that unselected maps are absent.
+Stop here for a build request.
+
+For an authorized installation, follow the [map release guide](../../../docs/system/mods/map-releases.md).
+Choose `nx run map-releases:deploy-pack` for this pack or the matching
+[standalone target](../../../docs/system/cli/OPERATIONS.md#map-releases)
+for Swooper or Heartlands alone. Passing a build directory to
+`mod manage deploy` bypasses the release inventory check. Studio Play
+uses the Controller draft script independently.
 
 ## For changes to the generator or its integration
 
@@ -117,14 +167,15 @@ before changing the renderer.
 
 From the workspace root use the pinned runtimes in
 [Contributing](../../../docs/process/CONTRIBUTING.md). Inspect the affected
-owners with `bunx --no-install nx show project <name> --json`. These commands cover common map changes.
+owners with `nx show project <name> --json`. These commands cover common map changes.
 
 ```bash
-bunx --no-install nx show project swooper-physics --json
-bunx --no-install nx show project mapgen-game --json
-bunx --no-install nx show project mapgen-catalog --json
-bunx --no-install nx show project swooper-physics-mod --json
-bunx --no-install nx show project cli-mapgen --json
+nx show project swooper-physics --json
+nx show project mapgen-game --json
+nx show project map-realization --json
+nx show project mapgen-catalog --json
+nx show project map-releases --json
+nx show project cli-mapgen --json
 ```
 
 Follow the [CLI operating contract](../../../docs/system/cli/OPERATIONS.md)

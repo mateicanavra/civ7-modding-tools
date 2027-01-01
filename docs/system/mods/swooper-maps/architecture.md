@@ -25,7 +25,8 @@ describe Swooper.
 
 | Caller | Input | Output and owner |
 | --- | --- | --- |
-| Release application | Shipped catalog at build time | Stages stable `mod-swooper-maps` for standalone deployment. |
+| Map releases: Swooper | Shipped catalog at build time | Stages stable `mod-swooper-maps` for standalone deployment. |
+| Map releases: [mixed pack](../map-releases.md) | Selected recipe and configuration IDs | Stages one `civ7-map-pack` mod with its own labels and physical effect IDs. |
 | Controller build | Shipped Earthlike with the game's seed, plus the Controller UI | Registers the draft map inside `civ7-controller`. |
 | Civ 7 daemon: Save | Current release members plus the exact saved revision | Renders and installs stable `mod-swooper-maps` directly. |
 | Civ 7 daemon: Run | Reread, admitted draft manifest | Verifies the Controller registration and replaces only `maps/studio-run.js`. |
@@ -45,8 +46,8 @@ bounds, and the full flat standard-recipe config payload.
 The shipped catalog explicitly selects its JSON imports in
 `src/maps/configs/shipped.ts` and orders them by `MAP_CONFIG_CATALOG_IDS`.
 Putting an extra file in the directory does not publish it.
-`nx run swooper-physics-mod:build` validates this selection, renders the
-catalog plan and writes the release to `dist/mod`.
+`nx run map-releases:build-swooper` validates this selection, renders the
+catalog plan and writes the release to `dist/swooper`.
 `nx run swooper-physics:gen:studio-map-catalog` projects the same selection
 into Studio's built-in catalog.
 
@@ -89,19 +90,20 @@ redirected or changed inputs stop replacement. After failure, the writer
 can undo its own source change only if that revision is still present.
 Save never runs Nx or uses the release application's output.
 
-**Standalone comparison.** `swooper-physics-mod:build:studio-deploy`
+**Standalone comparison.** `map-releases:build:studio-deploy`
 can stage a reference in `dist/studio-deploy` with one saved revision
 overlaid on the shipped catalog. Without a selection this is for
 inspection only. A matching selected script does not verify its siblings
 or prove which operation installed it.
 
 Each standalone build records intended paths and byte digests beside its tree
-(`dist/mod.json` or `dist/studio-deploy.json`). The build refuses unexpected
+(`dist/swooper.json` or `dist/studio-deploy.json`). The build refuses unexpected
 files. Inspect unexpected output before removing it and rebuilding. Do not
 copy an inventory from another build. Nx restores the release inventory
-and tree together. Neither inventory ships in the mod.
+and tree together. Neither inventory ships in the mod. The mixed pack uses `dist/pack` and
+`dist/pack.json` independently. Studio Save never updates the pack.
 
-`nx run swooper-physics-mod:deploy` installs the ordinary release. For a
+`nx run map-releases:deploy-swooper` installs the ordinary release. For a
 saved revision use Studio Save & Deploy. Both install as `mod-swooper-maps`.
 The standalone `deploy:studio` target requires an explicit Mods directory
 and a saved revision. None of these checks establishes that the game
@@ -114,7 +116,8 @@ Play needs no named map pack. The Controller build reuses Standard's authored
 hazard definitions under distinct native identifiers. The game adapter maps
 those identifiers for a draft, so installing the named catalog alongside
 Controller cannot register conflicting effects. Named releases retain their
-original identifiers.
+original identifiers. The mixed pack has a third set of identifiers
+shared by all its Standard maps.
 
 ### Authored maps
 
@@ -201,12 +204,12 @@ so it can report drift introduced during placement.
 - Definition owner: `packages/swooper-physics/`
 - Map config authority: `packages/swooper-physics/src/maps/configs/*.config.json`
 - Recipes and domains: `packages/swooper-physics/src/{recipes,domain}/*`
-- Catalog staging and deployment: `apps/swooper-physics-map-mod/`
+- Catalog staging and deployment: `apps/map-releases/`
 - Game entry: [program.ts](../../../../packages/map-realization/src/map-script/program.ts) and [bootstrap.ts](../../../../packages/map-realization/src/map-script/bootstrap.ts)
 - Setup and execution: [game loader](../../../../packages/mapgen-game/src/loader.ts), [capture](../../../../packages/mapgen-game/src/capture.ts) and [adapter](../../../../packages/mapgen-game/src/adapter.ts)
 - File plans: [map hosts](../../../../packages/map-realization/src/index.ts) and [registration](../../../../packages/mapgen-game/src/registration.ts)
 - Draft installation: `apps/civ7-daemon/src/runtime/adapters/map-realization.ts`
-- Generated Civ7 mod tree: `apps/swooper-physics-map-mod/dist/mod/*`
+- Generated Civ7 mod tree: `apps/map-releases/dist/swooper/*`
 
 ## Legacy TypeScript Architecture (M6)
 

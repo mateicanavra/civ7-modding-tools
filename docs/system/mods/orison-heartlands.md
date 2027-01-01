@@ -3,7 +3,8 @@
 Choose **Orison: Heartlands** in Civilization VII to generate a world of
 winding rivers, ancient ore belts and distinct homelands. The map runs
 with the base game. You can play without Studio, the Controller or any
-other map mod.
+other map mod. To install Heartlands and the three Swooper maps
+as one add-on, use the [Civ VII Map Pack](map-releases.md) instead.
 
 ## Build the map
 
@@ -11,12 +12,12 @@ From the root of a [prepared workspace](../../process/CONTRIBUTING.md#getting-st
 build the map.
 
 ```sh
-nx run orison-heartlands-mod:build
+nx run map-releases:build-heartlands
 ```
 
-The build checks every file in `apps/orison-heartlands-mod/dist/mod` against
+The build checks every file in `apps/map-releases/dist/heartlands` against
 the release plan. It records the destination ID, file paths and SHA-256 digests
-beside that directory in `dist/mod.json`. Keep the inventory outside the mod.
+beside that directory in `dist/heartlands.json`. Keep the inventory outside the mod.
 A manual installation needs all four files directly under one
 `orison-heartlands` directory in Mods.
 
@@ -30,19 +31,19 @@ orison-heartlands/
 
 ## Install or update Heartlands
 
-Close the game and back up any local changes outside Mods. From the
+Back up any local changes outside Mods. From the
 workspace root, run this command to build and install Heartlands in the
 usual Civ VII Mods directory for your local profile.
 
 ```sh
-nx run orison-heartlands-mod:deploy
+nx run map-releases:deploy-heartlands
 ```
 
 To install elsewhere, set `CIV7_MODS_DIR` to the absolute path of your
 chosen Mods directory. In a POSIX shell, set it for one command as follows.
 
 ```sh
-CIV7_MODS_DIR="/absolute/path/to/Mods" nx run orison-heartlands-mod:deploy
+CIV7_MODS_DIR="/absolute/path/to/Mods" nx run map-releases:deploy-heartlands
 ```
 
 An empty or relative override stops deployment. The installer checks
@@ -51,20 +52,20 @@ before replacing the **entire** `orison-heartlands` folder. The standalone
 Heartlands release uses the same ID. Move any second copy outside Mods
 before starting the game.
 
-`nx run swooper-physics-mod:deploy` follows the same destination rules.
+`nx run map-releases:deploy-swooper` follows the same destination rules.
 Neither command installs Controller or enables mods in the game.
 The workspace task `bun run deploy:mods` deploys both map releases and Dacia
-in sequence. Dacia uses its own CLI destination, so use the individual
+in sequence, not the opt-in pack. Dacia uses its own CLI destination, so use the individual
 map commands when testing with `CIV7_MODS_DIR`.
 
 Stop on a build or installation error. See [mod replacement and recovery](../cli/OPERATIONS.md#mod-replacement)
 before retrying an interrupted update. To check a particular release,
-compare the four installed paths and their bytes against `dist/mod`.
+compare the four installed paths and their bytes against `dist/heartlands`.
 
 ## Play and reroll
 
-1. Open Civ VII again after installation. Under **Additional Content > Add-ons**,
-   enable **Orison: Heartlands**.
+1. On first install, open Civ VII with the new mod present and enable
+   **Orison: Heartlands** under **Additional Content > Add-ons**.
 2. Start a **Single Player** game in **Antiquity**. In game setup, select
    **Orison: Heartlands** and **Large**. Leave the map seed random for
    a new world.
@@ -94,6 +95,6 @@ directory. Replace only its `config` object with the complete contents of
 Keep the ID, recipe and other metadata intact. Keep `anchor` set to
 `"auto"` so each seed can reroll the map.
 
-Run `nx run orison-heartlands-mod:deploy` again to try the increased
+Run `nx run map-releases:deploy-heartlands` again to try the increased
 tropical moisture and forest recovery. To return to the defaults used by the
 regression tests, restore your original selection and run the command again.

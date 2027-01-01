@@ -597,17 +597,31 @@ not that the game generates the same rivers. No live game or full CI here.
 ### Catalog and temporary map installation
 
 [One renderer](habitat-migration-design.md#one-map-program-two-producers)
-supplies two hosts. Save stages the stable catalog through the release app.
-For a temporary map the daemon consumes the built renderer directly. Neither
-the installed trial at `72fa6fe58` nor the browser check at `e7658ac54`
-used this renderer.
+supplies two hosts. The [release app](../../../apps/map-releases/AGENTS.md)
+builds the named catalogs and optional mixed pack. The [daemon](../../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts)
+calls the renderer directly for both Save (current project sources) and
+Play (the admitted draft). Neither path invokes a release target.
+
+**Check a mixed pack.** Run `nx run map-releases:test` and follow the
+[isolated install](../../system/mods/map-releases.md#choose-a-release).
+Compare installed files with the adjacent build inventories. The four-map
+pack installed eight files. Selecting two Studio saves outside the shipped
+catalogs added two scripts and no other files. Both recipes used the same
+compiled bodies as their standalone maps. Check the selected configuration
+*and* the module-qualified path: the Heartlands script was byte-identical
+in `{civ7-map-pack}` and `{orison-heartlands}`. Neither its bytes nor the
+seed identify the selected add-on.
+
+These checks exercise emitted files and host fixtures, not native loading
+of the pack. See [named Heartlands and Restart](native-execution.md#named-heartlands-and-restart)
+for the separate in-game result.
 
 **Compare the emitted inputs.** Build both hosts together in the current
 worktree, without launching Civ VII or touching a player's profile:
 
 ```sh
-nx run-many -t build -p civ7-daemon,swooper-physics-mod --parallel=1
-bun --no-env-file apps/civ7-daemon/test/runtime/installed-program.ts --catalog apps/swooper-physics-map-mod/dist/mod
+nx run-many -t build -p civ7-daemon,map-releases --parallel=1
+bun --no-env-file apps/civ7-daemon/test/runtime/installed-program.ts --catalog apps/map-releases/dist/swooper
 ```
 
 The second command installs into a disposable directory. The ordinary
@@ -711,7 +725,7 @@ All three worker plans and six grids (60 by 38 cells, one byte per cell) matched
 This tests the browser and shared map tooling, not engine fidelity.
 
 The release no longer needs the Local API to compare captured maps.
-Use `swooper-physics-mod:verify:final-surface-parity` with an archived
+Use `map-releases:verify:final-surface-parity` with an archived
 private operation (`--evidence-file`) and its `--manifest`. Without an
 independent observation, replay can succeed but parity is unqualified
 (exit 2). A public status, request ID or diagnostics ID is not the input.
@@ -2823,7 +2837,11 @@ only the same 48 placement findings.
 
 ### Map release placement
 
-**Boundary.** The existing app moved from `apps/mods/map/swooper-physics` to
+**Historical placement proof.** This section records the earlier move
+to a flat Swooper app. For current owners and targets see [map releases](habitat-migration-design.md#map-releases).
+The daemon handles interactive Save and Play independently.
+
+**Boundary at the time.** The existing app moved from `apps/mods/map/swooper-physics` to
 `apps/swooper-physics-map-mod`. The build operator must get the same maps
 from the same inputs. Keep the package and Nx identities, the
 `swooper-maps` loader ID, the `mod-swooper-maps` installation directory and

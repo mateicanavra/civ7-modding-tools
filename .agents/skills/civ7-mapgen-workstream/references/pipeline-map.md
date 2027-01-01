@@ -12,7 +12,7 @@ Selected definition + MapGen Core
   -> causal artifacts, diagnostics, metrics, trace, and visualization evidence
 
 Selected map + game integration
-  -> release app stages a named map package
+  -> map-releases stages one standalone mod or a selected pack
   -> installation receipt
   -> separate loader and gameplay evidence
 
@@ -31,9 +31,9 @@ Studio shared action -> authenticated Local API -> Civ 7 Operations
 | Diagnostic, metric and visualization mechanics | `packages/mapgen-diagnostics`, `packages/mapgen-metrics`, `packages/mapgen-viz` |
 | Static legality and generation from the official corpus | `packages/civ7-map-policy` and `packages/civ7-map-policy-tools` |
 | Adapter contracts and offline simulation | `packages/civ7-adapter` |
-| Game bindings, shared map program and file plans | [Game integration](../../../../packages/mapgen-game/README.md) |
+| Game bindings, shared map program and file plans | [Game integration](../../../../packages/mapgen-game/README.md) and [map realization](../../../../packages/map-realization/README.md) |
 | Selectable recipes and presets | `@civ7/mapgen-catalog` |
-| Named Swooper catalog | [Release app](../../../../apps/swooper-physics-map-mod/AGENTS.md) |
+| Standalone maps and mixed pack | [Map releases](../../../../apps/map-releases/AGENTS.md) and [pack membership](../SKILL.md#build-a-mixed-map-pack) |
 | Studio Play registration and UI | [Controller add-on](../../../../apps/civ7-controller-mod/AGENTS.md) |
 | Map editing and preview | `plugins/web/app/mapgen-studio` mounted by `apps/mapgen-studio` |
 | MapGen CLI | [MapGen topic](../../../../plugins/cli/topics/mapgen/AGENTS.md) mounted by `apps/cli` |

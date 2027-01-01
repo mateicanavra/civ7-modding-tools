@@ -134,7 +134,7 @@ Try `const file = catalog.choice("windward-east")` in the lesson.
 Its `recipe` is still `"windward"`, so `catalog.get(file.recipe)` returns
 the same entry for both winds.
 
-For delivery, build the game entry for that same selection. Use
-`buildMapModFilePlan` from `@civ7/mapgen-game/registration` with the
-selected product and built script. Match the map row, imported script
-and planned bytes before checking any installation.
+For a new playable recipe, check the [map host declaration](../../../../packages/map-realization/README.md)
+and match the map row, imported script and planned bytes to the same selection.
+For existing recipes, [select saved maps for a pack](../../civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack)
+without adding another host.

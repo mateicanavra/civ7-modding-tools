@@ -84,10 +84,11 @@ a projection claim. It does not promote the browser to MapGen truth owner.
 
 ### 5. Realization Artifact
 
-Test [game integration](../../../../packages/mapgen-game/README.md)
-for the shared program and file plans. For release output, inspect the
-files staged by the selected release app. For
-Studio output, compare the plan for the selected catalog or draft with
+Check the [shared program and file plans](../../../../packages/map-realization/README.md).
+For a [mixed pack](../SKILL.md#build-a-mixed-map-pack), match each map row
+and script to its selected recipe and config. Swapping two Standard scripts
+preserves the count while putting each map under the wrong name.
+For Studio output, compare the plan for the selected catalog or draft with
 the [daemon’s file checks](../../../../apps/civ7-daemon/src/runtime/adapters/map-realization.ts).
 File checks cannot establish native terrain behavior.
 
@@ -100,8 +101,8 @@ different facts. None establishes the identity of the loaded world.
 ### 7. Live Behavior And Parity
 
 Read the [evidence checklist](../assets/live-verification-runbook.md).
-The release app’s [script and saved-log verifier](../../../../apps/swooper-physics-map-mod/test/live/studio-run-in-game.live.test.ts)
-and [archived replay](../../../../apps/swooper-physics-map-mod/test/live/final-surface-parity.live.test.ts)
+The Swooper [script and saved-log verifier](../../../../apps/map-releases/test/live/studio-run-in-game.live.test.ts)
+and [archived replay](../../../../apps/map-releases/test/live/final-surface-parity.live.test.ts)
 do not start the game. A replay without a qualified full grid leaves
 surface parity unresolved. Report exactly what ran and what is missing.
 

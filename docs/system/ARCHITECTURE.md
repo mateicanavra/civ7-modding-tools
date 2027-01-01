@@ -63,30 +63,44 @@ Imports are evidence of those relations, not the architecture itself.
 
 ## From recipe to selectable map
 
-An author registers a map once in `@civ7/mapgen-catalog`. Studio and the
-CLI discover the same presets. Opening a file selects the recipe named in
-the envelope and validates its complete settings. Only creating a new
+Studio and the CLI discover recipes and shipped presets through
+`@civ7/mapgen-catalog`. A saved variant is a complete project file.
+Opening it validates the named recipe and settings. Only creating a new
 draft or editing a preset can supply defaults.
+
+The [release declaration](../projects/civ7-capability-realization/habitat-migration-design.md#map-releases)
+chooses what ships together. One optional Civ VII Map Pack installs maps
+from both recipes without either standalone mod or Controller. Players
+can also keep the standalone mods installed. Pack labels distinguish
+the choices, and each choice resolves to its own module and script.
 
 ```mermaid
 flowchart TB
-    A["Authored recipe and map definition"] --> C["Catalog entry"]
-    C --> E["Editor metadata and presets"]
-    C -->|Load definition| M["Select a complete map"]
-    M -->|Preview or inspect| H["Headless adapter"]
-    M -->|Package| P["Registration and script plan"]
-    P --> D["Release app or daemon stages verified files"]
-    D -->|If Civ VII loads the map| G["Game adapter"]
-    H --> R["Core compiles and executes once per run"]
-    G --> R
-    R --> T["Trace and declared results"]
-    T --> V["Optional views of that run"]
+    A["Authored recipe and named maps"] --> C["Editor and CLI catalog"]
+    C --> H["Offline preview or inspection"]
+    F["Saved project variant"] --> H
+    A --> D["Standalone release membership"]
+    A --> P["Explicit pack selection"]
+    F -->|Only if selected| P
+    D --> B["Map releases app"]
+    P --> B
+    B -->|Named build| S["Swooper or Heartlands mod"]
+    B -->|Pack build| K["Civ VII Map Pack"]
+    D --> M["Daemon builds one catalog with the saved revision"]
+    F -->|Save and Deploy| M
+    M --> S
+    L["Studio Play"] --> T["Controller draft script"]
+    S --> G["Civ VII loads one registered script"]
+    K --> G
+    T --> G
+    G --> R["Core runs the selected recipe with host setup"]
+    H --> R
     classDef authored fill:#234f82,color:#fff,stroke:#83b8f4
     classDef host fill:#19583f,color:#fff,stroke:#76cfac
     classDef evidence fill:#754512,color:#fff,stroke:#efbb71
-    class A,C,M authored
-    class H,P,D,G,R host
-    class E,T,V evidence
+    class A,C,F,D,P authored
+    class H,B,M,L,G,R host
+    class S,K,T evidence
 ```
 
 Each host compiles from its own admitted setup. In the game, the map
@@ -111,8 +125,9 @@ and reroll. Verify which script ran on each start.
   authenticates the caller and binds the project and installation. Its
   [Local API](../../plugins/server/internal/civ7-local/src/api.ts) projects
   [Operations](../../services/civ7-operations/src/client.ts), which owns the
-  writer and the request outcome. Replacing a mod must preserve the other
-  maps and shared files in its declared release.
+  writer and the request outcome. The daemon reinstalls all declared
+  members plus the selected revision once. A later Save of a different
+  variant can displace the first from that mod. Both source files remain.
 - **Try a draft.** An explicit [local authoring session](../../apps/mapgen-studio/README.md#local-draft-session)
   needs a compatible temporary registration. A draft leaves the named
   release untouched. Changing recipes cannot redirect a pending Save or

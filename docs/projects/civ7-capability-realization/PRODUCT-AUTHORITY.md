@@ -74,7 +74,7 @@ that produced it and the exact proof it carries.
 | Generic mod authoring | Authorized | Civ7 SDK and each portable mod definition | Preserve |
 | Mod realization | Authorized | Release apps for standalone builds, daemon for Save and temporary maps | Verify installation, loader behavior and live results separately |
 | Swooper map definition and generation | Authorized | Standard definition, Core and shared map registration | Preserve the authored domain order, setup and complete catalog |
-| Heartlands map definition and generation | Authorized | Heartlands definition, MapGen Core, shared game loader and Heartlands release app | Preview the model offline and select the rerollable map in Civ VII |
+| Heartlands map definition and generation | Authorized | Heartlands definition, MapGen Core, shared game loader and map releases app | Preview the model offline and select the rerollable map in Civ VII |
 | Civ7 controller | Authorized | In-engine controller service | Reconstruct from mature native behavior |
 | Live controller access | Authorized supporting capability | Host resource/provider plus app binding | Repair from the mixed direct-control estate |
 | Civ7 Play | Authorized | Play service | Reconstruct from actor-facing behavior |
@@ -129,8 +129,12 @@ inspection just because a layer arrived.
 
 The map definition supplies settings, presets, setup requirements and
 release constraints. Core owns compilation and execution. Registration
-binds the chosen product to its menu entry and script. Release apps stage
-the selected membership. The daemon can consume the same file plan under
+binds the chosen product to its menu entry and script. The map releases
+app stages each [declared selection](habitat-migration-design.md#map-releases).
+A player can install the Civ VII Map Pack alone or alongside either
+standalone release. A saved variant joins a pack only by explicit
+selection and redeployment. A pack leaves both recipe catalogs intact.
+The daemon uses the same renderer for Save and draft Play under
 Operations without importing or invoking a release app.
 
 ### Swooper Map Definition And Generation
@@ -151,7 +155,7 @@ Operations without importing or invoking a release app.
 - **Definition:** `packages/orison-heartlands` owns the model, settings,
   forecasts and placement preferences. A release selects rules that run
   again for each seed. It refuses a study pinned to one continent choice.
-- **Realization.** `apps/orison-heartlands-mod` packages that selection
+- **Realization.** `apps/map-releases` packages that selection
   with the shared registration and loader. The standalone release needs
   no Swooper catalog. The same admission and recovery rules apply when
   an author uses project Save or draft Start.

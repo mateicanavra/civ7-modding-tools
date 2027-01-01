@@ -20,7 +20,7 @@ Follow [Command currency](../SKILL.md#command-currency). Check the selected
 target’s implementation and help before treating it as a live operation.
 The target name alone cannot establish what it verifies.
 
-- Check the [Swooper release](../../../../apps/swooper-physics-map-mod/AGENTS.md)
+- Check the [selected map release](../../../../apps/map-releases/AGENTS.md)
   for a named map. For an unsaved draft, check the
   [Controller add-on](../../civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable).
 - [Studio](../../../../apps/mapgen-studio/README.md) describes the available
@@ -46,7 +46,9 @@ installation receipt for the path under test. Preserve digests and counts.
 Compare the actual installed bytes with the intended output. Never edit
 generated files. Keep loader acceptance separate.
 
-- **Release** follows the release app’s selected Nx targets.
+- **Release** uses the [selected build and deploy targets](../SKILL.md#build-a-mixed-map-pack).
+  Record the mod ID as well as the map ID. The same map can appear in
+  a standalone mod and a pack.
 - **Interactive Save** writes a named revision and installs the corresponding
   catalog through the daemon. The standalone build tree can be stale.
 - **Studio Play** replaces only `{civ7-controller}/maps/studio-run.js`.
@@ -56,12 +58,12 @@ generated files. Keep loader acceptance separate.
 
 ## 4. Check what existing evidence supports
 
-The [Studio verifier](../../../../apps/swooper-physics-map-mod/test/live/studio-run-in-game.live.test.ts)
+For Swooper, the [Studio verifier](../../../../apps/map-releases/test/live/studio-run-in-game.live.test.ts)
 can compare one installed script against a staged reference or inspect a
 saved completion for the supplied map seed. Neither check ties a Save to
 the current world. Its mutation mode refuses before dispatch.
 
-The [parity verifier](../../../../apps/swooper-physics-map-mod/test/live/final-surface-parity.live.test.ts)
+The [parity verifier](../../../../apps/map-releases/test/live/final-surface-parity.live.test.ts)
 replays archived authorship evidence with its validated generation manifest.
 A public receipt alone is insufficient. A successful replay without a
 qualified full-grid observation returns `observation-unqualified` (exit 2).
