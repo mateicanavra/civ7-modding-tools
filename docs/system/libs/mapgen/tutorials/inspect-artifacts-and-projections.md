@@ -21,13 +21,14 @@ This tutorial uses the Standard recipe visualization harness, which emits the cu
 ## What you’ll learn
 
 - How to produce a deterministic run dump (`trace.jsonl` + `manifest.json` + binary layer payloads).
-- How to inspect a dump through Swooper commands backed by reusable diagnostic readers.
+- How to inspect a dump using the MapGen CLI.
 - How to reason about truth vs projection in practice (without guessing).
 
 ## Prereqs
 
-- Node/Bun available (repo setup complete).
-- You can run TypeScript entrypoints in the repo (via bun or package scripts).
+[Build the CLI](../../../cli/overview.md#run-your-first-command) first.
+From the repository root, replace `civ7` with `bun apps/cli/bin/run.js`
+in these examples. You don't need a running game.
 
 ## Walkthrough
 
@@ -35,8 +36,6 @@ This tutorial uses the Standard recipe visualization harness, which emits the cu
 
 This harness runs the complete Standard recipe and writes a dump under
 `.civ7/outputs/mapgen/visualization/<label>/<runId>/`.
-
-Preferred CLI path:
 
 ```bash
 civ7 mapgen diagnostics dump --map-id swooper-earthlike --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7
@@ -51,7 +50,7 @@ Inputs:
 For a negative seed, use the unambiguous native-parser form such as
 `--game-seed=-7331`.
 
-The script prints `{"runId":"...","outputDir":"..."}` with the final dump directory.
+Use `outputDir` from the JSON result. Check `inputs` for the map and both seeds.
 
 ### 2) Inspect the outputs on disk
 
@@ -62,8 +61,10 @@ Inside the run directory:
 
 ### 3) Inspect the dump
 
-Follow the concrete diagnostic workflow:
-- [`docs/system/libs/mapgen/how-to/debug-with-trace-and-viz.md`](/system/libs/mapgen/how-to/debug-with-trace-and-viz.md)
+[Inspect a dump](../how-to/debug-with-trace-and-viz.md#workflow-inspect-a-dump).
+For this example, find `hydrology.ocean.basinId` in the layer list and
+`morphology.volcanoes.summary` in the trace. The first identifies a
+grid. The second records a step's summary.
 
 The diagnostic commands admit `manifest.json` and read its referenced `data/*` payloads. Studio's
 deck.gl viewer consumes live worker emissions rather than path-backed dump folders.
@@ -71,7 +72,7 @@ deck.gl viewer consumes live worker emissions rather than path-backed dump folde
 ### 4) Open the deck.gl visualization workflow (system reference)
 
 Follow the canonical viz doc (do not invent alternate viewers):
-- [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](/system/libs/mapgen/pipeline-visualization-deckgl.md)
+- [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](../pipeline-visualization-deckgl.md)
 
 ### 5) Correlate projections back to their source step
 

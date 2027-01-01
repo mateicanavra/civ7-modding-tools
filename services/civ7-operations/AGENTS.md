@@ -12,4 +12,7 @@ Installed Start holds the installation claim through Host. Resolve one registrat
 
 [Session actions](src/service/modules/session/AGENTS.md) share one game writer and one recovery policy. The selected Play writer exposes the three session actions and five autoplay procedures. Bind only the permission for the chosen action alongside read. Neither managed Play selection grants `turn.request`. Keep autoplay's reviewed settings and partial activation evidence separate from session receipts.
 
-See [capability realization](../../docs/projects/civ7-capability-realization/). Verify with `nx run civ7-operations:check` and offline adapters.
+For lost replies, follow [Studio and map deployment](../../docs/system/ARCHITECTURE.md#studio-and-map-deployment).
+For a displaced project file, [preserve the source copies](../../docs/system/studio/save-recovery.md).
+
+Verify with `nx run civ7-operations:check` and offline adapters.

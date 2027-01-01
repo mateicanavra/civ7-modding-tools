@@ -26,21 +26,19 @@ C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization VII\Base\
 
 ### Game Data Directory (User-Writable)
 
-This is where user-specific data including saves, logs, and installed mods are stored:
+Find the active profile by locating `AppOptions.txt`. It holds your settings.
+Mods, logs and saves belong in that profile, not the Steam installation.
+The [game guide](/official/guides/getting-started) lists these starting points:
 
-**macOS:**
-``` text lines icon="text" id="community-reference-file-paths-reference__76985c37" tag="text"
-~/Library/Application Support/Civilization VII/
-```
+| Platform | Game data directory |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VII` |
+| macOS | `~/Library/Application Support/Civilization VII` |
+| Linux / Steam Deck | `~/My Games/Sid Meier's Civilization VII` |
 
-**Windows:**
-``` text lines icon="text" id="community-reference-file-paths-reference__e19cd907" tag="text"
-C:\Users\[Username]\Documents\My Games\Sid Meier's Civilization VII\
-```
-
-For the remainder of this document, we'll use platform-independent path references. When you see:
-- `<GAME_RESOURCES>` - This refers to the game resources directory
-- `<GAME_DATA>` - This refers to the game data directory
+A redirected profile or compatibility layer may use another directory.
+Below, `<GAME_DATA>` means that profile. `<GAME_RESOURCES>` means the
+game's installed resources.
 
 ## Base Game Structure
 
@@ -326,19 +324,10 @@ Before installing a mod, match each required file to its [manifest action](/offi
 
 ## Installing Mods
 
-Mods should be installed in the user's mod directory:
-
-**macOS:**
-``` text lines icon="text" id="community-reference-file-paths-reference__1b1db976" tag="text"
-~/Library/Application Support/Civilization VII/Mods/
-```
-
-**Windows:**
-``` text lines icon="text" id="community-reference-file-paths-reference__10129e36" tag="text"
-C:\Users\[Username]\Documents\My Games\Sid Meier's Civilization VII\Mods\
-```
-
-After building your mod, copy the entire mod folder to this location. The mod will be available in the Mod menu when you start the game.
+Copy the entire mod folder into `Mods` beside your active profile's
+`AppOptions.txt`. Create `Mods` if needed. Start the game and look under
+**Additional Content > Add-ons**. If the mod is missing, check that its
+`.modinfo` file sits directly inside the mod folder, not a second nested copy.
 
 ## Mod Organization Best Practices
 
@@ -368,4 +357,4 @@ When referencing files across different modules, use these path patterns:
 
 Understanding the file organization of Civilization VII is critical for creating well-structured mods that integrate properly with the game. By following the patterns established in the base game and organizing your mod files according to these best practices, you can create mods that are easier to maintain, troubleshoot, and share with the community.
 
-For additional information on specific modding tasks, please refer to the other documents in the modding documentation set. 
+For additional information on specific modding tasks, please refer to the other documents in the modding documentation set.

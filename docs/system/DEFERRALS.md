@@ -124,7 +124,7 @@ can reuse a submitted script. It cannot send a new edit.
 needs shared admission and a fresh observation after one request. Do not
 retry a lost Start.
 **Impact:** Authors use the game's own controls and can
-[check a prior attempt](../../apps/mapgen-studio/README.md#local-draft-session)
+[check a prior attempt](../../apps/mapgen-studio/README.md#recover-a-play-request)
 without dispatching again.
 
 ## DEF-018: Placement product-step dependency direction authority
@@ -299,6 +299,6 @@ authority.
 ## DEF-022: React StrictMode disabled pending a remount-safe DeckCanvas
 
 **Deferred:** 2026-07-21
-**Trigger:** DeckCanvas (`apps/mapgen-studio/src/features/viz/DeckCanvas.tsx`) guards its Deck/luma device + canvas initialization against StrictMode's dev double-mount (create → destroy → create on one canvas element), verified in a live dev session; then enable `<StrictMode>` unconditionally in `apps/mapgen-studio/src/main.tsx`. Also fires on a deck.gl/luma release note addressing StrictMode double-mount.
+**Trigger:** DeckCanvas ([the Studio canvas](../../plugins/web/app/mapgen-studio/src/features/viz/DeckCanvas.tsx)) guards its Deck/luma device + canvas initialization against StrictMode's dev double-mount (create → destroy → create on one canvas element), verified in a live dev session; then enable `<StrictMode>` unconditionally in `apps/mapgen-studio/src/main.tsx`. Also fires on a deck.gl/luma release note addressing StrictMode double-mount.
 **Context:** The setup-correctness audit (initiative `docs/projects/studio-design-pipeline/INITIATIVE-setup-correctness.md`, A1.2) found the previous arrangement was a lie: `import.meta.env.DEV ? app : <StrictMode>{app}</StrictMode>` wrapped only the production tree, but React runs StrictMode checks exclusively in development builds — coverage was structurally ZERO everywhere while the comment claimed prod coverage. The dev-side blocker is real (deck.gl/luma device init crashes under double-mount — the same reason DeckCanvas is excluded from the Storybook workbench). 2026-07-21: main.tsx now renders without StrictMode everywhere, honestly, with this entry as the tracked exception.
 **Impact:** Effect-cleanup and double-mount defects in the app's hook-heavy shell (16 orchestration hooks, abort/mounted refs, event-stream reopen timers) are not exercised by StrictMode until the trigger fires; review remains the only guard for that class.

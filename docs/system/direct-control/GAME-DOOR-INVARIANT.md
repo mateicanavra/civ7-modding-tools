@@ -1,59 +1,127 @@
 # Civ7 Game Door Invariant
 
+**Exit returned `sent`. Did Civ VII close?** The receipt records dispatch.
+It cannot tell you whether the application shut down.
+[Recover the original receipt](../cli/session-actions.md#exit-civ-vii-from-the-main-menu)
+to check the request. [Inspect the session](../cli/game-observations.md#inspect-the-current-session)
+to see which document answers now. Never send another Exit to test the first.
+
 ## Invariant
 
-**ID:** `civ7-live/CIV7-GAME-DOOR`
+**ID** `civ7-live/CIV7-GAME-DOOR`
 
-**Owners:** `resources/civ7-tuner` owns the provider-neutral capability;
-`resources/civ7-tuner/providers/local-socket` owns concrete socket acquisition,
-state discovery, epochs, request/response facts, interruption, and release;
-`services/civ7-controller` owns the public contract and typed native operations
-executed inside the controller mod; each qualified host app owns provider
-selection and one controller-client transport binding for its process.
+Each host that needs live access selects one
+[Tuner binding](../../../resources/civ7-tuner/runtime.ts) for its process.
+The managed [socket provider](../../../resources/civ7-tuner/providers/local-socket/index.ts)
+opens a connection on the first query or command and handles interruption
+and release. The host drains admitted work before shutdown.
+The [Controller link](../../../packages/civ7-controller-link/src/index.ts)
+sends typed requests over that connection. In Civ VII, the
+[mod entry](../../../apps/civ7-controller-mod/src/entry.ts) calls the local
+Controller client in the current UI document. Only that document can check
+its native bindings at the moment of dispatch.
 
-**Scope:** CLI and MapGen Studio app composition, `services/civ7-controller`,
-`services/civ7-play`, MapGen-runs, and their CLI/API projections.
+| Question | Caller and authority | What can answer it |
+| --- | --- | --- |
+| Which document answered? | The CLI uses `createController` for a read without the daemon. | [Session observations](#observe-a-session) from a matching document |
+| Did we send Exit? | The [daemon](../../../apps/civ7-daemon/src/runtime/composition.ts) binds `createSharedController`. Operations checks a separate Exit grant for the authenticated Local API caller. | The [Exit receipt](#exit-to-desktop) for the original request |
+| Can this player begin, restart or leave a match? | Operations admits one writer. Play checks player intent and evidence through its bound client. | The action's own checks, followed by a fresh observation of the game or menu |
+| Did the application shut down cleanly? | The operator checks the original process independently. | Process identity, shutdown logs, exit status and crash evidence |
 
-**Rule:** Every product call into a running Civ7 process follows one direction:
+A **realm** identifies the shell or game. A **boot** identifies one loaded UI
+document. An **epoch** identifies a connection within its Tuner session.
+The document can change while the connection survives. A separate CLI read
+has its own connection, so matching epoch numbers across callers cannot
+identify the same document. Compare the realm and boot for a later observation
+on the intended host. Keep the entire original target for dispatch and recovery.
 
-```text
-qualified app
-  -> acquire one selected Tuner provider scope
-  -> discover and verify the realm-local controller ingress
-  -> bind the controller's public client through a narrow typed-envelope transport
-  -> supply that public controller client to Play and MapGen-runs where selected
-  -> supply only bound public capabilities to CLI/API projections
-  -> drain admitted work and release the provider during app shutdown
-```
+### Observe a session
 
-Raw Tuner health, epochs, dispatch evidence, and transport failures remain
-resource/provider facts. Realm identity and mechanical `{shell,game,map,ui}`
-operations belong to the controller running inside Civ7. Actor-facing decisions
-and no-repeat reconciliation belong to Play; run correlation and terminal
-operation outcomes belong to MapGen-runs. The host binding carries an unchanged
-typed procedure envelope; it never generates a mature operation body.
+`civ7 game status --session` is a passive read. The
+[command](../../../plugins/cli/topics/game/src/session.ts) checks
+the local process count and asks Tuner which scripting states it advertises.
+Either observation can make the command succeed, even a count of zero.
+Discovery of `App UI` alone tells you nothing about Controller activation.
+
+After discovery the [CLI reader](../../../apps/cli/src/runtime/adapters/play.ts)
+pings the shell. Only an `unavailable` result allows a separate game probe.
+On a match it requests `sessionObserve` for that exact target. If the boot
+changes or the detail read fails, the CLI keeps the ping result and omits
+the details. Missing evidence means unknown.
+
+- **Shell.** [Controller](../../../services/civ7-controller/src/service/modules/shell/model/policy/session.ts)
+  samples the foreground screen twice. `foregroundMainMenu: true` means the same
+  main menu is on top inside Civ. The intro can still cover it. This
+  observation says nothing about which application has OS focus.
+  `interactiveMainMenu: true` also requires the activated, enabled menu
+  and its slot to be visible, with no subscreen, setup view or movie.
+  The UI must report a shell outside loading and gameplay.
+  The [menu check](../../../apps/civ7-controller-mod/src/bootstrap.ts)
+  avoids `canPerformInputs()`, which can skip the intro. Reading status
+  leaves the Exit capability unchecked and the attempt untouched.
+- **Game.** [Controller](../../../services/civ7-controller/src/service/modules/game/model/policy/session.ts)
+  keeps stable loading and viewer facts independently. A participant can
+  report a turn without an action panel. Observer mode requires the explicit
+  observer ID. Only positive [Begin evidence](#deliberate-begin) yields
+  `manualBegin: true`. The read never presses Begin.
+
+### Exit to Desktop
+
+1. [Operations](../../../services/civ7-operations/src/service/model/policy/game-action.ts)
+   checks the actor's Exit grant and prepares a request tied to the daemon
+   instance and shell target. Preparation identifies the document. It gives
+   no guarantee about the menu when the request arrives.
+2. Operations checks for a prior receipt before claiming the writer and
+   checks again under the reservation. For a fresh send it rechecks the
+   grant, verifies the daemon instance and records admission before the
+   [daemon adapter](../../../apps/civ7-daemon/src/runtime/adapters/exit-to-desktop.ts)
+   calls `shell.exitToDesktop`. This action needs no player or Play grant.
+3. The [shell handler](../../../services/civ7-controller/src/service/modules/shell/router/exit-to-desktop.ts)
+   verifies the boot. [Controller](../../../services/civ7-controller/src/service/modules/shell/model/policy/exit-to-desktop.ts)
+   checks the interactive foreground menu, attached engine and
+   `UI.canExitToDesktop()`. A failed check stops before the call.
+   Controller rechecks the menu, bindings and boot,
+   consumes the document's attempt, then calls `engine.call("exitToDesktop")`
+   once. A new request ID cannot restore that attempt.
+4. The [bridge reply check](../../../services/civ7-controller/src/service/model/policy/acknowledgement.ts)
+   starts an 800 ms timer after the call returns. It bounds the wait for
+   the reply only. Fulfillment with void or `true` on the same boot can
+   produce `dispatched`. The adapter maps a matching dispatch to `sent`
+   and a verified refusal to `not-dispatched`. A throw after the attempt,
+   rejection, unexpected value, timeout or lost document leaves dispatch
+   uncertain.
+
+**If the reply is lost**, use the same complete request for receipt lookup.
+Operations reads its record without another native call. A missing receipt
+cannot rule out a send. If the request itself is lost, do not prepare a
+replacement to look up the earlier action.
+
+**If the menu is still interactive**, compare the observed shell boot with
+the original request. A match shows the original menu was still there at
+the check. A new boot or a disconnect leaves the original process outcome
+open. The OS quit dialog belongs to a separate action. Never synthesize
+confirmation or switch to an OS quit as an automatic fallback.
 
 ### Completion over Tuner
 
-App UI serializes a returned Promise as `{}` before it settles. The host calls
-`Civ7ControllerV1.begin` once with a fresh token and the typed request. For
-`instance.ping` with `discover: true`, a current document in the other realm
-can return `unavailable` synchronously, echoing the token, request ID, operation
-and requested realm. This ends discovery without a ticket, target or `take`.
-Malformed or uncorrelated responses leave the outcome indeterminate.
+App UI serializes an unsettled Promise as `{}`. The link submits the typed
+request once with a fresh token through `Civ7ControllerV1.begin`. For a
+discovery ping in the wrong realm, the document can immediately return
+`unavailable` with the token, request ID, operation and requested realm.
+No ticket or target exists in that case.
 
-For admitted requests the synchronous ticket binds the token to the request ID,
-realm, operation and document boot. Only `take` on that same App UI connection
-epoch may collect the reply. Only a matching `pending` permits another
-collection attempt, up to seven reads within two seconds. The document holds
-at most 128 tickets for five seconds each and releases each reply on first
-consumption.
+For an admitted request, the [mod](../../../apps/civ7-controller-mod/src/completion.ts)
+returns a ticket binding those fields to the document boot. The link collects
+the reply with `take` on the same connection epoch and App UI state ID.
+Only a matching `pending` permits another collection attempt, up to seven
+reads within two seconds. Each document holds at most 128 tickets for five
+seconds each. The first successful collection consumes the reply.
 
-The host validates the completed reply against the original request and ticket.
-A verified replacement refusal prevents retargeting. If collection fails after
-submission, even before a `take` reaches the socket, the operation remains
-indeterminate. The binding never resubmits it. Deploy matching host and mod
-versions and load the mod in a fresh document.
+The link validates the reply against the ticket and request. A verified
+replacement refusal stops the action. A malformed or uncorrelated reply
+leaves the result indeterminate. Even if the first `take` never reached the
+socket, the earlier `begin` may already have caused a native action.
+Never resubmit it or retarget a replacement document.
 
 ### Game map summary
 
@@ -160,7 +228,7 @@ editability, script selection, installed byte identity or execution.
 
 ### Shell map selection
 
-After shell discovery, the private `shell.mapSelection` read requires that
+After shell discovery, the `shell.mapSelection` read requires that
 document's boot and connection epoch. It accepts no script, SQL or module ID.
 Controller verifies the configured script against the valid selected Map
 parameter and checks the shell state, setup revision and database change
@@ -216,11 +284,11 @@ Controller requires one eligible size choice for the current age. When the
 same size occurs in several domains, all matching `MapSizes.DefaultPlayers`
 rows must agree on a valid count. An unavailable `shell.namedInspect` can
 identify the failed check without returning native values.
-The initial ordered roster can differ in length. After a successful settings
-write, inspect once on the same shell boot. The setter-exit revision is
-sufficient when both configuration and setup agree with the request, the
-ordered roster matches the default count and the human assignment is
-unchanged. Missing or conflicting evidence ends the attempt. Recheck before
+The initial roster can differ in length. After a successful settings write,
+inspect once on the same shell boot. No extra revision is necessary if the
+configuration and setup already agree with the request, the ordered roster
+matches the default count and the human assignment is unchanged.
+Missing or conflicting evidence ends the attempt. Recheck before
 changing slot zero and inspect again after that change. Host requires the effective
 size, seeds and script, the default number of majors, slot zero human,
 all other slots AI and no hidden players. A partial setup receipt records
@@ -259,63 +327,49 @@ the outcome unknown. Only a separate game observation describes the resulting
 world. Emitted-mod fixtures exercise synthetic bindings and cannot establish
 native registration, file loading or launch.
 
-Raw JavaScript uses a separate, explicit app-owned diagnostic adapter. Window
-capture is likewise generic diagnostic or app evidence and never enters this
-controller-client dependency chain as unnamed controller or Play authority.
-
 ## Forbids
 
-- Tuner/provider acquisition inside a service, API plugin, CLI topic, router
-  leaf, browser code, or ordinary caller.
-- Importing a service-private router, context, implementation, or contract leaf.
-- Exposing a service router directly over HTTP instead of projecting a bound
-  client through API-owned caller contracts.
-- A direct-control facade, caller-local socket, alternate transport, or second
-  session owner retained as compatibility.
-- A host-generated mature operation body, or raw Tuner execution imported by
-  the controller, Play, MapGen-runs, or an ordinary product command.
-- Supplying Play with provider state, a Tuner session, raw JavaScript, or a
-  private controller router instead of the public controller client.
-- Treating provider dispatch as semantic gameplay or run success.
+- Do not open a socket or acquire a provider in a service, CLI topic, API
+  plugin, browser or router. The app selects the provider and owns its lifetime.
+- Do not expose a private service router over HTTP or import a service's
+  internal context, implementation or contract into a caller. Project the
+  public client with only the permissions the caller needs.
+- Do not generate operation bodies in a host, send arbitrary JavaScript as a
+  product action or add a second transport. A diagnostic or screenshot
+  cannot grant access to the game.
+- Do not infer a gameplay effect from a socket write, ticket or dispatch
+  receipt. Never repeat a possible write to get better evidence.
 
 ## Detection And Proof
 
-The accepted destination is proved by disjoint owners:
+Choose the check that distinguishes the failure. These tests run offline.
 
-- local-socket provider lifecycle and collaboration proof closes exact
-  acquisition, concurrency, interruption, epoch, and release behavior;
-- controller contract, router, client, and mod-realization proof closes native
-  semantics, realm/boot identity, versioned ingress, and once-only dispatch;
-- qualified host-link suites close typed-envelope correlation, fresh realm/boot
-  validation, request isolation, and indeterminate-delivery handling without
-  replay;
-- Play service proof closes public-controller-client delegation and actor-facing
-  reconciliation without provider or private-router imports;
-- qualified app assembly and host suites close provider selection, client
-  binding, mounting, process shutdown, and drain order;
-- API projection suites prove caller routes delegate bound clients without
-  private service or provider imports.
+| Question | Where to look |
+| --- | --- |
+| Can an interrupted discovery write a command later? | [Socket lifecycle](../../../resources/civ7-tuner/providers/local-socket/test/execution/lifecycle.test.ts) holds discovery, interrupts one request and checks a sibling. |
+| Can a lost collection send the original request again? | [Link tests](../../../packages/civ7-controller-link/test/semantics/dispatch.test.ts) separate submission from ticket collection and reject mismatched replies. |
+| Can status mix observations from different boots? | [CLI session cases](../../../apps/cli/test/support/controller-session.ts) change the document between ping and detail and check which facts survive. |
+| Can an interactive menu rearm Exit? | [Emitted Controller tests](../../../apps/civ7-controller-mod/test/runtime/realm.test.ts) keep the menu open after dispatch, cover it, then uncover it. A second request cannot call the engine again. |
+| Can a different actor or a lost receipt bypass the writer? | [Operations tests](../../../services/civ7-operations/test/behavior/exit.test.ts) check the Exit grant, competing requests and lost settlement. |
 
-`services/civ7-control`, `packages/civ7-direct-control`,
-`packages/studio-server`, and their session-door tests are frozen migration
-evidence. They may remain temporarily only under the realization workstream's
-transition quarantine; they have no destination role and authorize no new
-imports or behavior.
+Use the [Game API guide](../game-api.md#choose-the-script-context) to find
+the correct script context. Check the selector and operands against the
+[pinned call sites](MAP-START-EVIDENCE.md#find-related-controls-in-the-pinned-build).
+Neither a declaration nor a simulated binding establishes that the
+installed game loaded this build, accepted input or completed shutdown.
 
 ## Remediation
 
-When a second acquisition, transport, session, or service-private import
-appears, remove it rather than wrap it. Put provider-neutral lifecycle in the
-resource contract, concrete socket behavior in the selected provider, Civ7
-mechanics in the realm-local controller, actor meaning in Play, caller
-translation in a plugin, and transport binding or host lifetime in the app. A
-genuinely new ownership mode must first change the accepted
-capability-realization model and its consumer/lifecycle evidence.
+When a check fails, follow the first missing fact. For a connection problem,
+inspect the [provider](../../../resources/civ7-tuner/providers/local-socket/AGENTS.md).
+For a mismatched ticket, compare the link and the mod's completion logic.
+For a native refusal, inspect the Controller handler in the responding realm.
+For a lost action, start with [Operations recovery](../../../services/civ7-operations/src/service/model/policy/action.ts).
+Keep player decisions in Play. Fix the failing path without adding a second
+writer or relaxing a target check.
 
 ## Rationale
 
-One physical provider scope does not imply one semantic owner. Keeping the
-door singular at app composition lets resources, the controller, Play, run
-operations, and projections each retain their own facts without duplicating
-the wire, operation implementation, or controller contract and without turning
-a process singleton into a facade-shaped architecture.
+The reader can still describe the menu after the writer has spent its one
+attempt. Keeping these responsibilities separate lets an operator diagnose
+an unchanged screen without making another change to the game.

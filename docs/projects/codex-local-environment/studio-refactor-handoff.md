@@ -28,5 +28,5 @@ without a second daemon. The action does not launch Civ or install a mod.
 4. After pending operations finish, interrupt the first terminal. Confirm
    the listener is released.
 
-[Worktree setup](../../../CODEX-LOCAL-ENVIRONMENT-REFERENCE.md) remains
+[Worktree setup](../../process/codex.md#prepare-a-checkout) remains
 separate from the action. It never copies an active editor session.

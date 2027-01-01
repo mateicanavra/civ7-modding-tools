@@ -37,6 +37,10 @@ In this repo, definition-owned dumps are written under
 
 ## Quickstart (deterministic probes)
 
+[Build the CLI](../../../cli/overview.md#run-your-first-command) first.
+From the repository root, replace `civ7` with `bun apps/cli/bin/run.js`
+in these examples. You don't need a running game.
+
 Run `civ7 mapgen diagnostics dump --help` to see named maps. Select one
 with `--map-id` or pass a complete exported envelope with `--config-file`.
 Each run requires an official map size, both seeds and an ordered roster.
@@ -61,16 +65,18 @@ A successful run alone supplies no evidence about a specific grid.
 After a Studio preview finishes, open **Preview inputs and limits**. Keep
 those values and export the current config without editing it. If Studio
 shows setup overrides, the CLI cannot supply them. For a fresh Studio Current
-draft with map seed `-456`, game seed `123` and six players, run this from
-the download directory. Substitute your filename and displayed inputs.
+draft with map seed `-456`, game seed `123` and six players, run this
+from the repository root. Replace the example file with the path to your
+download. Use the displayed inputs and a fresh output directory.
 
 ```sh
-civ7 mapgen diagnostics dump --config-file ./studio-current.config.json \
+civ7 mapgen diagnostics dump --config-file "./studio-current.config.json" \
   --map-size MAPSIZE_STANDARD --map-seed=-456 --game-seed=123 \
   --players 0,1,2,3,4,5 --output-root ./runs > preview-123.json
 ```
 
-Keep the single JSON receipt from stdout with the dump. Use a different
+Keep the JSON receipt from stdout with the dump. Keep local exports, receipts
+and dumps out of Git. Use a different
 filename for each attempt and check the exit status before accepting the
 receipt. Warnings go to stderr. A failed dump produces no success receipt.
 
@@ -129,25 +135,27 @@ civ7 mapgen metrics report
 
 ## A/B diff workflow
 
-Use diffs to localize where the causal chain breaks:
+Set `run_a` and `run_b` to the two `outputDir` paths, as above. For the
+plate-count experiment, use the baseline and variant runs. Check where
+the first measured difference appears:
 
 1) Confirm the upstream layers changed (Foundation)
 ```bash
-civ7 mapgen diagnostics diff <runDirA> <runDirB> --prefix foundation.
+civ7 mapgen diagnostics diff "$run_a" "$run_b" --prefix foundation.
 ```
 
 2) Confirm Morphology fields changed (elevation, landmask)
 ```bash
-civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key morphology.topography.elevation
-civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key morphology.topography.landMask
+civ7 mapgen diagnostics diff "$run_a" "$run_b" --data-type-key morphology.topography.elevation
+civ7 mapgen diagnostics diff "$run_a" "$run_b" --data-type-key morphology.topography.landMask
 ```
 
 3) Locate the first changed cell in each layer. For example, compare river
 class across both runs, then compare the projected river mask across both runs.
 
 ```bash
-civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key hydrology.hydrography.riverClass
-civ7 mapgen diagnostics diff <runDirA> <runDirB> --data-type-key map.rivers.projectedRiverMask
+civ7 mapgen diagnostics diff "$run_a" "$run_b" --data-type-key hydrology.hydrography.riverClass
+civ7 mapgen diagnostics diff "$run_a" "$run_b" --data-type-key map.rivers.projectedRiverMask
 ```
 
 For each comparable `u8`, `i8`, `u16`, `i16`, `i32` or `f32` grid, `hamming` counts all changed
@@ -177,7 +185,7 @@ what caused the change.
 
 4) Extract step summaries from trace (landmask, sea level, etc.)
 ```bash
-civ7 mapgen diagnostics trace <runDirA> --event-prefix morphology.
+civ7 mapgen diagnostics trace "$run_a" --event-prefix morphology.
 ```
 
 Keep each trace with its original manifest. Two attempts can share a plan
@@ -205,10 +213,10 @@ If Foundation layers change but landmask doesn’t, the problem is usually one o
 ## Notes + footguns
 
 - Dumps include per-layer `field.stats` in `manifest.json`. These are often enough to detect degeneracy (e.g. `min == max`) without parsing the binaries.
-- Use `diag:list` to enumerate layers for a run:
+- Use `mapgen diagnostics list` to enumerate layers for a run:
 
 ```bash
-civ7 mapgen diagnostics list <runDirA> --prefix foundation.
+civ7 mapgen diagnostics list "$run_a" --prefix foundation.
 ```
 
 - Keep comparisons deterministic: select one canonical Civ7 map-size preset,

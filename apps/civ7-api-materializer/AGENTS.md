@@ -1,9 +1,13 @@
 # Civ7 API Materializer
 
-This app is the one-shot host realization for official Civ7 knowledge. It
-selects an identified installed game, stages an exact admitted `Base`/`DLC`
-snapshot, records deterministic provenance, and replaces the pinned resource
-snapshot only after complete validation.
+For a [game call or declaration](../../docs/system/game-api.md),
+start with the pinned snapshot. The [offline checks](../../docs/system/game-api.md#check-the-generated-api-offline)
+need no game installation. For a patch comparison or an authorized
+refresh, follow the [installed build instructions](../../docs/process/resources-submodule.md#compare-or-refresh-an-installed-build).
+
+This app generates the Game API from the snapshot. During a refresh it
+stages the admitted `Base` and `DLC` files from an identified installation,
+records provenance and replaces the snapshot and API together after validation.
 
 - Keep filesystem, process, installation discovery, and replacement effects in
   this app.

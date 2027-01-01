@@ -27,7 +27,7 @@ unmerged changes in your checkout. See [CLI preview options](system/cli/OPERATIO
 for the direct command. The reader loads Docsify and diagram support from a CDN.
 If you need to read offline, open the Markdown files directly.
 
-`nx run civ7-docs:check` checks the reference site inputs and the local
+`bunx --no-install nx run civ7-docs:check` checks the reference site inputs and the local
 reader's link handling. It doesn't follow every link in the manual.
 
 ## Choose a home
@@ -79,6 +79,12 @@ output directories and generic examples. Keep machine identities, personal
 absolute paths, private addresses, credentials, deployment state and
 receipts in private storage. The archive in this repository is public too.
 
+Start commands from a named directory in the checkout. Use the workspace
+tool or explain how to run it without a global install. If behavior differs
+by platform, show how to locate the right input and verify the result.
+Keep host aliases, drive layouts and local preferences out of guides,
+`AGENTS.md` and skills.
+
 Historical logs in the current tree have personal paths and private
 addresses removed. Their scientific results and original receipt digests
 remain, but the edited text is not a byte-exact capture. Preserve original
@@ -92,4 +98,4 @@ nearby task that should take a different path. For example, a pack install
 should not lead to Controller setup. Check [the owning project](system/TESTING.md)
 and update incoming links, the relevant [router](AGENTS.md) and skills
 if the destination changed. For a MapGen guide, verify the named sources
-and run `nx run civ7-workspace:verify:mapgen-docs`.
+and run `bunx --no-install nx run civ7-workspace:verify:mapgen-docs`.

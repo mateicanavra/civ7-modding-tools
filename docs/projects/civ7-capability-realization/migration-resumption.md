@@ -341,7 +341,7 @@ starting with `agent-` are shown in full.
 6. `guide` (`6391af712`): carry the ownership model, project memory and
    working instructions alongside the product.
 7. `startup` (`afd7cd841`): include Studio's cold preview repair (`e521354ea`) and the
-   [operator guide](../../../OPERATIONAL-FIELD-GUIDE.md#studio-and-mapgen-flow)
+   [operator guide](../../process/codex.md#studio-and-mapgen-flow)
    (`b7812c934`). A successful first Run in development does not qualify
    the distributed worker. This tip failed the ordinary pre-push check.
 8. `qualification` (`52b6f65c0`): expose the Controller compiler test to

@@ -15,9 +15,9 @@ Add an artifact: a published, dependency-gated data product with one canonical
 authority for identity, schema, and complete admission.
 
 Routes to:
-- Artifact reference: [`docs/system/libs/mapgen/reference/ARTIFACTS.md`](/system/libs/mapgen/reference/ARTIFACTS.md)
-- Artifact mutation policy: [`docs/system/libs/mapgen/policies/ARTIFACT-MUTATION.md`](/system/libs/mapgen/policies/ARTIFACT-MUTATION.md)
-- Dependency policy: [`docs/system/libs/mapgen/policies/DEPENDENCIES.md`](/system/libs/mapgen/policies/DEPENDENCIES.md)
+- Artifact reference: [`docs/system/libs/mapgen/reference/ARTIFACTS.md`](../reference/ARTIFACTS.md)
+- Artifact mutation policy: [`docs/system/libs/mapgen/policies/ARTIFACT-MUTATION.md`](../policies/ARTIFACT-MUTATION.md)
+- Dependency policy: [`docs/system/libs/mapgen/policies/DEPENDENCIES.md`](../policies/DEPENDENCIES.md)
 
 ## Prereqs
 

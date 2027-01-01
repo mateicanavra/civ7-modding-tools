@@ -1,33 +1,27 @@
-# MapGen Engine Core — Agent Router
+# MapGen Core
 
-Scope: `packages/mapgen-core/**`
+`packages/mapgen-core/**` owns the shared authoring SDK, compiler, execution
+lifecycle, artifacts, tracing and reusable algorithms. Start with the
+[source router](src/AGENTS.md) or the [MapGen overview](../../docs/system/libs/mapgen/MAPGEN.md).
 
-## What This Package Is
+## Choose the owner
 
-- Shared MapGen authoring and execution SDK used by map mods.
-- Owns generic compiler, artifact, trace, lifecycle, and algorithm/data-structure primitives.
-- Does not own Swooper's Foundation, Morphology, Hydrology, Ecology, Resources,
-  Placement, or recipe implementations; purity alone does not transfer product ownership.
-- `dist/` is generated build output; treat it as read‑only.
+- For product algorithms, stages and authored maps, see [Swooper Standard](../swooper-physics/AGENTS.md)
+  or [Heartlands](../orison-heartlands/src/definition.ts). A pure function can still belong to a product.
+- For product selection, setup and the game loader, see [MapGen game integration](../mapgen-game/README.md).
+  Keep direct Civ VII imports out of Core. Core keeps `@civ7/adapter` private.
+  Steps may call only the engine methods declared by their frozen contracts.
+- Keep mutable state local to one run. `MapContext` holds setup and execution
+  state. Steps exchange data through declared artifacts. Each `step.id` is
+  unique within a recipe. Use `stepId` for tracing and plan fingerprints.
 
-## Tooling Rules
+## Verify
 
-- Use `nx run mapgen-core:build`, `nx run mapgen-core:check`, and
-  `nx run mapgen-core:test`; Nx owns workspace dependency ordering.
-- Run workspace‑wide validation from repo root when changing cross‑package contracts.
+Use `nx run mapgen-core:build`, `nx run mapgen-core:check` and
+`nx run mapgen-core:test` from the repository root. Nx orders dependencies.
+Treat `dist/` as generated output. Follow the [test guide](test/README.md)
+and run [workspace validation](../../docs/system/TESTING.md) for cross-package contracts.
 
-## Domain Rules
-
-- No direct Civ7 engine imports here. Core privately retains `@civ7/adapter`; authored steps may
-  invoke only the exact engine methods declared by their frozen step contract.
-- No Swooper domain model or operation implementation; product generation logic stays in the mod.
-- Avoid global mutable state; steps communicate through declared artifacts while `MapContext` owns one run's setup and execution state.
-- Step identity is recipe-unique (`step.id` only); `instanceId`/`nodeId` are retired and tracing/plan fingerprints are keyed by `stepId`.
-
-## Canonical Docs
-
-- MapGen / Swooper Maps normalization baseline: `docs/projects/engine-refactor-v1/architecture-normalization-packet.md`; downstream implementation slices: `openspec/changes/README.md`.
-- Engine architecture & contracts: `docs/system/libs/mapgen/MAPGEN.md`
-- Design notes & invariants: `docs/system/libs/mapgen/explanation/ARCHITECTURE.md`, `docs/system/libs/mapgen/policies/POLICIES.md`
-- Testing overview: `docs/system/TESTING.md`
-- Test corpus guide: `test/README.md`
+See [architecture](../../docs/system/libs/mapgen/explanation/ARCHITECTURE.md),
+[policies](../../docs/system/libs/mapgen/policies/POLICIES.md) and the
+[normalization history](../../docs/projects/engine-refactor-v1/architecture-normalization-packet.md).

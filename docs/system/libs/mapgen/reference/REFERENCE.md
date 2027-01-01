@@ -1,51 +1,37 @@
 <toc>
-  <item id="purpose" title="Purpose"/>
-  <item id="audience" title="Audience"/>
-  <item id="contracts" title="Contract references"/>
-  <item id="anchors" title="Ground truth anchors"/>
+  <item id="inputs-and-plans" title="Inputs and plans"/>
+  <item id="steps-and-outputs" title="Steps and outputs"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
 </toc>
 
 # MapGen reference
 
-## Purpose
+To follow one setting from a draft to a map, start with its inputs and
+check which step consumes the compiled value. See the [glossary](GLOSSARY.md)
+for terms or [MapGen](../MAPGEN.md) for a worked example.
 
-Reference pages define contracts precisely (APIs, schemas, invariants, and key vocabulary).
+## Inputs and plans
 
-## Audience
+| What do I need to know? | Where to look |
+| --- | --- |
+| What does the host supply? | [Map setup](MAP-SETUP.md) and [Civ VII size and player data](CIV7-MAP-POLICY.md) |
+| What does a recipe declare? | [Stage and step authoring](STAGE-AND-STEP-AUTHORING.md) and [recipe schema](RECIPE-SCHEMA.md) |
+| Where does a setting become a step input? | [Configuration compilation](CONFIG-COMPILATION.md) |
+| Which steps will execute, in what order? | [Plan compilation](PLAN-COMPILATION.md) and [dependencies](DEPENDENCIES.md) |
+| How is Standard organized? | [Stage order and configuration](STANDARD-RECIPE.md) and [domain contracts](domains/DOMAINS.md) |
 
-- Developers implementing or reviewing SDK/pipeline changes.
-- Tooling and documentation authors.
-- AI agents extracting canonical contracts.
+## Steps and outputs
 
-## Contract references
+- [Operations and strategies](OPS-MODULE-CONTRACT.md) describe the calculation.
+- [Artifacts](ARTIFACTS.md) carry results from one step to another.
+- [Observability](OBSERVABILITY.md) and [visualization](VISUALIZATION.md)
+  describe what you can record or display.
+- [Studio integration](STUDIO-INTEGRATION.md) describes how the browser runs a preview.
 
-Core contract references:
-
-- Glossary: [`docs/system/libs/mapgen/reference/GLOSSARY.md`](/system/libs/mapgen/reference/GLOSSARY.md)
-- Map setup (run boundary): [`docs/system/libs/mapgen/reference/MAP-SETUP.md`](/system/libs/mapgen/reference/MAP-SETUP.md) (legacy router: [`docs/system/libs/mapgen/reference/RUN-SETTINGS.md`](/system/libs/mapgen/reference/RUN-SETTINGS.md))
-- Recipe schema (RecipeV2): [`docs/system/libs/mapgen/reference/RECIPE-SCHEMA.md`](/system/libs/mapgen/reference/RECIPE-SCHEMA.md)
-- Stage and step authoring: [`docs/system/libs/mapgen/reference/STAGE-AND-STEP-AUTHORING.md`](/system/libs/mapgen/reference/STAGE-AND-STEP-AUTHORING.md)
-- Config compilation: [`docs/system/libs/mapgen/reference/CONFIG-COMPILATION.md`](/system/libs/mapgen/reference/CONFIG-COMPILATION.md)
-- Plan compilation: [`docs/system/libs/mapgen/reference/PLAN-COMPILATION.md`](/system/libs/mapgen/reference/PLAN-COMPILATION.md)
-- Step dependencies: [`docs/system/libs/mapgen/reference/DEPENDENCIES.md`](/system/libs/mapgen/reference/DEPENDENCIES.md)
-- Artifacts: [`docs/system/libs/mapgen/reference/ARTIFACTS.md`](/system/libs/mapgen/reference/ARTIFACTS.md)
-- Ops module contract: [`docs/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md`](/system/libs/mapgen/reference/OPS-MODULE-CONTRACT.md)
-- Observability: [`docs/system/libs/mapgen/reference/OBSERVABILITY.md`](/system/libs/mapgen/reference/OBSERVABILITY.md)
-- Visualization (contract + routing): [`docs/system/libs/mapgen/reference/VISUALIZATION.md`](/system/libs/mapgen/reference/VISUALIZATION.md)
-
-Additional reference pages:
-- Civ 7 map policy: [resource facts and generation](/system/libs/mapgen/reference/CIV7-MAP-POLICY.md)
-- Standard recipe: [`docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`](/system/libs/mapgen/reference/STANDARD-RECIPE.md)
-- Domains: [`docs/system/libs/mapgen/reference/domains/DOMAINS.md`](/system/libs/mapgen/reference/domains/DOMAINS.md)
-- Studio integration seam: [`docs/system/libs/mapgen/reference/STUDIO-INTEGRATION.md`](/system/libs/mapgen/reference/STUDIO-INTEGRATION.md)
-
-## See also
-
-- [`docs/system/libs/mapgen/MAPGEN.md`](/system/libs/mapgen/MAPGEN.md)
-- [`docs/system/libs/mapgen/policies/POLICIES.md`](/system/libs/mapgen/policies/POLICIES.md)
-- [`docs/system/libs/mapgen/explanation/EXPLANATION.md`](/system/libs/mapgen/explanation/EXPLANATION.md)
+For the reasoning behind a contract, see [how the pipeline works](../explanation/EXPLANATION.md).
+Before changing a contract, check the [policies](../policies/POLICIES.md).
 
 ## Ground truth anchors
 
-- Gateway: `docs/system/libs/mapgen/MAPGEN.md`
-- Reference index (this file): `docs/system/libs/mapgen/reference/REFERENCE.md`
+- Public package entry points: `packages/mapgen-core/package.json`
+- Compiled settings: `packages/mapgen-core/src/compiler/recipe-compile.ts`

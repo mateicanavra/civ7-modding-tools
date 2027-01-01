@@ -1,10 +1,13 @@
 # Contributing to Civ7 Modding Tools
 
-For a first preview, map installation or CLI command, use the [quick start](../../README.md#installation-and-setup). This guide covers changes to the tools.
+For a first preview or map installation, use the [quick start](../../README.md#installation-and-setup).
+To try the CLI, [run an offline command](../system/cli/overview.md#run-your-first-command).
+This guide covers changes to the tools.
 
 ## Prerequisites
-- Node 26.15.1 (see `.nvmrc`)
-- Bun 1.5.0 (see `.bun-version`)
+
+- [Node 26.15.1](../../.nvmrc)
+- [Bun 1.5.0](../../.bun-version)
 
 The root `package.json` declares these versions in `engines.node` and
 `packageManager` for the whole workspace, including MapGen Studio. The
@@ -30,11 +33,13 @@ in the shells used for setup and actions. Both inherit their tools from
 ```bash
 node --version
 bun --version
-bun -e 'await Bun.node --version`'
+bun -e 'await Bun.$`node --version`'
 ```
 
-Both Node results should match `.nvmrc` and Bun should match `.bun-version`.
-A Bun process can still find a different Node executable through `PATH`.
+The first and last lines should show the Node version in `.nvmrc`. The
+middle line should match `.bun-version`. The last command runs Node from
+Bun. If the Node versions differ, check the order of directories on
+`PATH` in that shell before installing.
 
 ## Getting Started
 
@@ -47,9 +52,13 @@ bun install --frozen-lockfile
 bun run resources:init
 ```
 
-Use `bunx --no-install nx` in place of `nx` below if you don't have the
-command on your path. You don't need a global CLI or a full workspace
-build to work on one project.
+If a build reports missing game data, check that you ran `bun run resources:init`
+in this checkout and that Git can fetch the [snapshot](resources-submodule.md).
+You can work on one project without building the whole workspace.
+
+Run `bunx --no-install nx --version` to check that the local CLI is available.
+The examples below use `nx` for short. If it isn't on your path, substitute
+`bunx --no-install nx` wherever you see `nx` at the start of a command.
 
 | Work on | Start with | More |
 | --- | --- | --- |
@@ -58,17 +67,18 @@ build to work on one project.
 | CLI | `nx run civ7-cli:build` | [Run from source or link the CLI](../system/cli/overview.md) |
 | Mod SDK | `nx run civ7-sdk:test` | [Check an isolated consumer](../system/sdk/testing.md) |
 | Examples | `nx run civ7-playground:build` | [Playground](../../apps/playground/) |
-| Docs site | `nx run civ7-docs:build` | [Serve a local preview](../system/cli/OPERATIONS.md#documentation-preview) |
+| Repository guides in `docs/` (Markdown) | `bun run docs:project` | [Preview the guides](../DOCS.md#preview-the-guides) |
+| [Modding reference](../../apps/docs/index.mdx) in `apps/docs/` (MDX) | `nx run civ7-docs:check` | [Preview and check the site](../../apps/docs/TESTING.md) |
 
 ## Package Validation
 
-Use Nx so the build graph prepares dependencies before tests. For example,
-run `nx run cli-game:check` for the game topic. A test started directly from
-the topic folder can read stale compiled dependencies.
+[Choose a check](../system/TESTING.md#choose-a-check) for the result you
+want to verify. For example, `nx run cli-game:check` prepares dependencies
+and tests the game commands. A test started directly from the topic
+folder can read stale compiled dependencies.
 
-- [Choose a check](../system/TESTING.md#choose-a-check) for React, unused code,
-  Effect diagnostics or project boundaries. [Set up your editor](../system/TESTING.md#effect-diagnostics)
-  for the same Effect diagnostics.
+- [Set up your editor](../system/TESTING.md#effect-diagnostics) for the same
+  Effect diagnostics as the project checks.
 - Install Gitleaks on your path before workspace checks. The [CI workflow](../../.github/workflows/ci.yml)
   pins 8.28.0. The [pre-push hook](../../.husky/pre-push) runs `bun run check`,
   including the [privacy check](../../scripts/check-privacy.sh).
@@ -84,8 +94,7 @@ local action gets fresh build output.
 ## Outputs policy
 
 Keep generated files out of the repository root. Builds belong under their
-projects. The [docs build](../../apps/docs-authoring/project.json) checks local
-inputs without publishing. [CLI data profiles](../system/cli/configuration.md#resolve-paths)
+projects. [CLI data profiles](../system/cli/configuration.md#resolve-paths)
 control archive, extraction and graph output under `.civ7/outputs`.
 
 The `.civ7/outputs/resources` submodule is a separate snapshot. Never unzip

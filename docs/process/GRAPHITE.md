@@ -25,13 +25,18 @@ Choose **one** way to start. Replace the example branch name with your own.
 
 - **Your own clean clone on current main.** Run `gt create fix-pack-inventory`.
   Graphite creates and checks out a branch above the current branch.
-- **Shared checkout.** Leave the primary checkout on `main`. Follow the
-  [Civ worktree layout](../../AGENTS.md#workflow-graphite--linear).
-  On a configured host run `git civ7-wt agent-maps-pack-inventory main`.
-  Enter the new checkout shown by `git worktree list` and run
-  `gt track --parent main`. The helper already created the branch.
-  Without the local alias, use the documented `git worktree add` fallback
-  on the same volume and track the branch there.
+- **Shared checkout.** Keep the primary checkout on `main`. Choose an
+  unused directory outside the repository for each independent line of
+  work. From the primary checkout, for example:
+
+  ```sh
+  git worktree add -b fix-pack-inventory ../fix-pack-inventory main
+  cd ../fix-pack-inventory
+  gt track --parent main
+  ```
+
+  `git worktree add -b` already created the branch. If the host has a
+  worktree location configured, use it instead of the example path.
 
 Run `gt info` in the working checkout and check its parent. Follow
 [Contributing](CONTRIBUTING.md) to install dependencies and initialize

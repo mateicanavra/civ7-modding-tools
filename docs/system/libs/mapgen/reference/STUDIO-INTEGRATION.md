@@ -1,32 +1,26 @@
 <toc>
   <item id="purpose" title="Purpose"/>
-  <item id="seam" title="The Studio seam (what it is)"/>
+  <item id="editor-and-worker" title="Editor and worker"/>
   <item id="protocol" title="Worker protocol"/>
   <item id="config" title="Complete config admission"/>
   <item id="execution" title="Plan compile + execution"/>
   <item id="observability" title="Trace + visualization in Studio"/>
   <item id="cancellation" title="Cancellation + concurrency"/>
   <item id="determinism" title="Determinism posture"/>
+  <item id="comparing-two-accepted-previews" title="Comparing two accepted previews"/>
   <item id="anchors" title="Ground truth anchors"/>
 </toc>
 
-# Studio integration seam (reference)
+# Studio preview protocol
 
 ## Purpose
 
-Define the **canonical seam** between MapGen’s core runtime (pipeline / recipe / executor) and **MapGen Studio’s browser worker runner**.
+Opening a recipe needs its fields and defaults. Running it also needs its
+implementation. Studio keeps those paths separate so browsing a catalog
+doesn't load every generator. See [how to integrate the worker](../how-to/integrate-mapgen-studio-worker.md)
+or [how to inspect a completed preview](../../../../../apps/mapgen-studio/README.md#inspect-preview-changes).
 
-This page is:
-- contract-oriented (stable boundaries and invariants),
-- target-architecture-first,
-- and anchored to current code.
-
-For “how do I build this in my app?”, see:
-- [`docs/system/libs/mapgen/how-to/integrate-mapgen-studio-worker.md`](/system/libs/mapgen/how-to/integrate-mapgen-studio-worker.md)
-
-## The Studio seam (what it is)
-
-Studio’s runtime posture is:
+## Editor and worker
 
 - **UI/main thread** owns: recipe selection, UI schema, portable initial-setup inputs, run requests,
   and rendering.
@@ -38,9 +32,8 @@ against the selected entry. Inspecting a recipe does not load its executable.
 The worker uses the same catalog membership through `@civ7/mapgen-catalog` and
 loads only the selected definition when a run starts.
 
-This seam exists to keep:
-- the core pipeline runtime environment-agnostic (no browser coupling),
-- and the UI responsive (no long synchronous work on the main thread).
+The worker keeps generation off the UI thread. Core has no dependency on
+the browser or on this protocol.
 
 ## Worker protocol
 
@@ -91,7 +84,7 @@ Studio surfaces two observability channels from the worker:
 - **Progress events**: step start/finish + duration for UI progress bars and logs.
 - **Visualization events**: `viz.layer.upsert` events that carry `VizLayerEntryV2` payloads to be rendered by Studio’s deck.gl visualization pipeline.
 
-Key posture:
+Projection rules:
 - A step's optional `viz` projector runs after successful execution and provider admission, and only
   when the worker supplies a visualization facet sink.
 - The projector sees only `{ observation, config, dimensions }`; it cannot observe browser state, trace,
@@ -103,7 +96,7 @@ Key posture:
 - Standard recipe style choices have already resolved to portable colors before Studio receives a
   layer. Studio does not maintain a recipe palette registry.
 
-Concrete Transferables posture (excerpt):
+Transferring a projection (excerpt):
 
 ```ts
 // plugins/web/app/mapgen-studio/src/browser-runner/worker-viz-facet-sink.ts
@@ -117,7 +110,7 @@ postWorkerVizLayer({
 ```
 
 Routing:
-- Visualization architecture and deck.gl rendering are canonical in [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](/system/libs/mapgen/pipeline-visualization-deckgl.md).
+- Visualization architecture and deck.gl rendering are canonical in [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](../pipeline-visualization-deckgl.md).
 
 ## Cancellation + concurrency
 
@@ -125,7 +118,7 @@ Studio uses a token + generation pair to:
 - cancel stale runs,
 - avoid mixing events across concurrent/rapidly restarted runs.
 
-Cancellation posture:
+On cancellation:
 - the worker aborts the active run via an `AbortController`,
 - suppresses user-facing trace sink events after abort,
 - and emits a single `run.canceled` event when execution unwinds.
@@ -166,7 +159,7 @@ The panel distinguishes three kinds of evidence:
 
 ## Ground truth anchors
 
-Worker seam + protocol:
+Worker and protocol:
 - Worker entrypoint: `plugins/web/app/mapgen-studio/src/browser-runner/pipeline.worker.ts`
 - Message protocol types: `plugins/web/app/mapgen-studio/src/browser-runner/protocol.ts`
 - Definition selection and compilation: `packages/mapgen-game/src/product.ts`
@@ -183,7 +176,7 @@ Recipe selection + artifacts boundary:
 - Standard's defaults, schema and graph: `packages/swooper-physics/src/maps/catalog/public.ts`
 - Worker creation boundary: `plugins/web/app/mapgen-studio/src/features/browserRunner/workerClient.ts`
 
-Core SDK contracts this seam depends on:
+Core SDK contracts:
 - Step facet contracts: `packages/mapgen-core/src/engine/step-facets.ts`
 - Portable visualization projection and materialization contracts: `packages/mapgen-viz/src/index.ts`
 - Stable plan fingerprint + fresh run identity: `packages/mapgen-core/src/engine/observability.ts`

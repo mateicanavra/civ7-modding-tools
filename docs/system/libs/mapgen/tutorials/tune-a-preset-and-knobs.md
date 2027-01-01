@@ -1,95 +1,76 @@
 <toc>
-  <item id="purpose" title="Purpose"/>
-  <item id="what-youll-learn" title="What you’ll learn"/>
-  <item id="prereqs" title="Prereqs"/>
   <item id="walkthrough" title="Walkthrough"/>
   <item id="verification" title="Verification"/>
-  <item id="anchors" title="Ground truth anchors"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
 </toc>
 
-# Tutorial: tune a complete recipe config
+# Make Earthlike drier
 
-## Purpose
-
-Learn the author workflow for changing map realism posture safely:
-
-1. select a known complete config,
-2. adjust author-facing values or **knobs**,
-3. validate quickly in Studio with deterministic runs,
-4. save or export the resulting complete config.
-
-## What you’ll learn
-
-- Where canonical configs live and how Studio selects them.
-- How to use Studio as the feedback loop for knob tuning.
-- How to correlate a knob change to its recipe-owned implementation.
-
-## Prereqs
-
-- You can run Studio locally: `nx run mapgen-studio:dev`
-- You understand the schema split:
-  - [`docs/system/libs/mapgen/reference/RECIPE-SCHEMA.md`](/system/libs/mapgen/reference/RECIPE-SCHEMA.md)
-  - [`docs/system/libs/mapgen/reference/CONFIG-COMPILATION.md`](/system/libs/mapgen/reference/CONFIG-COMPILATION.md)
+**Swooper Earthlike** is a named preset for the **Standard** recipe.
+It supplies a complete map config. You'll change one setting in Studio,
+check the value that reaches the climate calculation, then undo the edit.
+You can do all three in a standalone preview with Civ VII closed.
 
 ## Walkthrough
 
-### 1) Select a complete baseline config
+### Start with the bundled map
 
-Select one of the canonical map configs in Studio. Selection replaces the
-editor value with the complete config carried by that catalog entry. It does
-not merge a sparse profile into schema defaults.
+1. [Open Studio](../../../../../apps/mapgen-studio/README.md#local-draft-session).
+   If you have work to keep, [export it](../../../../../apps/mapgen-studio/README.md#keep-a-portable-copy)
+   and record your setup first. Turn **Auto-run** off.
+2. Choose **Swooper Maps / Standard** under **Recipe**. Under
+   [**Map**](../../../../../apps/mapgen-studio/README.md#open-a-map), choose the
+   bundled **Swooper Earthlike** (`swooper-earthlike`). Confirm
+   **Replace draft** if asked. Selecting the recipe alone gives you its default draft.
+3. Set **Size** to **Standard**, **Players** to six and **Seed** to `-456`.
+   Open **Game setup** with the gear and set **Game seed** to `789`.
+4. Choose **Run** and wait for **Ready**. In **Preview inputs and limits**,
+   check both seeds, `MAPSIZE_STANDARD` and players `0,1,2,3,4,5`. Keep this
+   draft and setup for the rest of the exercise.
 
-The recipe also publishes one complete default config generated from its
-executable TypeBox schema. Default generation is recipe-owned; Studio admission
-only validates complete JSON.
+### Change one setting
 
-### 2) Pick one value to change
-
-Pick one knob and change it by one step (avoid multiple simultaneous changes initially).
-
-Example targets:
-
-- change a high-level stage knob when the recipe exposes one,
-- otherwise change the specific author-facing stage value that owns the
-  behavior.
-
-In Studio:
-
-- ensure Mode is `Browser` (live run),
-- select the baseline config,
-- enable config editing,
-- use Form view for ordinary edits or JSON view to inspect the complete value.
-
-### 3) Run and compare in Studio (fixed seed)
-
-In Studio:
-
-- select recipe: `mod-swooper-maps/standard`
-- set a fixed seed
-- apply your config changes in the editor
-- run and inspect differences via trace/viz (deck.gl)
-
-Repeat until you’re satisfied with the semantic tuning.
-
-### 4) Save or export the complete result
-
-Save, Save As, import, export, browser execution, Deploy, and Run in Game all
-operate on a complete config or its canonical envelope. No boundary applies
-defaults or overlays after selection.
+1. Open **Config**. Choose **Enable Overrides** if editing is locked and
+   **Show All Steps** if only one step is visible.
+2. Find `hydrology-climate-baseline → knobs → dryness`. Change `mix` to
+   `dry`. Leave `wetnessScale` at `1`. The recipe applies the adjustment
+   for you.
+3. **Modified** means you still see the original map. Choose **Run** and
+   wait for **Ready** again.
 
 ## Verification
 
-- Your change is reproducible with the same seed.
-- You can point to the recipe-owned translation or operation that applies the
-  changed value.
-- You didn’t introduce schema drift (config compilation remains strict-valid).
-- Exported JSON is complete and can be admitted unchanged.
+Open [**Inspect preview changes**](../../../../../apps/mapgen-studio/README.md#inspect-preview-changes)
+in **Config**. Read the comparison from top to bottom.
+
+| Where to look | What to check |
+| --- | --- |
+| **Edited settings** | Only `dryness` changed, from `mix` to `dry`. |
+| **Changed step inputs** | Expand `hydrology-climate-baseline.climate-baseline`. Find `computeMoistureForcing.config.wetnessScale`. It went from `1` to `0.85`. |
+| **Changed tiles by preview layer** | Look for **Precipitation (Baseline Index)**. Its count tells you how many tile values differ. **Unchanged** means zero differences. **Unavailable** means Studio couldn't compare the layer. |
+
+The climate stage multiplies Earthlike's authored `1` by `0.85` once.
+This reduces the moisture supplied by the ocean by 15%. Wind carries that
+moisture inland and terrain affects where it falls. Expect less rain overall.
+An individual tile can stay the same, and the count alone gives no direction
+or amount of change.
+
+If the comparison is missing, check whether you replaced the draft or
+changed either seed. Run `mix` again with the same setup before retrying
+`dry`.
+
+### Undo the edit
+
+To keep a copy, [export the dry map](../../../../../apps/mapgen-studio/README.md#keep-a-portable-copy)
+first. Change `dry` back to `mix` and run again. Studio compares the restored
+map with the dry preview, so look for `0.85` changing back to `1`.
+
+For another experiment, [choose a Standard setting](../how-to/tune-realism-knobs.md).
 
 ## Ground truth anchors
 
-- Canonical map configs: `packages/swooper-physics/src/maps/configs/`
-- Recipe-owned schema and complete default artifact: `packages/swooper-physics/src/recipes/standard/artifacts.ts`
-- Standard recipe definition: `packages/swooper-physics/src/recipes/standard/recipe.ts`
-- Studio catalog: `plugins/web/app/mapgen-studio/src/recipes/catalog.ts`
-- Studio config editor: `packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx`
-- Exact Studio admission: `plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts`
+- [Bundled Earthlike config: `packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json`](../../../../../packages/swooper-physics/src/maps/configs/swooper-earthlike.config.json) and [Standard's catalog and defaults](../../../../../packages/swooper-physics/src/maps/catalog/public.ts)
+- [Climate stage compilation](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/index.ts), [dryness multipliers](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/model/policy/climate-knob-policy.ts) and [compilation test](../../../../../packages/swooper-physics/test/recipes/swooper-physics-standard/stages/hydrology/climate/baseline/steps/climate-baseline/config.test.ts)
+- [Marine moisture calculation](../../../../../packages/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-moisture-forcing/rules/index.ts) and [baseline precipitation layer](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/steps/climate-baseline/viz.ts)
+- [Studio recipe catalog](../../../../../plugins/web/app/mapgen-studio/src/recipes/catalog.ts) and [Standard recipe](../../../../../packages/swooper-physics/src/recipes/standard/recipe.ts)
+- [Studio config editor](../../../../../packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx) and [preview comparison](../../../../../plugins/web/app/mapgen-studio/src/features/browserRunner/previewImpact.ts)

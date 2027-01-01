@@ -1,102 +1,70 @@
 <toc>
-  <item id="purpose" title="Purpose"/>
-  <item id="audience" title="Audience"/>
-  <item id="mental-model" title="Mental model (knobs vs step config)"/>
   <item id="checklist" title="Checklist"/>
+  <item id="how-settings-affect-the-calculation" title="How settings affect the calculation"/>
   <item id="verification" title="Verification"/>
-  <item id="anchors" title="Ground truth anchors"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
 </toc>
 
-# How-to: tune realism knobs
+# Choose a Standard setting
 
-## Purpose
-
-Tune the “realism” posture of the standard recipe by changing **stage knobs** (high-level semantic tuning inputs) without editing deep step config trees.
-
-This is the intended **author surface** for “make the world more X” tuning.
-
-Routes to:
-
-- Recipe schema: [`docs/system/libs/mapgen/reference/RECIPE-SCHEMA.md`](/system/libs/mapgen/reference/RECIPE-SCHEMA.md)
-- Config compilation: [`docs/system/libs/mapgen/reference/CONFIG-COMPILATION.md`](/system/libs/mapgen/reference/CONFIG-COMPILATION.md)
-- Standard recipe reference: [`docs/system/libs/mapgen/reference/STANDARD-RECIPE.md`](/system/libs/mapgen/reference/STANDARD-RECIPE.md)
-
-## Audience
-
-- Authors who want to tune outcomes without extending SDK internals.
-- Developers who need to keep knobs stable while changing implementations.
-
-## Mental model (complete config and recipe translation)
-
-The selected map config is one complete JSON value. A stage may expose small
-semantic knobs or direct author-facing values, but every declared property is
-present. Recipe-owned stage translation turns that complete public value into
-internal step inputs before execution.
-
-Studio never merges a sparse realism profile, reconstructs omitted values, or
-defaults a config during admission.
+Use a stage **knob** to change how Standard runs an existing calculation.
+For a first edit, [make Earthlike drier](../tutorials/tune-a-preset-and-knobs.md).
+To define your own steps and decide how they exchange data,
+[write a recipe](../tutorials/write-a-recipe.md).
 
 ## Checklist
 
-### 1) Start from an existing complete config
+Start with a [complete Standard map](../../../../../packages/swooper-physics/src/maps/configs/).
+In **Config**, find the stage, open `knobs` and edit one setting. In a
+map file the same value lives at `config[stage].knobs[setting]`.
+Keep the rest of the file intact. Studio validates the
+[complete config](../reference/RECIPE-SCHEMA.md) when it opens a map.
 
-Select one canonical config under
-`packages/swooper-physics/src/maps/configs/` and use its complete JSON value as
-the baseline.
+| What to adjust | Stage | Setting | Accepted values |
+| --- | --- | --- | --- |
+| Plate activity | `foundation-tectonics` | `plateActivity` | `0` to `1`, neutral `0.5` |
+| Land and ocean coverage | `morphology-coasts` | `seaLevel` | `land-heavy`, `earthlike`, `water-heavy` |
+| Coastal shelf width | `morphology-shelf` | `shelfWidth` | `narrow`, `normal`, `wide` |
+| Erosion | `morphology-erosion` | `erosion` | `low`, `normal`, `high` |
+| Mountain building | `morphology-features` | `orogeny` | `low`, `normal`, `high` |
+| Volcanic activity | `morphology-features` | `volcanism` | `low`, `normal`, `high` |
+| Marine moisture supply | `hydrology-climate-baseline` | `dryness` | `wet`, `mix`, `dry` |
+| Temperature | `hydrology-climate-baseline` | `temperature` | `cold`, `temperate`, `hot` |
+| Seasonal variation | `hydrology-climate-baseline` | `seasonality` | `low`, `normal`, `high` |
+| Ocean influence | `hydrology-climate-baseline` | `oceanCoupling` | `off`, `simple`, `earthlike` |
+| Snow and ice | `hydrology-climate-refine` | `cryosphere` | `off`, `on` |
+| River classification | `hydrology-hydrography` | `riverDensity` | `sparse`, `normal`, `dense` |
 
-### 2) Edit stage knob values (not step config)
+## How settings affect the calculation
 
-In your config object, change only stage `knobs` values (unless you have a specific reason to go deeper).
-
-Examples of common “realism” knob sets (see anchors for exact ranges and mapping):
-
-- `foundation-tectonics.knobs.plateActivity`: scalar `0..1` (e.g., `0.25` calmer, `0.5` neutral, `0.75` more active)
-- `morphology-coasts.knobs.seaLevel`: `land-heavy | earthlike | water-heavy`
-- `morphology-shelf.knobs.shelfWidth`: `narrow | normal | wide`
-- `morphology-erosion.knobs.erosion`: `low | normal | high`
-- `morphology-features.knobs.orogeny`: `low | normal | high`
-- `morphology-features.knobs.volcanism`: `low | normal | high`
-- `hydrology-climate-baseline.knobs.dryness`: `wet | mix | dry`
-- `hydrology-climate-baseline.knobs.temperature`: `cold | temperate | hot`
-- `hydrology-climate-baseline.knobs.seasonality`: `low | normal | high`
-  Seasonal debug layers use the fraction of a year from the northward equinox.
-  Two observations share `phase:0.25` and `phase:0.75` with four observations.
-  If a saved run uses `season:0` or other positional keys, regenerate both runs
-  before comparing across observation counts.
-- `hydrology-climate-baseline.knobs.oceanCoupling`: `off | simple | earthlike`
-- `hydrology-climate-refine.knobs.cryosphere`: `off | on`
-  With `off`, even the coldest maps retain baseline temperature and the authored base albedo.
-  Snow, sea ice, freeze index, ground ice, permafrost, and melt potential are all zero.
-- `hydrology-hydrography.knobs.riverDensity`: `sparse | normal | dense`
-- `hydrology-hydrography.knobs.lakeiness`: `few | normal | many`
-
-Stage knobs are semantic transforms over the complete operation config. Their
-neutral/default values preserve directly authored advanced fields. Select a
-non-neutral posture when you want the stage to shift those values together;
-edit the operation config directly when you need exact numeric control.
-
-### 3) Run in Studio to validate quickly
-
-Use Studio as the canonical “author feedback loop”:
-
-- `nx run mapgen-studio:dev`
-
-Then:
-
-- select `mod-swooper-maps/standard`,
-- apply your changes through the complete config editor,
-- run with a fixed seed,
-- compare before/after via trace/viz.
+- **Moisture.** The stage multiplies the map's `wetnessScale` by `1.15`
+  for `wet`, `1` for `mix` or `0.85` for `dry`. For an exact scale, use
+  `mix` and set the authored number directly within its range of `0` to `2`.
+  Local rainfall also depends on transport and terrain.
+- **Seasons.** When comparing two seasonal observations with four, use the
+  shared phases `phase:0.25` and `phase:0.75`. Regenerate both previews
+  if an older run labels observations by position (`season:0`).
+- **Snow and ice.** With `cryosphere` set to `off`, the map retains baseline
+  temperature and base albedo. Snow, sea ice, freeze index, ground ice,
+  permafrost and melt potential are zero.
+- **Rivers.** `riverDensity` shifts the minor and major discharge percentile
+  thresholds relative to the authored values. `dense` lowers both thresholds
+  and `sparse` raises them, bounded by `0` and `1`. Actual channel counts
+  depend on flow. This is the only knob in
+  `hydrology-hydrography`.
 
 ## Verification
 
-- With a fixed seed, your knob changes produce a deterministic, explainable shift in outcomes (not random noise).
-- The run still compiles and validates (no schema errors).
-- You can identify where each knob is applied (normalize-time multipliers/transforms), using the anchors below.
+Run before and after the edit in the same draft with both seeds, size,
+players and setup fixed. [Inspect preview changes](../../../../../apps/mapgen-studio/README.md#inspect-preview-changes)
+to check the [compiled inputs](../reference/CONFIG-COMPILATION.md) first.
+Then check which preview layers changed. A step can receive a different
+input and still produce the same value on a particular tile.
 
 ## Ground truth anchors
 
-- Complete map configs: `packages/swooper-physics/src/maps/configs/`
-- Standard recipe schema and default artifact: `packages/swooper-physics/src/recipes/standard/artifacts.ts`
-- Standard recipe stage translation: `packages/swooper-physics/src/recipes/standard/stages/`
-- Studio complete config editor: `packages/mapgen-studio-ui/src/components/panels/RecipePanel.tsx`
+- [Standard recipe](../reference/STANDARD-RECIPE.md), [schema and defaults: `packages/swooper-physics/src/recipes/standard/artifacts.ts`](../../../../../packages/swooper-physics/src/recipes/standard/artifacts.ts) and [stage definitions](../../../../../packages/swooper-physics/src/recipes/standard/stages/)
+- [Authored moisture limits](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/baseline/index.ts) and [moisture operation schema](../../../../../packages/swooper-physics/src/domain/hydrology/modules/climate/ops/compute-moisture-forcing/strategies/source-limited/config.ts)
+- [Climate settings](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/model/policy/climate-knob-policy.ts) and [climate refinement](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/climate/refine/index.ts)
+- [River thresholds](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/index.ts) and [river density policy](../../../../../packages/swooper-physics/src/recipes/standard/stages/hydrology/hydrography/model/policy/hydrography-knob-policy.ts)
+- [Studio config validation](../../../../../plugins/web/app/mapgen-studio/src/features/configAuthoring/canonicalConfig.ts)

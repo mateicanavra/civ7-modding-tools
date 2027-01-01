@@ -1,3 +1,11 @@
+<toc>
+  <item id="make-a-baseline" title="Make a baseline"/>
+  <item id="change-one-value" title="Change one value"/>
+  <item id="what-did-you-verify" title="What did you verify?"/>
+  <item id="go-deeper" title="Go deeper"/>
+  <item id="ground-truth-anchors" title="Ground truth anchors"/>
+</toc>
+
 # Run the Standard recipe in Studio
 
 Make a preview, change one recipe setting and trace it through the pipeline.

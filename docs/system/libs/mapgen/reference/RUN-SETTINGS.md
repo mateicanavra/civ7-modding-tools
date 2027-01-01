@@ -11,7 +11,7 @@
 
 Canonical doc:
 
-[`docs/system/libs/mapgen/reference/MAP-SETUP.md`](/system/libs/mapgen/reference/MAP-SETUP.md)
+[`docs/system/libs/mapgen/reference/MAP-SETUP.md`](MAP-SETUP.md)
 
 ## Legacy naming
 

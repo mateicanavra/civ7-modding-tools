@@ -11,18 +11,15 @@
 
 ## Purpose
 
-Explain the canonical MapGen architecture and why it’s shaped the way it is (engine-refactor-v1 posture).
+The same generator can run in a browser, the CLI and Civ VII. The recipe
+decides how the world forms. Core turns its stages into an executable plan.
+The host supplies the setup and the adapter, so a calculation does not
+need to know which application started it.
 
-This is an explanation page; it does not redefine contracts. When you need “what is allowed”, route to:
-- [`docs/system/libs/mapgen/policies/POLICIES.md`](/system/libs/mapgen/policies/POLICIES.md)
-- [`docs/system/libs/mapgen/reference/REFERENCE.md`](/system/libs/mapgen/reference/REFERENCE.md)
-
-Normalization note: for active MapGen / Swooper Maps architecture
-normalization, `docs/projects/engine-refactor-v1/architecture-normalization-packet.md`
-owns the current D1-D5 and 0e decisions. Any older text on this page that
-mentions a persisted `advanced` stage-config surface, stale stage ids, or
-projection/truth ownership is implementation-drift context until the relevant
-OpenSpec slice updates the evergreen docs.
+See [the contracts](../reference/REFERENCE.md) for signatures and
+[the policies](../policies/POLICIES.md) for rules that span modules.
+The [normalization packet](../../../../projects/engine-refactor-v1/architecture-normalization-packet.md)
+records the earlier design decisions.
 
 ## System model (what MapGen is)
 
@@ -62,7 +59,7 @@ Think of MapGen as these layers:
      - optional post-step metrics/visualization facet sinks.
 7) **Consumers**
    - Studio and other runtimes run the pipeline via a run boundary (often a worker).
-   - Consumers are “reference implementations” of posture, not architecture authorities.
+   - Host-specific controls and installation decisions stay outside the recipe.
 
 ## Ownership + boundaries
 

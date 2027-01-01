@@ -1,7 +1,7 @@
 <toc>
   <item id="purpose" title="Purpose"/>
   <item id="when" title="When to use"/>
-  <item id="workflow-dump" title="Workflow: produce a dump (node/dev)"/>
+  <item id="workflow-dump" title="Workflow: produce a dump"/>
   <item id="workflow-replay" title="Workflow: inspect a dump"/>
   <item id="workflow-live" title="Workflow: live streaming in Studio (optional)"/>
   <item id="verification" title="Verification"/>
@@ -20,10 +20,10 @@ Enable trace + viz emissions for a run so you can debug:
 - scalar field correctness through live deck.gl rendering or persisted diagnostic layers.
 
 Routes to:
-- Observability reference: [`docs/system/libs/mapgen/reference/OBSERVABILITY.md`](/system/libs/mapgen/reference/OBSERVABILITY.md)
-- Visualization reference: [`docs/system/libs/mapgen/reference/VISUALIZATION.md`](/system/libs/mapgen/reference/VISUALIZATION.md)
-- Canonical viz doc (deck.gl): [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](/system/libs/mapgen/pipeline-visualization-deckgl.md)
-- Dump-first diagnosis: [`docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md`](/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md)
+- Observability reference: [`docs/system/libs/mapgen/reference/OBSERVABILITY.md`](../reference/OBSERVABILITY.md)
+- Visualization reference: [`docs/system/libs/mapgen/reference/VISUALIZATION.md`](../reference/VISUALIZATION.md)
+- Canonical viz doc (deck.gl): [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](../pipeline-visualization-deckgl.md)
+- Dump-first diagnosis: [`docs/system/libs/mapgen/how-to/diagnose-with-viz-dumps.md`](diagnose-with-viz-dumps.md)
 
 ## When to use
 
@@ -38,14 +38,15 @@ This workflow produces a replayable folder containing:
 
 ### 1) Run a dump harness
 
-From the repo root:
+[Build the CLI](../../../cli/overview.md#run-your-first-command) first.
+From the repository root, replace `civ7` with `bun apps/cli/bin/run.js`
+in these examples. You don't need a running game.
 
 ```bash
 civ7 mapgen diagnostics dump --map-id swooper-earthlike --map-size MAPSIZE_STANDARD --map-seed 1337 --game-seed 7331 --players 0,1,2,3,4,5,6,7
 ```
 
 Notes:
-- Canonical deploy-equivalent builds use Nx from repo root (see `nx run mapgen-studio:dev` / `nx run mapgen-studio:build`).
 - The CLI selects a named map or reads a complete export. The shared catalog
   validates the configuration and loads the declared recipe.
 - Supply an official `--map-size`, both seeds and the ordered `--players` list. For a negative signed seed, use `--map-seed=-1337` or
@@ -53,7 +54,7 @@ Notes:
 
 ### 2) Find the output folder
 
-The harness prints the run identity and folder:
+Look for these fields in the JSON result:
 
 ```json
 {"runId":"...","outputDir":"<repo>/.civ7/outputs/mapgen/visualization/<label>/<runId>"}
@@ -81,11 +82,13 @@ both the trace sink and visualization facet sink and reports facet failures on s
 
 ## Workflow: inspect a dump
 
-Use the Swooper commands, backed by `@civ7/mapgen-diagnostics`, against the run directory:
+Set `runDir` to the `outputDir` in the result. Quote the path if it contains spaces.
+
+Read the hydrology layers and morphology events:
 
 ```bash
-civ7 mapgen diagnostics list <runDir> --prefix hydrology.
-civ7 mapgen diagnostics trace <runDir> --event-prefix morphology.
+civ7 mapgen diagnostics list "$runDir" --prefix hydrology.
+civ7 mapgen diagnostics trace "$runDir" --event-prefix morphology.
 ```
 
 The trace command checks the whole attempt before applying either event filter.
@@ -111,14 +114,14 @@ Studio's Explore panel is the live deck.gl viewer. It consumes worker emissions 
 path-backed dump folders.
 
 For the full system explanation (streaming vs replay, schema, layer taxonomy), see:
-- [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](/system/libs/mapgen/pipeline-visualization-deckgl.md)
+- [`docs/system/libs/mapgen/pipeline-visualization-deckgl.md`](../pipeline-visualization-deckgl.md)
 
 ## Workflow: live streaming in Studio (optional)
 
 If you’re iterating on worker-side visualization behavior (Transferables, upsert semantics), prefer the live Studio run and inspect `viz.layer.upsert` events.
 
 Routing:
-- Studio integration seam reference: [`docs/system/libs/mapgen/reference/STUDIO-INTEGRATION.md`](/system/libs/mapgen/reference/STUDIO-INTEGRATION.md)
+- Studio integration seam reference: [`docs/system/libs/mapgen/reference/STUDIO-INTEGRATION.md`](../reference/STUDIO-INTEGRATION.md)
 
 ## Footguns
 

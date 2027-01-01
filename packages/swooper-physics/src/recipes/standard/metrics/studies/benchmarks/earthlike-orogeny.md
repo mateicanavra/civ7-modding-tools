@@ -46,7 +46,7 @@ guarantee elongation or width.
 
 ### Peak-span amendment
 
-The [earlier relief-coherence amendment](../../../../../../../../../../docs/projects/native-map-controls/relief-coherence.md#explicit-orogeny-acceptance-amendment)
+The [earlier relief-coherence amendment](../../../../../../../../docs/projects/native-map-controls/relief-coherence.md#explicit-orogeny-acceptance-amendment)
 retires only the `mountain-spine-diameter >=25` acceptance floor. That categorical
 mountain-connectivity proxy does not measure regional continuity through passes
 or transverse passability. `plannedMountainComponents.maximumComponentDiameter`
@@ -61,7 +61,7 @@ unchanged by that amendment.
 
 ### Regional-span amendment (2026-10-10)
 
-The [prospective regional-span amendment](../../../../../../../../../../docs/projects/native-map-controls/relief-coherence.md#prospective-regional-span-amendment-2026-10-10)
+The [prospective regional-span amendment](../../../../../../../../docs/projects/native-map-controls/relief-coherence.md#prospective-regional-span-amendment-2026-10-10)
 retires only `mountain-region-diameter >=38` from this target's active laws,
 without a replacement floor. It deliberately removes the guarantee that each
 of these three Huge samples has a raw region component with two-sweep graph
