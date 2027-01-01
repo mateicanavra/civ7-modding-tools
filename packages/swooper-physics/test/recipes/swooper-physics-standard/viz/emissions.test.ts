@@ -4,7 +4,7 @@ import { readArtifact } from "@civ7/mapgen-core/authoring";
 import type { VizLayerMeta, VizProjection } from "@civ7/mapgen-viz";
 import { artifacts as climateArtifacts } from "../../../../src/domain/hydrology/modules/climate/artifacts/index.js";
 
-import { runStandardRecipeTestMap } from "../fixtures/standard-recipe.js";
+import { createStandardRecipeTestConfig, runStandardRecipeTestMap } from "../fixtures/standard-recipe.js";
 import { TEST_MAP_SEED, TEST_MAP_SIZE } from "../../../setup.js";
 
 describe("standard pipeline viz emissions", () => {
@@ -95,6 +95,47 @@ describe("standard pipeline viz emissions", () => {
     expect([...upliftVariants].some((key) => /^era:\d+$/.test(key))).toBe(true);
   });
 
+  it("identifies the same physical phase across two and four observations", () => {
+    const fields = [
+      "hydrology.climate.baselineSurfaceTemperature",
+      "hydrology.pressure.pressure",
+      "hydrology.climate.precipitation",
+      "hydrology.climate.surfaceWetness",
+      "hydrology.wind.wind",
+      "hydrology.current.current",
+    ];
+    for (const modeCount of [2, 4] as const) {
+      const recipeConfig = createStandardRecipeTestConfig();
+      const baseline = recipeConfig["hydrology-climate-baseline"]["climate-baseline"];
+      baseline.seasonality.modeCount = modeCount;
+      const seasonal: VizProjection[] = [];
+      const viz: NonNullable<StepFacetSinks["viz"]> = (projections) => {
+        for (const projection of projections) {
+          if (projection.variantKey && fields.includes(projection.dataTypeKey)) {
+            seasonal.push(projection);
+          }
+        }
+      };
+      runStandardRecipeTestMap({
+        presetId: "MAPSIZE_TINY",
+        mapSeed: TEST_MAP_SEED,
+        recipeConfig,
+        execution: { facets: { viz } },
+      });
+      const phases = modeCount === 2 ? [0.25, 0.75] : [0, 0.25, 0.5, 0.75];
+      for (const field of fields) {
+        const layers = seasonal.filter((item) => item.dataTypeKey === field);
+        expect([...new Set(layers.map((item) => item.variantKey))]).toEqual(
+          phases.map((phase) => `phase:${phase}`)
+        );
+        for (const layer of layers) {
+          const phase = layer.variantKey?.slice("phase:".length);
+          expect(layer.meta?.label).toContain(`Phase ${phase} From Northward Equinox`);
+        }
+      }
+    }
+  }, 30_000);
+
   it("emits annual and seasonal pressure grids with stable identities", () => {
     const pressureGrids: VizProjection[] = [];
     const captureViz: NonNullable<StepFacetSinks["viz"]> = (projections) => {
@@ -128,16 +169,16 @@ describe("standard pipeline viz emissions", () => {
 
     const seasonal = pressureGrids.filter((projection) => projection.variantKey !== undefined);
     expect(seasonal.map((projection) => projection.variantKey)).toEqual([
-      "season:0",
-      "season:1",
-      "season:2",
-      "season:3",
+      "phase:0",
+      "phase:0.25",
+      "phase:0.5",
+      "phase:0.75",
     ]);
     for (const [index, projection] of seasonal.entries()) {
       expect(projection).toMatchObject({
         kind: "grid",
         dataTypeKey: "hydrology.pressure.pressure",
-        variantKey: `season:${index}`,
+        variantKey: `phase:${index / 4}`,
         spaceId: "tile.hexOddQ",
         dims: TEST_MAP_SIZE.dimensions,
         field: { format: "f32" },
@@ -192,10 +233,10 @@ describe("standard pipeline viz emissions", () => {
     }
     const seasonal = grids.filter((projection) => projection.variantKey !== undefined);
     expect(seasonal.map((projection) => projection.variantKey)).toEqual([
-      "season:0",
-      "season:1",
-      "season:2",
-      "season:3",
+      "phase:0",
+      "phase:0.25",
+      "phase:0.5",
+      "phase:0.75",
     ]);
     expect(
       seasonal.every(
