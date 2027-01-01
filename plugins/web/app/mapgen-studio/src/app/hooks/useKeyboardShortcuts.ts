@@ -1,17 +1,8 @@
 import type { DataTypeOption, StageOption, StepOption } from "@civ7/mapgen-studio-ui/types";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { shouldIgnoreGlobalShortcutsInEditableTarget } from "../../shared/shortcuts/shortcutPolicy";
-import { useLatestRef } from "./useLatestRef";
 
-/**
- * The live snapshot the global keydown listener dispatches into. The host
- * re-assembles this object every render from the current viz selection, run
- * actions, and panel toggles; `useKeyboardShortcuts` mirrors it through a
- * render-phase ref so the listener (installed once, deps `[]`) always reads the
- * latest values without re-subscribing. The keyboard domain owns *how* keys map
- * to actions; the host owns *what* those actions are (panel state, run wiring,
- * selection handlers all live elsewhere) and passes them in here.
- */
+/** The editor supplies actions and selection. This hook owns the key bindings. */
 export type KeyboardShortcutContext = {
   stages: StageOption[];
   steps: StepOption[];
@@ -28,21 +19,11 @@ export type KeyboardShortcutContext = {
   toggleLeftPanel(): void;
 };
 
-/**
- * `useKeyboardShortcuts` — installs the single global `keydown` listener that
- * drives run/re-roll, panel collapse, and stage/step/layer navigation.
- *
- * The listener is registered once (deps `[]`) and reads every live value via
- * `shortcutsRef.current`, which is rewritten in render scope by `useLatestRef`.
- * That indirection is deliberate: re-subscribing per render would let a keydown
- * fired between renders run a stale `triggerRun`/`reroll` or navigate a stale
- * option list. Reading the ref at invocation keeps dispatch correct without
- * tearing the listener down on every state change.
- */
 export function useKeyboardShortcuts(context: KeyboardShortcutContext): void {
-  const shortcutsRef = useLatestRef(context);
+  // A suspended render can prepare different handlers while the old editor is
+  // still visible. Read the committed context without replacing the listener.
+  const getContext = useEffectEvent(() => context);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the listener is registered once (deps []) and reads every live value via shortcutsRef.current (useLatestRef) — re-subscribing per render would let a keydown fired between renders dispatch stale handlers (see the doc block above).
   useEffect(() => {
     const isEditableTarget = (target: EventTarget | null) => {
       const el = target as HTMLElement | null;
@@ -76,7 +57,7 @@ export function useKeyboardShortcuts(context: KeyboardShortcutContext): void {
       if (event.defaultPrevented) return;
       if (event.isComposing) return;
 
-      const ctx = shortcutsRef.current;
+      const ctx = getContext();
       const isMod = event.metaKey || event.ctrlKey;
       const isEditable = isEditableTarget(event.target);
 
@@ -159,7 +140,5 @@ export function useKeyboardShortcuts(context: KeyboardShortcutContext): void {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // Installs once; reads the latest context via `shortcutsRef.current` (a
-    // stable render-phase ref), so no reactive value belongs in deps.
   }, []);
 }
