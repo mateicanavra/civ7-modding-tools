@@ -11,6 +11,71 @@ client call, a Tuner response and a visible game outcome are different
 things. Test them separately. The [three views](habitat-architecture.md)
 show the intended ownership, not proof that all four boundaries work.
 
+## What can I do in this session?
+
+Start with the operator's decision. Opening Civ, hosting a game and
+entering a loaded world are three independent requests. An uncertain
+reply to one never authorizes the next. The [CLI guide](../../system/cli/OPERATIONS.md#game-commands)
+owns usage. The table follows the [game topic](../../../plugins/cli/topics/game/src/index.ts)
+and [Operations](../../../services/civ7-operations/src/service/router.ts).
+
+| Decision | Entry and owner | What the result establishes |
+| --- | --- | --- |
+| Open Civ | `game launch` asks the macOS host for one Steam handoff only when the Civ bundle count is zero. | `requested` means the OS accepted the handoff. Check the menu independently. |
+| Set up a new game | `game start` selects an installed map. Local Studio **Play** uses one configured draft. Operations coordinates the daemon's file work and Controller's shell calls. | Preserve partial setup and Host evidence separately. A [saved setup](#saved-setup-and-overrides) supplies options for a new game. |
+| Enter a loaded game | `game begin` goes through Operations and Play. Controller checks the [waiting participant](../../../services/civ7-controller/src/service/modules/game/model/policy/begin.ts). | Dispatch of the manual readiness notification. Observe `GameStarted` separately. |
+| Inspect and decide | Check the world with `game map summary`. Find a blocker with `game play priorities` and inspect a unit or city through the [Play reader](../../../services/civ7-play/src/client.ts). | Current evidence for that viewer. A path preview cannot move a unit. |
+| Delegate turns | `game autoplay` reports status with read access. Operations admits changes and Play checks the player and settings. | Configuration can change even if activation fails. [Review the original start](../../system/cli/OPERATIONS.md#review-an-autoplay-start) before another decision. |
+| Try again | `game restart` asks Civ to restart the current game. To change a draft, return to the menu, edit and choose **Play** again. | A [native Restart](#two-drafts-in-one-civ-process) can reuse an embedded seed. Verify the new world independently. |
+| Leave a game | `game return-to-menu` requires a reviewed participant and turn plus explicit acceptance of lost progress. Operations consumes that review once. | The native request can discard unsaved progress. Check arrival at the menu separately. |
+| Close Civ | `game exit --now` uses Operations and the shell Controller. Only the foreground main menu can accept Exit to Desktop. | Dispatch, refusal or uncertainty. A disconnect leaves closure unknown. Even observed process absence cannot establish a clean shutdown. |
+
+**One exit path.** Bare `game exit` prepares a shell target. The shortcut
+keeps that same request in memory and sends it once. For recovery across
+loss of the CLI itself, save the preparation before `--send`. Both paths
+use the authenticated Local API and [Operations writer](../../../services/civ7-operations/src/service/model/policy/action.ts).
+Record possible dispatch before calling Controller. After reply loss use `--receipt` with
+the original request. Never replace its daemon, shell boot or connection
+epoch. A replacement daemon can recover a matching receipt without Civ.
+There is no player decision at the idle menu and no automatic return,
+forced quit or relaunch.
+
+**Input is not always an action.** In the shipped main menu, an input during
+an intro can skip the movie and return `false` from `canPerformInputs()`.
+Do not use that method as a passive probe. The [Controller](../../../apps/civ7-controller-mod/src/bootstrap.ts)
+checks the foreground menu without changing it. [Exit](../../../services/civ7-controller/src/service/modules/shell/model/policy/exit-to-desktop.ts)
+also requires the native capability on the current document. There is no
+fixed delay after the menu becomes available.
+
+### Which controls are missing?
+
+1. **Orient the operator first.** Compare host process evidence, [document
+   identity](../../../services/civ7-controller/src/service/modules/instance/router/ping.ts)
+   and a fresh game observation. `game health` lists Tuner states,
+   `game status` reads a turn and `game operations current` reports shared
+   work. None establishes foreground menu eligibility. Distinguish a running
+   process with no Controller, an obscured menu, loading, manual Begin and
+   an active participant or unassigned observer. Leave unsupported facts
+   unknown. A failed turn read cannot distinguish an absent process from
+   a running game without Controller. Keep the probe passive. The menu's
+   `canPerformInputs()` can skip animations and [Return to Menu](../../../services/civ7-controller/src/service/modules/game/model/policy/return-to-menu.ts)
+   can register listeners during preparation. Recheck eligibility at execution.
+2. **Protect progress before automating Continue.** Save & Deploy writes
+   map content. Keep saving and loading game progress in Civ until a caller
+   can identify a completed save, review an overwrite and select a compatible
+   save unambiguously. At resources `9cca6c652`, under `Base/modules/core/ui`,
+   `shell/main-menu/main-menu.js:1114–1122,1158–1163,1189–1194` selects the
+   newest local single-player game state, checks mods and can reset setup
+   **before** requesting the load. Admit before that first possible write.
+   If the selected save changes, stop. `save-load/model-save-load.js:395–435`
+   distinguishes age transitions from ordinary loads. A new boot alone
+   cannot identify the loaded save.
+3. **Resolve a blocker before advancing.** Follow one offered decision
+   through eligibility, one permitted action and a fresh observation of its
+   effect. `game play end-turn` checks readiness only. Neither managed Play
+   view exposes `turn.request` and [Controller refuses the send](../../../services/civ7-controller/src/service/modules/game/router/turn-send.ts).
+   Require an ordinary native action and shared admission before offering it.
+
 ## Which launch produced this map?
 
 **Play once from local Studio.** The [local session](habitat-architecture.md#run-in-game-delivery)
@@ -432,6 +497,7 @@ flowchart TD
     D --> E{"Verified for this build and realm?"}
     E -->|"No"| U["Research inventory only"]
     E -->|"Yes"| F["Generated type in the matching game-api entry"]
+    F -->|"Shell UI"| S["Controller shell operations"]
     F -->|"Map script"| G["Map script adapter"]
     F -->|"Game UI"| H["Controller game operations"]
     classDef source fill:#244e83,color:#fff,stroke:#82bafa
@@ -439,7 +505,7 @@ flowchart TD
     classDef held fill:#784b0c,color:#fff,stroke:#efbd51
     class A,B,C,D source
     class E,U held
-    class F,G,H admitted
+    class F,G,H,S admitted
 ```
 
 ### What the generator knows
@@ -506,6 +572,33 @@ map snapshot's integer coercion here could turn a missing value into zero.
 See **Generating native signatures** in the [migration design](habitat-migration-design.md).
 
 ### Extending the evidence
+
+**First batch for [session controls](#what-can-i-do-in-this-session).**
+Use the [materializer's existing generation and drift checks](../../../apps/civ7-api-materializer/package.json)
+to compare Host, Begin, Restart, Return to Menu and Exit to Desktop together.
+Keep a bounded set of call-site facts in the existing [game API catalog](../../../packages/civ7-game-api/package.json).
+Distinguish shipped JS from mapped sources. For each module, record which
+roots reach it through static JS imports separately from declaration edges.
+For example, under `base-standard/ui-next/screens`, `pause-menu/pause-menu.js:15`
+imports the pause menu model, which in turn imports the load screen model
+at line 13. A declaration scan alone can miss both bodies. Neither graph
+proves a native method is available in a running document.
+
+Check the shipped module, literal selector and observed argument count in
+a type-only Controller test. Include a missing selector,
+a changed receiver and a dynamic selector as negative cases. Leave unresolved
+calls in the evidence. Keep the catalog out of the shipped mod. Never derive
+grants or CLI verbs from a discovered call.
+
+For example, `core/ui/shell/main-menu/main-menu.js:394–401,1402–1411,2008–2010`
+checks `UI.canExitToDesktop()` and menu input state, then calls
+`engine.call("exitToDesktop")` without awaiting it. The source supports the
+selector and observed argument count. Only the current shell can establish
+whether the menu is on top and the capability is available. A menu underneath
+a dialog must refuse. The pause menu also calls `exitToDesktop` in
+`base-standard/ui-next/screens/pause-menu/pause-menu-model.js:158`.
+That second occurrence gives the player no new command. The accepted Exit
+path is restricted to the foreground shell.
 
 Collect observations from [embedded sources](../../../apps/civ7-api-materializer/src/source-maps.ts)
 before [declaration emit](../../../apps/civ7-api-materializer/src/declaration-emit.ts)

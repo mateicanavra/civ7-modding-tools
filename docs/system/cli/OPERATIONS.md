@@ -40,8 +40,9 @@ Run `civ7 --help` for the available commands and `civ7 --version` for the
 installed package version. Unknown and retired commands exit 2. The
 [shell inventory](../../../apps/cli/test/pre-migration.json) tracks all 96
 historical commands, including their aliases. Only `selected` rows are
-executable. The shell also exposes `game launch`, `game operations current`, `game start`,
-`game begin` and `game return-to-menu`, added after that inventory.
+executable. The shell also exposes `game launch`, `game exit`,
+`game operations current`, `game start`, `game begin` and
+`game return-to-menu`, added after that inventory.
 See [legacy game commands](#legacy-game-commands) before adapting a script.
 
 See [CLI resource configuration](configuration.md) for profile and archive inputs.
@@ -271,10 +272,8 @@ which world is on screen, or that native placement matches an earlier run.
   either variable disables discovery. A URL alone is incomplete. A failed
   connection never switches to another session or retries a command.
 
-The raw `game exec` command is retired. Use the game's Quit control and
-confirmation for a required application exit. Verify the original process
-has exited before replacing live settings or databases. A disconnected
-Tuner session does not establish that the application has exited.
+The raw `game exec` command is retired. Use the game's Exit control or
+[request Exit from the main menu](#exit-civ-vii-from-the-main-menu).
 
 ### Launch Civ VII on macOS
 
@@ -292,6 +291,49 @@ stopped. It requires neither Studio nor a Tuner connection. Use
 
 Only `requested` sets `ok` to true. Never retry automatically. Launching
 the application selects no map and sends no Begin notification.
+
+### Exit Civ VII from the main menu
+
+At the main menu, use `civ7 game exit --now` to request Exit to Desktop
+once through the [shared Local API](#game-commands). The command prepares
+a request for the current shell and submits it through the same client.
+The Controller checks the menu and native Exit capability at execution.
+The command cannot leave a loaded game, dismiss a dialog or force quit.
+
+For automation, keep the request before sending. This preserves the
+receipt key even if the CLI stops before it prints a reply.
+
+```sh
+exit_record=$(mktemp) &&
+  printf 'Keep %s for receipt checks\n' "$exit_record" &&
+  civ7 game exit --json > "$exit_record" &&
+  jq -e 'select(.ok and .result.status == "prepared") | .result.request' "$exit_record"
+```
+
+Preparation identifies a shell. Verify the intended main menu before
+using the saved request. Stop if preparation fails or the shell changes.
+
+```sh
+request=$(jq -ec '.result.request' "$exit_record") &&
+  civ7 game exit --send "$request" --json
+```
+
+After a lost reply, use `civ7 game exit --receipt "$request" --json`
+with the same complete request. With `--now --json`, keep `result.request`
+from the response. If the whole CLI output is lost and you have no request,
+check the application independently. Never repeat the send to recover it.
+
+| `result.dispatch` | Exit code | Evidence |
+| --- | --- | --- |
+| `sent` | 0 | The native Exit request was issued. Check process closure separately. |
+| `not-dispatched` | 1 | The request was refused or could not be sent. Inspect `result.reason`. |
+| `indeterminate` | 1 | Dispatch remains uncertain. A missing receipt cannot rule out a prior send. |
+
+A failed preparation returns `result.status: "unavailable"` and exits 1.
+Invalid combinations of `--now`, `--send` and `--receipt` exit 2 before
+connecting. Verify the original process has exited before replacing live
+settings or databases. A disconnect cannot prove closure, and process
+absence alone cannot establish a clean shutdown.
 
 ### Start an installed single-player map
 

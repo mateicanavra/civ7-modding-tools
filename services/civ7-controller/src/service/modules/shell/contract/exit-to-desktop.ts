@@ -1,0 +1,13 @@
+import { closed, Id, LifecycleDispatch } from "@civ7/controller-wire/values";
+import { standard } from "@habitat-ai/sdk/service/schema";
+import { oc } from "@orpc/contract";
+import { Type } from "typebox";
+
+export const exitToDesktop = oc
+  .input(standard(Type.Object({ expectedBoot: Id, requestId: Id }, closed)))
+  .output(standard(Type.Object({ boot: Id, receipt: LifecycleDispatch }, closed)))
+  .errors({
+    WRONG_DOCUMENT: {},
+    REPLACED: { data: standard(Type.Object({ actualBoot: Id }, closed)) },
+    UNAVAILABLE: {},
+  });

@@ -18,7 +18,7 @@
   "oclif": {
     "topics": {
       "game": {
-        "description": "Operate a running Civilization VII session through local tooling"
+        "description": "Launch and exit Civ VII, inspect game state and manage a session"
       },
       "game:local-data": {
         "description": "Inspect local Civ7 SQLite, save, and log evidence"

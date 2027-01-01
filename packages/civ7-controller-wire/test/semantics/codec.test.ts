@@ -782,6 +782,27 @@ test("shell changes require one exact setup, coherent step and correlated outcom
   );
 });
 
+test("desktop exit binds an empty request to one shell boot and never reports closure", () => {
+  const base = { ...header, realm: "shell", operation: "shell.exitToDesktop" };
+  const request = { ...base, expectedBoot: "A", input: {} };
+  assert.deepEqual(parseShellRequest(request), request);
+  for (const change of [{ realm: "game" }, { expectedBoot: undefined }, { input: { force: true } }])
+    assert.throws(() => parseShellRequest({ ...request, ...change }));
+  const check = (result: unknown, boot = "A") =>
+    parseShellReply(request, { ...base, boot, result }).result;
+  for (const result of [
+    { kind: "dispatched" },
+    { kind: "dispatched", returned: true },
+    { kind: "indeterminate" },
+    { kind: "refused", reason: "unavailable" },
+  ])
+    assert.deepEqual(check(result), result);
+  assert.equal(check({ kind: "replaced" }, "B").kind, "replaced");
+  assert.throws(() => check({ kind: "dispatched" }, "B"));
+  assert.throws(() => check({ kind: "dispatched", closed: true }));
+  assert.throws(() => check({ kind: "closed" }));
+});
+
 test("draft wire keeps overrides separate from lifecycle fields and verifies ready choices", () => {
   const setup = {
     mapScript: "{civ7-controller}/maps/studio-run.js",

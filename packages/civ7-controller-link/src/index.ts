@@ -270,6 +270,7 @@ function exchange<T extends { kind: string }>(
     method === "game.returnToMenuSend" ||
     method === "game.restartObserve" ||
     method === "game.restartSend" ||
+    method === "shell.exitToDesktop" ||
     method === "shell.namedInspect" ||
     method === "shell.namedApply" ||
     method === "shell.namedHost" ||
@@ -547,6 +548,13 @@ export function createSharedController(connection: Connection) {
     instance: base.instance,
     shell: {
       ...base.shell,
+      exitToDesktop: ({ requestId, target, ...input }: Call) =>
+        shellStep(
+          connection,
+          { requestId, target },
+          { operation: "shell.exitToDesktop", input },
+          (reply) => (reply.operation === "shell.exitToDesktop" ? reply.result : undefined)
+        ),
       setupInspect: ({ requestId, target, ...input }: Call & ShellInput<"shell.setupInspect">) =>
         shellStep(
           connection,

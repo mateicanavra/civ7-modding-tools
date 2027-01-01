@@ -11,6 +11,7 @@ export {
 } from "./autoplay.js";
 export {
   BeginRequest,
+  ExitRequest,
   GameActionInput,
   GameOutcome,
   GameTarget,

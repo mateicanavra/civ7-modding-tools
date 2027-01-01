@@ -22,6 +22,7 @@ use this repository's `bulletproof-react` even if a global skill shares its name
 | “Run works but Save and Play are missing” or “the CLI can’t find Studio” | [Check the local Studio session](civ7-operational-debugging/references/debugging-workflow.md#find-the-local-studio-session) before changing any installation. |
 | “Which add-on do I need to play an unsaved draft?” | [Studio Play setup](civ7-operational-debugging/references/debugging-workflow.md#studio-play-is-unavailable). Enable the Controller. Offline **Run** needs no mods. |
 | “Did Civ load that draft?” or “I lost the reply to Save, Play, autoplay Start or Return to Menu” | [Operational debugging](civ7-operational-debugging/SKILL.md). Recover the original request and check independent evidence. |
+| “Can this CLI launch Civ?”, “restart this map” or “quit to desktop” | [Choose the game action](civ7-operational-debugging/references/graceful-exit.md). Use `civ7 game launch --help` for discovery only. |
 | “Can I end this turn?” | [Play](civ7-play-game/SKILL.md). The CLI can check readiness only. |
 | “What should the CLI promise after a failed Save?” | [Product authority](civ7-product-authority/SKILL.md). Identify the actor, outcome and evidence. |
 | “Where should the shared map compiler live?” | [Architecture authority](civ7-architecture-authority/SKILL.md). Follow the package and app boundaries. |

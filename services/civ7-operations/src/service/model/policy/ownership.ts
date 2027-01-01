@@ -71,6 +71,7 @@ export class Ownership {
       snapshot.actor === actor &&
       snapshot.target.game === this.host.target.game &&
       (snapshot.kind === "autoplay" ||
+        snapshot.kind === "exit" ||
         snapshot.kind === "restart" ||
         snapshot.kind === "begin" ||
         snapshot.kind === "returnToMenu" ||
@@ -94,7 +95,7 @@ export class Ownership {
   // Exact action IDs remain spent after they leave recent history. A different
   // actor, game endpoint or frozen target cannot claim the earlier dispatch.
   async recoverAction(
-    attempt: Extract<Snapshot, { kind: "restart" | "begin" | "returnToMenu" | "start" }>
+    attempt: Extract<Snapshot, { kind: "exit" | "restart" | "begin" | "returnToMenu" | "start" }>
   ) {
     const existing = await this.read(keyOf(attempt));
     if (!existing) return null;

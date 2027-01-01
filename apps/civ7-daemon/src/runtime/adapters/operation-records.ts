@@ -89,6 +89,7 @@ function decode(row: Record<string, unknown>): StoredOperation {
     (kind !== "run-in-game" &&
       kind !== "save-deploy" &&
       kind !== "autoplay" &&
+      kind !== "exit" &&
       kind !== "restart" &&
       kind !== "begin" &&
       kind !== "returnToMenu" &&

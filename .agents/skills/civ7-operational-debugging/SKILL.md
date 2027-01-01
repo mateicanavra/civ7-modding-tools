@@ -5,8 +5,8 @@ description: |
   "did Civ7 load this", "is the Tuner healthy", "capture the Civ7 window",
   "why does Studio say Standalone preview", "the CLI can’t find Studio",
   "which add-on does Studio Play need", "why is Play unavailable",
-  "recover a Save", "quit Civ gracefully",
-  "compare generated and deployed files", "recover an unresponsive session",
+  "recover a Save", "launch Civ on macOS", "restart this map", "quit to desktop",
+  "did Civ exit cleanly", "compare generated and deployed files", "recover an unresponsive session",
   "did autoplay start", "I lost a Return to Menu reply", or "what does this receipt prove".
   For choosing a gameplay action, use civ7-play-game.
 ---
@@ -44,5 +44,5 @@ or failure. Avoid repeating the action to get a clearer answer.
 | Autoplay Start lost its reply | [Check that request before acting](references/debugging-workflow.md#autoplay-start-lost-its-reply) |
 | A player session action lost its reply | [Recover the original request](references/debugging-workflow.md#a-session-action-lost-its-reply) |
 | Tuner responds but a game read fails | [State, target and Controller reply](references/firetuner-runtime.md) |
-| A restart or full exit seems necessary | [Lifecycle and process checks](references/graceful-exit.md) |
+| Open Civ, start or restart a match, leave for the menu or quit to desktop | [Choose the game action](references/graceful-exit.md) |
 | A screenshot is missing or obscured | [Capture limits](references/operational-paths.md#window-capture) |

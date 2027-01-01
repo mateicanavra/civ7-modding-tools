@@ -26,7 +26,7 @@ optional reference submodules only when the selected work needs them. Follow
 [Graphite](GRAPHITE.md) and preserve unrelated local changes.
 
 For the editor, start with [Studio and studies](#studio-and-studies).
-Only local Play needs the [Controller](#install-the-controller).
+Local Play and CLI exit need the [Controller](#install-the-controller).
 For general development, inspect the targets and build the projects you need.
 
 ```sh
@@ -50,8 +50,8 @@ needs no mod. To play a named map manually in Civ, install just its
 [standalone release](../PRODUCT.md) instead.
 
 From the repository root, set `CIV7_MODS_DIR` to your existing Mods
-directory. Close Civ before updating the add-on. Inspect the destination
-first: [mod replacement](../system/cli/OPERATIONS.md#mod-replacement)
+directory. [Close Civ](#deploy-and-restart) before updating the add-on.
+Inspect the destination first. [Mod replacement](../system/cli/OPERATIONS.md#mod-replacement)
 replaces the entire Controller folder, including the last playtest script.
 Keep your edits in Studio or export them before reinstalling.
 
@@ -63,7 +63,7 @@ bun apps/cli/bin/run.js mod manage deploy --dir "$CIV7_MODS_DIR" \
   --input apps/civ7-controller-mod/dist/mod --id civ7-controller
 ```
 
-1. Enable [local Tuner access](#local-game-diagnostics). Open Civ and
+1. Enable [local Tuner access](#local-game-diagnostics). [Open Civ](#deploy-and-restart) and
    check **Additional Content > Add-ons > Civ VII Controller**. Enable it
    if necessary. An earlier **Swooper Studio Map** add-on can stay disabled.
 2. Leave Civ at the main menu. Start [local Studio](../../apps/mapgen-studio/README.md#local-draft-session)
@@ -119,7 +119,7 @@ needs them. See the
 [operational debugging skill](../../.agents/skills/civ7-operational-debugging/SKILL.md)
 for configuration and scripting-state selection.
 
-The [game commands](../system/cli/OPERATIONS.md#game-commands) use
+The [Tuner reads](../system/cli/OPERATIONS.md#game-commands) use
 `127.0.0.1`. Set `CIV7_TUNER_PORT` if your local listener uses a port
 other than 4318. Use the built workspace CLI on the game machine.
 
@@ -139,17 +139,27 @@ loading a configuration does not prove map generation.
 
 ## Deploy And Restart
 
-For an installed [map release](../system/mods/map-releases.md), choose a
-standalone catalog or the combined pack. The game discovers a new add-on
-at startup. Once the script is registered, use in-game Restart to try a
-replacement of that script.
+Check the [installed files](../system/cli/OPERATIONS.md#mod-replacement)
+before reopening Civ. A new [standalone map or pack](../system/mods/map-releases.md)
+is discovered at startup. If Civ is stopped on macOS,
+[`civ7 game launch`](../system/cli/OPERATIONS.md#launch-civ-vii-on-macos)
+asks Steam to open it without Studio or Tuner. Check the main menu
+separately.
 
-For a new Studio draft, return to the main menu and choose **Play** in Studio.
-An in-game Restart uses the selected script. It does not send edits from
-Studio. The CLI cannot restart Civ. If an application exit is required,
-save your progress, use the game's Quit control and confirm the exit.
-Verify the original process has exited before replacing settings or
-databases. A Tuner disconnect alone cannot establish exit.
+Save progress before leaving a match. If you replaced an already registered
+map script, use
+[Restart](../system/cli/OPERATIONS.md#request-one-single-player-restart)
+in the current match. For an edited Studio draft, use **Play** from the
+main menu. Restart can reuse the old draft.
+
+For a full exit, verify the main menu. Use the game’s
+**Quit** control and confirm once, or request
+[`civ7 game exit --now`](../system/cli/OPERATIONS.md#exit-civ-vii-from-the-main-menu)
+through the Local API and Controller. Verify independently that the original
+process exited and no replacement is running before updating the Controller,
+settings or databases. Neither a native quit request nor a Tuner disconnect
+proves clean shutdown. See the [game action guide](../../.agents/skills/civ7-operational-debugging/references/graceful-exit.md)
+for automation and uncertain outcomes.
 
 ## Inspect Results
 

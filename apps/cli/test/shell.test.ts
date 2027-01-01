@@ -88,6 +88,7 @@ describe("managed Civ7 CLI", () => {
     const inventory = Object.entries(baseline).filter(([, row]) => row.state === "selected");
     // New commands have no historical row in the migration inventory.
     for (const [id, need] of [
+      ["game:exit", "Request Exit to Desktop once for the selected main menu."],
       ["game:launch", "Request one application launch through the local host."],
       ["game:operations:current", "Read active and recent operations."],
       ["game:return-to-menu", "Confirm leaving one active game and discarding unsaved progress."],
@@ -111,7 +112,7 @@ describe("managed Civ7 CLI", () => {
         },
       ]);
     }
-    expect(inventory).toHaveLength(54);
+    expect(inventory).toHaveLength(55);
     const expected = inventory.map(([id]) => id).sort();
     expect(Object.keys(manifest.commands).sort()).toEqual(expected);
     expect(sourceBundle.entries.map(({ ref }) => ref.commandId).sort()).toEqual(expected);
@@ -165,7 +166,7 @@ describe("managed Civ7 CLI", () => {
         expect(resolved?.id, key).toBe(key);
       }
     }
-    expect(ids).toHaveLength(67);
+    expect(ids).toHaveLength(68);
     expect([...new Set(ids)].sort()).toEqual(ids.sort());
     expect([...config.commandIDs].sort()).toEqual(ids);
   });

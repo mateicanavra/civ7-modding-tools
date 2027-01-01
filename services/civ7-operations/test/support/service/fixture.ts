@@ -193,6 +193,7 @@ export function offlineHost(onShutdown: NonNullable<OperationsAdapters["onShutdo
             acquired: true,
             tryBindInstallation:
               key.kind === "autoplay" ||
+              key.kind === "exit" ||
               key.kind === "restart" ||
               key.kind === "begin" ||
               key.kind === "returnToMenu"

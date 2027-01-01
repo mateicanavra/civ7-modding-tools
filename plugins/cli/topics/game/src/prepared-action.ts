@@ -2,7 +2,7 @@ import { type Command, Errors, Flags } from "@oclif/core";
 import { Effect, Schema } from "effect";
 import { jsonFlag } from "./play-flags.js";
 
-type Action = "Restart" | "Start" | "Begin" | "Return to menu";
+type Action = "Exit" | "Restart" | "Start" | "Begin" | "Return to menu";
 export const closed = { onExcessProperty: "error" } as const;
 export const identifier = Schema.NonEmptyString.check(
   Schema.makeFilter((s) => [...s].length <= 128)
@@ -79,8 +79,6 @@ const decodeDispatch = Schema.decodeUnknownSync(
   closed
 );
 
-const settings = "Check CIV7_LOCAL_API_URL and CIV7_LOCAL_API_TOKEN.";
-
 function unavailable(action: Action, reason: string, beforeSend = false) {
   return action === "Start"
     ? ({
@@ -99,15 +97,35 @@ type Client<R> = {
 export function runAction<R extends { requestId: string }, C extends Client<R>>(
   action: Action,
   connect: () => Promise<C>,
-  { send, receipt }: { send?: { request: R }; receipt?: { request: R } },
+  { send, receipt, now }: { send?: { request: R }; receipt?: { request: R }; now?: boolean },
   prepare: (api: C, requestId: string) => Promise<R | typeof refusal.Type | null>
 ) {
+  const settings =
+    action === "Exit"
+      ? "Check the running Studio session or managed Local API settings."
+      : "Check CIV7_LOCAL_API_URL and CIV7_LOCAL_API_TOKEN.";
+  // Keep the exact request on any failure after preparation, including --now.
+  async function settle(api: C, request: R) {
+    try {
+      const reply = receipt ? await api.receipt(request) : await api.send(request);
+      if (reply === null) return { request, ...unavailable(action, "No matching receipt.") };
+      const { requestId, ...result } =
+        action === "Start" ? decodeHost(reply) : decodeDispatch(reply);
+      if (requestId !== request.requestId) throw new Error("Unrelated response.");
+      return { request, ...result };
+    } catch {
+      const reason = receipt ? "Cannot verify the receipt." : `No verified ${action} response.`;
+      return { request, ...unavailable(action, reason) };
+    }
+  }
+
   const request = (send ?? receipt)?.request;
   return Effect.tryPromise({
     try: async () => {
       if (!request) {
         const requestId = crypto.randomUUID();
-        const prepared = await prepare(await connect(), requestId);
+        const api = await connect();
+        const prepared = await prepare(api, requestId);
         if (!prepared || prepared.requestId !== requestId)
           return {
             status: "unavailable",
@@ -115,6 +133,7 @@ export function runAction<R extends { requestId: string }, C extends Client<R>>(
               action === "Restart" ? "No verified game target." : `No verified ${action} target.`,
           } as const;
         if ("kind" in prepared) return { status: "unavailable", reason: prepared.reason } as const;
+        if (action === "Exit" && now) return settle(api, prepared);
         return { status: "prepared", request: prepared } as const;
       }
 
@@ -125,19 +144,10 @@ export function runAction<R extends { requestId: string }, C extends Client<R>>(
       } catch {
         return { source: "cli", request, ...unavailable(action, settings, !!send) } as const;
       }
-      const reply = send ? await api.send(request) : await api.receipt(request);
-      if (reply === null) return { request, ...unavailable(action, "No matching receipt.") };
-      const { requestId, ...result } =
-        action === "Start" ? decodeHost(reply) : decodeDispatch(reply);
-      if (requestId !== request.requestId) throw new Error("Unrelated response.");
-      return { request, ...result };
+      return settle(api, request);
     },
-    catch: () => {
-      if (!request)
-        return { status: "unavailable", reason: `Cannot prepare ${action}. ${settings}` } as const;
-      const reason = send ? `No verified ${action} response.` : "Cannot verify the receipt.";
-      return { request, ...unavailable(action, reason) };
-    },
+    catch: () =>
+      ({ status: "unavailable", reason: `Cannot prepare ${action}. ${settings}` }) as const,
   }).pipe(Effect.catch((failure) => Effect.succeed(failure)));
 }
 
@@ -157,6 +167,10 @@ export function presentAction(action: Action, result: Result, cli: Command, json
           "No return requested. Verify the target, player and turn. Leaving discards unsaved progress. " +
             "Only confirm with --send and --discard-unsaved-progress if ready to leave."
         );
+      else if (action === "Exit")
+        cli.log(
+          "No Exit sent. Verify the main menu and save this shell request before using --send."
+        );
       else
         cli.log(`No ${action} sent. Save this request and verify its target before using --send.`);
       cli.log(JSON.stringify(result.request));
@@ -172,6 +186,10 @@ export function presentAction(action: Action, result: Result, cli: Command, json
     if (action === "Return to menu")
       cli.log(
         "Check the main menu separately. Do not resend. Keep the same request for --receipt."
+      );
+    else if (action === "Exit")
+      cli.log(
+        "Check process closure separately. Do not resend. Keep the same request for --receipt."
       );
     else if (ok)
       cli.log(

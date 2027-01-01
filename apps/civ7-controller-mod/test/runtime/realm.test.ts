@@ -97,10 +97,7 @@ function setup() {
         { context: sandbox }
       );
     });
-    assert.deepEqual(
-      dependencies,
-      realm === "game" ? ["/core/ui/context-manager/context-manager.js"] : []
-    );
+    assert.deepEqual(dependencies, ["/core/ui/context-manager/context-manager.js"]);
     await script.evaluate();
     assert.equal("TextEncoder" in sandbox, false);
     assert.equal(typeof sandbox.Civ7ControllerV1, "function");
@@ -1890,6 +1887,146 @@ test("a scheduled sweep discards an abandoned reply without another submission",
 });
 
 const river = "{swooper-maps}/maps/river-trial.js";
+
+async function exitShell(response: () => unknown = () => Promise.resolve()) {
+  const f = setup();
+  const flags = new Set<string>();
+  const movie = { children: { length: 0 } };
+  const menu = {
+    tagName: "MAIN-MENU",
+    maybeComponent: {
+      mainMenuActivated: true,
+      inSubScreen: false,
+      canPerformInputs: () => f.calls.push("skip intro"),
+    },
+    getAttribute: (name: string) => (flags.has(name) ? "true" : null),
+    classList: { contains: (name: string) => flags.has(name) },
+    querySelector: (name: string) => {
+      if (name === ".movie-container") return movie;
+      if (name === "#MainMenuSlot") return { classList: { contains: () => flags.has("shroud") } };
+      return null;
+    },
+  };
+  const ui = {
+    isInShell: () => true,
+    isInGame: () => false,
+    isInLoading: () => false,
+    canExitToDesktop: () => true,
+  };
+  const engine = {
+    isAttached: true,
+    call(...args: unknown[]) {
+      assert.equal(this, engine);
+      f.calls.push(args);
+      return response();
+    },
+  };
+  Object.assign(f.manager, { getCurrentTarget: () => menu });
+  Object.assign(f.sandbox, { UI: ui, engine, setTimeout, clearTimeout });
+  const enter = await f.load("shell");
+  const { boot } = JSON.parse(JSON.stringify(await enter({ ...ping, realm: "shell" })));
+  const request = {
+    version: 1,
+    realm: "shell",
+    operation: "shell.exitToDesktop",
+    requestId: "exit",
+    expectedBoot: boot,
+    input: {},
+  };
+  const send = async (change = {}) =>
+    JSON.parse(JSON.stringify(await enter({ ...request, ...change }))).result;
+  return { ...f, menu, flags, movie, ui, engine, send };
+}
+
+test("desktop exit submits only the fixed command once for a current shell", async () => {
+  const f = await exitShell();
+  assert.deepEqual(await f.send({ expectedBoot: "stale" }), { kind: "replaced" });
+  await assert.rejects(f.send({ realm: "game" }));
+  await assert.rejects(f.send({ input: { force: true } }));
+  assert.deepEqual(f.calls, []);
+  const replies = await Promise.all([f.send(), f.send()]);
+  assert.deepEqual(replies.map((r) => r.kind).sort(), ["dispatched", "indeterminate"]);
+  assert.deepEqual(await f.send({ requestId: "another" }), summaryUnavailable);
+  assert.deepEqual(f.calls, [["exitToDesktop"]]);
+  assert.equal(f.reads(), 0);
+});
+
+test("desktop exit requires the foreground interactive menu at the native boundary", async () => {
+  type Shell = Awaited<ReturnType<typeof exitShell>>;
+  const changes: ((s: Shell) => void)[] = [
+    ...["disabled", "hidden", "create", "shroud"].map((flag) => (s: Shell) => s.flags.add(flag)),
+    (s) => {
+      s.menu.tagName = "SCREEN-OPTIONS";
+    },
+    (s) => {
+      s.menu.maybeComponent.mainMenuActivated = false;
+    },
+    (s) => {
+      s.menu.maybeComponent.inSubScreen = true;
+    },
+    (s) => {
+      s.movie.children.length = 1;
+    },
+    (s) => {
+      s.ui.canExitToDesktop = () => false;
+    },
+    (s) => {
+      s.ui.isInShell = () => false;
+    },
+    (s) => {
+      s.ui.isInGame = () => true;
+    },
+    (s) => {
+      s.ui.isInLoading = () => true;
+    },
+    (s) => {
+      s.engine.isAttached = false;
+    },
+    (s) => Object.assign(s.manager, { getCurrentTarget: () => ({ ...s.menu }) }),
+    (s) => Object.assign(s.manager, { getCurrentTarget: undefined }),
+    (s) => Object.assign(s.ui, { canExitToDesktop: undefined }),
+    (s) => {
+      s.ui.canExitToDesktop = () => {
+        s.sandbox.document = {};
+        return true;
+      };
+    },
+  ];
+  for (const change of changes) {
+    const f = await exitShell();
+    change(f);
+    assert.deepEqual(await f.send(), summaryUnavailable);
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test("desktop exit observes only a bounded native reply without inferring process closure", async () => {
+  const unknown = { kind: "indeterminate" };
+  for (const [response, expected] of [
+    [() => Promise.resolve(true), { kind: "dispatched", returned: true }],
+    [() => Promise.resolve(false), unknown],
+    [() => Promise.reject(new Error("handler missing")), unknown],
+    [
+      () => {
+        throw new Error("after submission");
+      },
+      unknown,
+    ],
+    [() => new Promise(() => {}), unknown],
+    [() => undefined, unknown],
+  ] as const) {
+    const f = await exitShell(response);
+    assert.deepEqual(await f.send(), expected);
+    assert.deepEqual(await f.send(), unknown);
+    assert.deepEqual(f.calls, [["exitToDesktop"]]);
+  }
+  const f = await exitShell(() => {
+    f.sandbox.document = {};
+    return Promise.resolve(true);
+  });
+  assert.deepEqual(await f.send(), unknown);
+  assert.deepEqual(f.calls, [["exitToDesktop"]]);
+});
 
 async function configuredShell() {
   const f = setup();

@@ -1,10 +1,12 @@
 # Civ 7 Operations
 
-Own admission, cancellation, durable receipts and reconciliation for Save and Deploy, Run in Game, autoplay, installed Start, Restart, deliberate Begin and confirmed return to menu. Use the authenticated actor from the Local API and the selected host's adapters. Keep one writer across all callers through settlement and cleanup.
+Own admission, cancellation, durable receipts and reconciliation for Save and Deploy, Run in Game, autoplay, installed Start, Restart, deliberate Begin, confirmed return to menu and native Exit to Desktop. Use the authenticated actor from the Local API and the selected host's adapters. Keep one writer across all callers through settlement and cleanup.
 
 The host configures each allowed actor and its Play permissions once per Operations instance. Middleware checks membership for managed and direct clients. Recover the original actor’s matching receipt before checking fresh Play permissions. For a new action, check read and the specific grant before observing the player. Native evidence identifies a participant and target. It cannot grant permission. Autoplay status and Restart target require only read. A limited Play grant does not restrict other Operations capabilities such as Save.
 
 The daemon supplies physical storage, installation and native observations. Play owns player intent and verification. Consume the bound service client, not its router or contract. Import only from `@civ7/operations/client`. Never repeat a possible effect after losing the reply.
+
+[Exit to Desktop](src/service/modules/exit/AGENTS.md) has a separate host grant and no player context. A lost native response leaves dispatch uncertain. Never infer process closure from that response.
 
 Installed Start holds the installation claim through Host. Resolve one registration from the selected files and preserve setup exposure separately from Host. Never install or replace a map on this path.
 
