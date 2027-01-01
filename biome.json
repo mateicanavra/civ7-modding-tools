@@ -16,7 +16,6 @@
       "!**/types/**",
       "!mod/**",
       "!mods/*/mod/**",
-      "!.agents/skills/bulletproof-react/references/docs/assets/logo.svg",
       "!.nx/**",
       "!.civ7/outputs/**",
       "!docs/_archive/**",

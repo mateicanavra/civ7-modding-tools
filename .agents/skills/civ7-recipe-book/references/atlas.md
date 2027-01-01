@@ -1,40 +1,16 @@
 # Assemble a reading copy
 
-Use [Civ VII Atlas](../../../../apps/civ7-atlas/README.md) and the current
-[reader](../../../../plugins/web/app/civ7-atlas/src/reader.ts) as the format
-authority. Build the shell separately. Vite clears its build destination;
-do not author there. Stage the selected shelf outside Git in a fresh directory.
-Copy the prepared shell there, then add the selected books.
-
-```text
-index.html
-assets/                     reader build
-books/
-  index.md                  the shelf
-  riverlands/
-    book.md                 the reading copy
-    images/valley.webp
-    field.html              optional companion
-```
-
-For an empty shelf:
-
-```md
-# Map recipes
-
-- [Riverlands](riverlands/book.md)
-```
-
-On an existing shelf, preserve the title and other entries. A book ID uses
-lowercase letters, digits and hyphens. Give the shelf and each book one
-nonempty H1. H2 creates chapters, H3 creates local stops. Check the actual
-anchor after changing punctuation or repeating a heading. Test direct
-reloads of e.g. `?book=riverlands#reading-the-evidence` at the intended
-base path, including its trailing slash.
+[Stage the book in Atlas](../../../../apps/civ7-atlas/README.md#add-a-book).
+Keep source drafts outside the build destination and add only the selected
+edition to the reading copy. Check the actual chapter anchor after changing
+punctuation or repeating a heading. Reload a direct chapter link at the
+intended base path.
 
 ## Photos and interactive plates
 
-Keep each PNG, JPEG or WebP inside the book folder. Use its own paragraph
+Replace the optional plate prompt in the [template](../assets/book.md) with
+a real, permitted image or remove the prompt. Keep the PNG, JPEG or WebP
+inside the book folder. Use its own paragraph
 with alt text and a quoted caption. Put a link to a trusted browser study
 beside the plate. The [reader](../../../../plugins/web/app/civ7-atlas/src/reader.ts)
 resolves both paths from `book.md`, escapes HTML and declines remote images.
@@ -68,7 +44,7 @@ relative under a path prefix.
 
 Keep enlarged plates outside other links. When reusing a photo, open the
 second occurrence and check that Back returns there. If it returns to
-the first, trace [Atlas reader behavior](../../bulletproof-react/SKILL.md).
+the first, trace [Atlas reader behavior](../../civ7-ui/SKILL.md).
 
 ## Before handoff
 

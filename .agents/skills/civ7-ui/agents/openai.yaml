@@ -1,0 +1,4 @@
+interface:
+  display_name: "Civ 7 Studio and Atlas"
+  short_description: "Atlas and Studio React behavior and verification"
+  default_prompt: "Use $civ7-ui to trace this Atlas or Studio feature and verify its behavior."

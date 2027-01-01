@@ -1,7 +1,7 @@
 ---
 name: civ7-mapgen-recipe
 description: |
-  Use in Civ7 for "author a new map recipe", "build a world generator", "prototype a recipe with MapGen Core", "try my own rain shadow model", "raise the sea on the same Heartlands continent in Studio", "pin a candidate for a study", "make this procedural across seeds" or "take a headless recipe to a playable map". Use civ7-mapgen-workstream for Standard presets, investigations and strategy changes. Use civ7-recipe-book for an illustrated guide.
+  Use in Civ7 for "author a new map recipe", "build a world generator", "prototype a recipe with MapGen Core", "build a new rain shadow generator", "extend my Windward prototype", "make this procedural across seeds" or "take a headless recipe to a playable map". Use civ7-mapgen-workstream to change or investigate Standard, including its rain model. For Heartlands previews use civ7-ui. Use civ7-recipe-book for an illustrated guide.
 ---
 
 # Author a MapGen recipe
@@ -30,34 +30,10 @@ If ownership itself is changing, use
 
 ## Raise the sea in Heartlands
 
-1. Keep your current setup and both seeds. In **Config**, turn on
-   **Keep continents** at the original **Sea datum**, then **Run**.
-   If you already raised the sea, turn the switch off, restore the
-   original datum and turn it back on before running.
-2. In **Explore**, choose **Pin preview** to keep this finished run as
-   a reference. Raise only **Sea datum** and **Run** again.
-3. With **Show changes** on, choose **Land and water** under **Compare field**.
-   Select a hex and switch between **Pinned** and **Draft**. The markers
-   show changes from pin to draft on either map. Choose **River channels**
-   to check the river class.
-
-Try the [coastline example](../../../docs/projects/civ7-capability-realization/controlled-geography.md#inspect-a-coastline-in-studio)
-with **Orison / Heartlands** defaults, **Large**, map seed `-315697329`.
-Raise the sea from `0.38` to `0.60` with **Held at 0.38**. Expect 204
-land/water changes. Hex `71:43` shows **Land → Water** and
-**Minor river → No river**. With **Keep continents** off (`"auto"`), the same hex floods
-but Explore warns **Continental candidate changed**. Ranking at `0.60`
-switches continents and 2,059 hexes change land status.
-
-**File → Export…** downloads the map. **Keep continents** saves the ranking
-datum in `config.anchor` (here, `{ "referenceSea": 0.38 }`). **Re-roll**
-ranks a new seed’s continents at that datum and applies the edited sea level.
-[Preview pins](../bulletproof-react/SKILL.md#compare-previews) stay in memory.
-Record setup and seeds separately to reproduce the preview.
-
-For an authorized local install, [Save & Deploy As…](../../../apps/mapgen-studio/README.md#save-a-map)
-under a distinct name. To ship in a pack, [select the project map](../civ7-mapgen-workstream/SKILL.md#build-a-mixed-map-pack)
-by recipe and saved ID.
+This is an existing recipe. [Keep continents and compare two runs](../civ7-ui/SKILL.md#compare-previews)
+before you [export the map](../../../apps/mapgen-studio/README.md#keep-a-portable-copy).
+For an experiment tied to one setup, [hold a numbered candidate](references/verification.md#hold-the-continent-fixed).
+Only the rerollable map settings can go into a pack.
 
 ## Build one complete path
 
@@ -66,27 +42,18 @@ by recipe and saved ID.
    one plausible failure. [Look up existing primitives](references/authoring.md#find-the-primitive)
    and decide what stays fixed. Use the [design sheet](assets/experiment.md)
    for comparisons and handoffs.
-2. **Run Windward.** The [recipe](../../../packages/mapgen-catalog/test/fixtures/windward.ts)
-   raises two ridges and carries moisture inland. The
-   [experiment](assets/windward.mjs.template) adds that definition to a
-   test catalog and reverses the wind over the same terrain.
-   [Prepare the workspace](../../../docs/process/CONTRIBUTING.md#getting-started)
-   including pinned resources. From the root, build the public dependencies.
-   No game or installation is needed.
-
-   ```sh
-   nx run-many -p mapgen-core mapgen-config civ7-map-policy civ7-adapter -t build
-   bun --cwd packages/mapgen-catalog - < .agents/skills/civ7-mapgen-recipe/assets/windward.mjs.template
-   ```
-
-   On seed 0, read the two rain indices on row 30. The wetter side should
-   switch from x=12 to x=36. Check the entire elevation grid and match
-   the rain layer and proposed plots to the model field.
-
+2. **Run Windward.** Follow [Write a recipe](../../../docs/system/libs/mapgen/tutorials/write-a-recipe.md)
+   with the [experiment](assets/windward.mjs.template). Reverse the wind.
+   The wetter slope must switch while the ridge stays fixed. Check the
+   [consumer assertions](../../../packages/mapgen-catalog/test/semantics/windward.test.ts)
+   for the model, rain layer and proposed cells. The [fixture](../../../packages/mapgen-catalog/test/fixtures/windward.ts)
+   enters a test catalog only. A passing experiment cannot make it appear
+   in Studio.
 3. **Substitute your model.** Start with a field another step needs.
    [Declare its producer and consumers](references/authoring.md#build-the-graph)
-   and inspect the result before tuning it. When extending Standard, use
-   its [production scaffolds](../civ7-mapgen-workstream/assets/recipe-scaffolds.md).
+   and inspect the result before tuning it. [Extend one calculation](references/authoring.md#extend-a-recipe)
+   with the [paired growth experiment](assets/windward-growth.mjs.template).
+   When extending Standard, use its [production scaffolds](../civ7-mapgen-workstream/assets/recipe-scaffolds.md).
 4. **Try to disprove it.** Compare paired worlds, boundaries and unused
    seeds. Check the same spatial feature and a player-facing consequence.
    Use [the evidence guide](references/verification.md) to separate

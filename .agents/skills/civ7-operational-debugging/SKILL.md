@@ -5,7 +5,7 @@ description: |
   "did Civ7 load this", "is the Tuner healthy", "capture the Civ7 window",
   "why does Studio say Standalone preview", "the CLI can’t find Studio",
   "which add-on does Studio Play need", "why is Play unavailable",
-  "recover a Save", "launch Civ on macOS", "restart this map", "quit to desktop",
+  "recover a Save", "I lost the reply to Studio Play", "launch Civ on macOS", "restart this map", "quit to desktop",
   "did Civ exit cleanly", "compare generated and deployed files", "recover an unresponsive session",
   "did autoplay start", "I lost a Return to Menu reply", or "what does this receipt prove".
   For choosing a gameplay action, use civ7-play-game.

@@ -13,12 +13,12 @@ Civ 7 Operations, the daemon and the Local API. Do not build both.
 
 | Source | Product use |
 | --- | --- |
-| `docs/projects/civ7-capability-realization/PRODUCT-AUTHORITY.md` | Authorized capabilities, semantic owners, non-owners, consumer gates, and proof sets |
-| `docs/projects/civ7-capability-realization/SYSTEM-MODEL.md` | Realization roles, relationship direction, lifecycle, and forbidden ownership |
-| `docs/projects/civ7-capability-realization/OUTCOME-MODEL.md` | Honest owner facts, refusals, uncertainty, reconciliation, and proof composition |
-| `docs/projects/civ7-capability-realization/ACTOR-ROLE-OUTCOME-MODEL.md` | External Actors, contextual Roles, Tasks, Questions, scenes, and channel parity |
-| `docs/projects/civ7-capability-realization/TOPOLOGY.md` | Selected owner graph, exact package/consumer/proof ledger, and conditional candidates |
-| `docs/projects/civ7-capability-realization/WORKSTREAM.md` | Ratified migration sequence, quarantine law, deletion receipts, and stop conditions |
+| [PRODUCT-AUTHORITY.md](../../../../docs/projects/civ7-capability-realization/PRODUCT-AUTHORITY.md) | Authorized capabilities, semantic owners, non-owners, consumer gates, and proof sets |
+| [SYSTEM-MODEL.md](../../../../docs/projects/civ7-capability-realization/SYSTEM-MODEL.md) | Realization roles, relationship direction, lifecycle, and forbidden ownership |
+| [OUTCOME-MODEL.md](../../../../docs/projects/civ7-capability-realization/OUTCOME-MODEL.md) | Honest owner facts, refusals, uncertainty, reconciliation, and proof composition |
+| [ACTOR-ROLE-OUTCOME-MODEL.md](../../../../docs/projects/civ7-capability-realization/ACTOR-ROLE-OUTCOME-MODEL.md) | External Actors, contextual Roles, Tasks, Questions, scenes, and channel parity |
+| [TOPOLOGY.md](../../../../docs/projects/civ7-capability-realization/TOPOLOGY.md) | Selected owner graph, exact package/consumer/proof ledger, and conditional candidates |
+| [WORKSTREAM.md](../../../../docs/projects/civ7-capability-realization/WORKSTREAM.md) | Ratified migration sequence, quarantine law, deletion receipts, and stop conditions |
 
 Open the exact section for the decision. This overlay must not copy the
 packet's current readiness, admission, migration, or proof status.
