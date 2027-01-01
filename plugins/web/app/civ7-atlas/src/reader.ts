@@ -1,6 +1,8 @@
 import { micromark } from "micromark";
 import { gfmTable, gfmTableHtml } from "micromark-extension-gfm-table";
 
+import type { ReaderAccess } from "./index";
+
 function resolveLink(value: string, source: URL): URL | undefined {
   if (!value) return;
   try {
@@ -51,17 +53,16 @@ function chapters(page: DocumentFragment) {
 }
 
 /** Only parse inert Markdown here. The browser must never load an unchecked image. */
-export async function loadDocument(location: URL, read: typeof fetch) {
+export async function loadDocument(location: URL, readMarkdown: ReaderAccess["readMarkdown"]) {
   const book = location.searchParams.get("book");
   const unavailable = { book, available: false } as const;
   if (book !== null && !/^[a-z0-9-]+$/.test(book)) return unavailable;
   const books = new URL("./books/", location);
   const source = new URL(book ? "./books/" + book + "/book.md" : "./books/index.md", location);
   try {
-    const response = await read(source, { redirect: "error" });
-    if (!response.ok) return unavailable;
+    const markdown = await readMarkdown(source);
     const template = document.createElement("template");
-    template.innerHTML = micromark(await response.text(), {
+    template.innerHTML = micromark(markdown, {
       extensions: [gfmTable()],
       htmlExtensions: [gfmTableHtml()],
     });
