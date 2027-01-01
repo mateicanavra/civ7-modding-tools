@@ -767,3 +767,53 @@ test("shell changes require one exact setup, coherent step and correlated outcom
     )
   );
 });
+
+test("named Host binds an installed non-Studio script, signed seeds and exact target roster", () => {
+  const setup = {
+    modId: "maps",
+    mapScript: "{maps}/maps/test.js",
+    mapSize: "MAPSIZE_SMALL",
+    mapSeed: -2147483648,
+    gameSeed: 2147483647,
+  };
+  const expected = {
+    mapScript: setup.mapScript,
+    mapSize: setup.mapSize,
+    mapSeed: setup.mapSeed,
+    gameSeed: setup.gameSeed,
+    revision: 7,
+    playerCount: 6,
+    defaultPlayers: 6,
+    human: true,
+    step: "ready",
+  };
+  const base = { ...header, realm: "shell", operation: "shell.namedHost" };
+  const reply = { ...base, boot: "A", result: { kind: "returned", accepted: true } };
+  const parse = (change = {}, extra = {}) =>
+    parseShellReply(
+      {
+        ...base,
+        expectedBoot: "A",
+        input: { setup: { ...setup, ...change }, expected: { ...expected, ...extra } },
+      },
+      reply
+    );
+  assert.deepEqual(parse(), reply);
+  for (const change of [
+    { modId: "other" },
+    { modId: "mod-swooper-studio-run", mapScript: "{mod-swooper-studio-run}/maps/studio-run.js" },
+    { mapScript: "{maps}/../test.js" },
+    { playerIds: [0] },
+    { mapSeed: -2147483649 },
+  ])
+    assert.throws(() =>
+      parse(change, "mapScript" in change ? { mapScript: change.mapScript } : {})
+    );
+  for (const change of [
+    { playerCount: 5 },
+    { defaultPlayers: 8 },
+    { human: false },
+    { gameSeed: 0 },
+  ])
+    assert.throws(() => parse({}, change));
+});

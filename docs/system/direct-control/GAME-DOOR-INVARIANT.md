@@ -155,6 +155,22 @@ A hidden duplicate can yield two raw matches and one eligible choice.
 These observations establish neither editability nor module activation.
 Recheck after dependent settings change. This read applies no setup.
 
+### Start with a named installed map
+
+Operations resolves the installed registration to its exact module and script.
+The managed link exposes `shell.namedInspect`, `shell.namedApply` and
+`shell.namedHost`. Each requires the original shell boot, a script owned by
+the named module, an eligible map size and both signed seeds. The temporary
+Studio module is excluded.
+
+Controller reads the requested size's single `MapSizes.DefaultPlayers` row.
+The initial ordered roster can differ in length. After a settings write,
+inspect at a later revision before proceeding. Host requires the effective
+size, seeds and script, the default number of majors, slot zero human,
+all other slots AI and no hidden players. A partial setup receipt records
+possible changes even when Host never ran. A Host return proves only the
+return value. Begin requires a separate request in the loaded game.
+
 ### Studio Start in the offline shell fixture
 
 The shared Controller link accepts the registered

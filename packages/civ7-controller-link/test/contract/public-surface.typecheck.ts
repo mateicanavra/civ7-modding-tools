@@ -67,3 +67,10 @@ independent.shell.setupApply;
 independent.shell.hostStart;
 // @ts-expect-error Host requires a pinned setup and a fresh observation.
 void shared.shell.hostStart(shell);
+
+// @ts-expect-error Installed map setup requires the managed connection.
+independent.shell.namedApply;
+// @ts-expect-error Installed map hosting requires the managed connection.
+independent.shell.namedHost;
+// @ts-expect-error No host without effective roster and selection evidence.
+void shared.shell.namedHost(shell);

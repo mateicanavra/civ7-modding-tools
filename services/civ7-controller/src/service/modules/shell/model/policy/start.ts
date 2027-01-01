@@ -1,5 +1,9 @@
 import {
   type HostReceipt,
+  isNamedMap,
+  type NamedSetup,
+  NamedSetupEvidence,
+  PlayerCount,
   SetupEvidence,
   type SetupReceipt,
   type StudioSetup,
@@ -11,7 +15,8 @@ import { mapEligibility } from "./map-selection.js";
 import { moduleStatus } from "./module-status.js";
 
 type Current = () => Document | undefined;
-type Change = { requestId: string; setup: StudioSetup; expected: SetupEvidence };
+type Setup = StudioSetup | NamedSetup;
+type Change = { requestId: string; setup: Setup; expected: SetupEvidence | NamedSetupEvidence };
 const modules = ["swooper-maps", "civ7-controller", "mod-swooper-studio-run"];
 
 function ordered(ids: unknown, expected: readonly number[]) {
@@ -20,7 +25,12 @@ function ordered(ids: unknown, expected: readonly number[]) {
   );
 }
 
-function sample(document: Document, current: Current, setup: StudioSetup) {
+function slots(length: number) {
+  return Array.from({ length }, (_, i) => i);
+}
+function sample(document: Document, current: Current, setup: Setup) {
+  const named = "modId" in setup;
+  if (named && !isNamedMap(setup)) return;
   const bindings = document.start?.();
   if (!bindings) return;
   const { Configuration, GameSetup, Database, SlotStatus, Network, ServerType } = bindings;
@@ -38,7 +48,7 @@ function sample(document: Document, current: Current, setup: StudioSetup) {
   )
     return;
 
-  const rows = moduleStatus(document, current, modules);
+  const rows = moduleStatus(document, current, named ? ["civ7-controller", setup.modId] : modules);
   if (
     !rows?.every(
       (row) => row.configuredCount === 1 && row.installedCount === 1 && row.enabledCount === 1
@@ -87,7 +97,9 @@ function sample(document: Document, current: Current, setup: StudioSetup) {
   const size = Database.makeHash(mapSize);
   const m = Configuration.getMap();
   const g = Configuration.getGame();
-  const ids = setup.playerIds;
+  const playerCount = m.maxMajorPlayers;
+  if (!Check(PlayerCount, playerCount)) return;
+  const ids = named ? slots(playerCount) : setup.playerIds;
   if (
     typeof size !== "number" ||
     !Number.isSafeInteger(size) ||
@@ -118,10 +130,26 @@ function sample(document: Document, current: Current, setup: StudioSetup) {
     !ordered(g.aiPlayerIDs, human ? ids.slice(1) : ids)
   )
     return;
-  const values = { revision, mapScript, mapSize, mapSeed, gameSeed, human };
+  const settings = { revision, mapScript, mapSize, mapSeed, gameSeed, human };
+  let counts: { playerCount: number; defaultPlayers: number } | undefined;
+  if (named) {
+    for (const id of ids.slice(1)) {
+      if (Configuration.getPlayer(id).slotStatus !== computer) return;
+    }
+    const sizes = Database.query(
+      "config",
+      "SELECT DefaultPlayers from MapSizes where MapSizeType=?",
+      setup.mapSize
+    );
+    if (!Array.isArray(sizes) || sizes.length !== 1) return;
+    const defaultPlayers: unknown = sizes[0]?.DefaultPlayers;
+    if (!Check(PlayerCount, defaultPlayers)) return;
+    counts = { playerCount, defaultPlayers };
+  }
+  const values = { ...settings, ...counts };
   const step = setupStep(setup, values);
   const evidence = { ...values, step };
-  if (!Check(SetupEvidence, evidence)) return;
+  if (!Check(named ? NamedSetupEvidence : SetupEvidence, evidence)) return;
   if (!human && typeof Configuration.editPlayer !== "function") return;
   if (
     step === "settings" &&
@@ -145,10 +173,29 @@ function sample(document: Document, current: Current, setup: StudioSetup) {
     latest.boot !== document.boot
   )
     return;
-  return { bindings, evidence, server, taken, Network, Configuration, GameSetup };
+  return {
+    count: counts?.defaultPlayers ?? ids.length,
+    bindings,
+    evidence,
+    server,
+    taken,
+    Network,
+    Configuration,
+    GameSetup,
+  };
 }
 
-export function inspect(document: Document, current: Current, setup: StudioSetup) {
+export function inspect(
+  document: Document,
+  current: Current,
+  setup: NamedSetup
+): NamedSetupEvidence | undefined;
+export function inspect(
+  document: Document,
+  current: Current,
+  setup: StudioSetup
+): SetupEvidence | undefined;
+export function inspect(document: Document, current: Current, setup: Setup) {
   try {
     return sample(document, current, setup)?.evidence;
   } catch {
@@ -164,6 +211,10 @@ function guard(document: Document, current: Current, { setup, expected, requestI
     bindings: { attempts, pending },
   } = read;
   if (
+    ("playerCount" in evidence &&
+      (!("playerCount" in expected) ||
+        evidence.playerCount !== expected.playerCount ||
+        evidence.defaultPlayers !== expected.defaultPlayers)) ||
     evidence.revision === pending.revision ||
     evidence.revision !== expected.revision ||
     evidence.step !== expected.step ||
@@ -198,7 +249,7 @@ export function applySetup(
   try {
     const read = guard(document, current, input);
     if (!read) return;
-    const { Configuration, GameSetup, evidence, taken, bindings } = read;
+    const { count, Configuration, GameSetup, evidence, taken, bindings } = read;
     if (evidence.step === "ready") return;
     const { setup } = input;
     // A partial attempt stays closed even if a native setter changed state before throwing.
@@ -224,29 +275,31 @@ export function applySetup(
         pair("GameRandomSeed", setup.gameSeed, () =>
           Configuration.editGame().setGameSeed(setup.gameSeed)
         );
-      // A size change can restore Standard's default count. Never repair a different order.
-      const count = setup.playerIds.length;
-      const maximum = Configuration.getMap().maxMajorPlayers;
-      const changedSize = setup.mapSize !== evidence.mapSize;
-      const expanded = [...setup.playerIds, 6, 7];
-      const expectedOrder = () => {
+      // Native size changes may resize the roster immediately or leave the prior count.
+      // Only accept these two ordered rosters, with the same human. Studio keeps its fixed six.
+      const named = "playerCount" in evidence;
+      const other = named ? evidence.playerCount : setup.mapSize !== evidence.mapSize ? 8 : count;
+      const allowed = (n: unknown) => n === count || n === other;
+      const roster = () => {
         const game = Configuration.getGame();
         const ids = game.participatingPlayerIDs;
-        return (
-          game.hiddenPlayerCount === 0 &&
-          ordered(game.humanPlayerIDs, evidence.human ? [0] : []) &&
-          (ordered(ids, setup.playerIds) ||
-            (changedSize &&
-              ordered(ids, expanded) &&
-              ordered(game.aiPlayerIDs, evidence.human ? expanded.slice(1) : expanded)))
-        );
+        if (
+          !Array.isArray(ids) ||
+          !allowed(ids.length) ||
+          !ordered(ids, slots(ids.length)) ||
+          game.hiddenPlayerCount !== 0 ||
+          !ordered(game.humanPlayerIDs, evidence.human ? [0] : []) ||
+          !ordered(game.aiPlayerIDs, evidence.human ? ids.slice(1) : ids)
+        )
+          throw new Error("Unexpected roster");
+        return ids.length;
       };
-      if (!expectedOrder() || (maximum !== count && !(changedSize && maximum === expanded.length)))
-        return { kind: "partial", setupWrites: "observed" };
-      if (maximum !== count) Configuration.editMap().setMaxMajorPlayers(count);
-      if (!expectedOrder()) return { kind: "partial", setupWrites: "observed" };
-      if (ordered(Configuration.getGame().participatingPlayerIDs, expanded))
-        Configuration.editGame().setParticipatingPlayerCount(count);
+      const maximum = Configuration.getMap().maxMajorPlayers;
+      if (!allowed(maximum)) throw new Error("Unexpected player limit");
+      roster();
+      if (maximum !== count) write(() => Configuration.editMap().setMaxMajorPlayers(count));
+      if (roster() !== count)
+        write(() => Configuration.editGame().setParticipatingPlayerCount(count));
     }
     const revision = GameSetup.currentRevision;
     if (
@@ -276,8 +329,10 @@ export function hostGame(
     const read = guard(document, current, input);
     if (!read || read.evidence.step !== "ready") return;
     read.bindings.attempts.set(input.requestId, "closed");
+    const host = read.Network.hostGame;
+    if (typeof host !== "function" || current()?.boot !== document.boot) return;
     attempted = true;
-    const accepted = read.Network.hostGame(read.server);
+    const accepted = host.call(read.Network, read.server);
     if (typeof accepted === "boolean") return { kind: "returned", accepted };
   } catch {
     if (!attempted) return;

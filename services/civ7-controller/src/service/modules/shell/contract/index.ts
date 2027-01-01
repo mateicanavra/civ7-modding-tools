@@ -1,7 +1,14 @@
 import { mapEligibility, mapSelection } from "./map-selection.js";
 import { moduleStatus } from "./module-status.js";
 
-import { hostStart, setupApply, setupInspect } from "./start.js";
+import {
+  hostStart,
+  namedApply,
+  namedHost,
+  namedInspect,
+  setupApply,
+  setupInspect,
+} from "./start.js";
 
 export const contract = {
   mapSelection,
@@ -9,5 +16,8 @@ export const contract = {
   moduleStatus,
   setupInspect,
   setupApply,
+  namedApply,
+  namedInspect,
+  namedHost,
   hostStart,
 };

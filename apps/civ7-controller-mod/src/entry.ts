@@ -55,6 +55,18 @@ export function createRealmEntry(current: ReadDocument) {
         const send = await client.shell.hostStart({ ...target, requestId, ...request.input });
         return reply(send.boot, send.receipt);
       }
+      if (request.operation === "shell.namedInspect") {
+        const read = await client.shell.namedInspect({ ...target, ...request.input });
+        return reply(read.boot, { kind: "observed", evidence: read.evidence });
+      }
+      if (request.operation === "shell.namedApply") {
+        const send = await client.shell.namedApply({ ...target, requestId, ...request.input });
+        return reply(send.boot, send.receipt);
+      }
+      if (request.operation === "shell.namedHost") {
+        const send = await client.shell.namedHost({ ...target, requestId, ...request.input });
+        return reply(send.boot, send.receipt);
+      }
       if (request.operation === "shell.moduleStatus") {
         const read = await client.shell.moduleStatus({ ...target, query: request.input });
         return reply(read.boot, { kind: "observed", evidence: read.evidence });

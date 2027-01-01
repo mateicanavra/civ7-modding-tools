@@ -41,7 +41,10 @@ export type Document = {
         | undefined;
       setGameParameterValue(key: string, value: string | number): void;
     };
-    Database?: { makeHash(size: string): unknown };
+    Database?: {
+      makeHash(size: string): unknown;
+      query(name: "config", sql: string, size: string): unknown;
+    };
     SlotStatus?: { SS_TAKEN: unknown; SS_COMPUTER: unknown };
     ServerType?: { SERVER_TYPE_NONE: unknown };
     Network?: { hostGame(server: number): unknown };

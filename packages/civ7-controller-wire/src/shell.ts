@@ -4,11 +4,15 @@ import {
   closed,
   HostReceipt,
   Id,
+  isNamedMap,
   MapEligibilityEvidence,
   MapEligibilityQuery,
   MapSelectionEvidence,
   ModuleStatusEvidence,
   ModuleStatusQuery,
+  NamedSetup,
+  NamedSetupChange,
+  NamedSetupEvidence,
   SetupChange,
   SetupEvidence,
   SetupReceipt,
@@ -27,8 +31,17 @@ const modules = Type.Literal("shell.moduleStatus");
 const inspect = Type.Literal("shell.setupInspect");
 const apply = Type.Literal("shell.setupApply");
 const host = Type.Literal("shell.hostStart");
+const namedInspect = Type.Literal("shell.namedInspect");
+const namedApply = Type.Literal("shell.namedApply");
+const namedHost = Type.Literal("shell.namedHost");
 const target = { ...header, expectedBoot: Id };
 const Request = Type.Union([
+  Type.Object(
+    { ...target, operation: namedInspect, input: Type.Object({ setup: NamedSetup }, closed) },
+    closed
+  ),
+  Type.Object({ ...target, operation: namedApply, input: NamedSetupChange }, closed),
+  Type.Object({ ...target, operation: namedHost, input: NamedSetupChange }, closed),
   Type.Object(
     { ...target, operation: inspect, input: Type.Object({ setup: StudioSetup }, closed) },
     closed
@@ -46,6 +59,37 @@ const unavailable = Type.Object(
 const replaced = Type.Object({ kind: Type.Literal("replaced") }, closed);
 const observed = Type.Literal("observed");
 const Reply = Type.Union([
+  Type.Object(
+    {
+      ...header,
+      boot: Id,
+      operation: namedInspect,
+      result: Type.Union([
+        Type.Object({ kind: observed, evidence: NamedSetupEvidence }, closed),
+        unavailable,
+        replaced,
+      ]),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...header,
+      boot: Id,
+      operation: namedApply,
+      result: Type.Union([SetupReceipt, unavailable, replaced]),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...header,
+      boot: Id,
+      operation: namedHost,
+      result: Type.Union([HostReceipt, unavailable, replaced]),
+    },
+    closed
+  ),
   Type.Object(
     {
       ...header,
@@ -123,11 +167,24 @@ export type ShellReply = Static<typeof Reply>;
 
 export function parseShellRequest(raw: unknown): ShellRequest {
   if (!Check(Request, raw)) throw new Error("Invalid shell request");
-  if (raw.operation === "shell.hostStart" || raw.operation === "shell.setupApply") {
+  if (
+    (raw.operation === "shell.namedInspect" ||
+      raw.operation === "shell.namedHost" ||
+      raw.operation === "shell.namedApply") &&
+    !isNamedMap(raw.input.setup)
+  )
+    throw new Error("Invalid installed map");
+  if (
+    raw.operation === "shell.hostStart" ||
+    raw.operation === "shell.setupApply" ||
+    raw.operation === "shell.namedApply" ||
+    raw.operation === "shell.namedHost"
+  ) {
     const { setup, expected } = raw.input;
     if (
       setupStep(setup, expected) !== expected.step ||
-      (raw.operation === "shell.hostStart") !== (expected.step === "ready")
+      (raw.operation === "shell.hostStart" || raw.operation === "shell.namedHost") !==
+        (expected.step === "ready")
     )
       throw new Error("Invalid setup step");
   }
@@ -143,7 +200,7 @@ export function parseShellReply(original: unknown, raw: unknown): ShellReply {
     (raw.boot !== request.expectedBoot) !== (raw.result.kind === "replaced")
   )
     throw new Error("Uncorrelated shell reply");
-  if (raw.operation === "shell.setupInspect") {
+  if (raw.operation === "shell.setupInspect" || raw.operation === "shell.namedInspect") {
     if (
       raw.result.kind === "observed" &&
       (request.operation !== raw.operation ||
