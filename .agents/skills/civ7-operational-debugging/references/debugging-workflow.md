@@ -78,12 +78,12 @@ the entire package. Each Play request updates only the registered script.
   Check the original submission and receipt. Separate the project write
   from catalog installation. A current file match cannot settle an
   unknown request.
-- **Play** — Check the [local draft session](../../../../apps/mapgen-studio/README.md#local-draft-session)
+- **Play** — For a lost reply, [recover the Play request](../../../../apps/mapgen-studio/README.md#recover-a-play-request)
+  in the submitting tab. If there are two attempts, check both. Never
+  replay Start as a status check.
+  Check the [local draft session](../../../../apps/mapgen-studio/README.md#local-draft-session)
   and [live connection requirements](../../../../docs/projects/civ7-capability-realization/habitat-architecture.md#live-game-demand).
-  Determine whether this host admits Start before looking for a write.
-  For a lost reply, use [Check original attempt](../../../../apps/mapgen-studio/README.md#configure-a-draft-for-play).
   Distinguish refusal before dispatch from an accepted request with an unknown outcome.
-  Never replay Start as a status check.
 - **Which world loaded?** — Follow the [native evidence guide](../../../../docs/projects/civ7-capability-realization/native-execution.md#which-launch-produced-this-map).
   A script path, seed pair or new turn alone cannot identify a launch.
   Check the [game entry](../../../../packages/mapgen-game/README.md) for

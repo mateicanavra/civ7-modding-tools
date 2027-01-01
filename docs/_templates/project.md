@@ -1,29 +1,22 @@
-# Project Template
+---
+id: <project-slug>
+---
 
-```
-# Project: <Name>
-**Status:** Planned | Active | Complete
-**Timeline:** <start → target end>
-**Teams:** <team(s)>
+# Project name
+
+- Timeline: Start and target date
+- Teams: Participating teams
 
 ## Scope & Objectives
-- ...
+- What will change, and for whom?
 
 ## Deliverables
 - [ ] Deliverable 1 — acceptance criteria
 - [ ] Deliverable 2 — acceptance criteria
 
 ## Milestones
-- M1: <name> — goal & target date
-- M2: ...
-
-For multi-milestone projects, also create:
-- A **project directional doc** under `docs/projects/<slug>/` (for example, `PROJECT-<slug>.md`) that summarizes goals and points to feature PRDs and milestone docs.
-- Per-milestone docs under `docs/projects/<slug>/milestones/` for detailed scope and sequencing.
-- Separate **feature PRDs** under `docs/projects/<slug>/resources/PRD-*.md` only when you are changing external contracts or behavior (schema, API surfaces, pipeline/data-product contracts). For small or purely internal changes, keep design notes in the project doc or in issue descriptions instead of creating a new PRD.
+- M1: Link the plan and give its goal and target date.
 
 ## Links & References
-- Issues: docs/projects/<project>/issues/
-- Linear: <link>
-- Templates: docs/templates/
-```
+- Link to the Linear project, milestones and issues.
+- Link to feature requirements when applicable.
