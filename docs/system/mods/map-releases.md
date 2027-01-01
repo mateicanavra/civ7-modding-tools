@@ -13,20 +13,36 @@ Run commands from the root of a [prepared workspace](../../process/CONTRIBUTING.
 
 ## Check the destination
 
-The [installer](../../../packages/plugin-mods/src/index.ts) uses the player's
-Mods folder. Check `CIV7_MODS_DIR` first. When unset, the installer uses
-the platform default.
+The [game guide](../../../apps/docs/official/guides/getting-started.mdx)
+and the [installer](../../../packages/plugin-mods/src/index.ts) don't always
+point to the same directory. Find the folder containing your profile's
+`AppOptions.txt`. Use the **Mods** folder there, not the game
+installation or Steam library. If this is a new profile, let Civ VII
+create it first.
 
-| Platform | Default destination |
-| --- | --- |
-| macOS | `~/Library/Application Support/Civilization VII/Mods` |
-| Windows | `%USERPROFILE%\Documents\My Games\Sid Meier's Civilization VII\Mods` |
-| Other | `~/.local/share/civ7/Mods` |
+| Platform | Look for Mods here first (game guide) | Installer without `CIV7_MODS_DIR` |
+| --- | --- | --- |
+| macOS | `~/Library/Application Support/Civilization VII/Mods` | Same |
+| Windows | `%LOCALAPPDATA%\Firaxis Games\Sid Meier's Civilization VII\Mods` | `%USERPROFILE%\Documents\My Games\Sid Meier's Civilization VII\Mods` |
+| Linux / Steam Deck | `~/My Games/Sid Meier's Civilization VII/Mods` | `~/.local/share/civ7/Mods` |
 
-If your profile is elsewhere, set `CIV7_MODS_DIR` to the absolute path of
-the **Mods folder** that the game reads. Check redirected Documents or
-a compatibility layer. The installer appends `civ7-map-pack` and replaces
-that entire folder. **Copy any hand edits to a safe place before deploying.**
+A redirected profile or compatibility layer can change these paths.
+If needed, create **Mods** beside `AppOptions.txt`. Set `CIV7_MODS_DIR` in the
+terminal you will use for deployment. Use the **absolute path** of the
+folder the game reads. For example, after confirming the location:
+
+```sh
+# Linux or Steam Deck, in a POSIX shell
+export CIV7_MODS_DIR="$HOME/My Games/Sid Meier's Civilization VII/Mods"
+```
+
+```powershell
+# Windows, in PowerShell
+$env:CIV7_MODS_DIR = Join-Path $env:LOCALAPPDATA "Firaxis Games\Sid Meier's Civilization VII\Mods"
+```
+
+The installer appends `civ7-map-pack` and replaces that entire folder.
+**Copy any hand edits to a safe place before deploying.**
 See [replacement and recovery](../cli/OPERATIONS.md#mod-replacement).
 
 ## Play a map
@@ -125,13 +141,14 @@ Use the `pack.json` from the build you intended to install. Check its
 `pack.members` before rebuilding. Studio's **Check installation** covers
 the standalone catalog.
 
-In a POSIX shell, reuse `mods` from the disposable install above or set it
-to the absolute path of the Mods folder you want to inspect. This runs
-the [installer's file check](../../../packages/plugin-mods/src/staged-mod.ts)
-on both copies without writing to them.
+This POSIX shell check reads `mods` from the disposable install above first.
+To check your game instead, run `unset mods` and [set `CIV7_MODS_DIR`](#check-the-destination).
+Use an absolute path (`"$HOME/..."`, not `"~/..."`). The
+[installer's file check](../../../packages/plugin-mods/src/staged-mod.ts)
+reads both copies without writing to them.
 
 ```sh
-CIV7_MODS_DIR="${mods:?Set mods to the absolute Mods path}" bun --no-install --cwd apps/map-releases -e '
+CIV7_MODS_DIR="${mods:-${CIV7_MODS_DIR:?Set CIV7_MODS_DIR to the absolute Mods path}}" bun --no-install --cwd apps/map-releases -e '
   import { isAbsolute, join } from "node:path";
   import { readVerifiedMod } from "@civ7/plugin-mods";
   const mods = process.env.CIV7_MODS_DIR;

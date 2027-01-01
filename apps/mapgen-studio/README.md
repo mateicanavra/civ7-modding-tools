@@ -24,7 +24,8 @@ bun install --frozen-lockfile
 bun run resources:init
 ```
 
-Start the editor and its local service together.
+For Save or Play, [check the profile paths](#where-the-editor-is-served)
+first. Start the editor and its local service together.
 
 ```sh
 bunx --no-install nx run mapgen-studio:dev --outputStyle=stream
@@ -45,6 +46,12 @@ press Ctrl+C in the original terminal to stop the session.
   import, export and preview here. To save into a project or play the
   draft, [export the map and record the setup](#keep-a-portable-copy).
   Open the printed local URL and import the map there.
+
+**Using multiple tabs or checkouts?** Studio stores the draft and theme
+per browser origin, not per checkout. Reloading restores the last draft
+stored by any tab at that address. Keep the submitting tab open until
+pending operations finish. [Export your edits](#keep-a-portable-copy)
+before switching addresses or reusing a port for another checkout.
 
 For a port conflict or custom installation, see [host settings](#where-the-editor-is-served).
 
@@ -369,9 +376,10 @@ address. If the port is busy, Studio leaves the other process alone. Set
 Use the same settings for the [CLI](../../docs/system/cli/OPERATIONS.md).
 Leave `CIV7_LOCAL_API_URL` and `CIV7_LOCAL_API_TOKEN` unset for discovery.
 
-On macOS Studio looks for `Mods` and `Saves/Single` under
-`~/Library/Application Support/Civilization VII`. For other locations,
-set absolute paths before starting Studio.
+[Check your game profile](../../docs/system/mods/map-releases.md#check-the-destination).
+Only macOS has automatic defaults for `Mods` and `Saves/Single`. On other
+platforms, or for a different profile, set the relevant absolute paths
+before starting Studio. You can preview without these paths.
 
 | Setting | What to select |
 | --- | --- |
@@ -384,11 +392,6 @@ with the original paths and port, then reload that tab at the same URL.
 [Check Save](#recover-a-save) or [check Play](#recover-a-play-request).
 A new tab can show shared activity but lacks the original submission record.
 For Vite or static hosting, see [development hosts](../../docs/system/studio/verification.md#editor-and-daemon).
-
-**Changing addresses?** Finish pending work and [export the map](#keep-a-portable-copy)
-first. Studio stores the draft and theme per browser origin. Tabs can have
-different edits. Reload restores the last draft stored at that address by
-any tab. A browser draft can't identify the checkout behind the URL.
 
 ## Watch a game
 

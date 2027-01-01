@@ -8,10 +8,10 @@ install a map pack or standalone map. The steps here let you send
 ## Prepare the workspace
 
 [Prepare a checkout](CONTRIBUTING.md#getting-started) on the game machine.
-Use `bunx --no-install nx` in place of `nx` if needed. Check that you're
-using the Mods folder for the profile you intend to play. If it's not the
-default, set `CIV7_MODS_DIR` **before** starting the local editor. Use
-the same directory for the installer and editor.
+Use the same [profile](../system/mods/map-releases.md#check-the-destination)
+for the installer and the editor. Set the relevant
+[Studio paths](../../apps/mapgen-studio/README.md#where-the-editor-is-served)
+before starting the editor.
 
 ## Install the Controller
 
@@ -21,15 +21,18 @@ You do not have to save a map or install a catalog first. Browser preview
 needs no mod. To play a named map manually in Civ, install just its
 [standalone release](../system/mods/map-releases.md#choose-a-release) instead.
 
-From the repository root, set `CIV7_MODS_DIR` to your existing Mods
-directory. [Close Civ](#deploy-and-restart) before updating the add-on.
+From a [prepared checkout](#prepare-the-workspace), set `CIV7_MODS_DIR`
+to the [absolute path of the game's Mods folder](../system/mods/map-releases.md#check-the-destination). [Close Civ](#deploy-and-restart) before updating the add-on.
 Inspect the destination first. [Mod replacement](../system/cli/OPERATIONS.md#mod-replacement)
 replaces the entire Controller folder, including the last playtest script.
 Keep your edits in Studio or export them before reinstalling.
 
+In a POSIX shell with `CIV7_MODS_DIR` set, run the following from the repository
+root. In PowerShell use `$env:CIV7_MODS_DIR` for the path and put the deploy
+command on one line without the backslash.
+
 ```sh
-export CIV7_MODS_DIR='/absolute/path/to/Mods'
-nx run-many -t build -p civ7-cli,civ7-controller-mod
+bunx --no-install nx run-many -t build -p civ7-cli,civ7-controller-mod
 bun apps/cli/bin/run.js mod manage list --dir "$CIV7_MODS_DIR"
 bun apps/cli/bin/run.js mod manage deploy --dir "$CIV7_MODS_DIR" \
   --input apps/civ7-controller-mod/dist/mod --id civ7-controller
@@ -63,12 +66,14 @@ study outside the game. To inspect a running game, continue below.
 
 ## Local game diagnostics
 
-For CLI diagnostics, enable `EnableTuner 1` in the installed game's existing
-`AppOptions.txt` `[Debug]` section while Civ is stopped, preserving unrelated
-settings. Enable development modules or panels only when the selected workflow
-needs them. See the
-[operational debugging skill](../../.agents/skills/civ7-operational-debugging/SKILL.md)
-for configuration and scripting-state selection.
+Studio **Play** and CLI calls to the running game need Tuner. Preview,
+building and installing a mod do not. With Civ closed, open the existing
+`AppOptions.txt` in the [game profile](../system/mods/map-releases.md#check-the-destination),
+beside `Mods`. Under `[Debug]` set `EnableTuner 1` without a leading
+semicolon. Leave other settings alone. See the
+[game guide](../../apps/docs/official/guides/getting-started.mdx#settings)
+for the setting and [operational debugging](../../.agents/skills/civ7-operational-debugging/SKILL.md)
+for scripting states.
 
 The [Tuner reads](../system/cli/OPERATIONS.md#game-commands) use
 `127.0.0.1`. Set `CIV7_TUNER_PORT` if your local listener uses a port
@@ -93,7 +98,7 @@ loading a configuration does not prove map generation.
 Check the [installed files](../system/cli/OPERATIONS.md#mod-replacement)
 before reopening Civ. A new [standalone map or pack](../system/mods/map-releases.md)
 is discovered at startup. If Civ is stopped on macOS,
-[`civ7 game launch`](../system/cli/session-actions.md#launch-civ-vii-on-macos)
+[`bun apps/cli/bin/run.js game launch`](../system/cli/session-actions.md#launch-civ-vii-on-macos)
 asks Steam to open it without Studio or Tuner. Check the main menu
 separately.
 
@@ -104,7 +109,7 @@ in the current match. For an edited Studio draft, use **Play** from the
 main menu. Restart can reuse the old draft.
 
 To close Civ from the main menu, choose **Exit** or use
-[`civ7 game exit --now`](../system/cli/session-actions.md#exit-civ-vii-from-the-main-menu)
+[`bun apps/cli/bin/run.js game exit --now`](../system/cli/session-actions.md#exit-civ-vii-from-the-main-menu)
 through the Local API and Controller. Both request the same action. If the
 menu stays open after `sent`, do not send another request. The macOS Quit
 dialog belongs to a different action. It is not a missing confirmation

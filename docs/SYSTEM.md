@@ -19,7 +19,7 @@ For the controls in the Game bar, [recover a Play request](../apps/mapgen-studio
 | [Choose which maps ship together](system/ARCHITECTURE.md#from-recipe-to-selectable-map) | The release app builds [Swooper Maps](system/mods/swooper-maps/architecture.md), [Orison: Heartlands](system/mods/orison-heartlands.md) and the [map pack](system/mods/map-releases.md) independently. Each uses the [game adapter](../packages/mapgen-game/README.md). |
 | [Inspect visible plots](system/cli/game-observations.md#inspect-one-plot-or-a-small-area) | The CLI reads the current game through the Play service and Controller over Tuner. |
 | [Read a study](../apps/civ7-atlas/README.md) | Atlas serves a [static reader](system/ARCHITECTURE.md#atlas-and-browser-execution). A chapter can link to an interactive study that runs its own worker. |
-| [Look up a game script or declaration](../packages/civ7-game-api/README.md) | Generated declarations describe a particular build and script context. The [resource workflow](process/resources-submodule.md) maintains the source snapshot. |
+| [Look up a game script or declaration](system/game-api.md) | Generated declarations describe a particular build and script context. The [resource workflow](process/resources-submodule.md) maintains the source snapshot. |
 
 ## System Roles
 

@@ -3,7 +3,7 @@
 This repository records a specific commit of the
 [official resources snapshot](https://github.com/mateicanavra/civ7-official-resources)
 at `.civ7/outputs/resources`. Builds and tests use that commit. You can
-[look up a game call](../../packages/civ7-game-api/README.md) in the
+[look up a game call](../system/game-api.md) in the
 generated files before fetching the snapshot.
 
 ## One-time setup (per checkout)
@@ -36,7 +36,7 @@ can still be on the wrong commit.
 | `dirty` or a conflict | Inspect `git -C .civ7/outputs/resources status` and `git -C .civ7/outputs/resources diff`. Preserve local work before updating. |
 
 Once the revisions match and the checkout is clean,
-[check the generated API offline](../../packages/civ7-game-api/README.md#check-the-generated-api-offline).
+[check the generated API offline](../system/game-api.md#check-the-generated-api-offline).
 For an intentional generator change, `bunx --no-install nx run civ7-api-materializer:api:generate`
 rewrites `packages/civ7-game-api/src` from the checkout. Review the diff
 and rerun the offline checks. Never edit generated declarations by hand.

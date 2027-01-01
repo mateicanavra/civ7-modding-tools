@@ -352,7 +352,7 @@ Choose the check that distinguishes the failure. These tests run offline.
 | Can an interactive menu rearm Exit? | [Emitted Controller tests](../../../apps/civ7-controller-mod/test/runtime/realm.test.ts) keep the menu open after dispatch, cover it, then uncover it. A second request cannot call the engine again. |
 | Can a different actor or a lost receipt bypass the writer? | [Operations tests](../../../services/civ7-operations/test/behavior/exit.test.ts) check the Exit grant, competing requests and lost settlement. |
 
-Use the [Game API guide](../../../packages/civ7-game-api/README.md#choose-the-script-context) to find
+Use the [Game API guide](../game-api.md#choose-the-script-context) to find
 the correct script context. Check the selector and operands against the
 [pinned call sites](MAP-START-EVIDENCE.md#find-related-controls-in-the-pinned-build).
 Neither a declaration nor a simulated binding establishes that the

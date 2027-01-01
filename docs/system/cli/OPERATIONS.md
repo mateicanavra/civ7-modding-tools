@@ -225,7 +225,8 @@ A confirmed receipt cannot establish whether autoplay is still running.
 
 From the repository root, choose the release you want. Each deploy target
 builds that release, checks its inventory and replaces its own mod folder.
-Set `CIV7_MODS_DIR` to an absolute Mods directory to override the destination.
+[Check the profile first](../mods/map-releases.md#check-the-destination).
+Set `CIV7_MODS_DIR` to the absolute Mods directory the game reads.
 
 | Release | Build only | Install | Manifest ID for `game start` |
 | --- | --- | --- | --- |

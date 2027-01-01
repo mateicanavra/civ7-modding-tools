@@ -28,7 +28,7 @@ a game or reroll](system/mods/orison-heartlands.md#play-and-reroll).
 | Compare a change | [Pin preview](../apps/mapgen-studio/README.md#compare-two-heartlands-previews) | A finished preview stays available for comparison in this tab. The draft remains editable. |
 | Keep a configuration file | [Export](../apps/mapgen-studio/README.md#keep-a-portable-copy) | You get the settings. Keep the seeds and setup separately. |
 | Test without saving | [Play](#try-an-unsaved-revision-in-civ-vii) | Local Studio replaces the Controller's temporary map script and requests a game. |
-| Keep a named copy | [Save & Deploy As](../apps/mapgen-studio/README.md#save-a-map) | Local Studio writes a project file and updates the recipe's standalone mod. The pack stays unchanged. |
+| Install a named map | [Save & Deploy As](../apps/mapgen-studio/README.md#save-a-map) | Local Studio writes a project file and replaces that recipe's standalone catalog with the shipped maps plus this one. Earlier custom maps stay in **Open project maps**, not in the installation. The pack stays unchanged. |
 
 ### Inspect a changed hex in Heartlands
 
@@ -86,7 +86,8 @@ on Restart. Matching seeds alone don't identify the loaded world.
 ## Read a map study
 
 [Atlas](../apps/civ7-atlas/README.md) opens illustrated books on a phone or
-desktop. An interactive study may generate worlds from a seed. Those are
+desktop. The reader ships without books. [Stage an example](../apps/civ7-atlas/README.md#add-a-book)
+to try it locally. An interactive study may generate worlds from a seed. Those are
 previews. A claim about what the game did needs an observation in Civ.
 [Check the evidence behind a study](process/LOCAL-VIEWERS.md).
 

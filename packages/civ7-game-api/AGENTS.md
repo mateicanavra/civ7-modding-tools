@@ -1,6 +1,6 @@
 # Generated Civ7 Game API
 
-Start with [Look up a Civ VII game call](README.md) to choose a script
+Start with [Look up a Civ VII game call](../../docs/system/game-api.md) to choose a script
 context, trace a declaration and run the offline checks. For a changed
 pin, follow the [resource guide](../../docs/process/resources-submodule.md#daily-usage).
 

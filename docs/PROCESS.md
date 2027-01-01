@@ -16,7 +16,7 @@ effect of saving it are different jobs.
 | --- | --- |
 | Edit Studio controls or its worker | [Browser and integration checks](system/studio/verification.md) |
 | Write a map or tune an existing one | [MapGen](system/libs/mapgen/MAPGEN.md) |
-| Check a game call without a live installation | [Game API](../packages/civ7-game-api/README.md) |
+| Check a game call without a live installation | [Game API](system/game-api.md) |
 | Try a draft on a machine with Civ VII | [Controller and local setup](process/CIV-DEVELOPMENT-HOST.md#install-the-controller) |
 | Check a claim from a map study | [Local viewers](process/LOCAL-VIEWERS.md) |
 | Change a guide or preview a site | [Write and preview a guide](DOCS.md) |

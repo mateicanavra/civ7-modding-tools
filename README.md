@@ -27,16 +27,17 @@ Each builds what it needs.
 
 ## Play the map pack
 
-This replaces the `civ7-map-pack` folder in your Civ VII Mods directory.
-[Check the destination](docs/system/mods/map-releases.md#check-the-destination)
-first if you've edited that folder or use a different profile.
+[Check which Mods folder the game reads](docs/system/mods/map-releases.md#check-the-destination)
+before installing. On Windows and Linux the installer can default to a
+different folder. Back up any edits inside `civ7-map-pack`: this command
+replaces it.
 
 ```sh
 bunx --no-install nx run map-releases:deploy-pack
 ```
 
 Start Civ VII and enable **Civ VII Map Pack** in **Additional Content > Add-ons**.
-In single-player setup, look for the pack prefix. Try **Orison: Heartlands**
+In single-player setup, look for **Civ VII Map Pack**. Try **Orison: Heartlands**
 on **Large** in **Antiquity**, or pick one of the three Swooper maps.
 You don't need Studio, Controller or a second map mod.
 
@@ -72,7 +73,7 @@ the draft. Neither run installs a map. Stop Studio with Ctrl+C in its terminal.
 | --- | --- |
 | Keep a world or try it in the game | [Export, Save or Play](docs/PRODUCT.md) |
 | Customize the pack without installing it | [Select a saved variant](docs/system/mods/map-releases.md#include-a-saved-variant) |
-| Understand a map | [Read a study in Atlas](apps/civ7-atlas/README.md) or [inspect a result with the CLI](docs/system/cli/overview.md) |
+| Understand a map | [Try a sample Atlas book](apps/civ7-atlas/README.md#add-a-book) or [inspect a result with the CLI](docs/system/cli/overview.md) |
 | Change how a world forms | [Tune Earthlike](docs/system/libs/mapgen/tutorials/tune-a-preset-and-knobs.md) or [use MapGen Core](docs/system/libs/mapgen/MAPGEN.md) |
 | Build a different kind of mod | [Check a Scout and its icon](docs/system/sdk/overview.md#check-a-scout-icon-before-installing) |
 | Work on the tools | [How the parts fit](docs/SYSTEM.md) · [Contribute](docs/PROCESS.md) · [Find a task by request](.agents/skills/README.md) |
