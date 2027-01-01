@@ -265,6 +265,8 @@ function exchange<T extends { kind: string }>(
     method === "game.mapSummary" ||
     method === "game.beginObserve" ||
     method === "game.beginSend" ||
+    method === "game.returnToMenuObserve" ||
+    method === "game.returnToMenuSend" ||
     method === "game.restartObserve" ||
     method === "game.restartSend" ||
     method === "shell.namedInspect" ||
@@ -596,6 +598,24 @@ export function createSharedController(connection: Connection) {
       beginSend: ({ requestId, target, ...input }: Call & Query<"game.beginSend">) =>
         game(connection, { requestId, target }, { operation: "game.beginSend", input }, (r) =>
           r.operation === "game.beginSend" ? r.result : undefined
+        ),
+      returnToMenuObserve: ({
+        requestId,
+        target,
+        ...input
+      }: Call & Query<"game.returnToMenuObserve">) =>
+        game(
+          connection,
+          { requestId, target },
+          { operation: "game.returnToMenuObserve", input },
+          (r) => (r.operation === "game.returnToMenuObserve" ? r.result : undefined)
+        ),
+      returnToMenuSend: ({ requestId, target, ...input }: Call & Query<"game.returnToMenuSend">) =>
+        game(
+          connection,
+          { requestId, target },
+          { operation: "game.returnToMenuSend", input },
+          (r) => (r.operation === "game.returnToMenuSend" ? r.result : undefined)
         ),
       restartObserve: ({ requestId, target, ...input }: Call & Query<"game.restartObserve">) =>
         game(connection, { requestId, target }, { operation: "game.restartObserve", input }, (r) =>

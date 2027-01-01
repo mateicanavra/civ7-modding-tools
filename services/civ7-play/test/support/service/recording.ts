@@ -2,6 +2,7 @@ import type {
   AutoplayEvidence,
   BeginEvidence,
   RestartEvidence,
+  ReturnToMenuEvidence,
   TurnEvidence,
 } from "@civ7/controller-wire";
 import { Effect } from "effect";
@@ -32,6 +33,13 @@ export const waiting: BeginEvidence = {
   turn: 1,
   loadingState: "WaitingForUIReady",
   mapScript: "{base}/maps/continents.js",
+};
+
+export const activeParticipant: ReturnToMenuEvidence = {
+  playerId: 0,
+  observerId: 0,
+  turn: 41,
+  loadingState: "GameStarted",
 };
 
 export const restartable: RestartEvidence = {

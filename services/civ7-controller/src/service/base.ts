@@ -119,6 +119,19 @@ export type Document = {
     benchmark: unknown;
     attempt: { requestId?: string };
   };
+  readonly returnToMenu?: () => {
+    engine: unknown;
+    online: unknown;
+    automation: unknown;
+    benchmark: unknown;
+    attempt: {
+      requestId?: string;
+      retired?: boolean;
+      session?: { game: unknown; ui: unknown; engine: unknown; configuration: unknown };
+    };
+    timer?: (callback: () => void, ms: number) => number;
+    cancel?: (handle: number) => void;
+  };
   readonly restart?: () => { network: unknown; attempts: Set<string> };
   readonly revealedStates?: () => unknown;
   readonly map?: () => {

@@ -81,6 +81,7 @@ test("only the shared binding exposes mutations", () => {
     "turnSend",
     "beginSend",
     "restartSend",
+    "returnToMenuSend",
     "autoplayConfigure",
     "autoplayStart",
     "autoplayStop",
@@ -1114,6 +1115,44 @@ test("Begin binds a waiting observation and never resubmits a lost notification"
   assert.deepEqual(operations, ["game.beginObserve", "game.beginSend"]);
 });
 
+test("Return to menu pins progress and never replays after a lost reply", async () => {
+  const evidence = {
+    playerId: 0,
+    observerId: 0,
+    turn: 3,
+    loadingState: "GameStarted" as const,
+  };
+  const operations: unknown[] = [];
+  const c = createSharedController(
+    peer(
+      (request, execution) => {
+        assert.equal(execution.expectedConnectionEpoch, target.epoch);
+        assert.equal(request.expectedBoot, target.boot);
+        const { operation } = request;
+        operations.push(operation);
+        const read = operation === "game.returnToMenuObserve";
+        assert.deepEqual(request.input, read ? {} : { expected: evidence });
+        const result = read ? { kind: "observed", evidence } : { kind: "dispatched" };
+        return { output: JSON.stringify({ ...reply, operation, result }) };
+      },
+      (ticket, ready) =>
+        ticket.operation === "game.returnToMenuSend"
+          ? Effect.fail({ dispatchStatus: "not-dispatched" })
+          : delivery([ready])
+    )
+  );
+  assert.deepEqual(await Effect.runPromise(c.game.returnToMenuObserve(call)), {
+    status: "matched",
+    ...call,
+    value: { kind: "observed", evidence },
+  });
+  const expected = structuredClone(evidence);
+  const send = c.game.returnToMenuSend({ ...call, expected });
+  expected.turn++;
+  assert.deepEqual(await Effect.runPromise(send), { status: "indeterminate" });
+  assert.deepEqual(operations, ["game.returnToMenuObserve", "game.returnToMenuSend"]);
+});
+
 test("sampled launch exchanges separate native uncertainty from an invalid reply or refusal", async () => {
   const waiting = {
     playerId: 0,
@@ -1163,6 +1202,8 @@ test("sampled launch exchanges separate native uncertainty from an invalid reply
   const host = shell.namedHost({ ...named, expected: ready });
   const begin = game.beginSend({ ...call, expected: waiting });
   const restart = game.restartSend({ ...call, expected: started });
+  const menu = { playerId: 0, observerId: 0, turn: 1, loadingState: "GameStarted" as const };
+  const leave = game.returnToMenuSend({ ...call, expected: menu });
   const cases = [
     [
       "shell.namedInspect",
@@ -1197,6 +1238,15 @@ test("sampled launch exchanges separate native uncertainty from an invalid reply
     ["game.restartSend", restart, { kind: "dispatched", returned: true }, "dispatched-true"],
     ["game.restartSend", restart, { kind: "dispatched", returned: 1 }, "indeterminate"],
     ["game.restartSend", restart, { kind: "invalid" }, "indeterminate"],
+    [
+      "game.returnToMenuObserve",
+      game.returnToMenuObserve(call),
+      { kind: "observed", evidence: menu },
+      "observed",
+    ],
+    ["game.returnToMenuSend", leave, { kind: "dispatched" }, "dispatched"],
+    ["game.returnToMenuSend", leave, { kind: "indeterminate" }, "native-indeterminate"],
+    ["game.returnToMenuSend", leave, { kind: "arrived" }, "indeterminate"],
   ] as const;
   for (const [method, action, value, outcome] of cases) {
     result = value;

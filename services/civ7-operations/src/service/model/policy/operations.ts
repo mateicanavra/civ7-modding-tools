@@ -6,6 +6,7 @@ import type {
   Diagnostics,
   InstallationCheck,
   InstallationObservation,
+  ReturnToMenuRequest,
   RunCancellation,
   RunInput,
   RunReceipt,
@@ -54,6 +55,17 @@ export class Operations {
   }
   allows(actor: string) {
     return !!actor.trim() && this.allowed.has(actor);
+  }
+  // One outstanding confirmation per allowed actor, scoped to this daemon.
+  // Recovery consults durable attempts first and never needs this review.
+  private readonly menuReviews = new Map<string, string>();
+  reviewReturnToMenu(actor: string, request: ReturnToMenuRequest) {
+    this.menuReviews.set(actor, canonicalValueDigest(request));
+  }
+  takeReturnToMenuReview(actor: string, fingerprint: string) {
+    if (this.menuReviews.get(actor) !== fingerprint) return false;
+    this.menuReviews.delete(actor);
+    return true;
   }
   metadata(actor: string, input: unknown) {
     const now = Date.now();

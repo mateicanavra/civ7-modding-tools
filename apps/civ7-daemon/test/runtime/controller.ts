@@ -20,6 +20,7 @@ import { qualifyLostStart } from "./lost-start.js";
 import { qualifyMapProducts } from "./map-products.js";
 import { qualifyReportedSeeds } from "./reported-seeds.js";
 import { qualifyRestart } from "./restart.js";
+import { qualifyReturnToMenu } from "./return-to-menu.js";
 import { qualifyShellDiscovery } from "./shell-discovery.js";
 import { shellPeer } from "./shell-peer.js";
 import { verifyStatusTrace } from "./status-trace.js";
@@ -339,6 +340,7 @@ try {
   await qualifyReportedSeeds();
   await qualifyRestart();
   await qualifyBegin();
+  await qualifyReturnToMenu();
   await qualifyInstalledStart();
   await verifyStatusTrace(await realpath(root));
   await qualifyLostStart(join(await realpath(root), "lost-start"));

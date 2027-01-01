@@ -28,14 +28,18 @@ function gameTarget(controller: Controller) {
   });
 }
 
-/** Identify the local participant while the turn panel is still unavailable. */
-export async function waitingParticipant(
+/** Use the lifecycle checks for the selected action even without the turn panel. */
+export async function lifecycleParticipant(
   controller: ReturnType<typeof createSharedController>,
-  requestId: string
+  requestId: string,
+  action: "begin" | "returnToMenu"
 ) {
   const target = await Effect.runPromise(gameTarget(controller));
   if (!target) return null;
-  const read = await Effect.runPromise(controller.game.beginObserve({ requestId, target }));
+  const read =
+    action === "begin"
+      ? await Effect.runPromise(controller.game.beginObserve({ requestId, target }))
+      : await Effect.runPromise(controller.game.returnToMenuObserve({ requestId, target }));
   if (
     read.status !== "matched" ||
     read.requestId !== requestId ||
@@ -44,8 +48,10 @@ export async function waitingParticipant(
   )
     return null;
   const { playerId, observerId, loadingState } = read.value.evidence;
-  if (playerId !== observerId || loadingState !== "WaitingForUIReady") return null;
-  return { playerId, target };
+  if (playerId !== observerId) return null;
+  if (action === "begin") return loadingState === "WaitingForUIReady" ? { playerId, target } : null;
+  if (loadingState !== "GameStarted") return null;
+  return { playerId, target, turn: read.value.evidence.turn };
 }
 
 // The turn action panel can disappear during autoplay, including when Stop is needed.

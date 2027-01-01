@@ -1,7 +1,7 @@
 import { createSharedController } from "@civ7/controller-link";
 import { Effect } from "effect";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
-import { observations } from "../../src/runtime/observations.js";
+import { lifecycleParticipant, observations } from "../../src/runtime/observations.js";
 
 const target = { realm: "game" as const, boot: "document", epoch: 1 };
 const identity = { serverInstanceId: "daemon", serverStartedAt: new Date(0).toISOString() };
@@ -47,7 +47,7 @@ function fixture() {
     .mockImplementation(() => Effect.succeed(observed(++turn, 2, { ...current })));
   const panel = vi.spyOn(controller.game, "turnObserve");
   const watch = observations(identity, () => controller, shutdown.signal);
-  return { ...watch, ping, read, panel, shutdown, current };
+  return { ...watch, ping, read, panel, shutdown, current, controller };
 }
 
 afterEach(() => {
@@ -226,3 +226,42 @@ it("interrupts discovery on shutdown without calling autoplayObserve", async () 
   expect(read).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it.each(["matched", "wrong-request", "replaced", "observer", "inactive"] as const)(
+  "selects only a verified return-to-menu participant without opening a turn panel: %s",
+  async (scenario) => {
+    const { controller, ping, read, panel } = fixture();
+    if (scenario === "inactive")
+      ping.mockImplementation(({ requestId }) =>
+        Effect.succeed({
+          status: "matched",
+          requestId,
+          target,
+          value: { kind: "observed", gameActive: false },
+        } as const)
+      );
+    const check = vi
+      .spyOn(controller.game, "returnToMenuObserve")
+      .mockImplementation(({ requestId }) =>
+        Effect.succeed({
+          status: "matched",
+          requestId: scenario === "wrong-request" ? "stale" : requestId,
+          target: scenario === "replaced" ? { ...target, epoch: 2 } : target,
+          value: {
+            kind: "observed",
+            evidence: {
+              playerId: 2,
+              observerId: scenario === "observer" ? 1 : 2,
+              turn: 41,
+              loadingState: "GameStarted",
+            },
+          },
+        } as const)
+      );
+    const result = await lifecycleParticipant(controller, "menu-request", "returnToMenu");
+    expect(result).toEqual(scenario === "matched" ? { target, playerId: 2, turn: 41 } : null);
+    expect(check).toHaveBeenCalledTimes(scenario === "inactive" ? 0 : 1);
+    expect(panel).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+  }
+);

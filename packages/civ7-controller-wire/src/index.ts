@@ -43,6 +43,7 @@ export {
   NativeCall,
   RestartEvidence,
   RestartQuery,
+  ReturnToMenuEvidence,
   type SetupChoice,
   SetupEvidence,
   SetupIssue,

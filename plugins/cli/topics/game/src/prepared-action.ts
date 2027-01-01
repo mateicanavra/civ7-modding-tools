@@ -2,7 +2,7 @@ import { type Command, Errors, Flags } from "@oclif/core";
 import { Effect, Schema } from "effect";
 import { jsonFlag } from "./play-flags.js";
 
-type Action = "Restart" | "Start" | "Begin";
+type Action = "Restart" | "Start" | "Begin" | "Return to menu";
 export const closed = { onExcessProperty: "error" } as const;
 export const identifier = Schema.NonEmptyString.check(
   Schema.makeFilter((s) => [...s].length <= 128)
@@ -29,7 +29,7 @@ export function requestFlags<R extends { requestId: string }>(
         return { request: decode(JSON.parse(text)) };
       } catch {
         throw new Errors.CLIError(
-          `Pass the complete result.request JSON from game ${action.toLowerCase()}.`,
+          `Pass the complete result.request JSON from game ${action.toLowerCase().replaceAll(" ", "-")}.`,
           { exit: 2 }
         );
       }
@@ -38,6 +38,7 @@ export function requestFlags<R extends { requestId: string }>(
   return {
     send: flag({
       exclusive: ["receipt"],
+      dependsOn: action === "Return to menu" ? ["discard-unsaved-progress"] : [],
       description: `Confirm ${action} with the saved request JSON`,
     }),
     receipt: flag({
@@ -151,7 +152,13 @@ export function presentAction(action: Action, result: Result, cli: Command, json
   if (json) cli.log(JSON.stringify({ ok, result }));
   else if ("status" in result) {
     if (result.status === "prepared") {
-      cli.log(`No ${action} sent. Save this request and verify its target before using --send.`);
+      if (action === "Return to menu")
+        cli.log(
+          "No return requested. Verify the target, player and turn. Leaving discards unsaved progress. " +
+            "Only confirm with --send and --discard-unsaved-progress if ready to leave."
+        );
+      else
+        cli.log(`No ${action} sent. Save this request and verify its target before using --send.`);
       cli.log(JSON.stringify(result.request));
     } else if (action === "Start") {
       cli.warn(`No Start request was prepared. ${result.reason}`);
@@ -162,7 +169,11 @@ export function presentAction(action: Action, result: Result, cli: Command, json
         cli.log(`Selected script: ${JSON.stringify(result.mapScript)}`);
       cli.log(`Setup writes: ${result.setupWrites}. Host: ${result.host}. ${result.reason}`);
     } else cli.log(`${action} ${result.dispatch}: ${result.reason}`);
-    if (ok)
+    if (action === "Return to menu")
+      cli.log(
+        "Check the main menu separately. Do not resend. Keep the same request for --receipt."
+      );
+    else if (ok)
       cli.log(
         action === "Begin"
           ? "The readiness notification was sent. Check GameStarted separately."

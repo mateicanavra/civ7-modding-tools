@@ -60,9 +60,32 @@ export async function gameDocument(turn: number) {
   const loadingStates = { WaitingForUIReady: 6, WaitingToStart: 7, GameStarted: 8 };
   const begin = { calls: 0, waiting: false, skip: false, loaded: true, panelReads: 0 };
   const restart = { calls: 0, saved: false, multiplayer: false };
+  const menu = { calls: 0, loseReply: false, transition: (): void => {} };
   let gameActive = true;
   async function boot() {
+    const handlers = new Map<string, () => void>();
+    menu.transition = () => handlers.get("UIGameLoadingStateChanged")?.();
     const context = createContext({
+      setTimeout,
+      clearTimeout,
+      engine: {
+        isAttached: true,
+        on(event: string, listener: () => void) {
+          handlers.set(event, listener);
+        },
+        off(event: string, listener: () => void) {
+          if (handlers.get(event) === listener) handlers.delete(event);
+        },
+        call(...args: unknown[]) {
+          assert.deepEqual(args, ["exitToMainMenu"]);
+          menu.calls++;
+          return Promise.resolve();
+        },
+      },
+      Online: {
+        LiveEvent: { getLiveEventGameFlag: () => false },
+        Metaprogression: { isPlayingActiveEvent: () => false },
+      },
       Autoplay: autoplay,
       Game: game,
       GameContext: gameContext,
@@ -73,6 +96,7 @@ export async function gameDocument(turn: number) {
           begin.calls++;
         },
         isInGame: () => true,
+        isInLoading: () => false,
         isMultiplayer: () => restart.multiplayer,
       },
       UIGameLoadingState: loadingStates,
@@ -197,6 +221,10 @@ export async function gameDocument(turn: number) {
     tickets.delete(ticket.token);
     if (result.status !== "ready") return raw;
     assert.deepEqual(result.ticket, ticket);
+    if (menu.loseReply && ticket.operation === "game.returnToMenuSend") {
+      menu.loseReply = false;
+      return null;
+    }
     if (replaceAfterSummary && ticket.operation === "game.mapSummary") {
       replaceAfterSummary = false;
       enter = await boot();
@@ -242,6 +270,7 @@ export async function gameDocument(turn: number) {
     seeds,
     restart,
     begin,
+    menu,
     advanceTurn() {
       game.turn++;
     },

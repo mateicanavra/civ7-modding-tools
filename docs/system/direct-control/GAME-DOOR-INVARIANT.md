@@ -116,6 +116,29 @@ Operations owns durable replay protection across document or daemon changes.
 Restart never hosts a game or presses Begin. A later summary can describe the
 current world without proving which action produced it.
 
+### Confirmed return to the main menu
+
+The shared link exposes `game.returnToMenuObserve` and
+`game.returnToMenuSend`. The host binds the reviewed server, connection epoch,
+game document, player and turn to a separate confirmation that discards unsaved
+progress. The Controller checks the matching participant and observer in a
+started, active single-player game. It refuses hotseat, network play,
+automation, autoplay, running benchmarks, active events or incomplete evidence.
+It needs no turn panel, map grid, script, age or save restriction.
+
+The first eligible observation watches for a loading-state change, another
+game start or unload. Any such signal invalidates this document for the action,
+even if the player and turn match again. The watch cannot initiate a call.
+The boot and progress checks cannot distinguish a silent replacement with
+identical observations, or detect all edits within one turn.
+
+After a fresh check, Controller consumes one attempt before calling
+`engine.call("exitToMainMenu")`. It reports dispatch only if the bridge
+promise fulfills with void or true. A throw, rejection, unexpected result,
+expired wait, teardown or lost reply leaves dispatch indeterminate. Never replay the
+call on recovery. Observe a fresh shell independently. Return does not save,
+clear event flags, quit to desktop, start another game or request Begin.
+
 ### Shell module status
 
 After discovery, `shell.moduleStatus` inspects one to three distinct module IDs

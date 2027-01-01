@@ -32,6 +32,7 @@ import {
   type Play,
 } from "../../../src/client.js";
 import {
+  activeParticipant,
   actor,
   inactive,
   matched,
@@ -60,6 +61,7 @@ const operations = [
   "autoplay.stop",
   "begin.send",
   "restart.send",
+  "returnToMenu.send",
 ] as const;
 const all = [...reads, ...operations, "turn.request"] as const;
 type Paths<T> = { [M in keyof T & string]: `${M}.${keyof T[M] & string}` }[keyof T & string];
@@ -89,6 +91,7 @@ const visibility: VisibilityEvidence = { ...area, counts: { hidden: 1, revealed:
 const mapInput = { requestId: "grid", bounds };
 const start = { requestId: "start", turns: 1 };
 const begin = { requestId: "begin" };
+const menu = { requestId: "menu", expectedTurn: activeParticipant.turn };
 const restart = { requestId: "restart" };
 const turn = { requestId: "turn", expectedTurn: ready.turn };
 
@@ -134,6 +137,12 @@ function operationsProbe(play: Play) {
       expect((yield* participant.restart.send(restart)).reason).toBe("permission-denied");
       expect((yield* participant.begin.send(begin)).dispatch).toBe("sent");
       expect((yield* admitted.restart.send(restart)).dispatch).toBe("sent");
+      expect((yield* admitted.returnToMenu.send(menu)).reason).toBe("permission-denied");
+      const confirmed = context.deps.play.withInvocation({
+        invocation: { ...actor, permissions: ["read", "returnToMenu"] },
+      });
+      expect((yield* confirmed.restart.send(restart)).reason).toBe("permission-denied");
+      expect((yield* confirmed.returnToMenu.send(menu)).dispatch).toBe("sent");
 
       // A later caller cannot change the target or grants of a checked Start.
       invocation.actor = "other";
@@ -174,6 +183,20 @@ test("managed reader and Operations clients expose only their own operations eve
       beginSend(call) {
         events.push("begin-send");
         expect(call).toEqual({ ...begin, target: actor.target, expected: waiting });
+        return matched(call, { kind: "dispatched" as const });
+      },
+      returnToMenuObserve(call) {
+        events.push("menu-observe");
+        expect(call).toEqual({ requestId: menu.requestId, target: actor.target });
+        return observed(call, activeParticipant);
+      },
+      returnToMenuSend(call) {
+        events.push("menu-send");
+        expect(call).toEqual({
+          requestId: menu.requestId,
+          target: actor.target,
+          expected: activeParticipant,
+        });
         return matched(call, { kind: "dispatched" as const });
       },
       restartObserve(call) {
@@ -279,7 +302,10 @@ test("managed reader and Operations clients expose only their own operations eve
     input: RuntimeSchema.fromTypeBox(Type.Object({})),
     effect: function* ({ clients }: CommandExecutionContext<object, typeof services>) {
       const empowered = clients.reader.withInvocation({
-        invocation: { ...actor, permissions: [...actor.permissions, "restart", "begin"] },
+        invocation: {
+          ...actor,
+          permissions: [...actor.permissions, "restart", "begin", "returnToMenu"],
+        },
       });
       expectTypeOf<Paths<typeof empowered>>().toEqualTypeOf<(typeof reads)[number]>();
       expect((yield* empowered.turn.check({ requestId: "check" })).available).toBe(true);
@@ -291,6 +317,8 @@ test("managed reader and Operations clients expose only their own operations eve
       yield* expectOmitted(() => empowered.restart.send(restart));
       // @ts-expect-error Begin is unavailable to independent readers even with the grant.
       yield* expectOmitted(() => empowered.begin.send(begin));
+      // @ts-expect-error A read binding cannot leave the game even with an explicit grant.
+      yield* expectOmitted(() => empowered.returnToMenu.send(menu));
       checkPaths(empowered, reads);
 
       const invocation = structuredClone(actor);
@@ -394,6 +422,8 @@ test("managed reader and Operations clients expose only their own operations eve
     "begin-send",
     "restart-observe",
     "restart-send",
+    "menu-observe",
+    "menu-send",
     "autoplay",
     "start",
     "autoplay",

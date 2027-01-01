@@ -1,5 +1,10 @@
 import { type Connection, createController, createSharedController } from "@civ7/controller-link";
-import type { BeginEvidence, RestartEvidence, TurnEvidence } from "@civ7/controller-wire";
+import type {
+  BeginEvidence,
+  RestartEvidence,
+  ReturnToMenuEvidence,
+  TurnEvidence,
+} from "@civ7/controller-wire";
 
 declare const connection: Connection;
 declare const expected: TurnEvidence;
@@ -32,6 +37,13 @@ independent.game.beginSend;
 void shared.game.beginSend(call);
 // @ts-expect-error Begin has no settings.
 void shared.game.beginSend({ ...call, expected: waiting, gameSeed: 1 });
+declare const reviewed: ReturnToMenuEvidence;
+void shared.game.returnToMenuObserve(call);
+void shared.game.returnToMenuSend({ ...call, expected: reviewed });
+// @ts-expect-error Independent controllers cannot leave the game.
+independent.game.returnToMenuSend;
+// @ts-expect-error The managed action requires reviewed game evidence.
+void shared.game.returnToMenuSend(call);
 declare const restart: RestartEvidence;
 void shared.game.restartObserve({ ...call, expectedPlayerId: 0 });
 void shared.game.restartSend({ ...call, expected: restart });

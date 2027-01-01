@@ -911,6 +911,36 @@ test("named Host binds an installed non-Studio script, signed seeds and exact ta
     assert.throws(() => parse({}, change));
 });
 
+test("return to menu accepts only reviewed active progress and no destination or follow-up", () => {
+  const expected = { playerId: 0, observerId: 0, turn: 7, loadingState: "GameStarted" };
+  const read = { ...target, operation: "game.returnToMenuObserve", input: {} };
+  const send = { ...target, operation: "game.returnToMenuSend", input: { expected } };
+  assert.deepEqual(parseGameRequest(send), send);
+  const reply = { ...header, boot: "A", operation: read.operation };
+  for (const change of [
+    { playerId: 1 },
+    { turn: -1 },
+    { loadingState: "WaitingForUIReady" },
+    { isSavedGame: true },
+  ]) {
+    const evidence = { ...expected, ...change };
+    assert.throws(() => parseGameRequest({ ...send, input: { expected: evidence } }));
+    assert.throws(() => parseGameReply(read, { ...reply, result: { kind: "observed", evidence } }));
+  }
+  for (const extra of [
+    { destination: "desktop" },
+    { start: true },
+    { save: true },
+    { mapSeed: 1 },
+  ]) {
+    assert.throws(() => parseGameRequest({ ...read, input: extra }));
+    assert.throws(() => parseGameRequest({ ...send, input: { expected, ...extra } }));
+  }
+  assert.throws(() =>
+    parseGameReply(send, { ...reply, operation: send.operation, result: { kind: "arrived" } })
+  );
+});
+
 test("Begin accepts only waiting evidence for the same participant and no settings", () => {
   const expected = {
     playerId: 0,

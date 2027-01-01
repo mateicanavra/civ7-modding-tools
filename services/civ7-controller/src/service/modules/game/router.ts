@@ -11,6 +11,8 @@ import { mapVisibility } from "./router/map-visibility.js";
 import { notificationsObserve } from "./router/notifications-observe.js";
 import { restartObserve } from "./router/restart-observe.js";
 import { restartSend } from "./router/restart-send.js";
+import { returnToMenuObserve } from "./router/return-to-menu-observe.js";
+import { returnToMenuSend } from "./router/return-to-menu-send.js";
 import { turnObserve } from "./router/turn-observe.js";
 import { turnSend } from "./router/turn-send.js";
 import { unitPath } from "./router/unit-path.js";
@@ -26,8 +28,10 @@ export const router = {
   mapVisibility,
   notificationsObserve,
   beginObserve,
+  returnToMenuObserve,
   restartObserve,
   beginSend,
+  returnToMenuSend,
   restartSend,
 
   turnSend,

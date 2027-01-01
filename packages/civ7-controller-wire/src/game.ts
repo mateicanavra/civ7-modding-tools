@@ -24,6 +24,7 @@ import {
   type NativeCall,
   RestartEvidence,
   RestartQuery,
+  ReturnToMenuEvidence,
   TurnDispatch,
   TurnEvidence,
 } from "./values.js";
@@ -51,6 +52,18 @@ const Request = Type.Union([
       ...target,
       operation: Type.Literal("game.beginSend"),
       input: Type.Object({ expected: BeginEvidence }, closed),
+    },
+    closed
+  ),
+  Type.Object(
+    { ...target, operation: Type.Literal("game.returnToMenuObserve"), input: empty },
+    closed
+  ),
+  Type.Object(
+    {
+      ...target,
+      operation: Type.Literal("game.returnToMenuSend"),
+      input: Type.Object({ expected: ReturnToMenuEvidence }, closed),
     },
     closed
   ),
@@ -139,6 +152,25 @@ const Reply = Type.Union([
     {
       ...response,
       operation: Type.Literal("game.beginSend"),
+      result: Type.Union([refusal, LifecycleDispatch]),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...response,
+      operation: Type.Literal("game.returnToMenuObserve"),
+      result: Type.Union([
+        refusal,
+        Type.Object({ kind: Type.Literal("observed"), evidence: ReturnToMenuEvidence }, closed),
+      ]),
+    },
+    closed
+  ),
+  Type.Object(
+    {
+      ...response,
+      operation: Type.Literal("game.returnToMenuSend"),
       result: Type.Union([refusal, LifecycleDispatch]),
     },
     closed
@@ -285,7 +317,9 @@ export type GameReply = Static<typeof Reply>;
 export function parseGameRequest(raw: unknown): GameRequest {
   if (!Check(Request, raw)) throw new Error("Invalid Controller game request");
   if (
-    (raw.operation === "game.restartSend" || raw.operation === "game.beginSend") &&
+    (raw.operation === "game.restartSend" ||
+      raw.operation === "game.beginSend" ||
+      raw.operation === "game.returnToMenuSend") &&
     raw.input.expected.playerId !== raw.input.expected.observerId
   )
     throw new Error("Inconsistent game viewer");
@@ -342,10 +376,11 @@ export function parseGameReply(original: unknown, raw: unknown): GameReply {
   if (result.kind === "observed") {
     const evidence = result.evidence;
     if (
-      request.operation === "game.beginObserve" &&
+      (request.operation === "game.beginObserve" ||
+        request.operation === "game.returnToMenuObserve") &&
       (!("observerId" in evidence) || evidence.playerId !== evidence.observerId)
     )
-      throw new Error("Inconsistent Begin participant");
+      throw new Error("Inconsistent game participant");
     if (
       request.operation === "game.restartObserve" &&
       (!("previousAgeCount" in evidence) ||

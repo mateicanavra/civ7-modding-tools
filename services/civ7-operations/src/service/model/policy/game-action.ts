@@ -2,11 +2,12 @@ import { Effect } from "effect";
 import { Check } from "typebox/value";
 import type { Context } from "../../base.js";
 import {
-  type BeginInput,
   type BeginRequest,
+  type GameActionInput,
   GameOutcome,
   GameTarget,
   type RestartRequest,
+  ReturnToMenuRequest,
 } from "../dto/index.js";
 import type { Snapshot } from "../entities/index.js";
 import { withAction } from "./action.js";
@@ -16,8 +17,8 @@ type Scope = {
   operations: Context["deps"]["operations"];
   play: Context["deps"]["play"];
 };
-type Attempt = Extract<Snapshot, { kind: "restart" | "begin" }>;
-type Input = RestartRequest | BeginRequest;
+type Attempt = Extract<Snapshot, { kind: "restart" | "begin" | "returnToMenu" }>;
+type Input = RestartRequest | BeginRequest | ReturnToMenuRequest;
 
 function refused(requestId: string, reason: string): GameOutcome {
   return { requestId, dispatch: "not-dispatched", reason };
@@ -27,12 +28,12 @@ function unknown(requestId: string): GameOutcome {
   return { requestId, dispatch: "indeterminate", reason: "dispatch-unverified" };
 }
 
-function observe({ actor, operations: { host } }: Scope, begin?: BeginInput) {
+function observe(
+  { actor, operations: { host } }: Scope,
+  action?: { action: "begin" | "returnToMenu"; requestId: string }
+) {
   return Effect.tryPromise(async () => {
-    const live = await host.playContext(
-      actor,
-      begin ? { action: "begin", requestId: begin.requestId } : undefined
-    );
+    const live = await host.playContext(actor, action);
     if (
       !live ||
       !live.permissions.includes("read") ||
@@ -46,7 +47,8 @@ function observe({ actor, operations: { host } }: Scope, begin?: BeginInput) {
     return {
       target,
       playerId: live.playerId,
-      allowed: live.permissions.includes(begin ? "begin" : "restart"),
+      turn: live.turn,
+      allowed: live.permissions.includes(action?.action ?? "restart"),
     };
   }).pipe(Effect.catch(() => Effect.succeed(null)));
 }
@@ -55,11 +57,25 @@ export function restartTarget(context: Scope) {
   return Effect.map(observe(context), (live) => live?.target ?? null);
 }
 
-export function prepareBegin(context: Scope, input: BeginInput) {
+export function prepareBegin(context: Scope, input: GameActionInput) {
   const { requestId } = input;
-  return Effect.map(observe(context, { requestId }), (live) =>
+  return Effect.map(observe(context, { action: "begin", requestId }), (live) =>
     live?.allowed ? { requestId, action: "begin" as const, expectedTarget: live.target } : null
   );
+}
+
+export function prepareReturnToMenu(context: Scope, { requestId }: GameActionInput) {
+  return Effect.map(observe(context, { action: "returnToMenu", requestId }), (live) => {
+    if (!live?.allowed) return null;
+    const prepared = {
+      requestId,
+      action: "returnToMenu",
+      expectedTarget: { ...live.target, playerId: live.playerId, turn: live.turn },
+    };
+    if (!Check(ReturnToMenuRequest, prepared)) return null;
+    context.operations.reviewReturnToMenu(context.actor, prepared);
+    return prepared;
+  });
 }
 
 function attempt({ actor, operations }: Scope, input: Input, kind: Attempt["kind"]): Attempt {
@@ -92,6 +108,14 @@ export function beginReceipt(context: Scope, input: BeginRequest) {
     prior === "conflict" ? null : prior
   );
 }
+export function returnToMenuReceipt(context: Scope, input: ReturnToMenuRequest) {
+  return Effect.map(recover(context, attempt(context, input, "returnToMenu")), (prior) =>
+    prior === "conflict" ? null : prior
+  );
+}
+export function sendReturnToMenu(context: Scope, input: ReturnToMenuRequest) {
+  return send(context, input, "returnToMenu");
+}
 export function sendBegin(context: Scope, input: BeginRequest) {
   return send(context, input, "begin");
 }
@@ -116,12 +140,29 @@ function send(context: Scope, submitted: Input, kind: Attempt["kind"]) {
       Effect.gen(function* () {
         if (host.identity.serverInstanceId !== expectedTarget.serverInstanceId)
           return refused(requestId, "target-changed");
-        const live = yield* observe(context, kind === "begin" ? { requestId } : undefined);
+        if (
+          kind === "returnToMenu" &&
+          !context.operations.takeReturnToMenuReview(actor, initial.fingerprint)
+        )
+          return refused(requestId, "preparation-required");
+        const live = yield* observe(
+          context,
+          kind === "restart" ? undefined : { action: kind, requestId }
+        );
         if (!live) return refused(requestId, "unavailable");
         const { target } = expectedTarget;
         if (live.target.target.boot !== target.boot || live.target.target.epoch !== target.epoch)
           return refused(requestId, "target-changed");
         if (!live.allowed) return refused(requestId, "permission-denied");
+        // The user reviewed a particular participant and turn. Never substitute
+        // the current player or newer progress on the same game document.
+        if (
+          kind === "returnToMenu" &&
+          (!("turn" in expectedTarget) ||
+            live.playerId !== expectedTarget.playerId ||
+            live.turn !== expectedTarget.turn)
+        )
+          return refused(requestId, "target-changed");
 
         // Persist possible dispatch first. After this boundary no missing reply,
         // process replacement or failed final write grants another send.
@@ -135,7 +176,9 @@ function send(context: Scope, submitted: Input, kind: Attempt["kind"]) {
               permissions: ["read", kind],
             },
           });
-          const result = yield* play[kind].send({ requestId });
+          const result = yield* kind === "returnToMenu"
+            ? play.returnToMenu.send({ requestId, expectedTurn: live.turn! })
+            : play[kind].send({ requestId });
           const evidence = { requestId, reason: result.reason, dispatch: result.dispatch };
           if (result.requestId === requestId && Check(GameOutcome, evidence)) outcome = evidence;
           return outcome;

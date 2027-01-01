@@ -10,11 +10,12 @@ export {
   StopInput,
 } from "./autoplay.js";
 export {
-  BeginInput,
   BeginRequest,
+  GameActionInput,
   GameOutcome,
   GameTarget,
   RestartRequest,
+  ReturnToMenuRequest,
 } from "./game-action.js";
 export {
   Current,

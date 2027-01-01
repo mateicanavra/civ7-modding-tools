@@ -93,3 +93,23 @@ observe its settings and loading state again.
 Run `nx run civ7-game-api:check:contract` to check the generated declaration
 boundary in isolated consumers. Live Control separately verifies the native
 bindings and transition on the running build.
+
+## Confirmed return to the main menu
+
+In `base-standard/ui-next/screens/pause-menu/pause-menu-model.js:136–149`,
+confirmation calls `engine.call("exitToMainMenu")` without further arguments.
+The event-specific branch clears settings. The managed action instead refuses
+events, checking both `Online.LiveEvent.getLiveEventGameFlag()` and
+`Online.Metaprogression.isPlayingActiveEvent()` independently of SSO support.
+
+`core/ui/cohtml.js:140–144,323–387` distinguishes an attached engine from the
+browser mock and implements the promise bridge. A missing handler can reject
+after the call returns. The scripts establish no native fulfillment value and
+no guarantee the old document survives to deliver one. A separate, fresh
+shell observation establishes only what the new document reports.
+
+Transition signals are used by `core/ui/component-support.js:1493–1518`
+(`UIGameLoadingStateChanged`), `base-standard/ui/action/panel-action.js:203`
+(`GameStarted`) and `base-standard/ui/city-banners/city-banners.js:132,179`
+(`BeforeUnload`). No source guarantee establishes that every replacement
+emits these signals or creates a fresh document.

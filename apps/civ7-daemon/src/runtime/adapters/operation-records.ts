@@ -91,6 +91,7 @@ function decode(row: Record<string, unknown>): StoredOperation {
       kind !== "autoplay" &&
       kind !== "restart" &&
       kind !== "begin" &&
+      kind !== "returnToMenu" &&
       kind !== "start" &&
       kind !== "mod-deploy") ||
     typeof requestId !== "string" ||

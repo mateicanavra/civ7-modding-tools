@@ -50,3 +50,27 @@ export const begin = {
   send: recordRead.input(beginRequest).output(standard(outcome)),
   receipt: recordRead.input(beginRequest).output(standard(Type.Union([outcome, Type.Null()]))),
 };
+
+const confirmedMenu = Type.Object(
+  {
+    requestId,
+    action: Type.Literal("returnToMenu"),
+    expectedTarget: Type.Object(
+      {
+        ...target.properties,
+        playerId: Type.Integer({ minimum: 0, maximum: 1024 }),
+        turn: Type.Integer({ minimum: 0, maximum: 2147483647 }),
+      },
+      closed
+    ),
+  },
+  closed
+);
+const menuRequest = standard(confirmedMenu);
+export const returnToMenu = {
+  prepare: oc
+    .input(standard(Type.Object({ requestId }, closed)))
+    .output(standard(Type.Union([confirmedMenu, Type.Null()]))),
+  send: recordRead.input(menuRequest).output(standard(outcome)),
+  receipt: recordRead.input(menuRequest).output(standard(Type.Union([outcome, Type.Null()]))),
+};

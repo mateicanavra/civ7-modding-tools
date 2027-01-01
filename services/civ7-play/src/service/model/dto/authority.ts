@@ -24,6 +24,7 @@ export const Invocation = Type.Object(
         Type.Literal("autoplay"),
         Type.Literal("restart"),
         Type.Literal("begin"),
+        Type.Literal("returnToMenu"),
       ])
     ),
   },
