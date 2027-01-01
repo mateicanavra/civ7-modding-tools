@@ -16,6 +16,39 @@ class NoActivePlayer extends Data.TaggedError("NoActivePlayer") {
 const controllerFor = (tuner: Civ7Tuner) => createController({ execute: tuner.execute });
 export const play = makePlayReader(civ7Tuner, controllerFor);
 
+// A document may answer discovery before the action panel or a player exists.
+export function observeSession(tuner: Civ7Tuner) {
+  return Effect.gen(function* () {
+    const controller = controllerFor(tuner);
+    for (const realm of ["shell", "game"] as const) {
+      const pingId = crypto.randomUUID();
+      const ping = yield* controller.instance.ping({ requestId: pingId, realm });
+      if (ping.status === "unavailable") continue;
+      if (ping.status !== "matched" || ping.requestId !== pingId || ping.target.realm !== realm)
+        break;
+      const { target, value } = ping;
+      const matched = {
+        status: "matched" as const,
+        target,
+        ...(value.kind === "observed" && { gameActive: value.gameActive }),
+      };
+      const requestId = crypto.randomUUID();
+      const detail = yield* controller[realm].sessionObserve({ requestId, target });
+      if (
+        detail.status !== "matched" ||
+        detail.requestId !== requestId ||
+        detail.target.realm !== realm ||
+        detail.target.boot !== target.boot ||
+        detail.target.epoch !== target.epoch ||
+        detail.value.kind !== "observed"
+      )
+        return matched;
+      return { ...matched, evidence: detail.value.evidence };
+    }
+    return { status: "unavailable" as const };
+  });
+}
+
 export function observe(tuner: Civ7Tuner) {
   return Effect.gen(function* () {
     yield* tunerConfigForCli.endpoint();

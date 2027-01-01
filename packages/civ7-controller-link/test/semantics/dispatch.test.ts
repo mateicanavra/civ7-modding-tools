@@ -1033,9 +1033,12 @@ test("independent session reads use only the pinned realm and an empty request",
         return { output: JSON.stringify({ ...reply, operation, realm, result }) };
       })
     );
-    const other = realm === "game" ? c.shell : c.game;
-    assert.equal((await Effect.runPromise(other.sessionObserve(input))).status, "refused");
-    assert.deepEqual(await Effect.runPromise(c[realm].sessionObserve(input)), {
+    const observe = (reader: typeof realm) =>
+      reader === "shell"
+        ? Effect.runPromise(c.shell.sessionObserve(input))
+        : Effect.runPromise(c.game.sessionObserve(input));
+    assert.equal((await observe(realm === "game" ? "shell" : "game")).status, "refused");
+    assert.deepEqual(await observe(realm), {
       status: "matched",
       ...input,
       value: result,

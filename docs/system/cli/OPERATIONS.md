@@ -275,6 +275,39 @@ which world is on screen, or that native placement matches an earlier run.
 The raw `game exec` command is retired. Use the game's Exit control or
 [request Exit from the main menu](#exit-civ-vii-from-the-main-menu).
 
+### Inspect the current session
+
+Use `civ7 game status --session` to check where Civ VII is after launch,
+during loading or after leaving a game. It reads once without starting a
+watch, pressing a button or preparing an operation. Ordinary `game status`
+still requires an active game and a verified turn.
+
+For automation, use `civ7 game status --session --json`. Inspect each
+field under `session` separately.
+
+| Field | What it establishes |
+| --- | --- |
+| `process` | On macOS, `status: "observed"` gives the local Civ VII bundle count. Zero is a valid count. `unsupported` and `unknown` leave the count open. |
+| `tuner` | `observed` gives the loopback endpoint and advertised states. Discovery can succeed without a Controller. |
+| `controller` | `matched` identifies the responding document by realm, boot and connection epoch. A game document may also report `gameActive`. |
+| `controller.evidence` | Details from that same target. If the document changes or the read fails, the original target remains visible without the details. |
+
+On the shell, check `foregroundMainMenu`, `interactiveMainMenu` and
+`inLoading`. A foreground menu can still be obscured by the intro.
+Civ VII checks input eligibility when you act. This probe never skips
+animations or tests input by attempting an action.
+
+In a game, `loadingState` can report `WaitingForUIReady`, `WaitingToStart`
+or `GameStarted`. Only `manualBegin: true` shows an observed participant
+waiting for manual Begin. Check `viewer.kind` for a `participant` with
+`playerId` and `turn`, or an `observer`. An unassigned player alone
+cannot establish observer mode. Missing fields mean unknown.
+
+Exit 0 and `ok: true` mean the CLI obtained a process count or Tuner
+discovery. If both are unavailable, the command exits 1 with
+`ok: false`. The observations can occur at different times. Neither
+success nor a positive count establishes readiness or authorizes an action.
+
 ### Launch Civ VII on macOS
 
 `civ7 game launch` asks Steam to open Civ VII once if the application is
@@ -291,6 +324,7 @@ stopped. It requires neither Studio nor a Tuner connection. Use
 
 Only `requested` sets `ok` to true. Never retry automatically. Launching
 the application selects no map and sends no Begin notification.
+[Inspect the current session](#inspect-the-current-session) separately.
 
 ### Exit Civ VII from the main menu
 
