@@ -224,12 +224,15 @@ function guard(document: Document, current: Current, { setup, expected, requestI
     evidence,
     bindings: { attempts, pending },
   } = read;
+  // The native setters can finish synchronously. A fresh named sample already
+  // proves the requested settings and default roster at the human/ready steps.
+  const verifiedNamedSettings = "playerCount" in evidence && evidence.step !== "settings";
   if (
     ("playerCount" in evidence &&
       (!("playerCount" in expected) ||
         evidence.playerCount !== expected.playerCount ||
         evidence.defaultPlayers !== expected.defaultPlayers)) ||
-    evidence.revision === pending.revision ||
+    (evidence.revision === pending.revision && !verifiedNamedSettings) ||
     evidence.revision !== expected.revision ||
     evidence.step !== expected.step ||
     evidence.mapScript !== expected.mapScript ||
@@ -323,7 +326,7 @@ export function applySetup(
       current()?.boot !== document.boot
     )
       return { kind: "partial", setupWrites: "observed" };
-    // A later revision allows a fresh sample. Nothing here schedules a continuation.
+    // Keep the barrier for Studio and further settings writes. Never schedule a continuation.
     if (evidence.step === "settings") bindings.pending.revision = revision;
     bindings.attempts.set(input.requestId, evidence.step);
     return { kind: "applied", revision };

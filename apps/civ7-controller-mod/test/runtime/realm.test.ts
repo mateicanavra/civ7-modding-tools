@@ -2669,7 +2669,6 @@ test("installed Start resizes from native defaults and hosts exactly once after 
     ["max", 10],
     ["count", 10],
   ]);
-  assert.equal((await s.run("shell.namedApply", await inspect())).kind, "refused");
   s.setup.currentRevision++;
   assert.deepEqual(await s.run("shell.namedApply", await inspect()), {
     kind: "applied",
@@ -2702,6 +2701,54 @@ test("installed Start resizes from native defaults and hosts exactly once after 
   assert.equal((await host()).kind, "refused");
   assert.deepEqual(s.calls.slice(11), [["host", -7]]);
 });
+test("installed Start can verify a synchronous resize at setter exit without another revision", async () => {
+  for (const requestId of ["original", "new-intent"]) {
+    const s = await startShell(false, true);
+    s.setup.currentRevision = 4;
+    const resize = s.editMap.setMaxMajorPlayers;
+    s.editMap.setMaxMajorPlayers = (count) => {
+      resize(count);
+      s.setup.currentRevision = 5;
+    };
+    const inspect = async (id: string) =>
+      (await s.run("shell.namedInspect", undefined, id)).evidence;
+    const initial = await inspect("original");
+    assert.deepEqual(await s.run("shell.namedApply", initial, "original"), {
+      kind: "applied",
+      revision: 5,
+    });
+    const human = await inspect(requestId);
+    assert.equal(human.step, "human");
+    assert.equal(human.revision, 5);
+    const writes = s.calls.length;
+    const apply = () => s.run("shell.namedApply", human, requestId);
+    s.defaults[0].DefaultPlayers = 8;
+    assert.equal((await apply()).kind, "refused");
+    assert.equal(
+      (await s.run("shell.namedApply", await inspect(requestId), requestId)).kind,
+      "refused"
+    );
+    s.defaults[0].DefaultPlayers = 10;
+    s.game.aiPlayerIDs.reverse();
+    assert.equal((await apply()).kind, "refused");
+    s.game.aiPlayerIDs.reverse();
+    s.map.mapSeed++;
+    assert.equal((await apply()).kind, "refused");
+    s.map.mapSeed--;
+    assert.equal(s.calls.length, writes);
+    assert.deepEqual(await apply(), { kind: "applied", revision: 5 });
+    const ready = await inspect(requestId);
+    assert.equal(ready.step, "ready");
+    const host = () => s.run("shell.namedHost", ready, requestId);
+    assert.deepEqual(await host(), { kind: "returned", accepted: true });
+    assert.equal((await host()).kind, "refused");
+    assert.deepEqual(s.calls.slice(writes), [
+      ["human", 0, 3],
+      ["host", -7],
+    ]);
+  }
+});
+
 test("installed Start refuses ambiguous defaults, hidden players, missing modules and duplicate choices before setup", async () => {
   const s = await startShell(false, true);
   const before = (await s.run("shell.namedInspect")).evidence;

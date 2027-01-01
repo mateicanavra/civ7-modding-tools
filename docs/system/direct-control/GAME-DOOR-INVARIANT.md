@@ -191,8 +191,12 @@ Controller requires one eligible size choice for the current age. When the
 same size occurs in several domains, all matching `MapSizes.DefaultPlayers`
 rows must agree on a valid count. An unavailable `shell.namedInspect` can
 identify the failed check without returning native values.
-The initial ordered roster can differ in length. After a settings write,
-inspect at a later revision before proceeding. Host requires the effective
+The initial ordered roster can differ in length. After a successful settings
+write, inspect once on the same shell boot. The setter-exit revision is
+sufficient when both configuration and setup agree with the request, the
+ordered roster matches the default count and the human assignment is
+unchanged. Missing or conflicting evidence ends the attempt. Recheck before
+changing slot zero and inspect again after that change. Host requires the effective
 size, seeds and script, the default number of majors, slot zero human,
 all other slots AI and no hidden players. A partial setup receipt records
 possible changes even when Host never ran. A Host return proves only the
