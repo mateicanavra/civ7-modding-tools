@@ -25,8 +25,9 @@ reporting lines, teams to provision or steps in a review.
 
 ### Authors and researchers
 
-- [Mod Authoring](../../.codex/agents/civ7-mod-authoring-steward.toml) protects the SDK and the expected content of a portable mod. Ask whether the definition correctly expresses what the author meant.
-- [MapGen](../../.codex/agents/civ7-mapgen-steward.toml) owns world generation, its causal model and recipe contracts. Ask where a change belongs when river placement affects ecology.
+- [Mod Authoring](../../.codex/agents/civ7-mod-authoring-steward.toml) protects the mod SDK and the expected content of a portable mod. Ask whether the definition correctly expresses what the author meant.
+- [MapGen](../../.codex/agents/civ7-mapgen-steward.toml) owns world generation, its causal model and the correctness of the MapGen SDK and recipe contracts. Ask where a change belongs when river placement affects ecology.
+- [MapGen Authoring Experience](../../.codex/agents/civ7-authoring-experience-steward.toml) owns the [recipe author's path across tools](mapgen-authoring.md). Ask whether a new author can take their own calculation from an experiment to a map, explain what changed and share the right result.
 - [Map Studies](../../.codex/agents/civ7-map-studies-steward.toml) owns experiment design, calibration evidence, reproducibility and reader continuity. Ask what a comparison can establish and what must survive to reproduce it.
 
 ### Tools and workflows
@@ -58,6 +59,15 @@ that uncertainty means for the player. A transport test alone cannot
 prove the player regained control.
 
 ## Working together
+
+**A new recipe runs, but nobody else can use it.** Authoring Experience
+starts where the recipient starts. Can they run the generator or only
+open settings for a known recipe? MapGen checks the compiled contract.
+Studio checks which definitions its editor and worker can load. Mod
+Authoring and Delivery check what the recipient actually gets. Authoring
+Experience follows the same example back through the corrected path. If
+the product already works and only the instructions fail, Documentation
+and Skills own that repair.
 
 **An author sees yesterday's terrain.** Studio first isolates the draft,
 worker input and selected run. If the trace is correct but the screen is
